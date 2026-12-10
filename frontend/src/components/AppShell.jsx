@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowLeftRight, BookOpen, ChevronDown, GraduationCap, LayoutDashboard, LogOut, Menu, School,
-  Settings2, Users, UserRoundCheck, X, LockKeyhole, ShieldCheck, ContactRound, ClipboardList, FileText, Lock
+  Settings2, Users, UserRoundCheck, X, LockKeyhole, ShieldCheck, ContactRound, ClipboardList, FileText, FilePenLine, Eye, Lock
 } from 'lucide-react';
 import { useAuth } from '../AuthContext.jsx';
 
@@ -11,7 +11,10 @@ const iconMap = {
     { to: '/admin', label: 'Administrasi', icon: LayoutDashboard }
   ],
   GURU_MAPEL: [
-    { to: '/teacher', label: 'Ruang Guru', icon: BookOpen }
+    { to: '/teacher?tab=penugasan', label: 'Penugasan', icon: ClipboardList },
+    { to: '/teacher?tab=nilai', label: 'Input Nilai', icon: BookOpen },
+    { to: '/teacher?tab=capaian', label: 'Capaian Kompetensi', icon: FilePenLine },
+    { to: '/teacher?tab=preview', label: 'Preview Rapor', icon: Eye }
   ],
   WALI_KELAS: [
     { to: '/homeroom', label: 'Ruang Wali Kelas', icon: UserRoundCheck }
@@ -84,7 +87,7 @@ export default function AppShell() {
     });
   }
   const navItems = useMemo(() => (user?.roles || []).flatMap((role) => iconMap[role] || []), [user]);
-  const activeLabel = (isAdmin ? activeAdminItem?.label : navItems.find((item) => location.pathname.startsWith(item.to))?.label) || 'Dashboard';
+  const activeLabel = (isAdmin ? activeAdminItem?.label : navItems.find((item) => { const [path, query] = item.to.split('?'); return location.pathname === path && (query ? location.search === `?${query}` : !location.search); })?.label) || 'Dashboard';
   const mobileLinks = isAdmin
     ? [
         { id: 'overview', label: 'Ringkasan', icon: LayoutDashboard },
@@ -195,7 +198,7 @@ export default function AppShell() {
             {navItems.map((item) => {
               const Icon = item.icon;
               return (
-                <NavLink key={item.to} to={item.to} onClick={() => setMobileOpen(false)} end className={({ isActive }) => `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${isActive ? 'bg-brand-50 text-brand-700' : 'text-slate-600 hover:bg-slate-50 hover:text-ink'}`}>
+                <NavLink key={item.to} to={item.to} onClick={() => setMobileOpen(false)} end className={() => { const [path, query] = item.to.split('?'); const active = location.pathname === path && (query ? location.search === `?${query}` : !location.search); return `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${active ? 'bg-brand-50 text-brand-700' : 'text-slate-600 hover:bg-slate-50 hover:text-ink'}`; }}>
                   <Icon size={17} strokeWidth={1.8} />{item.label}
                 </NavLink>
               );
