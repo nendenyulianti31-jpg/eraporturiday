@@ -94,6 +94,37 @@ Form login menyediakan pilihan **Tetap masuk di perangkat ini**.
 
 Tidak ada password master atau kode universal seperti `adminselaluada`. Admin yang login memakai akun ber-role `ADMIN` dapat melihat, membuat, mengubah, menonaktifkan, dan mereset akun melalui menu Pengguna & Guru. Password akun lain tidak dapat dibaca karena hanya hash dan salt yang disimpan.
 
+## Tukar Akses Admin dengan PIN
+
+Fitur ini memungkinkan Admin berpindah sementara ke akun Guru Mapel atau Wali Kelas. Password guru tidak dibuka atau digunakan.
+
+### Konfigurasi PIN pertama kali
+
+1. Buka **Apps Script → Project Settings → Script Properties**.
+2. Tambahkan property `ADMIN_SWITCH_PIN_SETUP` dengan PIN numerik pilihan Admin, panjang 8-12 digit.
+3. Simpan property tersebut.
+4. Kembali ke editor Apps Script, pilih fungsi `configureAdminSwitchPinFromProperties`, lalu klik **Run**.
+5. Fungsi membuat salt dan hash PBKDF2-HMAC-SHA256, menyimpan hash/salt/iterasi di Script Properties, lalu menghapus nilai plaintext `ADMIN_SWITCH_PIN_SETUP`.
+6. Untuk mengganti PIN di kemudian hari, isi property `ADMIN_SWITCH_PIN_SETUP` dengan PIN baru lalu jalankan fungsi yang sama.
+7. Deploy versi Web App terbaru melalui **Deploy → Manage deployments → Edit → New version → Deploy**.
+
+Jangan menaruh PIN pada kode frontend, Google Sheets, source code repository, atau membagikannya melalui chat. Batasi akses editor Apps Script hanya untuk pengelola tepercaya.
+
+### Alur dan batas keamanan
+
+- Admin membuka menu **Pengguna → Tukar Akses**, memilih akun aktif Guru Mapel/Wali Kelas, lalu memasukkan PIN.
+- Apps Script memverifikasi PIN di server menggunakan hash + salt. Lima percobaan salah mengunci percobaan PIN selama 15 menit untuk Admin tersebut.
+- Akun tujuan tidak boleh ber-role ADMIN dan tidak boleh masih wajib mengganti password awal.
+- Sesi tukar akses berlaku maksimal 1 jam dan hanya mendapat hak sesuai role akun tujuan. Otorisasi penugasan/kelas tetap dijalankan oleh endpoint backend.
+- Banner **Kembali ke Admin** mengakhiri sesi tukar akses dan membuat sesi Admin baru.
+- Jika sesi tukar akses berakhir atau hilang, frontend mencoba memulihkan token Admin asal yang disimpan lokal.
+- Setiap aktivitas selama Tukar Akses ditulis di Log atas ID Admin asal, dengan akun yang sedang digunakan dicatat pada detail log.
+- Perubahan password sendiri diblokir selama Tukar Akses. Untuk mengubah password, kembali ke sesi Admin atau login langsung dengan akun pemilik.
+
+Endpoint tambahan:
+- `admin.switchAccess.start` — Admin terautentikasi + PIN; membuat sesi sementara untuk akun tujuan.
+- `auth.switchAccess.end` — hanya sesi Tukar Akses yang valid; mengembalikan sesi Admin asal.
+
 ## Deploy Web App Apps Script
 
 1. Di Apps Script, pilih **Deploy → New deployment**.
