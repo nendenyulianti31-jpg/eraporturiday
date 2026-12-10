@@ -195,7 +195,11 @@ export default function TeacherPage() {
 
       <section className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
         <div className="mb-4 flex items-center gap-2"><BookOpen size={18} className="text-brand-700" /><h2 className="text-sm font-semibold text-ink">Penugasan saya</h2></div>
-        {loadingAssignments ? <p className="py-6 text-center text-sm text-muted">Memuat penugasan…</p> : assignments.length === 0 ? (
+        {loadingAssignments ? (
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" role="status" aria-label="Memuat penugasan">
+            {[0, 1, 2].map((item) => <div key={item} className="rounded-lg border border-line p-4"><div className="skeleton-shimmer h-4 w-2/3 rounded" /><div className="skeleton-shimmer mt-3 h-3 w-1/2 rounded" /><div className="skeleton-shimmer mt-4 h-3 w-4/5 rounded" /></div>)}
+          </div>
+        ) : assignments.length === 0 ? (
           <div className="rounded-xl bg-canvas px-4 py-8 text-center"><Users size={24} className="mx-auto text-slate-400" /><p className="mt-2 text-sm font-semibold text-ink">Belum ada penugasan aktif</p><p className="mt-1 text-xs text-muted">Hubungi administrator untuk menetapkan mapel, kelas, tahun ajaran, dan semester.</p></div>
         ) : (
           <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3 stagger-once">
@@ -222,7 +226,11 @@ export default function TeacherPage() {
             </div>
             <div className="mt-4 overflow-hidden rounded-xl border border-line">
               <div className="hidden grid-cols-[minmax(0,1fr)_90px_90px_82px] gap-3 bg-canvas px-3 py-2.5 text-[10px] font-semibold uppercase tracking-wide text-muted sm:grid"><span>Nama siswa</span><span>Formatif</span><span>Sumatif</span><span>Status</span></div>
-              {loadingGrades ? <div className="py-8 text-center text-sm text-muted">Memuat daftar siswa dan nilai…</div> : rows.length === 0 ? <div className="py-8 text-center text-sm text-muted">Belum ada siswa aktif pada kelas ini.</div> : rows.map(({ student, grade }) => (
+              {loadingGrades ? (
+                <div className="space-y-2 p-3" role="status" aria-label="Memuat daftar siswa">
+                  {[0, 1, 2].map((item) => <div key={item} className="flex items-center gap-3 rounded-lg border border-line p-3"><div className="skeleton-shimmer h-10 w-10 rounded-full" /><div className="min-w-0 flex-1"><div className="skeleton-shimmer h-3.5 w-1/2 rounded" /><div className="skeleton-shimmer mt-2 h-3 w-1/3 rounded" /></div></div>)}
+                </div>
+              ) : rows.length === 0 ? <div className="py-8 text-center text-sm text-muted">Belum ada siswa aktif pada kelas ini.</div> : rows.map(({ student, grade }) => (
                 <button key={student.studentId} type="button" onClick={() => setSelectedStudentId(student.studentId)} className={`grid min-h-[76px] w-full grid-cols-1 gap-1 border-t border-line px-4 py-4 text-left transition-colors first:border-t-0 hover:bg-canvas sm:min-h-0 sm:grid-cols-[minmax(0,1fr)_90px_90px_82px] sm:items-center sm:gap-3 ${selectedStudentId === student.studentId ? 'bg-brand-50' : 'bg-white hover:bg-slate-50'}`}>
                   <span className="min-w-0"><span className="block truncate text-sm font-medium text-ink">{student.fullName}</span><span className="mt-0.5 block text-[11px] text-muted">NIS {student.nis || '—'}</span></span>
                   <span className="text-xs text-muted sm:hidden">Formatif: {grade?.formativeAverage ?? '—'} · Sumatif: {grade?.summativeAverage ?? '—'}</span>
