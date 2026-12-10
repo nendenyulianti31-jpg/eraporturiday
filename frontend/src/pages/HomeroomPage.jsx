@@ -3,6 +3,7 @@ import { AlertCircle, Award, BookOpenCheck, CalendarDays, CheckCircle2, Clipboar
 import { api } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
 import ReportPrint from '../components/ReportPrint.jsx';
+import Pagination from '../components/Pagination.jsx';
 
 const TABS = [
   { id: 'rapor', label: 'Rapor', icon: FileText },
@@ -34,6 +35,8 @@ export default function HomeroomPage() {
   const [classId, setClassId] = useState('');
   const [students, setStudents] = useState([]);
   const [studentId, setStudentId] = useState('');
+  const [studentPage, setStudentPage] = useState(1);
+  const [studentPageSize, setStudentPageSize] = useState(10);
   const [term, setTerm] = useState(null);
   const [completeness, setCompleteness] = useState(null);
   const [report, setReport] = useState(null);
@@ -53,6 +56,11 @@ export default function HomeroomPage() {
 
   const selectedClass = useMemo(() => classes.find((item) => item.classId === classId) || null, [classes, classId]);
   const selectedStudent = useMemo(() => students.find((item) => item.studentId === studentId) || null, [students, studentId]);
+  const visibleStudents = useMemo(() => students.slice((studentPage - 1) * studentPageSize, studentPage * studentPageSize), [students, studentPage, studentPageSize]);
+  useEffect(() => {
+    const maxPage = Math.max(1, Math.ceil(students.length / studentPageSize));
+    if (studentPage > maxPage) setStudentPage(maxPage);
+  }, [students.length, studentPage, studentPageSize]);
   const completenessRow = useMemo(() => (completeness?.classes || []).find((item) => item.classId === classId) || null, [completeness, classId]);
 
   const loadInitial = useCallback(async () => {
@@ -243,7 +251,7 @@ export default function HomeroomPage() {
           <div className="grid gap-5 xl:grid-cols-[minmax(280px,.72fr)_minmax(0,1.28fr)]">
             <section className="min-w-0 rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
               <div className="flex items-center justify-between gap-2"><h2 className="text-sm font-semibold text-ink">Daftar siswa</h2><span className="rounded-full bg-canvas px-2.5 py-1 text-[10px] font-semibold text-muted">{students.length} siswa</span></div>
-              {loadingStudents ? <p className="py-8 text-center text-sm text-muted">Memuat siswa…</p> : students.length === 0 ? <p className="py-8 text-center text-sm text-muted">Belum ada siswa pada kelas ini.</p> : <div className="mt-3 max-h-[640px] space-y-1 overflow-y-auto">{students.map((student) => <button key={student.studentId} type="button" onClick={() => { setBulkReports([]); setStudentId(student.studentId); }} className={`w-full rounded-xl px-3 py-3 text-left transition ${studentId === student.studentId ? 'bg-brand-50 ring-1 ring-brand-100' : 'hover:bg-slate-50'}`}><span className="block truncate text-sm font-medium text-ink">{student.fullName}</span><span className="mt-0.5 block text-[11px] text-muted">NIS {student.nis || '—'} · {student.gender || '—'}</span></button>)}</div>}
+              {loadingStudents ? <p className="py-8 text-center text-sm text-muted">Memuat siswa…</p> : students.length === 0 ? <p className="py-8 text-center text-sm text-muted">Belum ada siswa pada kelas ini.</p> : <div className="mt-3 max-h-[640px] space-y-1 overflow-y-auto">{visibleStudents.map((student) => <button key={student.studentId} type="button" onClick={() => { setBulkReports([]); setStudentId(student.studentId); }} className={`w-full rounded-xl px-3 py-3 text-left transition ${studentId === student.studentId ? 'bg-brand-50 ring-1 ring-brand-100' : 'hover:bg-slate-50'}`}><span className="block truncate text-sm font-medium text-ink">{student.fullName}</span><span className="mt-0.5 block text-[11px] text-muted">NIS {student.nis || '—'} · {student.gender || '—'}</span></button>)}</div><Pagination page={studentPage} pageSize={studentPageSize} total={students.length} onPageChange={setStudentPage} onPageSizeChange={(size) => { setStudentPageSize(size); setStudentPage(1); }} />
             </section>
 
             <section className="min-w-0 rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
