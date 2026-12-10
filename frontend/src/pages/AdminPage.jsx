@@ -211,7 +211,7 @@ export default function AdminPage() {
 
   async function handleSwitchAccess(event) {
     event.preventDefault();
-    if (!switchTargetId || !/^\\d{8,12}$/.test(switchPin)) {
+    if (!switchTargetId || !/^\d{8,12}$/.test(switchPin)) {
       showNotice('Pilih akun tujuan dan masukkan PIN angka 8 sampai 12 digit.', 'error');
       return;
     }
@@ -405,14 +405,14 @@ export default function AdminPage() {
               </div>
               <div>
                 <label className="form-label" htmlFor="switch-pin">PIN autentikasi Admin</label>
-                <input id="switch-pin" type="password" inputMode="numeric" pattern="[0-9]{8,12}" minLength={8} maxLength={12} autoComplete="off" required value={switchPin} onChange={(event) => setSwitchPin(event.target.value.replace(/\\D/g, '').slice(0, 12))} className="field-control max-w-sm" placeholder="Masukkan PIN 8–12 digit" />
+                <input id="switch-pin" type="password" inputMode="numeric" pattern="[0-9]{8,12}" minLength={8} maxLength={12} autoComplete="off" required value={switchPin} onChange={(event) => setSwitchPin(event.target.value.replace(/\D/g, '').slice(0, 12))} className="field-control max-w-sm" placeholder="Masukkan PIN 8–12 digit" />
                 <p className="mt-1 text-[11px] text-muted">PIN diverifikasi di Google Apps Script. Lima percobaan salah mengunci fitur selama 15 menit.</p>
               </div>
               <div className="rounded-xl border border-amber-100 bg-amber-50/70 p-3 text-xs leading-5 text-amber-900">
                 Akses sementara berlaku maksimal 1 jam. Aktivitas dicatat atas Admin yang memulai Tukar Akses dan akun yang sedang digunakan. Klik "Kembali ke Admin" untuk mengakhiri lebih awal.
               </div>
               <div className="flex justify-end">
-                <button type="submit" disabled={switchBusy || !switchTargetId || !/^\\d{8,12}$/.test(switchPin)} className="button-primary gap-2">
+                <button type="submit" disabled={switchBusy || !switchTargetId || !/^\d{8,12}$/.test(switchPin)} className="button-primary gap-2">
                   <Users size={16} />{switchBusy ? 'Memverifikasi PIN…' : 'Verifikasi PIN & Tukar Akses'}
                 </button>
               </div>
