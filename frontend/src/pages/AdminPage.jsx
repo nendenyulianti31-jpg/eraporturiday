@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   Activity, AlertCircle, ArrowDownToLine, BookOpen, Check, CheckCircle2, ChevronRight,
   CircleHelp, ClipboardList, Copy, FileText, GraduationCap, LayoutDashboard, Lock,
@@ -11,14 +12,6 @@ import { ADMIN_NAV, ENTITY_CONFIG, USER_FIELDS } from '../adminConfig.js';
 import { displayBoolean, parseCsv, prettyGroup } from '../utils.js';
 import Modal from '../components/Modal.jsx';
 
-const ICONS = { overview: LayoutDashboard, settings: Settings2, users: Users, Jurusan: GraduationCap, Kelas: School, Siswa: UserRound, Mapel: BookOpen, Pengampu: ClipboardList, TemplateCP: FileText, lock: Lock };
-const ADMIN_MENU_GROUPS = [
-  { label: 'Ringkasan', items: ['overview'] },
-  { label: 'Data Sekolah', items: ['settings', 'Jurusan', 'Kelas', 'Siswa'] },
-  { label: 'Akademik', items: ['Mapel', 'Pengampu', 'TemplateCP'] },
-  { label: 'Pengguna', items: ['users'] },
-  { label: 'Pengendalian', items: ['lock'] }
-];
 const ENTITY_KEYS = Object.keys(ENTITY_CONFIG);
 const EMPTY_DATA = { Jurusan: [], Kelas: [], Siswa: [], Mapel: [], Pengampu: [], TemplateCP: [] };
 
@@ -59,7 +52,15 @@ function TableCell({ children }) {
 
 export default function AdminPage() {
   const { token, user } = useAuth();
-  const [section, setSection] = useState('overview');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const section = searchParams.get('section') || 'overview';
+  const setSection = (nextSection) => {
+    const next = new URLSearchParams(searchParams);
+    if (nextSection === 'overview') next.delete('section');
+    else next.set('section', nextSection);
+    setSearchParams(next);
+    setSearch('');
+  };
   const [settings, setSettings] = useState(null);
   const [users, setUsers] = useState([]);
   const [records, setRecords] = useState(EMPTY_DATA);
@@ -305,43 +306,7 @@ export default function AdminPage() {
 
       {notice && <div role="status" className={`flex items-start gap-2 rounded-xl border px-3.5 py-3 text-sm ${notice.type === 'error' ? 'border-red-100 bg-red-50 text-red-700' : 'border-emerald-100 bg-emerald-50 text-emerald-800'}`}><CheckCircle2 size={17} className="mt-0.5 shrink-0" />{notice.message}<button type="button" onClick={() => setNotice(null)} className="ml-auto"><X size={15} /></button></div>}
 
-      <div className="grid items-start gap-5 lg:grid-cols-[230px_minmax(0,1fr)]">
-        <aside className="rounded-2xl border border-line bg-white p-3 shadow-sm lg:sticky lg:top-24">
-          <div className="mb-3 px-2 pt-1">
-            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">Navigasi administrasi</p>
-            <p className="mt-1 text-xs text-muted">Pilih bagian yang ingin dikelola.</p>
-          </div>
-          <nav className="hidden space-y-4 lg:block" aria-label="Menu administrasi">
-            {ADMIN_MENU_GROUPS.map((group) => (
-              <div key={group.label}>
-                <p className="mb-1 px-2 text-[10px] font-bold uppercase tracking-[0.13em] text-slate-400">{group.label}</p>
-                <div className="space-y-0.5">
-                  {group.items.map((id) => {
-                    const item = ADMIN_NAV.find((entry) => entry.id === id);
-                    if (!item) return null;
-                    const Icon = ICONS[item.id] || LayoutDashboard;
-                    return <button key={item.id} type="button" onClick={() => { setSection(item.id); setSearch(''); }} aria-current={section === item.id ? 'page' : undefined} className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition ${section === item.id ? 'bg-brand-50 text-brand-700 ring-1 ring-inset ring-brand-100' : 'text-slate-600 hover:bg-canvas hover:text-ink'}`}><Icon size={15} className="shrink-0" />{item.label}</button>;
-                  })}
-                </div>
-              </div>
-            ))}
-          </nav>
-          <div className="lg:hidden">
-            <label htmlFor="admin-section-select" className="sr-only">Pilih menu administrasi</label>
-            <select id="admin-section-select" value={section} onChange={(event) => { setSection(event.target.value); setSearch(''); }} className="field-control">
-              {ADMIN_MENU_GROUPS.map((group) => (
-                <optgroup key={group.label} label={group.label}>
-                  {group.items.map((id) => {
-                    const item = ADMIN_NAV.find((entry) => entry.id === id);
-                    return item ? <option key={item.id} value={item.id}>{item.label}</option> : null;
-                  })}
-                </optgroup>
-              ))}
-            </select>
-          </div>
-        </aside>
-
-        <div className="min-w-0 space-y-5">
+      <div className="space-y-5">
           {section === 'overview' && (
         <section className="space-y-5">
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -419,7 +384,6 @@ export default function AdminPage() {
         </section>
       )}
 
-        </div>
       </div>
 
       {modal?.kind === 'entity' && <Modal title={`${modal.mode === 'create' ? 'Tambah' : 'Edit'} ${ENTITY_CONFIG[modal.entity].title.toLowerCase()}`} description="Isi data sesuai ketentuan sekolah." fields={modal.fields} record={modal.record} choices={choices} onClose={() => setModal(null)} onSubmit={submitEntity} busy={busy} />}
