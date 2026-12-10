@@ -1457,6 +1457,60 @@ function seedDummyData() {
   return result;
 }
 
+/**
+ * Buat akun Admin pertama tanpa menambahkan data dummy.
+ * Isi Script Properties INITIAL_ADMIN_USERNAME, INITIAL_ADMIN_NAME (opsional),
+ * dan INITIAL_ADMIN_PASSWORD, lalu jalankan fungsi ini manual dari editor.
+ * Password property dihapus setelah akun berhasil dibuat.
+ */
+function createInitialAdminFromProperties() {
+  setupApp();
+  const properties = PropertiesService.getScriptProperties();
+  const username = String(properties.getProperty('INITIAL_ADMIN_USERNAME') || 'admin').trim().toLowerCase();
+  const fullName = String(properties.getProperty('INITIAL_ADMIN_NAME') || 'Administrator Sekolah').trim();
+  const password = String(properties.getProperty('INITIAL_ADMIN_PASSWORD') || '');
+
+  if (!/^[a-z0-9._-]{3,60}$/.test(username)) {
+    throw new Error('Username Admin harus 3-60 karakter: huruf kecil, angka, titik, garis bawah, atau tanda hubung.');
+  }
+  validatePassword_(password);
+
+  const result = withWriteLock_(function () {
+    const users = getRows_('Users');
+    const hasActiveAdmin = users.some(function (item) {
+      return toBoolean_(item.isActive) && parseJsonArray_(item.roles).indexOf('ADMIN') !== -1;
+    });
+    if (hasActiveAdmin) {
+      throw new Error('Akun Admin aktif sudah ada. Pembuatan Admin awal dibatalkan.');
+    }
+    if (users.some(function (item) { return String(item.username || '').toLowerCase() === username; })) {
+      throw new Error('Username sudah digunakan. Ubah INITIAL_ADMIN_USERNAME di Script Properties.');
+    }
+
+    const now = nowIso_();
+    const record = Object.assign({
+      userId: makeId_(),
+      username: username,
+      fullName: fullName || 'Administrator Sekolah',
+      roles: JSON.stringify(['ADMIN']),
+      isActive: true,
+      mustChangePassword: true,
+      createdAt: now,
+      updatedAt: now
+    }, createPasswordCredentials_(password));
+
+    appendRecords_('Users', [record]);
+    addLog_(null, 'BOOTSTRAP_ADMIN', 'Users', record.userId, { username: username });
+    return { created: true, username: username, role: 'ADMIN', mustChangePassword: true };
+  });
+
+  // Hapus rahasia setelah sukses; password tidak dikembalikan atau dicatat ke log.
+  properties.deleteProperty('INITIAL_ADMIN_PASSWORD');
+  properties.deleteProperty('INITIAL_ADMIN_USERNAME');
+  properties.deleteProperty('INITIAL_ADMIN_NAME');
+  return result;
+}
+
 function createSeedUser_(username, fullName, roles, password, now) {
   return Object.assign({ userId: makeId_(), username: username, fullName: fullName, roles: JSON.stringify(roles),
     isActive: true, mustChangePassword: true, createdAt: now, updatedAt: now }, createPasswordCredentials_(password));
