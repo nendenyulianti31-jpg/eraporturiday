@@ -51,15 +51,13 @@ export const ENTITY_CONFIG = {
     ]
   },
   Mapel: {
-    title: 'Mata pelajaran', description: 'Kelompokkan mapel dan tentukan bobot nilai formatif serta sumatif.', key: 'subjectId',
-    columns: ['code', 'subjectName', 'subjectGroup', 'jurusanId', 'formativeWeight', 'summativeWeight', 'isActive'],
+    title: 'Mata pelajaran', description: 'Kelompokkan mata pelajaran sesuai struktur kurikulum sekolah.', key: 'subjectId',
+    columns: ['code', 'subjectName', 'subjectGroup', 'jurusanId', 'isActive'],
     fields: [
       { name: 'code', label: 'Kode mapel', required: true },
       { name: 'subjectName', label: 'Nama mata pelajaran', required: true },
       { name: 'subjectGroup', label: 'Kelompok mapel', type: 'select', options: [{ value: 'UMUM', label: 'Umum' }, { value: 'DASAR_PROGRAM_KEAHLIAN', label: 'Dasar Program Keahlian' }, { value: 'KONSENTRASI_KEAHLIAN', label: 'Konsentrasi Keahlian' }], required: true },
       { name: 'jurusanId', label: 'Jurusan (opsional)', type: 'select', source: 'jurusanWithAll', allowEmpty: true },
-      { name: 'formativeWeight', label: 'Bobot formatif (%)', type: 'number', min: 0, max: 100, defaultValue: 40, required: true },
-      { name: 'summativeWeight', label: 'Bobot sumatif (%)', type: 'number', min: 0, max: 100, defaultValue: 60, required: true },
       { name: 'isActive', label: 'Status aktif', type: 'checkbox', defaultValue: true }
     ]
   },
