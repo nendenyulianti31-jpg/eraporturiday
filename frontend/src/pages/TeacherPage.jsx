@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertCircle, BookOpen, Check, CheckCircle2, ChevronDown, FilePenLine, LockKeyhole, Save, ShieldCheck, Users } from 'lucide-react';
 import { api } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
+import Pagination from '../components/Pagination.jsx';
 
 function formatGroup(value) {
   return ({
@@ -49,6 +50,8 @@ export default function TeacherPage() {
   const [activeKey, setActiveKey] = useState('');
   const [rows, setRows] = useState([]);
   const [selectedStudentId, setSelectedStudentId] = useState('');
+  const [studentPage, setStudentPage] = useState(1);
+  const [studentPageSize, setStudentPageSize] = useState(10);
   const [formativeText, setFormativeText] = useState('');
   const [summativeText, setSummativeText] = useState('');
   const [descriptionSource, setDescriptionSource] = useState('AUTO');
@@ -63,6 +66,11 @@ export default function TeacherPage() {
 
   const activeAssignment = useMemo(() => assignments.find((item) => item.assignmentId === activeKey) || null, [assignments, activeKey]);
   const selectedRow = useMemo(() => rows.find((item) => item.student.studentId === selectedStudentId) || null, [rows, selectedStudentId]);
+  const visibleRows = useMemo(() => rows.slice((studentPage - 1) * studentPageSize, studentPage * studentPageSize), [rows, studentPage, studentPageSize]);
+  useEffect(() => {
+    const maxPage = Math.max(1, Math.ceil(rows.length / studentPageSize));
+    if (studentPage > maxPage) setStudentPage(maxPage);
+  }, [rows.length, studentPage, studentPageSize]);
   const previewScore = calculatePreview(formativeText, summativeText, activeAssignment);
   const canEdit = Boolean(activeAssignment && !locked && !selectedRow?.grade?.status?.includes('FINAL'));
 
@@ -92,6 +100,7 @@ export default function TeacherPage() {
     try {
       const result = await api.teacherGradeList(assignment.class.classId, assignment.subject.subjectId, token);
       setRows(result.students || []);
+      setStudentPage(1);
       setLocked(Boolean(result.locked));
       setTerm(result.term || null);
       setSelectedStudentId((current) => current && (result.students || []).some((item) => item.student.studentId === current) ? current : '');
@@ -230,7 +239,7 @@ export default function TeacherPage() {
                 <div className="space-y-2 p-3" role="status" aria-label="Memuat daftar siswa">
                   {[0, 1, 2].map((item) => <div key={item} className="flex items-center gap-3 rounded-lg border border-line p-3"><div className="skeleton-shimmer h-10 w-10 rounded-full" /><div className="min-w-0 flex-1"><div className="skeleton-shimmer h-3.5 w-1/2 rounded" /><div className="skeleton-shimmer mt-2 h-3 w-1/3 rounded" /></div></div>)}
                 </div>
-              ) : rows.length === 0 ? <div className="py-8 text-center text-sm text-muted">Belum ada siswa aktif pada kelas ini.</div> : rows.map(({ student, grade }) => (
+              ) : rows.length === 0 ? <div className="py-8 text-center text-sm text-muted">Belum ada siswa aktif pada kelas ini.</div> : visibleRows.map(({ student, grade }) => (
                 <button key={student.studentId} type="button" onClick={() => setSelectedStudentId(student.studentId)} className={`grid min-h-[76px] w-full grid-cols-1 gap-1 border-t border-line px-4 py-4 text-left transition-colors first:border-t-0 hover:bg-canvas sm:min-h-0 sm:grid-cols-[minmax(0,1fr)_90px_90px_82px] sm:items-center sm:gap-3 ${selectedStudentId === student.studentId ? 'bg-brand-50' : 'bg-white hover:bg-slate-50'}`}>
                   <span className="min-w-0"><span className="block truncate text-sm font-medium text-ink">{student.fullName}</span><span className="mt-0.5 block text-[11px] text-muted">NIS {student.nis || '—'}</span></span>
                   <span className="text-xs text-muted sm:hidden">Formatif: {grade?.formativeAverage ?? '—'} · Sumatif: {grade?.summativeAverage ?? '—'}</span>
@@ -240,6 +249,7 @@ export default function TeacherPage() {
                 </button>
               ))}
             </div>
+            <Pagination page={studentPage} pageSize={studentPageSize} total={rows.length} onPageChange={setStudentPage} onPageSizeChange={(size) => { setStudentPageSize(size); setStudentPage(1); }} />
           </section>
 
           <section className="min-w-0 rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
