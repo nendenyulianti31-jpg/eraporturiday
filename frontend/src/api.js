@@ -206,6 +206,9 @@ Object.assign(api, {
   teacherGradeList: (classId, subjectId, token) => apiCall('teacher.grade.list', { classId, subjectId }, token),
   saveTeacherGrade: (payload, token) => apiCall('teacher.grade.save', payload, token),
   finalizeTeacherGrade: (gradeId, token) => apiCall('teacher.grade.finalize', { gradeId }, token),
+  teacherTpList: (classId, subjectId, studentId, token) => apiCall('teacher.tp.list', { classId, subjectId, studentId }, token),
+  saveTeacherTp: (payload, token) => apiCall('teacher.tp.save', payload, token),
+  saveTeacherTpAssessment: (payload, token) => apiCall('teacher.tp.assess', payload, token),
 
   // API Wali Kelas
   homeroomClasses: (token) => apiCall('homeroom.classes', {}, token),
