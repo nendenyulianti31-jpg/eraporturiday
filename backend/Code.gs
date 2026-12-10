@@ -178,6 +178,9 @@ function dispatchAuthenticated_(action, data, user) {
     case 'teacher.tp.assess':
       requireRole_(user, ['GURU_MAPEL']);
       return saveTeacherTpAssessment_(data, user);
+    case 'teacher.tp.assess.bulk':
+      requireRole_(user, ['GURU_MAPEL']);
+      return saveTeacherTpAssessmentsBulk_(data, user);
     case 'teacher.grade.save':
       requireRole_(user, ['GURU_MAPEL']);
       return saveTeacherGrade_(data, user);
@@ -1583,6 +1586,20 @@ function saveTeacherTp_(data, user) {
     delete record._rowNumber;
     return { tp: record };
   });
+}
+
+function saveTeacherTpAssessmentsBulk_(data, user) {
+  const items = Array.isArray(data.items) ? data.items : [];
+  if (!items.length || items.length > 500) throw apiError_('VALIDATION_ERROR', 'Impor harus berisi 1 sampai 500 baris.');
+  const results = [];
+  items.forEach(function (item, index) {
+    try {
+      results.push(saveTeacherTpAssessment_(item, user));
+    } catch (error) {
+      throw apiError_('BULK_IMPORT_ERROR', 'Baris ' + (index + 2) + ' gagal disimpan: ' + (error.message || String(error)) + '. Sebanyak ' + results.length + ' baris sebelumnya sudah tersimpan.');
+    }
+  });
+  return { saved: results.length };
 }
 
 function saveTeacherTpAssessment_(data, user) {
