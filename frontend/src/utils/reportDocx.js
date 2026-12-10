@@ -1,0 +1,198 @@
+import {
+  AlignmentType, BorderStyle, Document, PageBreak, Packer, Paragraph, Table,
+  TableCell, TableRow, TextRun, VerticalAlign, WidthType
+} from 'docx';
+
+const BORDER = { style: BorderStyle.SINGLE, size: 4, color: '222222' };
+const BORDERS = { top: BORDER, bottom: BORDER, left: BORDER, right: BORDER };
+const NO_BORDERS = {
+  top: { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' },
+  bottom: { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' },
+  left: { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' },
+  right: { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' },
+};
+const TABLE_WIDTH = 9638; // ±17 cm
+const FONT = 'Arial';
+const pt = (value) => Math.round(value * 2);
+const textRun = (text, bold = false, size = 10) => new TextRun({
+  text: String(text ?? ''),
+  bold,
+  font: FONT,
+  size: pt(size),
+});
+const para = (text, options = {}) => new Paragraph({
+  alignment: options.align || AlignmentType.LEFT,
+  spacing: { before: options.before ?? 0, after: options.after ?? 0, line: 240 },
+  children: Array.isArray(text) ? text : [textRun(text, options.bold, options.size || 10)],
+});
+const cell = (content, width, options = {}) => new TableCell({
+  width: { size: width, type: WidthType.DXA },
+  borders: options.noBorder ? NO_BORDERS : BORDERS,
+  margins: { top: 55, bottom: 55, left: 75, right: 75 },
+  verticalAlign: options.vAlign || VerticalAlign.CENTER,
+  children: (Array.isArray(content) ? content : [content]).map((item) =>
+    item instanceof Paragraph ? item : para(item, options)
+  ),
+});
+const row = (cells) => new TableRow({ children: cells });
+const table = (rows, widths, options = {}) => new Table({
+  width: { size: options.width || TABLE_WIDTH, type: WidthType.DXA },
+  columnWidths: widths,
+  layout: 'fixed',
+  rows: rows.map((items) => row(items)),
+  borders: options.noBorder ? NO_BORDERS : BORDERS,
+});
+const heading = (label) => para(label, { bold: true, align: AlignmentType.CENTER, size: 10, before: 80, after: 40 });
+const blank = (height = 1) => new Paragraph({ spacing: { before: 0, after: height * 20 }, children: [textRun(' ', false, 10)] });
+const safe = (value) => value === null || value === undefined || value === '' ? '...........................' : String(value);
+const phaseFromClass = (info = {}) => info.phase || (info.tingkat === 'X' ? 'E' : (info.tingkat === 'XI' || info.tingkat === 'XII' ? 'F' : '...........................'));
+const semesterNo = (semester) => semester === 'GENAP' ? '2 (Dua)' : '1 (Satu)';
+const semesterName = (semester) => semester === 'GENAP' ? 'GENAP' : 'GASAL';
+
+function competencyText(item) {
+  const existing = String(item.grade?.achievementDescription || '').trim();
+  if (existing) return existing;
+  const score = Number(item.grade?.finalScore);
+  const subject = item.subject?.subjectName || 'mata pelajaran';
+  if (!Number.isFinite(score)) return '...........................';
+  if (score >= 88) return `Menunjukkan penguasaan yang sangat baik dalam kompetensi ${subject}.`;
+  if (score >= 78) return `Menunjukkan penguasaan yang baik dalam kompetensi ${subject}. Perlu meningkatkan ketelitian dan kemandirian dalam penerapannya.`;
+  return `Perlu bimbingan/bantuan dalam memahami dan menerapkan kompetensi ${subject}.`;
+}
+
+function reportTables(report) {
+  const { school = {}, student = {}, class: classInfo = {}, term = {}, grades = [], attendance = {}, extracurriculars = [], p5 = [], homeroomNote = '', homeroomTeacher = {} } = report || {};
+  const identityWidths = [1350, 220, 2700, 1450, 220, 3698];
+  const identityRows = [
+    [['Nama', true], [':', false], [safe(student.fullName), true], ['Kelas', true], [':', false], [safe(classInfo.className), true]],
+    [['NISN', true], [':', false], [safe(student.nisn), true], ['Fase', true], [':', false], [phaseFromClass(classInfo), true]],
+    [['Nama Sekolah', true], [':', false], [safe(school.schoolName), true], ['Semester', true], [':', false], [semesterNo(term.semester), true]],
+    [['Alamat', true], [':', false], [safe(school.schoolAddress), true], ['Tahun Pelajaran', true], [':', false], [safe(term.academicYear), true]],
+  ].map((values) => values.map((value, index) => cell(para(value[0], { bold: value[1], size: 9.5, align: index === 1 || index === 4 ? AlignmentType.CENTER : AlignmentType.LEFT }), identityWidths[index])));
+  const identity = table(identityRows, identityWidths);
+
+  const gradeWidths = [709, 2693, 1417, 4819];
+  const gradeRows = [[
+    cell(para('No', { bold: true, align: AlignmentType.CENTER }), gradeWidths[0]),
+    cell(para('Mata Pelajaran', { bold: true, align: AlignmentType.CENTER }), gradeWidths[1]),
+    cell(para('Nilai Akhir', { bold: true, align: AlignmentType.CENTER }), gradeWidths[2]),
+    cell(para('Capaian Kompetensi', { bold: true, align: AlignmentType.CENTER }), gradeWidths[3]),
+  ]];
+  (grades || []).forEach((item, index) => gradeRows.push([
+    cell(para(String(index + 1), { align: AlignmentType.CENTER }), gradeWidths[0]),
+    cell(para(item.subject?.subjectName || '...........................', { size: 9.5 }), gradeWidths[1]),
+    cell(para(item.grade?.finalScore ?? '...........................', { align: AlignmentType.CENTER, bold: true }), gradeWidths[2]),
+    cell(para(competencyText(item), { size: 9.5 }), gradeWidths[3]),
+  ]));
+  if (!grades?.length) gradeRows.push([cell(para('Belum ada nilai final.', { align: AlignmentType.CENTER }), TABLE_WIDTH)]);
+  const gradeTable = table(gradeRows, gradeWidths);
+
+  const p5Rows = [[cell(para('Kokurikuler', { bold: true, align: AlignmentType.CENTER }), TABLE_WIDTH)]];
+  for (let index = 0; index < 2; index += 1) {
+    const item = p5?.[index];
+    p5Rows.push([cell(para(`Tema/Topik ${index + 1} : ${safe(item?.theme)}${item?.dimension ? ` / ${item.dimension}` : ''}`, { bold: true, size: 9.5 }), TABLE_WIDTH)]);
+    p5Rows.push([cell(para(item?.description || '...........................', { size: 9.5 }), TABLE_WIDTH)]);
+  }
+  const p5Table = table(p5Rows, [TABLE_WIDTH]);
+
+  const extraWidths = [709, 2976, 5953];
+  const extraRows = [[
+    cell(para('No', { bold: true, align: AlignmentType.CENTER }), extraWidths[0]),
+    cell(para('Kegiatan Ekstrakurikuler', { bold: true, align: AlignmentType.CENTER }), extraWidths[1]),
+    cell(para('Keterangan', { bold: true, align: AlignmentType.CENTER }), extraWidths[2]),
+  ]];
+  (extracurriculars || []).forEach((item, index) => extraRows.push([
+    cell(para(String(index + 1), { align: AlignmentType.CENTER }), extraWidths[0]),
+    cell(para(item.activityName || '...........................', { size: 9.5 }), extraWidths[1]),
+    cell(para([item.achievement, item.description].filter(Boolean).join(' — ') || '...........................', { size: 9.5 }), extraWidths[2]),
+  ]));
+  extraRows.push([cell(para(' ', { size: 9.5 }), extraWidths[0]), cell(para(' ', { size: 9.5 }), extraWidths[1]), cell(para(' ', { size: 9.5 }), extraWidths[2])]);
+  const extraTable = table(extraRows, extraWidths);
+
+  const bottomWidths = [4144, 5494];
+  const attendanceRows = [
+    [cell(para('Kehadiran', { bold: true, align: AlignmentType.CENTER }), bottomWidths[0])],
+    [cell(para('Sakit : ' + (attendance.sakitDays ?? 0) + ' hari', { size: 9.5 }), bottomWidths[0])],
+    [cell(para('Izin : ' + (attendance.izinDays ?? 0) + ' hari', { size: 9.5 }), bottomWidths[0])],
+    [cell(para('Tanpa Keterangan : ' + (attendance.alphaDays ?? 0) + ' hari', { size: 9.5 }), bottomWidths[0])],
+  ];
+  const noteRows = [
+    [cell(para('Catatan Wali Kelas', { bold: true, align: AlignmentType.CENTER }), bottomWidths[1])],
+    [cell(para(homeroomNote || '...........................', { size: 9.5 }), bottomWidths[1])],
+  ];
+  const bottom = new Table({
+    width: { size: TABLE_WIDTH, type: WidthType.DXA }, columnWidths: bottomWidths, layout: 'fixed',
+    borders: NO_BORDERS,
+    rows: [new TableRow({ children: [
+      new TableCell({ width: { size: bottomWidths[0], type: WidthType.DXA }, borders: NO_BORDERS, margins: { top: 0, bottom: 0, left: 0, right: 100 }, children: [table(attendanceRows, [bottomWidths[0]])] }),
+      new TableCell({ width: { size: bottomWidths[1], type: WidthType.DXA }, borders: NO_BORDERS, margins: { top: 0, bottom: 0, left: 100, right: 0 }, children: [table(noteRows, [bottomWidths[1]])] }),
+    ] })],
+  });
+
+  const parent = table([[cell(para('Tanggapan Orang Tua/Wali Murid', { bold: true, align: AlignmentType.CENTER }), TABLE_WIDTH)], [cell([blank(8), blank(8), blank(8)], TABLE_WIDTH)]], [TABLE_WIDTH]);
+
+  const cityDate = `${safe(school.city)} , ${safe(school.reportMonthYear)}`;
+  const signatureWidths = [4819, 4819];
+  const signatures = new Table({
+    width: { size: TABLE_WIDTH, type: WidthType.DXA }, columnWidths: signatureWidths, layout: 'fixed', borders: NO_BORDERS,
+    rows: [new TableRow({ children: [
+      new TableCell({ width: { size: signatureWidths[0], type: WidthType.DXA }, borders: NO_BORDERS, children: [para('Orang Tua/Wali', { align: AlignmentType.CENTER }), blank(10), para('--------------------', { align: AlignmentType.CENTER })] }),
+      new TableCell({ width: { size: signatureWidths[1], type: WidthType.DXA }, borders: NO_BORDERS, children: [para(cityDate, { align: AlignmentType.CENTER }), para('Wali Kelas', { align: AlignmentType.CENTER }), blank(10), para(safe(homeroomTeacher.fullName), { align: AlignmentType.CENTER, bold: true }), para('NIP. ' + safe(homeroomTeacher.nip), { align: AlignmentType.CENTER, size: 9 })] }),
+    ] })],
+  });
+  const principal = [
+    para('Mengetahui,', { align: AlignmentType.CENTER }),
+    para('Kepala Sekolah', { align: AlignmentType.CENTER }),
+    blank(10),
+    para(safe(school.principalName), { align: AlignmentType.CENTER, bold: true }),
+    para('NIP. ' + safe(school.principalNip), { align: AlignmentType.CENTER, size: 9 }),
+  ];
+
+  return { identity, gradeTable, p5Table, extraTable, bottom, parent, signatures, principal, semester: semesterName(term.semester) };
+}
+
+function makeReportSections(report) {
+  const t = reportTables(report);
+  return [
+    t.identity,
+    para(`LAPORAN HASIL BELAJAR (RAPOR) SEMESTER ${t.semester}`, { bold: true, align: AlignmentType.CENTER, size: 11, before: 100, after: 90 }),
+    t.gradeTable,
+    t.p5Table,
+    t.extraTable,
+    t.bottom,
+    new Paragraph({ children: [new PageBreak()] }),
+    t.parent,
+    blank(4),
+    t.signatures,
+    ...t.principal,
+  ];
+}
+
+export async function downloadReportDocx(reports) {
+  const sections = (reports || []).flatMap((report) => makeReportSections(report));
+  const doc = new Document({
+    sections: [{
+      properties: {
+        page: {
+          size: { width: 12240, height: 15840 },
+          margin: { left: 680, right: 510, top: 907, bottom: 283 },
+        },
+      },
+      children: sections,
+    }],
+    styles: {
+      default: { document: { run: { font: FONT, size: pt(10) }, paragraph: { spacing: { after: 0 } } },
+    },
+  });
+  const blob = await Packer.toBlob(doc);
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  const first = reports?.[0] || {};
+  const cls = String(first.class?.className || 'Kelas').replace(/[^a-z0-9-_]+/gi, '-');
+  link.download = `Rapor-${cls}-${first.term?.academicYear || ''}-${semesterName(first.term?.semester)}.docx`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
