@@ -151,7 +151,7 @@ function reportTables(report) {
     width: { size: TABLE_WIDTH, type: WidthType.DXA }, columnWidths: signatureWidths, layout: 'fixed', borders: NO_BORDERS,
     rows: [new TableRow({ children: [
       new TableCell({ width: { size: signatureWidths[0], type: WidthType.DXA }, borders: NO_BORDERS, children: [para('Orang Tua/Wali', { align: AlignmentType.CENTER }), blank(10), para('--------------------', { align: AlignmentType.CENTER })] }),
-      new TableCell({ width: { size: signatureWidths[1], type: WidthType.DXA }, borders: NO_BORDERS, children: [para(cityDate, { align: AlignmentType.CENTER }), para('Wali Kelas', { align: AlignmentType.CENTER }), blank(10), para(safe(homeroomTeacher.fullName), { align: AlignmentType.CENTER, bold: true }), para('NIP. ' + safe(homeroomTeacher.nip), { align: AlignmentType.CENTER, size: 9 })] }),
+      new TableCell({ width: { size: signatureWidths[1], type: WidthType.DXA }, borders: NO_BORDERS, children: [para(cityDate, { align: AlignmentType.CENTER }), para('Wali Kelas', { align: AlignmentType.CENTER }), blank(10), para(safe(homeroomTeacher.fullName), { align: AlignmentType.CENTER, bold: true }), para((homeroomTeacher.idType || 'NIP') + '. ' + safe(homeroomTeacher.idNumber || homeroomTeacher.nip), { align: AlignmentType.CENTER, size: 9 })] }),
     ] })],
   });
   const principal = [
