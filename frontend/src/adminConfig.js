@@ -27,7 +27,7 @@ export const ENTITY_CONFIG = {
     columns: ['className', 'jurusanId', 'tingkat', 'academicYear', 'homeroomTeacherId', 'isActive'],
     fields: [
       { name: 'className', label: 'Nama kelas', required: true },
-      { name: 'jurusanId', label: 'Jurusan', type: 'select', source: 'jurusan', required: true },
+      { name: 'jurusanId', label: 'Jurusan', type: 'select', source: 'jurusanWithAll', required: true },
       { name: 'tingkat', label: 'Tingkat', type: 'select', options: [{ value: 'X', label: 'X' }, { value: 'XI', label: 'XI' }, { value: 'XII', label: 'XII' }], required: true },
       { name: 'academicYear', label: 'Tahun ajaran', type: 'select', required: true, source: 'academicYear' },
       { name: 'homeroomTeacherId', label: 'Wali kelas', type: 'select', source: 'homeroomTeachers', allowEmpty: true },
