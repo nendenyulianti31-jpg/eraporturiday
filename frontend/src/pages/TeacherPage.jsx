@@ -179,13 +179,12 @@ export default function TeacherPage() {
     const list = rows.map(({ student, grade }) => {
       const saved = tpAchievements.find((item) => item.tpId === selectedTpId && item.studentId === student.studentId);
       const gridKey = selectedTpId + ':' + student.studentId;
-      const draft = tpGrid[gridKey] || {};
+      const pending = tpGrid[gridKey];
+      const draft = pending || { score: saved?.score ?? '', mastery: saved?.mastery ?? '', guidance: saved?.guidance ?? '' };
       const values = {
         fullName: student.fullName, nis: student.nis,
-        score: draft.score ?? saved?.score ?? '',
-        mastery: draft.mastery ?? saved?.mastery ?? '',
-        guidance: draft.guidance ?? saved?.guidance ?? '',
-        status: grade?.status === 'FINAL' ? 'FINAL' : (draft.score !== undefined ? 'BELUM DISIMPAN' : saved ? 'TERSIMPAN' : 'BELUM DIISI')
+        score: draft.score, mastery: draft.mastery, guidance: draft.guidance,
+        status: grade?.status === 'FINAL' ? 'FINAL' : (pending ? 'BELUM DISIMPAN' : saved ? 'TERSIMPAN' : 'BELUM DIISI')
       };
       return { student, grade, saved, draft, values };
     }).filter((row) => {
