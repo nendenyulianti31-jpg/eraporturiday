@@ -1,5 +1,6 @@
 import React from 'react';
-import { Printer } from 'lucide-react';
+import { Download, Printer } from 'lucide-react';
+import { downloadReportDocx } from '../utils/reportDocx.js';
 
 const GROUPS = [
   { key: 'UMUM', label: 'Kelompok Mata Pelajaran Umum' },
@@ -124,16 +125,17 @@ function ReportFirstPage({ report }) {
 function ReportSecondPage({ report }) {
   if (!report) return null;
   const { school = {}, homeroomTeacher = {} } = report;
-  const schoolCity = school.city || 'Cimahi';
+  const schoolCity = school.city || '...........................';
+  const reportMonthYear = school.reportMonthYear || '...........................';
 
   return (
     <article className="report-page report-second-page">
       <section className="report-parent-response">
         <h2>Tanggapan Orang Tua/Wali Murid</h2>
-        <div className="report-parent-response-writing">Kami merasa nyaman dan aman menitipkan anak kami di sekolah ini, karena lingkungan sekolah yang kondusif dan guru-guru yang penyayang.</div>
+        <div className="report-parent-response-writing">{school.parentResponse || ''}</div>
       </section>
 
-      <p className="report-signing-date">{schoolCity}, {formatMonthYear()}</p>
+      <p className="report-signing-date">{schoolCity}, {reportMonthYear}</p>
 
       <div className="report-signature-pair">
         <section>
@@ -144,7 +146,7 @@ function ReportSecondPage({ report }) {
         <section>
           <p>Wali Kelas</p>
           <div className="report-signature-space" />
-          <p className="report-signature-name">( {homeroomTeacher.fullName || '........................................'} )</p>
+          <p className="report-signature-name">{homeroomTeacher.fullName || '...........................'}</p><p className="report-nip">NIP. {homeroomTeacher.nip || '...........................'}</p>
         </section>
       </div>
 
@@ -152,7 +154,7 @@ function ReportSecondPage({ report }) {
         <p>Mengetahui,</p>
         <p>Kepala Sekolah</p>
         <div className="report-principal-space" />
-        <p className="report-signature-name">( {school.principalName || '........................................'} )</p>
+        <p className="report-signature-name">{school.principalName || '...........................'}</p>
         {school.principalNip && <p className="report-nip">NIP. {school.principalNip}</p>}
         {!school.principalNip && <p className="report-nip">NIP. ................................</p>}
       </section>
@@ -165,8 +167,8 @@ export default function ReportPrint({ reports = [], onPrint }) {
   return (
     <section className="rounded-2xl border border-line bg-white p-3 shadow-card sm:p-5">
       <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div><h2 className="text-sm font-semibold text-ink">Pratinjau rapor</h2><p className="mt-1 text-xs text-muted">{reports.length} siswa · 2 halaman per siswa · Kertas F4/Folio · Siap cetak atau simpan sebagai PDF</p></div>
-        <button type="button" onClick={onPrint || (() => window.print())} className="button-primary gap-2"><Printer size={16} />Cetak / Simpan PDF</button>
+        <div><h2 className="text-sm font-semibold text-ink">Pratinjau rapor</h2><p className="mt-1 text-xs text-muted">{reports.length} siswa · 2 halaman per siswa · Letter · Word atau cetak PDF</p></div>
+        <div className="flex flex-wrap gap-2"><button type="button" onClick={() => downloadReportDocx(reports)} className="button-primary gap-2"><Download size={16} />Unduh Word (.docx)</button><button type="button" onClick={onPrint || (() => window.print())} className="button-secondary gap-2"><Printer size={16} />Cetak / Simpan PDF</button></div>
       </div>
       <div className="print-area space-y-5">
         {reports.map((report, index) => (
