@@ -162,15 +162,15 @@ export const api = {
   changePassword: async (currentPassword, newPassword, token) => {
     const challenge = await apiCall('auth.changePassword.challenge', {}, token);
     const [currentProof, nextCredentials] = await Promise.all([
-      createLoginProof(currentPassword, '', challenge),
-      deriveStoredPassword(newPassword, challenge.iterations)
+      createLoginProof(currentPassword, challenge.username, challenge),
+      deriveStoredPassword(newPassword, challenge.newIterations)
     ]);
     return apiCall('auth.changePassword.proof', {
       challengeId: challenge.challengeId,
       currentProof,
       newSalt: nextCredentials.salt,
       newStoredKey: nextCredentials.storedKey,
-      newIterations: Number(challenge.iterations)
+      newIterations: Number(challenge.newIterations)
     }, token);
   },
   getSettings: (token) => apiCall('settings.get', {}, token),
