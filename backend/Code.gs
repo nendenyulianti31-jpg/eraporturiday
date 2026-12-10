@@ -10,7 +10,7 @@ const APP = Object.freeze({
   SWITCH_ACCESS_TTL_SECONDS: 3600,
   REFERENCE_CACHE_SECONDS: 300,
   USER_CACHE_SECONDS: 60,
-  DEFAULT_PASSWORD_ITERATIONS: 10000,
+  DEFAULT_PASSWORD_ITERATIONS: 120000,
   MAX_REQUEST_BYTES: 900000,
   ROLES: Object.freeze(['ADMIN', 'GURU_MAPEL', 'WALI_KELAS']),
   SEMESTERS: Object.freeze(['GANJIL', 'GENAP']),
@@ -53,8 +53,12 @@ function doPost(e) {
     if (!action) throw apiError_('BAD_REQUEST', 'Aksi API wajib diisi.');
 
     let data;
-    if (action === 'auth.login') {
-      data = login_(request.data || {});
+    if (action === 'auth.challenge') {
+      data = createLoginChallenge_(request.data || {});
+    } else if (action === 'auth.loginProof') {
+      data = loginWithProof_(request.data || {});
+    } else if (action === 'auth.login') {
+      data = login_(request.data || {}); // kompatibilitas sementara untuk frontend versi lama
     } else {
       const user = authenticate_(request.token);
       if (action === 'auth.me') {
@@ -198,6 +202,148 @@ function dispatchAuthenticated_(action, data, user) {
 /* Autentikasi, sesi, dan otorisasi                                            */
 /* -------------------------------------------------------------------------- */
 
+/**
+ * Tahap 1 login: kirim salt + nonce acak. Password dan hash tidak pernah dikirim.
+ * PBKDF2 dikerjakan browser melalui Web Crypto, bukan oleh waktu eksekusi Apps Script.
+ */
+function createLoginChallenge_(data) {
+  const username = String(data.username || '').trim().toLowerCase();
+  if (!username || username.length > 60) {
+    throw apiError_('INVALID_CREDENTIALS', 'Username atau password salah.');
+  }
+  assertLoginNotLocked_(username);
+
+  const user = findByField_('Users', 'username', username, false);
+  if (!user || !toBoolean_(user.isActive)) {
+    throw apiError_('INVALID_CREDENTIALS', 'Username atau password salah.');
+  }
+
+  const parts = String(user.passwordAlgorithm || '').split('$');
+  const iterations = Number(parts[1]);
+  if (parts.length !== 3 || parts[0] !== 'PBKDF2-HMAC-SHA256' ||
+      !Number.isInteger(iterations) || iterations < 10000 || iterations > 1000000 ||
+      parts[2] !== '32' || !/^[0-9a-f]{32}$/i.test(String(user.passwordSalt || ''))) {
+    throw apiError_('AUTH_CONFIG_ERROR', 'Konfigurasi autentikasi akun tidak valid. Hubungi administrator.');
+  }
+
+  const challengeId = randomToken_();
+  const nonce = randomHex_(32);
+  const cacheKey = loginChallengeCacheKey_(challengeId);
+  CacheService.getScriptCache().put(cacheKey, JSON.stringify({
+    userId: String(user.userId),
+    username: username,
+    nonce: nonce,
+    issuedAt: Date.now()
+  }), 120);
+
+  return {
+    challengeId: challengeId,
+    nonce: nonce,
+    salt: String(user.passwordSalt),
+    iterations: iterations,
+    algorithm: 'PBKDF2-HMAC-SHA256'
+  };
+}
+
+/**
+ * Tahap 2 login: browser mengirim HMAC atas nonce dengan kunci hasil PBKDF2.
+ * Server hanya menjalankan satu HMAC singkat lalu membandingkannya dengan proof.
+ */
+function loginWithProof_(data) {
+  const challengeId = String(data.challengeId || '');
+  const proof = String(data.proof || '');
+  if (challengeId.length < 40 || challengeId.length > 100 || !/^[A-Za-z0-9+/]{43}=$/.test(proof)) {
+    throw apiError_('INVALID_CREDENTIALS', 'Username atau password salah.');
+  }
+
+  const cache = CacheService.getScriptCache();
+  const key = loginChallengeCacheKey_(challengeId);
+  const raw = cache.get(key);
+  if (!raw) throw apiError_('CHALLENGE_EXPIRED', 'Permintaan login kedaluwarsa. Silakan coba masuk kembali.');
+  cache.remove(key); // setiap challenge hanya boleh dipakai sekali
+
+  let challenge;
+  try {
+    challenge = JSON.parse(raw);
+  } catch (error) {
+    throw apiError_('INVALID_CREDENTIALS', 'Username atau password salah.');
+  }
+
+  const username = String(challenge.username || '');
+  assertLoginNotLocked_(username);
+  const user = findByField_('Users', 'username', username, false);
+  if (!user || !toBoolean_(user.isActive) || String(user.userId) !== String(challenge.userId)) {
+    recordLoginFailure_(username);
+    throw apiError_('INVALID_CREDENTIALS', 'Username atau password salah.');
+  }
+
+  // Batalkan challenge bila password/salt akun berubah setelah challenge diterbitkan.
+  const parts = String(user.passwordAlgorithm || '').split('$');
+  const iterations = Number(parts[1]);
+  if (parts[0] !== 'PBKDF2-HMAC-SHA256' || iterations < 10000 ||
+      iterations > 1000000 || iterations !== Number(data.iterations || challenge.iterations) ||
+      String(user.passwordSalt) !== String(data.salt || challenge.salt)) {
+    throw apiError_('CHALLENGE_EXPIRED', 'Data login berubah. Silakan coba masuk kembali.');
+  }
+
+  const verifierBytes = Utilities.base64Decode(String(user.passwordHash || ''));
+  const expectedProof = Utilities.base64Encode(
+    Utilities.computeHmacSha256Signature(hexToBytes_(challenge.nonce), verifierBytes)
+  );
+  if (!constantTimeEquals_(proof, expectedProof)) {
+    recordLoginFailure_(username);
+    throw apiError_('INVALID_CREDENTIALS', 'Username atau password salah.');
+  }
+
+  cache.remove(loginFailureCacheKey_(username));
+  return createLoginSession_(user);
+}
+
+function loginChallengeCacheKey_(challengeId) {
+  return 'auth:challenge:' + sha256Base64_(challengeId);
+}
+
+function loginFailureCacheKey_(username) {
+  return 'auth:failures:' + sha256Base64_(String(username || '').toLowerCase());
+}
+
+function assertLoginNotLocked_(username) {
+  const raw = CacheService.getScriptCache().get(loginFailureCacheKey_(username));
+  if (!raw) return;
+  let state = {};
+  try { state = JSON.parse(raw); } catch (error) { state = {}; }
+  const lockUntil = Number(state.lockUntil || 0);
+  if (lockUntil > Date.now()) {
+    const seconds = Math.ceil((lockUntil - Date.now()) / 1000);
+    throw apiError_('LOGIN_LOCKED', 'Terlalu banyak percobaan login. Coba kembali dalam ' + seconds + ' detik.');
+  }
+}
+
+function recordLoginFailure_(username) {
+  const cache = CacheService.getScriptCache();
+  const key = loginFailureCacheKey_(username);
+  let state = {};
+  try { state = JSON.parse(cache.get(key) || '{}'); } catch (error) { state = {}; }
+  const now = Date.now();
+  const attempts = Number(state.failedAttempts || 0) + 1;
+  const next = attempts >= 5
+    ? { failedAttempts: 0, lockUntil: now + (15 * 60 * 1000) }
+    : { failedAttempts: attempts, lockUntil: 0 };
+  cache.put(key, JSON.stringify(next), 900);
+}
+
+function createLoginSession_(user) {
+  const token = randomToken_();
+  const session = {
+    userId: user.userId,
+    issuedAt: Date.now(),
+    expiresAt: Date.now() + (APP.SESSION_TTL_SECONDS * 1000)
+  };
+  CacheService.getScriptCache().put(sessionCacheKey_(token), JSON.stringify(session), APP.SESSION_TTL_SECONDS);
+  return { token: token, expiresIn: APP.SESSION_TTL_SECONDS, user: publicUser_(user) };
+}
+
+/** Login password langsung dipertahankan sementara untuk kompatibilitas versi frontend lama. */
 function login_(data) {
   const loginStartedAt = Date.now();
   const username = String(data.username || '').trim().toLowerCase();
@@ -205,11 +351,13 @@ function login_(data) {
   if (!username || !password || password.length > 128) {
     throw apiError_('INVALID_CREDENTIALS', 'Username atau password salah.');
   }
+  assertLoginNotLocked_(username);
 
   const lookupStartedAt = Date.now();
   const user = findByField_('Users', 'username', username, false);
   const lookupMs = Date.now() - lookupStartedAt;
   if (!user || !toBoolean_(user.isActive)) {
+    recordLoginFailure_(username);
     console.log('[AUTH_TIMING] lookup=' + lookupMs + 'ms verify=0ms total=' + (Date.now() - loginStartedAt) + 'ms result=rejected');
     throw apiError_('INVALID_CREDENTIALS', 'Username atau password salah.');
   }
@@ -218,24 +366,14 @@ function login_(data) {
   const passwordValid = verifyPassword_(password, user);
   const verifyMs = Date.now() - verifyStartedAt;
   if (!passwordValid) {
+    recordLoginFailure_(username);
     console.log('[AUTH_TIMING] lookup=' + lookupMs + 'ms verify=' + verifyMs + 'ms total=' + (Date.now() - loginStartedAt) + 'ms result=rejected');
     throw apiError_('INVALID_CREDENTIALS', 'Username atau password salah.');
   }
 
-  // Password lama diperbarui otomatis ke 10.000 iterasi setelah login berhasil.
-  const upgradeStartedAt = Date.now();
-  const effectiveUser = upgradePasswordHashIfNeeded_(password, user);
-  const upgradeMs = Date.now() - upgradeStartedAt;
-  console.log('[AUTH_TIMING] lookup=' + lookupMs + 'ms verify=' + verifyMs + 'ms upgrade=' + upgradeMs + 'ms total=' + (Date.now() - loginStartedAt) + 'ms result=accepted');
-
-  const token = randomToken_();
-  const session = {
-    userId: effectiveUser.userId,
-    issuedAt: Date.now(),
-    expiresAt: Date.now() + (APP.SESSION_TTL_SECONDS * 1000)
-  };
-  CacheService.getScriptCache().put(sessionCacheKey_(token), JSON.stringify(session), APP.SESSION_TTL_SECONDS);
-  return { token: token, expiresIn: APP.SESSION_TTL_SECONDS, user: publicUser_(effectiveUser) };
+  CacheService.getScriptCache().remove(loginFailureCacheKey_(username));
+  console.log('[AUTH_TIMING] lookup=' + lookupMs + 'ms verify=' + verifyMs + 'ms total=' + (Date.now() - loginStartedAt) + 'ms result=accepted legacy=true');
+  return createLoginSession_(user);
 }
 
 function authenticate_(token) {
@@ -345,7 +483,7 @@ function configureAdminSwitchPinFromProperties() {
   const salt = randomHex_(16);
   // PIN adalah faktor autentikasi tambahan dengan format numerik 8-12 digit,
   // rate limit server-side (5 gagal / 15 menit), dan tidak pernah disimpan plaintext.
-  // Iterasi khusus PIN diturunkan agar verifikasi GAS cepat; hash password akun tetap 120.000.
+  // PIN memakai verifikasi ringan; hash password akun tetap 120.000.
   const iterations = 10000;
   const hash = hashPassword_(pin, salt, iterations);
   properties.setProperties({
@@ -500,10 +638,10 @@ function verifyPassword_(password, user) {
   return constantTimeEquals_(actual, String(user.passwordHash || ''));
 }
 
-function createPasswordCredentials_(password, iterationsOverride) {
+function createPasswordCredentials_(password) {
   validatePassword_(password);
   const saltHex = randomHex_(16);
-  const iterations = Number(iterationsOverride || getPasswordIterations_());
+  const iterations = getPasswordIterations_();
   return {
     passwordSalt: saltHex,
     passwordHash: hashPassword_(password, saltHex, iterations),
@@ -515,26 +653,6 @@ function createPasswordCredentials_(password, iterationsOverride) {
  * Hash akun lama diperbarui setelah password berhasil diverifikasi.
  * Pengguna tidak perlu mengganti password dan plaintext tidak disimpan.
  */
-function upgradePasswordHashIfNeeded_(password, user) {
-  const parts = String(user.passwordAlgorithm || '').split('$');
-  const currentIterations = Number(parts[1]);
-  const targetIterations = APP.DEFAULT_PASSWORD_ITERATIONS;
-  if (parts[0] !== 'PBKDF2-HMAC-SHA256' || !Number.isInteger(currentIterations) || currentIterations <= targetIterations) {
-    return user;
-  }
-
-  const credentials = createPasswordCredentials_(password, targetIterations);
-  return withWriteLock_(function () {
-    const current = getRows_('Users').find(function (row) {
-      return String(row.userId) === String(user.userId);
-    });
-    if (!current || String(current.passwordHash) !== String(user.passwordHash)) return current || user;
-    const next = Object.assign({}, current, credentials, { updatedAt: nowIso_() });
-    writeRecord_('Users', current._rowNumber, next);
-    return next;
-  });
-}
-
 function validatePassword_(password) {
   if (typeof password !== 'string' || password.length < 10 || password.length > 128) {
     throw apiError_('VALIDATION_ERROR', 'Password harus memiliki 10 sampai 128 karakter.');
@@ -542,7 +660,6 @@ function validatePassword_(password) {
 }
 
 function getPasswordIterations_() {
-  // Nilai tetap agar properti lama tidak membuat login kembali lambat.
   return APP.DEFAULT_PASSWORD_ITERATIONS;
 }
 
