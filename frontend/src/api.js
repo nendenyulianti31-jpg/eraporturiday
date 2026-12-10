@@ -132,6 +132,25 @@ async function createLoginProof(password, username, challenge) {
   return btoa(binary);
 }
 
+async function deriveStoredPassword(password, iterations) {
+  const subtle = globalThis.crypto?.subtle;
+  if (!subtle) throw new ApiError('Browser tidak mendukung verifikasi password aman. Gunakan browser terbaru melalui HTTPS.', 'CRYPTO_UNAVAILABLE');
+  const encoder = new TextEncoder();
+  const saltBytes = new Uint8Array(16);
+  globalThis.crypto.getRandomValues(saltBytes);
+  const salt = Array.from(saltBytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+  const key = await subtle.importKey('raw', encoder.encode(String(password)), 'PBKDF2', false, ['deriveBits']);
+  const saltedPassword = await subtle.deriveBits({
+    name: 'PBKDF2', salt: saltBytes, iterations: Number(iterations), hash: 'SHA-256'
+  }, key, 256);
+  const hmacKey = await subtle.importKey('raw', saltedPassword, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const clientKey = await subtle.sign('HMAC', hmacKey, encoder.encode('Client Key'));
+  const storedKey = await subtle.digest('SHA-256', clientKey);
+  let binary = '';
+  new Uint8Array(storedKey).forEach((byte) => { binary += String.fromCharCode(byte); });
+  return { salt, storedKey: btoa(binary) };
+}
+
 export const api = {
   login: async ({ username, password }) => {
     const challenge = await apiCall('auth.challenge', { username });
@@ -140,7 +159,20 @@ export const api = {
   },
   me: (token) => apiCall('auth.me', {}, token),
   logout: (token) => apiCall('auth.logout', {}, token),
-  changePassword: (currentPassword, newPassword, token) => apiCall('auth.changePassword', { currentPassword, newPassword }, token),
+  changePassword: async (currentPassword, newPassword, token) => {
+    const challenge = await apiCall('auth.changePassword.challenge', {}, token);
+    const [currentProof, nextCredentials] = await Promise.all([
+      createLoginProof(currentPassword, '', challenge),
+      deriveStoredPassword(newPassword, challenge.iterations)
+    ]);
+    return apiCall('auth.changePassword.proof', {
+      challengeId: challenge.challengeId,
+      currentProof,
+      newSalt: nextCredentials.salt,
+      newStoredKey: nextCredentials.storedKey,
+      newIterations: Number(challenge.iterations)
+    }, token);
+  },
   getSettings: (token) => apiCall('settings.get', {}, token),
   updateSettings: (settings, token) => apiCall('admin.settings.update', { settings }, token),
   listUsers: (token) => apiCall('admin.users.list', {}, token),
