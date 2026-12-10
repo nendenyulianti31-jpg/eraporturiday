@@ -2520,7 +2520,7 @@ function createAchievementDescription_(score, subject) {
     ? 'Perlu bimbingan lebih lanjut dalam memahami dan menerapkan kompetensi ' + subject.subjectName + '.'
     : Number(score) < 88
       ? 'Masih perlu bimbingan/penguatan untuk meningkatkan ketelitian dan kemandirian dalam menerapkan kompetensi ' + subject.subjectName + '.'
-      : 'Masih perlu bimbingan/penguatan untuk memperluas penerapan kompetensi ' + subject.subjectName + pada situasi yang lebih beragam.';
+      : 'Masih perlu bimbingan/penguatan untuk memperluas penerapan kompetensi ' + subject.subjectName + ' pada situasi yang lebih beragam.';
   return mastery + '. ' + guidance;
 }
 
