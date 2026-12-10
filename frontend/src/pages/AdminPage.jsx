@@ -71,6 +71,8 @@ export default function AdminPage() {
   const [loadError, setLoadError] = useState('');
   const [notice, setNotice] = useState(null);
   const [modal, setModal] = useState(null);
+  const [deleteConfirm, setDeleteConfirm] = useState(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
   const [busy, setBusy] = useState(false);
   const [search, setSearch] = useState('');
   const [resetSecret, setResetSecret] = useState(null);
@@ -173,15 +175,33 @@ export default function AdminPage() {
     }
   }
 
-  async function deleteEntity(entity, record) {
+  function deleteEntity(entity, record) {
     const label = record.fullName || record.subjectName || record.className || record.name || record.code || 'data ini';
-    if (!window.confirm(`Hapus ${label}? Tindakan ini tidak dapat dibatalkan.`)) return;
+    setDeleteConfirm({ entity, record, label });
+  }
+
+  async function confirmDeleteEntity() {
+    if (!deleteConfirm || deleteBusy) return;
+    const { entity, record, label } = deleteConfirm;
+    const key = ENTITY_CONFIG[entity].key;
+    const id = record[key];
+    const previousRecords = records[entity];
+    // Optimistic UI: hilangkan baris seketika, pulihkan jika server menolak.
+    setRecords((current) => ({
+      ...current,
+      [entity]: current[entity].filter((item) => String(item[key]) !== String(id))
+    }));
+    setDeleteBusy(true);
     try {
-      await api.deleteEntity(entity, record[ENTITY_CONFIG[entity].key], token);
-      showNotice('Data berhasil dihapus.');
-      await refreshAll(false);
+      await api.deleteEntity(entity, id, token);
+      setDeleteConfirm(null);
+      showNotice(`${label} berhasil dihapus.`);
     } catch (error) {
+      setRecords((current) => ({ ...current, [entity]: previousRecords }));
+      setDeleteConfirm(null);
       showNotice(error.message || 'Data tidak dapat dihapus.', 'error');
+    } finally {
+      setDeleteBusy(false);
     }
   }
 
@@ -473,6 +493,25 @@ export default function AdminPage() {
       )}
 
       </div>
+
+      {deleteConfirm && (
+        <div className="delete-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget && !deleteBusy) setDeleteConfirm(null); }}>
+          <section role="alertdialog" aria-modal="true" aria-labelledby="delete-dialog-title" aria-describedby="delete-dialog-description" className="delete-dialog">
+            <div className="delete-dialog-icon"><Trash2 size={22} /></div>
+            <button type="button" onClick={() => setDeleteConfirm(null)} disabled={deleteBusy} aria-label="Tutup" className="delete-dialog-close"><X size={18} /></button>
+            <h2 id="delete-dialog-title" className="mt-4 text-lg font-bold text-ink">Hapus data ini?</h2>
+            <p id="delete-dialog-description" className="mt-2 text-sm leading-6 text-muted">
+              Anda akan menghapus <strong className="font-semibold text-ink">{deleteConfirm.label}</strong> dari {ENTITY_CONFIG[deleteConfirm.entity].title.toLowerCase()}. Tindakan ini tidak dapat dibatalkan.
+            </p>
+            <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <button type="button" onClick={() => setDeleteConfirm(null)} disabled={deleteBusy} className="button-secondary w-full sm:w-auto">Batal</button>
+              <button type="button" onClick={confirmDeleteEntity} disabled={deleteBusy} className="delete-confirm-button w-full sm:w-auto">
+                {deleteBusy ? <><span className="delete-spinner" />Menghapus…</> : <><Trash2 size={16} />Ya, hapus data</>}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
 
       {modal?.kind === 'entity' && <Modal title={`${modal.mode === 'create' ? 'Tambah' : 'Edit'} ${ENTITY_CONFIG[modal.entity].title.toLowerCase()}`} description="Isi data sesuai ketentuan sekolah." fields={modal.fields} record={modal.record} choices={choices} onClose={() => setModal(null)} onSubmit={submitEntity} busy={busy} />}
       {modal?.kind === 'user' && <Modal title={modal.mode === 'create' ? 'Tambah akun pengguna' : 'Edit akun pengguna'} description="Akun dapat merangkap Guru Mata Pelajaran dan Wali Kelas." fields={modal.fields} record={modal.record} onClose={() => setModal(null)} onSubmit={submitUser} busy={busy} />}
