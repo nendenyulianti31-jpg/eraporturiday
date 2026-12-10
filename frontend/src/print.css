@@ -1,12 +1,12 @@
 @page {
-  size: Letter portrait;
+  size: 215mm 330mm;
   margin: 16mm 9mm 5mm 12mm;
 }
 
 .report-page {
-  width: 170mm;
+  width: 194mm;
   max-width: 100%;
-  min-height: 258mm;
+  min-height: 309mm;
   margin: 0 auto;
   padding: 0;
   background: #fff;
@@ -234,9 +234,9 @@
   .no-print { display: none !important; }
   .report-page {
     box-sizing: border-box !important;
-    width: 170mm !important;
+    width: 194mm !important;
     max-width: none !important;
-    min-height: 258mm !important;
+    min-height: 309mm !important;
     margin: 0 !important;
     padding: 0 !important;
     border: 0 !important;
