@@ -350,7 +350,7 @@ export default function TeacherPage() {
                   try {
                     await api.saveTeacherTp({tpId:editingTpId||undefined,classId:activeAssignment.class.classId,subjectId:activeAssignment.subject.subjectId,sequence:Number(tpSequence),title:tpTitle.trim()},token);
                     setNotice(editingTpId?'Tujuan Pembelajaran berhasil diperbarui.':'Tujuan Pembelajaran berhasil ditambahkan.');
-                    setEditingTpId('');setTpTitle('');
+                    setEditingTpId('');setTpTitle('');if(!editingTpId)setTpSequence(String(tpList.length+2));
                     await loadTpData(activeAssignment,selectedStudentId);
                   } catch(e){setError(e.message||'TP belum dapat disimpan.');}
                   finally{setTpSaving(false);}
