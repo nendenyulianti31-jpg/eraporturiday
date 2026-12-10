@@ -1374,7 +1374,7 @@ function assertUniqueEntity_(entity, record, existingId) {
     const duplicateSubject = getRows_('Mapel').find(function (row) {
       return String(row.code || '').toLowerCase() === String(record.code || '').toLowerCase() &&
         String(row.jurusanId || '') === String(record.jurusanId || '') &&
-        String(row.subjectId || '') !== String(existingId || '');
+        String(row[PRIMARY_KEYS[entity]]) !== String(existingId || '');
     });
     if (duplicateSubject) throw apiError_('DUPLICATE', 'Kode mapel sudah digunakan pada jurusan tersebut.');
   }
@@ -2307,7 +2307,7 @@ function assertUniqueEntity_(entity, record, existingId) {
     const duplicateSubject = getRows_('Mapel').find(function (row) {
       return String(row.code || '').toLowerCase() === String(record.code || '').toLowerCase() &&
         String(row.jurusanId || '') === String(record.jurusanId || '') &&
-        String(row.subjectId || '') !== String(existingId || '');
+        String(row[PRIMARY_KEYS[entity]]) !== String(existingId || '');
     });
     if (duplicateSubject) throw apiError_('DUPLICATE', 'Kode mapel sudah digunakan pada jurusan tersebut.');
   }
