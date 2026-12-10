@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Activity, AlertCircle, ArrowDownToLine, BookOpen, Check, CheckCircle2, ChevronRight,
   CircleHelp, ClipboardList, Copy, FileText, GraduationCap, LayoutDashboard, Lock,
@@ -51,8 +51,9 @@ function TableCell({ children }) {
 }
 
 export default function AdminPage() {
-  const { token, user } = useAuth();
+  const { token, user, switchAccess } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
   const section = searchParams.get('section') || 'overview';
   const setSection = (nextSection) => {
     const next = new URLSearchParams(searchParams);
@@ -76,6 +77,9 @@ export default function AdminPage() {
   const [csvClassId, setCsvClassId] = useState('');
   const [csvBusy, setCsvBusy] = useState(false);
   const [csvResult, setCsvResult] = useState('');
+  const [switchTargetId, setSwitchTargetId] = useState('');
+  const [switchPin, setSwitchPin] = useState('');
+  const [switchBusy, setSwitchBusy] = useState(false);
 
   const activeYear = settings?.activeAcademicYear || '2026/2027';
   const activeSemester = settings?.activeSemester || 'GANJIL';
@@ -202,6 +206,30 @@ export default function AdminPage() {
       await refreshAll(false);
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function handleSwitchAccess(event) {
+    event.preventDefault();
+    if (!switchTargetId || !/^\\d{8,12}$/.test(switchPin)) {
+      showNotice('Pilih akun tujuan dan masukkan PIN angka 8 sampai 12 digit.', 'error');
+      return;
+    }
+    const target = users.find((item) => item.userId === switchTargetId);
+    if (!target || !isActive(target.isActive) || target.roles?.includes('ADMIN')) {
+      showNotice('Akun tujuan tidak tersedia untuk Tukar Akses.', 'error');
+      return;
+    }
+    setSwitchBusy(true);
+    setNotice(null);
+    try {
+      const switchedUser = await switchAccess(switchTargetId, switchPin);
+      setSwitchPin('');
+      navigate(switchedUser.roles?.includes('GURU_MAPEL') ? '/teacher' : '/homeroom', { replace: true });
+    } catch (error) {
+      showNotice(error.message || 'Tukar Akses belum dapat dilakukan.', 'error');
+    } finally {
+      setSwitchBusy(false);
     }
   }
 
@@ -352,6 +380,48 @@ export default function AdminPage() {
           </div>
           <div className="flex justify-end"><button type="submit" disabled={busy} className="button-primary">{busy ? 'Menyimpan…' : 'Simpan pengaturan'}</button></div>
         </form>
+      )}
+
+      {section === 'switch' && (
+        <section className="max-w-3xl space-y-5">
+          <div className="rounded-2xl border border-line bg-white p-5 shadow-sm sm:p-6">
+            <div className="flex items-start gap-3">
+              <div className="rounded-xl bg-brand-50 p-3 text-brand-700"><KeyRound size={20} /></div>
+              <div>
+                <h2 className="text-sm font-semibold text-ink">Tukar Akses Pengguna</h2>
+                <p className="mt-1 text-xs leading-5 text-muted">Buka tampilan sebagai Guru Mapel atau Wali Kelas untuk membantu pemeriksaan. PIN Admin wajib diverifikasi oleh Apps Script sebelum akses dialihkan.</p>
+              </div>
+            </div>
+            <form onSubmit={handleSwitchAccess} className="mt-6 space-y-4">
+              <div>
+                <label className="form-label" htmlFor="switch-target">Pilih akun tujuan</label>
+                <select id="switch-target" required value={switchTargetId} onChange={(event) => setSwitchTargetId(event.target.value)} className="field-control">
+                  <option value="">Pilih guru atau wali kelas</option>
+                  {users.filter((item) => isActive(item.isActive) && !item.roles?.includes('ADMIN') && item.roles?.some((role) => ['GURU_MAPEL', 'WALI_KELAS'].includes(role))).map((item) => (
+                    <option key={item.userId} value={item.userId}>{item.fullName} · @{item.username} · {item.roles.map((role) => role === 'GURU_MAPEL' ? 'Guru Mapel' : role === 'WALI_KELAS' ? 'Wali Kelas' : role).join(' + ')}</option>
+                  ))}
+                </select>
+                <p className="mt-1 text-[11px] text-muted">Hanya akun aktif yang memiliki role Guru Mapel dan/atau Wali Kelas.</p>
+              </div>
+              <div>
+                <label className="form-label" htmlFor="switch-pin">PIN autentikasi Admin</label>
+                <input id="switch-pin" type="password" inputMode="numeric" pattern="[0-9]{8,12}" minLength={8} maxLength={12} autoComplete="off" required value={switchPin} onChange={(event) => setSwitchPin(event.target.value.replace(/\\D/g, '').slice(0, 12))} className="field-control max-w-sm" placeholder="Masukkan PIN 8–12 digit" />
+                <p className="mt-1 text-[11px] text-muted">PIN diverifikasi di Google Apps Script. Lima percobaan salah mengunci fitur selama 15 menit.</p>
+              </div>
+              <div className="rounded-xl border border-amber-100 bg-amber-50/70 p-3 text-xs leading-5 text-amber-900">
+                Akses sementara berlaku maksimal 1 jam. Aktivitas dicatat atas Admin yang memulai Tukar Akses dan akun yang sedang digunakan. Klik "Kembali ke Admin" untuk mengakhiri lebih awal.
+              </div>
+              <div className="flex justify-end">
+                <button type="submit" disabled={switchBusy || !switchTargetId || !/^\\d{8,12}$/.test(switchPin)} className="button-primary gap-2">
+                  <Users size={16} />{switchBusy ? 'Memverifikasi PIN…' : 'Verifikasi PIN & Tukar Akses'}
+                </button>
+              </div>
+            </form>
+          </div>
+          <div className="rounded-xl border border-line bg-white p-4 text-xs leading-5 text-muted">
+            PIN tidak disimpan di browser atau Google Sheets. Apps Script menyimpan hash dan salt PIN pada Script Properties. Untuk pertama kali, administrator teknis harus mengonfigurasi PIN melalui editor Apps Script.
+          </div>
+        </section>
       )}
 
       {section === 'users' && (
