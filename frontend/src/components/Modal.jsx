@@ -15,7 +15,7 @@ function FieldControl({ field, value, onChange, choices = [] }) {
   const options = field.source ? choices : field.options || [];
   if (field.type === 'checkbox') {
     return (
-      <label className="flex items-center gap-3 rounded-xl border border-line px-3 py-3 text-sm text-ink">
+      <label className="modal-checkbox-control flex items-center gap-3 rounded-xl border border-line px-3 py-3 text-sm text-ink">
         <input type="checkbox" checked={Boolean(value)} onChange={(event) => onChange(event.target.checked)} className="h-4 w-4 rounded border-line text-brand-600 focus:ring-brand-500" />
         {field.label}
       </label>
