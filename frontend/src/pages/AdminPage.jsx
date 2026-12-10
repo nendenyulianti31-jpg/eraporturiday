@@ -441,7 +441,13 @@ export default function AdminPage() {
     setBusy(true);
     try {
       const result = await api.updateSettings(payload, token);
-      setSettings(result.settings || payload);
+      const savedSettings = result.settings || payload;
+      setSettings(savedSettings);
+      window.dispatchEvent(new CustomEvent('school-branding-updated', { detail: {
+        systemName: savedSettings.systemName || 'e-Rapor',
+        schoolName: savedSettings.schoolName || 'SMK Tutwuri Handayani',
+        logo: savedSettings.schoolLogoDataUrl || ''
+      } }));
       showNotice('Pengaturan sekolah berhasil disimpan.');
       await refreshCompleteness();
     } catch (error) {
