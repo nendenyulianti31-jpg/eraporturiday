@@ -1511,6 +1511,36 @@ function createInitialAdminFromProperties() {
   return result;
 }
 
+/**
+ * Seed satu akun Admin saja (tanpa siswa/kelas/mapel dummy).
+ * Password dibuat acak, ditampilkan satu kali lewat dialog spreadsheet
+ * atau Execution log. Sheet Users harus kosong.
+ */
+function seedAdminOnly() {
+  setupApp();
+  const result = withWriteLock_(function () {
+    const users = getRows_('Users');
+    if (users.length > 0) {
+      throw new Error('Seed Admin dibatalkan: sheet Users tidak kosong. Jangan menimpa akun yang sudah ada.');
+    }
+    const password = randomToken_().slice(0, 20) + 'aA7!';
+    const now = nowIso_();
+    const admin = createSeedUser_('admin', 'Administrator Sekolah', ['ADMIN'], password, now);
+    appendRecords_('Users', [admin]);
+    addLog_(null, 'SEED_INITIAL_ADMIN', 'Users', admin.userId, { username: 'admin' });
+    return { username: 'admin', password: password, role: 'ADMIN' };
+  });
+
+  const message = 'Akun Admin berhasil dibuat. Simpan password ini sekarang; password tidak disimpan dalam bentuk asli di Google Sheets.\\n\\nUsername: ' +
+    result.username + '\\nPassword: ' + result.password;
+  try {
+    SpreadsheetApp.getUi().alert(message);
+  } catch (error) {
+    console.log(message);
+  }
+  return { created: true, username: result.username, role: result.role, note: 'Ambil password satu kali dari dialog atau Execution log.' };
+}
+
 function createSeedUser_(username, fullName, roles, password, now) {
   return Object.assign({ userId: makeId_(), username: username, fullName: fullName, roles: JSON.stringify(roles),
     isActive: true, mustChangePassword: true, createdAt: now, updatedAt: now }, createPasswordCredentials_(password));
