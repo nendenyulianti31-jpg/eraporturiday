@@ -12,6 +12,7 @@ import { ADMIN_NAV, ENTITY_CONFIG, USER_FIELDS } from '../adminConfig.js';
 import { displayBoolean, parseCsv, prettyGroup } from '../utils.js';
 import Modal from '../components/Modal.jsx';
 import Pagination from '../components/Pagination.jsx';
+import AdvancedTableToolbar from '../components/AdvancedTableToolbar.jsx';
 
 const ENTITY_KEYS = Object.keys(ENTITY_CONFIG);
 const EMPTY_DATA = { Jurusan: [], Kelas: [], Siswa: [], Mapel: [], Pengampu: [], TemplateCP: [] };
@@ -61,7 +62,7 @@ export default function AdminPage() {
     if (nextSection === 'overview') next.delete('section');
     else next.set('section', nextSection);
     setSearchParams(next);
-    setSearch('');
+    setSearch(''); setFilterKey(''); setFilterValue(''); setSortKey(''); setSortDirection('asc');
     setPage(1);
   };
   const [settings, setSettings] = useState(null);
@@ -79,6 +80,10 @@ export default function AdminPage() {
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
+  const [filterKey, setFilterKey] = useState('');
+  const [filterValue, setFilterValue] = useState('');
+  const [sortKey, setSortKey] = useState('');
+  const [sortDirection, setSortDirection] = useState('asc');
   const [resetSecret, setResetSecret] = useState(null);
   const [csvClassId, setCsvClassId] = useState('');
   const [csvBusy, setCsvBusy] = useState(false);
@@ -147,20 +152,46 @@ export default function AdminPage() {
     subjects: Object.fromEntries(records.Mapel.map((item) => [item.subjectId, item.subjectName])),
     teachers: Object.fromEntries(users.map((item) => [item.userId, item.fullName]))
   }), [records, users]);
+  const entityFilterColumns = useMemo(() => ENTITY_KEYS.includes(section) ? ENTITY_CONFIG[section].columns.map((key) => ({ key, label: columnLabel(key) })) : [], [section]);
+  const userFilterColumns = [{key:'fullName',label:'Nama pengguna'},{key:'username',label:'Username'},{key:'roles',label:'Hak akses'},{key:'isActive',label:'Status'}];
+  const activeFilterColumns = section === 'users' ? userFilterColumns : entityFilterColumns;
   const filteredEntityRows = useMemo(() => {
     if (!ENTITY_KEYS.includes(section)) return [];
     const query = search.trim().toLowerCase();
-    return records[section].filter((record) => !query || ENTITY_CONFIG[section].columns.some((column) =>
-      String(readColumnValue(section, column, record, lookups)).toLowerCase().includes(query)
-    ));
-  }, [section, records, search, lookups]);
-  const entityPageRows = useMemo(() => filteredEntityRows.slice((page - 1) * pageSize, page * pageSize), [filteredEntityRows, page, pageSize]);
-  const userPageRows = useMemo(() => users.slice((page - 1) * pageSize, page * pageSize), [users, page, pageSize]);
+    const filtered = records[section].filter((record) => {
+      const matchesSearch = !query || ENTITY_CONFIG[section].columns.some((column) => String(readColumnValue(section,column,record,lookups) ?? '').toLowerCase().includes(query));
+      const raw = filterKey ? readColumnValue(section,filterKey,record,lookups) : '';
+      return matchesSearch && (!filterKey || !filterValue.trim() || String(raw ?? '').toLowerCase().includes(filterValue.trim().toLowerCase()));
+    });
+    if (!sortKey) return filtered;
+    return [...filtered].sort((a,b) => {
+      const av=readColumnValue(section,sortKey,a,lookups), bv=readColumnValue(section,sortKey,b,lookups);
+      const an=Number(av), bn=Number(bv);
+      const cmp=av!==''&&bv!==''&&Number.isFinite(an)&&Number.isFinite(bn)?an-bn:String(av??'').localeCompare(String(bv??''),'id',{numeric:true,sensitivity:'base'});
+      return sortDirection==='desc'?-cmp:cmp;
+    });
+  },[section,records,search,lookups,filterKey,filterValue,sortKey,sortDirection]);
+  const filteredUsers = useMemo(() => {
+    const query=search.trim().toLowerCase();
+    const filtered=users.filter((item)=>{
+      const vals={fullName:item.fullName,username:item.username,roles:(item.roles||[]).join(' '),isActive:displayBoolean(item.isActive)};
+      return (!query||Object.values(vals).some(v=>String(v??'').toLowerCase().includes(query))) &&
+        (!filterKey||!filterValue.trim()||String(vals[filterKey]??'').toLowerCase().includes(filterValue.trim().toLowerCase()));
+    });
+    if(!sortKey)return filtered;
+    return [...filtered].sort((a,b)=>{
+      const get=(x)=>sortKey==='roles'?(x.roles||[]).join(' '):sortKey==='isActive'?displayBoolean(x.isActive):x[sortKey];
+      const cmp=String(get(a)??'').localeCompare(String(get(b)??''),'id',{numeric:true,sensitivity:'base'});
+      return sortDirection==='desc'?-cmp:cmp;
+    });
+  },[users,search,filterKey,filterValue,sortKey,sortDirection]);
+  const entityPageRows = useMemo(() => filteredEntityRows.slice((page-1)*pageSize,page*pageSize),[filteredEntityRows,page,pageSize]);
+  const userPageRows = useMemo(() => filteredUsers.slice((page-1)*pageSize,page*pageSize),[filteredUsers,page,pageSize]);
   useEffect(() => {
-    const total = ENTITY_KEYS.includes(section) ? filteredEntityRows.length : section === 'users' ? users.length : 0;
+    const total = ENTITY_KEYS.includes(section) ? filteredEntityRows.length : section === 'users' ? filteredUsers.length : 0;
     const maxPage = Math.max(1, Math.ceil(total / pageSize));
     if (page > maxPage) setPage(maxPage);
-  }, [section, filteredEntityRows.length, users.length, page, pageSize]);
+  }, [section, filteredEntityRows.length, filteredUsers.length, page, pageSize]);
 
 
   function showNotice(message, type = 'success') {
@@ -486,9 +517,10 @@ export default function AdminPage() {
       {section === 'users' && (
         <section className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm">
           <div className="flex flex-col gap-3 border-b border-line p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5"><div><h2 className="text-sm font-semibold text-ink">Pengguna & guru</h2><p className="mt-1 text-xs text-muted">Akun guru dikelola di sini. Satu akun dapat memiliki lebih dari satu peran.</p></div><button type="button" onClick={() => openUserModal()} className="button-primary inline-flex items-center justify-center gap-2"><Plus size={16} />Tambah pengguna</button></div>
+          <div className="border-b border-line px-4 py-3 sm:px-5"><AdvancedTableToolbar search={search} onSearch={(v)=>{setSearch(v);setPage(1);}} columns={userFilterColumns} filterKey={filterKey} onFilterKey={(v)=>{setFilterKey(v);setPage(1);}} filterValue={filterValue} onFilterValue={(v)=>{setFilterValue(v);setPage(1);}} sortKey={sortKey} onSortKey={(v)=>{setSortKey(v);setPage(1);}} sortDirection={sortDirection} onSortDirection={(v)=>{setSortDirection(v);setPage(1);}} onReset={()=>{setSearch('');setFilterKey('');setFilterValue('');setSortKey('');setSortDirection('asc');setPage(1);}} /></div>
           <div className="overflow-x-auto"><table className="min-w-[760px] w-full text-left"><thead className="bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-400"><tr><th className="px-5 py-3">Pengguna</th><th className="px-4 py-3">Hak akses</th><th className="px-4 py-3">Status</th><th className="px-5 py-3 text-right">Aksi</th></tr></thead><tbody key={page} className="divide-y divide-line pagination-page">{userPageRows.map((item) => <tr key={item.userId} className="hover:bg-slate-50/70"><td className="px-5 py-3"><p className="text-sm font-semibold text-ink">{item.fullName}</p><p className="text-xs text-muted">@{item.username}</p></td><td className="px-4 py-3"><div className="flex flex-wrap gap-1">{item.roles?.map((role) => <span key={role} className="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-semibold text-slate-600">{{ ADMIN: 'Admin', GURU_MAPEL: 'Guru Mapel', WALI_KELAS: 'Wali Kelas' }[role] || role}</span>)}</div></td><TableCell><span className={`rounded-full px-2 py-1 text-[10px] font-semibold ${isActive(item.isActive) ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>{displayBoolean(item.isActive)}</span></TableCell><td className="px-5 py-3"><div className="flex justify-end gap-1"><button type="button" title="Edit akun" onClick={() => openUserModal(item)} className="icon-button"><Pencil size={15} /></button><button type="button" title="Reset password" onClick={() => handleResetPassword(item)} className="icon-button"><KeyRound size={15} /></button></div></td></tr>)}</tbody></table></div>
-          <Pagination page={page} pageSize={pageSize} total={users.length} onPageChange={setPage} onPageSizeChange={(size) => { setPageSize(size); setPage(1); }} />
-          {users.length === 0 && <EmptyState title="Belum ada pengguna" description="Tambahkan akun Admin, Guru Mata Pelajaran, atau Wali Kelas." />}
+          <Pagination page={page} pageSize={pageSize} total={filteredUsers.length} onPageChange={setPage} onPageSizeChange={(size) => { setPageSize(size); setPage(1); }} />
+          {filteredUsers.length === 0 && <EmptyState title="Belum ada pengguna" description="Tambahkan akun Admin, Guru Mata Pelajaran, atau Wali Kelas." />}
         </section>
       )}
 
@@ -498,7 +530,7 @@ export default function AdminPage() {
               {section === 'Siswa' && <button type="button" onClick={() => setModal({ kind: 'csv' })} className="button-secondary inline-flex items-center justify-center gap-2"><Upload size={15} />Impor CSV</button>}
               <button type="button" onClick={() => openCreate(section)} className="button-primary inline-flex items-center justify-center gap-2"><Plus size={16} />Tambah data</button>
             </div></div>
-          <div className="border-b border-line px-4 py-3 sm:px-5"><div className="relative max-w-sm"><Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" /><input value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} className="field-control h-9 pl-9 text-xs" placeholder="Cari data…" /></div></div>
+          <div className="border-b border-line px-4 py-3 sm:px-5"><AdvancedTableToolbar search={search} onSearch={(v)=>{setSearch(v);setPage(1);}} columns={entityFilterColumns} filterKey={filterKey} onFilterKey={(v)=>{setFilterKey(v);setPage(1);}} filterValue={filterValue} onFilterValue={(v)=>{setFilterValue(v);setPage(1);}} sortKey={sortKey} onSortKey={(v)=>{setSortKey(v);setPage(1);}} sortDirection={sortDirection} onSortDirection={(v)=>{setSortDirection(v);setPage(1);}} onReset={()=>{setSearch('');setFilterKey('');setFilterValue('');setSortKey('');setSortDirection('asc');setPage(1);}} /></div>
           <div className="overflow-x-auto"><table className="min-w-[680px] w-full text-left"><thead className="bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-400"><tr>{ENTITY_CONFIG[section].columns.map((column) => <th key={column} className="px-4 py-3">{columnLabel(column)}</th>)}<th className="px-5 py-3 text-right">Aksi</th></tr></thead><tbody key={page} className="divide-y divide-line pagination-page">{entityPageRows.map((record) => <tr key={record[ENTITY_CONFIG[section].key]} className="hover:bg-slate-50/70">{ENTITY_CONFIG[section].columns.map((column) => <TableCell key={column}>{renderColumn(section, column, record, lookups)}</TableCell>)}<td className="px-5 py-3"><div className="flex justify-end gap-1"><button type="button" onClick={() => openEdit(section, record)} title="Edit" className="icon-button"><Pencil size={15} /></button><button type="button" onClick={() => deleteEntity(section, record)} title="Hapus" className="icon-button text-slate-400 hover:bg-red-50 hover:text-red-600"><Trash2 size={15} /></button></div></td></tr>)}</tbody></table></div>
           <div key={page} className="pagination-page"><Pagination page={page} pageSize={pageSize} total={filteredEntityRows.length} onPageChange={setPage} onPageSizeChange={(size) => { setPageSize(size); setPage(1); }} /></div>
           {records[section].length === 0 && <EmptyState title="Belum ada data" description="Tambahkan data pertama menggunakan tombol tambah data." />}
