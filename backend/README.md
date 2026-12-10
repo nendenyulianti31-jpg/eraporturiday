@@ -37,7 +37,151 @@ Jika sheet `Users` masih kosong dan hanya ingin membuat Admin tanpa data dummy s
 
 Fungsi ini hanya membuat satu akun Admin; tidak menambahkan data siswa, kelas, jurusan, mapel, atau guru dummy. Fungsi hanya berjalan jika sheet `Users` benar-benar kosong. Jangan menjalankan seed ulang pada sheet yang sudah memiliki akun.
 
+## Seed akun saja (hanya sheet Users)
+
+Jika ingin membuat akun uji tanpa mengisi data dummy siswa/kelas/mapel, gunakan fungsi `seedUsersOnly()` di editor Apps Script.
+
+1. Pastikan sheet `Users` benar-benar kosong. Fungsi menolak berjalan jika sudah ada satu atau lebih akun.
+2. Pilih fungsi `seedUsersOnly` pada dropdown editor Apps Script, lalu klik **Run**.
+3. Fungsi membuat tiga akun: `admin`, `guru.rpl`, dan `wali.rpl`.
+4. Password acak ditampilkan satu kali melalui dialog Spreadsheet atau hasil eksekusi. Catat/simpan password tersebut segera.
+5. Hanya sheet `Users` yang menerima baris data akun. Fungsi ini tidak menambahkan data jurusan, kelas, siswa, mapel, atau pengampu.
+6. Setiap password langsung dibuat menjadi salt + hash PBKDF2 sebelum disimpan; password asli tidak ditulis ke Google Sheets.
+
+Fungsi menjalankan `setupApp()` terlebih dahulu untuk memastikan struktur/header sheet tersedia. Jika sheet belum ada, setup dapat membuat sheet dan header 14 tabel, tetapi **seed akun hanya mengisi sheet Users**. Untuk spreadsheet yang sudah berisi data sekolah, jangan mengosongkan sheet Users tanpa memastikan dampaknya.
+
 ## Membuat Admin pertama tanpa data dummy
+
+Gunakan langkah ini bila sheet `Users` belum memiliki Admin aktif. Cara ini hanya membuat satu akun Admin dan **tidak** menambahkan siswa, kelas, atau data contoh.
+
+1. Buka **Apps Script → Project Settings → Script Properties**.
+2. Tambahkan properti berikut:
+   - `INITIAL_ADMIN_USERNAME` = username pilihan (contoh: `admin.sekolah`; huruf kecil, angka, titik, garis bawah, atau tanda hubung).
+   - `INITIAL_ADMIN_NAME` = nama administrator (opsional).
+   - `INITIAL_ADMIN_PASSWORD` = password pilihan, minimal 10 karakter.
+3. Simpan Script Properties.
+4. Kembali ke editor Apps Script. Pilih fungsi `createInitialAdminFromProperties`, lalu klik **Run** dan setujui izin bila diminta.
+5. Pastikan eksekusi berhasil. Fungsi menghapus ketiga Script Properties tersebut setelah akun berhasil dibuat; password tidak dikembalikan, tidak dicatat ke log, dan hanya hash/salt yang disimpan di sheet `Users`.
+6. Deploy versi Web App terbaru melalui **Deploy → Manage deployments → Edit → New version → Deploy**.
+
+Fungsi ini menolak membuat akun bila sudah ada Admin aktif atau username sudah dipakai. Akun baru diberi role `ADMIN` dan ditandai wajib mengganti password setelah login pertama. Simpan password yang dipilih dengan aman sebelum menjalankan fungsi.
+
+**Jangan jalankan `seedDummyData()` pada spreadsheet sekolah yang berisi/akan berisi data resmi**, karena fungsi tersebut juga menambahkan akun, siswa, kelas, dan data contoh.
+
+## Deploy Web App Apps Script
+
+1. Di Apps Script, pilih **Deploy → New deployment**.
+2. Pilih jenis **Web app**. Atur **Execute as: Me** dan **Who has access: Anyone** (opsi label dapat berbeda menurut kebijakan akun Google Workspace). Akses anonim diperlukan agar browser frontend dapat memanggil endpoint login; setiap operasi selain login tetap memerlukan token dan pemeriksaan role di server.
+3. Deploy, setujui izin, lalu salin URL Web App. Simpan URL tersebut sebagai `VITE_API_URL` di environment frontend pada Tahap 2. Jangan menaruh URL deployment atau ID spreadsheet di source code.
+
+Untuk perubahan kode setelah deploy, buat versi deployment baru melalui **Deploy → Manage deployments → Edit → New version**.
+
+## Kontrak API
+
+Semua permintaan berupa `POST` dengan header `Content-Type: text/plain;charset=utf-8` dan body JSON. Semua respons memiliki bentuk seragam:
+
+```json
+{
+  "ok": true,
+  "data": {},
+  "error": null
+}
+```
+
+Contoh permintaan login:
+
+```javascript
+const response = await fetch(import.meta.env.VITE_API_URL, {
+  method: 'POST',
+  headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+  body: JSON.stringify({
+    action: 'auth.login',
+    data: { username: 'admin', password: 'PASSWORD_DARI_SEED' }
+  })
+});
+const result = await response.json();
+if (!result.ok) throw new Error(result.error.message);
+const { token, user } = result.data;
+```
+
+Untuk endpoint selain login, sertakan token pada tingkat teratas body:
+
+```javascript
+{
+  "action": "settings.get",
+  "token": "TOKEN_HASIL_LOGIN",
+  "data": {}
+}
+```
+
+### Daftar aksi API
+
+| Aksi | Hak akses | Fungsi |
+|---|---|---|
+| `auth.login` | Publik | Login username/password, mengembalikan token acak. |
+| `auth.me` | Sesi valid | Membaca profil pengguna aktif. |
+| `auth.logout` | Sesi valid | Menghapus token sesi dari cache. |
+| `auth.changePassword` | Sesi valid | Mengganti password akun sendiri. |
+| `settings.get` | Semua role terautentikasi | Membaca pengaturan sekolah dan semester aktif. |
+| `admin.settings.update` | Admin | Mengubah data sekolah, daftar tahun ajaran, tahun ajaran aktif, dan semester aktif. |
+| `admin.users.list/create/update/resetPassword` | Admin | Mengelola akun, beberapa role per akun, dan reset password. Password reset dikembalikan satu kali ke pemanggil admin. |
+| `admin.crud.list/create/update/delete` | Admin | CRUD untuk `Jurusan`, `Kelas`, `Siswa`, `Mapel`, `Pengampu`, dan `TemplateCP`. Isi `data.entity` dengan nama sheet. |
+| `admin.students.importCsv` | Admin | Impor batch hingga 1.000 objek siswa yang telah diparse frontend dari CSV. Isi `data.rows`. |
+| `admin.semester.setLock` | Admin | Mengunci atau membuka input nilai per tahun ajaran dan semester. |
+| `admin.grade.completeness` | Admin | Memantau jumlah final, draft, dan nilai yang belum diisi per kelas. |
+| `teacher.assignments` | Guru mapel | Mengambil penugasan milik guru pada periode yang diminta/aktif. |
+| `teacher.grade.list` | Guru mapel dengan penugasan sesuai | Membaca daftar siswa dan nilai untuk kelas-mapel yang ditugaskan. |
+| `teacher.grade.save` | Guru mapel dengan penugasan sesuai | Menyimpan draft, menghitung rata-rata dan nilai akhir, serta membuat deskripsi CP otomatis atau manual. |
+| `teacher.grade.finalize` | Guru pemilik draft dan penugasan aktif | Memfinalisasi nilai. Nilai final tidak dapat diedit lagi. |
+| `homeroom.classes` | Wali kelas | Membaca hanya kelas yang ditetapkan kepada wali. |
+| `homeroom.students` | Wali kelas untuk kelasnya | Membaca siswa pada kelas yang ditetapkan. |
+| `homeroom.completeness` | Wali kelas | Memantau kelengkapan nilai kelas yang ditetapkan. |
+| `homeroom.attendance.save` | Wali kelas untuk siswa di kelasnya | Menyimpan sakit, izin, dan alpa. |
+| `homeroom.extracurricular.save` | Wali kelas untuk siswa di kelasnya | Menambah atau mengubah kegiatan ekstrakurikuler. |
+| `homeroom.p5.save` | Wali kelas untuk siswa di kelasnya | Menambah atau mengubah data P5. |
+| `homeroom.note.save` | Wali kelas untuk siswa di kelasnya | Menyimpan catatan wali kelas. |
+| `homeroom.report.get` | Wali kelas untuk siswa di kelasnya | Mengambil data rapor, hanya nilai yang sudah FINAL. |
+
+### Contoh payload nilai
+
+Simpan draft (rata-rata formatif 80 dan sumatif 90; bobot seed 40:60 menghasilkan nilai akhir 86):
+
+```json
+{
+  "action": "teacher.grade.save",
+  "token": "TOKEN_GURU",
+  "data": {
+    "classId": "ID_KELAS",
+    "subjectId": "ID_MAPEL",
+    "studentId": "ID_SISWA",
+    "academicYear": "2026/2027",
+    "semester": "GANJIL",
+    "formativeScores": [80],
+    "summativeScores": [90],
+    "descriptionSource": "AUTO"
+  }
+}
+```
+
+Finalisasi memakai `action: "teacher.grade.finalize"` dan `data: { "gradeId": "ID_NILAI" }`.
+
+## Kontrol keamanan
+
+- `auth.login` adalah satu-satunya aksi API publik. Semua aksi lain melewati autentikasi token terlebih dahulu.
+- Server membaca ulang akun aktif dan role dari sheet pada setiap request; role tidak dipercaya dari payload frontend.
+- Pemeriksaan role Admin/Guru/Wali serta kepemilikan kelas/penugasan guru dijalankan di Apps Script.
+- Password memakai PBKDF2-HMAC-SHA256 dengan salt acak per akun. Kolom password berisi hash, salt, dan metadata algoritma, bukan plaintext.
+- Token sesi acak disimpan di `CacheService` menggunakan hash token sebagai kunci. Masa berlaku nominal 6 jam; CacheService dapat menghapus entri lebih awal, sehingga pengguna mungkin perlu login kembali.
+- `LockService` melindungi operasi tulis; operasi batch menggunakan `getValues()`/`setValues()` alih-alih membaca atau menulis satu sel dalam loop.
+- Data referensi yang jarang berubah di-cache selama 5 menit dan cache dibersihkan setelah perubahan master.
+- `Log` menyimpan audit tindakan tanpa menyimpan password atau token.
+
+## Batasan Tahap 1
+
+- Tahap ini menyediakan backend dan kontrak API. Belum ada UI React, flow cetak A4, atau konfigurasi proyek Vercel. Frontend dibuat pada Tahap 2 dan 3.
+- CSV diparse di frontend menjadi array objek, lalu dikirim ke endpoint impor batch. Server tidak menerima file CSV mentah.
+- Logo sekolah disimpan sebagai URL/teks pada pengaturan; file logo belum diunggah atau diproses oleh backend.
+- Data seed seluruhnya fiktif dan harus dipakai di spreadsheet uji, bukan data siswa nyata.
 
 Gunakan langkah ini bila sheet `Users` belum memiliki Admin aktif. Cara ini hanya membuat satu akun Admin dan **tidak** menambahkan siswa, kelas, atau data contoh.
 
