@@ -4,18 +4,15 @@ export default {
   theme: {
     extend: {
       colors: {
-        ink: '#172033',
-        muted: '#687386',
-        line: '#e7ebf1',
-        canvas: '#f5f7fb',
-        brand: { 50: '#eef5ff', 100: '#dceaff', 500: '#3478f6', 600: '#2165e8', 700: '#1b52c0' }
+        ink: '#1c1f24', muted: '#66707a', line: '#e3e5e3', canvas: '#f7f7f5',
+        brand: { 50: '#eef2f7', 100: '#dce5f0', 500: '#244a78', 600: '#14325c', 700: '#102849' }
       },
       boxShadow: {
-        soft: '0 12px 36px rgba(26, 40, 70, 0.07)',
-        card: '0 8px 24px rgba(26, 40, 70, 0.045)',
-        menu: '0 18px 54px rgba(28, 42, 66, 0.12)'
+        soft: '0 4px 16px rgba(20, 50, 92, 0.045)',
+        card: '0 1px 3px rgba(28, 31, 36, 0.045)',
+        menu: '0 12px 32px rgba(20, 35, 55, 0.12)'
       },
-      borderRadius: { '2xl': '1.15rem' }
+      borderRadius: { DEFAULT:'8px', sm:'8px', md:'8px', lg:'8px', xl:'8px', '2xl':'8px', '3xl':'8px' }
     }
   },
   plugins: []
