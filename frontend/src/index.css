@@ -243,3 +243,66 @@ button:disabled { cursor: not-allowed; opacity: .58; }
 @media (prefers-reduced-motion: reduce) {
   .session-loading-content, .session-spinner-core, .session-spinner-orbit { animation: none !important; }
 }
+
+/* Consistent modal form geometry: aligned labels, controls and checkbox rows */
+.modal-field-row {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+.modal-field-label {
+  display: flex;
+  min-height: 18px;
+  align-items: center;
+  margin: 0;
+  color: #526071;
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 650;
+}
+.modal-field-row > .field-control {
+  width: 100%;
+  min-width: 0;
+  height: 48px;
+  min-height: 48px;
+}
+.modal-field-row > textarea.field-control {
+  height: auto;
+  min-height: 96px;
+}
+.modal-field-checkbox {
+  justify-content: flex-end;
+}
+.modal-checkbox-control {
+  display: flex;
+  width: 100%;
+  height: 48px;
+  min-height: 48px;
+  align-items: center;
+  padding: 0 14px !important;
+  border-radius: 10px;
+  line-height: 20px;
+}
+.modal-checkbox-control input,
+.modal-field-row input[type="checkbox"],
+.modal-field-row input[type="radio"] {
+  flex: 0 0 auto;
+  margin: 0;
+}
+.modal-field-row > .rounded-xl.border {
+  min-width: 0;
+}
+.modal-field-row .grid {
+  align-items: center;
+}
+.modal-field-row .field-control:disabled {
+  cursor: not-allowed;
+}
+@media (max-width: 640px) {
+  .modal-field-row { gap: 6px; }
+  .modal-field-label { min-height: 18px; }
+  .modal-checkbox-control { height: 48px; min-height: 48px; }
+}
+
