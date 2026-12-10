@@ -181,7 +181,7 @@ export async function downloadReportDocx(reports) {
       children: sections,
     }],
     styles: {
-      default: { document: { run: { font: FONT, size: pt(10) }, paragraph: { spacing: { after: 0 } } },
+      default: { document: { run: { font: FONT, size: pt(10) }, paragraph: { spacing: { after: 0 } } } },
     },
   });
   const blob = await Packer.toBlob(doc);
