@@ -42,8 +42,65 @@ export async function apiCall(action, data = {}, token = null) {
   return result.data;
 }
 
+async function createLoginProof(password, challenge) {
+  if (!globalThis.crypto?.subtle) {
+    throw new ApiError('Browser tidak mendukung verifikasi login aman. Gunakan browser terbaru melalui HTTPS.', 'CRYPTO_UNAVAILABLE');
+  }
+  const textEncoder = new TextEncoder();
+  const saltHex = String(challenge.salt || '');
+  if (!/^[0-9a-f]{32}$/i.test(saltHex) ||
+      !Number.isInteger(Number(challenge.iterations)) ||
+      Number(challenge.iterations) < 10000 || Number(challenge.iterations) > 1000000 ||
+      !challenge.challengeId || !/^[0-9a-f]{64}$/i.test(String(challenge.nonce || ''))) {
+    throw new ApiError('Data verifikasi login tidak valid. Silakan muat ulang halaman.', 'INVALID_CHALLENGE');
+  }
+
+  const hexToBytes = (hex) => {
+    const bytes = new Uint8Array(hex.length / 2);
+    for (let i = 0; i < bytes.length; i += 1) {
+      bytes[i] = Number.parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+    }
+    return bytes;
+  };
+
+  const passwordKey = await crypto.subtle.importKey(
+    'raw',
+    textEncoder.encode(String(password)),
+    'PBKDF2',
+    false,
+    ['deriveBits']
+  );
+  const verifier = await crypto.subtle.deriveBits({
+    name: 'PBKDF2',
+    salt: hexToBytes(saltHex),
+    iterations: Number(challenge.iterations),
+    hash: 'SHA-256'
+  }, passwordKey, 256);
+
+  const hmacKey = await crypto.subtle.importKey(
+    'raw',
+    verifier,
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+  const signature = await crypto.subtle.sign(
+    'HMAC',
+    hmacKey,
+    hexToBytes(String(challenge.nonce))
+  );
+  const bytes = new Uint8Array(signature);
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 1) binary += String.fromCharCode(bytes[i]);
+  return btoa(binary);
+}
+
 export const api = {
-  login: (credentials) => apiCall('auth.login', credentials),
+  login: async ({ username, password }) => {
+    const challenge = await apiCall('auth.challenge', { username });
+    const proof = await createLoginProof(password, challenge);
+    return apiCall('auth.loginProof', { challengeId: challenge.challengeId, proof });
+  },
   me: (token) => apiCall('auth.me', {}, token),
   logout: (token) => apiCall('auth.logout', {}, token),
   changePassword: (currentPassword, newPassword, token) => apiCall('auth.changePassword', { currentPassword, newPassword }, token),
