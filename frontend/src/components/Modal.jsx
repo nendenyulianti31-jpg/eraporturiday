@@ -144,8 +144,17 @@ export default function Modal({ title, description, fields, record, choices = {}
         <div className="modal-content">
           <div className="grid gap-4 sm:grid-cols-2">
             {fields.map((field) => (
-              <div key={field.name} className={field.type === 'textarea' || field.type === 'multicheck' ? 'sm:col-span-2' : ''}>
-                {field.type !== 'checkbox' && field.type !== 'multicheck' && <label className="mb-1.5 block text-xs font-semibold text-slate-600">{field.label}{field.required ? ' *' : ''}</label>}
+              <div
+                key={field.name}
+                className={[
+                  'modal-field-row',
+                  field.type === 'checkbox' ? 'modal-field-checkbox' : '',
+                  field.type === 'textarea' || field.type === 'multicheck' ? 'sm:col-span-2' : ''
+                ].filter(Boolean).join(' ')}
+              >
+                {field.type !== 'checkbox' && field.type !== 'multicheck' && (
+                  <label className="modal-field-label">{field.label}{field.required ? ' *' : ''}</label>
+                )}
                 <FieldControl field={field} value={values[field.name]} onChange={(nextValue) => setValues((current) => ({ ...current, [field.name]: nextValue }))} choices={choices[field.source] || []} />
               </div>
             ))}
