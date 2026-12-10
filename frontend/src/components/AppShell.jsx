@@ -66,6 +66,14 @@ export default function AppShell() {
   useEffect(() => { setExpandedAdminGroup(activeAdminGroup); }, [activeAdminGroup]);
   const navItems = useMemo(() => (user?.roles || []).flatMap((role) => iconMap[role] || []), [user]);
   const activeLabel = (isAdmin ? activeAdminItem?.label : navItems.find((item) => location.pathname.startsWith(item.to))?.label) || 'Dashboard';
+  const mobileLinks = isAdmin
+    ? [
+        { id: 'overview', label: 'Ringkasan', icon: LayoutDashboard },
+        { id: 'Kelas', label: 'Kelas', icon: School },
+        { id: 'Mapel', label: 'Mapel', icon: BookOpen },
+        { id: 'users', label: 'Pengguna', icon: Users }
+      ]
+    : navItems;
 
   async function handleReturnToAdmin() {
     setReturningToAdmin(true);
@@ -182,7 +190,7 @@ export default function AppShell() {
     <div className="min-h-screen bg-canvas">
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-[252px] flex-col border-r border-line bg-white lg:flex">{sidebar}</aside>
       {mobileOpen && <div className="fixed inset-0 z-40 bg-slate-950/30 lg:hidden" onClick={() => setMobileOpen(false)} />}
-      <aside className={`fixed inset-y-0 left-0 z-50 flex w-[min(86vw,300px)] flex-col border-r border-line bg-white shadow-menu transition-transform lg:hidden ${mobileOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+      <aside className={`fixed inset-y-0 left-0 z-50 flex w-[min(86vw,300px)] flex-col border-r border-line bg-white shadow-menu panel-spring transition-transform lg:hidden ${mobileOpen ? 'translate-x-0' : '-translate-x-full'}`}>
         <div className="absolute right-3 top-4"><button type="button" onClick={() => setMobileOpen(false)} className="rounded-full p-2 text-muted hover:bg-canvas"><X size={18} /></button></div>
         {sidebar}
       </aside>
@@ -208,7 +216,31 @@ export default function AppShell() {
             </div>
           </div>
         )}
-        <main className="mx-auto w-full max-w-[1500px] p-4 sm:p-6 lg:p-8"><Outlet /></main>
+        <main className="page-enter mx-auto w-full max-w-[1500px] p-4 pb-28 sm:p-6 sm:pb-28 lg:p-8 lg:pb-8"><Outlet /></main>
+      <nav className="mobile-bottom-nav fixed inset-x-0 bottom-0 z-30 border-t border-line lg:hidden" aria-label="Navigasi utama">
+        <div className="mx-auto flex min-h-[60px] max-w-2xl items-stretch justify-around gap-1 px-2 pt-1.5">
+          {mobileLinks.map((item) => {
+            const Icon = item.icon;
+            const to = isAdmin ? (item.id === 'overview' ? '/admin' : '/admin?section=' + encodeURIComponent(item.id)) : item.to;
+            const active = isAdmin
+              ? location.pathname.startsWith('/admin') && adminSection === item.id
+              : location.pathname.startsWith(item.to);
+            return (
+              <button key={item.id || item.to} type="button" aria-current={active ? 'page' : undefined}
+                onClick={() => { navigate(to); setMobileOpen(false); }}
+                className={"relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-lg px-1 py-1.5 text-[10px] font-semibold transition-colors " + (active ? "text-brand-700" : "text-slate-500 hover:bg-canvas")}>
+                <Icon size={19} strokeWidth={active ? 2.2 : 1.8} />
+                <span className="max-w-full truncate">{item.label}</span>
+                {active && <span className="absolute bottom-0 h-0.5 w-5 rounded-full bg-[#E8A317]" />}
+              </button>
+            );
+          })}
+          <button type="button" onClick={() => setMobileOpen(true)} aria-expanded={mobileOpen}
+            className="flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-lg px-1 py-1.5 text-[10px] font-semibold text-slate-500 transition-colors hover:bg-canvas">
+            <Menu size={19} /><span>Menu</span>
+          </button>
+        </div>
+      </nav>
       </div>
       {user?.mustChangePassword && (
         <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-sm">
