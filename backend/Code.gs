@@ -2367,8 +2367,33 @@ function importStudents_(data, actor) {
   return withWriteLock_(function () {
     const now = nowIso_();
     const seenNis = {};
+    const classes = getRows_('Kelas').filter(function (item) { return toBoolean_(item.isActive); });
+    const normalizeClassName = function (value) {
+      return String(value == null ? '' : value)
+        .replace(/\\u00a0/g, ' ')
+        .trim()
+        .replace(/\\s+/g, ' ')
+        .toLocaleLowerCase('id-ID');
+    };
     const records = data.rows.map(function (row, index) {
-      const classId = row.classId || data.classId;
+      let classId = String(row.classId || data.classId || '').trim();
+      const className = String(row.kelas || row.className || '').trim();
+      if (!classId && className) {
+        const normalizedName = normalizeClassName(className);
+        const matches = classes.filter(function (item) {
+          return normalizeClassName(item.className) === normalizedName;
+        });
+        if (matches.length === 0) {
+          throw apiError_('VALIDATION_ERROR', 'Kelas "' + className + '" pada baris Excel ' + (index + 2) + ' tidak ditemukan atau tidak aktif. Cocokkan dengan nama pada menu Data Kelas.');
+        }
+        if (matches.length > 1) {
+          throw apiError_('VALIDATION_ERROR', 'Nama kelas "' + className + '" pada baris Excel ' + (index + 2) + ' digunakan lebih dari satu kelas. Periksa Data Kelas.');
+        }
+        classId = String(matches[0].classId);
+      }
+      if (!classId) {
+        throw apiError_('VALIDATION_ERROR', 'Kolom kelas wajib diisi pada baris Excel ' + (index + 2) + '.');
+      }
       const record = {
         studentId: makeId_(), nis: requiredString_(row.nis, 'NIS baris ' + (index + 1), 30),
         nisn: String(row.nisn || ''), fullName: requiredString_(row.fullName, 'Nama siswa baris ' + (index + 1), 150),
@@ -2389,10 +2414,6 @@ function importStudents_(data, actor) {
     return { imported: records.length };
   });
 }
-
-/* -------------------------------------------------------------------------- */
-/* Guru mata pelajaran: penugasan, nilai, deskripsi, finalisasi                 */
-/* -------------------------------------------------------------------------- */
 
 function getTeacherAssignments_(data, user) {
   const term = getActiveTerm_(data);
