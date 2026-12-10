@@ -1362,7 +1362,7 @@ function validateEntityRecord_(entity, record, existingId) {
 
 function assertUniqueEntity_(entity, record, existingId) {
   const fields = entity === 'Jurusan' ? ['code'] :
-    entity === 'Mapel' ? ['code'] : entity === 'Siswa' ? ['nis'] : [];
+    entity === 'Siswa' ? ['nis'] : [];
   fields.forEach(function (field) {
     const duplicate = getRows_(entity).find(function (row) {
       return String(row[field]).toLowerCase() === String(record[field]).toLowerCase() &&
@@ -1370,6 +1370,14 @@ function assertUniqueEntity_(entity, record, existingId) {
     });
     if (duplicate) throw apiError_('DUPLICATE', field + ' sudah digunakan.');
   });
+  if (entity === 'Mapel') {
+    const duplicateSubject = getRows_('Mapel').find(function (row) {
+      return String(row.code || '').toLowerCase() === String(record.code || '').toLowerCase() &&
+        String(row.jurusanId || '') === String(record.jurusanId || '') &&
+        String(row.subjectId || '') !== String(existingId || '');
+    });
+    if (duplicateSubject) throw apiError_('DUPLICATE', 'Kode mapel sudah digunakan pada jurusan tersebut.');
+  }
   if (entity === 'Pengampu') {
     const duplicateAssignment = getRows_('Pengampu').find(function (row) {
       return String(row.subjectId) === String(record.subjectId) && String(row.classId) === String(record.classId) &&
@@ -2287,7 +2295,7 @@ function validateEntityRecord_(entity, record, existingId) {
 
 function assertUniqueEntity_(entity, record, existingId) {
   const fields = entity === 'Jurusan' ? ['code'] :
-    entity === 'Mapel' ? ['code'] : entity === 'Siswa' ? ['nis'] : [];
+    entity === 'Siswa' ? ['nis'] : [];
   fields.forEach(function (field) {
     const duplicate = getRows_(entity).find(function (row) {
       return String(row[field]).toLowerCase() === String(record[field]).toLowerCase() &&
@@ -2295,6 +2303,14 @@ function assertUniqueEntity_(entity, record, existingId) {
     });
     if (duplicate) throw apiError_('DUPLICATE', field + ' sudah digunakan.');
   });
+  if (entity === 'Mapel') {
+    const duplicateSubject = getRows_('Mapel').find(function (row) {
+      return String(row.code || '').toLowerCase() === String(record.code || '').toLowerCase() &&
+        String(row.jurusanId || '') === String(record.jurusanId || '') &&
+        String(row.subjectId || '') !== String(existingId || '');
+    });
+    if (duplicateSubject) throw apiError_('DUPLICATE', 'Kode mapel sudah digunakan pada jurusan tersebut.');
+  }
   if (entity === 'Pengampu') {
     const duplicateAssignment = getRows_('Pengampu').find(function (row) {
       return String(row.subjectId) === String(record.subjectId) && String(row.classId) === String(record.classId) &&
