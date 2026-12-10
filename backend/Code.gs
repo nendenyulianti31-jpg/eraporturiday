@@ -337,7 +337,10 @@ function configureAdminSwitchPinFromProperties() {
     throw new Error('ADMIN_SWITCH_PIN_SETUP wajib berisi PIN angka 8 sampai 12 digit.');
   }
   const salt = randomHex_(16);
-  const iterations = getPasswordIterations_();
+  // PIN adalah faktor autentikasi tambahan dengan format numerik 8-12 digit,
+  // rate limit server-side (5 gagal / 15 menit), dan tidak pernah disimpan plaintext.
+  // Iterasi khusus PIN diturunkan agar verifikasi GAS cepat; hash password akun tetap 120.000.
+  const iterations = 10000;
   const hash = hashPassword_(pin, salt, iterations);
   properties.setProperties({
     ADMIN_SWITCH_PIN_SALT: salt,
@@ -368,9 +371,12 @@ function verifyAdminSwitchPin_(pin, adminUserId) {
     throw apiError_('PIN_LOCKED', 'Terlalu banyak PIN salah. Coba kembali dalam ' + waitSeconds + ' detik.');
   }
 
+  const verifyStartedAt = Date.now();
   const suppliedPin = String(pin || '');
   const validFormat = /^\d{8,12}$/.test(suppliedPin);
   const actualHash = validFormat ? hashPassword_(suppliedPin, salt, iterations) : '';
+  const pinVerifyMs = Date.now() - verifyStartedAt;
+  console.log('[SWITCH_PIN_TIMING] verify=' + pinVerifyMs + 'ms iterations=' + iterations);
   if (!validFormat || !constantTimeEquals_(actualHash, expectedHash)) {
     const failedAttempts = Number(state.failedAttempts || 0) + 1;
     const nextState = failedAttempts >= 5
