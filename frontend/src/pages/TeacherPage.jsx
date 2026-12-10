@@ -57,6 +57,7 @@ export default function TeacherPage() {
   const [studentPage, setStudentPage] = useState(1);
   const [studentPageSize, setStudentPageSize] = useState(10);
   const [studentSearch,setStudentSearch]=useState(''); const [studentFilterKey,setStudentFilterKey]=useState(''); const [studentFilterValue,setStudentFilterValue]=useState(''); const [studentSortKey,setStudentSortKey]=useState(''); const [studentSortDirection,setStudentSortDirection]=useState('asc');
+  const [tpSearch,setTpSearch]=useState(''); const [tpFilterKey,setTpFilterKey]=useState(''); const [tpFilterValue,setTpFilterValue]=useState(''); const [tpSortKey,setTpSortKey]=useState(''); const [tpSortDirection,setTpSortDirection]=useState('asc'); const [tpPage,setTpPage]=useState(1); const [tpPageSize,setTpPageSize]=useState(10);
   const [formativeText, setFormativeText] = useState('');
   const [summativeText, setSummativeText] = useState('');
   const [asatText, setAsatText] = useState('');
@@ -169,6 +170,40 @@ export default function TeacherPage() {
 
   const selectedTp = tpList.find((tp) => tp.tpId === selectedTpId) || null;
   const selectedTpAchievement = tpAchievements.find((item) => item.tpId === selectedTpId) || null;
+  const tpFilterColumns = [
+    { key: 'fullName', label: 'Nama siswa' }, { key: 'nis', label: 'NIS' },
+    { key: 'score', label: 'Nilai TP' }, { key: 'mastery', label: 'Penguasaan' },
+    { key: 'guidance', label: 'Perlu bimbingan' }, { key: 'status', label: 'Status' }
+  ];
+  const filteredTpRows = useMemo(() => {
+    const list = rows.map(({ student, grade }) => {
+      const saved = tpAchievements.find((item) => item.tpId === selectedTpId && item.studentId === student.studentId);
+      const gridKey = selectedTpId + ':' + student.studentId;
+      const draft = tpGrid[gridKey] || {};
+      const values = {
+        fullName: student.fullName, nis: student.nis,
+        score: draft.score ?? saved?.score ?? '',
+        mastery: draft.mastery ?? saved?.mastery ?? '',
+        guidance: draft.guidance ?? saved?.guidance ?? '',
+        status: grade?.status === 'FINAL' ? 'FINAL' : (draft.score !== undefined ? 'BELUM DISIMPAN' : saved ? 'TERSIMPAN' : 'BELUM DIISI')
+      };
+      return { student, grade, saved, draft, values };
+    }).filter((row) => {
+      const query = tpSearch.trim().toLowerCase();
+      return (!query || Object.values(row.values).some((value) => String(value ?? '').toLowerCase().includes(query))) &&
+        (!tpFilterKey || !tpFilterValue.trim() || String(row.values[tpFilterKey] ?? '').toLowerCase().includes(tpFilterValue.trim().toLowerCase()));
+    });
+    if (!tpSortKey) return list;
+    return [...list].sort((a, b) => {
+      const av = a.values[tpSortKey], bv = b.values[tpSortKey];
+      const numeric = tpSortKey === 'score' && av !== '' && bv !== '' && Number.isFinite(Number(av)) && Number.isFinite(Number(bv));
+      const comparison = numeric ? Number(av) - Number(bv) : String(av ?? '').localeCompare(String(bv ?? ''), 'id', { numeric: true, sensitivity: 'base' });
+      return tpSortDirection === 'desc' ? -comparison : comparison;
+    });
+  }, [rows, tpAchievements, tpGrid, selectedTpId, tpSearch, tpFilterKey, tpFilterValue, tpSortKey, tpSortDirection]);
+  const visibleTpRows = useMemo(() => filteredTpRows.slice((tpPage - 1) * tpPageSize, tpPage * tpPageSize), [filteredTpRows, tpPage, tpPageSize]);
+  useEffect(() => { setTpPage(1); }, [selectedTpId, activeKey]);
+  useEffect(() => { const maxPage = Math.max(1, Math.ceil(filteredTpRows.length / tpPageSize)); if (tpPage > maxPage) setTpPage(maxPage); }, [filteredTpRows.length, tpPage, tpPageSize]);
 
   useEffect(() => {
     setTpMastery(selectedTpAchievement?.mastery || '');
@@ -395,20 +430,22 @@ export default function TeacherPage() {
                 {tpImportName&&<span className="text-[11px] text-muted">{tpImportName}</span>}
               </div>
             </div>
+            <div className="mt-4"><AdvancedTableToolbar search={tpSearch} onSearch={value=>{setTpSearch(value);setTpPage(1);}} columns={tpFilterColumns} filterKey={tpFilterKey} onFilterKey={value=>{setTpFilterKey(value);setTpFilterValue('');setTpPage(1);}} filterValue={tpFilterValue} onFilterValue={value=>{setTpFilterValue(value);setTpPage(1);}} sortKey={tpSortKey} onSortKey={value=>{setTpSortKey(value);setTpPage(1);}} sortDirection={tpSortDirection} onSortDirection={value=>{setTpSortDirection(value);setTpPage(1);}} onReset={()=>{setTpSearch('');setTpFilterKey('');setTpFilterValue('');setTpSortKey('');setTpSortDirection('asc');setTpPage(1);}} /></div>
             <div className="mt-3 overflow-x-auto rounded-xl border border-line">
               <table className="w-full min-w-[1050px] border-collapse text-left text-xs">
                 <thead className="bg-canvas text-[10px] uppercase tracking-wide text-muted"><tr><th className="w-10 px-3 py-3 text-center">No.</th><th className="min-w-[190px] px-3 py-3">Nama siswa / NIS</th><th className="w-28 px-3 py-3">Nilai TP</th><th className="min-w-[270px] px-3 py-3">Menunjukkan penguasaan</th><th className="min-w-[270px] px-3 py-3">Perlu bimbingan/penguatan</th><th className="w-24 px-3 py-3 text-center">Status</th></tr></thead>
-                <tbody>{rows.map(({student,grade},index)=>{const saved=tpAchievements.find(a=>a.tpId===selectedTp.tpId&&a.studentId===student.studentId);const gridKey=selectedTp.tpId+':'+student.studentId;const draft=tpGrid[gridKey]||{score:saved?.score??'',mastery:saved?.mastery??'',guidance:saved?.guidance??''};const final=grade?.status==='FINAL';return <tr key={student.studentId} className="border-t border-line align-top">
-                  <td className="px-3 py-3 text-center tabular-nums text-muted">{index+1}</td>
+                <tbody>{visibleTpRows.map(({student,grade,saved,draft},index)=>{const gridKey=selectedTp.tpId+':'+student.studentId;const final=grade?.status==='FINAL';return <tr key={student.studentId} className="border-t border-line align-top">
+                  <td className="px-3 py-3 text-center tabular-nums text-muted">{(tpPage-1)*tpPageSize+index+1}</td>
                   <td className="px-3 py-3"><p className="font-semibold text-ink">{student.fullName}</p><p className="mt-1 text-[10px] text-muted">NIS {student.nis||'—'}</p></td>
                   <td className="px-3 py-3"><input type="number" min="0" max="100" className="field-control w-24 tabular-nums" value={draft.score} disabled={locked||final||tpSaving} placeholder="0–100" onChange={e=>setTpGrid(prev=>({...prev,[gridKey]:{...draft,score:e.target.value}}))}/></td>
                   <td className="px-3 py-3"><textarea className="field-control min-h-[72px] min-w-[260px]" value={draft.mastery} disabled={locked||final||tpSaving} placeholder="Kompetensi yang sudah dikuasai" onChange={e=>setTpGrid(prev=>({...prev,[gridKey]:{...draft,mastery:e.target.value}}))}/></td>
                   <td className="px-3 py-3"><textarea className="field-control min-h-[72px] min-w-[260px]" value={draft.guidance} disabled={locked||final||tpSaving} placeholder="Aspek yang perlu bimbingan" onChange={e=>setTpGrid(prev=>({...prev,[gridKey]:{...draft,guidance:e.target.value}}))}/></td>
                   <td className="px-3 py-3 text-center">{final?<span className="rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-semibold text-emerald-700">FINAL</span>:saved?<span className="rounded-full bg-blue-50 px-2 py-1 text-[10px] font-semibold text-blue-700">TERSIMPAN</span>:<span className="text-[10px] text-muted">Belum diisi</span>}</td>
                 </tr>;})}
-                {!rows.length&&<tr><td colSpan="6" className="px-4 py-8 text-center text-muted">Belum ada siswa pada kelas ini.</td></tr>}</tbody>
+                {!filteredTpRows.length&&<tr><td colSpan="6" className="px-4 py-8 text-center text-muted">{rows.length?'Tidak ada siswa yang cocok dengan pencarian atau filter.':'Belum ada siswa pada kelas ini.'}</td></tr>}</tbody>
               </table>
             </div>
+            <Pagination page={tpPage} pageSize={tpPageSize} total={filteredTpRows.length} onPageChange={setTpPage} onPageSizeChange={(size)=>{setTpPageSize(size);setTpPage(1);}} />
             <div className="mt-3 flex flex-wrap items-center justify-between gap-3"><p className="text-[11px] leading-5 text-muted">Perubahan pada tabel belum tersimpan sampai tombol Simpan semua ditekan. Siswa dengan nilai mapel FINAL dikunci.</p><button type="button" className="button-primary" disabled={locked||tpSaving||rows.length===0||!rows.some(({student})=>{const d=tpGrid[selectedTpId+':'+student.studentId];return d&&d.score!==''&&String(d.mastery||'').trim()&&String(d.guidance||'').trim();})} onClick={async()=>{
               setTpSaving(true);setError('');setNotice('');
               try{const pending=rows.map(({student,grade})=>({student,grade,draft:tpGrid[selectedTp.tpId+':'+student.studentId]})).filter(x=>x.draft&&x.draft.score!==''&&String(x.draft.mastery||'').trim()&&String(x.draft.guidance||'').trim()&&x.grade?.status!=='FINAL');if(!pending.length)throw new Error('Tidak ada baris lengkap untuk disimpan.');for(const item of pending){const score=Number(String(item.draft.score).replace(',','.'));if(!Number.isFinite(score)||score<0||score>100)throw new Error(`Nilai ${item.student.fullName} harus 0–100.`);}let savedCount=0;const items=pending.map(item=>({tpId:selectedTp.tpId,studentId:item.student.studentId,score:Number(String(item.draft.score).replace(',','.')),mastery:String(item.draft.mastery).trim(),guidance:String(item.draft.guidance).trim()}));const result=await api.saveTeacherTpAssessmentsBulk(items,token);savedCount=result.saved;setTpGrid({});await loadTpData(activeAssignment,'');setNotice(`${savedCount} capaian siswa berhasil disimpan.`);}
