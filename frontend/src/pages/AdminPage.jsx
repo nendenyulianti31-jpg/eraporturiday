@@ -1,0 +1,419 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  Activity, AlertCircle, ArrowDownToLine, BookOpen, Check, CheckCircle2, ChevronRight,
+  CircleHelp, ClipboardList, Copy, FileText, GraduationCap, LayoutDashboard, Lock,
+  Plus, RefreshCw, School, Search, Settings2, ShieldCheck, Unlock, Upload, Users,
+  UserRound, X, Trash2, Pencil, KeyRound
+} from 'lucide-react';
+import { useAuth } from '../AuthContext.jsx';
+import { api } from '../api.js';
+import { ADMIN_NAV, ENTITY_CONFIG, USER_FIELDS } from '../adminConfig.js';
+import { displayBoolean, parseCsv, prettyGroup } from '../utils.js';
+import Modal from '../components/Modal.jsx';
+
+const ICONS = { overview: LayoutDashboard, settings: Settings2, users: Users, Jurusan: GraduationCap, Kelas: School, Siswa: UserRound, Mapel: BookOpen, Pengampu: ClipboardList, TemplateCP: FileText, lock: Lock };
+const ENTITY_KEYS = Object.keys(ENTITY_CONFIG);
+const EMPTY_DATA = { Jurusan: [], Kelas: [], Siswa: [], Mapel: [], Pengampu: [], TemplateCP: [] };
+
+function isActive(value) {
+  return value === undefined || value === null || value === true || String(value).toLowerCase() === 'true' || String(value) === '1';
+}
+
+function cleanRecord(record, fields) {
+  const next = {};
+  fields.forEach((field) => {
+    let value = record[field.name];
+    if (field.type === 'number' && value !== '' && value !== undefined) value = Number(value);
+    if (field.type === 'checkbox') value = Boolean(value);
+    if (field.name === 'roles') value = Array.isArray(value) ? value : [];
+    next[field.name] = value === undefined ? '' : value;
+  });
+  return next;
+}
+
+function StatCard({ label, value, helper, icon: Icon, tone = 'blue' }) {
+  const tones = { blue: 'bg-brand-50 text-brand-700', green: 'bg-emerald-50 text-emerald-700', amber: 'bg-amber-50 text-amber-700', slate: 'bg-slate-100 text-slate-600' };
+  return (
+    <div className="rounded-2xl border border-line bg-white p-4 shadow-sm sm:p-5">
+      <div className="flex items-start justify-between gap-3"><p className="text-xs font-medium text-muted">{label}</p><span className={`rounded-xl p-2 ${tones[tone]}`}><Icon size={17} /></span></div>
+      <p className="mt-3 text-2xl font-semibold tracking-tight text-ink">{value}</p>
+      <p className="mt-1 text-xs text-muted">{helper}</p>
+    </div>
+  );
+}
+
+function EmptyState({ title, description }) {
+  return <div className="px-5 py-14 text-center"><div className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-canvas text-slate-400"><CircleHelp size={20} /></div><p className="mt-3 text-sm font-semibold text-ink">{title}</p><p className="mx-auto mt-1 max-w-sm text-xs leading-5 text-muted">{description}</p></div>;
+}
+
+function TableCell({ children }) {
+  return <td className="whitespace-nowrap px-4 py-3 text-sm text-slate-600">{children ?? '—'}</td>;
+}
+
+export default function AdminPage() {
+  const { token, user } = useAuth();
+  const [section, setSection] = useState('overview');
+  const [settings, setSettings] = useState(null);
+  const [users, setUsers] = useState([]);
+  const [records, setRecords] = useState(EMPTY_DATA);
+  const [completeness, setCompleteness] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState('');
+  const [notice, setNotice] = useState(null);
+  const [modal, setModal] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [search, setSearch] = useState('');
+  const [resetSecret, setResetSecret] = useState(null);
+  const [csvClassId, setCsvClassId] = useState('');
+  const [csvBusy, setCsvBusy] = useState(false);
+  const [csvResult, setCsvResult] = useState('');
+
+  const activeYear = settings?.activeAcademicYear || '2026/2027';
+  const activeSemester = settings?.activeSemester || 'GANJIL';
+
+  const refreshAll = useCallback(async (showSpinner = true) => {
+    if (showSpinner) setRefreshing(true);
+    setLoadError('');
+    try {
+      const [settingResult, userResult, ...entityResults] = await Promise.all([
+        api.getSettings(token),
+        api.listUsers(token),
+        ...ENTITY_KEYS.map((entity) => api.listEntity(entity, token))
+      ]);
+      const nextRecords = {};
+      ENTITY_KEYS.forEach((entity, index) => { nextRecords[entity] = entityResults[index]?.records || []; });
+      setSettings(settingResult.settings || {});
+      setUsers(userResult.users || []);
+      setRecords(nextRecords);
+    } catch (error) {
+      setLoadError(error.message || 'Data administrasi belum dapat dimuat.');
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, [token]);
+
+  const refreshCompleteness = useCallback(async () => {
+    try {
+      const result = await api.getCompleteness(activeYear, activeSemester, token);
+      setCompleteness(result);
+    } catch (error) {
+      setNotice({ type: 'error', message: error.message || 'Kelengkapan nilai belum dapat dimuat.' });
+    }
+  }, [activeYear, activeSemester, token]);
+
+  useEffect(() => { refreshAll(false); }, [refreshAll]);
+  useEffect(() => { if (settings) refreshCompleteness(); }, [settings, refreshCompleteness]);
+  useEffect(() => {
+    if (!notice) return undefined;
+    const timer = window.setTimeout(() => setNotice(null), 4800);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+
+  const choices = useMemo(() => {
+    const academicYears = Array.isArray(settings?.academicYears) ? settings.academicYears : [activeYear];
+    return {
+      jurusan: records.Jurusan.filter((item) => isActive(item.isActive)).map((item) => ({ value: item.jurusanId, label: `${item.code} · ${item.name}` })),
+      classes: records.Kelas.filter((item) => isActive(item.isActive)).map((item) => ({ value: item.classId, label: item.className })),
+      subjects: records.Mapel.filter((item) => isActive(item.isActive)).map((item) => ({ value: item.subjectId, label: `${item.code} · ${item.subjectName}` })),
+      teachers: users.filter((item) => isActive(item.isActive) && item.roles?.includes('GURU_MAPEL')).map((item) => ({ value: item.userId, label: item.fullName })),
+      homeroomTeachers: users.filter((item) => isActive(item.isActive) && item.roles?.includes('WALI_KELAS')).map((item) => ({ value: item.userId, label: item.fullName })),
+      academicYear: academicYears.map((year) => ({ value: year, label: year }))
+    };
+  }, [settings, records, users, activeYear]);
+
+  const lookups = useMemo(() => ({
+    jurusan: Object.fromEntries(records.Jurusan.map((item) => [item.jurusanId, item.name])),
+    classes: Object.fromEntries(records.Kelas.map((item) => [item.classId, item.className])),
+    subjects: Object.fromEntries(records.Mapel.map((item) => [item.subjectId, item.subjectName])),
+    teachers: Object.fromEntries(users.map((item) => [item.userId, item.fullName]))
+  }), [records, users]);
+
+  function showNotice(message, type = 'success') {
+    setNotice({ message, type });
+  }
+
+  async function openCreate(entity) {
+    const config = ENTITY_CONFIG[entity];
+    setModal({ kind: 'entity', entity, mode: 'create', fields: config.fields, record: {} });
+  }
+
+  async function openEdit(entity, record) {
+    const config = ENTITY_CONFIG[entity];
+    setModal({ kind: 'entity', entity, mode: 'edit', fields: config.fields, record });
+  }
+
+  async function submitEntity(values) {
+    const { entity, mode, record } = modal;
+    const fields = modal.fields;
+    const payload = cleanRecord(values, fields);
+    if (entity === 'Kelas' && payload.homeroomTeacherId === '') payload.homeroomTeacherId = '';
+    setBusy(true);
+    try {
+      if (mode === 'create') await api.createEntity(entity, payload, token);
+      else await api.updateEntity(entity, record[ENTITY_CONFIG[entity].key], payload, token);
+      setModal(null);
+      showNotice(mode === 'create' ? 'Data berhasil ditambahkan.' : 'Perubahan berhasil disimpan.');
+      await refreshAll(false);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function deleteEntity(entity, record) {
+    const label = record.fullName || record.subjectName || record.className || record.name || record.code || 'data ini';
+    if (!window.confirm(`Hapus ${label}? Tindakan ini tidak dapat dibatalkan.`)) return;
+    try {
+      await api.deleteEntity(entity, record[ENTITY_CONFIG[entity].key], token);
+      showNotice('Data berhasil dihapus.');
+      await refreshAll(false);
+    } catch (error) {
+      showNotice(error.message || 'Data tidak dapat dihapus.', 'error');
+    }
+  }
+
+  function openUserModal(record = null) {
+    const fields = record ? USER_FIELDS : [...USER_FIELDS, { name: 'password', label: 'Password awal', type: 'password', required: true }];
+    setModal({ kind: 'user', mode: record ? 'edit' : 'create', fields, record: record || {} });
+  }
+
+  async function submitUser(values) {
+    setBusy(true);
+    try {
+      const payload = { ...values, roles: Array.isArray(values.roles) ? values.roles : [] };
+      if (modal.mode === 'create') {
+        if (String(payload.password || '').length < 10) throw new Error('Password awal minimal 10 karakter.');
+        await api.createUser(payload, token);
+      } else {
+        delete payload.password;
+        await api.updateUser({ ...payload, userId: modal.record.userId }, token);
+      }
+      setModal(null);
+      showNotice(modal.mode === 'create' ? 'Akun berhasil dibuat.' : 'Akun berhasil diperbarui.');
+      await refreshAll(false);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleResetPassword(targetUser) {
+    if (!window.confirm(`Reset password untuk ${targetUser.fullName}? Password sementara hanya akan ditampilkan satu kali.`)) return;
+    try {
+      const result = await api.resetPassword(targetUser.userId, token);
+      setResetSecret({ fullName: targetUser.fullName, password: result.temporaryPassword });
+      showNotice('Password sementara berhasil dibuat.');
+    } catch (error) {
+      showNotice(error.message || 'Password belum dapat direset.', 'error');
+    }
+  }
+
+  async function saveSettings(event) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const years = String(form.get('academicYears') || '').split(',').map((item) => item.trim()).filter(Boolean);
+    const payload = {
+      schoolName: String(form.get('schoolName') || '').trim(),
+      schoolAddress: String(form.get('schoolAddress') || '').trim(),
+      principalName: String(form.get('principalName') || '').trim(),
+      principalNip: String(form.get('principalNip') || '').trim(),
+      schoolLogoUrl: String(form.get('schoolLogoUrl') || '').trim(),
+      academicYears: years.length ? years : [activeYear],
+      activeAcademicYear: String(form.get('activeAcademicYear') || activeYear),
+      activeSemester: String(form.get('activeSemester') || activeSemester)
+    };
+    setBusy(true);
+    try {
+      const result = await api.updateSettings(payload, token);
+      setSettings(result.settings || payload);
+      showNotice('Pengaturan sekolah berhasil disimpan.');
+      await refreshCompleteness();
+    } catch (error) {
+      showNotice(error.message || 'Pengaturan belum dapat disimpan.', 'error');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function toggleSemesterLock() {
+    const currentlyLocked = Boolean(completeness?.locked);
+    const nextLocked = !currentlyLocked;
+    const message = nextLocked ? 'Kunci input nilai pada semester aktif?' : 'Buka kembali input nilai pada semester aktif?';
+    if (!window.confirm(message)) return;
+    setBusy(true);
+    try {
+      await api.setSemesterLock(activeYear, activeSemester, nextLocked, token);
+      await refreshCompleteness();
+      showNotice(nextLocked ? 'Input nilai berhasil dikunci.' : 'Input nilai berhasil dibuka.');
+    } catch (error) {
+      showNotice(error.message || 'Status semester belum dapat diubah.', 'error');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleCsv(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setCsvResult('');
+    try {
+      const text = await file.text();
+      const parsed = parseCsv(text);
+      const expectedHeaders = ['nis', 'nisn', 'fullName', 'gender', 'birthPlace', 'birthDate', 'address', 'enrollmentYear'];
+      const hasRequired = ['nis', 'fullName', 'gender'].every((field) => Object.prototype.hasOwnProperty.call(parsed[0] || {}, field));
+      if (!parsed.length || !hasRequired) throw new Error('CSV harus memiliki header nis, fullName, dan gender. Gunakan nama kolom sesuai panduan.');
+      const unknownHeaders = Object.keys(parsed[0]).filter((header) => !expectedHeaders.includes(header));
+      if (unknownHeaders.length) throw new Error(`Kolom CSV tidak dikenal: ${unknownHeaders.join(', ')}.`);
+      if (!csvClassId) throw new Error('Pilih kelas tujuan sebelum mengimpor siswa.');
+      setCsvBusy(true);
+      const result = await api.importStudents(parsed, csvClassId, token);
+      setCsvResult(`${result.imported} siswa berhasil diimpor.`);
+      showNotice(`${result.imported} siswa berhasil diimpor.`);
+      await refreshAll(false);
+    } catch (error) {
+      setCsvResult(error.message || 'File CSV belum dapat diproses.');
+      showNotice(error.message || 'Impor CSV gagal.', 'error');
+    } finally {
+      setCsvBusy(false);
+      event.target.value = '';
+    }
+  }
+
+  const titleForSection = ADMIN_NAV.find((item) => item.id === section)?.label || 'Administrasi';
+
+  if (loading) {
+    return <div className="flex min-h-[50vh] items-center justify-center"><div className="flex items-center gap-3 text-sm text-muted"><RefreshCw size={17} className="animate-spin" />Memuat data administrasi…</div></div>;
+  }
+
+  if (loadError && !settings) {
+    return <div className="mx-auto max-w-xl rounded-2xl border border-red-100 bg-white p-6 text-center shadow-sm"><AlertCircle size={24} className="mx-auto text-red-500" /><h2 className="mt-3 font-semibold text-ink">Data belum dapat dimuat</h2><p className="mt-2 text-sm text-muted">{loadError}</p><button type="button" onClick={() => refreshAll()} className="button-primary mt-5">Coba lagi</button></div>;
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div><p className="text-xs font-medium text-brand-600">Panel administrator</p><h1 className="mt-1 text-2xl font-semibold tracking-tight text-ink">{titleForSection}</h1><p className="mt-1 text-sm text-muted">Kelola administrasi akademik SMK Tutwuri Handayani.</p></div>
+        <button type="button" onClick={() => refreshAll()} disabled={refreshing} className="button-secondary inline-flex items-center justify-center gap-2 self-start sm:self-auto"><RefreshCw size={15} className={refreshing ? 'animate-spin' : ''} />Perbarui data</button>
+      </div>
+
+      {notice && <div role="status" className={`flex items-start gap-2 rounded-xl border px-3.5 py-3 text-sm ${notice.type === 'error' ? 'border-red-100 bg-red-50 text-red-700' : 'border-emerald-100 bg-emerald-50 text-emerald-800'}`}><CheckCircle2 size={17} className="mt-0.5 shrink-0" />{notice.message}<button type="button" onClick={() => setNotice(null)} className="ml-auto"><X size={15} /></button></div>}
+
+      <div className="-mx-4 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
+        <nav className="flex min-w-max gap-1 rounded-2xl border border-line bg-white p-1.5 shadow-sm" aria-label="Menu administrasi">
+          {ADMIN_NAV.map((item) => {
+            const Icon = ICONS[item.id] || LayoutDashboard;
+            return <button key={item.id} type="button" onClick={() => { setSection(item.id); setSearch(''); }} className={`inline-flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold transition ${section === item.id ? 'bg-brand-600 text-white shadow-sm' : 'text-slate-500 hover:bg-canvas hover:text-ink'}`}><Icon size={15} />{item.label}</button>;
+          })}
+        </nav>
+      </div>
+
+      {section === 'overview' && (
+        <section className="space-y-5">
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <StatCard label="Jumlah siswa aktif" value={records.Siswa.filter((item) => isActive(item.isActive)).length} helper="Seluruh kelas terdaftar" icon={Users} />
+            <StatCard label="Jumlah kelas aktif" value={records.Kelas.filter((item) => isActive(item.isActive)).length} helper="Rombongan belajar" icon={School} tone="green" />
+            <StatCard label="Guru terdaftar" value={users.filter((item) => isActive(item.isActive) && item.roles?.includes('GURU_MAPEL')).length} helper="Memiliki akses guru mapel" icon={GraduationCap} tone="slate" />
+            <StatCard label="Mapel aktif" value={records.Mapel.filter((item) => isActive(item.isActive)).length} helper="Semua kelompok mapel" icon={BookOpen} tone="amber" />
+          </div>
+          <div className="grid gap-4 xl:grid-cols-[1.4fr_0.8fr]">
+            <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm">
+              <div className="flex flex-col gap-2 border-b border-line px-5 py-4 sm:flex-row sm:items-center sm:justify-between"><div><h2 className="text-sm font-semibold text-ink">Kelengkapan nilai per kelas</h2><p className="mt-1 text-xs text-muted">Tahun ajaran {activeYear} · Semester {activeSemester.toLowerCase()}</p></div><button type="button" onClick={refreshCompleteness} className="text-xs font-semibold text-brand-600 hover:text-brand-700">Muat ulang</button></div>
+              {!completeness?.classes?.length ? <EmptyState title="Belum ada data penugasan" description="Tambahkan kelas, siswa, mata pelajaran, dan penugasan guru untuk melihat kelengkapan nilai." /> : (
+                <div className="overflow-x-auto"><table className="min-w-[620px] w-full text-left"><thead className="bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-400"><tr><th className="px-5 py-3">Kelas</th><th className="px-4 py-3">Siswa</th><th className="px-4 py-3">Mapel</th><th className="px-4 py-3">Final</th><th className="px-5 py-3">Kelengkapan</th></tr></thead><tbody className="divide-y divide-line">{completeness.classes.map((item) => <tr key={item.classId}><td className="px-5 py-3"><p className="text-sm font-semibold text-ink">{item.className}</p><p className="text-xs text-muted">{item.jurusan || 'Jurusan belum ditentukan'}</p></td><TableCell>{item.studentCount}</TableCell><TableCell>{item.subjectCount}</TableCell><TableCell><span className="font-semibold text-ink">{item.finalized}</span><span className="text-xs text-muted"> / {item.expected}</span></TableCell><td className="px-5 py-3"><div className="flex items-center gap-3"><div className="h-1.5 w-24 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-brand-500" style={{ width: `${item.completionPercent}%` }} /></div><span className="text-xs font-semibold tabular-nums text-ink">{item.completionPercent}%</span></div><p className="mt-1 text-[10px] text-muted">{item.missing} belum diisi · {item.drafts} draft</p></td></tr>)}</tbody></table></div>
+              )}
+            </div>
+            <div className="rounded-2xl border border-line bg-white p-5 shadow-sm">
+              <div className="flex items-center gap-2"><div className="rounded-xl bg-brand-50 p-2 text-brand-700"><Activity size={17} /></div><div><h2 className="text-sm font-semibold text-ink">Periode aktif</h2><p className="text-xs text-muted">Pengaturan semester saat ini</p></div></div>
+              <div className="mt-5 rounded-2xl bg-canvas p-4"><p className="text-[11px] font-medium text-muted">TAHUN AJARAN</p><p className="mt-1 text-xl font-semibold tracking-tight text-ink">{activeYear}</p><p className="mt-3 text-[11px] font-medium text-muted">SEMESTER</p><p className="mt-1 text-sm font-semibold text-ink">{activeSemester === 'GANJIL' ? 'Ganjil' : 'Genap'}</p></div>
+              <div className="mt-4 flex items-center justify-between gap-3"><div className="flex items-center gap-2 text-sm text-ink">{completeness?.locked ? <Lock size={16} className="text-amber-600" /> : <Unlock size={16} className="text-emerald-600" />}{completeness?.locked ? 'Input nilai dikunci' : 'Input nilai terbuka'}</div><button type="button" onClick={() => setSection('lock')} className="text-xs font-semibold text-brand-600">Atur</button></div>
+              <div className="mt-5 border-t border-line pt-4"><p className="text-xs font-semibold text-ink">Akun aktif</p><p className="mt-1 text-xs text-muted">Masuk sebagai {user?.fullName}. Perubahan akses pengguna dicatat oleh server.</p></div>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {section === 'settings' && (
+        <form onSubmit={saveSettings} className="max-w-4xl space-y-5">
+          <div className="rounded-2xl border border-line bg-white p-5 shadow-sm sm:p-6"><div className="mb-5"><h2 className="text-sm font-semibold text-ink">Identitas sekolah</h2><p className="mt-1 text-xs text-muted">Data ini digunakan pada bagian identitas rapor.</p></div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div><label className="form-label">Nama sekolah</label><input name="schoolName" required defaultValue={settings?.schoolName || 'SMK Tutwuri Handayani'} className="field-control" /></div>
+              <div><label className="form-label">Nama kepala sekolah</label><input name="principalName" defaultValue={settings?.principalName || ''} className="field-control" /></div>
+              <div className="sm:col-span-2"><label className="form-label">Alamat sekolah</label><textarea name="schoolAddress" rows={2} defaultValue={settings?.schoolAddress || ''} className="field-control" /></div>
+              <div><label className="form-label">NIP kepala sekolah</label><input name="principalNip" defaultValue={settings?.principalNip || ''} className="field-control" /></div>
+              <div><label className="form-label">URL logo sekolah</label><input name="schoolLogoUrl" type="url" defaultValue={settings?.schoolLogoUrl || ''} className="field-control" placeholder="https://…" /></div>
+            </div>
+          </div>
+          <div className="rounded-2xl border border-line bg-white p-5 shadow-sm sm:p-6"><div className="mb-5"><h2 className="text-sm font-semibold text-ink">Tahun ajaran & semester</h2><p className="mt-1 text-xs text-muted">Pilih periode aktif yang menjadi acuan input dan pemantauan nilai.</p></div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="sm:col-span-2"><label className="form-label">Daftar tahun ajaran</label><input name="academicYears" defaultValue={(settings?.academicYears || [activeYear]).join(', ')} className="field-control" /><p className="mt-1.5 text-[11px] text-muted">Pisahkan setiap tahun ajaran dengan koma, misalnya 2025/2026, 2026/2027.</p></div>
+              <div><label className="form-label">Tahun ajaran aktif</label><input name="activeAcademicYear" required defaultValue={activeYear} className="field-control" placeholder="2026/2027" /></div>
+              <div><label className="form-label">Semester aktif</label><select name="activeSemester" defaultValue={activeSemester} className="field-control"><option value="GANJIL">Ganjil</option><option value="GENAP">Genap</option></select></div>
+            </div>
+          </div>
+          <div className="flex justify-end"><button type="submit" disabled={busy} className="button-primary">{busy ? 'Menyimpan…' : 'Simpan pengaturan'}</button></div>
+        </form>
+      )}
+
+      {section === 'users' && (
+        <section className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm">
+          <div className="flex flex-col gap-3 border-b border-line p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5"><div><h2 className="text-sm font-semibold text-ink">Pengguna & guru</h2><p className="mt-1 text-xs text-muted">Akun guru dikelola di sini. Satu akun dapat memiliki lebih dari satu peran.</p></div><button type="button" onClick={() => openUserModal()} className="button-primary inline-flex items-center justify-center gap-2"><Plus size={16} />Tambah pengguna</button></div>
+          <div className="overflow-x-auto"><table className="min-w-[760px] w-full text-left"><thead className="bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-400"><tr><th className="px-5 py-3">Pengguna</th><th className="px-4 py-3">Hak akses</th><th className="px-4 py-3">Status</th><th className="px-5 py-3 text-right">Aksi</th></tr></thead><tbody className="divide-y divide-line">{users.map((item) => <tr key={item.userId} className="hover:bg-slate-50/70"><td className="px-5 py-3"><p className="text-sm font-semibold text-ink">{item.fullName}</p><p className="text-xs text-muted">@{item.username}</p></td><td className="px-4 py-3"><div className="flex flex-wrap gap-1">{item.roles?.map((role) => <span key={role} className="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-semibold text-slate-600">{{ ADMIN: 'Admin', GURU_MAPEL: 'Guru Mapel', WALI_KELAS: 'Wali Kelas' }[role] || role}</span>)}</div></td><TableCell><span className={`rounded-full px-2 py-1 text-[10px] font-semibold ${isActive(item.isActive) ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>{displayBoolean(item.isActive)}</span></TableCell><td className="px-5 py-3"><div className="flex justify-end gap-1"><button type="button" title="Edit akun" onClick={() => openUserModal(item)} className="icon-button"><Pencil size={15} /></button><button type="button" title="Reset password" onClick={() => handleResetPassword(item)} className="icon-button"><KeyRound size={15} /></button></div></td></tr>)}</tbody></table></div>
+          {users.length === 0 && <EmptyState title="Belum ada pengguna" description="Tambahkan akun Admin, Guru Mata Pelajaran, atau Wali Kelas." />}
+        </section>
+      )}
+
+      {ENTITY_KEYS.includes(section) && (
+        <section className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm">
+          <div className="flex flex-col gap-3 border-b border-line p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5"><div><h2 className="text-sm font-semibold text-ink">{ENTITY_CONFIG[section].title}</h2><p className="mt-1 text-xs text-muted">{ENTITY_CONFIG[section].description}</p></div><div className="flex flex-col gap-2 sm:flex-row">
+              {section === 'Siswa' && <button type="button" onClick={() => setModal({ kind: 'csv' })} className="button-secondary inline-flex items-center justify-center gap-2"><Upload size={15} />Impor CSV</button>}
+              <button type="button" onClick={() => openCreate(section)} className="button-primary inline-flex items-center justify-center gap-2"><Plus size={16} />Tambah data</button>
+            </div></div>
+          <div className="border-b border-line px-4 py-3 sm:px-5"><div className="relative max-w-sm"><Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" /><input value={search} onChange={(event) => setSearch(event.target.value)} className="field-control h-9 pl-9 text-xs" placeholder="Cari data…" /></div></div>
+          <div className="overflow-x-auto"><table className="min-w-[680px] w-full text-left"><thead className="bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-400"><tr>{ENTITY_CONFIG[section].columns.map((column) => <th key={column} className="px-4 py-3">{columnLabel(column)}</th>)}<th className="px-5 py-3 text-right">Aksi</th></tr></thead><tbody className="divide-y divide-line">{records[section].filter((record) => ENTITY_CONFIG[section].columns.some((column) => String(readColumnValue(section, column, record, lookups)).toLowerCase().includes(search.toLowerCase()))).map((record) => <tr key={record[ENTITY_CONFIG[section].key]} className="hover:bg-slate-50/70">{ENTITY_CONFIG[section].columns.map((column) => <TableCell key={column}>{renderColumn(section, column, record, lookups)}</TableCell>)}<td className="px-5 py-3"><div className="flex justify-end gap-1"><button type="button" onClick={() => openEdit(section, record)} title="Edit" className="icon-button"><Pencil size={15} /></button><button type="button" onClick={() => deleteEntity(section, record)} title="Hapus" className="icon-button text-slate-400 hover:bg-red-50 hover:text-red-600"><Trash2 size={15} /></button></div></td></tr>)}</tbody></table></div>
+          {records[section].length === 0 && <EmptyState title="Belum ada data" description="Tambahkan data pertama menggunakan tombol tambah data." />}
+          {records[section].length > 0 && records[section].filter((record) => ENTITY_CONFIG[section].columns.some((column) => String(readColumnValue(section, column, record, lookups)).toLowerCase().includes(search.toLowerCase()))).length === 0 && <EmptyState title="Data tidak ditemukan" description="Coba kata kunci lain." />}
+        </section>
+      )}
+
+      {section === 'lock' && (
+        <section className="max-w-3xl rounded-2xl border border-line bg-white p-5 shadow-sm sm:p-6">
+          <div className="flex items-start gap-3"><div className={`rounded-2xl p-3 ${completeness?.locked ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700'}`}>{completeness?.locked ? <Lock size={20} /> : <Unlock size={20} />}</div><div><h2 className="text-sm font-semibold text-ink">Status input nilai</h2><p className="mt-1 text-xs leading-5 text-muted">Kunci semester menghentikan penyimpanan nilai baru dan perubahan nilai oleh guru mapel. Status ini diperiksa oleh backend.</p></div></div>
+          <div className="mt-6 grid gap-3 rounded-2xl bg-canvas p-4 sm:grid-cols-2"><div><p className="text-[10px] font-bold uppercase tracking-wider text-muted">Tahun ajaran</p><p className="mt-1 text-lg font-semibold text-ink">{activeYear}</p></div><div><p className="text-[10px] font-bold uppercase tracking-wider text-muted">Semester</p><p className="mt-1 text-lg font-semibold text-ink">{activeSemester === 'GANJIL' ? 'Ganjil' : 'Genap'}</p></div></div>
+          <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><p className="text-sm font-semibold text-ink">{completeness?.locked ? 'Semester sedang dikunci' : 'Input nilai masih terbuka'}</p><p className="mt-1 text-xs text-muted">{completeness?.locked ? 'Guru tidak dapat mengubah atau memfinalisasi nilai.' : 'Guru dapat menyimpan draft dan finalisasi nilai.'}</p></div><button type="button" disabled={busy || !completeness} onClick={toggleSemesterLock} className={completeness?.locked ? 'button-secondary inline-flex items-center justify-center gap-2' : 'button-primary inline-flex items-center justify-center gap-2'}>{completeness?.locked ? <Unlock size={16} /> : <Lock size={16} />}{busy ? 'Memproses…' : completeness?.locked ? 'Buka kunci semester' : 'Kunci semester'}</button></div>
+          <div className="mt-5 rounded-xl border border-amber-100 bg-amber-50/70 p-3 text-xs leading-5 text-amber-800"><ShieldCheck size={15} className="mr-1 inline-block" />Penguncian diterapkan oleh server pada endpoint penilaian. Perubahan status tercatat pada log aktivitas.</div>
+        </section>
+      )}
+
+      {modal?.kind === 'entity' && <Modal title={`${modal.mode === 'create' ? 'Tambah' : 'Edit'} ${ENTITY_CONFIG[modal.entity].title.toLowerCase()}`} description="Isi data sesuai ketentuan sekolah." fields={modal.fields} record={modal.record} choices={choices} onClose={() => setModal(null)} onSubmit={submitEntity} busy={busy} />}
+      {modal?.kind === 'user' && <Modal title={modal.mode === 'create' ? 'Tambah akun pengguna' : 'Edit akun pengguna'} description="Akun dapat merangkap Guru Mata Pelajaran dan Wali Kelas." fields={modal.fields} record={modal.record} onClose={() => setModal(null)} onSubmit={submitUser} busy={busy} />}
+      {modal?.kind === 'csv' && <Modal title="Impor siswa dari CSV" description="CSV harus menggunakan header: nis, nisn, fullName, gender, birthPlace, birthDate, address, enrollmentYear." fields={[{ name: 'classId', label: 'Kelas tujuan', type: 'select', source: 'classes', required: true }]} record={{ classId: csvClassId }} choices={choices} onClose={() => { setModal(null); setCsvResult(''); }} onSubmit={async (values) => { setCsvClassId(values.classId); setModal({ kind: 'csv-ready', classId: values.classId }); }} submitLabel="Pilih file CSV" />}
+      {modal?.kind === 'csv-ready' && <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4"><div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-menu"><div className="mb-4 flex items-center justify-between"><h2 className="font-semibold text-ink">Pilih file CSV</h2><button onClick={() => setModal(null)} className="icon-button"><X size={17} /></button></div><p className="text-xs leading-5 text-muted">Kelas tujuan: <strong className="text-ink">{lookups.classes[modal.classId] || '—'}</strong></p><label className="mt-4 flex cursor-pointer flex-col items-center gap-2 rounded-2xl border border-dashed border-slate-300 bg-canvas px-4 py-8 text-center hover:border-brand-400"><Upload className="text-brand-600" size={22} /><span className="text-sm font-semibold text-ink">Pilih file .csv</span><span className="text-[11px] text-muted">Maksimal 1.000 siswa per impor</span><input type="file" accept=".csv,text/csv" onChange={handleCsv} disabled={csvBusy} className="sr-only" /></label>{csvBusy && <p className="mt-3 text-center text-xs text-muted">Mengimpor data siswa…</p>}{csvResult && <p className="mt-3 text-xs text-brand-700">{csvResult}</p>}<div className="mt-5 flex justify-end"><button type="button" onClick={() => setModal(null)} className="button-secondary">Tutup</button></div></div></div>}
+      {resetSecret && <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/40 p-4"><div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-menu"><div className="flex items-center justify-between"><div className="rounded-xl bg-emerald-50 p-2.5 text-emerald-700"><KeyRound size={19} /></div><button onClick={() => setResetSecret(null)} className="icon-button"><X size={17} /></button></div><h2 className="mt-4 text-lg font-semibold text-ink">Password sementara dibuat</h2><p className="mt-1 text-sm text-muted">Untuk {resetSecret.fullName}. Bagikan dengan aman. Password ini hanya ditampilkan sekarang.</p><div className="mt-4 flex items-center gap-2 rounded-xl border border-line bg-canvas p-3"><code className="min-w-0 flex-1 break-all text-sm font-semibold text-ink">{resetSecret.password}</code><button type="button" onClick={async () => { try { await navigator.clipboard.writeText(resetSecret.password); showNotice('Password disalin.'); } catch { showNotice('Clipboard tidak tersedia di browser ini.', 'error'); } }} className="icon-button" title="Salin password"><Copy size={16} /></button></div><button type="button" onClick={() => setResetSecret(null)} className="button-primary mt-5 w-full">Saya sudah menyimpan password</button></div></div>}
+    </div>
+  );
+}
+
+function columnLabel(column) {
+  return ({
+    code: 'Kode', name: 'Nama', isActive: 'Status', className: 'Nama kelas', jurusanId: 'Jurusan', tingkat: 'Tingkat', academicYear: 'Tahun ajaran', homeroomTeacherId: 'Wali kelas', nis: 'NIS', fullName: 'Nama siswa', gender: 'JK', classId: 'Kelas', enrollmentYear: 'Tahun masuk', subjectName: 'Mata pelajaran', subjectGroup: 'Kelompok', formativeWeight: 'Formatif', summativeWeight: 'Sumatif', teacherId: 'Guru', subjectId: 'Mapel', semester: 'Semester', minScore: 'Nilai min.', maxScore: 'Nilai maks.', description: 'Deskripsi'
+  })[column] || column;
+}
+
+function readColumnValue(entity, column, record, lookups) {
+  if (column === 'jurusanId') return lookups.jurusan[record.jurusanId] || record.jurusanId;
+  if (column === 'classId') return lookups.classes[record.classId] || record.classId;
+  if (column === 'subjectId') return lookups.subjects[record.subjectId] || record.subjectId;
+  if (column === 'teacherId' || column === 'homeroomTeacherId') return lookups.teachers[record[column]] || record[column];
+  return record[column];
+}
+
+function renderColumn(entity, column, record, lookups) {
+  const value = readColumnValue(entity, column, record, lookups);
+  if (column === 'isActive') return <span className={`rounded-full px-2 py-1 text-[10px] font-semibold ${isActive(value) ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>{displayBoolean(value)}</span>;
+  if (column === 'subjectGroup') return prettyGroup(value);
+  if (column === 'gender') return value === 'L' ? 'Laki-laki' : value === 'P' ? 'Perempuan' : '—';
+  if (column === 'formativeWeight' || column === 'summativeWeight') return `${value ?? 0}%`;
+  if (column === 'semester') return value === 'GANJIL' ? 'Ganjil' : 'Genap';
+  if (column === 'description') return <span className="block max-w-[260px] truncate" title={value}>{value}</span>;
+  return value || '—';
+}

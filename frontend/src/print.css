@@ -1,0 +1,125 @@
+@page {
+  size: A4 portrait;
+  margin: 12mm;
+}
+
+.report-page {
+  width: 100%;
+  max-width: 210mm;
+  min-height: 267mm;
+  margin: 0 auto;
+  padding: 12mm;
+  background: #fff;
+  color: #172033;
+  border: 1px solid #e4e8ef;
+  border-radius: 10px;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 10pt;
+  line-height: 1.45;
+  box-shadow: 0 8px 28px rgba(15, 23, 42, .06);
+}
+
+.report-school-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid #172033;
+}
+
+.report-logo,
+.report-logo-fallback {
+  width: 62px;
+  height: 62px;
+  flex: 0 0 62px;
+  object-fit: contain;
+}
+
+.report-logo-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  color: #1d4ed8;
+  font-size: 19pt;
+  font-weight: 700;
+}
+
+.report-school-title { flex: 1; text-align: center; }
+.report-school-name { margin: 0; font-size: 16pt; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; }
+.report-school-subtitle { margin: 3px 0 0; font-size: 10pt; font-weight: 700; letter-spacing: .1em; }
+.report-school-address { margin: 3px 0 0; font-size: 8.5pt; }
+.report-document-title { margin: 15px 0 12px; text-align: center; }
+.report-document-title h1 { margin: 0; font-size: 13pt; font-weight: 700; letter-spacing: .08em; }
+.report-document-title p { margin: 3px 0 0; font-size: 9pt; }
+
+.report-identity {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px 20px;
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  border: 1px solid #9ca3af;
+  border-radius: 4px;
+}
+.report-identity div { display: grid; grid-template-columns: 132px 1fr; gap: 6px; }
+.report-identity span { color: #475569; font-size: 8.5pt; }
+.report-identity strong { font-size: 8.5pt; font-weight: 600; }
+.report-section { margin-top: 12px; break-inside: avoid; }
+.report-section h2 { margin: 0 0 6px; font-size: 10pt; font-weight: 700; }
+.report-grade-group { margin-top: 7px; }
+.report-grade-group h3 { margin: 0 0 4px; font-size: 9pt; font-weight: 700; }
+.report-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 8.2pt; }
+.report-table th,
+.report-table td { padding: 5px 6px; border: 1px solid #64748b; vertical-align: top; overflow-wrap: anywhere; }
+.report-table th { background: #f1f5f9; font-weight: 700; text-align: left; }
+.report-center { text-align: center; }
+.report-score { font-weight: 700; }
+.report-empty { margin: 0; padding: 8px; border: 1px solid #cbd5e1; color: #64748b; font-size: 8.5pt; }
+.report-attendance { width: 54%; }
+.report-note { min-height: 42px; padding: 9px; border: 1px solid #64748b; white-space: pre-wrap; font-size: 9pt; }
+.report-signatures { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 18px; margin-top: 28px; text-align: center; font-size: 8.5pt; break-inside: avoid; }
+.report-signatures p { margin: 0 0 3px; }
+.report-signatures strong { font-weight: 600; }
+.report-signatures small { display: block; margin-top: 2px; font-size: 7.5pt; }
+.report-sign-space { height: 52px; }
+
+@media (max-width: 640px) {
+  .report-page { padding: 7mm; font-size: 9pt; }
+  .report-identity { grid-template-columns: 1fr; }
+  .report-identity div { grid-template-columns: 120px 1fr; }
+  .report-signatures { gap: 8px; font-size: 7pt; }
+  .report-sign-space { height: 42px; }
+}
+
+@media print {
+  html, body, #root { min-width: 0 !important; width: 100% !important; background: #fff !important; }
+  body * { visibility: hidden !important; }
+  .print-area, .print-area * { visibility: visible !important; }
+  .print-area {
+    position: absolute !important;
+    inset: 0 auto auto 0 !important;
+    display: block !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+  }
+  .no-print { display: none !important; }
+  .report-page {
+    width: 100% !important;
+    max-width: none !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    break-after: page;
+    page-break-after: always;
+  }
+  .report-page:last-child { break-after: auto; page-break-after: auto; }
+  .report-section, .report-signatures, tr { break-inside: avoid; page-break-inside: avoid; }
+  .report-table th { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}

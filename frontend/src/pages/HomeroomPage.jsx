@@ -1,0 +1,268 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { AlertCircle, Award, BookOpenCheck, CalendarDays, CheckCircle2, ClipboardList, FileText, GraduationCap, Printer, Save, Users } from 'lucide-react';
+import { api } from '../api.js';
+import { useAuth } from '../AuthContext.jsx';
+import ReportPrint from '../components/ReportPrint.jsx';
+
+const TABS = [
+  { id: 'rapor', label: 'Rapor', icon: FileText },
+  { id: 'absensi', label: 'Ketidakhadiran', icon: CalendarDays },
+  { id: 'ekskul', label: 'Ekstrakurikuler', icon: Award },
+  { id: 'p5', label: 'P5', icon: GraduationCap },
+  { id: 'catatan', label: 'Catatan wali', icon: ClipboardList }
+];
+
+function emptyExtra() {
+  return { extracurricularId: '', activityName: '', achievement: '', description: '' };
+}
+
+function emptyP5() {
+  return { p5Id: '', theme: '', dimension: '', achievementLevel: 'Mulai berkembang', description: '' };
+}
+
+function StatCard({ label, value, helper, icon: Icon }) {
+  return <div className="rounded-2xl border border-line bg-white p-4 shadow-card"><div className="flex items-center justify-between"><span className="text-xs font-medium text-muted">{label}</span><span className="flex h-8 w-8 items-center justify-center rounded-xl bg-brand-50 text-brand-700"><Icon size={16} /></span></div><p className="mt-3 text-2xl font-semibold tabular-nums tracking-tight text-ink">{value}</p><p className="mt-1 text-[11px] text-muted">{helper}</p></div>;
+}
+
+function Field({ label, children }) {
+  return <label className="block"><span className="form-label">{label}</span>{children}</label>;
+}
+
+export default function HomeroomPage() {
+  const { token } = useAuth();
+  const [classes, setClasses] = useState([]);
+  const [classId, setClassId] = useState('');
+  const [students, setStudents] = useState([]);
+  const [studentId, setStudentId] = useState('');
+  const [term, setTerm] = useState(null);
+  const [completeness, setCompleteness] = useState(null);
+  const [report, setReport] = useState(null);
+  const [bulkReports, setBulkReports] = useState([]);
+  const [activeTab, setActiveTab] = useState('rapor');
+  const [attendance, setAttendance] = useState({ sakitDays: 0, izinDays: 0, alphaDays: 0 });
+  const [note, setNote] = useState('');
+  const [extraForm, setExtraForm] = useState(emptyExtra);
+  const [p5Form, setP5Form] = useState(emptyP5);
+  const [loading, setLoading] = useState(true);
+  const [loadingStudents, setLoadingStudents] = useState(false);
+  const [loadingReport, setLoadingReport] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [printingClass, setPrintingClass] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+
+  const selectedClass = useMemo(() => classes.find((item) => item.classId === classId) || null, [classes, classId]);
+  const selectedStudent = useMemo(() => students.find((item) => item.studentId === studentId) || null, [students, studentId]);
+  const completenessRow = useMemo(() => (completeness?.classes || []).find((item) => item.classId === classId) || null, [completeness, classId]);
+
+  const loadInitial = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const [classResult, settingResult] = await Promise.all([api.homeroomClasses(token), api.getSettings(token)]);
+      setClasses(classResult.classes || []);
+      setTerm({
+        academicYear: settingResult.settings?.activeAcademicYear || '',
+        semester: settingResult.settings?.activeSemester || 'GANJIL'
+      });
+      setClassId((current) => current && (classResult.classes || []).some((item) => item.classId === current) ? current : (classResult.classes?.[0]?.classId || ''));
+    } catch (loadError) {
+      setError(loadError.message || 'Data wali kelas belum dapat dimuat.');
+    } finally {
+      setLoading(false);
+    }
+  }, [token]);
+
+  const loadClassData = useCallback(async (currentClassId) => {
+    if (!currentClassId || !term?.academicYear || !term?.semester) return;
+    setLoadingStudents(true);
+    setError('');
+    setStudentId('');
+    setReport(null);
+    setBulkReports([]);
+    try {
+      const [studentResult, completenessResult] = await Promise.all([
+        api.homeroomStudents(currentClassId, token),
+        api.homeroomCompleteness(term, token)
+      ]);
+      setStudents(studentResult.students || []);
+      setCompleteness(completenessResult);
+    } catch (loadError) {
+      setStudents([]);
+      setCompleteness(null);
+      setError(loadError.message || 'Daftar siswa belum dapat dimuat.');
+    } finally {
+      setLoadingStudents(false);
+    }
+  }, [token, term]);
+
+  const loadReport = useCallback(async (currentStudentId, currentClassId) => {
+    if (!currentStudentId || !currentClassId || !term) return;
+    setLoadingReport(true);
+    setError('');
+    try {
+      const result = await api.homeroomReport({ studentId: currentStudentId, classId: currentClassId, ...term }, token);
+      setReport(result);
+    } catch (loadError) {
+      setReport(null);
+      setError(loadError.message || 'Data rapor siswa belum dapat dimuat.');
+    } finally {
+      setLoadingReport(false);
+    }
+  }, [token, term]);
+
+  useEffect(() => { loadInitial(); }, [loadInitial]);
+  useEffect(() => { loadClassData(classId); }, [classId, loadClassData]);
+  useEffect(() => { loadReport(studentId, classId); }, [studentId, classId, loadReport]);
+
+  useEffect(() => {
+    if (!report) return;
+    setAttendance({
+      sakitDays: Number(report.attendance?.sakitDays || 0),
+      izinDays: Number(report.attendance?.izinDays || 0),
+      alphaDays: Number(report.attendance?.alphaDays || 0)
+    });
+    setNote(report.homeroomNote || '');
+    setExtraForm(emptyExtra());
+    setP5Form(emptyP5());
+  }, [report]);
+
+  async function reloadReport() {
+    await loadReport(studentId, classId);
+    setBulkReports([]);
+  }
+
+  async function saveAttendance(event) {
+    event.preventDefault();
+    if (!selectedStudent || !selectedClass) return;
+    setSaving(true); setError(''); setNotice('');
+    try {
+      await api.homeroomAttendanceSave({ studentId, classId, ...term, sakitDays: Number(attendance.sakitDays), izinDays: Number(attendance.izinDays), alphaDays: Number(attendance.alphaDays) }, token);
+      setNotice('Ketidakhadiran berhasil disimpan.');
+      await reloadReport();
+    } catch (saveError) { setError(saveError.message || 'Ketidakhadiran belum dapat disimpan.'); }
+    finally { setSaving(false); }
+  }
+
+  async function saveExtra(event) {
+    event.preventDefault();
+    if (!selectedStudent) return;
+    setSaving(true); setError(''); setNotice('');
+    try {
+      await api.homeroomExtracurricularSave({ ...extraForm, studentId, classId, ...term }, token);
+      setNotice('Data ekstrakurikuler berhasil disimpan.');
+      await reloadReport();
+    } catch (saveError) { setError(saveError.message || 'Data ekstrakurikuler belum dapat disimpan.'); }
+    finally { setSaving(false); }
+  }
+
+  async function saveP5(event) {
+    event.preventDefault();
+    if (!selectedStudent) return;
+    setSaving(true); setError(''); setNotice('');
+    try {
+      await api.homeroomP5Save({ ...p5Form, studentId, classId, ...term }, token);
+      setNotice('Data projek P5 berhasil disimpan.');
+      await reloadReport();
+    } catch (saveError) { setError(saveError.message || 'Data P5 belum dapat disimpan.'); }
+    finally { setSaving(false); }
+  }
+
+  async function saveNote(event) {
+    event.preventDefault();
+    if (!selectedStudent) return;
+    setSaving(true); setError(''); setNotice('');
+    try {
+      await api.homeroomNoteSave({ studentId, classId, ...term, note }, token);
+      setNotice('Catatan wali kelas berhasil disimpan.');
+      await reloadReport();
+    } catch (saveError) { setError(saveError.message || 'Catatan belum dapat disimpan.'); }
+    finally { setSaving(false); }
+  }
+
+  async function prepareClassReports() {
+    if (!students.length || !classId || !term) return;
+    setPrintingClass(true); setError(''); setNotice('');
+    try {
+      const reports = [];
+      for (let index = 0; index < students.length; index += 4) {
+        const batch = students.slice(index, index + 4);
+        const results = await Promise.all(batch.map((student) => api.homeroomReport({ studentId: student.studentId, classId, ...term }, token)));
+        reports.push(...results);
+      }
+      setBulkReports(reports);
+      setStudentId(students[0]?.studentId || '');
+      setNotice(`Pratinjau rapor kelas siap: ${reports.length} siswa. Data nilai yang tampil hanya nilai final.`);
+      setActiveTab('rapor');
+    } catch (loadError) {
+      setError(loadError.message || 'Rapor kelas belum dapat disiapkan.');
+    } finally { setPrintingClass(false); }
+  }
+
+  function startEditExtra(item) {
+    setExtraForm({ extracurricularId: item.extracurricularId, activityName: item.activityName || '', achievement: item.achievement || '', description: item.description || '' });
+    setActiveTab('ekskul');
+  }
+
+  function startEditP5(item) {
+    setP5Form({ p5Id: item.p5Id, theme: item.theme || '', dimension: item.dimension || '', achievementLevel: item.achievementLevel || 'Mulai berkembang', description: item.description || '' });
+    setActiveTab('p5');
+  }
+
+  if (loading) return <div className="rounded-2xl border border-line bg-white p-8 text-center text-sm text-muted">Memuat ruang wali kelas…</div>;
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col gap-3 xl:flex-row xl:items-end xl:justify-between">
+        <div><p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-700">Ruang Wali Kelas</p><h1 className="mt-1 text-2xl font-semibold tracking-tight text-ink sm:text-3xl">Data rapor dan perkembangan siswa</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-muted">Pantau kelengkapan nilai, catat ketidakhadiran dan kegiatan siswa, lalu siapkan rapor per siswa atau seluruh kelas.</p></div>
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-white px-3.5 py-2.5 text-xs text-muted"><span className="font-semibold text-ink">{term?.academicYear || 'Tahun ajaran belum diatur'}</span><span className="text-slate-300">·</span>{term?.semester || '—'}</div>
+      </div>
+
+      {error && <div role="alert" className="flex items-start gap-2 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700"><AlertCircle size={17} className="mt-0.5 shrink-0" />{error}</div>}
+      {notice && <div role="status" className="flex items-center gap-2 rounded-xl border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"><CheckCircle2 size={17} />{notice}</div>}
+
+      {classes.length === 0 ? <div className="rounded-2xl border border-line bg-white px-5 py-12 text-center"><Users size={28} className="mx-auto text-slate-400" /><h2 className="mt-3 text-base font-semibold text-ink">Belum ada kelas tanggung jawab</h2><p className="mx-auto mt-1 max-w-md text-sm leading-6 text-muted">Administrator perlu menetapkan akun Anda sebagai wali kelas pada data kelas yang aktif.</p></div> : (
+        <>
+          <section className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+              <Field label="Pilih kelas"><select className="field-control min-w-0 sm:min-w-[260px]" value={classId} onChange={(event) => { setStudentId(''); setClassId(event.target.value); setBulkReports([]); setReport(null); }}>{classes.map((item) => <option key={item.classId} value={item.classId}>{item.className} · {item.jurusan || 'Program keahlian'}</option>)}</select></Field>
+              <button type="button" onClick={prepareClassReports} disabled={!students.length || printingClass} className="button-secondary gap-2"><Printer size={16} />{printingClass ? 'Menyiapkan rapor…' : 'Pratinjau rapor satu kelas'}</button>
+            </div>
+            {completenessRow && <div className="mt-4 grid gap-3 sm:grid-cols-4"><StatCard label="Jumlah siswa" value={completenessRow.studentCount} helper="Siswa aktif pada kelas" icon={Users} /><StatCard label="Mata pelajaran" value={completenessRow.subjectCount} helper="Penugasan semester ini" icon={BookOpenCheck} /><StatCard label="Nilai final" value={`${completenessRow.finalized}/${completenessRow.expected}`} helper={`${completenessRow.completionPercent}% lengkap`} icon={CheckCircle2} /><StatCard label="Belum final" value={completenessRow.missing + completenessRow.drafts} helper={`${completenessRow.drafts} draft · ${completenessRow.missing} kosong`} icon={ClipboardList} /></div>}
+            {completenessRow && <div className="mt-4"><div className="mb-1.5 flex justify-between text-[11px] text-muted"><span>Kelengkapan nilai final</span><span className="font-semibold text-ink">{completenessRow.completionPercent}%</span></div><div className="h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-brand-600 transition-all" style={{ width: `${Math.max(0, Math.min(100, completenessRow.completionPercent))}%` }} /></div></div>}
+          </section>
+
+          <div className="grid gap-5 xl:grid-cols-[minmax(280px,.72fr)_minmax(0,1.28fr)]">
+            <section className="min-w-0 rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
+              <div className="flex items-center justify-between gap-2"><h2 className="text-sm font-semibold text-ink">Daftar siswa</h2><span className="rounded-full bg-canvas px-2.5 py-1 text-[10px] font-semibold text-muted">{students.length} siswa</span></div>
+              {loadingStudents ? <p className="py-8 text-center text-sm text-muted">Memuat siswa…</p> : students.length === 0 ? <p className="py-8 text-center text-sm text-muted">Belum ada siswa pada kelas ini.</p> : <div className="mt-3 max-h-[640px] space-y-1 overflow-y-auto">{students.map((student) => <button key={student.studentId} type="button" onClick={() => { setBulkReports([]); setStudentId(student.studentId); }} className={`w-full rounded-xl px-3 py-3 text-left transition ${studentId === student.studentId ? 'bg-brand-50 ring-1 ring-brand-100' : 'hover:bg-slate-50'}`}><span className="block truncate text-sm font-medium text-ink">{student.fullName}</span><span className="mt-0.5 block text-[11px] text-muted">NIS {student.nis || '—'} · {student.gender || '—'}</span></button>)}</div>}
+            </section>
+
+            <section className="min-w-0 rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
+              {!selectedStudent ? <div className="flex min-h-[360px] flex-col items-center justify-center text-center"><div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-canvas text-slate-400"><Users size={23} /></div><h2 className="mt-3 text-sm font-semibold text-ink">Pilih siswa untuk mengelola rapor</h2><p className="mt-1 max-w-sm text-xs leading-5 text-muted">Pilih nama siswa pada daftar di sebelah kiri. Anda dapat mengisi absensi, ekstrakurikuler, P5, dan catatan wali kelas.</p></div> : (
+                <>
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"><div className="min-w-0"><h2 className="truncate text-base font-semibold text-ink">{selectedStudent.fullName}</h2><p className="mt-1 text-xs text-muted">NIS {selectedStudent.nis || '—'} · {selectedClass?.className}</p></div>{loadingReport && <span className="text-xs text-muted">Memuat data…</span>}</div>
+                  <div className="no-print mt-4 flex gap-1 overflow-x-auto rounded-xl bg-canvas p-1">{TABS.map((tab) => { const Icon = tab.icon; return <button key={tab.id} type="button" onClick={() => setActiveTab(tab.id)} className={`flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition ${activeTab === tab.id ? 'bg-white text-brand-700 shadow-sm' : 'text-slate-500 hover:text-ink'}`}><Icon size={14} />{tab.label}</button>; })}</div>
+
+                  {loadingReport ? <div className="py-10 text-center text-sm text-muted">Memuat data rapor siswa…</div> : report && (
+                    <div className="mt-4 space-y-4">
+                      {activeTab === 'rapor' && <ReportPrint reports={bulkReports.length ? bulkReports : [report]} />}
+
+                      {activeTab === 'absensi' && <form onSubmit={saveAttendance} className="space-y-4"><div><h3 className="text-sm font-semibold text-ink">Ketidakhadiran</h3><p className="mt-1 text-xs text-muted">Masukkan jumlah hari sakit, izin, dan alpa pada semester aktif.</p></div><div className="grid gap-3 sm:grid-cols-3"><Field label="Sakit (hari)"><input className="field-control" type="number" min="0" max="366" value={attendance.sakitDays} onChange={(event) => setAttendance((current) => ({ ...current, sakitDays: event.target.value }))} /></Field><Field label="Izin (hari)"><input className="field-control" type="number" min="0" max="366" value={attendance.izinDays} onChange={(event) => setAttendance((current) => ({ ...current, izinDays: event.target.value }))} /></Field><Field label="Alpa (hari)"><input className="field-control" type="number" min="0" max="366" value={attendance.alphaDays} onChange={(event) => setAttendance((current) => ({ ...current, alphaDays: event.target.value }))} /></Field></div><button type="submit" disabled={saving} className="button-primary gap-2"><Save size={15} />{saving ? 'Menyimpan…' : 'Simpan ketidakhadiran'}</button></form>}
+
+                      {activeTab === 'ekskul' && <div className="space-y-4"><div><h3 className="text-sm font-semibold text-ink">Kegiatan ekstrakurikuler</h3><p className="mt-1 text-xs text-muted">Tambahkan kegiatan, predikat, dan keterangan peserta didik.</p></div>{(report.extracurriculars || []).length > 0 && <div className="space-y-2">{report.extracurriculars.map((item) => <div key={item.extracurricularId} className="flex flex-col gap-2 rounded-xl border border-line p-3 sm:flex-row sm:items-center sm:justify-between"><div className="min-w-0"><p className="text-sm font-semibold text-ink">{item.activityName}</p><p className="mt-1 text-xs text-muted">{item.achievement || 'Tanpa predikat'} · {item.description || 'Tanpa keterangan'}</p></div><button type="button" onClick={() => startEditExtra(item)} className="button-secondary min-h-8 px-3 py-1.5 text-xs">Ubah</button></div>)}</div>}<form onSubmit={saveExtra} className="space-y-3 rounded-xl bg-canvas p-3.5"><div className="flex items-center justify-between"><h4 className="text-xs font-semibold text-ink">{extraForm.extracurricularId ? 'Ubah kegiatan' : 'Tambah kegiatan'}</h4>{extraForm.extracurricularId && <button type="button" onClick={() => setExtraForm(emptyExtra())} className="text-[11px] font-semibold text-brand-700">Batal ubah</button>}</div><Field label="Nama kegiatan"><input className="field-control" required maxLength="150" value={extraForm.activityName} onChange={(event) => setExtraForm((current) => ({ ...current, activityName: event.target.value }))} placeholder="Contoh: Pramuka" /></Field><Field label="Predikat / pencapaian"><input className="field-control" value={extraForm.achievement} onChange={(event) => setExtraForm((current) => ({ ...current, achievement: event.target.value }))} placeholder="Contoh: Baik" /></Field><Field label="Keterangan"><textarea className="field-control min-h-20" value={extraForm.description} onChange={(event) => setExtraForm((current) => ({ ...current, description: event.target.value }))} placeholder="Keterangan kegiatan dan perkembangan siswa…" /></Field><button type="submit" disabled={saving} className="button-primary gap-2"><Save size={15} />{saving ? 'Menyimpan…' : 'Simpan kegiatan'}</button></form></div>}
+
+                      {activeTab === 'p5' && <div className="space-y-4"><div><h3 className="text-sm font-semibold text-ink">Projek P5</h3><p className="mt-1 text-xs text-muted">Catat tema, dimensi, tingkat capaian, dan deskripsi projek.</p></div>{(report.p5 || []).length > 0 && <div className="space-y-2">{report.p5.map((item) => <div key={item.p5Id} className="flex flex-col gap-2 rounded-xl border border-line p-3 sm:flex-row sm:items-center sm:justify-between"><div className="min-w-0"><p className="text-sm font-semibold text-ink">{item.theme}</p><p className="mt-1 text-xs text-muted">{item.dimension} · {item.achievementLevel}</p><p className="mt-1 text-xs leading-5 text-muted">{item.description || 'Tanpa deskripsi'}</p></div><button type="button" onClick={() => startEditP5(item)} className="button-secondary min-h-8 px-3 py-1.5 text-xs">Ubah</button></div>)}</div>}<form onSubmit={saveP5} className="space-y-3 rounded-xl bg-canvas p-3.5"><div className="flex items-center justify-between"><h4 className="text-xs font-semibold text-ink">{p5Form.p5Id ? 'Ubah catatan projek' : 'Tambah catatan projek'}</h4>{p5Form.p5Id && <button type="button" onClick={() => setP5Form(emptyP5())} className="text-[11px] font-semibold text-brand-700">Batal ubah</button>}</div><Field label="Tema projek"><input className="field-control" required maxLength="150" value={p5Form.theme} onChange={(event) => setP5Form((current) => ({ ...current, theme: event.target.value }))} placeholder="Contoh: Gaya hidup berkelanjutan" /></Field><Field label="Dimensi"><input className="field-control" required maxLength="150" value={p5Form.dimension} onChange={(event) => setP5Form((current) => ({ ...current, dimension: event.target.value }))} placeholder="Contoh: Gotong royong" /></Field><Field label="Tingkat capaian"><select className="field-control" value={p5Form.achievementLevel} onChange={(event) => setP5Form((current) => ({ ...current, achievementLevel: event.target.value }))}><option>Belum berkembang</option><option>Mulai berkembang</option><option>Berkembang sesuai harapan</option><option>Sangat berkembang</option></select></Field><Field label="Deskripsi"><textarea className="field-control min-h-20" value={p5Form.description} onChange={(event) => setP5Form((current) => ({ ...current, description: event.target.value }))} placeholder="Deskripsi perkembangan dan capaian projek…" /></Field><button type="submit" disabled={saving} className="button-primary gap-2"><Save size={15} />{saving ? 'Menyimpan…' : 'Simpan data P5'}</button></form></div>}
+
+                      {activeTab === 'catatan' && <form onSubmit={saveNote} className="space-y-4"><div><h3 className="text-sm font-semibold text-ink">Catatan wali kelas</h3><p className="mt-1 text-xs text-muted">Catatan perkembangan, apresiasi, dan arahan untuk peserta didik.</p></div><Field label="Catatan"><textarea className="field-control min-h-40" required maxLength="2000" value={note} onChange={(event) => setNote(event.target.value)} placeholder="Tuliskan catatan wali kelas untuk rapor siswa…" /></Field><div className="text-right text-[11px] text-muted">{note.length}/2000 karakter</div><button type="submit" disabled={saving} className="button-primary gap-2"><Save size={15} />{saving ? 'Menyimpan…' : 'Simpan catatan'}</button></form>}
+                    </div>
+                  )}
+                </>
+              )}
+            </section>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,137 @@
+import { useMemo, useState } from 'react';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import {
+  BookOpen, ChevronDown, GraduationCap, LayoutDashboard, LogOut, Menu, School,
+  Settings2, Users, UserRoundCheck, X, LockKeyhole, ShieldCheck
+} from 'lucide-react';
+import { useAuth } from '../AuthContext.jsx';
+
+const iconMap = {
+  ADMIN: [
+    { to: '/admin', label: 'Administrasi', icon: LayoutDashboard }
+  ],
+  GURU_MAPEL: [
+    { to: '/teacher', label: 'Ruang Guru', icon: BookOpen }
+  ],
+  WALI_KELAS: [
+    { to: '/homeroom', label: 'Ruang Wali Kelas', icon: UserRoundCheck }
+  ]
+};
+
+function roleLabel(roles = []) {
+  if (roles.includes('ADMIN')) return 'Administrator';
+  if (roles.includes('GURU_MAPEL') && roles.includes('WALI_KELAS')) return 'Guru & Wali Kelas';
+  if (roles.includes('GURU_MAPEL')) return 'Guru Mata Pelajaran';
+  if (roles.includes('WALI_KELAS')) return 'Wali Kelas';
+  return 'Pengguna';
+}
+
+export default function AppShell() {
+  const { user, logout, changePassword } = useAuth();
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [passwordError, setPasswordError] = useState('');
+  const [passwordBusy, setPasswordBusy] = useState(false);
+  const location = useLocation();
+  const navItems = useMemo(() => (user?.roles || []).flatMap((role) => iconMap[role] || []), [user]);
+  const activeLabel = navItems.find((item) => location.pathname.startsWith(item.to))?.label || 'Dashboard';
+
+  async function submitPasswordChange(event) {
+    event.preventDefault();
+    setPasswordError('');
+    if (newPassword.length < 10) {
+      setPasswordError('Password baru harus memiliki minimal 10 karakter.');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPasswordError('Konfirmasi password baru belum sama.');
+      return;
+    }
+    setPasswordBusy(true);
+    try {
+      await changePassword(currentPassword, newPassword);
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+    } catch (error) {
+      setPasswordError(error.message || 'Password belum dapat diperbarui.');
+    } finally {
+      setPasswordBusy(false);
+    }
+  }
+
+  const sidebar = (
+    <>
+      <div className="flex items-center gap-3 px-5 pb-7 pt-6">
+        <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-brand-600 text-white shadow-sm"><GraduationCap size={22} /></div>
+        <div className="min-w-0">
+          <p className="truncate text-sm font-semibold tracking-tight text-ink">e-Rapor</p>
+          <p className="truncate text-[11px] text-muted">SMK Tutwuri Handayani</p>
+        </div>
+      </div>
+      <div className="px-3">
+        <p className="px-3 pb-2 text-[10px] font-bold uppercase tracking-[0.15em] text-slate-400">Menu utama</p>
+        <nav className="space-y-1">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            return (
+              <NavLink key={item.to} to={item.to} onClick={() => setMobileOpen(false)} end className={({ isActive }) => `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${isActive ? 'bg-brand-50 text-brand-700' : 'text-slate-600 hover:bg-slate-50 hover:text-ink'}`}>
+                <Icon size={17} strokeWidth={1.8} />{item.label}
+              </NavLink>
+            );
+          })}
+        </nav>
+      </div>
+      <div className="mt-auto border-t border-line p-3">
+        <div className="mb-3 flex items-center gap-3 rounded-xl bg-canvas p-3">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-sm font-semibold text-brand-700">{user?.fullName?.charAt(0)?.toUpperCase() || 'U'}</div>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-xs font-semibold text-ink">{user?.fullName}</p>
+            <p className="truncate text-[11px] text-muted">{roleLabel(user?.roles)}</p>
+          </div>
+          <ChevronDown size={14} className="text-slate-400" />
+        </div>
+        <button type="button" onClick={logout} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-slate-600 transition hover:bg-red-50 hover:text-red-700"><LogOut size={17} />Keluar</button>
+      </div>
+    </>
+  );
+
+  return (
+    <div className="min-h-screen bg-canvas">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[252px] flex-col border-r border-line bg-white lg:flex">{sidebar}</aside>
+      {mobileOpen && <div className="fixed inset-0 z-40 bg-slate-950/30 lg:hidden" onClick={() => setMobileOpen(false)} />}
+      <aside className={`fixed inset-y-0 left-0 z-50 flex w-[min(86vw,300px)] flex-col border-r border-line bg-white shadow-menu transition-transform lg:hidden ${mobileOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+        <div className="absolute right-3 top-4"><button type="button" onClick={() => setMobileOpen(false)} className="rounded-full p-2 text-muted hover:bg-canvas"><X size={18} /></button></div>
+        {sidebar}
+      </aside>
+      <div className="lg:pl-[252px]">
+        <header className="sticky top-0 z-20 flex h-[68px] items-center justify-between border-b border-line bg-white/90 px-4 backdrop-blur-xl sm:px-7">
+          <div className="flex items-center gap-3">
+            <button type="button" onClick={() => setMobileOpen(true)} className="rounded-xl p-2 text-muted hover:bg-canvas lg:hidden" aria-label="Buka menu"><Menu size={19} /></button>
+            <div><p className="text-sm font-semibold text-ink">{activeLabel}</p><p className="hidden text-[11px] text-muted sm:block">SMK Tutwuri Handayani · Cimahi</p></div>
+          </div>
+          <div className="flex items-center gap-2 rounded-full border border-line bg-white px-3 py-1.5 text-xs text-muted"><span className="h-2 w-2 rounded-full bg-emerald-500" />Terhubung</div>
+        </header>
+        <main className="mx-auto w-full max-w-[1500px] p-4 sm:p-6 lg:p-8"><Outlet /></main>
+      </div>
+      {user?.mustChangePassword && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-sm">
+          <form onSubmit={submitPasswordChange} className="w-full max-w-md rounded-3xl bg-white p-6 shadow-menu sm:p-8">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-50 text-brand-700"><LockKeyhole size={22} /></div>
+            <h2 className="mt-5 text-xl font-semibold tracking-tight text-ink">Perbarui password Anda</h2>
+            <p className="mt-2 text-sm leading-6 text-muted">Akun ini menggunakan password awal atau password sementara dari administrator. Buat password baru sebelum melanjutkan.</p>
+            <div className="mt-5 space-y-3">
+              <div><label className="form-label">Password saat ini</label><input type="password" required autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} className="field-control" /></div>
+              <div><label className="form-label">Password baru</label><input type="password" required minLength={10} autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} className="field-control" /><p className="mt-1 text-[11px] text-muted">Minimal 10 karakter.</p></div>
+              <div><label className="form-label">Ulangi password baru</label><input type="password" required minLength={10} autoComplete="new-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} className="field-control" /></div>
+            </div>
+            {passwordError && <p role="alert" className="mt-4 rounded-xl bg-red-50 px-3 py-2 text-xs text-red-700">{passwordError}</p>}
+            <button type="submit" disabled={passwordBusy} className="button-primary mt-5 w-full gap-2">{passwordBusy ? 'Menyimpan…' : 'Simpan password baru'}{!passwordBusy && <ShieldCheck size={16} />}</button>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+}
