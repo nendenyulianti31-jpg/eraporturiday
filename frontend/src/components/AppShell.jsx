@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   BookOpen, ChevronDown, GraduationCap, LayoutDashboard, LogOut, Menu, School,
-  Settings2, Users, UserRoundCheck, X, LockKeyhole, ShieldCheck
+  Settings2, Users, UserRoundCheck, X, LockKeyhole, ShieldCheck, ContactRound, ClipboardList, FileText, Lock
 } from 'lucide-react';
 import { useAuth } from '../AuthContext.jsx';
 
@@ -17,6 +17,23 @@ const iconMap = {
     { to: '/homeroom', label: 'Ruang Wali Kelas', icon: UserRoundCheck }
   ]
 };
+
+const adminMenuGroups = [
+  { label: 'Ringkasan', items: [{ id: 'overview', label: 'Ringkasan', icon: LayoutDashboard }] },
+  { label: 'Data Sekolah', items: [
+    { id: 'settings', label: 'Sekolah & Periode', icon: Settings2 },
+    { id: 'Jurusan', label: 'Jurusan', icon: GraduationCap },
+    { id: 'Kelas', label: 'Kelas & Wali', icon: School },
+    { id: 'Siswa', label: 'Siswa', icon: ContactRound }
+  ] },
+  { label: 'Akademik', items: [
+    { id: 'Mapel', label: 'Mata Pelajaran', icon: BookOpen },
+    { id: 'Pengampu', label: 'Penugasan', icon: ClipboardList },
+    { id: 'TemplateCP', label: 'Template Capaian', icon: FileText }
+  ] },
+  { label: 'Pengguna', items: [{ id: 'users', label: 'Pengguna & Guru', icon: Users }] },
+  { label: 'Pengendalian', items: [{ id: 'lock', label: 'Kunci Semester', icon: Lock }] }
+];
 
 function roleLabel(roles = []) {
   if (roles.includes('ADMIN')) return 'Administrator';
@@ -35,8 +52,12 @@ export default function AppShell() {
   const [passwordError, setPasswordError] = useState('');
   const [passwordBusy, setPasswordBusy] = useState(false);
   const location = useLocation();
+  const navigate = useNavigate();
+  const isAdmin = user?.roles?.includes('ADMIN');
+  const adminSection = new URLSearchParams(location.search).get('section') || 'overview';
+  const activeAdminItem = adminMenuGroups.flatMap((group) => group.items).find((item) => item.id === adminSection);
   const navItems = useMemo(() => (user?.roles || []).flatMap((role) => iconMap[role] || []), [user]);
-  const activeLabel = navItems.find((item) => location.pathname.startsWith(item.to))?.label || 'Dashboard';
+  const activeLabel = (isAdmin ? activeAdminItem?.label : navItems.find((item) => location.pathname.startsWith(item.to))?.label) || 'Dashboard';
 
   async function submitPasswordChange(event) {
     event.preventDefault();
@@ -73,16 +94,38 @@ export default function AppShell() {
       </div>
       <div className="px-3">
         <p className="px-3 pb-2 text-[10px] font-bold uppercase tracking-[0.15em] text-slate-400">Menu utama</p>
-        <nav className="space-y-1">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            return (
-              <NavLink key={item.to} to={item.to} onClick={() => setMobileOpen(false)} end className={({ isActive }) => `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${isActive ? 'bg-brand-50 text-brand-700' : 'text-slate-600 hover:bg-slate-50 hover:text-ink'}`}>
-                <Icon size={17} strokeWidth={1.8} />{item.label}
-              </NavLink>
-            );
-          })}
-        </nav>
+        {isAdmin ? (
+          <nav className="space-y-4" aria-label="Menu utama administrator">
+            {adminMenuGroups.map((group) => (
+              <div key={group.label}>
+                <p className="mb-1 px-3 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">{group.label}</p>
+                <div className="space-y-0.5">
+                  {group.items.map((item) => {
+                    const Icon = item.icon;
+                    const active = location.pathname.startsWith('/admin') && adminSection === item.id;
+                    const to = item.id === 'overview' ? '/admin' : `/admin?section=${encodeURIComponent(item.id)}`;
+                    return (
+                      <NavLink key={item.id} to={to} onClick={() => setMobileOpen(false)} end className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${active ? 'bg-brand-50 text-brand-700' : 'text-slate-600 hover:bg-slate-50 hover:text-ink'}`}>
+                        <Icon size={17} strokeWidth={1.8} />{item.label}
+                      </NavLink>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </nav>
+        ) : (
+          <nav className="space-y-1">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              return (
+                <NavLink key={item.to} to={item.to} onClick={() => setMobileOpen(false)} end className={({ isActive }) => `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${isActive ? 'bg-brand-50 text-brand-700' : 'text-slate-600 hover:bg-slate-50 hover:text-ink'}`}>
+                  <Icon size={17} strokeWidth={1.8} />{item.label}
+                </NavLink>
+              );
+            })}
+          </nav>
+        )}
       </div>
       <div className="mt-auto border-t border-line p-3">
         <div className="mb-3 flex items-center gap-3 rounded-xl bg-canvas p-3">
