@@ -4,8 +4,23 @@ import { api } from './api.js';
 const AuthContext = createContext(null);
 const TOKEN_KEY = 'erapor.session.token';
 
+function readStoredToken() {
+  return localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY);
+}
+
+function clearStoredToken() {
+  localStorage.removeItem(TOKEN_KEY);
+  sessionStorage.removeItem(TOKEN_KEY);
+}
+
+function storeToken(token, rememberMe) {
+  clearStoredToken();
+  const storage = rememberMe ? localStorage : sessionStorage;
+  storage.setItem(TOKEN_KEY, token);
+}
+
 export function AuthProvider({ children }) {
-  const [token, setToken] = useState(() => sessionStorage.getItem(TOKEN_KEY));
+  const [token, setToken] = useState(() => readStoredToken());
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -20,7 +35,7 @@ export function AuthProvider({ children }) {
         const result = await api.me(token);
         if (active) setUser(result.user);
       } catch {
-        sessionStorage.removeItem(TOKEN_KEY);
+        clearStoredToken();
         if (active) {
           setToken(null);
           setUser(null);
@@ -33,9 +48,9 @@ export function AuthProvider({ children }) {
     return () => { active = false; };
   }, [token]);
 
-  const login = useCallback(async (username, password) => {
+  const login = useCallback(async (username, password, rememberMe = false) => {
     const result = await api.login({ username, password });
-    sessionStorage.setItem(TOKEN_KEY, result.token);
+    storeToken(result.token, rememberMe);
     setUser(result.user);
     setToken(result.token);
     return result.user;
@@ -48,7 +63,7 @@ export function AuthProvider({ children }) {
 
   const logout = useCallback(async () => {
     const currentToken = token;
-    sessionStorage.removeItem(TOKEN_KEY);
+    clearStoredToken();
     setUser(null);
     setToken(null);
     if (currentToken) {
