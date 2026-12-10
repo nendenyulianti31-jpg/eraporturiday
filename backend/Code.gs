@@ -333,7 +333,7 @@ function publicUser_(user) {
 function configureAdminSwitchPinFromProperties() {
   const properties = PropertiesService.getScriptProperties();
   const pin = String(properties.getProperty('ADMIN_SWITCH_PIN_SETUP') || '');
-  if (!/^\\d{8,12}$/.test(pin)) {
+  if (!/^\d{8,12}$/.test(pin)) {
     throw new Error('ADMIN_SWITCH_PIN_SETUP wajib berisi PIN angka 8 sampai 12 digit.');
   }
   const salt = randomHex_(16);
@@ -369,7 +369,7 @@ function verifyAdminSwitchPin_(pin, adminUserId) {
   }
 
   const suppliedPin = String(pin || '');
-  const validFormat = /^\\d{8,12}$/.test(suppliedPin);
+  const validFormat = /^\d{8,12}$/.test(suppliedPin);
   const actualHash = validFormat ? hashPassword_(suppliedPin, salt, iterations) : '';
   if (!validFormat || !constantTimeEquals_(actualHash, expectedHash)) {
     const failedAttempts = Number(state.failedAttempts || 0) + 1;
@@ -393,6 +393,9 @@ function startAdminSwitchAccess_(data, adminUser) {
   const targetUser = findByField_('Users', 'userId', targetUserId, false);
   if (!targetUser || !toBoolean_(targetUser.isActive)) {
     throw apiError_('NOT_FOUND', 'Akun tujuan tidak ditemukan atau tidak aktif.');
+  }
+  if (toBoolean_(targetUser.mustChangePassword)) {
+    throw apiError_('CONFLICT', 'Akun tujuan masih wajib mengganti password. Selesaikan login normal akun tersebut sebelum menggunakan Tukar Akses.');
   }
   const targetRoles = parseJsonArray_(targetUser.roles);
   if (targetRoles.indexOf('ADMIN') !== -1 || !targetRoles.some(function (role) {
