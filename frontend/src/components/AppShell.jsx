@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowLeftRight, BookOpen, ChevronDown, GraduationCap, LayoutDashboard, LogOut, Menu, School,
@@ -56,6 +56,14 @@ export default function AppShell() {
   const [passwordBusy, setPasswordBusy] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
+  const mainRef = useRef(null);
+  useEffect(() => {
+    const main = mainRef.current;
+    if (!main) return;
+    main.classList.remove('page-enter');
+    void main.offsetWidth;
+    main.classList.add('page-enter');
+  }, [location.pathname, location.search]);
   const [returningToAdmin, setReturningToAdmin] = useState(false);
   const [returnAccessError, setReturnAccessError] = useState('');
   const isAdmin = user?.roles?.includes('ADMIN');
@@ -216,7 +224,7 @@ export default function AppShell() {
             </div>
           </div>
         )}
-        <main className="page-enter mx-auto w-full max-w-[1500px] p-4 pb-28 sm:p-6 sm:pb-28 lg:p-8 lg:pb-8"><Outlet /></main>
+        <main ref={mainRef} className="page-enter mx-auto w-full max-w-[1500px] p-4 pb-28 sm:p-6 sm:pb-28 lg:p-8 lg:pb-8"><Outlet /></main>
       <nav className="mobile-bottom-nav fixed inset-x-0 bottom-0 z-30 border-t border-line lg:hidden" aria-label="Navigasi utama">
         <div className="mx-auto flex min-h-[60px] max-w-2xl items-stretch justify-around gap-1 px-2 pt-1.5">
           {mobileLinks.map((item) => {
