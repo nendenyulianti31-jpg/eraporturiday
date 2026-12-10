@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertCircle, BookOpen, Check, CheckCircle2, ChevronDown, FilePenLine, LockKeyhole, Save, ShieldCheck, Users } from 'lucide-react';
 import { api } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
@@ -58,6 +58,8 @@ export default function TeacherPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const saveLock = useRef(false);
+  const finalizeLock = useRef(false);
 
   const activeAssignment = useMemo(() => assignments.find((item) => item.assignmentId === activeKey) || null, [assignments, activeKey]);
   const selectedRow = useMemo(() => rows.find((item) => item.student.studentId === selectedStudentId) || null, [rows, selectedStudentId]);
@@ -124,7 +126,8 @@ export default function TeacherPage() {
   }, [selectedRow]);
 
   async function saveDraft(andFinalize = false) {
-    if (!activeAssignment || !selectedRow) return;
+    if (saveLock.current || !activeAssignment || !selectedRow) return;
+    saveLock.current = true;
     setSaving(true);
     setError('');
     setNotice('');
@@ -151,12 +154,14 @@ export default function TeacherPage() {
       setError(saveError.message || 'Nilai belum dapat disimpan.');
     } finally {
       setSaving(false);
+      saveLock.current = false;
     }
   }
 
   async function finalizeExisting() {
-    if (!selectedRow?.grade?.gradeId) return;
+    if (finalizeLock.current || !selectedRow?.grade?.gradeId) return;
     if (!window.confirm(`Finalisasi nilai ${selectedRow.student.fullName}? Nilai final tidak bisa diubah.`)) return;
+    finalizeLock.current = true;
     setSaving(true);
     setError('');
     setNotice('');
@@ -168,6 +173,7 @@ export default function TeacherPage() {
       setError(finalizeError.message || 'Finalisasi belum berhasil.');
     } finally {
       setSaving(false);
+      finalizeLock.current = false;
     }
   }
 
@@ -183,7 +189,7 @@ export default function TeacherPage() {
       </div>
 
       {error && <div role="alert" className="flex items-start gap-2 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700"><AlertCircle size={17} className="mt-0.5 shrink-0" />{error}</div>}
-      {notice && <div role="status" className="flex items-center gap-2 rounded-xl border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"><CheckCircle2 size={17} />{notice}</div>}
+      {notice && <div role="status" className="save-confirmation flex items-center gap-2 rounded-lg border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"><CheckCircle2 size={17} />{notice}</div>}
 
       {locked && <div className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-amber-900"><LockKeyhole size={19} className="mt-0.5 shrink-0" /><div><p className="text-sm font-semibold">Input nilai dikunci administrator</p><p className="mt-1 text-xs leading-5">Anda masih dapat melihat nilai, tetapi tidak dapat menyimpan atau mengubah draft pada semester ini.</p></div></div>}
 
@@ -192,7 +198,7 @@ export default function TeacherPage() {
         {loadingAssignments ? <p className="py-6 text-center text-sm text-muted">Memuat penugasan…</p> : assignments.length === 0 ? (
           <div className="rounded-xl bg-canvas px-4 py-8 text-center"><Users size={24} className="mx-auto text-slate-400" /><p className="mt-2 text-sm font-semibold text-ink">Belum ada penugasan aktif</p><p className="mt-1 text-xs text-muted">Hubungi administrator untuk menetapkan mapel, kelas, tahun ajaran, dan semester.</p></div>
         ) : (
-          <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3 stagger-once">
             {assignments.map((assignment) => {
               const selected = assignment.assignmentId === activeKey;
               return (
@@ -217,7 +223,7 @@ export default function TeacherPage() {
             <div className="mt-4 overflow-hidden rounded-xl border border-line">
               <div className="hidden grid-cols-[minmax(0,1fr)_90px_90px_82px] gap-3 bg-canvas px-3 py-2.5 text-[10px] font-semibold uppercase tracking-wide text-muted sm:grid"><span>Nama siswa</span><span>Formatif</span><span>Sumatif</span><span>Status</span></div>
               {loadingGrades ? <div className="py-8 text-center text-sm text-muted">Memuat daftar siswa dan nilai…</div> : rows.length === 0 ? <div className="py-8 text-center text-sm text-muted">Belum ada siswa aktif pada kelas ini.</div> : rows.map(({ student, grade }) => (
-                <button key={student.studentId} type="button" onClick={() => setSelectedStudentId(student.studentId)} className={`grid w-full grid-cols-1 gap-1 border-t border-line px-3 py-3 text-left transition first:border-t-0 sm:grid-cols-[minmax(0,1fr)_90px_90px_82px] sm:items-center sm:gap-3 ${selectedStudentId === student.studentId ? 'bg-brand-50' : 'bg-white hover:bg-slate-50'}`}>
+                <button key={student.studentId} type="button" onClick={() => setSelectedStudentId(student.studentId)} className={`grid min-h-[76px] w-full grid-cols-1 gap-1 border-t border-line px-4 py-4 text-left transition-colors first:border-t-0 hover:bg-canvas sm:min-h-0 sm:grid-cols-[minmax(0,1fr)_90px_90px_82px] sm:items-center sm:gap-3 ${selectedStudentId === student.studentId ? 'bg-brand-50' : 'bg-white hover:bg-slate-50'}`}>
                   <span className="min-w-0"><span className="block truncate text-sm font-medium text-ink">{student.fullName}</span><span className="mt-0.5 block text-[11px] text-muted">NIS {student.nis || '—'}</span></span>
                   <span className="text-xs text-muted sm:hidden">Formatif: {grade?.formativeAverage ?? '—'} · Sumatif: {grade?.summativeAverage ?? '—'}</span>
                   <span className="hidden sm:block"><ScorePill score={grade?.formativeAverage} /></span>
@@ -239,8 +245,8 @@ export default function TeacherPage() {
                   <div className="rounded-xl border border-emerald-100 bg-emerald-50 p-4"><div className="flex items-center gap-2 text-sm font-semibold text-emerald-800"><ShieldCheck size={17} />Nilai sudah final</div><p className="mt-2 text-xs leading-5 text-emerald-800">Nilai akhir {selectedRow.grade.finalScore}. Finalisasi tercatat pada {selectedRow.grade.finalizedAt ? new Date(selectedRow.grade.finalizedAt).toLocaleString('id-ID') : '—'}. Nilai final tidak dapat diubah.</p><div className="mt-3 space-y-2 text-xs text-emerald-900"><p>Formatif: {(selectedRow.grade.formativeScores || []).join(', ') || '—'}</p><p>Sumatif: {(selectedRow.grade.summativeScores || []).join(', ') || '—'}</p><p>{selectedRow.grade.achievementDescription || 'Deskripsi belum tersedia.'}</p></div></div>
                 ) : (
                   <>
-                    <div><label className="form-label">Nilai formatif</label><input className="field-control" value={formativeText} onChange={(event) => setFormativeText(event.target.value)} disabled={!canEdit || saving} placeholder="Contoh: 80, 85, 90" /><p className="mt-1 text-[11px] text-muted">Pisahkan beberapa nilai dengan koma. Rentang setiap nilai 0–100.</p></div>
-                    <div><label className="form-label">Nilai sumatif</label><input className="field-control" value={summativeText} onChange={(event) => setSummativeText(event.target.value)} disabled={!canEdit || saving} placeholder="Contoh: 82, 88" /><p className="mt-1 text-[11px] text-muted">Boleh memasukkan beberapa asesmen sumatif.</p></div>
+                    <div><label className="form-label">Nilai formatif</label><input className="field-control grade-input tabular-nums" value={formativeText} onChange={(event) => setFormativeText(event.target.value)} disabled={!canEdit || saving} placeholder="Contoh: 80, 85, 90" /><p className="mt-1 text-[11px] text-muted">Pisahkan beberapa nilai dengan koma. Rentang setiap nilai 0–100.</p></div>
+                    <div><label className="form-label">Nilai sumatif</label><input className="field-control grade-input tabular-nums" value={summativeText} onChange={(event) => setSummativeText(event.target.value)} disabled={!canEdit || saving} placeholder="Contoh: 82, 88" /><p className="mt-1 text-[11px] text-muted">Boleh memasukkan beberapa asesmen sumatif.</p></div>
                     <div className="rounded-xl border border-line p-3.5"><p className="text-xs font-semibold text-ink">Deskripsi capaian pembelajaran</p><div className="mt-3 flex flex-wrap gap-4 text-xs"><label className="flex items-center gap-2"><input type="radio" name="descriptionSource" checked={descriptionSource === 'AUTO'} onChange={() => setDescriptionSource('AUTO')} disabled={!canEdit || saving} />Otomatis dari template</label><label className="flex items-center gap-2"><input type="radio" name="descriptionSource" checked={descriptionSource === 'MANUAL'} onChange={() => setDescriptionSource('MANUAL')} disabled={!canEdit || saving} />Edit manual</label></div>{descriptionSource === 'MANUAL' ? <textarea className="field-control mt-3 min-h-24" value={description} onChange={(event) => setDescription(event.target.value)} disabled={!canEdit || saving} placeholder="Tuliskan deskripsi capaian pembelajaran siswa…" /> : <p className="mt-3 text-xs leading-5 text-muted">Sistem memilih template CP berdasarkan nilai akhir dan rentang nilai yang dikelola administrator.</p>}</div>
                     <div className="flex flex-col gap-2 sm:flex-row"><button type="button" disabled={!canEdit || saving} onClick={() => saveDraft(false)} className="button-secondary flex-1 gap-2"><Save size={16} />{saving ? 'Menyimpan…' : 'Simpan draft'}</button><button type="button" disabled={!canEdit || saving || previewScore === null} onClick={() => saveDraft(true)} className="button-primary flex-1 gap-2"><ShieldCheck size={16} />Simpan & finalisasi</button></div>
                     {selectedRow.grade?.status === 'DRAFT' && <button type="button" disabled={!canEdit || saving} onClick={finalizeExisting} className="w-full rounded-xl px-3 py-2 text-xs font-semibold text-brand-700 hover:bg-brand-50">Finalisasi draft yang tersimpan</button>}
