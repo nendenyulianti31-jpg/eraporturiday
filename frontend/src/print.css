@@ -4,7 +4,7 @@
 .report-identity-table { margin-bottom:4mm; font-size:9pt; }
 .report-identity-table th,.report-identity-table td { border:0; padding:1.2mm 1mm; vertical-align:top; overflow-wrap:anywhere; font-weight:700; }
 .report-identity-table th { text-align:left; white-space:normal; }
-.identity-label { width:15%; }.identity-colon { width:2%; text-align:center; }.identity-value { width:33%; }.identity-label-right { width:17%; }
+.identity-label { width:15%; }.identity-colon { width:2%; text-align:center; }.identity-value-left { width:48%; }.identity-label-right { width:15%; }.identity-value-right { width:18%; }.identity-address { white-space:nowrap!important; font-size:8pt; }
 .report-main-title { margin:0 0 4mm; text-align:center; font-size:12pt; line-height:1.2; font-weight:700; }
 .report-table th,.report-table td { padding:1.5mm 1.3mm; border:1px solid #000; vertical-align:top; overflow-wrap:anywhere; white-space:pre-wrap; }
 .report-table th { background:#fff; font-weight:700; text-align:left; }
