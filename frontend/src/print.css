@@ -1,252 +1,45 @@
-@page {
-  size: 215mm 330mm;
-  margin: 16mm 9mm 5mm 12mm;
-}
-
-.report-page {
-  width: 194mm;
-  max-width: 100%;
-  min-height: 309mm;
-  margin: 0 auto;
-  padding: 0;
-  background: #fff;
-  color: #172033;
-  font-family: Arial, Helvetica, sans-serif;
-  font-size: 10pt;
-  line-height: 1.35;
-  border: 1px solid #d3d8df;
-}
-
-.report-identity-table,
-.report-table {
-  width: 100%;
-  border-collapse: collapse;
-  table-layout: fixed;
-}
-
-.report-identity-table {
-  margin-bottom: 7px;
-  font-size: 9.5pt;
-}
-
-.report-identity-table th,
-.report-identity-table td {
-  border: 1px solid #333;
-  padding: 4px 6px;
-  vertical-align: middle;
-  overflow-wrap: anywhere;
-}
-
- .report-identity-table th,
-.report-identity-table td {
-  font-weight: 700;
-}
-
-.report-identity-table th {
-  text-align: left;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.identity-label { width: 14%; }
-.identity-colon { width: 2%; text-align: center; }
-.identity-value { width: 32%; }
-.identity-label-right { width: 16%; }
-
-.report-main-title {
-  margin: 8px 0 7px;
-  text-align: center;
-  font-size: 11pt;
-  line-height: 1.25;
-  font-weight: 700;
-  letter-spacing: .01em;
-}
-
-.report-table th,
-.report-table td {
-  padding: 4px 5px;
-  border: 1px solid #333;
-  vertical-align: top;
-  overflow-wrap: anywhere;
-}
-
-.report-table th {
-  background: #f3f4f6;
-  font-weight: 700;
-  text-align: left;
-}
-
-.report-center { text-align: center !important; }
-.report-score { font-weight: 700; }
-.report-grade-table { font-size: 10pt; }
-.report-grade-table thead th { vertical-align: middle; }
-.report-grade-table td { white-space: pre-wrap; }
-.report-competency { white-space: pre-wrap; line-height: 1.3; }
-
-.report-kokurikuler {
-  margin-top: 9px;
-  border: 1px solid #333;
-}
-.report-kokurikuler > h2 {
-  margin: 0;
-  padding: 4px 6px;
-  border-bottom: 1px solid #333;
-  text-align: center;
-  font-size: 9pt;
-  font-weight: 700;
-}
-.report-kokurikuler-item + .report-kokurikuler-item { border-top: 1px solid #333; }
-.report-kokurikuler-item h3 {
-  margin: 0;
-  padding: 3px 6px;
-  border-bottom: 1px solid #777;
-  font-size: 8.2pt;
-  line-height: 1.25;
-  font-weight: 700;
-}
-.report-kokurikuler-item p {
-  margin: 0;
-  padding: 5px 7px;
-  white-space: pre-wrap;
-  font-size: 8.3pt;
-  line-height: 1.35;
-}
-.report-empty { margin: 0; padding: 7px; color: #555; font-size: 8.2pt; }
-
-.report-extra-section { margin-top: 9px; }
-.report-extra-table { font-size: 10pt; }
-
-.report-bottom-grid {
-  display: grid;
-  grid-template-columns: 0.85fr 1.15fr;
-  gap: 9px;
-  margin-top: 10px;
-  align-items: start;
-}
-.report-bottom-grid h2 {
-  margin: 0;
-  padding: 5px 6px;
-  border: 1px solid #333;
-  border-bottom: 0;
-  text-align: center;
-  font-size: 8.8pt;
-  font-weight: 700;
-}
-.report-attendance-table { font-size: 8.3pt; }
-.report-attendance-table th { width: 63%; font-weight: 400; background: #fff; }
-.report-attendance-table td { width: 37%; }
-.report-homeroom-note {
-  min-height: 57px;
-  padding: 7px;
-  border: 1px solid #333;
-  white-space: pre-wrap;
-  font-size: 8.3pt;
-  line-height: 1.35;
-}
-
-.report-second-page {
-  position: relative;
-  padding-top: 0;
-}
-.report-parent-response {
-  border: 1px solid #333;
-}
-.report-parent-response h2 {
-  margin: 0;
-  padding: 5px 7px;
-  border-bottom: 1px solid #333;
-  text-align: center;
-  font-size: 9pt;
-  font-weight: 700;
-}
-.report-parent-response-writing {
-  min-height: 62mm;
-  padding: 8px;
-  white-space: pre-wrap;
-  font-size: 9pt;
-}
-.report-signing-date {
-  margin: 16mm 12mm 0 0;
-  text-align: right;
-  font-size: 9.5pt;
-}
-.report-signature-pair {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 15mm;
-  margin: 3mm 8mm 0;
-  text-align: center;
-  font-size: 9.5pt;
-}
-.report-signature-pair p { margin: 0; }
-.report-signature-space { height: 25mm; }
-.report-signature-name { font-weight: 600; }
-.report-principal-signature {
-  width: 56%;
-  margin: 18mm auto 0;
-  text-align: center;
-  font-size: 9.5pt;
-}
-.report-principal-signature p { margin: 0 0 3px; }
-.report-principal-space { height: 25mm; }
-.report-nip { margin-top: 2px !important; font-size: 8.5pt; }
-
-@media (max-width: 720px) {
-  .report-page {
-    width: 100%;
-    min-height: 0;
-    padding: 0;
-    font-size: 8pt;
-  }
-  .report-identity-table { font-size: 7pt; }
-  .report-identity-table th,
-  .report-identity-table td,
-  .report-table th,
-  .report-table td { padding: 3px; }
-  .report-main-title { font-size: 9pt; }
-  .report-grade-table { font-size: 7pt; }
-  .report-kokurikuler-item h3,
-  .report-kokurikuler-item p,
-  .report-extra-table,
-  .report-bottom-grid h2,
-  .report-attendance-table,
-  .report-homeroom-note { font-size: 7pt; }
-  .report-signature-pair { gap: 6mm; }
-}
-
+@page { size: A4 portrait; margin: 10mm; }
+.report-page { box-sizing:border-box; width:190mm; max-width:100%; min-height:277mm; margin:0 auto; padding:0; background:#fff; color:#000; font-family:Arial,Helvetica,sans-serif; font-size:9pt; line-height:1.25; border:0; }
+.report-identity-table,.report-table { width:100%; border-collapse:collapse; table-layout:fixed; }
+.report-identity-table { margin-bottom:4mm; font-size:9pt; }
+.report-identity-table th,.report-identity-table td { border:0; padding:1.2mm 1mm; vertical-align:top; overflow-wrap:anywhere; font-weight:700; }
+.report-identity-table th { text-align:left; white-space:normal; }
+.identity-label { width:15%; }.identity-colon { width:2%; text-align:center; }.identity-value { width:33%; }.identity-label-right { width:17%; }
+.report-main-title { margin:0 0 4mm; text-align:center; font-size:12pt; line-height:1.2; font-weight:700; }
+.report-table th,.report-table td { padding:1.5mm 1.3mm; border:1px solid #000; vertical-align:top; overflow-wrap:anywhere; white-space:pre-wrap; }
+.report-table th { background:#fff; font-weight:700; text-align:left; }
+.report-center { text-align:center!important; }.report-score { font-weight:700; }
+.report-grade-table { font-size:9pt; }.report-grade-table thead th { text-align:center; vertical-align:middle; }
+.report-competency { line-height:1.25; }.report-competency p { margin:0 0 1.5mm; }.report-competency p:last-child { margin-bottom:0; }
+.report-kokurikuler { margin-top:4mm; border:1px solid #000; }
+.report-kokurikuler>h2 { margin:0; padding:1.5mm; border-bottom:1px solid #000; text-align:center; font-size:9pt; font-weight:700; }
+.report-kokurikuler-item+.report-kokurikuler-item { border-top:1px solid #000; }
+.report-kokurikuler-item h3 { margin:0; padding:1.3mm 1.5mm; border-bottom:1px solid #000; font-size:8.5pt; font-weight:700; }
+.report-kokurikuler-item p { margin:0; padding:1.5mm; white-space:pre-wrap; font-size:8.5pt; line-height:1.25; }
+.report-empty { margin:0; padding:1.5mm; font-size:8.5pt; }
+.report-extra-section { margin-top:4mm; }.report-extra-table { font-size:9pt; }.report-extra-table thead th { text-align:center; }
+.report-bottom-grid { display:grid; grid-template-columns:43% 55%; gap:2%; margin-top:4mm; align-items:stretch; }
+.report-bottom-grid>section { display:flex; flex-direction:column; min-width:0; }
+.report-bottom-grid h2 { margin:0; padding:1.5mm; border:1px solid #000; border-bottom:0; text-align:center; font-size:9pt; font-weight:700; }
+.report-attendance-table { flex:1; font-size:8.5pt; }.report-attendance-table th { width:70%; font-weight:400; background:#fff; }.report-attendance-table td { width:30%; }
+.report-homeroom-note { flex:1; min-height:22mm; padding:2mm; border:1px solid #000; white-space:pre-wrap; overflow-wrap:anywhere; font-size:8.5pt; }
+.report-footer-blocks { margin-top:4mm; break-inside:avoid; page-break-inside:avoid; }
+.report-parent-response { border:1px solid #000; break-inside:avoid; page-break-inside:avoid; }
+.report-parent-response h2 { margin:0; padding:1.5mm; border-bottom:1px solid #000; text-align:center; font-size:9pt; font-weight:700; }
+.report-parent-response-writing { min-height:16mm; padding:2mm; white-space:pre-wrap; overflow-wrap:anywhere; font-size:8.5pt; }
+.report-signing-date { margin:4mm 5mm 0 0; text-align:right; font-size:9pt; }
+.report-signature-pair { display:grid; grid-template-columns:1fr 1fr; gap:10mm; margin:1mm 8mm 0; text-align:center; font-size:9pt; break-inside:avoid; page-break-inside:avoid; }
+.report-signature-pair p { margin:0; }.report-signature-space { height:13mm; }.report-signature-name { font-weight:700; }
+.report-principal-signature { width:55%; margin:4mm auto 0; text-align:center; font-size:9pt; break-inside:avoid; page-break-inside:avoid; }
+.report-principal-signature p { margin:0 0 1mm; }.report-principal-space { height:13mm; }.report-nip { margin-top:1mm!important; font-size:8pt; }
+@media(max-width:720px){.report-page{width:100%;min-height:0;font-size:7.5pt}.report-identity-table,.report-grade-table,.report-extra-table{font-size:7pt}.report-table th,.report-table td{padding:1mm}.report-main-title{font-size:9pt}.report-bottom-grid{gap:2%}.report-kokurikuler-item h3,.report-kokurikuler-item p,.report-homeroom-note{font-size:7pt}}
 @media print {
-  html, body, #root {
-    min-width: 0 !important;
-    width: 100% !important;
-    background: #fff !important;
-  }
-  body * { visibility: hidden !important; }
-  .print-area, .print-area * { visibility: visible !important; }
-  .print-area {
-    position: absolute !important;
-    inset: 0 auto auto 0 !important;
-    display: block !important;
-    width: 100% !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    background: #fff !important;
-  }
-  .no-print { display: none !important; }
-  .report-page {
-    box-sizing: border-box !important;
-    width: 194mm !important;
-    max-width: none !important;
-    min-height: 309mm !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    border: 0 !important;
-    border-radius: 0 !important;
-    box-shadow: none !important;
-    break-after: page;
-    page-break-after: always;
-  }
-  .report-page:last-child { break-after: auto; page-break-after: auto; }
-  .report-table th { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
-  .report-first-page,
-  .report-second-page { break-inside: avoid-page; page-break-inside: avoid; }
+ html,body,#root{min-width:0!important;width:100%!important;background:#fff!important}
+ body *{visibility:hidden!important}.print-area,.print-area *{visibility:visible!important}
+ .print-area{position:absolute!important;inset:0 auto auto 0!important;display:block!important;width:100%!important;margin:0!important;padding:0!important;background:#fff!important}
+ .no-print{display:none!important}
+ .report-page{box-sizing:border-box!important;width:190mm!important;max-width:none!important;min-height:277mm!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important;break-after:page;page-break-after:always}
+ .report-page:last-child{break-after:auto;page-break-after:auto}
+ .report-table,.report-kokurikuler,.report-bottom-grid,.report-footer-blocks,.report-parent-response,.report-signature-pair,.report-principal-signature{break-inside:avoid;page-break-inside:avoid}
+ .report-table tr{break-inside:avoid;page-break-inside:avoid}
 }
