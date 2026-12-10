@@ -1087,7 +1087,7 @@ function putSetting_(key, value, type, userId) {
 }
 
 function updateSchoolSettings_(data, user) {
-  const allowed = ['schoolName', 'systemName', 'schoolAddress', 'principalName', 'principalNip', 'schoolLogoDataUrl', 'schoolLogoUrl', 'academicYears', 'activeAcademicYear', 'activeSemester', 'formativeWeight', 'summativeWeight', 'asatWeight', 'asasWeight'];
+  const allowed = ['schoolName', 'systemName', 'schoolAddress', 'city', 'reportDate', 'principalName', 'principalIdType', 'principalId', 'principalNip', 'schoolLogoDataUrl', 'schoolLogoUrl', 'academicYears', 'activeAcademicYear', 'activeSemester', 'formativeWeight', 'summativeWeight', 'asatWeight', 'asasWeight'];
   const updates = data.settings || {};
   const keys = Object.keys(updates);
   const currentWeights = getScoreWeights_();
@@ -1128,6 +1128,8 @@ function updateSchoolSettings_(data, user) {
         value = asFiniteNumber_(value, 'Bobot ' + key, 0, 100);
       }
       if (key === 'schoolName') value = requiredString_(value, 'Nama sekolah', 150);
+      if (key === 'principalIdType' && ['NIP', 'NUPTK'].indexOf(String(value).toUpperCase()) === -1) throw apiError_('VALIDATION_ERROR', 'Jenis identitas kepala sekolah harus NIP atau NUPTK.');
+      if (key === 'principalIdType') value = String(value).toUpperCase();
       if (key === 'systemName' && value !== '') value = requiredString_(value, 'Nama sistem', 60);
       if (key === 'schoolLogoDataUrl' && value !== '') {
         value = String(value);
