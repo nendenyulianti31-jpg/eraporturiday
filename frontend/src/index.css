@@ -1,42 +1,74 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-
 :root {
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
-  color: #172033;
-  background: #f5f7fb;
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  font-optical-sizing: auto;
-  font-weight: 400;
+  font-family: "Plus Jakarta Sans", sans-serif;
+  color: #1c1f24; background: #f7f7f5;
+  font-synthesis: none; text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+  font-optical-sizing: auto; font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  --app-navy: #14325c; --app-yellow: #e8a317; --app-canvas: #f7f7f5;
 }
-
 * { box-sizing: border-box; }
-html { min-width: 320px; background: #f5f7fb; }
-body { margin: 0; min-width: 320px; min-height: 100vh; }
+html { min-width: 320px; min-height: 100%; background: #f7f7f5; scroll-behavior: smooth; }
+body { margin: 0; min-width: 320px; min-height: 100vh; background: #f7f7f5; }
 button, input, select, textarea { font: inherit; }
-button:disabled { cursor: not-allowed; opacity: .62; }
-::selection { background: #dceaff; color: #172033; }
-
+button { -webkit-tap-highlight-color: transparent; }
+button:disabled { cursor: not-allowed; opacity: .58; }
+::selection { background: #dce5f0; color: #14325c; }
+.tabular-nums, .score-value, [data-numeric="true"] { font-variant-numeric: tabular-nums lining-nums; }
+@keyframes page-enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes modal-enter { from { opacity: 0; transform: translateY(8px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes soft-rise { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes tick-enter { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: scale(1); } }
+@keyframes skeleton-shimmer { 100% { background-position: -200% 0; } }
+.page-enter { animation: page-enter 200ms ease-out both; }
+.modal-panel-enter { animation: modal-enter 240ms cubic-bezier(.2,.8,.2,1) both; }
+.panel-spring { transition-timing-function: cubic-bezier(.16,1,.3,1); }
+.save-confirmation { animation: tick-enter 180ms ease-out both; }
+.skeleton-shimmer {
+  background: linear-gradient(100deg, #eef0ef 25%, #f7f8f7 43%, #eef0ef 62%);
+  background-size: 200% 100%; animation: skeleton-shimmer 1.2s ease-in-out infinite;
+}
+.stagger-once > * { animation: soft-rise 180ms ease-out both; }
+.stagger-once > *:nth-child(1) { animation-delay: 0ms; }
+.stagger-once > *:nth-child(2) { animation-delay: 16ms; }
+.stagger-once > *:nth-child(3) { animation-delay: 32ms; }
+.stagger-once > *:nth-child(4) { animation-delay: 48ms; }
+.stagger-once > *:nth-child(5) { animation-delay: 64ms; }
+.stagger-once > *:nth-child(6) { animation-delay: 80ms; }
+.stagger-once > *:nth-child(7) { animation-delay: 96ms; }
+.stagger-once > *:nth-child(n+8) { animation-delay: 112ms; }
+.mobile-bottom-nav { padding-bottom: env(safe-area-inset-bottom, 0px); background: rgba(255,255,255,.97); backdrop-filter: blur(12px); }
 @layer components {
   .field-control {
-    @apply w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm text-ink outline-none transition placeholder:text-slate-400 focus:border-brand-500 focus:ring-4 focus:ring-brand-50;
+    @apply w-full rounded-lg border border-line bg-white px-3 py-3 text-sm text-ink outline-none placeholder:text-slate-400;
+    min-height: 44px; transition: border-color 120ms ease, box-shadow 120ms ease;
   }
+  .field-control:focus { border-color: #14325c; box-shadow: 0 0 0 3px rgba(20,50,92,.12); }
   .form-label { @apply mb-1.5 block text-xs font-semibold text-slate-600; }
   .button-primary {
-    @apply inline-flex min-h-[40px] items-center justify-center rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 focus:outline-none focus:ring-4 focus:ring-brand-100 disabled:cursor-not-allowed disabled:opacity-60;
+    @apply inline-flex min-h-[44px] items-center justify-center rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-700 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-100 disabled:cursor-not-allowed disabled:opacity-60;
+    transition: background-color 120ms ease, transform 120ms ease, box-shadow 120ms ease;
   }
+  .button-primary:active:not(:disabled), .button-secondary:active:not(:disabled), .icon-button:active:not(:disabled) { transform: scale(.97); transition-duration: 120ms; }
   .button-secondary {
-    @apply inline-flex min-h-[40px] items-center justify-center rounded-xl border border-line bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:border-slate-300 hover:bg-slate-50 hover:text-ink focus:outline-none focus:ring-4 focus:ring-slate-100 disabled:cursor-not-allowed disabled:opacity-60;
+    @apply inline-flex min-h-[44px] items-center justify-center rounded-lg border border-line bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 transition-colors hover:border-slate-300 hover:bg-slate-50 hover:text-ink focus:outline-none focus-visible:ring-4 focus-visible:ring-slate-100 disabled:cursor-not-allowed disabled:opacity-60;
+    transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease, transform 120ms ease;
   }
   .icon-button {
-    @apply inline-flex h-9 w-9 items-center justify-center rounded-xl text-slate-500 transition hover:bg-brand-50 hover:text-brand-700 focus:outline-none focus:ring-4 focus:ring-brand-50;
+    @apply inline-flex h-11 w-11 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-brand-50 hover:text-brand-700 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-50;
+    transition: background-color 120ms ease, color 120ms ease, transform 120ms ease;
   }
 }
-
-@media (max-width: 400px) {
-  .field-control { @apply px-3 py-2.5; }
+@media (max-width: 640px) {
+  .field-control { min-height: 48px; padding: 12px; font-size: 16px; }
+  .grade-input { min-height: 52px; font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important; animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important; transition-duration: .01ms !important;
+  }
 }
