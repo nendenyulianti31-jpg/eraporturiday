@@ -314,7 +314,9 @@ Untuk endpoint selain login, sertakan token pada tingkat teratas body:
 
 | Aksi | Hak akses | Fungsi |
 |---|---|---|
-| `auth.login` | Publik | Login username/password, mengembalikan token acak. |
+| `auth.challenge` | Publik | Meminta salt, iterasi, dan nonce login sekali pakai. |
+| `auth.loginProof` | Publik | Memverifikasi client proof dan membuat sesi. |
+| `auth.login` | Publik (fallback lama) | Login langsung untuk kompatibilitas frontend lama. |
 | `auth.me` | Sesi valid | Membaca profil pengguna aktif. |
 | `auth.logout` | Sesi valid | Menghapus token sesi dari cache. |
 | `auth.changePassword` | Sesi valid | Mengganti password akun sendiri. |
@@ -363,7 +365,7 @@ Finalisasi memakai `action: "teacher.grade.finalize"` dan `data: { "gradeId": "I
 
 ## Kontrol keamanan
 
-- `auth.login` adalah satu-satunya aksi API publik. Semua aksi lain melewati autentikasi token terlebih dahulu.
+- Aksi publik adalah `auth.challenge`, `auth.loginProof`, dan `auth.login` (fallback kompatibilitas frontend lama). Aksi lain melewati autentikasi token terlebih dahulu.
 - Server membaca ulang akun aktif dan role dari sheet pada setiap request; role tidak dipercaya dari payload frontend.
 - Pemeriksaan role Admin/Guru/Wali serta kepemilikan kelas/penugasan guru dijalankan di Apps Script.
 - Password memakai PBKDF2-HMAC-SHA256 dengan salt acak per akun. Kolom password berisi hash, salt, dan metadata algoritma, bukan plaintext.
@@ -458,7 +460,9 @@ Untuk endpoint selain login, sertakan token pada tingkat teratas body:
 
 | Aksi | Hak akses | Fungsi |
 |---|---|---|
-| `auth.login` | Publik | Login username/password, mengembalikan token acak. |
+| `auth.challenge` | Publik | Meminta salt, iterasi, dan nonce login sekali pakai. |
+| `auth.loginProof` | Publik | Memverifikasi client proof dan membuat sesi. |
+| `auth.login` | Publik (fallback lama) | Login langsung untuk kompatibilitas frontend lama. |
 | `auth.me` | Sesi valid | Membaca profil pengguna aktif. |
 | `auth.logout` | Sesi valid | Menghapus token sesi dari cache. |
 | `auth.changePassword` | Sesi valid | Mengganti password akun sendiri. |
@@ -507,7 +511,7 @@ Finalisasi memakai `action: "teacher.grade.finalize"` dan `data: { "gradeId": "I
 
 ## Kontrol keamanan
 
-- `auth.login` adalah satu-satunya aksi API publik. Semua aksi lain melewati autentikasi token terlebih dahulu.
+- Aksi publik adalah `auth.challenge`, `auth.loginProof`, dan `auth.login` (fallback kompatibilitas frontend lama). Aksi lain melewati autentikasi token terlebih dahulu.
 - Server membaca ulang akun aktif dan role dari sheet pada setiap request; role tidak dipercaya dari payload frontend.
 - Pemeriksaan role Admin/Guru/Wali serta kepemilikan kelas/penugasan guru dijalankan di Apps Script.
 - Password memakai PBKDF2-HMAC-SHA256 dengan salt acak per akun. Kolom password berisi hash, salt, dan metadata algoritma, bukan plaintext.
@@ -589,7 +593,9 @@ Untuk endpoint selain login, sertakan token pada tingkat teratas body:
 
 | Aksi | Hak akses | Fungsi |
 |---|---|---|
-| `auth.login` | Publik | Login username/password, mengembalikan token acak. |
+| `auth.challenge` | Publik | Meminta salt, iterasi, dan nonce login sekali pakai. |
+| `auth.loginProof` | Publik | Memverifikasi client proof dan membuat sesi. |
+| `auth.login` | Publik (fallback lama) | Login langsung untuk kompatibilitas frontend lama. |
 | `auth.me` | Sesi valid | Membaca profil pengguna aktif. |
 | `auth.logout` | Sesi valid | Menghapus token sesi dari cache. |
 | `auth.changePassword` | Sesi valid | Mengganti password akun sendiri. |
@@ -638,7 +644,7 @@ Finalisasi memakai `action: "teacher.grade.finalize"` dan `data: { "gradeId": "I
 
 ## Kontrol keamanan
 
-- `auth.login` adalah satu-satunya aksi API publik. Semua aksi lain melewati autentikasi token terlebih dahulu.
+- Aksi publik adalah `auth.challenge`, `auth.loginProof`, dan `auth.login` (fallback kompatibilitas frontend lama). Aksi lain melewati autentikasi token terlebih dahulu.
 - Server membaca ulang akun aktif dan role dari sheet pada setiap request; role tidak dipercaya dari payload frontend.
 - Pemeriksaan role Admin/Guru/Wali serta kepemilikan kelas/penugasan guru dijalankan di Apps Script.
 - Password memakai PBKDF2-HMAC-SHA256 dengan salt acak per akun. Kolom password berisi hash, salt, dan metadata algoritma, bukan plaintext.
