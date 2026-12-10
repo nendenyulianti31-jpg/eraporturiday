@@ -137,7 +137,8 @@ export default function AdminPage() {
   const choices = useMemo(() => {
     const academicYears = Array.isArray(settings?.academicYears) ? settings.academicYears : [activeYear];
     return {
-      jurusan: [
+      jurusan: records.Jurusan.filter((item) => isActive(item.isActive)).map((item) => ({ value: item.jurusanId, label: `${item.code} · ${item.name}` })),
+      jurusanWithAll: [
         { value: '__ALL__', label: 'Semua Jurusan — buat untuk seluruh jurusan' },
         ...records.Jurusan.filter((item) => isActive(item.isActive)).map((item) => ({ value: item.jurusanId, label: `${item.code} · ${item.name}` }))
       ],
