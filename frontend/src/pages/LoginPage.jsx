@@ -37,11 +37,11 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#f5f7fb] px-4 py-10">
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-canvas px-4 py-10">
       <div className="pointer-events-none absolute -right-28 -top-28 h-80 w-80 rounded-full bg-blue-100/60 blur-3xl" />
       <div className="pointer-events-none absolute -bottom-32 -left-28 h-80 w-80 rounded-full bg-slate-200/60 blur-3xl" />
       <div className="relative grid w-full max-w-[930px] overflow-hidden rounded-[28px] border border-white bg-white shadow-soft lg:grid-cols-[1fr_0.9fr]">
-        <section className="hidden flex-col justify-between bg-[#17243a] p-10 text-white lg:flex">
+        <section className="hidden flex-col justify-between bg-brand-600 p-10 text-white lg:flex">
           <div className="flex items-center gap-3"><div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/10"><GraduationCap size={24} /></div><div><p className="text-sm font-semibold">e-Rapor</p><p className="text-xs text-white/55">SMK Tutwuri Handayani</p></div></div>
           <div className="max-w-sm"><p className="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-blue-200">Portal akademik sekolah</p><h1 className="text-4xl font-semibold leading-[1.15] tracking-tight">Rapor sekolah, dalam satu ruang.</h1><p className="mt-4 text-sm leading-6 text-white/65">Kelola data akademik, proses penilaian, dan administrasi rapor melalui satu akun sekolah.</p></div>
           <div className="flex items-center gap-2 text-xs text-white/55"><ShieldCheck size={15} />Akses sesuai peran dan penugasan</div>
