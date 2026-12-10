@@ -62,7 +62,7 @@ function ReportFirstPage({ report }) {
       <h1 className="report-main-title">LAPORAN HASIL BELAJAR (RAPOR) SEMESTER {semester}</h1>
 
       <table className="report-table report-grade-table">
-        <colgroup><col style={{ width: '7%' }} /><col style={{ width: '27%' }} /><col style={{ width: '13%' }} /><col style={{ width: '53%' }} /></colgroup>
+        <colgroup><col style={{ width: '7.35%' }} /><col style={{ width: '27.94%' }} /><col style={{ width: '14.71%' }} /><col style={{ width: '50%' }} /></colgroup>
         <thead><tr><th className="report-center">No</th><th>Mata Pelajaran</th><th className="report-center">Nilai Akhir</th><th>Capaian Kompetensi</th></tr></thead>
         <tbody>
           {grades.length ? grades.map((item, index) => (
@@ -88,7 +88,7 @@ function ReportFirstPage({ report }) {
 
       <section className="report-extra-section">
         <table className="report-table report-extra-table">
-          <colgroup><col style={{ width: '7%' }} /><col style={{ width: '40%' }} /><col style={{ width: '53%' }} /></colgroup>
+          <colgroup><col style={{ width: '7.35%' }} /><col style={{ width: '30.88%' }} /><col style={{ width: '61.77%' }} /></colgroup>
           <thead><tr><th className="report-center">No</th><th>Kegiatan Ekstrakurikuler</th><th>Keterangan</th></tr></thead>
           <tbody>
             {extracurriculars.length ? extracurriculars.map((item, index) => (
