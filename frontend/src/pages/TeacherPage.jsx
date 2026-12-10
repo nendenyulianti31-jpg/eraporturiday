@@ -69,6 +69,9 @@ export default function TeacherPage() {
   const [tpMastery, setTpMastery] = useState('');
   const [tpGuidance, setTpGuidance] = useState('');
   const [tpScore, setTpScore] = useState('');
+  const [tpGrid, setTpGrid] = useState({});
+  const [tpImportBusy, setTpImportBusy] = useState(false);
+  const [tpImportName, setTpImportName] = useState('');
   const [tpSaving, setTpSaving] = useState(false);
   const [editingTpId, setEditingTpId] = useState('');
 
@@ -146,7 +149,7 @@ export default function TeacherPage() {
       setTpList([]); setTpAchievements([]); return;
     }
     try {
-      const result = await api.teacherTpList(assignment.class.classId, assignment.subject.subjectId, studentId || '', token);
+      const result = await api.teacherTpList(assignment.class.classId, assignment.subject.subjectId, '', token);
       setTpList(result.tps || []);
       setTpAchievements(result.achievements || []);
       setSelectedTpId((current) => current && (result.tps || []).some((tp) => tp.tpId === current) ? current : (result.tps?.[0]?.tpId || ''));
@@ -156,8 +159,8 @@ export default function TeacherPage() {
   }, [token]);
 
   useEffect(() => {
-    if (activeTab === 'capaian' && activeAssignment) loadTpData(activeAssignment, selectedStudentId);
-  }, [activeTab, activeAssignment, selectedStudentId, loadTpData]);
+    if (activeTab === 'capaian' && activeAssignment) loadTpData(activeAssignment, '');
+  }, [activeTab, activeAssignment, loadTpData]);
 
   const selectedTp = tpList.find((tp) => tp.tpId === selectedTpId) || null;
   const selectedTpAchievement = tpAchievements.find((item) => item.tpId === selectedTpId) || null;
@@ -334,67 +337,72 @@ export default function TeacherPage() {
       {activeTab === 'capaian' && activeAssignment && (
         <section className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
-            <div><h2 className="text-base font-semibold text-ink">Tujuan Pembelajaran & Capaian Kompetensi</h2><p className="mt-1 max-w-2xl text-xs leading-5 text-muted">Daftar TP dikelola oleh guru pemilik penugasan ini. Setiap siswa memiliki nilai ketercapaian, penguasaan, dan bagian yang masih perlu bimbingan untuk setiap TP.</p></div>
-            <span className="rounded-full bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-700">{tpList.length} TP</span>
+            <div><h2 className="text-base font-semibold text-ink">Tujuan Pembelajaran & Capaian Kompetensi</h2><p className="mt-1 max-w-3xl text-xs leading-5 text-muted">Buat TP sesuai penugasan, lalu isi capaian seluruh siswa melalui tabel. Impor Excel tersedia untuk pengisian banyak siswa sekaligus.</p></div>
+            <span className="rounded-full bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-700">{tpList.length} TP · {rows.length} siswa</span>
           </div>
-          <div className="mt-4 grid gap-5 lg:grid-cols-[minmax(260px,.85fr)_minmax(0,1.15fr)]">
-            <div className="space-y-3">
-              <div className="rounded-xl border border-line p-3.5">
-                <div className="flex items-center justify-between gap-2"><h3 className="text-sm font-semibold text-ink">{editingTpId ? 'Ubah Tujuan Pembelajaran' : 'Tambah Tujuan Pembelajaran'}</h3>{editingTpId && <button type="button" className="text-xs font-semibold text-muted hover:text-ink" onClick={() => {setEditingTpId('');setTpTitle('');setTpSequence(String(tpList.length+1));}}>Batal ubah</button>}</div>
-                <div className="mt-3 grid grid-cols-[84px_minmax(0,1fr)] gap-2">
-                  <div><label className="form-label">Nomor TP</label><input type="number" min="1" max="99" className="field-control" value={tpSequence} onChange={(e)=>setTpSequence(e.target.value)} disabled={locked||tpSaving}/></div>
-                  <div><label className="form-label">Rumusan tujuan pembelajaran</label><input className="field-control" value={tpTitle} onChange={(e)=>setTpTitle(e.target.value)} placeholder="Contoh: Menerapkan struktur kontrol..." disabled={locked||tpSaving}/></div>
-                </div>
-                <button type="button" disabled={locked||tpSaving||!tpTitle.trim()||!Number(tpSequence)} onClick={async()=>{
-                  setTpSaving(true);setError('');setNotice('');
-                  try {
-                    await api.saveTeacherTp({tpId:editingTpId||undefined,classId:activeAssignment.class.classId,subjectId:activeAssignment.subject.subjectId,sequence:Number(tpSequence),title:tpTitle.trim()},token);
-                    setNotice(editingTpId?'Tujuan Pembelajaran berhasil diperbarui.':'Tujuan Pembelajaran berhasil ditambahkan.');
-                    setEditingTpId('');setTpTitle('');if(!editingTpId)setTpSequence(String(tpList.length+2));
-                    await loadTpData(activeAssignment,selectedStudentId);
-                  } catch(e){setError(e.message||'TP belum dapat disimpan.');}
-                  finally{setTpSaving(false);}
-                }} className="button-primary mt-3 w-full">{tpSaving?'Menyimpan…':editingTpId?'Simpan perubahan TP':'Tambah TP'}</button>
-              </div>
-              <div className="space-y-2">
-                <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">Daftar TP penugasan ini</h3>
-                {tpList.length ? tpList.map((tp)=>(
-                  <div key={tp.tpId} className={`rounded-xl border p-3 transition ${selectedTpId===tp.tpId?'border-brand-300 bg-brand-50':'border-line bg-white'}`}>
-                    <button type="button" className="w-full text-left" onClick={()=>setSelectedTpId(tp.tpId)}><p className="text-xs font-semibold text-brand-700">TP {tp.sequence}</p><p className="mt-1 text-sm font-medium text-ink">{tp.title}</p><p className="mt-1 text-[11px] text-muted">{tpAchievements.some(a=>a.tpId===tp.tpId)?'Capaian siswa terpilih sudah diisi':'Belum ada capaian untuk siswa terpilih'}</p></button>
-                    <button type="button" disabled={locked} className="mt-2 text-[11px] font-semibold text-brand-700 hover:underline" onClick={()=>{setEditingTpId(tp.tpId);setTpSequence(String(tp.sequence));setTpTitle(tp.title);}}>Ubah TP</button>
-                  </div>
-                )) : <p className="rounded-xl bg-canvas p-4 text-xs leading-5 text-muted">Belum ada TP. Tambahkan rumusan TP di atas. Daftar ini hanya berlaku untuk penugasan guru dan mapel yang sedang dipilih.</p>}
-              </div>
-            </div>
-            <div className="rounded-xl border border-line p-3.5">
-              <h3 className="text-sm font-semibold text-ink">Capaian per siswa</h3>
-              {!selectedRow ? <p className="mt-3 rounded-lg bg-canvas p-4 text-xs text-muted">Pilih siswa pada daftar di atas untuk mengisi capaian setiap TP.</p> : !selectedTp ? <p className="mt-3 rounded-lg bg-canvas p-4 text-xs text-muted">Tambahkan TP terlebih dahulu.</p> : (
-                <>
-                  <div className="mt-2 rounded-lg bg-canvas p-3"><p className="text-xs font-semibold text-ink">{selectedRow.student.fullName}</p><p className="mt-1 text-xs text-muted">TP {selectedTp.sequence} · {selectedTp.title}</p></div>
-                  {selectedRow.grade?.status==='FINAL' ? <p className="mt-3 rounded-lg border border-amber-100 bg-amber-50 p-3 text-xs text-amber-800">Nilai mapel sudah final. Capaian TP hanya dapat dilihat dan tidak dapat diubah.</p> : (
-                    <div className="mt-3 space-y-3">
-                      <div><label className="form-label">Nilai ketercapaian TP (0–100)</label><input type="number" min="0" max="100" className="field-control tabular-nums" value={tpScore} onChange={(e)=>setTpScore(e.target.value)} placeholder="Contoh: 85" disabled={locked||tpSaving}/></div>
-                      <div><label className="form-label">Menunjukkan penguasaan</label><textarea className="field-control min-h-20" value={tpMastery} onChange={(e)=>setTpMastery(e.target.value)} placeholder="Jelaskan kompetensi yang sudah dikuasai siswa berdasarkan TP ini." disabled={locked||tpSaving}/></div>
-                      <div><label className="form-label">Perlu bimbingan/penguatan</label><textarea className="field-control min-h-20" value={tpGuidance} onChange={(e)=>setTpGuidance(e.target.value)} placeholder="Jelaskan aspek yang masih perlu dilatih atau dibimbing." disabled={locked||tpSaving}/></div>
-                      <button type="button" disabled={locked||tpSaving||tpScore===''||!tpMastery.trim()||!tpGuidance.trim()} className="button-primary w-full" onClick={async()=>{
-                        setTpSaving(true);setError('');setNotice('');
-                        try {
-                          await api.saveTeacherTpAssessment({tpId:selectedTp.tpId,studentId:selectedRow.student.studentId,score:Number(tpScore),mastery:tpMastery.trim(),guidance:tpGuidance.trim()},token);
-                          setNotice('Capaian TP untuk siswa berhasil disimpan.');
-                          await loadTpData(activeAssignment,selectedStudentId);
-                        } catch(e){setError(e.message||'Capaian TP belum dapat disimpan.');}
-                        finally{setTpSaving(false);}
-                      }}>{tpSaving?'Menyimpan…':'Simpan capaian TP'}</button>
-                    </div>
-                  )}
-                  {selectedTpAchievement && <div className="mt-4 rounded-lg border border-line p-3 text-xs leading-5"><p className="font-semibold text-ink">Capaian tersimpan · Nilai {selectedTpAchievement.score}</p><p className="mt-2"><strong>Penguasaan:</strong> {selectedTpAchievement.mastery}</p><p className="mt-2"><strong>Perlu bimbingan:</strong> {selectedTpAchievement.guidance}</p></div>}
-                </>
-              )}
+          <div className="mt-4 grid gap-3 md:grid-cols-[100px_minmax(0,1fr)_auto]">
+            <div><label className="form-label">Nomor TP</label><input type="number" min="1" max="99" className="field-control" value={tpSequence} onChange={e=>setTpSequence(e.target.value)} disabled={locked||tpSaving}/></div>
+            <div><label className="form-label">Rumusan tujuan pembelajaran</label><input className="field-control" value={tpTitle} onChange={e=>setTpTitle(e.target.value)} placeholder="Contoh: Menerapkan struktur kontrol dalam program" disabled={locked||tpSaving}/></div>
+            <div className="flex items-end gap-2">
+              {editingTpId && <button type="button" className="button-secondary" onClick={()=>{setEditingTpId('');setTpTitle('');setTpSequence(String(tpList.length+1));}}>Batal</button>}
+              <button type="button" disabled={locked||tpSaving||!tpTitle.trim()||!Number(tpSequence)} onClick={async()=>{
+                setTpSaving(true);setError('');setNotice('');
+                try{await api.saveTeacherTp({tpId:editingTpId||undefined,classId:activeAssignment.class.classId,subjectId:activeAssignment.subject.subjectId,sequence:Number(tpSequence),title:tpTitle.trim()},token);setNotice(editingTpId?'TP berhasil diperbarui.':'TP berhasil ditambahkan.');setEditingTpId('');setTpTitle('');if(!editingTpId)setTpSequence(String(tpList.length+2));await loadTpData(activeAssignment,'');}
+                catch(e){setError(e.message||'TP belum dapat disimpan.');}finally{setTpSaving(false);}
+              }} className="button-primary whitespace-nowrap">{tpSaving?'Menyimpan…':editingTpId?'Simpan perubahan':'Tambah TP'}</button>
             </div>
           </div>
-          <p className="mt-4 text-[11px] leading-5 text-muted">Ringkasan rapor akan mengambil capaian TP yang sudah diisi untuk siswa tersebut. TP dan penilaiannya tersimpan terpisah dari guru lain, meskipun nama mapelnya sama.</p>
+          {tpList.length>0 && <div className="mt-4 flex flex-wrap items-center gap-2">
+            <label className="text-xs font-semibold text-ink" htmlFor="tp-select">TP yang dinilai</label>
+            <select id="tp-select" className="field-control min-w-[240px] flex-1" value={selectedTpId} onChange={e=>setSelectedTpId(e.target.value)}>
+              {tpList.map(tp=><option key={tp.tpId} value={tp.tpId}>TP {tp.sequence} — {tp.title}</option>)}
+            </select>
+            {selectedTp && <button type="button" disabled={locked} className="button-secondary text-xs" onClick={()=>{setEditingTpId(selectedTp.tpId);setTpSequence(String(selectedTp.sequence));setTpTitle(selectedTp.title);}}>Ubah rumusan TP</button>}
+          </div>}
+          {selectedTp && <>
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-canvas p-3">
+              <div className="min-w-0"><p className="text-xs font-semibold text-brand-700">TP {selectedTp.sequence}</p><p className="mt-0.5 text-sm font-semibold text-ink">{selectedTp.title}</p></div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button type="button" disabled={locked||tpImportBusy} className="button-secondary inline-flex items-center gap-2" onClick={()=>{
+                  const XLSX=window.XLSX;if(!XLSX){setError('Fitur Excel belum termuat. Muat ulang halaman dan periksa koneksi internet.');return;}
+                  const data=[['nis','nama_siswa','nilai_tp','menunjukkan_penguasaan','perlu_bimbingan'],...rows.map(({student})=>[student.nis||'',student.fullName,'','',''])];
+                  const ws=XLSX.utils.aoa_to_sheet(data);ws['!cols']=[{wch:18},{wch:30},{wch:14},{wch:55},{wch:55}];ws['!freeze']={xSplit:0,ySplit:1};
+                  const guide=XLSX.utils.aoa_to_sheet([['PANDUAN IMPOR CAPAIAN TP'],['Kolom','Petunjuk'],['nis','Identitas siswa. Jangan diubah. Harus cocok dengan NIS di aplikasi.'],['nama_siswa','Nama siswa untuk referensi; jangan diubah.'],['nilai_tp','Nilai ketercapaian TP, angka 0 sampai 100.'],['menunjukkan_penguasaan','Uraikan kompetensi yang sudah dikuasai siswa berdasarkan TP terpilih.'],['perlu_bimbingan','Uraikan aspek yang masih perlu bimbingan atau penguatan.'],['Catatan','Template ini khusus TP yang sedang dipilih. Jangan mengubah header kolom. Hapus baris siswa yang tidak ingin diimpor. Nilai mapel FINAL tidak dapat diubah.']]);guide['!cols']=[{wch:30},{wch:110}];
+                  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Input Capaian');XLSX.utils.book_append_sheet(wb,guide,'Panduan');XLSX.writeFile(wb,'Template_Impor_Capaian_TP.xlsx');
+                }}>↓ Unduh template</button>
+                <label className={`button-secondary inline-flex cursor-pointer items-center gap-2 ${tpImportBusy?'pointer-events-none opacity-60':''}`}>Impor Excel<input type="file" accept=".xlsx,.xls" className="hidden" disabled={locked||tpImportBusy} onChange={async e=>{
+                  const file=e.target.files?.[0];if(!file)return;setTpImportBusy(true);setTpImportName(file.name);setError('');setNotice('');
+                  try{const XLSX=window.XLSX;if(!XLSX)throw new Error('Pembaca Excel belum termuat. Muat ulang halaman.');const wb=XLSX.read(await file.arrayBuffer(),{type:'array'});const ws=wb.Sheets[wb.SheetNames[0]];if(!ws)throw new Error('Sheet Input Capaian tidak ditemukan.');const parsed=XLSX.utils.sheet_to_json(ws,{defval:'',raw:false,blankrows:false});if(!parsed.length)throw new Error('File tidak berisi data.');const required=['nis','nilai_tp','menunjukkan_penguasaan','perlu_bimbingan'];const headers=Object.keys(parsed[0]).map(v=>String(v).trim());if(required.some(k=>!headers.includes(k)))throw new Error('Header tidak sesuai. Unduh template resmi.');if(parsed.length>1000)throw new Error('Maksimal 1.000 baris per impor.');const seen=new Set();const mapped=parsed.map((item,index)=>{const nis=String(item.nis||'').trim();const student=rows.find(r=>String(r.student.nis||'').trim()===nis);if(!nis||!student)throw new Error(`Baris ${index+2}: NIS "${nis}" tidak ditemukan pada kelas ini.`);if(seen.has(nis))throw new Error(`Baris ${index+2}: NIS ${nis} duplikat.`);seen.add(nis);const score=Number(String(item.nilai_tp).replace(',','.'));if(item.nilai_tp===''||!Number.isFinite(score)||score<0||score>100)throw new Error(`Baris ${index+2}: nilai harus 0–100.`);const mastery=String(item.menunjukkan_penguasaan||'').trim();const guidance=String(item.perlu_bimbingan||'').trim();if(!mastery||!guidance)throw new Error(`Baris ${index+2}: penguasaan dan bimbingan wajib diisi.`);if(student.grade?.status==='FINAL')throw new Error(`Baris ${index+2}: nilai mapel siswa sudah FINAL.`);return {studentId:student.student.studentId,score,mastery,guidance};});const next={...tpGrid};mapped.forEach(item=>{next[item.studentId]=item;});setTpGrid(next);setNotice(`${mapped.length} baris dari ${file.name} berhasil dibaca. Klik Simpan semua untuk menyimpan ke database.`);}
+                  catch(err){setError(err.message||'File impor tidak dapat dibaca.');}finally{setTpImportBusy(false);e.target.value='';}
+                }}/></label>
+                {tpImportName&&<span className="text-[11px] text-muted">{tpImportName}</span>}
+              </div>
+            </div>
+            <div className="mt-3 overflow-x-auto rounded-xl border border-line">
+              <table className="w-full min-w-[1050px] border-collapse text-left text-xs">
+                <thead className="bg-canvas text-[10px] uppercase tracking-wide text-muted"><tr><th className="w-10 px-3 py-3 text-center">No.</th><th className="min-w-[190px] px-3 py-3">Nama siswa / NIS</th><th className="w-28 px-3 py-3">Nilai TP</th><th className="min-w-[270px] px-3 py-3">Menunjukkan penguasaan</th><th className="min-w-[270px] px-3 py-3">Perlu bimbingan/penguatan</th><th className="w-24 px-3 py-3 text-center">Status</th></tr></thead>
+                <tbody>{rows.map(({student,grade},index)=>{const saved=tpAchievements.find(a=>a.tpId===selectedTp.tpId&&a.studentId===student.studentId);const draft=tpGrid[student.studentId]||{score:saved?.score??'',mastery:saved?.mastery??'',guidance:saved?.guidance??''};const final=grade?.status==='FINAL';return <tr key={student.studentId} className="border-t border-line align-top">
+                  <td className="px-3 py-3 text-center tabular-nums text-muted">{index+1}</td>
+                  <td className="px-3 py-3"><p className="font-semibold text-ink">{student.fullName}</p><p className="mt-1 text-[10px] text-muted">NIS {student.nis||'—'}</p></td>
+                  <td className="px-3 py-3"><input type="number" min="0" max="100" className="field-control w-24 tabular-nums" value={draft.score} disabled={locked||final||tpSaving} placeholder="0–100" onChange={e=>setTpGrid(prev=>({...prev,[student.studentId]:{...draft,score:e.target.value}}))}/></td>
+                  <td className="px-3 py-3"><textarea className="field-control min-h-[72px] min-w-[260px]" value={draft.mastery} disabled={locked||final||tpSaving} placeholder="Kompetensi yang sudah dikuasai" onChange={e=>setTpGrid(prev=>({...prev,[student.studentId]:{...draft,mastery:e.target.value}}))}/></td>
+                  <td className="px-3 py-3"><textarea className="field-control min-h-[72px] min-w-[260px]" value={draft.guidance} disabled={locked||final||tpSaving} placeholder="Aspek yang perlu bimbingan" onChange={e=>setTpGrid(prev=>({...prev,[student.studentId]:{...draft,guidance:e.target.value}}))}/></td>
+                  <td className="px-3 py-3 text-center">{final?<span className="rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-semibold text-emerald-700">FINAL</span>:saved?<span className="rounded-full bg-blue-50 px-2 py-1 text-[10px] font-semibold text-blue-700">TERSIMPAN</span>:<span className="text-[10px] text-muted">Belum diisi</span>}</td>
+                </tr>;})}
+                {!rows.length&&<tr><td colSpan="6" className="px-4 py-8 text-center text-muted">Belum ada siswa pada kelas ini.</td></tr>}</tbody>
+              </table>
+            </div>
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-3"><p className="text-[11px] leading-5 text-muted">Perubahan pada tabel belum tersimpan sampai tombol Simpan semua ditekan. Siswa dengan nilai mapel FINAL dikunci.</p><button type="button" className="button-primary" disabled={locked||tpSaving||rows.length===0||!rows.some(({student})=>{const d=tpGrid[student.studentId];return d&&d.score!==''&&String(d.mastery||'').trim()&&String(d.guidance||'').trim();})} onClick={async()=>{
+              setTpSaving(true);setError('');setNotice('');
+              try{const pending=rows.map(({student,grade})=>({student,grade,draft:tpGrid[student.studentId]})).filter(x=>x.draft&&x.draft.score!==''&&String(x.draft.mastery||'').trim()&&String(x.draft.guidance||'').trim()&&x.grade?.status!=='FINAL');if(!pending.length)throw new Error('Tidak ada baris lengkap untuk disimpan.');for(const item of pending){const score=Number(String(item.draft.score).replace(',','.'));if(!Number.isFinite(score)||score<0||score>100)throw new Error(`Nilai ${item.student.fullName} harus 0–100.`);}let savedCount=0;for(const item of pending){await api.saveTeacherTpAssessment({tpId:selectedTp.tpId,studentId:item.student.studentId,score:Number(String(item.draft.score).replace(',','.')),mastery:String(item.draft.mastery).trim(),guidance:String(item.draft.guidance).trim()},token);savedCount++;}setTpGrid({});await loadTpData(activeAssignment,'');setNotice(`${savedCount} capaian siswa berhasil disimpan.`);}
+              catch(e){setError(e.message||'Sebagian capaian belum berhasil disimpan. Periksa kembali data dan simpan ulang.');}finally{setTpSaving(false);}
+            }}>{tpSaving?'Menyimpan data…':'Simpan semua capaian'}</button></div>
+          </>}
+          {!selectedTp&&<div className="mt-4 rounded-xl bg-canvas p-5 text-center text-sm text-muted">{tpList.length?'Pilih TP untuk menampilkan tabel capaian.':'Tambahkan TP terlebih dahulu untuk mulai mengisi capaian siswa.'}</div>}
+          <p className="mt-4 text-[11px] leading-5 text-muted">Data TP dan penilaiannya tersimpan terpisah untuk setiap guru, mata pelajaran, kelas, tahun ajaran, dan semester. Ringkasan rapor menggunakan capaian TP yang telah disimpan.</p>
         </section>
       )}
+      
       {activeTab === 'preview' && activeAssignment && <section className="space-y-4 rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="text-base font-semibold text-ink">Pratinjau rapor mata pelajaran</h2><p className="mt-1 text-xs leading-5 text-muted">Pratinjau ini menampilkan hasil belajar dari mapel yang Anda ampu. Nilai yang masuk rapor hanya nilai berstatus FINAL.</p></div><button type="button" onClick={() => window.print()} className="no-print button-primary gap-2"><FilePenLine size={15} />Cetak / Simpan PDF</button></div>
         <div className="no-print max-w-md"><label className="form-label" htmlFor="teacher-preview-student">Pilih siswa</label><select id="teacher-preview-student" className="field-control" value={selectedStudentId} onChange={(event) => setSelectedStudentId(event.target.value)}><option value="">Pilih siswa dari kelas</option>{rows.map(({student}) => <option key={student.studentId} value={student.studentId}>{student.fullName} · {student.nis || '—'}</option>)}</select></div>
