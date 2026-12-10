@@ -53,14 +53,14 @@ function ReportFirstPage({ report }) {
     <article className="report-page report-first-page">
       <table className="report-identity-table">
         <colgroup>
-          <col className="identity-label" /><col className="identity-colon" /><col className="identity-value" />
-          <col className="identity-label identity-label-right" /><col className="identity-colon" /><col className="identity-value" />
+          <col className="identity-label" /><col className="identity-colon" /><col className="identity-value identity-value-left" />
+          <col className="identity-label identity-label-right" /><col className="identity-colon" /><col className="identity-value identity-value-right" />
         </colgroup>
         <tbody>
           <tr><th>Nama</th><td>:</td><td>{student.fullName || '—'}</td><th>Kelas</th><td>:</td><td>{classInfo.className || '—'}</td></tr>
-          <tr><th>NISN</th><td>:</td><td>{student.nisn || '—'}</td><th>Fase</th><td>:</td><td>{phaseFromClass(classInfo)}</td></tr>
+          <tr><th>NIS / NISN</th><td>:</td><td>{[student.nis, student.nisn].filter(Boolean).join(' / ') || '—'}</td><th>Fase</th><td>:</td><td>{phaseFromClass(classInfo)}</td></tr>
           <tr><th>Nama Sekolah</th><td>:</td><td>{schoolTitle}</td><th>Semester</th><td>:</td><td>{semesterNumber(term.semester)}</td></tr>
-          <tr><th>Alamat</th><td>:</td><td>{address}</td><th>Tahun Pelajaran</th><td>:</td><td>{term.academicYear || '—'}</td></tr>
+          <tr><th>Alamat</th><td>:</td><td className="identity-address">{address}</td><th>Tahun Pelajaran</th><td>:</td><td>{term.academicYear || '—'}</td></tr>
         </tbody>
       </table>
 
@@ -155,7 +155,7 @@ export default function ReportPrint({ reports = [], onPrint }) {
   return (
     <section className="rounded-2xl border border-line bg-white p-3 shadow-card sm:p-5">
       <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div><h2 className="text-sm font-semibold text-ink">Pratinjau rapor</h2><p className="mt-1 text-xs text-muted">{reports.length} siswa · A4 potret · Word atau cetak PDF</p></div>
+        <div><h2 className="text-sm font-semibold text-ink">Pratinjau rapor</h2><p className="mt-1 text-xs text-muted">{reports.length} siswa · F4 potret · Word atau cetak PDF</p></div>
         <div className="flex flex-wrap gap-2"><button type="button" onClick={() => downloadReportDocx(reports)} className="button-primary gap-2"><Download size={16} />Unduh Word (.docx)</button><button type="button" onClick={onPrint || (() => window.print())} className="button-secondary gap-2"><Printer size={16} />Cetak / Simpan PDF</button></div>
       </div>
       <div className="print-area space-y-5">
