@@ -7,6 +7,7 @@
 const APP = Object.freeze({
   NAME: 'e-Rapor SMK Tutwuri Handayani',
   SESSION_TTL_SECONDS: 21600,
+  SWITCH_ACCESS_TTL_SECONDS: 3600,
   REFERENCE_CACHE_SECONDS: 300,
   USER_CACHE_SECONDS: 60,
   DEFAULT_PASSWORD_ITERATIONS: 120000,
@@ -63,6 +64,8 @@ function doPost(e) {
         data = { loggedOut: true };
       } else if (action === 'auth.changePassword') {
         data = changeOwnPassword_(request.data || {}, user);
+      } else if (action === 'auth.switchAccess.end') {
+        data = endAdminSwitchAccess_(user, request.token);
       } else {
         data = dispatchAuthenticated_(action, request.data || {}, user);
       }
@@ -126,6 +129,9 @@ function dispatchAuthenticated_(action, data, user) {
     case 'admin.users.resetPassword':
       requireRole_(user, ['ADMIN']);
       return resetUserPassword_(data, user);
+    case 'admin.switchAccess.start':
+      requireRole_(user, ['ADMIN']);
+      return startAdminSwitchAccess_(data, user);
     case 'admin.crud.list':
       requireRole_(user, ['ADMIN']);
       return adminListEntity_(data);
@@ -250,12 +256,28 @@ function authenticate_(token) {
     throw apiError_('UNAUTHENTICATED', 'Akun tidak aktif atau tidak ditemukan.');
   }
 
-  // Perpanjang sesi bergulir selama akun aktif digunakan.
-  // CacheService membatasi TTL hingga 6 jam; setelah tidak ada aktivitas selama itu,
-  // pengguna harus login kembali. Token tidak diperpanjang jika sesi sudah hilang.
+  if (session.isSwitchedAccess) {
+    const adminUser = findByField_('Users', 'userId', session.actingAdminUserId, false);
+    if (!adminUser || !toBoolean_(adminUser.isActive) || parseJsonArray_(adminUser.roles).indexOf('ADMIN') === -1) {
+      cache.remove(sessionCacheKey_(token));
+      throw apiError_('UNAUTHENTICATED', 'Sesi Tukar Akses dibatalkan karena akun Admin asal tidak aktif.');
+    }
+    const effectiveUser = Object.assign({}, user, {
+      _isSwitchedAccess: true,
+      _actingAdminUserId: adminUser.userId,
+      _actingAdminName: adminUser.fullName,
+      _switchExpiresAt: session.expiresAt,
+      _session: session
+    });
+    const remainingSeconds = Math.max(1, Math.ceil((Number(session.expiresAt) - Date.now()) / 1000));
+    cache.put(sessionCacheKey_(token), JSON.stringify(session), remainingSeconds);
+    return effectiveUser;
+  }
+
+  // Sesi normal diperpanjang bergulir hingga 6 jam sejak aktivitas terakhir.
   session.expiresAt = Date.now() + (APP.SESSION_TTL_SECONDS * 1000);
   cache.put(sessionCacheKey_(token), JSON.stringify(session), APP.SESSION_TTL_SECONDS);
-  return user;
+  return Object.assign({}, user, { _session: session });
 }
 
 function logout_(token) {
@@ -263,6 +285,7 @@ function logout_(token) {
 }
 
 function changeOwnPassword_(data, user) {
+  if (user._isSwitchedAccess) throw apiError_('FORBIDDEN', 'Perubahan password tidak tersedia selama Tukar Akses. Kembali ke Admin atau masuk sebagai pemilik akun.');
   const currentPassword = String(data.currentPassword || '');
   const newPassword = String(data.newPassword || '');
   if (!verifyPassword_(currentPassword, user)) throw apiError_('INVALID_CREDENTIALS', 'Password saat ini salah.');
@@ -294,8 +317,148 @@ function publicUser_(user) {
     fullName: user.fullName,
     roles: parseJsonArray_(user.roles),
     isActive: toBoolean_(user.isActive),
-    mustChangePassword: toBoolean_(user.mustChangePassword)
+    mustChangePassword: toBoolean_(user.mustChangePassword),
+    isSwitchedAccess: Boolean(user._isSwitchedAccess),
+    actingAdminName: user._isSwitchedAccess ? String(user._actingAdminName || '') : '',
+    switchExpiresAt: user._isSwitchedAccess ? Number(user._switchExpiresAt || 0) : null
   };
+}
+
+/**
+ * Konfigurasi PIN Tukar Akses.
+ * Isi Script Property ADMIN_SWITCH_PIN_SETUP dengan PIN angka 8-12 digit,
+ * jalankan fungsi ini sekali dari editor, lalu property plaintext dihapus.
+ * Hanya hash + salt + parameter yang tersimpan setelah fungsi selesai.
+ */
+function configureAdminSwitchPinFromProperties() {
+  const properties = PropertiesService.getScriptProperties();
+  const pin = String(properties.getProperty('ADMIN_SWITCH_PIN_SETUP') || '');
+  if (!/^\\d{8,12}$/.test(pin)) {
+    throw new Error('ADMIN_SWITCH_PIN_SETUP wajib berisi PIN angka 8 sampai 12 digit.');
+  }
+  const salt = randomHex_(16);
+  const iterations = getPasswordIterations_();
+  const hash = hashPassword_(pin, salt, iterations);
+  properties.setProperties({
+    ADMIN_SWITCH_PIN_SALT: salt,
+    ADMIN_SWITCH_PIN_HASH: hash,
+    ADMIN_SWITCH_PIN_ITERATIONS: String(iterations)
+  });
+  properties.deleteProperty('ADMIN_SWITCH_PIN_SETUP');
+  properties.deleteProperty('ADMIN_SWITCH_PIN_FAILURES');
+  console.log('PIN Tukar Akses berhasil disimpan sebagai hash + salt. PIN plaintext telah dihapus.');
+  return { configured: true };
+}
+
+function verifyAdminSwitchPin_(pin, adminUserId) {
+  const properties = PropertiesService.getScriptProperties();
+  const salt = String(properties.getProperty('ADMIN_SWITCH_PIN_SALT') || '');
+  const expectedHash = String(properties.getProperty('ADMIN_SWITCH_PIN_HASH') || '');
+  const iterations = Number(properties.getProperty('ADMIN_SWITCH_PIN_ITERATIONS') || 0);
+  if (!salt || !expectedHash || !Number.isInteger(iterations) || iterations < 10000 || iterations > 1000000) {
+    throw apiError_('PIN_NOT_CONFIGURED', 'PIN Tukar Akses belum dikonfigurasi di Apps Script.');
+  }
+
+  const now = Date.now();
+  const failureKey = 'ADMIN_SWITCH_PIN_FAILURES_' + String(adminUserId);
+  let state = {};
+  try { state = JSON.parse(properties.getProperty(failureKey) || '{}'); } catch (error) { state = {}; }
+  if (Number(state.lockUntil || 0) > now) {
+    const waitSeconds = Math.ceil((Number(state.lockUntil) - now) / 1000);
+    throw apiError_('PIN_LOCKED', 'Terlalu banyak PIN salah. Coba kembali dalam ' + waitSeconds + ' detik.');
+  }
+
+  const suppliedPin = String(pin || '');
+  const validFormat = /^\\d{8,12}$/.test(suppliedPin);
+  const actualHash = validFormat ? hashPassword_(suppliedPin, salt, iterations) : '';
+  if (!validFormat || !constantTimeEquals_(actualHash, expectedHash)) {
+    const failedAttempts = Number(state.failedAttempts || 0) + 1;
+    const nextState = failedAttempts >= 5
+      ? { failedAttempts: 0, lockUntil: now + (15 * 60 * 1000) }
+      : { failedAttempts: failedAttempts, lockUntil: 0 };
+    properties.setProperty(failureKey, JSON.stringify(nextState));
+    if (failedAttempts >= 5) {
+      throw apiError_('PIN_LOCKED', 'PIN salah 5 kali. Tukar Akses dikunci selama 15 menit.');
+    }
+    throw apiError_('INVALID_PIN', 'PIN autentikasi salah.');
+  }
+  properties.deleteProperty(failureKey);
+}
+
+function startAdminSwitchAccess_(data, adminUser) {
+  if (adminUser._isSwitchedAccess) throw apiError_('FORBIDDEN', 'Tidak dapat memulai Tukar Akses dari sesi yang sedang dialihkan.');
+  verifyAdminSwitchPin_(data.pin, adminUser.userId);
+
+  const targetUserId = requiredString_(data.targetUserId, 'Akun tujuan', 100);
+  const targetUser = findByField_('Users', 'userId', targetUserId, false);
+  if (!targetUser || !toBoolean_(targetUser.isActive)) {
+    throw apiError_('NOT_FOUND', 'Akun tujuan tidak ditemukan atau tidak aktif.');
+  }
+  const targetRoles = parseJsonArray_(targetUser.roles);
+  if (targetRoles.indexOf('ADMIN') !== -1 || !targetRoles.some(function (role) {
+    return role === 'GURU_MAPEL' || role === 'WALI_KELAS';
+  })) {
+    throw apiError_('VALIDATION_ERROR', 'Tukar Akses hanya tersedia untuk akun Guru Mapel atau Wali Kelas yang aktif.');
+  }
+  if (String(targetUser.userId) === String(adminUser.userId)) {
+    throw apiError_('VALIDATION_ERROR', 'Pilih akun selain akun Admin yang sedang digunakan.');
+  }
+
+  const token = randomToken_();
+  const now = Date.now();
+  const expiresAt = now + (APP.SWITCH_ACCESS_TTL_SECONDS * 1000);
+  const session = {
+    userId: targetUser.userId,
+    isSwitchedAccess: true,
+    actingAdminUserId: adminUser.userId,
+    issuedAt: now,
+    expiresAt: expiresAt
+  };
+  CacheService.getScriptCache().put(sessionCacheKey_(token), JSON.stringify(session), APP.SWITCH_ACCESS_TTL_SECONDS);
+
+  addLog_(adminUser, 'START_SWITCH_ACCESS', 'Users', targetUser.userId, {
+    targetUsername: targetUser.username,
+    targetRoles: targetRoles,
+    expiresAt: new Date(expiresAt).toISOString()
+  });
+
+  const switchedUser = Object.assign({}, targetUser, {
+    _isSwitchedAccess: true,
+    _actingAdminUserId: adminUser.userId,
+    _actingAdminName: adminUser.fullName,
+    _switchExpiresAt: expiresAt
+  });
+  return {
+    token: token,
+    expiresIn: APP.SWITCH_ACCESS_TTL_SECONDS,
+    user: publicUser_(switchedUser)
+  };
+}
+
+function endAdminSwitchAccess_(switchedUser, switchedToken) {
+  if (!switchedUser._isSwitchedAccess || !switchedUser._actingAdminUserId) {
+    throw apiError_('FORBIDDEN', 'Sesi ini tidak sedang menggunakan Tukar Akses.');
+  }
+  const admin = findByField_('Users', 'userId', switchedUser._actingAdminUserId, false);
+  if (!admin || !toBoolean_(admin.isActive) || parseJsonArray_(admin.roles).indexOf('ADMIN') === -1) {
+    CacheService.getScriptCache().remove(sessionCacheKey_(switchedToken));
+    throw apiError_('UNAUTHENTICATED', 'Akun Admin asal tidak aktif. Silakan login kembali dengan akun Admin lain.');
+  }
+
+  const adminToken = randomToken_();
+  const now = Date.now();
+  const adminSession = {
+    userId: admin.userId,
+    issuedAt: now,
+    expiresAt: now + (APP.SESSION_TTL_SECONDS * 1000)
+  };
+  CacheService.getScriptCache().put(sessionCacheKey_(adminToken), JSON.stringify(adminSession), APP.SESSION_TTL_SECONDS);
+  CacheService.getScriptCache().remove(sessionCacheKey_(switchedToken));
+  addLog_(switchedUser, 'END_SWITCH_ACCESS', 'Users', switchedUser.userId, {
+    returnedToAdminUserId: admin.userId,
+    returnedToAdminUsername: admin.username
+  });
+  return { token: adminToken, expiresIn: APP.SESSION_TTL_SECONDS, user: publicUser_(admin) };
 }
 
 function hashPassword_(password, saltHex, iterations) {
@@ -600,9 +763,16 @@ function requiredString_(value, label, maxLength) {
 }
 
 function addLog_(user, action, entity, entityId, details) {
+  const actorUserId = user ? (user._actingAdminUserId || user.userId) : 'SYSTEM';
+  const auditDetails = Object.assign({}, details || {});
+  if (user && user._isSwitchedAccess) {
+    auditDetails.accessMode = 'ADMIN_SWITCH_ACCESS';
+    auditDetails.accessedAsUserId = user.userId;
+    auditDetails.accessedAsUsername = user.username;
+  }
   appendRecords_('Log', [{
-    logId: makeId_(), actorUserId: user ? user.userId : 'SYSTEM', action: action,
-    entity: entity || '', entityId: entityId || '', detailsJson: JSON.stringify(details || {}), createdAt: nowIso_()
+    logId: makeId_(), actorUserId: actorUserId, action: action,
+    entity: entity || '', entityId: entityId || '', detailsJson: JSON.stringify(auditDetails), createdAt: nowIso_()
   }]);
 }
 
