@@ -233,7 +233,7 @@ export default function TeacherPage() {
               <div><h2 className="text-base font-semibold text-ink">{activeAssignment.subject?.subjectName}</h2><p className="mt-1 text-xs text-muted">{activeAssignment.class?.className} · {formatGroup(activeAssignment.subject?.subjectGroup)}</p></div>
               <span className="rounded-full bg-canvas px-3 py-1.5 text-xs font-medium text-muted">{rows.length} siswa</span>
             </div>
-            <div className="mt-4 overflow-hidden rounded-xl border border-line">
+            <div key={studentPage} className="mt-4 overflow-hidden rounded-xl border border-line pagination-page">
               <div className="hidden grid-cols-[minmax(0,1fr)_90px_90px_82px] gap-3 bg-canvas px-3 py-2.5 text-[10px] font-semibold uppercase tracking-wide text-muted sm:grid"><span>Nama siswa</span><span>Formatif</span><span>Sumatif</span><span>Status</span></div>
               {loadingGrades ? (
                 <div className="space-y-2 p-3" role="status" aria-label="Memuat daftar siswa">
