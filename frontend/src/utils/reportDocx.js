@@ -48,6 +48,11 @@ const safe = (value) => value === null || value === undefined || value === '' ? 
 const phaseFromClass = (info = {}) => info.phase || (info.tingkat === 'X' ? 'E' : (info.tingkat === 'XI' || info.tingkat === 'XII' ? 'F' : '...........................'));
 const semesterNo = (semester) => semester === 'GENAP' ? '2 (Dua)' : '1 (Satu)';
 const semesterName = (semester) => semester === 'GENAP' ? 'GENAP' : 'GASAL';
+const formatReportDate = (value) => {
+  if (!value) return '...........................';
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(String(value)) ? new Date(String(value) + 'T12:00:00') : new Date(value);
+  return Number.isNaN(date.getTime()) ? String(value) : new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }).format(date);
+};
 
 function competencyText(item) {
   const existing = String(item.grade?.achievementDescription || '').trim();
@@ -140,7 +145,7 @@ function reportTables(report) {
 
   const parent = table([[cell(para('Tanggapan Orang Tua/Wali Murid', { bold: true, align: AlignmentType.CENTER }), TABLE_WIDTH)], [cell(para(school.parentResponse || ' ', { size: 9.5 }), TABLE_WIDTH)]], [TABLE_WIDTH]);
 
-  const cityDate = `${safe(school.city)} , ${safe(school.reportMonthYear)}`;
+  const cityDate = `${safe(school.city)}, ${formatReportDate(school.reportDate || school.reportMonthYear)}`;
   const signatureWidths = [4819, 4819];
   const signatures = new Table({
     width: { size: TABLE_WIDTH, type: WidthType.DXA }, columnWidths: signatureWidths, layout: 'fixed', borders: NO_BORDERS,
@@ -154,7 +159,7 @@ function reportTables(report) {
     para('Kepala Sekolah', { align: AlignmentType.CENTER }),
     blank(10),
     para(safe(school.principalName), { align: AlignmentType.CENTER, bold: true }),
-    para('NIP. ' + safe(school.principalNip), { align: AlignmentType.CENTER, size: 9 }),
+    para((school.principalIdType || 'NIP') + '. ' + safe(school.principalId || school.principalNip), { align: AlignmentType.CENTER, size: 9 }),
   ];
 
   return { identity, gradeTable, p5Table, extraTable, bottom, parent, signatures, principal, semester: semesterName(term.semester) };
