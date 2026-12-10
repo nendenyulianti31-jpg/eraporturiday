@@ -13,7 +13,7 @@ const WRITE_ACTIONS = new Set([
   'admin.settings.update', 'admin.users.create', 'admin.users.update', 'admin.users.resetPassword',
   'admin.switchAccess.start', 'admin.crud.create', 'admin.crud.update', 'admin.crud.delete',
   'admin.students.importCsv', 'admin.semester.setLock',
-  'teacher.grade.save', 'teacher.grade.finalize',
+  'teacher.grade.save', 'teacher.grade.finalize', 'teacher.tp.save', 'teacher.tp.assess',
   'homeroom.attendance.save', 'homeroom.extracurricular.save', 'homeroom.p5.save', 'homeroom.note.save'
 ]);
 const inFlightWrites = new Map();
