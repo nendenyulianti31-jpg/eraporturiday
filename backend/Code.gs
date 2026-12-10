@@ -1082,6 +1082,18 @@ function updateSchoolSettings_(data, user) {
   const allowed = ['schoolName', 'schoolAddress', 'principalName', 'principalNip', 'schoolLogoUrl', 'academicYears', 'activeAcademicYear', 'activeSemester', 'formativeWeight', 'summativeWeight', 'asatWeight', 'asasWeight'];
   const updates = data.settings || {};
   const keys = Object.keys(updates);
+  const currentWeights = getScoreWeights_();
+  const nextWeights = {
+    formative: updates.formativeWeight === undefined ? currentWeights.formative : Number(updates.formativeWeight),
+    summative: updates.summativeWeight === undefined ? currentWeights.summative : Number(updates.summativeWeight),
+    asat: updates.asatWeight === undefined ? currentWeights.asat : Number(updates.asatWeight),
+    asas: updates.asasWeight === undefined ? currentWeights.asas : Number(updates.asasWeight)
+  };
+  const weightValues = Object.keys(nextWeights).map(function (key) { return nextWeights[key]; });
+  if (weightValues.some(function (value) { return !Number.isFinite(value) || value < 0 || value > 100; }) ||
+      Math.abs(weightValues.reduce(function (sum, value) { return sum + value; }, 0) - 100) > 0.001) {
+    throw apiError_('VALIDATION_ERROR', 'Bobot Formatif, Sumatif, ASAT, dan ASAS harus valid dan berjumlah tepat 100%.');
+  }
   if (!keys.length || keys.some(function (key) { return allowed.indexOf(key) === -1; })) {
     throw apiError_('VALIDATION_ERROR', 'Pengaturan yang dikirim tidak valid.');
   }
@@ -1528,6 +1540,11 @@ function getTeacherGradeList_(data, user) {
   const subject = findById_('Mapel', subjectId);
   const students = getRows_('Siswa').filter(function (row) { return String(row.classId) === classId && toBoolean_(row.isActive); });
   const gradeMap = {};
+  const assessmentMap = {};
+  getRows_('NilaiAsesmen').filter(function (row) {
+    return String(row.classId) === classId && String(row.subjectId) === subjectId &&
+      String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
+  }).forEach(function (row) { assessmentMap[String(row.studentId)] = row; });
   getRows_('Nilai').filter(function (row) {
     return String(row.classId) === classId && String(row.subjectId) === subjectId &&
       String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
@@ -1538,7 +1555,7 @@ function getTeacherGradeList_(data, user) {
     students: students.map(function (student) {
       const grade = gradeMap[String(student.studentId)] || null;
       if (grade) {
-        const assessment = getAssessmentScores_(student.studentId, subjectId, classId, term);
+        const assessment = assessmentMap[String(student.studentId)] || null;
         grade.asatScore = assessment ? assessment.asatScore : '';
         grade.asasScore = assessment ? assessment.asasScore : '';
       }
