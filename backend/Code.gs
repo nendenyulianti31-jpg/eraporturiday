@@ -2508,14 +2508,20 @@ function createAchievementDescription_(score, subject) {
     return (matchesSubject || matchesGroup) && Number(score) >= Number(template.minScore) && Number(score) <= Number(template.maxScore);
   });
   templates.sort(function (left, right) {
-    const leftSpecific = left.subjectId ? 1 : 0;
-    const rightSpecific = right.subjectId ? 1 : 0;
-    return rightSpecific - leftSpecific;
+    return (right.subjectId ? 1 : 0) - (left.subjectId ? 1 : 0);
   });
-  if (!templates.length) return 'Capaian pembelajaran pada ' + subject.subjectName + ' memperoleh nilai ' + score + '.';
-  return String(templates[0].description)
-    .replace(/\{subjectName\}/g, String(subject.subjectName))
-    .replace(/\{score\}/g, String(score));
+  const templateText = templates.length
+    ? String(templates[0].description).replace(/\{subjectName\}/g, String(subject.subjectName)).replace(/\{score\}/g, String(score))
+    : 'Menunjukkan perkembangan dalam pembelajaran ' + subject.subjectName + '.';
+  const mastery = /menunjukkan (penguasaan|pemahaman)|menguasai|mampu menerapkan/i.test(templateText)
+    ? templateText.replace(/[. ]+$/, '')
+    : 'Menunjukkan penguasaan dalam kompetensi ' + subject.subjectName + '. ' + templateText.replace(/[. ]+$/, '');
+  const guidance = Number(score) < 75
+    ? 'Perlu bimbingan lebih lanjut dalam memahami dan menerapkan kompetensi ' + subject.subjectName + '.'
+    : Number(score) < 88
+      ? 'Masih perlu bimbingan/penguatan untuk meningkatkan ketelitian dan kemandirian dalam menerapkan kompetensi ' + subject.subjectName + '.'
+      : 'Masih perlu bimbingan/penguatan untuk memperluas penerapan kompetensi ' + subject.subjectName + pada situasi yang lebih beragam.';
+  return mastery + '. ' + guidance;
 }
 
 function saveTeacherGrade_(data, user) {
