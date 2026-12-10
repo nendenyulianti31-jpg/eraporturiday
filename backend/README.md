@@ -81,9 +81,11 @@ Fungsi ini menolak membuat akun bila sudah ada Admin aktif atau username sudah d
 
 **Jangan jalankan `seedDummyData()` pada spreadsheet sekolah yang berisi/akan berisi data resmi**, karena fungsi tersebut juga menambahkan akun, siswa, kelas, dan data contoh.
 
-## Login cepat pada Google Apps Script
+## Login cepat dan aman pada Google Apps Script
 
-Password akun memakai PBKDF2-HMAC-SHA256 dengan salt acak dan 10.000 iterasi agar sesuai dengan kapasitas eksekusi Apps Script. Akun lama yang masih memakai 120.000 iterasi otomatis diperbarui ke 10.000 iterasi setelah passwordnya berhasil diverifikasi saat login. Pengguna tidak perlu reset password; login pertama setelah pembaruan kode mungkin masih lebih lambat satu kali, sedangkan login berikutnya menggunakan hash yang lebih ringan.
+Login menggunakan pola challenge-response. Browser menghitung PBKDF2-HMAC-SHA256 melalui Web Crypto sesuai salt dan jumlah iterasi akun (default 120.000); password tidak dikirim ke Apps Script. Browser membuat SCRAM-style proof yang terikat pada nonce acak sekali pakai. GAS hanya menjalankan HMAC dan SHA-256 singkat untuk memverifikasi bukti, lalu menerbitkan sesi melalui CacheService.
+
+Akun baru menyimpan StoredKey, bukan salted-password yang dapat dipakai ulang. Akun lama dengan format PBKDF2 tetap dapat login; setelah login challenge pertama berhasil, backend mengubah verifier-nya menjadi StoredKey tanpa mengganti password pengguna. Kolom `passwordSalt`, `passwordHash`, dan `passwordAlgorithm` tetap digunakan. Lima bukti login salah mengunci akun selama 15 menit. Endpoint `auth.login` lama masih tersedia sementara untuk kompatibilitas frontend terdahulu, tetapi frontend baru menggunakan `auth.challenge` dan `auth.loginProof`.
 
 ## Tetap masuk untuk Admin dan pengguna sekolah
 
@@ -108,7 +110,7 @@ Fitur ini memungkinkan Admin berpindah sementara ke akun Guru Mapel atau Wali Ke
 2. Tambahkan property `ADMIN_SWITCH_PIN_SETUP` dengan PIN numerik pilihan Admin, panjang 8-12 digit.
 3. Simpan property tersebut.
 4. Kembali ke editor Apps Script, pilih fungsi `configureAdminSwitchPinFromProperties`, lalu klik **Run**.
-5. Fungsi membuat salt dan hash PBKDF2-HMAC-SHA256 khusus PIN dengan 10.000 iterasi, menyimpan hash/salt/iterasi di Script Properties, lalu menghapus nilai plaintext `ADMIN_SWITCH_PIN_SETUP`. Password akun juga memakai PBKDF2-HMAC-SHA256 dengan 10.000 iterasi agar verifikasi tetap ringan di Apps Script.
+5. Fungsi membuat salt dan hash PBKDF2-HMAC-SHA256 khusus PIN dengan 10.000 iterasi, menyimpan hash/salt/iterasi di Script Properties, lalu menghapus nilai plaintext `ADMIN_SWITCH_PIN_SETUP`. Password akun memakai PBKDF2-HMAC-SHA256 default 120.000 iterasi. Proses PBKDF2 saat login dilakukan browser melalui Web Crypto; Apps Script tidak menghitung PBKDF2.
 6. Untuk mengganti PIN di kemudian hari, isi property `ADMIN_SWITCH_PIN_SETUP` dengan PIN baru lalu jalankan fungsi yang sama.
 7. Deploy versi Web App terbaru melalui **Deploy → Manage deployments → Edit → New version → Deploy**.
 
@@ -117,7 +119,7 @@ Jangan menaruh PIN pada kode frontend, Google Sheets, source code repository, at
 ### Alur dan batas keamanan
 
 - Admin membuka menu **Pengguna → Tukar Akses**, memilih akun aktif Guru Mapel/Wali Kelas, lalu memasukkan PIN.
-- Apps Script memverifikasi PIN di server menggunakan PBKDF2-HMAC-SHA256 10.000 iterasi + salt. Password akun tetap memakai 10.000 iterasi. Lima percobaan salah mengunci percobaan PIN selama 15 menit untuk Admin tersebut. Log `[SWITCH_PIN_TIMING]` mencatat durasi verifikasi tanpa mencatat PIN.
+- Apps Script memverifikasi PIN di server menggunakan PBKDF2-HMAC-SHA256 10.000 iterasi + salt. Password akun memakai PBKDF2 default 120.000 iterasi di browser. Lima percobaan salah mengunci percobaan PIN selama 15 menit untuk Admin tersebut. Log `[SWITCH_PIN_TIMING]` mencatat durasi verifikasi tanpa mencatat PIN.
 - Akun tujuan tidak boleh ber-role ADMIN dan tidak boleh masih wajib mengganti password awal.
 - Sesi tukar akses berlaku maksimal 1 jam dan hanya mendapat hak sesuai role akun tujuan. Otorisasi penugasan/kelas tetap dijalankan oleh endpoint backend.
 - Banner **Kembali ke Admin** mengakhiri sesi tukar akses dan membuat sesi Admin baru.
@@ -179,7 +181,9 @@ Untuk endpoint selain login, sertakan token pada tingkat teratas body:
 
 | Aksi | Hak akses | Fungsi |
 |---|---|---|
-| `auth.login` | Publik | Login username/password, mengembalikan token acak. |
+| `auth.challenge` | Publik | Meminta salt, iterasi, dan nonce login sekali pakai. |
+| `auth.loginProof` | Publik | Memverifikasi SCRAM-style proof dan membuat sesi. |
+| `auth.login` | Publik (fallback lama) | Login langsung untuk kompatibilitas frontend terdahulu. |
 | `auth.me` | Sesi valid | Membaca profil pengguna aktif. |
 | `auth.logout` | Sesi valid | Menghapus token sesi dari cache. |
 | `auth.changePassword` | Sesi valid | Mengganti password akun sendiri. |
@@ -228,7 +232,7 @@ Finalisasi memakai `action: "teacher.grade.finalize"` dan `data: { "gradeId": "I
 
 ## Kontrol keamanan
 
-- `auth.login` adalah satu-satunya aksi API publik. Semua aksi lain melewati autentikasi token terlebih dahulu.
+- Aksi publik adalah `auth.challenge`, `auth.loginProof`, dan `auth.login` (fallback kompatibilitas). Aksi lain melewati autentikasi token terlebih dahulu.
 - Server membaca ulang akun aktif dan role dari sheet pada setiap request; role tidak dipercaya dari payload frontend.
 - Pemeriksaan role Admin/Guru/Wali serta kepemilikan kelas/penugasan guru dijalankan di Apps Script.
 - Password memakai PBKDF2-HMAC-SHA256 dengan salt acak per akun. Kolom password berisi hash, salt, dan metadata algoritma, bukan plaintext.
