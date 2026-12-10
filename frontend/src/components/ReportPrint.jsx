@@ -142,7 +142,7 @@ function ReportSignatures({ report }) {
     <p className="report-signing-date">{city}, {reportDate}</p>
     <div className="report-signature-pair">
       <section><p>Orang Tua/Wali</p><div className="report-signature-space" /><p className="report-signature-name">( ........................................ )</p></section>
-      <section><p>Wali Kelas</p><div className="report-signature-space" /><p className="report-signature-name">{homeroomTeacher.fullName || '...........................'}</p><p className="report-nip">NIP. {homeroomTeacher.nip || '...........................'}</p></section>
+      <section><p>Wali Kelas</p><div className="report-signature-space" /><p className="report-signature-name">{homeroomTeacher.fullName || '...........................'}</p><p className="report-nip">{homeroomTeacher.idType || 'NIP'}. {homeroomTeacher.idNumber || homeroomTeacher.nip || '...........................'}</p></section>
     </div>
     <section className="report-principal-signature">
       <p>Mengetahui,</p><p>Kepala Sekolah</p><div className="report-principal-space" />
