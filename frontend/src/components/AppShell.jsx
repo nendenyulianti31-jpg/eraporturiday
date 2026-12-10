@@ -65,6 +65,8 @@ export default function AppShell() {
     main.classList.add('page-enter');
   }, [location.pathname, location.search]);
   const [returningToAdmin, setReturningToAdmin] = useState(false);
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
   const [returnAccessError, setReturnAccessError] = useState('');
   const isAdmin = user?.roles?.includes('ADMIN');
   const adminSection = new URLSearchParams(location.search).get('section') || 'overview';
@@ -91,6 +93,18 @@ export default function AppShell() {
         { id: 'users', label: 'Pengguna', icon: Users }
       ]
     : navItems;
+
+  async function handleLogout() {
+    if (loggingOut) return;
+    setLoggingOut(true);
+    try {
+      await logout();
+      navigate('/login', { replace: true });
+    } finally {
+      setLoggingOut(false);
+      setLogoutConfirmOpen(false);
+    }
+  }
 
   async function handleReturnToAdmin() {
     setReturningToAdmin(true);
@@ -198,7 +212,7 @@ export default function AppShell() {
           </div>
           <ChevronDown size={14} className="text-slate-400" />
         </div>
-        <button type="button" onClick={logout} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-slate-600 transition hover:bg-red-50 hover:text-red-700"><LogOut size={17} />Keluar</button>
+        <button type="button" onClick={() => setLogoutConfirmOpen(true)} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-slate-600 transition hover:bg-red-50 hover:text-red-700"><LogOut size={17} />Keluar</button>
       </div>
     </>
   );
@@ -259,6 +273,21 @@ export default function AppShell() {
         </div>
       </nav>
       </div>
+      {logoutConfirmOpen && (
+        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-sm" onMouseDown={(event) => { if (event.target === event.currentTarget && !loggingOut) setLogoutConfirmOpen(false); }}>
+          <section role="alertdialog" aria-modal="true" aria-labelledby="logout-dialog-title" aria-describedby="logout-dialog-description" className="w-full max-w-sm overflow-hidden rounded-2xl border border-white/70 bg-white shadow-2xl animate-[modal-in_180ms_ease-out]">
+            <div className="p-6">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-red-50 text-red-600"><LogOut size={22} /></div>
+              <h2 id="logout-dialog-title" className="mt-4 text-lg font-semibold tracking-tight text-ink">Keluar dari akun?</h2>
+              <p id="logout-dialog-description" className="mt-2 text-sm leading-6 text-muted">Anda akan mengakhiri sesi e-Rapor. Pastikan perubahan data sudah tersimpan sebelum keluar.</p>
+            </div>
+            <div className="flex flex-col-reverse gap-2 border-t border-line bg-slate-50/80 p-4 sm:flex-row sm:justify-end">
+              <button type="button" disabled={loggingOut} onClick={() => setLogoutConfirmOpen(false)} className="button-secondary min-h-10 justify-center">Batal</button>
+              <button type="button" disabled={loggingOut} onClick={handleLogout} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-red-600 px-4 text-sm font-semibold text-white transition hover:bg-red-700 active:scale-[0.98] disabled:cursor-wait disabled:opacity-60">{loggingOut ? 'Sedang keluar…' : 'Ya, keluar'}{!loggingOut && <LogOut size={15} />}</button>
+            </div>
+          </section>
+        </div>
+      )}
       {user?.mustChangePassword && (
         <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-sm">
           <form onSubmit={submitPasswordChange} className="w-full max-w-md rounded-3xl bg-white p-6 shadow-menu sm:p-8">
