@@ -70,8 +70,17 @@ export default function AppShell() {
   const adminSection = new URLSearchParams(location.search).get('section') || 'overview';
   const activeAdminItem = adminMenuGroups.flatMap((group) => group.items).find((item) => item.id === adminSection);
   const activeAdminGroup = adminMenuGroups.find((group) => group.items.some((item) => item.id === adminSection))?.label || 'Ringkasan';
-  const [expandedAdminGroup, setExpandedAdminGroup] = useState(activeAdminGroup);
-  useEffect(() => { setExpandedAdminGroup(activeAdminGroup); }, [activeAdminGroup]);
+  // Semua kelompok menu terbuka saat pertama kali masuk. Setiap kelompok
+  // dapat dilipat sendiri tanpa menutup kelompok menu lainnya.
+  const [expandedAdminGroups, setExpandedAdminGroups] = useState(() => new Set(adminMenuGroups.map((group) => group.label)));
+  function toggleAdminGroup(label) {
+    setExpandedAdminGroups((current) => {
+      const next = new Set(current);
+      if (next.has(label)) next.delete(label);
+      else next.add(label);
+      return next;
+    });
+  }
   const navItems = useMemo(() => (user?.roles || []).flatMap((role) => iconMap[role] || []), [user]);
   const activeLabel = (isAdmin ? activeAdminItem?.label : navItems.find((item) => location.pathname.startsWith(item.to))?.label) || 'Dashboard';
   const mobileLinks = isAdmin
@@ -134,7 +143,7 @@ export default function AppShell() {
         {isAdmin ? (
           <nav className="space-y-1.5" aria-label="Menu utama administrator">
             {adminMenuGroups.map((group) => {
-              const expanded = expandedAdminGroup === group.label;
+              const expanded = expandedAdminGroups.has(group.label);
               const groupActive = group.items.some((item) => item.id === adminSection);
               const groupId = `admin-menu-${group.label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
               return (
@@ -143,7 +152,7 @@ export default function AppShell() {
                     type="button"
                     aria-expanded={expanded}
                     aria-controls={groupId}
-                    onClick={() => setExpandedAdminGroup((current) => current === group.label ? null : group.label)}
+                    onClick={() => toggleAdminGroup(group.label)}
                     className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-[10px] font-bold uppercase tracking-[0.14em] transition ${groupActive ? 'text-brand-700' : 'text-slate-400 hover:bg-slate-50 hover:text-slate-600'}`}
                   >
                     <span>{group.label}</span>
