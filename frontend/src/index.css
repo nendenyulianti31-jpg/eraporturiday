@@ -384,3 +384,27 @@ button:disabled { cursor: not-allowed; opacity: .58; }
   .pagination-icon, .pagination-number { transition: none !important; }
 }
 
+/* Advanced table filtering */
+.advanced-filter-panel {
+  display:grid; grid-template-columns:minmax(180px,1.5fr) repeat(3,minmax(130px,1fr)) auto;
+  align-items:end; gap:10px; width:100%;
+}
+.advanced-search,.advanced-control,.advanced-direction { display:flex; min-width:0; flex-direction:column; gap:5px; color:#647184; font-size:10px; font-weight:650; }
+.advanced-search { position:relative; justify-content:flex-end; }
+.advanced-search > svg { position:absolute; left:11px; top:12px; color:#8a95a4; }
+.advanced-search input,.advanced-control input,.advanced-control select,.advanced-direction select {
+  width:100%; min-width:0; height:38px; border:1px solid #e1e6ec; border-radius:9px; background:#fff;
+  padding:0 10px; color:#273449; font:500 12px inherit; outline:none; transition:border-color 150ms ease,box-shadow 150ms ease;
+}
+.advanced-search input { padding-left:34px; }
+.advanced-control > span { display:flex; align-items:center; gap:5px; }
+.advanced-search input:focus,.advanced-control input:focus,.advanced-control select:focus,.advanced-direction select:focus {
+  border-color:#14325c; box-shadow:0 0 0 3px rgba(20,50,92,.09);
+}
+.advanced-reset { display:inline-flex; height:38px; align-items:center; justify-content:center; gap:6px; padding:0 12px; border:1px solid #e1e6ec; border-radius:9px; background:#fff; color:#526071; font-size:11px; font-weight:650; transition:background 150ms ease,transform 150ms ease; }
+.advanced-reset:hover { background:#f5f7fa; color:#14325c; }
+.advanced-reset:active { transform:scale(.97); }
+@media(max-width:900px) { .advanced-filter-panel { grid-template-columns:repeat(2,minmax(0,1fr)); } .advanced-search { grid-column:1/-1; } }
+@media(max-width:480px) { .advanced-filter-panel { grid-template-columns:1fr; } .advanced-search { grid-column:auto; } .advanced-reset { width:100%; } }
+@media(prefers-reduced-motion:reduce) { .advanced-search input,.advanced-control input,.advanced-control select,.advanced-direction select,.advanced-reset { transition:none; } }
+
