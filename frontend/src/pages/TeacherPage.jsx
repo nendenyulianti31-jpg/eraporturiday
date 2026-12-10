@@ -3,6 +3,7 @@ import { AlertCircle, BookOpen, Check, CheckCircle2, ChevronDown, FilePenLine, L
 import { api } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
 import Pagination from '../components/Pagination.jsx';
+import AdvancedTableToolbar from '../components/AdvancedTableToolbar.jsx';
 
 function formatGroup(value) {
   return ({
@@ -52,6 +53,7 @@ export default function TeacherPage() {
   const [selectedStudentId, setSelectedStudentId] = useState('');
   const [studentPage, setStudentPage] = useState(1);
   const [studentPageSize, setStudentPageSize] = useState(10);
+  const [studentSearch,setStudentSearch]=useState(''); const [studentFilterKey,setStudentFilterKey]=useState(''); const [studentFilterValue,setStudentFilterValue]=useState(''); const [studentSortKey,setStudentSortKey]=useState(''); const [studentSortDirection,setStudentSortDirection]=useState('asc');
   const [formativeText, setFormativeText] = useState('');
   const [summativeText, setSummativeText] = useState('');
   const [descriptionSource, setDescriptionSource] = useState('AUTO');
@@ -66,11 +68,21 @@ export default function TeacherPage() {
 
   const activeAssignment = useMemo(() => assignments.find((item) => item.assignmentId === activeKey) || null, [assignments, activeKey]);
   const selectedRow = useMemo(() => rows.find((item) => item.student.studentId === selectedStudentId) || null, [rows, selectedStudentId]);
-  const visibleRows = useMemo(() => rows.slice((studentPage - 1) * studentPageSize, studentPage * studentPageSize), [rows, studentPage, studentPageSize]);
+  const studentFilterColumns=[{key:'fullName',label:'Nama siswa'},{key:'nis',label:'NIS'},{key:'formativeAverage',label:'Rata-rata formatif'},{key:'summativeAverage',label:'Rata-rata sumatif'},{key:'status',label:'Status nilai'}];
+  const filteredStudentRows=useMemo(()=>{
+    const list=rows.filter(({student,grade})=>{
+      const values={fullName:student.fullName,nis:student.nis,formativeAverage:grade?.formativeAverage,summativeAverage:grade?.summativeAverage,status:grade?.status||'Belum diisi'};
+      const q=studentSearch.trim().toLowerCase();
+      return (!q||Object.values(values).some(v=>String(v??'').toLowerCase().includes(q)))&&(!studentFilterKey||!studentFilterValue.trim()||String(values[studentFilterKey]??'').toLowerCase().includes(studentFilterValue.trim().toLowerCase()));
+    });
+    if(!studentSortKey)return list;
+    return [...list].sort((a,b)=>{const get=x=>studentSortKey==='fullName'?x.student.fullName:studentSortKey==='nis'?x.student.nis:studentSortKey==='status'?(x.grade?.status||'Belum diisi'):x.grade?.[studentSortKey];const av=get(a),bv=get(b);const cmp=Number.isFinite(Number(av))&&av!==''&&bv!==''?Number(av)-Number(bv):String(av??'').localeCompare(String(bv??''),'id',{numeric:true,sensitivity:'base'});return studentSortDirection==='desc'?-cmp:cmp;});
+  },[rows,studentSearch,studentFilterKey,studentFilterValue,studentSortKey,studentSortDirection]);
+  const visibleRows=useMemo(()=>filteredStudentRows.slice((studentPage-1)*studentPageSize,studentPage*studentPageSize),[filteredStudentRows,studentPage,studentPageSize]);
   useEffect(() => {
-    const maxPage = Math.max(1, Math.ceil(rows.length / studentPageSize));
+    const maxPage = Math.max(1, Math.ceil(filteredStudentRows.length / studentPageSize));
     if (studentPage > maxPage) setStudentPage(maxPage);
-  }, [rows.length, studentPage, studentPageSize]);
+  }, [filteredStudentRows.length, studentPage, studentPageSize]);
   const previewScore = calculatePreview(formativeText, summativeText, activeAssignment);
   const canEdit = Boolean(activeAssignment && !locked && !selectedRow?.grade?.status?.includes('FINAL'));
 
@@ -233,7 +245,7 @@ export default function TeacherPage() {
               <div><h2 className="text-base font-semibold text-ink">{activeAssignment.subject?.subjectName}</h2><p className="mt-1 text-xs text-muted">{activeAssignment.class?.className} · {formatGroup(activeAssignment.subject?.subjectGroup)}</p></div>
               <span className="rounded-full bg-canvas px-3 py-1.5 text-xs font-medium text-muted">{rows.length} siswa</span>
             </div>
-            <div key={studentPage} className="mt-4 overflow-hidden rounded-xl border border-line pagination-page">
+            <div className="mt-3"><AdvancedTableToolbar search={studentSearch} onSearch={v=>{setStudentSearch(v);setStudentPage(1);}} columns={studentFilterColumns} filterKey={studentFilterKey} onFilterKey={v=>{setStudentFilterKey(v);setStudentPage(1);}} filterValue={studentFilterValue} onFilterValue={v=>{setStudentFilterValue(v);setStudentPage(1);}} sortKey={studentSortKey} onSortKey={v=>{setStudentSortKey(v);setStudentPage(1);}} sortDirection={studentSortDirection} onSortDirection={v=>{setStudentSortDirection(v);setStudentPage(1);}} onReset={()=>{setStudentSearch('');setStudentFilterKey('');setStudentFilterValue('');setStudentSortKey('');setStudentSortDirection('asc');setStudentPage(1);}} /></div><div key={studentPage} className="mt-4 overflow-hidden rounded-xl border border-line pagination-page">
               <div className="hidden grid-cols-[minmax(0,1fr)_90px_90px_82px] gap-3 bg-canvas px-3 py-2.5 text-[10px] font-semibold uppercase tracking-wide text-muted sm:grid"><span>Nama siswa</span><span>Formatif</span><span>Sumatif</span><span>Status</span></div>
               {loadingGrades ? (
                 <div className="space-y-2 p-3" role="status" aria-label="Memuat daftar siswa">
@@ -249,7 +261,7 @@ export default function TeacherPage() {
                 </button>
               ))}
             </div>
-            <Pagination page={studentPage} pageSize={studentPageSize} total={rows.length} onPageChange={setStudentPage} onPageSizeChange={(size) => { setStudentPageSize(size); setStudentPage(1); }} />
+            <Pagination page={studentPage} pageSize={studentPageSize} total={filteredStudentRows.length} onPageChange={setStudentPage} onPageSizeChange={(size) => { setStudentPageSize(size); setStudentPage(1); }} />
           </section>
 
           <section className="min-w-0 rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
