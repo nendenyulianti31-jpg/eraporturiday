@@ -1,9 +1,9 @@
 import {
-  AlignmentType, BorderStyle, Document, PageBreak, Packer, Paragraph, Table,
+  AlignmentType, BorderStyle, Document, Packer, Paragraph, Table,
   TableCell, TableRow, TextRun, VerticalAlign, WidthType
 } from 'docx';
 
-const BORDER = { style: BorderStyle.SINGLE, size: 4, color: '222222' };
+const BORDER = { style: BorderStyle.SINGLE, size: 6, color: '000000' };
 const BORDERS = { top: BORDER, bottom: BORDER, left: BORDER, right: BORDER };
 const NO_BORDERS = {
   top: { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' },
@@ -98,11 +98,10 @@ function reportTables(report) {
   const gradeTable = table(gradeRows, gradeWidths);
 
   const p5Rows = [[cell(para('Kokurikuler', { bold: true, align: AlignmentType.CENTER }), TABLE_WIDTH)]];
-  for (let index = 0; index < 2; index += 1) {
-    const item = p5?.[index];
+  (p5 || []).forEach((item, index) => {
     p5Rows.push([cell(para(`Tema/Topik ${index + 1} : ${safe(item?.theme)}${item?.dimension ? ` / ${item.dimension}` : ''}`, { bold: true, size: 9.5 }), TABLE_WIDTH)]);
     p5Rows.push([cell(para(item?.description || 'Menunjukkan penguasaan: ...........................\\nPerlu bimbingan/penguatan: ...........................', { size: 9.5 }), TABLE_WIDTH)]);
-  }
+  });
   const p5Table = table(p5Rows, [TABLE_WIDTH]);
 
   const extraWidths = [709, 2976, 5953];
@@ -139,7 +138,7 @@ function reportTables(report) {
     ] })],
   });
 
-  const parent = table([[cell(para('Tanggapan Orang Tua/Wali Murid', { bold: true, align: AlignmentType.CENTER }), TABLE_WIDTH)], [cell([blank(8), blank(8), blank(8)], TABLE_WIDTH)]], [TABLE_WIDTH]);
+  const parent = table([[cell(para('Tanggapan Orang Tua/Wali Murid', { bold: true, align: AlignmentType.CENTER }), TABLE_WIDTH)], [cell(para(school.parentResponse || ' ', { size: 9.5 }), TABLE_WIDTH)]], [TABLE_WIDTH]);
 
   const cityDate = `${safe(school.city)} , ${safe(school.reportMonthYear)}`;
   const signatureWidths = [4819, 4819];
@@ -170,7 +169,6 @@ function makeReportSections(report) {
     t.p5Table,
     t.extraTable,
     t.bottom,
-    new Paragraph({ children: [new PageBreak()] }),
     t.parent,
     blank(4),
     t.signatures,
@@ -184,8 +182,8 @@ export async function downloadReportDocx(reports) {
     sections: [{
       properties: {
         page: {
-          size: { width: 12240, height: 18720 },
-          margin: { left: 680, right: 510, top: 907, bottom: 283 },
+          size: { width: 11906, height: 16838 },
+          margin: { left: 567, right: 567, top: 567, bottom: 567 },
         },
       },
       children: sections,
