@@ -1589,6 +1589,59 @@ function seedUsersOnly() {
   return result;
 }
 
+/**
+ * Pemulihan akses Admin: buat atau atur ulang akun pada sheet Users saja.
+ * Set Script Properties ADMIN_RECOVERY_USERNAME (opsional, default: admin)
+ * dan ADMIN_RECOVERY_PASSWORD (password pilihan pengguna, 10-128 karakter).
+ * Password di-hash sebelum disimpan dan property rahasia dihapus setelah berhasil.
+ */
+function setAdminPasswordFromProperties() {
+  setupApp();
+  const properties = PropertiesService.getScriptProperties();
+  const username = String(properties.getProperty('ADMIN_RECOVERY_USERNAME') || 'admin').trim().toLowerCase();
+  const password = String(properties.getProperty('ADMIN_RECOVERY_PASSWORD') || '');
+  if (!/^[a-z0-9._-]{3,60}$/.test(username)) {
+    throw new Error('Username harus 3-60 karakter: huruf kecil, angka, titik, garis bawah, atau tanda hubung.');
+  }
+  validatePassword_(password);
+
+  const result = withWriteLock_(function () {
+    const users = getRows_('Users');
+    const existing = users.find(function (item) { return String(item.username || '').toLowerCase() === username; });
+    const credentials = createPasswordCredentials_(password);
+    const now = nowIso_();
+
+    if (existing) {
+      const next = Object.assign({}, existing, credentials, {
+        roles: JSON.stringify(['ADMIN']),
+        isActive: true,
+        updatedAt: now
+      });
+      writeRecord_('Users', existing._rowNumber, next);
+      addLog_(null, 'ADMIN_PASSWORD_RECOVERY', 'Users', existing.userId, { username: username, action: 'RESET_EXISTING' });
+      return { success: true, username: username, action: 'password-reset' };
+    }
+
+    const record = Object.assign({
+      userId: makeId_(),
+      username: username,
+      fullName: 'Administrator Sekolah',
+      roles: JSON.stringify(['ADMIN']),
+      isActive: true,
+      mustChangePassword: false,
+      createdAt: now,
+      updatedAt: now
+    }, credentials);
+    appendRecords_('Users', [record]);
+    addLog_(null, 'ADMIN_PASSWORD_RECOVERY', 'Users', record.userId, { username: username, action: 'CREATED' });
+    return { success: true, username: username, action: 'created' };
+  });
+
+  properties.deleteProperty('ADMIN_RECOVERY_PASSWORD');
+  properties.deleteProperty('ADMIN_RECOVERY_USERNAME');
+  return result;
+}
+
 function createSeedUser_(username, fullName, roles, password, now) {
   return Object.assign({ userId: makeId_(), username: username, fullName: fullName, roles: JSON.stringify(roles),
     isActive: true, mustChangePassword: true, createdAt: now, updatedAt: now }, createPasswordCredentials_(password));
