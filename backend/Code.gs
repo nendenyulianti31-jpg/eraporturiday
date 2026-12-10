@@ -209,6 +209,12 @@ function dispatchAuthenticated_(action, data, user) {
     case 'homeroom.note.save':
       requireRole_(user, ['WALI_KELAS']);
       return saveHomeroomNote_(data, user);
+    case 'homeroom.profile.get':
+      requireRole_(user, ['WALI_KELAS']);
+      return getHomeroomProfile_(user);
+    case 'homeroom.profile.update':
+      requireRole_(user, ['WALI_KELAS']);
+      return updateHomeroomProfile_(data, user);
     case 'homeroom.report.get':
       requireRole_(user, ['WALI_KELAS']);
       return getStudentReport_(data, user);
@@ -2037,6 +2043,35 @@ function saveHomeroomNote_(data, user) {
   });
 }
 
+function homeroomProfileSettingKey_(userId, field) {
+  return 'homeroomProfile_' + String(userId) + '_' + field;
+}
+
+function getHomeroomProfile_(user) {
+  const settings = getSettingsObject_();
+  return {
+    idType: String(settings[homeroomProfileSettingKey_(user.userId, 'idType')] || 'NIP'),
+    idNumber: String(settings[homeroomProfileSettingKey_(user.userId, 'idNumber')] || '')
+  };
+}
+
+function updateHomeroomProfile_(data, user) {
+  const idType = String(data.idType || '').trim().toUpperCase();
+  const idNumber = String(data.idNumber || '').trim();
+  if (['NIP', 'NUPTK'].indexOf(idType) === -1) {
+    throw apiError_('VALIDATION_ERROR', 'Pilih jenis identitas NIP atau NUPTK.');
+  }
+  if (idNumber.length > 30 || (idNumber && !/^[0-9./ -]+$/.test(idNumber))) {
+    throw apiError_('VALIDATION_ERROR', 'Nomor NIP/NUPTK tidak valid. Gunakan angka dan pemisah yang sesuai.');
+  }
+  return withWriteLock_(function () {
+    putSetting_(homeroomProfileSettingKey_(user.userId, 'idType'), idType, 'STRING', user.userId);
+    putSetting_(homeroomProfileSettingKey_(user.userId, 'idNumber'), idNumber, 'STRING', user.userId);
+    addLog_(user, 'UPDATE_PROFILE', 'Users', user.userId, { fields: ['idType', 'idNumber'] });
+    return { profile: { idType: idType, idNumber: idNumber } };
+  });
+}
+
 function getStudentReport_(data, user) {
   const studentId = requiredString_(data.studentId, 'ID siswa', 100);
   const classId = requiredString_(data.classId, 'ID kelas', 100);
@@ -2099,7 +2134,7 @@ function getStudentReport_(data, user) {
     extracurriculars: extracurriculars,
     p5: p5Records,
     homeroomNote: note ? note.note : '',
-    homeroomTeacher: publicUser_(user)
+    homeroomTeacher: Object.assign({}, publicUser_(user), getHomeroomProfile_(user), { nip: getHomeroomProfile_(user).idNumber })
   };
 }
 
