@@ -856,6 +856,8 @@ function ensureDefaultSettings_() {
     principalName: { value: '', type: 'STRING' },
     principalNip: { value: '', type: 'STRING' },
     schoolLogoUrl: { value: '', type: 'STRING' },
+    systemName: { value: 'e-Rapor', type: 'STRING' },
+    schoolLogoDataUrl: { value: '', type: 'STRING' },
     formativeWeight: { value: 30, type: 'NUMBER' },
     summativeWeight: { value: 30, type: 'NUMBER' },
     asatWeight: { value: 20, type: 'NUMBER' },
@@ -1085,7 +1087,7 @@ function putSetting_(key, value, type, userId) {
 }
 
 function updateSchoolSettings_(data, user) {
-  const allowed = ['schoolName', 'schoolAddress', 'principalName', 'principalNip', 'schoolLogoUrl', 'academicYears', 'activeAcademicYear', 'activeSemester', 'formativeWeight', 'summativeWeight', 'asatWeight', 'asasWeight'];
+  const allowed = ['schoolName', 'systemName', 'schoolAddress', 'principalName', 'principalNip', 'schoolLogoDataUrl', 'schoolLogoUrl', 'academicYears', 'activeAcademicYear', 'activeSemester', 'formativeWeight', 'summativeWeight', 'asatWeight', 'asasWeight'];
   const updates = data.settings || {};
   const keys = Object.keys(updates);
   const currentWeights = getScoreWeights_();
@@ -1126,6 +1128,13 @@ function updateSchoolSettings_(data, user) {
         value = asFiniteNumber_(value, 'Bobot ' + key, 0, 100);
       }
       if (key === 'schoolName') value = requiredString_(value, 'Nama sekolah', 150);
+      if (key === 'systemName' && value !== '') value = requiredString_(value, 'Nama sistem', 60);
+      if (key === 'schoolLogoDataUrl' && value !== '') {
+        value = String(value);
+        if (value.length > 48000 || !/^data:image\\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(value)) {
+          throw apiError_('VALIDATION_ERROR', 'Data logo tidak valid atau terlalu besar. Unggah ulang gambar logo.');
+        }
+      }
       if (typeof value === 'string' && value.length > 500) throw apiError_('VALIDATION_ERROR', 'Nilai pengaturan terlalu panjang.');
       putSetting_(key, value, typeof value === 'string' ? 'STRING' : 'JSON', user.userId);
     });
