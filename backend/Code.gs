@@ -1544,10 +1544,10 @@ function getTeacherTpList_(data, user) {
       String(row.teacherId) === String(user.userId) && String(row.academicYear) === term.academicYear &&
       String(row.semester) === term.semester && toBoolean_(row.isActive);
   }).sort(function (a, b) { return Number(a.sequence) - Number(b.sequence); });
-  const achievements = studentId ? getRows_('CapaianTP').filter(function (row) {
-    return String(row.studentId) === studentId && String(row.assignmentId) === String(assignment.assignmentId) &&
+  const achievements = getRows_('CapaianTP').filter(function (row) {
+    return (!studentId || String(row.studentId) === studentId) && String(row.assignmentId) === String(assignment.assignmentId) &&
       String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
-  }) : [];
+  });
   return { assignmentId: assignment.assignmentId, term: term, locked: isSemesterLocked_(term.academicYear, term.semester),
     tps: tps, achievements: achievements };
 }
