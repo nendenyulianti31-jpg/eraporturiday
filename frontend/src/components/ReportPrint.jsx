@@ -1,9 +1,10 @@
+import React from 'react';
 import { Printer } from 'lucide-react';
 
 const GROUPS = [
-  { key: 'UMUM', label: 'A. Kelompok Mata Pelajaran Umum' },
-  { key: 'DASAR_PROGRAM_KEAHLIAN', label: 'B. Dasar Program Keahlian' },
-  { key: 'KONSENTRASI_KEAHLIAN', label: 'C. Konsentrasi Keahlian' }
+  { key: 'UMUM', label: 'Kelompok Mata Pelajaran Umum' },
+  { key: 'DASAR_PROGRAM_KEAHLIAN', label: 'Dasar Program Keahlian' },
+  { key: 'KONSENTRASI_KEAHLIAN', label: 'Konsentrasi Keahlian' }
 ];
 
 function formatDate(value) {
@@ -13,83 +14,148 @@ function formatDate(value) {
   return date.toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
 }
 
-function groupGrades(grades = []) {
-  return GROUPS.map((group) => ({
-    ...group,
-    rows: grades.filter((item) => item.subject?.subjectGroup === group.key)
-  })).filter((group) => group.rows.length > 0);
+function formatMonthYear(value = new Date()) {
+  const monthYear = new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric' }).format(value);
+  return monthYear.charAt(0).toUpperCase() + monthYear.slice(1);
 }
 
-function ReportSheet({ report }) {
-  if (!report) return null;
-  const { school = {}, student = {}, class: classInfo = {}, term = {}, grades = [], attendance = {}, extracurriculars = [], p5 = [], homeroomTeacher = {} } = report;
-  const gradeGroups = groupGrades(grades);
-  const schoolTitle = school.schoolName || 'SMK Tutwuri Handayani';
-  const majorName = classInfo.jurusanName || '—';
-  return (
-    <article className="report-page">
-      <header className="report-school-header">
-        {school.schoolLogoUrl ? <img src={school.schoolLogoUrl} alt="Logo sekolah" className="report-logo" /> : <div className="report-logo-fallback">TH</div>}
-        <div className="report-school-title">
-          <p className="report-school-name">{schoolTitle}</p>
-          <p className="report-school-subtitle">LAPORAN HASIL BELAJAR PESERTA DIDIK</p>
-          <p className="report-school-address">{school.schoolAddress || 'Cimahi, Jawa Barat'}</p>
-        </div>
-      </header>
+function semesterLabel(semester) {
+  return semester === 'GENAP' ? 'GENAP' : 'GASAL';
+}
 
-      <div className="report-document-title">
-        <h1>RAPOR PESERTA DIDIK</h1>
-        <p>TAHUN AJARAN {term.academicYear || '—'} · SEMESTER {term.semester || '—'}</p>
+function semesterNumber(semester) {
+  return semester === 'GENAP' ? '2 (Dua)' : '1 (Satu)';
+}
+
+function phaseFromClass(classInfo = {}) {
+  if (classInfo.phase) return classInfo.phase;
+  return classInfo.tingkat === 'X' ? 'E' : classInfo.tingkat === 'XI' || classInfo.tingkat === 'XII' ? 'F' : '—';
+}
+
+function ReportFirstPage({ report }) {
+  if (!report) return null;
+  const {
+    school = {}, student = {}, class: classInfo = {}, term = {},
+    grades = [], attendance = {}, extracurriculars = [], p5 = [],
+    homeroomNote = ''
+  } = report;
+  const schoolTitle = school.schoolName || 'SMK Tutwuri Handayani';
+  const address = school.schoolAddress || '—';
+  const semester = semesterLabel(term.semester);
+
+  return (
+    <article className="report-page report-first-page">
+      <table className="report-identity-table">
+        <colgroup>
+          <col className="identity-label" /><col className="identity-colon" /><col className="identity-value" />
+          <col className="identity-label identity-label-right" /><col className="identity-colon" /><col className="identity-value" />
+        </colgroup>
+        <tbody>
+          <tr><th>Nama</th><td>:</td><td>{student.fullName || '—'}</td><th>Kelas</th><td>:</td><td>{classInfo.className || '—'}</td></tr>
+          <tr><th>NISN</th><td>:</td><td>{student.nisn || '—'}</td><th>Fase</th><td>:</td><td>{phaseFromClass(classInfo)}</td></tr>
+          <tr><th>Nama Sekolah</th><td>:</td><td>{schoolTitle}</td><th>Semester</th><td>:</td><td>{semesterNumber(term.semester)}</td></tr>
+          <tr><th>Alamat</th><td>:</td><td>{address}</td><th>Tahun Pelajaran</th><td>:</td><td>{term.academicYear || '—'}</td></tr>
+        </tbody>
+      </table>
+
+      <h1 className="report-main-title">LAPORAN HASIL BELAJAR (RAPOR) SEMESTER {semester}</h1>
+
+      <table className="report-table report-grade-table">
+        <colgroup><col style={{ width: '7%' }} /><col style={{ width: '27%' }} /><col style={{ width: '13%' }} /><col style={{ width: '53%' }} /></colgroup>
+        <thead><tr><th className="report-center">No</th><th>Mata Pelajaran</th><th className="report-center">Nilai Akhir</th><th>Capaian Kompetensi</th></tr></thead>
+        <tbody>
+          {grades.length ? grades.map((item, index) => (
+            <tr key={item.grade?.gradeId || `grade-${index}`}>
+              <td className="report-center">{index + 1}</td>
+              <td>{item.subject?.subjectName || '—'}</td>
+              <td className="report-center report-score">{item.grade?.finalScore ?? '—'}</td>
+              <td className="report-competency">{item.grade?.achievementDescription || '—'}</td>
+            </tr>
+          )) : <tr><td colSpan="4" className="report-center">Belum ada nilai final yang tersedia.</td></tr>}
+        </tbody>
+      </table>
+
+      <section className="report-kokurikuler">
+        <h2>Kokurikuler</h2>
+        {p5.length ? p5.map((item, index) => (
+          <div className="report-kokurikuler-item" key={item.p5Id || `kokurikuler-${index}`}>
+            <h3>Tema/Topik {index + 1} : {item.theme || '—'}{item.dimension ? ` / ${item.dimension}` : ''}</h3>
+            <p>{item.achievementLevel ? <strong>{item.achievementLevel}. </strong> : null}{item.description || '—'}</p>
+          </div>
+        )) : <p className="report-empty">Belum ada data kokurikuler pada semester ini.</p>}
+      </section>
+
+      <section className="report-extra-section">
+        <table className="report-table report-extra-table">
+          <colgroup><col style={{ width: '7%' }} /><col style={{ width: '40%' }} /><col style={{ width: '53%' }} /></colgroup>
+          <thead><tr><th className="report-center">No</th><th>Kegiatan Ekstrakurikuler</th><th>Keterangan</th></tr></thead>
+          <tbody>
+            {extracurriculars.length ? extracurriculars.map((item, index) => (
+              <tr key={item.extracurricularId || `extra-${index}`}>
+                <td className="report-center">{index + 1}</td>
+                <td>{item.activityName || '—'}</td>
+                <td>{[item.achievement, item.description].filter(Boolean).join(' · ') || '—'}</td>
+              </tr>
+            )) : <tr><td colSpan="3" className="report-center">Belum ada data ekstrakurikuler.</td></tr>}
+          </tbody>
+        </table>
+      </section>
+
+      <div className="report-bottom-grid">
+        <section>
+          <h2>Kehadiran</h2>
+          <table className="report-table report-attendance-table">
+            <tbody>
+              <tr><th>Sakit</th><td>{attendance.sakitDays ?? 0} hari</td></tr>
+              <tr><th>Ijin</th><td>{attendance.izinDays ?? 0} hari</td></tr>
+              <tr><th>Tanpa Keterangan</th><td>{attendance.alphaDays ?? 0} hari</td></tr>
+            </tbody>
+          </table>
+        </section>
+        <section>
+          <h2>Catatan Wali Kelas</h2>
+          <div className="report-homeroom-note">{homeroomNote || '—'}</div>
+        </section>
+      </div>
+    </article>
+  );
+}
+
+function ReportSecondPage({ report }) {
+  if (!report) return null;
+  const { school = {}, homeroomTeacher = {} } = report;
+  const schoolCity = school.city || 'Cimahi';
+
+  return (
+    <article className="report-page report-second-page">
+      <section className="report-parent-response">
+        <h2>Tanggapan Orang Tua/Wali Murid</h2>
+        <div className="report-parent-response-writing" />
+      </section>
+
+      <p className="report-signing-date">{schoolCity}, {formatMonthYear()}</p>
+
+      <div className="report-signature-pair">
+        <section>
+          <p>Orang Tua/Wali</p>
+          <div className="report-signature-space" />
+          <p className="report-signature-name">( ........................................ )</p>
+        </section>
+        <section>
+          <p>Wali Kelas</p>
+          <div className="report-signature-space" />
+          <p className="report-signature-name">( {homeroomTeacher.fullName || '........................................'} )</p>
+        </section>
       </div>
 
-      <section className="report-identity">
-        <div><span>Nama peserta didik</span><strong>{student.fullName || '—'}</strong></div>
-        <div><span>NIS / NISN</span><strong>{student.nis || '—'} / {student.nisn || '—'}</strong></div>
-        <div><span>Kelas</span><strong>{classInfo.className || '—'}</strong></div>
-        <div><span>Program keahlian</span><strong>{majorName}</strong></div>
-        <div><span>Tempat, tanggal lahir</span><strong>{[student.birthPlace, formatDate(student.birthDate)].filter(Boolean).join(', ') || '—'}</strong></div>
-        <div><span>Jenis kelamin</span><strong>{student.gender === 'L' ? 'Laki-laki' : student.gender === 'P' ? 'Perempuan' : '—'}</strong></div>
-        <div><span>Alamat</span><strong>{student.address || '—'}</strong></div>
-        <div><span>Tahun ajaran</span><strong>{term.academicYear || '—'}</strong></div>
+      <section className="report-principal-signature">
+        <p>Mengetahui,</p>
+        <p>Kepala Sekolah</p>
+        <div className="report-principal-space" />
+        <p className="report-signature-name">( {school.principalName || '........................................'} )</p>
+        {school.principalNip && <p className="report-nip">NIP. {school.principalNip}</p>}
+        {!school.principalNip && <p className="report-nip">NIP. ................................</p>}
       </section>
-
-      <section className="report-section">
-        <h2>A. Nilai Akademik</h2>
-        {gradeGroups.length === 0 ? <p className="report-empty">Belum ada nilai final yang tersedia untuk rapor ini.</p> : gradeGroups.map((group) => (
-          <div className="report-grade-group" key={group.key}>
-            <h3>{group.label}</h3>
-            <table className="report-table">
-              <thead><tr><th style={{ width: '7%' }}>No.</th><th style={{ width: '32%' }}>Mata pelajaran</th><th style={{ width: '13%' }}>Nilai akhir</th><th>Deskripsi capaian pembelajaran</th></tr></thead>
-              <tbody>{group.rows.map((item, index) => <tr key={item.grade?.gradeId || `${group.key}-${index}`}><td className="report-center">{index + 1}</td><td>{item.subject?.subjectName || '—'}</td><td className="report-center report-score">{item.grade?.finalScore ?? '—'}</td><td>{item.grade?.achievementDescription || '—'}</td></tr>)}</tbody>
-            </table>
-          </div>
-        ))}
-      </section>
-
-      <section className="report-section">
-        <h2>B. Projek Penguatan Profil Pelajar Pancasila (P5)</h2>
-        {p5.length === 0 ? <p className="report-empty">Belum ada data projek pada semester ini.</p> : <table className="report-table"><thead><tr><th>Tema</th><th>Dimensi</th><th>Tingkat capaian</th><th>Deskripsi</th></tr></thead><tbody>{p5.map((item) => <tr key={item.p5Id}><td>{item.theme}</td><td>{item.dimension}</td><td>{item.achievementLevel}</td><td>{item.description || '—'}</td></tr>)}</tbody></table>}
-      </section>
-      <section className="report-section">
-        <h2>C. Kegiatan Ekstrakurikuler</h2>
-        {extracurriculars.length === 0 ? <p className="report-empty">Belum ada data ekstrakurikuler pada semester ini.</p> : <table className="report-table"><thead><tr><th>Nama kegiatan</th><th>Predikat / pencapaian</th><th>Keterangan</th></tr></thead><tbody>{extracurriculars.map((item) => <tr key={item.extracurricularId}><td>{item.activityName}</td><td>{item.achievement || '—'}</td><td>{item.description || '—'}</td></tr>)}</tbody></table>}
-      </section>
-
-      <section className="report-section">
-        <h2>D. Ketidakhadiran</h2>
-        <table className="report-table report-attendance"><thead><tr><th>Keterangan</th><th>Jumlah hari</th></tr></thead><tbody><tr><td>Sakit</td><td className="report-center">{attendance.sakitDays ?? 0}</td></tr><tr><td>Izin</td><td className="report-center">{attendance.izinDays ?? 0}</td></tr><tr><td>Tanpa keterangan (alpa)</td><td className="report-center">{attendance.alphaDays ?? 0}</td></tr></tbody></table>
-      </section>
-
-      <section className="report-section">
-        <h2>E. Catatan Wali Kelas</h2>
-        <div className="report-note">{report.homeroomNote || '—'}</div>
-      </section>
-
-      <footer className="report-signatures">
-        <div><p>Mengetahui,</p><p>Orang Tua / Wali</p><div className="report-sign-space" /><strong>( ................................ )</strong></div>
-        <div><p>Wali Kelas</p><p>{homeroomTeacher.fullName || '—'}</p><div className="report-sign-space" /><strong>( {homeroomTeacher.fullName || '................................'} )</strong></div>
-        <div><p>Kepala Sekolah</p><p>{school.principalName || '—'}</p><div className="report-sign-space" /><strong>( {school.principalName || '................................'} )</strong>{school.principalNip && <small>NIP. {school.principalNip}</small>}</div>
-      </footer>
     </article>
   );
 }
@@ -99,11 +165,16 @@ export default function ReportPrint({ reports = [], onPrint }) {
   return (
     <section className="rounded-2xl border border-line bg-white p-3 shadow-card sm:p-5">
       <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div><h2 className="text-sm font-semibold text-ink">Pratinjau rapor</h2><p className="mt-1 text-xs text-muted">{reports.length} lembar · Kertas A4 · Siap cetak atau simpan sebagai PDF</p></div>
+        <div><h2 className="text-sm font-semibold text-ink">Pratinjau rapor</h2><p className="mt-1 text-xs text-muted">{reports.length} siswa · 2 halaman per siswa · Kertas F4/Folio · Siap cetak atau simpan sebagai PDF</p></div>
         <button type="button" onClick={onPrint || (() => window.print())} className="button-primary gap-2"><Printer size={16} />Cetak / Simpan PDF</button>
       </div>
       <div className="print-area space-y-5">
-        {reports.map((report, index) => <ReportSheet key={report.student?.studentId || `report-${index}`} report={report} />)}
+        {reports.map((report, index) => (
+          <React.Fragment key={report.student?.studentId || `report-${index}`}>
+            <ReportFirstPage report={report} />
+            <ReportSecondPage report={report} />
+          </React.Fragment>
+        ))}
       </div>
     </section>
   );
