@@ -1131,11 +1131,11 @@ function updateSchoolSettings_(data, user) {
       if (key === 'systemName' && value !== '') value = requiredString_(value, 'Nama sistem', 60);
       if (key === 'schoolLogoDataUrl' && value !== '') {
         value = String(value);
-        if (value.length > 48000 || !/^data:image\\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(value)) {
+        if (value.length > 48000 || !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(value)) {
           throw apiError_('VALIDATION_ERROR', 'Data logo tidak valid atau terlalu besar. Unggah ulang gambar logo.');
         }
       }
-      if (typeof value === 'string' && value.length > 500) throw apiError_('VALIDATION_ERROR', 'Nilai pengaturan terlalu panjang.');
+      if (typeof value === 'string' && key !== 'schoolLogoDataUrl' && value.length > 500) throw apiError_('VALIDATION_ERROR', 'Nilai pengaturan terlalu panjang.');
       putSetting_(key, value, typeof value === 'string' ? 'STRING' : 'JSON', user.userId);
     });
     const scoreWeights = getScoreWeights_();
