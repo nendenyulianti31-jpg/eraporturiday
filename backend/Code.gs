@@ -8,6 +8,7 @@ const APP = Object.freeze({
   NAME: 'e-Rapor SMK Tutwuri Handayani',
   SESSION_TTL_SECONDS: 21600,
   REFERENCE_CACHE_SECONDS: 300,
+  USER_CACHE_SECONDS: 60,
   DEFAULT_PASSWORD_ITERATIONS: 120000,
   MAX_REQUEST_BYTES: 900000,
   ROLES: Object.freeze(['ADMIN', 'GURU_MAPEL', 'WALI_KELAS']),
@@ -192,16 +193,26 @@ function dispatchAuthenticated_(action, data, user) {
 /* -------------------------------------------------------------------------- */
 
 function login_(data) {
+  const loginStartedAt = Date.now();
   const username = String(data.username || '').trim().toLowerCase();
   const password = String(data.password || '');
   if (!username || !password || password.length > 128) {
     throw apiError_('INVALID_CREDENTIALS', 'Username atau password salah.');
   }
+
+  const lookupStartedAt = Date.now();
   const user = findByField_('Users', 'username', username, false);
+  const lookupMs = Date.now() - lookupStartedAt;
   if (!user || !toBoolean_(user.isActive)) {
+    console.log('[AUTH_TIMING] lookup=' + lookupMs + 'ms verify=0ms total=' + (Date.now() - loginStartedAt) + 'ms result=rejected');
     throw apiError_('INVALID_CREDENTIALS', 'Username atau password salah.');
   }
-  if (!verifyPassword_(password, user)) {
+
+  const verifyStartedAt = Date.now();
+  const passwordValid = verifyPassword_(password, user);
+  const verifyMs = Date.now() - verifyStartedAt;
+  console.log('[AUTH_TIMING] lookup=' + lookupMs + 'ms verify=' + verifyMs + 'ms total=' + (Date.now() - loginStartedAt) + 'ms result=' + (passwordValid ? 'accepted' : 'rejected'));
+  if (!passwordValid) {
     throw apiError_('INVALID_CREDENTIALS', 'Username atau password salah.');
   }
 
@@ -443,13 +454,40 @@ function getReferenceRows_(sheetName) {
 }
 
 function invalidateReferenceCache_(sheetName) {
-  CacheService.getScriptCache().remove('ref:' + sheetName);
+  const cache = CacheService.getScriptCache();
+  cache.remove('ref:' + sheetName);
+  if (sheetName === 'Users') cache.remove('users:rows:v1');
 }
 
 function findByField_(sheetName, fieldName, value, useCache) {
-  const rows = useCache ? getReferenceRows_(sheetName) : getRows_(sheetName);
+  // Cache akun singkat agar setiap request tidak membaca ulang seluruh sheet Users.
+  const rows = sheetName === 'Users'
+    ? getCachedUserRows_()
+    : (useCache ? getReferenceRows_(sheetName) : getRows_(sheetName));
   const target = String(value);
   return rows.find(function (row) { return String(row[fieldName]) === target; }) || null;
+}
+
+function getCachedUserRows_() {
+  const cache = CacheService.getScriptCache();
+  const key = 'users:rows:v1';
+  const cached = cache.get(key);
+  if (cached) {
+    try {
+      return JSON.parse(cached);
+    } catch (error) {
+      cache.remove(key);
+    }
+  }
+
+  const rows = getRows_('Users');
+  // CacheService memiliki batas ukuran per item; kegagalan cache tidak boleh menggagalkan login.
+  try {
+    cache.put(key, JSON.stringify(rows), APP.USER_CACHE_SECONDS);
+  } catch (error) {
+    console.warn('Cache akun tidak dapat disimpan; menggunakan data langsung dari sheet Users.');
+  }
+  return rows;
 }
 
 function findById_(sheetName, id) {
