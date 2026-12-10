@@ -33,6 +33,11 @@ function phaseFromClass(classInfo = {}) {
   return classInfo.tingkat === 'X' ? 'E' : classInfo.tingkat === 'XI' || classInfo.tingkat === 'XII' ? 'F' : '—';
 }
 
+function competencyParagraphs(value) {
+  const parts = String(value || '—').split(/\n+|(?<=[.!?])\s+(?=[A-ZÀ-Ü])/).map(part => part.trim()).filter(Boolean);
+  return <div className="report-competency">{parts.length ? parts.slice(0, 2).map((part, index) => <p key={index}>{part}</p>) : <p>—</p>}</div>;
+}
+
 function ReportFirstPage({ report }) {
   if (!report) return null;
   const {
@@ -70,7 +75,7 @@ function ReportFirstPage({ report }) {
               <td className="report-center">{index + 1}</td>
               <td>{item.subject?.subjectName || '—'}</td>
               <td className="report-center report-score">{item.grade?.finalScore ?? '—'}</td>
-              <td className="report-competency">{item.grade?.achievementDescription || '—'}</td>
+              <td className="report-competency">{competencyParagraphs(item.grade?.achievementDescription)}</td>
             </tr>
           )) : <tr><td colSpan="4" className="report-center">Belum ada nilai final yang tersedia.</td></tr>}
         </tbody>
