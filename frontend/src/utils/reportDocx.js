@@ -92,7 +92,7 @@ function reportTables(report) {
     cell(para(String(index + 1), { align: AlignmentType.CENTER }), gradeWidths[0]),
     cell(para(item.subject?.subjectName || '...........................', { size: 9.5 }), gradeWidths[1]),
     cell(para(item.grade?.finalScore ?? '...........................', { align: AlignmentType.CENTER, bold: true }), gradeWidths[2]),
-    cell(para(competencyText(item), { size: 9.5 }), gradeWidths[3]),
+    cell(competencyText(item).split(/(?<=[.!?])\\s+/).filter(Boolean).map((part) => para(part, { size: 9.5 })), gradeWidths[3]),
   ]));
   if (!grades?.length) gradeRows.push([cell(para('Belum ada nilai final.', { align: AlignmentType.CENTER }), TABLE_WIDTH)]);
   const gradeTable = table(gradeRows, gradeWidths);
