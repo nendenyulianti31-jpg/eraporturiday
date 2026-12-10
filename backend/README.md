@@ -81,6 +81,19 @@ Fungsi ini menolak membuat akun bila sudah ada Admin aktif atau username sudah d
 
 **Jangan jalankan `seedDummyData()` pada spreadsheet sekolah yang berisi/akan berisi data resmi**, karena fungsi tersebut juga menambahkan akun, siswa, kelas, dan data contoh.
 
+## Tetap masuk untuk Admin dan pengguna sekolah
+
+Form login menyediakan pilihan **Tetap masuk di perangkat ini**.
+
+- Jika dicentang, token sesi disimpan di `localStorage` agar tetap tersedia setelah tab/browser ditutup dan dibuka kembali pada perangkat yang sama.
+- Jika tidak dicentang, token disimpan di `sessionStorage` dan mengikuti sesi browser.
+- Apps Script memperpanjang sesi secara bergulir setiap kali token berhasil diautentikasi.
+- Batas sesi tetap 6 jam tanpa aktivitas. Jika tidak ada permintaan API selama 6 jam, CacheService menghapus sesi dan pengguna harus login kembali.
+- Tombol Keluar menghapus token dari kedua penyimpanan dan membatalkan token di backend.
+- Gunakan opsi tetap masuk hanya pada komputer pribadi, jangan pada komputer laboratorium atau perangkat bersama.
+
+Tidak ada password master atau kode universal seperti `adminselaluada`. Admin yang login memakai akun ber-role `ADMIN` dapat melihat, membuat, mengubah, menonaktifkan, dan mereset akun melalui menu Pengguna & Guru. Password akun lain tidak dapat dibaca karena hanya hash dan salt yang disimpan.
+
 ## Deploy Web App Apps Script
 
 1. Di Apps Script, pilih **Deploy → New deployment**.
