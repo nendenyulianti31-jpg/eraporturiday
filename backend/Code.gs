@@ -233,6 +233,8 @@ function createLoginChallenge_(data) {
     userId: String(user.userId),
     username: username,
     nonce: nonce,
+    salt: String(user.passwordSalt),
+    iterations: iterations,
     issuedAt: Date.now()
   }), 120);
 
@@ -281,8 +283,8 @@ function loginWithProof_(data) {
   const parts = String(user.passwordAlgorithm || '').split('$');
   const iterations = Number(parts[1]);
   if (parts[0] !== 'PBKDF2-HMAC-SHA256' || iterations < 10000 ||
-      iterations > 1000000 || iterations !== Number(data.iterations || challenge.iterations) ||
-      String(user.passwordSalt) !== String(data.salt || challenge.salt)) {
+      iterations > 1000000 || iterations !== Number(challenge.iterations) ||
+      String(user.passwordSalt) !== String(challenge.salt)) {
     throw apiError_('CHALLENGE_EXPIRED', 'Data login berubah. Silakan coba masuk kembali.');
   }
 
