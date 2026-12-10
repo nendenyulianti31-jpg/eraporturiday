@@ -78,7 +78,7 @@ function ReportFirstPage({ report }) {
 
       <section className="report-kokurikuler">
         <h2>Kokurikuler</h2>
-        {p5.length ? p5.slice(0, 2).map((item, index) => (
+        {p5.length ? p5.map((item, index) => (
           <div className="report-kokurikuler-item" key={item.p5Id || `kokurikuler-${index}`}>
             <h3>Tema/Topik {index + 1} : {item.theme || '—'}{item.dimension ? ` / ${item.dimension}` : ''}</h3>
             <p>{item.achievementLevel ? <strong>{item.achievementLevel}. </strong> : null}{item.description || 'Menunjukkan penguasaan: —. Perlu bimbingan/penguatan: —.'}</p>
@@ -118,48 +118,31 @@ function ReportFirstPage({ report }) {
           <div className="report-homeroom-note">{homeroomNote || '—'}</div>
         </section>
       </div>
+      <div className="report-footer-blocks"><ReportSignatures report={report} /></div>
     </article>
   );
 }
 
-function ReportSecondPage({ report }) {
-  if (!report) return null;
+function ReportSignatures({ report }) {
   const { school = {}, homeroomTeacher = {} } = report;
-  const schoolCity = school.city || '...........................';
-  const reportMonthYear = school.reportMonthYear || '...........................';
-
-  return (
-    <article className="report-page report-second-page">
-      <section className="report-parent-response">
-        <h2>Tanggapan Orang Tua/Wali Murid</h2>
-        <div className="report-parent-response-writing">{school.parentResponse || ''}</div>
-      </section>
-
-      <p className="report-signing-date">{schoolCity}, {reportMonthYear}</p>
-
-      <div className="report-signature-pair">
-        <section>
-          <p>Orang Tua/Wali</p>
-          <div className="report-signature-space" />
-          <p className="report-signature-name">( ........................................ )</p>
-        </section>
-        <section>
-          <p>Wali Kelas</p>
-          <div className="report-signature-space" />
-          <p className="report-signature-name">{homeroomTeacher.fullName || '...........................'}</p><p className="report-nip">NIP. {homeroomTeacher.nip || '...........................'}</p>
-        </section>
-      </div>
-
-      <section className="report-principal-signature">
-        <p>Mengetahui,</p>
-        <p>Kepala Sekolah</p>
-        <div className="report-principal-space" />
-        <p className="report-signature-name">{school.principalName || '...........................'}</p>
-        {school.principalNip && <p className="report-nip">NIP. {school.principalNip}</p>}
-        {!school.principalNip && <p className="report-nip">NIP. ................................</p>}
-      </section>
-    </article>
-  );
+  const city = school.city || '...........................';
+  const monthYear = school.reportMonthYear || '...........................';
+  return <>
+    <section className="report-parent-response">
+      <h2>Tanggapan Orang Tua/Wali Murid</h2>
+      <div className="report-parent-response-writing">{school.parentResponse || ''}</div>
+    </section>
+    <p className="report-signing-date">{city}, {monthYear}</p>
+    <div className="report-signature-pair">
+      <section><p>Orang Tua/Wali</p><div className="report-signature-space" /><p className="report-signature-name">( ........................................ )</p></section>
+      <section><p>Wali Kelas</p><div className="report-signature-space" /><p className="report-signature-name">{homeroomTeacher.fullName || '...........................'}</p><p className="report-nip">NIP. {homeroomTeacher.nip || '...........................'}</p></section>
+    </div>
+    <section className="report-principal-signature">
+      <p>Mengetahui,</p><p>Kepala Sekolah</p><div className="report-principal-space" />
+      <p className="report-signature-name">{school.principalName || '...........................'}</p>
+      <p className="report-nip">NIP. {school.principalNip || '................................'}</p>
+    </section>
+  </>;
 }
 
 export default function ReportPrint({ reports = [], onPrint }) {
@@ -167,14 +150,13 @@ export default function ReportPrint({ reports = [], onPrint }) {
   return (
     <section className="rounded-2xl border border-line bg-white p-3 shadow-card sm:p-5">
       <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div><h2 className="text-sm font-semibold text-ink">Pratinjau rapor</h2><p className="mt-1 text-xs text-muted">{reports.length} siswa · 2 halaman per siswa · F4/Folio · Word atau cetak PDF</p></div>
+        <div><h2 className="text-sm font-semibold text-ink">Pratinjau rapor</h2><p className="mt-1 text-xs text-muted">{reports.length} siswa · A4 potret · Word atau cetak PDF</p></div>
         <div className="flex flex-wrap gap-2"><button type="button" onClick={() => downloadReportDocx(reports)} className="button-primary gap-2"><Download size={16} />Unduh Word (.docx)</button><button type="button" onClick={onPrint || (() => window.print())} className="button-secondary gap-2"><Printer size={16} />Cetak / Simpan PDF</button></div>
       </div>
       <div className="print-area space-y-5">
         {reports.map((report, index) => (
           <React.Fragment key={report.student?.studentId || `report-${index}`}>
             <ReportFirstPage report={report} />
-            <ReportSecondPage report={report} />
           </React.Fragment>
         ))}
       </div>
