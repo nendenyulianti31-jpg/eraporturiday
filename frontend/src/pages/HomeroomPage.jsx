@@ -68,6 +68,8 @@ export default function HomeroomPage() {
   const [printingClass, setPrintingClass] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [profile, setProfile] = useState({ idType: 'NIP', idNumber: '' });
+  const [savingProfile, setSavingProfile] = useState(false);
 
   const selectedClass = useMemo(() => classes.find((item) => item.classId === classId) || null, [classes, classId]);
   const selectedStudent = useMemo(() => students.find((item) => item.studentId === studentId) || null, [students, studentId]);
@@ -83,8 +85,9 @@ export default function HomeroomPage() {
     setLoading(true);
     setError('');
     try {
-      const [classResult, settingResult] = await Promise.all([api.homeroomClasses(token), api.getSettings(token)]);
+      const [classResult, settingResult, profileResult] = await Promise.all([api.homeroomClasses(token), api.getSettings(token), api.homeroomProfile(token)]);
       setClasses(classResult.classes || []);
+      setProfile({ idType: profileResult.idType || 'NIP', idNumber: profileResult.idNumber || '' });
       setTerm({
         academicYear: settingResult.settings?.activeAcademicYear || '',
         semester: settingResult.settings?.activeSemester || 'GANJIL'
@@ -154,6 +157,19 @@ export default function HomeroomPage() {
   async function reloadReport() {
     await loadReport(studentId, classId);
     setBulkReports([]);
+  }
+
+  async function saveProfile(event) {
+    event.preventDefault();
+    setSavingProfile(true); setError(''); setNotice('');
+    try {
+      const result = await api.homeroomProfileSave(profile, token);
+      setProfile(result.profile || profile);
+      setNotice('Identitas wali kelas berhasil disimpan dan akan tampil pada rapor.');
+      if (studentId && classId) await loadReport(studentId, classId);
+    } catch (saveError) {
+      setError(saveError.message || 'Identitas wali kelas belum dapat disimpan.');
+    } finally { setSavingProfile(false); }
   }
 
   async function saveAttendance(event) {
@@ -250,6 +266,19 @@ export default function HomeroomPage() {
         <div><p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-700">Ruang Wali Kelas</p><h1 className="mt-1 text-2xl font-semibold tracking-tight text-ink sm:text-3xl">Data rapor dan perkembangan siswa</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-muted">Pantau kelengkapan nilai, catat ketidakhadiran dan kegiatan siswa, lalu siapkan rapor per siswa atau seluruh kelas.</p></div>
         <div className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-white px-3.5 py-2.5 text-xs text-muted"><span className="font-semibold text-ink">{term?.academicYear || 'Tahun ajaran belum diatur'}</span><span className="text-slate-300">·</span>{term?.semester || '—'}</div>
       </div>
+
+      <form onSubmit={saveProfile} className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div><h2 className="text-sm font-semibold text-ink">Identitas wali kelas untuk rapor</h2><p className="mt-1 max-w-2xl text-xs leading-5 text-muted">Isi nomor identitas Anda sendiri. Data ini hanya berlaku untuk akun wali kelas yang sedang digunakan.</p></div>
+          <span className="rounded-full bg-brand-50 px-2.5 py-1 text-[10px] font-semibold text-brand-700">Profil akun</span>
+        </div>
+        <div className="mt-4 grid gap-3 sm:grid-cols-[180px_minmax(0,1fr)_auto] sm:items-end">
+          <Field label="Jenis identitas"><select className="field-control" value={profile.idType} onChange={event=>setProfile(current=>({...current,idType:event.target.value}))}><option value="NIP">NIP</option><option value="NUPTK">NUPTK</option></select></Field>
+          <Field label={profile.idType}><input className="field-control" value={profile.idNumber} onChange={event=>setProfile(current=>({...current,idNumber:event.target.value}))} maxLength={30} placeholder={profile.idType==='NIP'?'Masukkan NIP':'Masukkan NUPTK'} /></Field>
+          <button type="submit" disabled={savingProfile} className="button-primary gap-2"><Save size={15}/>{savingProfile?'Menyimpan…':'Simpan identitas'}</button>
+        </div>
+        <p className="mt-2 text-[11px] text-muted">Nama wali kelas mengikuti nama akun. Nomor dan jenis identitas otomatis dicetak pada tanda tangan rapor PDF dan Word.</p>
+      </form>
 
       {error && <div role="alert" className="flex items-start gap-2 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700"><AlertCircle size={17} className="mt-0.5 shrink-0" />{error}</div>}
       {notice && <div role="status" className="flex items-center gap-2 rounded-xl border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"><CheckCircle2 size={17} />{notice}</div>}
