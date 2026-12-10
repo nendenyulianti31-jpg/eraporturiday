@@ -64,12 +64,20 @@ export default function AppShell() {
   const mainRef = useRef(null);
   useEffect(() => {
     let active = true;
+    const applyBranding = (settings = {}) => setSchoolBranding({
+      systemName: settings.systemName || 'e-Rapor',
+      schoolName: settings.schoolName || 'SMK Tutwuri Handayani',
+      logo: settings.schoolLogoDataUrl || ''
+    });
+    const handleBrandingUpdate = (event) => applyBranding(event.detail || {});
+    window.addEventListener('school-branding-updated', handleBrandingUpdate);
     api.getSettings(token).then((result) => {
-      if (!active) return;
-      const settings = result.settings || {};
-      setSchoolBranding({ systemName: settings.systemName || 'e-Rapor', schoolName: settings.schoolName || 'SMK Tutwuri Handayani', logo: settings.schoolLogoDataUrl || '' });
+      if (active) applyBranding(result.settings || {});
     }).catch(() => {});
-    return () => { active = false; };
+    return () => {
+      active = false;
+      window.removeEventListener('school-branding-updated', handleBrandingUpdate);
+    };
   }, [token]);
   useEffect(() => {
     const main = mainRef.current;
@@ -162,8 +170,8 @@ export default function AppShell() {
       <div className="flex items-center gap-3 px-5 pb-7 pt-6">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-brand-600 text-white shadow-sm">{schoolBranding.logo ? <img src={schoolBranding.logo} alt="Logo sekolah" className="h-full w-full bg-white object-contain p-1" /> : <GraduationCap size={22} />}</div>
         <div className="min-w-0">
-          <p className="truncate text-sm font-semibold tracking-tight text-ink">e-Rapor</p>
-          <p className="truncate text-[11px] text-muted">SMK Tutwuri Handayani</p>
+          <p className="truncate text-sm font-semibold tracking-tight text-ink">{schoolBranding.systemName}</p>
+          <p className="truncate text-[11px] text-muted">{schoolBranding.schoolName}</p>
         </div>
       </div>
       <div className="sidebar-scroll-area min-h-0 flex-1 overflow-y-auto overscroll-contain px-3">
