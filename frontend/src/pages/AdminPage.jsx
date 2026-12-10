@@ -216,14 +216,16 @@ export default function AdminPage() {
       const payload = { ...values, roles: Array.isArray(values.roles) ? values.roles : [] };
       if (modal.mode === 'create') {
         if (String(payload.password || '').length < 10) throw new Error('Password awal minimal 10 karakter.');
-        await api.createUser(payload, token);
+        const result = await api.createUser(payload, token);
+        if (result?.user) setUsers((current) => [...current, result.user]);
       } else {
         delete payload.password;
-        await api.updateUser({ ...payload, userId: modal.record.userId }, token);
+        const result = await api.updateUser({ ...payload, userId: modal.record.userId }, token);
+        if (result?.user) setUsers((current) => current.map((item) => item.userId === result.user.userId ? result.user : item));
+        else setUsers((current) => current.map((item) => item.userId === modal.record.userId ? { ...item, ...payload } : item));
       }
       setModal(null);
       showNotice(modal.mode === 'create' ? 'Akun berhasil dibuat.' : 'Akun berhasil diperbarui.');
-      await refreshAll(false);
     } finally {
       setBusy(false);
     }
