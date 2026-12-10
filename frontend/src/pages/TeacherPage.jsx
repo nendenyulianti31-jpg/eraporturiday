@@ -88,7 +88,7 @@ export default function TeacherPage() {
 
   const activeAssignment = useMemo(() => assignments.find((item) => item.assignmentId === activeKey) || null, [assignments, activeKey]);
   const selectedRow = useMemo(() => rows.find((item) => item.student.studentId === selectedStudentId) || null, [rows, selectedStudentId]);
-  const filteredRows=useMemo(()=>{const q=studentSearch.trim().toLowerCase();return rows.filter(row=>[row.student.fullName,row.student.nis,row.grade?.formativeAverage,row.grade?.summativeAverage,row.grade?.status||'Belum diisi'].some(value=>String(value??'').toLowerCase().includes(q)));},[rows,studentSearch]);
+  const filteredStudentRows=useMemo(()=>{const q=studentSearch.trim().toLowerCase();return rows.filter(row=>[row.student.fullName,row.student.nis,row.grade?.formativeAverage,row.grade?.summativeAverage,row.grade?.status||'Belum diisi'].some(value=>String(value??'').toLowerCase().includes(q)));},[rows,studentSearch]);
   const visibleRows=useMemo(()=>filteredStudentRows.slice((studentPage-1)*studentPageSize,studentPage*studentPageSize),[filteredStudentRows,studentPage,studentPageSize]);
   useEffect(() => {
     const maxPage = Math.max(1, Math.ceil(filteredStudentRows.length / studentPageSize));
