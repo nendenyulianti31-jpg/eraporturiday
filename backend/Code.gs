@@ -1541,6 +1541,54 @@ function seedAdminOnly() {
   return { created: true, username: result.username, role: result.role, note: 'Ambil password satu kali dari dialog atau Execution log.' };
 }
 
+/**
+ * Seed akun saja: hanya menulis ke sheet Users.
+ * Tidak membuat/mengubah data Jurusan, Kelas, Siswa, Mapel, Pengampu, atau sheet lain.
+ * Jalankan manual satu kali dari editor Apps Script. Password acak ditampilkan satu kali.
+ */
+function seedUsersOnly() {
+  setupApp();
+  const result = withWriteLock_(function () {
+    if (getRows_('Users').length > 0) {
+      throw new Error('Seed dibatalkan: sheet Users sudah berisi akun. Kosongkan hanya jika yakin ini database uji, atau gunakan reset password.');
+    }
+
+    const adminPassword = randomToken_().slice(0, 16) + 'aA7!';
+    const teacherPassword = randomToken_().slice(0, 16) + 'bB8!';
+    const homeroomPassword = randomToken_().slice(0, 16) + 'cC9!';
+    const now = nowIso_();
+
+    const accounts = [
+      createSeedUser_('admin', 'Administrator Sekolah', ['ADMIN'], adminPassword, now),
+      createSeedUser_('guru.rpl', 'Guru Produktif RPL', ['GURU_MAPEL'], teacherPassword, now),
+      createSeedUser_('wali.rpl', 'Wali Kelas X RPL 1', ['WALI_KELAS'], homeroomPassword, now)
+    ];
+
+    appendRecords_('Users', accounts);
+    addLog_(null, 'SEED_USERS_ONLY', 'Users', '', { accountCount: accounts.length });
+
+    return {
+      seeded: true,
+      userCount: accounts.length,
+      credentials: [
+        { username: 'admin', password: adminPassword, role: 'ADMIN' },
+        { username: 'guru.rpl', password: teacherPassword, role: 'GURU_MAPEL' },
+        { username: 'wali.rpl', password: homeroomPassword, role: 'WALI_KELAS' }
+      ]
+    };
+  });
+
+  const credentialLines = result.credentials.map(function (item) {
+    return item.role + ' | ' + item.username + ' | ' + item.password;
+  }).join('\\n');
+  try {
+    SpreadsheetApp.getUi().alert('Akun dibuat hanya pada sheet Users. Simpan password berikut sekarang; password tidak disimpan plaintext di sheet.\\n\\n' + credentialLines);
+  } catch (error) {
+    console.log('Akun Users dibuat. Ambil password dari hasil eksekusi seedUsersOnly sekarang.');
+  }
+  return result;
+}
+
 function createSeedUser_(username, fullName, roles, password, now) {
   return Object.assign({ userId: makeId_(), username: username, fullName: fullName, roles: JSON.stringify(roles),
     isActive: true, mustChangePassword: true, createdAt: now, updatedAt: now }, createPasswordCredentials_(password));
