@@ -1,5 +1,5 @@
-@page { size: A4 portrait; margin: 10mm; }
-.report-page { box-sizing:border-box; width:190mm; max-width:100%; min-height:277mm; margin:0 auto; padding:0; background:#fff; color:#000; font-family:Arial,Helvetica,sans-serif; font-size:9pt; line-height:1.25; border:0; }
+@page { size: 210mm 330mm; margin: 10mm; }
+.report-page { box-sizing:border-box; width:190mm; max-width:100%; min-height:310mm; margin:0 auto; padding:0; background:#fff; color:#000; font-family:Arial,Helvetica,sans-serif; font-size:9pt; line-height:1.25; border:0; }
 .report-identity-table,.report-table { width:100%; border-collapse:collapse; table-layout:fixed; }
 .report-identity-table { margin-bottom:4mm; font-size:9pt; }
 .report-identity-table th,.report-identity-table td { border:0; padding:1.2mm 1mm; vertical-align:top; overflow-wrap:anywhere; font-weight:700; }
@@ -38,7 +38,7 @@
  body *{visibility:hidden!important}.print-area,.print-area *{visibility:visible!important}
  .print-area{position:absolute!important;inset:0 auto auto 0!important;display:block!important;width:100%!important;margin:0!important;padding:0!important;background:#fff!important}
  .no-print{display:none!important}
- .report-page{box-sizing:border-box!important;width:190mm!important;max-width:none!important;min-height:277mm!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important;break-after:page;page-break-after:always}
+ .report-page{box-sizing:border-box!important;width:190mm!important;max-width:none!important;min-height:310mm!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important;break-after:page;page-break-after:always}
  .report-page:last-child{break-after:auto;page-break-after:auto}
  .report-kokurikuler-item,.report-bottom-grid,.report-footer-blocks,.report-parent-response,.report-signature-pair,.report-principal-signature{break-inside:avoid;page-break-inside:avoid}
  .report-table tr{break-inside:avoid;page-break-inside:avoid}
