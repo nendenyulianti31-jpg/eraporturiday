@@ -1845,7 +1845,14 @@ function finalizeTeacherGrade_(data, user) {
         !assessment || assessment.asatScore === '' || assessment.asasScore === '' || grade.finalScore === '' || grade.finalScore === null || grade.finalScore === undefined) {
       throw apiError_('VALIDATION_ERROR', 'Lengkapi nilai formatif, sumatif, ASAT, dan ASAS sebelum finalisasi.');
     }
-    const next = Object.assign({}, grade, { status: 'FINAL', finalizedAt: nowIso_(), finalizedBy: user.userId, updatedAt: nowIso_(), updatedBy: user.userId });
+    const weights = getScoreWeights_();
+    const finalScore = calculateFinalScore_(Number(grade.formativeAverage), Number(grade.summativeAverage), Number(assessment.asatScore), Number(assessment.asasScore), weights);
+    const subject = findById_('Mapel', grade.subjectId);
+    const achievementDescription = String(grade.descriptionSource || 'AUTO').toUpperCase() === 'AUTO'
+      ? createAchievementDescription_(finalScore, subject)
+      : grade.achievementDescription;
+    const next = Object.assign({}, grade, { finalScore: finalScore, achievementDescription: achievementDescription,
+      status: 'FINAL', finalizedAt: nowIso_(), finalizedBy: user.userId, updatedAt: nowIso_(), updatedBy: user.userId });
     writeRecord_('Nilai', grade._rowNumber, next);
     addLog_(user, 'FINALIZE_GRADE', 'Nilai', gradeId, { studentId: grade.studentId, subjectId: grade.subjectId });
     return { grade: publicGrade_(next) };
