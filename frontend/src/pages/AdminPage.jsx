@@ -137,7 +137,10 @@ export default function AdminPage() {
   const choices = useMemo(() => {
     const academicYears = Array.isArray(settings?.academicYears) ? settings.academicYears : [activeYear];
     return {
-      jurusan: records.Jurusan.filter((item) => isActive(item.isActive)).map((item) => ({ value: item.jurusanId, label: `${item.code} · ${item.name}` })),
+      jurusan: [
+        { value: '__ALL__', label: 'Semua Jurusan — buat untuk seluruh jurusan' },
+        ...records.Jurusan.filter((item) => isActive(item.isActive)).map((item) => ({ value: item.jurusanId, label: `${item.code} · ${item.name}` }))
+      ],
       classes: records.Kelas.filter((item) => isActive(item.isActive)).map((item) => ({ value: item.classId, label: item.className })),
       subjects: records.Mapel.filter((item) => isActive(item.isActive)).map((item) => ({ value: item.subjectId, label: `${item.code} · ${item.subjectName}` })),
       teachers: users.filter((item) => isActive(item.isActive) && item.roles?.includes('GURU_MAPEL')).map((item) => ({ value: item.userId, label: item.fullName })),
@@ -215,10 +218,25 @@ export default function AdminPage() {
     if (entity === 'Kelas' && payload.homeroomTeacherId === '') payload.homeroomTeacherId = '';
     setBusy(true);
     try {
-      if (mode === 'create') await api.createEntity(entity, payload, token);
-      else await api.updateEntity(entity, record[ENTITY_CONFIG[entity].key], payload, token);
-      setModal(null);
-      showNotice(mode === 'create' ? 'Data berhasil ditambahkan.' : 'Perubahan berhasil disimpan.');
+      if (entity === 'Mapel' && mode === 'create' && payload.jurusanId === '__ALL__') {
+        const majors = records.Jurusan.filter((item) => isActive(item.isActive));
+        if (!majors.length) throw new Error('Belum ada jurusan aktif untuk dibuatkan mata pelajaran.');
+        const existingCodes = new Set(records.Mapel.map((item) => String(item.code || '').toLowerCase()));
+        const targets = majors.map((major) => ({
+          ...payload,
+          code: `${payload.code}-${major.code}`,
+          jurusanId: major.jurusanId
+        })).filter((item) => !existingCodes.has(item.code.toLowerCase()));
+        if (!targets.length) throw new Error('Mata pelajaran untuk semua jurusan sudah tersedia.');
+        for (const item of targets) await api.createEntity('Mapel', item, token);
+        setModal(null);
+        showNotice(`${targets.length} mata pelajaran berhasil dibuat untuk semua jurusan. Kode mapel diberi akhiran kode jurusan.`);
+      } else {
+        if (mode === 'create') await api.createEntity(entity, payload, token);
+        else await api.updateEntity(entity, record[ENTITY_CONFIG[entity].key], payload, token);
+        setModal(null);
+        showNotice(mode === 'create' ? 'Data berhasil ditambahkan.' : 'Perubahan berhasil disimpan.');
+      }
       await refreshAll(false);
     } finally {
       setBusy(false);
