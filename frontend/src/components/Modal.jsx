@@ -174,7 +174,16 @@ export default function Modal({ title, description, fields, record, choices = {}
                     const options = choices[field.source] || [];
                     if (!field.filterBy) return options;
                     const selected = (choices.classes || []).find((item) => item.value === values[field.filterBy]);
-                    return options.filter((item) => !item[field.matchBy] || item[field.matchBy] === (selected?.jurusanId || ''));
+                    let filtered = options.filter((item) => !item[field.matchBy] || item[field.matchBy] === (selected?.jurusanId || ''));
+                    if (field.excludeAssigned && values.classId && values.academicYear && values.semester) {
+                      const assignedSubjectIds = new Set((choices.assignments || []).filter((assignment) =>
+                        String(assignment.classId) === String(values.classId) &&
+                        String(assignment.academicYear) === String(values.academicYear) &&
+                        String(assignment.semester) === String(values.semester)
+                      ).map((assignment) => String(assignment.subjectId)));
+                      filtered = filtered.filter((option) => !assignedSubjectIds.has(String(option.value)));
+                    }
+                    return filtered;
                   })()}
                 />
               </div>
