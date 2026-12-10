@@ -27,6 +27,7 @@ const SCHEMAS = Object.freeze({
   Mapel: ['subjectId', 'code', 'subjectName', 'subjectGroup', 'jurusanId', 'formativeWeight', 'summativeWeight', 'isActive', 'createdAt', 'updatedAt'],
   Pengampu: ['assignmentId', 'teacherId', 'subjectId', 'classId', 'academicYear', 'semester', 'createdAt', 'createdBy'],
   Nilai: ['gradeId', 'studentId', 'subjectId', 'classId', 'teacherId', 'academicYear', 'semester', 'formativeScores', 'summativeScores', 'formativeAverage', 'summativeAverage', 'finalScore', 'achievementDescription', 'descriptionSource', 'status', 'finalizedAt', 'finalizedBy', 'createdAt', 'updatedAt', 'updatedBy'],
+  NilaiAsesmen: ['assessmentId', 'studentId', 'subjectId', 'classId', 'teacherId', 'academicYear', 'semester', 'asatScore', 'asasScore', 'createdAt', 'updatedAt'],
   TujuanPembelajaran: ['tpId', 'assignmentId', 'teacherId', 'subjectId', 'classId', 'academicYear', 'semester', 'sequence', 'title', 'isActive', 'createdAt', 'updatedAt'],
   CapaianTP: ['achievementId', 'tpId', 'assignmentId', 'teacherId', 'subjectId', 'classId', 'studentId', 'academicYear', 'semester', 'score', 'mastery', 'guidance', 'createdAt', 'updatedAt'],
   TemplateCP: ['templateId', 'subjectId', 'subjectGroup', 'minScore', 'maxScore', 'description', 'isActive', 'createdAt', 'updatedAt'],
@@ -39,7 +40,7 @@ const SCHEMAS = Object.freeze({
 
 const PRIMARY_KEYS = Object.freeze({
   Pengaturan: 'settingKey', Users: 'userId', Jurusan: 'jurusanId', Kelas: 'classId',
-  Siswa: 'studentId', Mapel: 'subjectId', Pengampu: 'assignmentId', Nilai: 'gradeId',
+  Siswa: 'studentId', Mapel: 'subjectId', Pengampu: 'assignmentId', Nilai: 'gradeId', NilaiAsesmen: 'assessmentId',
   TemplateCP: 'templateId', TujuanPembelajaran: 'tpId', CapaianTP: 'achievementId', Absensi: 'attendanceId', Ekskul: 'extracurricularId',
   P5: 'p5Id', CatatanWali: 'noteId', Log: 'logId'
 });
@@ -848,7 +849,11 @@ function ensureDefaultSettings_() {
     schoolAddress: { value: '', type: 'STRING' },
     principalName: { value: '', type: 'STRING' },
     principalNip: { value: '', type: 'STRING' },
-    schoolLogoUrl: { value: '', type: 'STRING' }
+    schoolLogoUrl: { value: '', type: 'STRING' },
+    formativeWeight: { value: 30, type: 'NUMBER' },
+    summativeWeight: { value: 30, type: 'NUMBER' },
+    asatWeight: { value: 20, type: 'NUMBER' },
+    asasWeight: { value: 20, type: 'NUMBER' }
   };
   withWriteLock_(function () {
     Object.keys(defaults).forEach(function (key) {
@@ -1074,7 +1079,7 @@ function putSetting_(key, value, type, userId) {
 }
 
 function updateSchoolSettings_(data, user) {
-  const allowed = ['schoolName', 'schoolAddress', 'principalName', 'principalNip', 'schoolLogoUrl', 'academicYears', 'activeAcademicYear', 'activeSemester'];
+  const allowed = ['schoolName', 'schoolAddress', 'principalName', 'principalNip', 'schoolLogoUrl', 'academicYears', 'activeAcademicYear', 'activeSemester', 'formativeWeight', 'summativeWeight', 'asatWeight', 'asasWeight'];
   const updates = data.settings || {};
   const keys = Object.keys(updates);
   if (!keys.length || keys.some(function (key) { return allowed.indexOf(key) === -1; })) {
@@ -1099,11 +1104,15 @@ function updateSchoolSettings_(data, user) {
         const currentActive = String(getSettingsObject_().activeAcademicYear || '');
         if (currentActive && value.indexOf(currentActive) === -1) value.push(currentActive);
       }
+      if (['formativeWeight', 'summativeWeight', 'asatWeight', 'asasWeight'].indexOf(key) !== -1) {
+        value = asFiniteNumber_(value, 'Bobot ' + key, 0, 100);
+      }
       if (key === 'schoolName') value = requiredString_(value, 'Nama sekolah', 150);
       if (typeof value === 'string' && value.length > 500) throw apiError_('VALIDATION_ERROR', 'Nilai pengaturan terlalu panjang.');
       putSetting_(key, value, typeof value === 'string' ? 'STRING' : 'JSON', user.userId);
     });
-    addLog_(user, 'UPDATE_SETTINGS', 'Pengaturan', '', { keys: keys });
+    const scoreWeights = getScoreWeights_();
+    addLog_(user, 'UPDATE_SETTINGS', 'Pengaturan', '', { keys: keys, scoreWeights: scoreWeights });
     return { settings: getSettingsObject_() };
   });
 }
@@ -1480,7 +1489,7 @@ function getTeacherAssignments_(data, user) {
   const assignments = getReferenceRows_('Pengampu').filter(function (row) {
     return String(row.teacherId) === String(user.userId) && String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
   });
-  return { term: term, locked: isSemesterLocked_(term.academicYear, term.semester), assignments: enrichAssignments_(assignments) };
+  return { term: term, locked: isSemesterLocked_(term.academicYear, term.semester), assignments: enrichAssignments_(assignments), scoreWeights: getScoreWeights_() };
 }
 
 function enrichAssignments_(assignments) {
@@ -1524,9 +1533,17 @@ function getTeacherGradeList_(data, user) {
       String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
   }).forEach(function (grade) { gradeMap[String(grade.studentId)] = publicGrade_(grade); });
   return {
-    term: term, locked: isSemesterLocked_(term.academicYear, term.semester),
+    term: term, locked: isSemesterLocked_(term.academicYear, term.semester), scoreWeights: getScoreWeights_(),
     class: classRecord, subject: subject,
-    students: students.map(function (student) { return { student: student, grade: gradeMap[String(student.studentId)] || null }; })
+    students: students.map(function (student) {
+      const grade = gradeMap[String(student.studentId)] || null;
+      if (grade) {
+        const assessment = getAssessmentScores_(student.studentId, subjectId, classId, term);
+        grade.asatScore = assessment ? assessment.asatScore : '';
+        grade.asasScore = assessment ? assessment.asasScore : '';
+      }
+      return { student: student, grade: grade };
+    })
   };
 }
 
@@ -1660,14 +1677,47 @@ function roundNumber_(value, decimals) {
   return Math.round((value + Number.EPSILON) * factor) / factor;
 }
 
-function calculateFinalScore_(formativeAverage, summativeAverage, subject) {
-  if (formativeAverage === null || summativeAverage === null) return null;
-  const formativeWeight = Number(subject.formativeWeight);
-  const summativeWeight = Number(subject.summativeWeight);
-  if (!Number.isFinite(formativeWeight) || !Number.isFinite(summativeWeight) || Math.abs(formativeWeight + summativeWeight - 100) > 0.001) {
-    throw apiError_('CONFIGURATION_ERROR', 'Bobot nilai mapel harus berjumlah 100%.');
+function getScoreWeights_() {
+  const settings = getSettingsObject_();
+  const weights = {
+    formative: Number(settings.formativeWeight === undefined ? 30 : settings.formativeWeight),
+    summative: Number(settings.summativeWeight === undefined ? 30 : settings.summativeWeight),
+    asat: Number(settings.asatWeight === undefined ? 20 : settings.asatWeight),
+    asas: Number(settings.asasWeight === undefined ? 20 : settings.asasWeight)
+  };
+  const values = Object.keys(weights).map(function (key) { return weights[key]; });
+  if (values.some(function (value) { return !Number.isFinite(value) || value < 0 || value > 100; }) || Math.abs(values.reduce(function (sum, value) { return sum + value; }, 0) - 100) > 0.001) {
+    throw apiError_('CONFIGURATION_ERROR', 'Bobot Formatif, Sumatif, ASAT, dan ASAS harus valid dan berjumlah 100%.');
   }
-  return roundNumber_((formativeAverage * formativeWeight / 100) + (summativeAverage * summativeWeight / 100), 2);
+  return weights;
+}
+
+function calculateFinalScore_(formativeAverage, summativeAverage, asatScore, asasScore, weights) {
+  if (formativeAverage === null || summativeAverage === null || asatScore === null || asasScore === null) return null;
+  return roundNumber_((formativeAverage * weights.formative / 100) + (summativeAverage * weights.summative / 100) +
+    (asatScore * weights.asat / 100) + (asasScore * weights.asas / 100), 2);
+}
+
+function getAssessmentScores_(studentId, subjectId, classId, term) {
+  return getRows_('NilaiAsesmen').find(function (row) {
+    return String(row.studentId) === String(studentId) && String(row.subjectId) === String(subjectId) &&
+      String(row.classId) === String(classId) && String(row.academicYear) === String(term.academicYear) &&
+      String(row.semester) === String(term.semester);
+  }) || null;
+}
+
+function saveAssessmentScores_(data, user, term, classId, subjectId, studentId) {
+  const asatScore = data.asatScore === '' || data.asatScore === null || data.asatScore === undefined ? '' : asFiniteNumber_(data.asatScore, 'Nilai ASAT', 0, 100);
+  const asasScore = data.asasScore === '' || data.asasScore === null || data.asasScore === undefined ? '' : asFiniteNumber_(data.asasScore, 'Nilai ASAS', 0, 100);
+  const current = getAssessmentScores_(studentId, subjectId, classId, term);
+  const now = nowIso_();
+  const record = { assessmentId: current ? current.assessmentId : makeId_(), studentId: studentId, subjectId: subjectId,
+    classId: classId, teacherId: user.userId, academicYear: term.academicYear, semester: term.semester,
+    asatScore: asatScore, asasScore: asasScore, createdAt: current ? current.createdAt : now, updatedAt: now };
+  if (current) writeRecord_('NilaiAsesmen', current._rowNumber, record);
+  else appendRecords_('NilaiAsesmen', [record]);
+  delete record._rowNumber;
+  return record;
 }
 
 function createAchievementDescription_(score, subject) {
@@ -1716,7 +1766,11 @@ function saveTeacherGrade_(data, user) {
 
     const formativeAverage = averageScores_(formativeScores, 'Nilai formatif');
     const summativeAverage = averageScores_(summativeScores, 'Nilai sumatif');
-    const finalScore = calculateFinalScore_(formativeAverage, summativeAverage, subject);
+    const assessment = saveAssessmentScores_(data, user, term, classId, subjectId, studentId);
+    const asatScore = assessment.asatScore === '' ? null : Number(assessment.asatScore);
+    const asasScore = assessment.asasScore === '' ? null : Number(assessment.asasScore);
+    const scoreWeights = getScoreWeights_();
+    const finalScore = calculateFinalScore_(formativeAverage, summativeAverage, asatScore, asasScore, scoreWeights);
     const description = descriptionSource === 'MANUAL'
       ? requiredString_(data.achievementDescription, 'Deskripsi capaian', 1000)
       : createAchievementDescription_(finalScore, subject);
@@ -1738,6 +1792,9 @@ function saveTeacherGrade_(data, user) {
     delete record._rowNumber;
     record.formativeScores = formativeScores;
     record.summativeScores = summativeScores;
+    record.asatScore = assessment.asatScore;
+    record.asasScore = assessment.asasScore;
+    record.scoreWeights = scoreWeights;
     return { grade: record };
   });
 }
@@ -1765,8 +1822,11 @@ function finalizeTeacherGrade_(data, user) {
       });
       if (missing.length) throw apiError_('VALIDATION_ERROR', 'Lengkapi capaian siswa untuk semua TP (' + missing.map(function (tp) { return 'TP ' + tp.sequence; }).join(', ') + ') sebelum finalisasi nilai.');
     }
-    if (grade.finalScore === '' || grade.finalScore === null || grade.finalScore === undefined) {
-      throw apiError_('VALIDATION_ERROR', 'Nilai formatif dan sumatif harus terisi sebelum finalisasi.');
+    const assessment = getAssessmentScores_(grade.studentId, grade.subjectId, grade.classId, term);
+    if (grade.formativeAverage === '' || grade.formativeAverage === null || grade.formativeAverage === undefined ||
+        grade.summativeAverage === '' || grade.summativeAverage === null || grade.summativeAverage === undefined ||
+        !assessment || assessment.asatScore === '' || assessment.asasScore === '' || grade.finalScore === '' || grade.finalScore === null || grade.finalScore === undefined) {
+      throw apiError_('VALIDATION_ERROR', 'Lengkapi nilai formatif, sumatif, ASAT, dan ASAS sebelum finalisasi.');
     }
     const next = Object.assign({}, grade, { status: 'FINAL', finalizedAt: nowIso_(), finalizedBy: user.userId, updatedAt: nowIso_(), updatedBy: user.userId });
     writeRecord_('Nilai', grade._rowNumber, next);
