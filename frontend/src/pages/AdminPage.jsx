@@ -416,7 +416,7 @@ export default function AdminPage() {
     const headers = ['nis', 'nisn', 'fullName', 'gender', 'kelas', 'birthPlace', 'birthDate', 'address', 'enrollmentYear'];
     const example = ['2026001', '0061234567', 'Nama Siswa', 'L', 'X RPL 1', 'Bandung', '2010-05-17', 'Alamat lengkap', '2026'];
     const sheet = XLSX.utils.aoa_to_sheet([headers, example]);
-    sheet['!cols'] = [{ wch: 16 }, { wch: 18 }, { wch: 28 }, { wch: 12 }, { wch: 18 }, { wch: 16 }, { wch: 36 }, { wch: 16 }];
+    sheet['!cols'] = [{ wch: 16 }, { wch: 18 }, { wch: 28 }, { wch: 12 }, { wch: 18 }, { wch: 18 }, { wch: 16 }, { wch: 36 }, { wch: 16 }];
     sheet['!freeze'] = { xSplit: 0, ySplit: 1 };
     const guide = XLSX.utils.aoa_to_sheet([
       ['PANDUAN TEMPLATE IMPOR SISWA'],
