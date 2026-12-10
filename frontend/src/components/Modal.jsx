@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 
 function initialValues(fields, record = {}) {
@@ -66,50 +66,96 @@ function FieldControl({ field, value, onChange, choices = [] }) {
 export default function Modal({ title, description, fields, record, choices = {}, submitLabel = 'Simpan', onClose, onSubmit, busy = false, extra = null }) {
   const [values, setValues] = useState(() => initialValues(fields, record));
   const [formError, setFormError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const panelRef = useRef(null);
+  const submittingRef = useRef(false);
+  const titleId = useId();
+  const descriptionId = useId();
 
   useEffect(() => {
+    setValues(initialValues(fields, record));
+    setFormError('');
+  }, [fields, record]);
+
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const panel = panelRef.current;
+    const focusable = panel?.querySelector('input:not([type="hidden"]), select, textarea, button');
+    focusable?.focus();
+
     function onKeyDown(event) {
-      if (event.key === 'Escape') onClose();
+      if (event.key === 'Escape' && !busy && !submittingRef.current) {
+        event.preventDefault();
+        onClose();
+      }
+      if (event.key === 'Tab' && panel) {
+        const items = [...panel.querySelectorAll('button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [href], [tabindex]:not([tabindex="-1"])')]
+          .filter((item) => item.getAttribute('aria-hidden') !== 'true');
+        if (!items.length) return;
+        const first = items[0];
+        const last = items[items.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
     }
+
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onClose]);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [onClose, busy]);
 
   async function handleSubmit(event) {
     event.preventDefault();
+    if (busy || submittingRef.current) return;
+    submittingRef.current = true;
+    setSubmitting(true);
     setFormError('');
     try {
       await onSubmit(values);
     } catch (error) {
       setFormError(error.message || 'Data belum dapat disimpan.');
+    } finally {
+      submittingRef.current = false;
+      setSubmitting(false);
     }
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/40 p-0 backdrop-blur-[2px] sm:items-center sm:p-5" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <form onSubmit={handleSubmit} className="modal-panel-enter max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-t-2xl bg-white p-5 shadow-menu sm:rounded-2xl sm:p-7">
-        <div className="mb-5 flex items-start justify-between gap-4">
-          <div>
-            <h2 className="text-lg font-semibold tracking-tight text-ink">{title}</h2>
-            {description && <p className="mt-1 text-sm text-muted">{description}</p>}
+    <div className="modal-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy && !submitting) onClose(); }}>
+      <form ref={panelRef} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={description ? descriptionId : undefined} onSubmit={handleSubmit} className="modal-panel modal-panel-enter">
+        <div className="modal-header">
+          <div className="min-w-0">
+            <h2 id={titleId} className="text-lg font-bold tracking-tight text-ink">{title}</h2>
+            {description && <p id={descriptionId} className="mt-1 text-sm leading-6 text-muted">{description}</p>}
           </div>
-          <button type="button" onClick={onClose} aria-label="Tutup" className="rounded-full p-2 text-muted transition hover:bg-canvas hover:text-ink"><X size={18} /></button>
+          <button type="button" onClick={onClose} aria-label="Tutup" disabled={busy || submitting} className="icon-button shrink-0"><X size={18} /></button>
         </div>
-        <div className="grid gap-4 sm:grid-cols-2">
-          {fields.map((field) => (
-            <div key={field.name} className={field.type === 'textarea' || field.type === 'multicheck' ? 'sm:col-span-2' : ''}>
-              {field.type !== 'checkbox' && field.type !== 'multicheck' && <label className="mb-1.5 block text-xs font-semibold text-muted">{field.label}{field.required ? ' *' : ''}</label>}
-              <FieldControl field={field} value={values[field.name]} onChange={(nextValue) => setValues((current) => ({ ...current, [field.name]: nextValue }))} choices={choices[field.source] || []} />
-            </div>
-          ))}
-          {extra}
+        <div className="modal-content">
+          <div className="grid gap-4 sm:grid-cols-2">
+            {fields.map((field) => (
+              <div key={field.name} className={field.type === 'textarea' || field.type === 'multicheck' ? 'sm:col-span-2' : ''}>
+                {field.type !== 'checkbox' && field.type !== 'multicheck' && <label className="mb-1.5 block text-xs font-semibold text-slate-600">{field.label}{field.required ? ' *' : ''}</label>}
+                <FieldControl field={field} value={values[field.name]} onChange={(nextValue) => setValues((current) => ({ ...current, [field.name]: nextValue }))} choices={choices[field.source] || []} />
+              </div>
+            ))}
+            {extra}
+          </div>
+          {formError && <p role="alert" className="mt-4 rounded-lg border border-red-100 bg-red-50 px-3 py-2.5 text-sm text-red-700">{formError}</p>}
         </div>
-        {formError && <p role="alert" className="mt-4 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{formError}</p>}
-        <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <button type="button" onClick={onClose} className="button-secondary">Batal</button>
-          <button type="submit" disabled={busy} className="button-primary">{busy ? 'Menyimpan…' : submitLabel}</button>
+        <div className="modal-footer">
+          <button type="button" onClick={onClose} disabled={busy || submitting} className="button-secondary">Batal</button>
+          <button type="submit" disabled={busy || submitting} className="button-primary">{busy || submitting ? 'Menyimpan…' : submitLabel}</button>
         </div>
       </form>
     </div>
   );
+}
 }
