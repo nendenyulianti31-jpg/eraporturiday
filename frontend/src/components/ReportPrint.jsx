@@ -78,7 +78,7 @@ function ReportFirstPage({ report }) {
 
       <section className="report-kokurikuler">
         <h2>Kokurikuler</h2>
-        {p5.length ? p5.map((item, index) => (
+        {p5.length ? p5.slice(0, 2).map((item, index) => (
           <div className="report-kokurikuler-item" key={item.p5Id || `kokurikuler-${index}`}>
             <h3>Tema/Topik {index + 1} : {item.theme || '—'}{item.dimension ? ` / ${item.dimension}` : ''}</h3>
             <p>{item.achievementLevel ? <strong>{item.achievementLevel}. </strong> : null}{item.description || '—'}</p>
@@ -108,7 +108,7 @@ function ReportFirstPage({ report }) {
           <table className="report-table report-attendance-table">
             <tbody>
               <tr><th>Sakit</th><td>{attendance.sakitDays ?? 0} hari</td></tr>
-              <tr><th>Ijin</th><td>{attendance.izinDays ?? 0} hari</td></tr>
+              <tr><th>Izin</th><td>{attendance.izinDays ?? 0} hari</td></tr>
               <tr><th>Tanpa Keterangan</th><td>{attendance.alphaDays ?? 0} hari</td></tr>
             </tbody>
           </table>
