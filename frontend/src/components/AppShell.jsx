@@ -5,6 +5,7 @@ import {
   Settings2, Users, UserRoundCheck, X, LockKeyhole, ShieldCheck, ContactRound, ClipboardList, FileText, FilePenLine, Eye, Lock
 } from 'lucide-react';
 import { useAuth } from '../AuthContext.jsx';
+import { api } from '../api.js';
 
 const iconMap = {
   ADMIN: [
@@ -50,7 +51,8 @@ function roleLabel(roles = []) {
 }
 
 export default function AppShell() {
-  const { user, logout, changePassword, returnToAdmin } = useAuth();
+  const { user, token, logout, changePassword, returnToAdmin } = useAuth();
+  const [schoolBranding, setSchoolBranding] = useState({ systemName: 'e-Rapor', schoolName: 'SMK Tutwuri Handayani', logo: '' });
   const [mobileOpen, setMobileOpen] = useState(false);
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -60,6 +62,15 @@ export default function AppShell() {
   const location = useLocation();
   const navigate = useNavigate();
   const mainRef = useRef(null);
+  useEffect(() => {
+    let active = true;
+    api.getSettings(token).then((result) => {
+      if (!active) return;
+      const settings = result.settings || {};
+      setSchoolBranding({ systemName: settings.systemName || 'e-Rapor', schoolName: settings.schoolName || 'SMK Tutwuri Handayani', logo: settings.schoolLogoDataUrl || '' });
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [token]);
   useEffect(() => {
     const main = mainRef.current;
     if (!main) return;
@@ -149,7 +160,7 @@ export default function AppShell() {
   const sidebar = (
     <>
       <div className="flex items-center gap-3 px-5 pb-7 pt-6">
-        <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-brand-600 text-white shadow-sm"><GraduationCap size={22} /></div>
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-brand-600 text-white shadow-sm">{schoolBranding.logo ? <img src={schoolBranding.logo} alt="Logo sekolah" className="h-full w-full bg-white object-contain p-1" /> : <GraduationCap size={22} />}</div>
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold tracking-tight text-ink">e-Rapor</p>
           <p className="truncate text-[11px] text-muted">SMK Tutwuri Handayani</p>
@@ -232,7 +243,7 @@ export default function AppShell() {
         <header className="sticky top-0 z-20 flex h-[68px] items-center justify-between border-b border-line bg-white/90 px-4 backdrop-blur-xl sm:px-7">
           <div className="flex items-center gap-3">
             <button type="button" onClick={() => setMobileOpen(true)} className="rounded-xl p-2 text-muted hover:bg-canvas lg:hidden" aria-label="Buka menu"><Menu size={19} /></button>
-            <div><p className="text-sm font-semibold text-ink">{activeLabel}</p><p className="hidden text-[11px] text-muted sm:block">SMK Tutwuri Handayani · Cimahi</p></div>
+            <div><p className="text-sm font-semibold text-ink">{activeLabel}</p><p className="hidden text-[11px] text-muted sm:block">{schoolBranding.schoolName}</p></div>
           </div>
           <div className="flex items-center gap-2 rounded-full border border-line bg-white px-3 py-1.5 text-xs text-muted"><span className="h-2 w-2 rounded-full bg-emerald-500" />Terhubung</div>
         </header>
@@ -282,7 +293,7 @@ export default function AppShell() {
             <div className="p-6">
               <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-red-50 text-red-600"><LogOut size={22} /></div>
               <h2 id="logout-dialog-title" className="mt-4 text-lg font-semibold tracking-tight text-ink">Keluar dari akun?</h2>
-              <p id="logout-dialog-description" className="mt-2 text-sm leading-6 text-muted">Anda akan mengakhiri sesi e-Rapor. Pastikan perubahan data sudah tersimpan sebelum keluar.</p>
+              <p id="logout-dialog-description" className="mt-2 text-sm leading-6 text-muted">Anda akan mengakhiri sesi aplikasi. Pastikan perubahan data sudah tersimpan sebelum keluar.</p>
             </div>
             <div className="flex flex-col-reverse gap-2 border-t border-line bg-slate-50/80 p-4 sm:flex-row sm:justify-end">
               <button type="button" disabled={loggingOut} onClick={() => setLogoutConfirmOpen(false)} className="button-secondary min-h-10 justify-center">Batal</button>
