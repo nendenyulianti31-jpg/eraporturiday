@@ -45,7 +45,7 @@ const PRIMARY_KEYS = Object.freeze({
 const ADMIN_CRUD_ENTITIES = Object.freeze(['Jurusan', 'Kelas', 'Siswa', 'Mapel', 'Pengampu', 'TemplateCP']);
 const REFERENCE_SHEETS = Object.freeze(['Pengaturan', 'Jurusan', 'Kelas', 'Mapel', 'Pengampu', 'TemplateCP']);
 
-/** Endpoint publik hanya auth.login. Endpoint lain wajib memiliki token sesi valid. */
+/** Endpoint publik: auth.challenge, auth.loginProof, dan auth.login (fallback kompatibilitas). Aksi lain wajib memiliki token sesi valid. */
 function doPost(e) {
   try {
     const request = parseRequest_(e);
@@ -233,7 +233,6 @@ function createLoginChallenge_(data) {
     userId: String(user.userId),
     username: username,
     nonce: nonce,
-    username: username,
     salt: String(user.passwordSalt),
     iterations: iterations,
     issuedAt: Date.now()
@@ -244,13 +243,13 @@ function createLoginChallenge_(data) {
     nonce: nonce,
     salt: String(user.passwordSalt),
     iterations: iterations,
-    algorithm: 'PBKDF2-HMAC-SHA256'
+    algorithm: 'SCRAM-PBKDF2-HMAC-SHA256'
   };
 }
 
 /**
- * Tahap 2 login: browser mengirim HMAC atas nonce dengan kunci hasil PBKDF2.
- * Server hanya menjalankan satu HMAC singkat lalu membandingkannya dengan proof.
+ * Tahap 2 login: browser mengirim SCRAM-style client proof yang terikat pada nonce.
+ * Server merekonstruksi ClientKey dan membandingkan StoredKey; tidak menjalankan PBKDF2.
  */
 function loginWithProof_(data) {
   const challengeId = String(data.challengeId || '');
