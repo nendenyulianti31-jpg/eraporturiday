@@ -1148,6 +1148,7 @@ function createUser_(data, actor) {
   const username = requiredString_(data.username, 'Username', 60).toLowerCase();
   const fullName = requiredString_(data.fullName, 'Nama lengkap', 150);
   const roles = normalizeRoles_(data.roles);
+
   // Password diturunkan di browser melalui Web Crypto. Server hanya menerima
   // salt + StoredKey, bukan password asli, agar pembuatan akun tidak membebani GAS.
   let credentials;
@@ -1162,14 +1163,24 @@ function createUser_(data, actor) {
     credentials = {
       passwordSalt: salt,
       passwordHash: storedKey,
-      passwordAlgorithm: 'SCRAM-PBKDF2-HMAC-SHA256
-    if (findByField_('Users', 'username', username, false)) throw apiError_('DUPLICATE', 'Username sudah digunakan.');
+      passwordAlgorithm: 'SCRAM-PBKDF2-HMAC-SHA256$' + iterations + '$32'
+    };
+  } else {
+    // Kompatibilitas untuk klien lama.
+    credentials = createPasswordCredentials_(String(data.password || ''));
+  }
+
+  return withWriteLock_(function () {
+    if (findByField_('Users', 'username', username, false)) {
+      throw apiError_('DUPLICATE', 'Username sudah digunakan.');
+    }
     const now = nowIso_();
     const record = Object.assign({
       userId: makeId_(), username: username, fullName: fullName, roles: JSON.stringify(roles),
       isActive: true, mustChangePassword: toBoolean_(data.mustChangePassword), createdAt: now, updatedAt: now
     }, credentials);
     appendRecords_('Users', [record]);
+    CacheService.getScriptCache().remove('users:rows:v1');
     addLog_(actor, 'CREATE', 'Users', record.userId, { username: username, roles: roles });
     return { user: publicUser_(record) };
   });
