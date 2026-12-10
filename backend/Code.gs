@@ -1155,7 +1155,7 @@ function createUser_(data, actor) {
     const salt = String(data.passwordSalt);
     const storedKey = String(data.passwordStoredKey);
     const iterations = Number(data.passwordIterations);
-    if (!/^[0-9a-f]{32}$/i.test(salt) || !/^[A-Za-z0-9_-]{40,50}$/.test(storedKey) ||
+    if (!/^[0-9a-f]{32}$/i.test(salt) || !/^[A-Za-z0-9+/=]{40,50}$/.test(storedKey) ||
         !Number.isInteger(iterations) || iterations !== getPasswordIterations_()) {
       throw apiError_('VALIDATION_ERROR', 'Data kredensial password tidak valid. Silakan coba kembali.');
     }
