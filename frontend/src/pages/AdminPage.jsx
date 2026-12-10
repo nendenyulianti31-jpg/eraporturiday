@@ -146,7 +146,8 @@ export default function AdminPage() {
       subjects: records.Mapel.filter((item) => isActive(item.isActive)).map((item) => ({ value: item.subjectId, label: `${item.code} · ${item.subjectName}${item.jurusanId ? '' : ' · Umum'}`, jurusanId: item.jurusanId || '' })),
       teachers: users.filter((item) => isActive(item.isActive) && item.roles?.includes('GURU_MAPEL')).map((item) => ({ value: item.userId, label: item.fullName })),
       homeroomTeachers: users.filter((item) => isActive(item.isActive) && item.roles?.includes('WALI_KELAS')).map((item) => ({ value: item.userId, label: item.fullName })),
-      academicYear: academicYears.map((year) => ({ value: year, label: year }))
+      academicYear: academicYears.map((year) => ({ value: year, label: year })),
+      assignments: records.Pengampu
     };
   }, [settings, records, users, activeYear]);
 
@@ -204,7 +205,13 @@ export default function AdminPage() {
 
   async function openCreate(entity) {
     const config = ENTITY_CONFIG[entity];
-    setModal({ kind: 'entity', entity, mode: 'create', fields: config.fields, record: {} });
+    const fields = config.fields.map((field) => ({
+      ...field,
+      ...(entity === 'Pengampu' && field.name === 'subjectId' ? { excludeAssigned: true } : {}),
+      ...(entity === 'Pengampu' && field.name === 'academicYear' ? { defaultValue: activeYear } : {}),
+      ...(entity === 'Pengampu' && field.name === 'semester' ? { defaultValue: activeSemester } : {})
+    }));
+    setModal({ kind: 'entity', entity, mode: 'create', fields, record: {} });
   }
 
   async function openEdit(entity, record) {
@@ -235,6 +242,15 @@ export default function AdminPage() {
         setModal(null);
         showNotice(`${targets.length} mata pelajaran berhasil dibuat untuk semua jurusan. kode mapel tetap sama di semua jurusan.`);
       } else {
+        if (entity === 'Pengampu' && mode === 'create') {
+          const duplicate = records.Pengampu.some((item) =>
+            String(item.classId) === String(payload.classId) &&
+            String(item.subjectId) === String(payload.subjectId) &&
+            String(item.academicYear) === String(payload.academicYear) &&
+            String(item.semester) === String(payload.semester)
+          );
+          if (duplicate) throw new Error('Mata pelajaran tersebut sudah ditugaskan pada kelas dan semester ini. Pilih mata pelajaran lain.');
+        }
         if (mode === 'create') await api.createEntity(entity, payload, token);
         else await api.updateEntity(entity, record[ENTITY_CONFIG[entity].key], payload, token);
         setModal(null);
