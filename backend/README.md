@@ -24,6 +24,19 @@ Backend Google Apps Script dengan Google Sheets sebagai satu-satunya database pe
 4. Password acak ditampilkan dalam dialog spreadsheet saat fungsi dijalankan. Simpan password itu dengan aman. Password tidak ditulis ke sheet; hanya salt dan hash PBKDF2 yang disimpan. Akun seed ditandai `mustChangePassword: true` dan pengguna dapat mengganti password lewat endpoint `auth.changePassword`.
 5. Seed tidak dapat dijalankan ulang ketika `Users` sudah memiliki data. Untuk mengulang pengujian, gunakan spreadsheet dummy baru. Jangan menjalankan seed pada data sekolah produksi.
 
+## Membuat Admin pertama melalui seed (disarankan untuk spreadsheet baru)
+
+Jika sheet `Users` masih kosong dan hanya ingin membuat Admin tanpa data dummy siswa/kelas/mapel:
+
+1. Pastikan `Code.gs` sudah menggunakan versi terbaru dari repository.
+2. Di editor Apps Script, pilih fungsi `seedAdminOnly`, lalu klik **Run**.
+3. Fungsi membuat akun `admin` dengan password acak kuat dan menampilkan password satu kali melalui dialog spreadsheet atau **Execution log**.
+4. Simpan password tersebut. Google Sheets hanya menyimpan salt dan hash.
+5. Deploy versi Web App terbaru melalui **Deploy → Manage deployments → Edit → New version → Deploy**.
+6. Login ke website dengan username `admin` dan password yang ditampilkan saat seed.
+
+Fungsi ini hanya membuat satu akun Admin; tidak menambahkan data siswa, kelas, jurusan, mapel, atau guru dummy. Fungsi hanya berjalan jika sheet `Users` benar-benar kosong. Jangan menjalankan seed ulang pada sheet yang sudah memiliki akun.
+
 ## Membuat Admin pertama tanpa data dummy
 
 Gunakan langkah ini bila sheet `Users` belum memiliki Admin aktif. Cara ini hanya membuat satu akun Admin dan **tidak** menambahkan siswa, kelas, atau data contoh.
