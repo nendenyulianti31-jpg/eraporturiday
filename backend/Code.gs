@@ -2110,25 +2110,7 @@ function createSeedUser_(username, fullName, roles, password, now) {
 function seedStudent_(nis, fullName, classId, now) {
   return { studentId: makeId_(), nis: nis, nisn: '', fullName: fullName, gender: 'L', birthPlace: '', birthDate: '',
     address: 'Data dummy untuk pengujian', classId: classId, enrollmentYear: '2026', isActive: true, createdAt: now, updatedAt: now };
-} + iterations + '$32'
-    };
-  } else {
-    // Kompatibilitas untuk klien lama.
-    credentials = createPasswordCredentials_(String(data.password || ''));
-  }
-  return withWriteLock_(function () {
-    if (findByField_('Users', 'username', username, false)) throw apiError_('DUPLICATE', 'Username sudah digunakan.');
-    const now = nowIso_();
-    const record = Object.assign({
-      userId: makeId_(), username: username, fullName: fullName, roles: JSON.stringify(roles),
-      isActive: true, mustChangePassword: toBoolean_(data.mustChangePassword), createdAt: now, updatedAt: now
-    }, credentials);
-    appendRecords_('Users', [record]);
-    addLog_(actor, 'CREATE', 'Users', record.userId, { username: username, roles: roles });
-    return { user: publicUser_(record) };
-  });
 }
-
 function updateUser_(data, actor) {
   const userId = requiredString_(data.userId, 'ID pengguna', 80);
   return withWriteLock_(function () {
