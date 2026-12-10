@@ -4,7 +4,6 @@ import { AlertCircle, BookOpen, Check, CheckCircle2, ChevronDown, FilePenLine, L
 import { api } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
 import Pagination from '../components/Pagination.jsx';
-import AdvancedTableToolbar from '../components/AdvancedTableToolbar.jsx';
 
 function formatGroup(value) {
   return ({
@@ -56,8 +55,8 @@ export default function TeacherPage() {
   const [selectedStudentId, setSelectedStudentId] = useState('');
   const [studentPage, setStudentPage] = useState(1);
   const [studentPageSize, setStudentPageSize] = useState(10);
-  const [studentSearch,setStudentSearch]=useState(''); const [studentFilterKey,setStudentFilterKey]=useState(''); const [studentFilterValue,setStudentFilterValue]=useState(''); const [studentSortKey,setStudentSortKey]=useState(''); const [studentSortDirection,setStudentSortDirection]=useState('asc');
-  const [tpSearch,setTpSearch]=useState(''); const [tpFilterKey,setTpFilterKey]=useState(''); const [tpFilterValue,setTpFilterValue]=useState(''); const [tpSortKey,setTpSortKey]=useState(''); const [tpSortDirection,setTpSortDirection]=useState('asc'); const [tpPage,setTpPage]=useState(1); const [tpPageSize,setTpPageSize]=useState(10);
+  const [studentSearch,setStudentSearch]=useState('');
+  const [tpSearch,setTpSearch]=useState(''); const [tpPage,setTpPage]=useState(1); const [tpPageSize,setTpPageSize]=useState(10);
   const [formativeText, setFormativeText] = useState('');
   const [summativeText, setSummativeText] = useState('');
   const [asatText, setAsatText] = useState('');
@@ -89,16 +88,7 @@ export default function TeacherPage() {
 
   const activeAssignment = useMemo(() => assignments.find((item) => item.assignmentId === activeKey) || null, [assignments, activeKey]);
   const selectedRow = useMemo(() => rows.find((item) => item.student.studentId === selectedStudentId) || null, [rows, selectedStudentId]);
-  const studentFilterColumns=[{key:'fullName',label:'Nama siswa'},{key:'nis',label:'NIS'},{key:'formativeAverage',label:'Rata-rata formatif'},{key:'summativeAverage',label:'Rata-rata sumatif'},{key:'status',label:'Status nilai'}];
-  const filteredStudentRows=useMemo(()=>{
-    const list=rows.filter(({student,grade})=>{
-      const values={fullName:student.fullName,nis:student.nis,formativeAverage:grade?.formativeAverage,summativeAverage:grade?.summativeAverage,status:grade?.status||'Belum diisi'};
-      const q=studentSearch.trim().toLowerCase();
-      return (!q||Object.values(values).some(v=>String(v??'').toLowerCase().includes(q)))&&(!studentFilterKey||!studentFilterValue.trim()||String(values[studentFilterKey]??'').toLowerCase().includes(studentFilterValue.trim().toLowerCase()));
-    });
-    if(!studentSortKey)return list;
-    return [...list].sort((a,b)=>{const get=x=>studentSortKey==='fullName'?x.student.fullName:studentSortKey==='nis'?x.student.nis:studentSortKey==='status'?(x.grade?.status||'Belum diisi'):x.grade?.[studentSortKey];const av=get(a),bv=get(b);const cmp=Number.isFinite(Number(av))&&av!==''&&bv!==''?Number(av)-Number(bv):String(av??'').localeCompare(String(bv??''),'id',{numeric:true,sensitivity:'base'});return studentSortDirection==='desc'?-cmp:cmp;});
-  },[rows,studentSearch,studentFilterKey,studentFilterValue,studentSortKey,studentSortDirection]);
+  const filteredRows=useMemo(()=>{const q=studentSearch.trim().toLowerCase();return rows.filter(row=>[row.student.fullName,row.student.nis,row.grade?.formativeAverage,row.grade?.summativeAverage,row.grade?.status||'Belum diisi'].some(value=>String(value??'').toLowerCase().includes(q)));},[rows,studentSearch]);
   const visibleRows=useMemo(()=>filteredStudentRows.slice((studentPage-1)*studentPageSize,studentPage*studentPageSize),[filteredStudentRows,studentPage,studentPageSize]);
   useEffect(() => {
     const maxPage = Math.max(1, Math.ceil(filteredStudentRows.length / studentPageSize));
@@ -170,36 +160,15 @@ export default function TeacherPage() {
 
   const selectedTp = tpList.find((tp) => tp.tpId === selectedTpId) || null;
   const selectedTpAchievement = tpAchievements.find((item) => item.tpId === selectedTpId) || null;
-  const tpFilterColumns = [
-    { key: 'fullName', label: 'Nama siswa' }, { key: 'nis', label: 'NIS' },
-    { key: 'score', label: 'Nilai TP' }, { key: 'mastery', label: 'Penguasaan' },
-    { key: 'guidance', label: 'Perlu bimbingan' }, { key: 'status', label: 'Status' }
-  ];
   const filteredTpRows = useMemo(() => {
-    const list = rows.map(({ student, grade }) => {
-      const saved = tpAchievements.find((item) => item.tpId === selectedTpId && item.studentId === student.studentId);
-      const gridKey = selectedTpId + ':' + student.studentId;
-      const pending = tpGrid[gridKey];
-      const draft = pending || { score: saved?.score ?? '', mastery: saved?.mastery ?? '', guidance: saved?.guidance ?? '' };
-      const values = {
-        fullName: student.fullName, nis: student.nis,
-        score: draft.score, mastery: draft.mastery, guidance: draft.guidance,
-        status: grade?.status === 'FINAL' ? 'FINAL' : (pending ? 'BELUM DISIMPAN' : saved ? 'TERSIMPAN' : 'BELUM DIISI')
-      };
-      return { student, grade, saved, draft, values };
-    }).filter((row) => {
-      const query = tpSearch.trim().toLowerCase();
-      return (!query || Object.values(row.values).some((value) => String(value ?? '').toLowerCase().includes(query))) &&
-        (!tpFilterKey || !tpFilterValue.trim() || String(row.values[tpFilterKey] ?? '').toLowerCase().includes(tpFilterValue.trim().toLowerCase()));
-    });
-    if (!tpSortKey) return list;
-    return [...list].sort((a, b) => {
-      const av = a.values[tpSortKey], bv = b.values[tpSortKey];
-      const numeric = tpSortKey === 'score' && av !== '' && bv !== '' && Number.isFinite(Number(av)) && Number.isFinite(Number(bv));
-      const comparison = numeric ? Number(av) - Number(bv) : String(av ?? '').localeCompare(String(bv ?? ''), 'id', { numeric: true, sensitivity: 'base' });
-      return tpSortDirection === 'desc' ? -comparison : comparison;
-    });
-  }, [rows, tpAchievements, tpGrid, selectedTpId, tpSearch, tpFilterKey, tpFilterValue, tpSortKey, tpSortDirection]);
+    const q = tpSearch.trim().toLowerCase();
+    return rows.map(({student,grade}) => {
+      const saved = tpAchievements[selectedTpId + ':' + student.studentId];
+      const draft = tpGrid[selectedTpId + ':' + student.studentId] || {score:saved?.score ?? '',mastery:saved?.mastery ?? '',guidance:saved?.guidance ?? ''};
+      const values = [student.fullName,student.nis,draft.score,draft.mastery,draft.guidance,grade?.status || 'Belum diisi'];
+      return {student,grade,saved,draft,values};
+    }).filter(row => !q || row.values.some(value => String(value ?? '').toLowerCase().includes(q)));
+  }, [rows, tpAchievements, tpGrid, selectedTpId, tpSearch]);
   const visibleTpRows = useMemo(() => filteredTpRows.slice((tpPage - 1) * tpPageSize, tpPage * tpPageSize), [filteredTpRows, tpPage, tpPageSize]);
   useEffect(() => { setTpPage(1); }, [selectedTpId, activeKey]);
   useEffect(() => { const maxPage = Math.max(1, Math.ceil(filteredTpRows.length / tpPageSize)); if (tpPage > maxPage) setTpPage(maxPage); }, [filteredTpRows.length, tpPage, tpPageSize]);
@@ -339,7 +308,7 @@ export default function TeacherPage() {
               <div><h2 className="text-base font-semibold text-ink">{activeAssignment.subject?.subjectName}</h2><p className="mt-1 text-xs text-muted">{activeAssignment.class?.className} · {formatGroup(activeAssignment.subject?.subjectGroup)}</p></div>
               <span className="rounded-full bg-canvas px-3 py-1.5 text-xs font-medium text-muted">{rows.length} siswa</span>
             </div>
-            <div className="mt-3"><AdvancedTableToolbar search={studentSearch} onSearch={v=>{setStudentSearch(v);setStudentPage(1);}} columns={studentFilterColumns} filterKey={studentFilterKey} onFilterKey={v=>{setStudentFilterKey(v);setStudentPage(1);}} filterValue={studentFilterValue} onFilterValue={v=>{setStudentFilterValue(v);setStudentPage(1);}} sortKey={studentSortKey} onSortKey={v=>{setStudentSortKey(v);setStudentPage(1);}} sortDirection={studentSortDirection} onSortDirection={v=>{setStudentSortDirection(v);setStudentPage(1);}} onReset={()=>{setStudentSearch('');setStudentFilterKey('');setStudentFilterValue('');setStudentSortKey('');setStudentSortDirection('asc');setStudentPage(1);}} /></div><div key={studentPage} className="mt-4 overflow-hidden rounded-xl border border-line pagination-page">
+            <div className="mt-3"><input type="search" className="field-control" value={studentSearch} onChange={event=>{setStudentSearch(event.target.value);setStudentPage(1);}} placeholder="Cari nama siswa, NIS, atau status nilai…" aria-label="Cari siswa" /></div><div key={studentPage} className="mt-4 overflow-hidden rounded-xl border border-line pagination-page">
               <div className="hidden grid-cols-[minmax(0,1fr)_90px_90px_82px] gap-3 bg-canvas px-3 py-2.5 text-[10px] font-semibold uppercase tracking-wide text-muted sm:grid"><span>Nama siswa</span><span>Formatif</span><span>Sumatif</span><span>Status</span></div>
               {loadingGrades ? (
                 <div className="space-y-2 p-3" role="status" aria-label="Memuat daftar siswa">
@@ -429,7 +398,7 @@ export default function TeacherPage() {
                 {tpImportName&&<span className="text-[11px] text-muted">{tpImportName}</span>}
               </div>
             </div>
-            <div className="mt-4"><AdvancedTableToolbar search={tpSearch} onSearch={value=>{setTpSearch(value);setTpPage(1);}} columns={tpFilterColumns} filterKey={tpFilterKey} onFilterKey={value=>{setTpFilterKey(value);setTpFilterValue('');setTpPage(1);}} filterValue={tpFilterValue} onFilterValue={value=>{setTpFilterValue(value);setTpPage(1);}} sortKey={tpSortKey} onSortKey={value=>{setTpSortKey(value);setTpPage(1);}} sortDirection={tpSortDirection} onSortDirection={value=>{setTpSortDirection(value);setTpPage(1);}} onReset={()=>{setTpSearch('');setTpFilterKey('');setTpFilterValue('');setTpSortKey('');setTpSortDirection('asc');setTpPage(1);}} /></div>
+            <div className="mt-4"><input type="search" className="field-control" value={tpSearch} onChange={event=>{setTpSearch(event.target.value);setTpPage(1);}} placeholder="Cari nama siswa, NIS, nilai, atau capaian TP…" aria-label="Cari capaian kompetensi" /></div>
             <div className="mt-3 overflow-x-auto rounded-xl border border-line">
               <table className="w-full min-w-[1050px] border-collapse text-left text-xs">
                 <thead className="bg-canvas text-[10px] uppercase tracking-wide text-muted"><tr><th className="w-10 px-3 py-3 text-center">No.</th><th className="min-w-[190px] px-3 py-3">Nama siswa / NIS</th><th className="w-28 px-3 py-3">Nilai TP</th><th className="min-w-[270px] px-3 py-3">Menunjukkan penguasaan</th><th className="min-w-[270px] px-3 py-3">Perlu bimbingan/penguatan</th><th className="w-24 px-3 py-3 text-center">Status</th></tr></thead>
@@ -441,7 +410,7 @@ export default function TeacherPage() {
                   <td className="px-3 py-3"><textarea className="field-control min-h-[72px] min-w-[260px]" value={draft.guidance} disabled={locked||final||tpSaving} placeholder="Aspek yang perlu bimbingan" onChange={e=>setTpGrid(prev=>({...prev,[gridKey]:{...draft,guidance:e.target.value}}))}/></td>
                   <td className="px-3 py-3 text-center">{final?<span className="rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-semibold text-emerald-700">FINAL</span>:saved?<span className="rounded-full bg-blue-50 px-2 py-1 text-[10px] font-semibold text-blue-700">TERSIMPAN</span>:<span className="text-[10px] text-muted">Belum diisi</span>}</td>
                 </tr>;})}
-                {!filteredTpRows.length&&<tr><td colSpan="6" className="px-4 py-8 text-center text-muted">{rows.length?'Tidak ada siswa yang cocok dengan pencarian atau filter.':'Belum ada siswa pada kelas ini.'}</td></tr>}</tbody>
+                {!filteredTpRows.length&&<tr><td colSpan="6" className="px-4 py-8 text-center text-muted">{rows.length?'Siswa tidak ditemukan.':'Belum ada siswa pada kelas ini.'}</td></tr>}</tbody>
               </table>
             </div>
             <Pagination page={tpPage} pageSize={tpPageSize} total={filteredTpRows.length} onPageChange={setTpPage} onPageSizeChange={(size)=>{setTpPageSize(size);setTpPage(1);}} />
