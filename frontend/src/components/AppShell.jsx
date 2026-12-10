@@ -64,11 +64,22 @@ export default function AppShell() {
   const mainRef = useRef(null);
   useEffect(() => {
     let active = true;
-    const applyBranding = (settings = {}) => setSchoolBranding({
-      systemName: settings.systemName || 'e-Rapor',
-      schoolName: settings.schoolName || 'SMK Tutwuri Handayani',
-      logo: settings.schoolLogoDataUrl || ''
-    });
+    const applyBranding = (settings = {}) => {
+      const branding = {
+        systemName: settings.systemName || 'e-Rapor',
+        schoolName: settings.schoolName || 'SMK Tutwuri Handayani',
+        logo: settings.schoolLogoDataUrl || ''
+      };
+      setSchoolBranding(branding);
+      document.title = `${branding.systemName} | ${branding.schoolName}`;
+      let favicon = document.querySelector('link[rel="icon"]');
+      if (!favicon) {
+        favicon = document.createElement('link');
+        favicon.rel = 'icon';
+        document.head.appendChild(favicon);
+      }
+      favicon.href = branding.logo || '/favicon.ico';
+    };
     const handleBrandingUpdate = (event) => applyBranding(event.detail || {});
     window.addEventListener('school-branding-updated', handleBrandingUpdate);
     api.getSettings(token).then((result) => {
