@@ -176,7 +176,17 @@ export const api = {
   getSettings: (token) => apiCall('settings.get', {}, token),
   updateSettings: (settings, token) => apiCall('admin.settings.update', { settings }, token),
   listUsers: (token) => apiCall('admin.users.list', {}, token),
-  createUser: (payload, token) => apiCall('admin.users.create', payload, token),
+  createUser: async (payload, token) => {
+    const iterations = 120000;
+    const credentials = await deriveStoredPassword(String(payload.password || ''), iterations);
+    const { password, ...safePayload } = payload;
+    return apiCall('admin.users.create', {
+      ...safePayload,
+      passwordSalt: credentials.salt,
+      passwordStoredKey: credentials.storedKey,
+      passwordIterations: iterations
+    }, token);
+  },
   updateUser: (payload, token) => apiCall('admin.users.update', payload, token),
   resetPassword: (userId, token) => apiCall('admin.users.resetPassword', { userId }, token),
   startAdminSwitchAccess: (targetUserId, pin, token) => apiCall('admin.switchAccess.start', { targetUserId, pin }, token),
