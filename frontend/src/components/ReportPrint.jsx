@@ -167,7 +167,7 @@ export default function ReportPrint({ reports = [], onPrint }) {
   return (
     <section className="rounded-2xl border border-line bg-white p-3 shadow-card sm:p-5">
       <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div><h2 className="text-sm font-semibold text-ink">Pratinjau rapor</h2><p className="mt-1 text-xs text-muted">{reports.length} siswa · 2 halaman per siswa · Letter · Word atau cetak PDF</p></div>
+        <div><h2 className="text-sm font-semibold text-ink">Pratinjau rapor</h2><p className="mt-1 text-xs text-muted">{reports.length} siswa · 2 halaman per siswa · F4/Folio · Word atau cetak PDF</p></div>
         <div className="flex flex-wrap gap-2"><button type="button" onClick={() => downloadReportDocx(reports)} className="button-primary gap-2"><Download size={16} />Unduh Word (.docx)</button><button type="button" onClick={onPrint || (() => window.print())} className="button-secondary gap-2"><Printer size={16} />Cetak / Simpan PDF</button></div>
       </div>
       <div className="print-area space-y-5">
