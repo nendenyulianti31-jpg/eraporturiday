@@ -24,6 +24,24 @@ Backend Google Apps Script dengan Google Sheets sebagai satu-satunya database pe
 4. Password acak ditampilkan dalam dialog spreadsheet saat fungsi dijalankan. Simpan password itu dengan aman. Password tidak ditulis ke sheet; hanya salt dan hash PBKDF2 yang disimpan. Akun seed ditandai `mustChangePassword: true` dan pengguna dapat mengganti password lewat endpoint `auth.changePassword`.
 5. Seed tidak dapat dijalankan ulang ketika `Users` sudah memiliki data. Untuk mengulang pengujian, gunakan spreadsheet dummy baru. Jangan menjalankan seed pada data sekolah produksi.
 
+## Membuat Admin pertama tanpa data dummy
+
+Gunakan langkah ini bila sheet `Users` belum memiliki Admin aktif. Cara ini hanya membuat satu akun Admin dan **tidak** menambahkan siswa, kelas, atau data contoh.
+
+1. Buka **Apps Script → Project Settings → Script Properties**.
+2. Tambahkan properti berikut:
+   - `INITIAL_ADMIN_USERNAME` = username pilihan (contoh: `admin.sekolah`; huruf kecil, angka, titik, garis bawah, atau tanda hubung).
+   - `INITIAL_ADMIN_NAME` = nama administrator (opsional).
+   - `INITIAL_ADMIN_PASSWORD` = password pilihan, minimal 10 karakter.
+3. Simpan Script Properties.
+4. Kembali ke editor Apps Script. Pilih fungsi `createInitialAdminFromProperties`, lalu klik **Run** dan setujui izin bila diminta.
+5. Pastikan eksekusi berhasil. Fungsi menghapus ketiga Script Properties tersebut setelah akun berhasil dibuat; password tidak dikembalikan, tidak dicatat ke log, dan hanya hash/salt yang disimpan di sheet `Users`.
+6. Deploy versi Web App terbaru melalui **Deploy → Manage deployments → Edit → New version → Deploy**.
+
+Fungsi ini menolak membuat akun bila sudah ada Admin aktif atau username sudah dipakai. Akun baru diberi role `ADMIN` dan ditandai wajib mengganti password setelah login pertama. Simpan password yang dipilih dengan aman sebelum menjalankan fungsi.
+
+**Jangan jalankan `seedDummyData()` pada spreadsheet sekolah yang berisi/akan berisi data resmi**, karena fungsi tersebut juga menambahkan akun, siswa, kelas, dan data contoh.
+
 ## Deploy Web App Apps Script
 
 1. Di Apps Script, pilih **Deploy → New deployment**.
