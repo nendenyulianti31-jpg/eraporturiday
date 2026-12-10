@@ -220,7 +220,7 @@ function createLoginChallenge_(data) {
 
   const parts = String(user.passwordAlgorithm || '').split('$');
   const iterations = Number(parts[1]);
-  if (parts.length !== 3 || parts[0] !== 'PBKDF2-HMAC-SHA256' ||
+  if (parts.length !== 3 || ['PBKDF2-HMAC-SHA256', 'SCRAM-PBKDF2-HMAC-SHA256'].indexOf(parts[0]) === -1 ||
       !Number.isInteger(iterations) || iterations < 10000 || iterations > 1000000 ||
       parts[2] !== '32' || !/^[0-9a-f]{32}$/i.test(String(user.passwordSalt || ''))) {
     throw apiError_('AUTH_CONFIG_ERROR', 'Konfigurasi autentikasi akun tidak valid. Hubungi administrator.');
@@ -233,6 +233,7 @@ function createLoginChallenge_(data) {
     userId: String(user.userId),
     username: username,
     nonce: nonce,
+    username: username,
     salt: String(user.passwordSalt),
     iterations: iterations,
     issuedAt: Date.now()
@@ -282,23 +283,76 @@ function loginWithProof_(data) {
   // Batalkan challenge bila password/salt akun berubah setelah challenge diterbitkan.
   const parts = String(user.passwordAlgorithm || '').split('$');
   const iterations = Number(parts[1]);
-  if (parts[0] !== 'PBKDF2-HMAC-SHA256' || iterations < 10000 ||
-      iterations > 1000000 || iterations !== Number(challenge.iterations) ||
+  const isLegacy = parts[0] === 'PBKDF2-HMAC-SHA256';
+  const isScram = parts[0] === 'SCRAM-PBKDF2-HMAC-SHA256';
+  if ((!isLegacy && !isScram) || !Number.isInteger(iterations) ||
+      iterations < 10000 || iterations > 1000000 || iterations !== Number(challenge.iterations) ||
       String(user.passwordSalt) !== String(challenge.salt)) {
     throw apiError_('CHALLENGE_EXPIRED', 'Data login berubah. Silakan coba masuk kembali.');
   }
 
-  const verifierBytes = Utilities.base64Decode(String(user.passwordHash || ''));
-  const expectedProof = Utilities.base64Encode(
-    Utilities.computeHmacSha256Signature(hexToBytes_(challenge.nonce), verifierBytes)
+  // Untuk akun lama, ubah salted-password menjadi StoredKey di memori sebelum verifikasi.
+  // Akun SCRAM baru sudah menyimpan StoredKey, bukan salted-password yang bisa dipakai ulang.
+  let storedKeyBytes;
+  if (isLegacy) {
+    const legacySaltedPassword = Utilities.base64Decode(String(user.passwordHash || ''));
+    const legacyClientKey = Utilities.computeHmacSha256Signature(
+      Utilities.newBlob('Client Key', 'text/plain').getBytes(),
+      legacySaltedPassword
+    );
+    storedKeyBytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, legacyClientKey);
+  } else {
+    storedKeyBytes = Utilities.base64Decode(String(user.passwordHash || ''));
+  }
+
+  const authMessage = challengeId + '|' + String(challenge.nonce) + '|' + username;
+  const serverSignature = Utilities.computeHmacSha256Signature(
+    Utilities.newBlob(authMessage, 'text/plain').getBytes(),
+    storedKeyBytes
   );
-  if (!constantTimeEquals_(proof, expectedProof)) {
+  const clientProof = Utilities.base64Decode(proof);
+  if (clientProof.length !== 32 || serverSignature.length !== 32) {
+    recordLoginFailure_(username);
+    throw apiError_('INVALID_CREDENTIALS', 'Username atau password salah.');
+  }
+  const recoveredClientKey = clientProof.map(function (byte, index) {
+    return byte ^ serverSignature[index];
+  });
+  const recoveredStoredKey = Utilities.base64Encode(
+    Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, recoveredClientKey)
+  );
+  const expectedStoredKey = Utilities.base64Encode(storedKeyBytes);
+  if (!constantTimeEquals_(recoveredStoredKey, expectedStoredKey)) {
     recordLoginFailure_(username);
     throw apiError_('INVALID_CREDENTIALS', 'Username atau password salah.');
   }
 
+  let effectiveUser = user;
+  if (isLegacy) {
+    effectiveUser = withWriteLock_(function () {
+      const current = getRows_('Users').find(function (row) {
+        return String(row.userId) === String(user.userId);
+      });
+      if (!current) throw apiError_('UNAUTHENTICATED', 'Akun tidak aktif atau tidak ditemukan.');
+      if (String(current.passwordHash) === String(user.passwordHash) &&
+          String(current.passwordAlgorithm) === String(user.passwordAlgorithm)) {
+        const next = Object.assign({}, current, {
+          passwordHash: expectedStoredKey,
+          passwordAlgorithm: 'SCRAM-PBKDF2-HMAC-SHA256$' + iterations + '$32',
+          updatedAt: nowIso_()
+        });
+        writeRecord_('Users', current._rowNumber, next);
+        return next;
+      }
+      if (String(current.passwordHash) === expectedStoredKey &&
+          String(current.passwordAlgorithm || '').indexOf('SCRAM-PBKDF2-HMAC-SHA256$') === 0) {
+        return current; // login paralel sudah menyelesaikan migrasi
+      }
+      throw apiError_('CHALLENGE_EXPIRED', 'Password akun berubah. Silakan coba masuk kembali.');
+    });
+  }
   cache.remove(loginFailureCacheKey_(username));
-  return createLoginSession_(user);
+  return createLoginSession_(effectiveUser);
 }
 
 function loginChallengeCacheKey_(challengeId) {
@@ -485,7 +539,7 @@ function configureAdminSwitchPinFromProperties() {
   const salt = randomHex_(16);
   // PIN adalah faktor autentikasi tambahan dengan format numerik 8-12 digit,
   // rate limit server-side (5 gagal / 15 menit), dan tidak pernah disimpan plaintext.
-  // PIN memakai verifikasi ringan; hash password akun tetap 120.000.
+  // PIN memakai verifikasi ringan; password akun memakai PBKDF2 120.000 iterasi yang dihitung di browser saat login.
   const iterations = 10000;
   const hash = hashPassword_(pin, salt, iterations);
   properties.setProperties({
@@ -633,28 +687,39 @@ function hashPassword_(password, saltHex, iterations) {
 
 function verifyPassword_(password, user) {
   const algorithmParts = String(user.passwordAlgorithm || '').split('$');
-  if (algorithmParts.length !== 3 || algorithmParts[0] !== 'PBKDF2-HMAC-SHA256') return false;
+  if (algorithmParts.length !== 3) return false;
+  const algorithm = algorithmParts[0];
   const iterations = Number(algorithmParts[1]);
-  if (!Number.isInteger(iterations) || iterations < 10000 || iterations > 1000000) return false;
-  const actual = hashPassword_(password, String(user.passwordSalt || ''), iterations);
-  return constantTimeEquals_(actual, String(user.passwordHash || ''));
+  if (!['PBKDF2-HMAC-SHA256', 'SCRAM-PBKDF2-HMAC-SHA256'].includes(algorithm) ||
+      !Number.isInteger(iterations) || iterations < 10000 || iterations > 1000000) return false;
+
+  const saltedPassword = hashPassword_(password, String(user.passwordSalt || ''), iterations);
+  if (algorithm === 'PBKDF2-HMAC-SHA256') {
+    return constantTimeEquals_(saltedPassword, String(user.passwordHash || ''));
+  }
+  return constantTimeEquals_(createStoredPasswordKey_(saltedPassword), String(user.passwordHash || ''));
 }
 
+function createStoredPasswordKey_(saltedPasswordBase64) {
+  const saltedPasswordBytes = Utilities.base64Decode(String(saltedPasswordBase64));
+  const clientKey = Utilities.computeHmacSha256Signature(
+    Utilities.newBlob('Client Key', 'text/plain').getBytes(),
+    saltedPasswordBytes
+  );
+  const storedKey = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, clientKey);
+  return Utilities.base64Encode(storedKey);
+}
 function createPasswordCredentials_(password) {
   validatePassword_(password);
   const saltHex = randomHex_(16);
   const iterations = getPasswordIterations_();
+  const saltedPassword = hashPassword_(password, saltHex, iterations);
   return {
     passwordSalt: saltHex,
-    passwordHash: hashPassword_(password, saltHex, iterations),
-    passwordAlgorithm: 'PBKDF2-HMAC-SHA256$' + iterations + '$32'
+    passwordHash: createStoredPasswordKey_(saltedPassword),
+    passwordAlgorithm: 'SCRAM-PBKDF2-HMAC-SHA256$' + iterations + '$32'
   };
 }
-
-/**
- * Hash akun lama diperbarui setelah password berhasil diverifikasi.
- * Pengguna tidak perlu mengganti password dan plaintext tidak disimpan.
- */
 function validatePassword_(password) {
   if (typeof password !== 'string' || password.length < 10 || password.length > 128) {
     throw apiError_('VALIDATION_ERROR', 'Password harus memiliki 10 sampai 128 karakter.');
