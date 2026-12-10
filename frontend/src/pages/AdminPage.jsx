@@ -370,8 +370,12 @@ export default function AdminPage() {
     const payload = {
       schoolName: String(form.get('schoolName') || '').trim(),
       schoolAddress: String(form.get('schoolAddress') || '').trim(),
+      city: String(form.get('city') || '').trim(),
+      reportDate: String(form.get('reportDate') || '').trim(),
       principalName: String(form.get('principalName') || '').trim(),
-      principalNip: String(form.get('principalNip') || '').trim(),
+      principalIdType: String(form.get('principalIdType') || 'NIP').trim(),
+      principalId: String(form.get('principalId') || '').trim(),
+      principalNip: String(form.get('principalId') || '').trim(),
       schoolLogoUrl: String(form.get('schoolLogoUrl') || '').trim(),
       academicYears: years.length ? years : [activeYear],
       activeAcademicYear: String(form.get('activeAcademicYear') || activeYear),
@@ -561,8 +565,11 @@ export default function AdminPage() {
               <div><label className="form-label">Nama sekolah</label><input name="schoolName" required defaultValue={settings?.schoolName || 'SMK Tutwuri Handayani'} className="field-control" /></div>
               <div><label className="form-label">Nama kepala sekolah</label><input name="principalName" defaultValue={settings?.principalName || ''} className="field-control" /></div>
               <div className="sm:col-span-2"><label className="form-label">Alamat sekolah</label><textarea name="schoolAddress" rows={2} defaultValue={settings?.schoolAddress || ''} className="field-control" /></div>
-              <div><label className="form-label">NIP kepala sekolah</label><input name="principalNip" defaultValue={settings?.principalNip || ''} className="field-control" /></div>
-              <div><label className="form-label">URL logo sekolah</label><input name="schoolLogoUrl" type="url" defaultValue={settings?.schoolLogoUrl || ''} className="field-control" placeholder="https://…" /></div>
+              <div><label className="form-label">Kota penandatanganan rapor</label><input name="city" defaultValue={settings?.city || ''} className="field-control" placeholder="Contoh: Bandung" /></div>
+              <div><label className="form-label">Tanggal rapor</label><input name="reportDate" type="date" defaultValue={settings?.reportDate || ''} className="field-control" /></div>
+              <div><label className="form-label">Jenis nomor identitas kepala sekolah</label><select name="principalIdType" defaultValue={settings?.principalIdType || 'NIP'} className="field-control"><option value="NIP">NIP</option><option value="NUPTK">NUPTK</option></select></div>
+              <div><label className="form-label">Nomor identitas kepala sekolah</label><input name="principalId" defaultValue={settings?.principalId || settings?.principalNip || ''} className="field-control" placeholder="Isi NIP atau NUPTK sesuai pilihan" /></div>
+              <div className="sm:col-span-2"><label className="form-label">URL logo sekolah</label><input name="schoolLogoUrl" type="url" defaultValue={settings?.schoolLogoUrl || ''} className="field-control" placeholder="https://…" /></div>
             </div>
           </div>
           <div className="rounded-2xl border border-line bg-white p-5 shadow-sm sm:p-6"><div className="mb-5"><h2 className="text-sm font-semibold text-ink">Tahun ajaran & semester</h2><p className="mt-1 text-xs text-muted">Pilih periode aktif yang menjadi acuan input dan pemantauan nilai.</p></div>
