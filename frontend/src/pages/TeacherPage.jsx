@@ -61,6 +61,17 @@ export default function TeacherPage() {
   const [summativeText, setSummativeText] = useState('');
   const [descriptionSource, setDescriptionSource] = useState('AUTO');
   const [description, setDescription] = useState('');
+  const [tpList, setTpList] = useState([]);
+  const [tpAchievements, setTpAchievements] = useState([]);
+  const [selectedTpId, setSelectedTpId] = useState('');
+  const [tpSequence, setTpSequence] = useState('1');
+  const [tpTitle, setTpTitle] = useState('');
+  const [tpMastery, setTpMastery] = useState('');
+  const [tpGuidance, setTpGuidance] = useState('');
+  const [tpScore, setTpScore] = useState('');
+  const [tpSaving, setTpSaving] = useState(false);
+  const [editingTpId, setEditingTpId] = useState('');
+
   const [loadingAssignments, setLoadingAssignments] = useState(true);
   const [loadingGrades, setLoadingGrades] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -129,6 +140,34 @@ export default function TeacherPage() {
   }, [token]);
 
   useEffect(() => { loadAssignments(); }, [loadAssignments]);
+
+  const loadTpData = useCallback(async (assignment, studentId) => {
+    if (!assignment?.class?.classId || !assignment?.subject?.subjectId) {
+      setTpList([]); setTpAchievements([]); return;
+    }
+    try {
+      const result = await api.teacherTpList(assignment.class.classId, assignment.subject.subjectId, studentId || '', token);
+      setTpList(result.tps || []);
+      setTpAchievements(result.achievements || []);
+      setSelectedTpId((current) => current && (result.tps || []).some((tp) => tp.tpId === current) ? current : (result.tps?.[0]?.tpId || ''));
+    } catch (loadError) {
+      setError(loadError.message || 'Daftar Tujuan Pembelajaran belum dapat dimuat.');
+    }
+  }, [token]);
+
+  useEffect(() => {
+    if (activeTab === 'capaian' && activeAssignment) loadTpData(activeAssignment, selectedStudentId);
+  }, [activeTab, activeAssignment, selectedStudentId, loadTpData]);
+
+  const selectedTp = tpList.find((tp) => tp.tpId === selectedTpId) || null;
+  const selectedTpAchievement = tpAchievements.find((item) => item.tpId === selectedTpId) || null;
+
+  useEffect(() => {
+    setTpMastery(selectedTpAchievement?.mastery || '');
+    setTpGuidance(selectedTpAchievement?.guidance || '');
+    setTpScore(selectedTpAchievement?.score === undefined ? '' : String(selectedTpAchievement.score));
+  }, [selectedTpId, selectedTpAchievement]);
+
   useEffect(() => {
     setSelectedStudentId('');
     setRows([]);
@@ -291,6 +330,70 @@ export default function TeacherPage() {
             )}
           </section>
         </div>
+      )}
+      {activeTab === 'capaian' && activeAssignment && (
+        <section className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div><h2 className="text-base font-semibold text-ink">Tujuan Pembelajaran & Capaian Kompetensi</h2><p className="mt-1 max-w-2xl text-xs leading-5 text-muted">Daftar TP dikelola oleh guru pemilik penugasan ini. Setiap siswa memiliki nilai ketercapaian, penguasaan, dan bagian yang masih perlu bimbingan untuk setiap TP.</p></div>
+            <span className="rounded-full bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-700">{tpList.length} TP</span>
+          </div>
+          <div className="mt-4 grid gap-5 lg:grid-cols-[minmax(260px,.85fr)_minmax(0,1.15fr)]">
+            <div className="space-y-3">
+              <div className="rounded-xl border border-line p-3.5">
+                <div className="flex items-center justify-between gap-2"><h3 className="text-sm font-semibold text-ink">{editingTpId ? 'Ubah Tujuan Pembelajaran' : 'Tambah Tujuan Pembelajaran'}</h3>{editingTpId && <button type="button" className="text-xs font-semibold text-muted hover:text-ink" onClick={() => {setEditingTpId('');setTpTitle('');setTpSequence(String(tpList.length+1));}}>Batal ubah</button>}</div>
+                <div className="mt-3 grid grid-cols-[84px_minmax(0,1fr)] gap-2">
+                  <div><label className="form-label">Nomor TP</label><input type="number" min="1" max="99" className="field-control" value={tpSequence} onChange={(e)=>setTpSequence(e.target.value)} disabled={locked||tpSaving}/></div>
+                  <div><label className="form-label">Rumusan tujuan pembelajaran</label><input className="field-control" value={tpTitle} onChange={(e)=>setTpTitle(e.target.value)} placeholder="Contoh: Menerapkan struktur kontrol..." disabled={locked||tpSaving}/></div>
+                </div>
+                <button type="button" disabled={locked||tpSaving||!tpTitle.trim()||!Number(tpSequence)} onClick={async()=>{
+                  setTpSaving(true);setError('');setNotice('');
+                  try {
+                    await api.saveTeacherTp({tpId:editingTpId||undefined,classId:activeAssignment.class.classId,subjectId:activeAssignment.subject.subjectId,sequence:Number(tpSequence),title:tpTitle.trim()},token);
+                    setNotice(editingTpId?'Tujuan Pembelajaran berhasil diperbarui.':'Tujuan Pembelajaran berhasil ditambahkan.');
+                    setEditingTpId('');setTpTitle('');
+                    await loadTpData(activeAssignment,selectedStudentId);
+                  } catch(e){setError(e.message||'TP belum dapat disimpan.');}
+                  finally{setTpSaving(false);}
+                }} className="button-primary mt-3 w-full">{tpSaving?'Menyimpan…':editingTpId?'Simpan perubahan TP':'Tambah TP'}</button>
+              </div>
+              <div className="space-y-2">
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">Daftar TP penugasan ini</h3>
+                {tpList.length ? tpList.map((tp)=>(
+                  <div key={tp.tpId} className={`rounded-xl border p-3 transition ${selectedTpId===tp.tpId?'border-brand-300 bg-brand-50':'border-line bg-white'}`}>
+                    <button type="button" className="w-full text-left" onClick={()=>setSelectedTpId(tp.tpId)}><p className="text-xs font-semibold text-brand-700">TP {tp.sequence}</p><p className="mt-1 text-sm font-medium text-ink">{tp.title}</p><p className="mt-1 text-[11px] text-muted">{tpAchievements.some(a=>a.tpId===tp.tpId)?'Capaian siswa terpilih sudah diisi':'Belum ada capaian untuk siswa terpilih'}</p></button>
+                    <button type="button" disabled={locked} className="mt-2 text-[11px] font-semibold text-brand-700 hover:underline" onClick={()=>{setEditingTpId(tp.tpId);setTpSequence(String(tp.sequence));setTpTitle(tp.title);}}>Ubah TP</button>
+                  </div>
+                )) : <p className="rounded-xl bg-canvas p-4 text-xs leading-5 text-muted">Belum ada TP. Tambahkan rumusan TP di atas. Daftar ini hanya berlaku untuk penugasan guru dan mapel yang sedang dipilih.</p>}
+              </div>
+            </div>
+            <div className="rounded-xl border border-line p-3.5">
+              <h3 className="text-sm font-semibold text-ink">Capaian per siswa</h3>
+              {!selectedRow ? <p className="mt-3 rounded-lg bg-canvas p-4 text-xs text-muted">Pilih siswa pada daftar di atas untuk mengisi capaian setiap TP.</p> : !selectedTp ? <p className="mt-3 rounded-lg bg-canvas p-4 text-xs text-muted">Tambahkan TP terlebih dahulu.</p> : (
+                <>
+                  <div className="mt-2 rounded-lg bg-canvas p-3"><p className="text-xs font-semibold text-ink">{selectedRow.student.fullName}</p><p className="mt-1 text-xs text-muted">TP {selectedTp.sequence} · {selectedTp.title}</p></div>
+                  {selectedRow.grade?.status==='FINAL' ? <p className="mt-3 rounded-lg border border-amber-100 bg-amber-50 p-3 text-xs text-amber-800">Nilai mapel sudah final. Capaian TP hanya dapat dilihat dan tidak dapat diubah.</p> : (
+                    <div className="mt-3 space-y-3">
+                      <div><label className="form-label">Nilai ketercapaian TP (0–100)</label><input type="number" min="0" max="100" className="field-control tabular-nums" value={tpScore} onChange={(e)=>setTpScore(e.target.value)} placeholder="Contoh: 85" disabled={locked||tpSaving}/></div>
+                      <div><label className="form-label">Menunjukkan penguasaan</label><textarea className="field-control min-h-20" value={tpMastery} onChange={(e)=>setTpMastery(e.target.value)} placeholder="Jelaskan kompetensi yang sudah dikuasai siswa berdasarkan TP ini." disabled={locked||tpSaving}/></div>
+                      <div><label className="form-label">Perlu bimbingan/penguatan</label><textarea className="field-control min-h-20" value={tpGuidance} onChange={(e)=>setTpGuidance(e.target.value)} placeholder="Jelaskan aspek yang masih perlu dilatih atau dibimbing." disabled={locked||tpSaving}/></div>
+                      <button type="button" disabled={locked||tpSaving||tpScore===''||!tpMastery.trim()||!tpGuidance.trim()} className="button-primary w-full" onClick={async()=>{
+                        setTpSaving(true);setError('');setNotice('');
+                        try {
+                          await api.saveTeacherTpAssessment({tpId:selectedTp.tpId,studentId:selectedRow.student.studentId,score:Number(tpScore),mastery:tpMastery.trim(),guidance:tpGuidance.trim()},token);
+                          setNotice('Capaian TP untuk siswa berhasil disimpan.');
+                          await loadTpData(activeAssignment,selectedStudentId);
+                        } catch(e){setError(e.message||'Capaian TP belum dapat disimpan.');}
+                        finally{setTpSaving(false);}
+                      }}>{tpSaving?'Menyimpan…':'Simpan capaian TP'}</button>
+                    </div>
+                  )}
+                  {selectedTpAchievement && <div className="mt-4 rounded-lg border border-line p-3 text-xs leading-5"><p className="font-semibold text-ink">Capaian tersimpan · Nilai {selectedTpAchievement.score}</p><p className="mt-2"><strong>Penguasaan:</strong> {selectedTpAchievement.mastery}</p><p className="mt-2"><strong>Perlu bimbingan:</strong> {selectedTpAchievement.guidance}</p></div>}
+                </>
+              )}
+            </div>
+          </div>
+          <p className="mt-4 text-[11px] leading-5 text-muted">Ringkasan rapor akan mengambil capaian TP yang sudah diisi untuk siswa tersebut. TP dan penilaiannya tersimpan terpisah dari guru lain, meskipun nama mapelnya sama.</p>
+        </section>
       )}
       {activeTab === 'preview' && activeAssignment && <section className="space-y-4 rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="text-base font-semibold text-ink">Pratinjau rapor mata pelajaran</h2><p className="mt-1 text-xs leading-5 text-muted">Pratinjau ini menampilkan hasil belajar dari mapel yang Anda ampu. Nilai yang masuk rapor hanya nilai berstatus FINAL.</p></div><button type="button" onClick={() => window.print()} className="no-print button-primary gap-2"><FilePenLine size={15} />Cetak / Simpan PDF</button></div>
