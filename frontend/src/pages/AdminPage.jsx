@@ -234,11 +234,21 @@ export default function AdminPage() {
   }
 
   async function handleResetPassword(targetUser) {
-    if (!window.confirm(`Reset password untuk ${targetUser.fullName}? Password sementara hanya akan ditampilkan satu kali.`)) return;
+    if (!window.confirm(`Reset password untuk ${targetUser.fullName}? Password sementara akan langsung ditampilkan. Password lama tidak berlaku lagi.`)) return;
     try {
       const result = await api.resetPassword(targetUser.userId, token);
-      setResetSecret({ fullName: targetUser.fullName, password: result.temporaryPassword });
-      showNotice('Password sementara berhasil dibuat.');
+      const temporaryPassword = String(result?.temporaryPassword || '');
+      if (!temporaryPassword) {
+        throw new Error('Reset berhasil diproses, tetapi password sementara tidak diterima dari Apps Script. Jangan tutup halaman; coba muat ulang daftar pengguna.');
+      }
+
+      // Dialog browser menjadi jalur utama agar password pasti terlihat meskipun modal React tertutup/tertutup lapisan lain.
+      window.prompt(
+        `PASSWORD SEMENTARA UNTUK ${targetUser.fullName}\nSalin teks pada kotak ini (Ctrl+A lalu Ctrl+C). Password lama sudah tidak berlaku.`,
+        temporaryPassword
+      );
+      setResetSecret({ fullName: targetUser.fullName, password: temporaryPassword });
+      showNotice('Password sementara ditampilkan. Simpan sebelum menutup dialog.');
     } catch (error) {
       showNotice(error.message || 'Password belum dapat direset.', 'error');
     }
