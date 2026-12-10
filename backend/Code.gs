@@ -1560,6 +1560,7 @@ function saveTeacherTp_(data, user) {
   assertSemesterOpen_(term.academicYear, term.semester);
   const title = requiredString_(data.title, 'Rumusan TP', 500);
   const sequence = asFiniteNumber_(data.sequence, 'Urutan TP', 1, 99);
+  if (!Number.isInteger(sequence)) throw apiError_('VALIDATION_ERROR', 'Nomor TP harus berupa bilangan bulat.');
   return withWriteLock_(function () {
     const now = nowIso_();
     const tpId = String(data.tpId || '');
@@ -1734,6 +1735,19 @@ function finalizeTeacherGrade_(data, user) {
     requireTeacherAssignment_(user, grade.classId, grade.subjectId, term);
     if (String(grade.teacherId) !== String(user.userId)) throw apiError_('FORBIDDEN', 'Hanya guru pembuat draft yang dapat melakukan finalisasi.');
     if (grade.status === 'FINAL') throw apiError_('GRADE_FINAL', 'Nilai sudah difinalisasi.');
+    const assignment = requireTeacherAssignment_(user, grade.classId, grade.subjectId, term);
+    const activeTps = getRows_('TujuanPembelajaran').filter(function (tp) {
+      return String(tp.assignmentId) === String(assignment.assignmentId) && toBoolean_(tp.isActive);
+    });
+    if (activeTps.length) {
+      const achievements = getRows_('CapaianTP').filter(function (item) {
+        return String(item.studentId) === String(grade.studentId) && String(item.assignmentId) === String(assignment.assignmentId);
+      });
+      const missing = activeTps.filter(function (tp) {
+        return !achievements.some(function (item) { return String(item.tpId) === String(tp.tpId); });
+      });
+      if (missing.length) throw apiError_('VALIDATION_ERROR', 'Lengkapi capaian siswa untuk semua TP (' + missing.map(function (tp) { return 'TP ' + tp.sequence; }).join(', ') + ') sebelum finalisasi nilai.');
+    }
     if (grade.finalScore === '' || grade.finalScore === null || grade.finalScore === undefined) {
       throw apiError_('VALIDATION_ERROR', 'Nilai formatif dan sumatif harus terisi sebelum finalisasi.');
     }
@@ -1787,6 +1801,8 @@ function getGradeCompleteness_(data, homeroomUser) {
   const assignments = getReferenceRows_('Pengampu').filter(function (row) {
     return classIds.indexOf(String(row.classId)) !== -1 && String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
   });
+  const reportTps = getRows_('TujuanPembelajaran');
+  const reportTpAchievements = getRows_('CapaianTP');
   const grades = getRows_('Nilai').filter(function (row) {
     return String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
   });
@@ -1930,20 +1946,20 @@ function getStudentReport_(data, user) {
       String(row.academicYear) === term.academicYear && String(row.semester) === term.semester && row.status === 'FINAL';
   }).map(function (grade) {
     const subject = findByIdCached_('Mapel', grade.subjectId);
-    const tpRows = getRows_('TujuanPembelajaran').filter(function (tp) {
+    const tpRows = reportTps.filter(function (tp) {
       return String(tp.teacherId) === String(grade.teacherId) && String(tp.subjectId) === String(grade.subjectId) &&
         String(tp.classId) === String(classId) && String(tp.academicYear) === term.academicYear &&
         String(tp.semester) === term.semester && toBoolean_(tp.isActive);
     }).sort(function (a, b) { return Number(a.sequence) - Number(b.sequence); });
     const tpDescriptions = tpRows.map(function (tp) {
-      const achievement = getRows_('CapaianTP').find(function (item) {
+      const achievement = reportTpAchievements.find(function (item) {
         return String(item.tpId) === String(tp.tpId) && String(item.studentId) === String(studentId);
       });
       if (!achievement) return null;
       return 'TP ' + tp.sequence + ' (' + tp.title + '): Menunjukkan penguasaan: ' + achievement.mastery + '. Perlu bimbingan/penguatan: ' + achievement.guidance + '.';
     }).filter(Boolean);
     const publicGrade = publicGrade_(grade);
-    if (tpDescriptions.length) publicGrade.achievementDescription = tpDescriptions.join('\\n');
+    if (tpDescriptions.length) publicGrade.achievementDescription = tpDescriptions.join(' ');
     return { grade: publicGrade, subject: subject };
   }).sort(function (left, right) {
     const groupOrder = APP.SUBJECT_GROUPS;
