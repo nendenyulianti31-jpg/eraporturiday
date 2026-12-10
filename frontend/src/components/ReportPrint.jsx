@@ -15,9 +15,11 @@ function formatDate(value) {
   return date.toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
 }
 
-function formatMonthYear(value = new Date()) {
-  const monthYear = new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric' }).format(value);
-  return monthYear.charAt(0).toUpperCase() + monthYear.slice(1);
+function formatReportDate(value) {
+  if (!value) return '...........................';
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(String(value)) ? new Date(String(value) + 'T12:00:00') : new Date(value);
+  if (Number.isNaN(date.getTime())) return String(value);
+  return new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }).format(date);
 }
 
 function semesterLabel(semester) {
@@ -131,13 +133,13 @@ function ReportFirstPage({ report }) {
 function ReportSignatures({ report }) {
   const { school = {}, homeroomTeacher = {} } = report;
   const city = school.city || '...........................';
-  const monthYear = school.reportMonthYear || '...........................';
+  const reportDate = formatReportDate(school.reportDate || school.reportMonthYear);
   return <>
     <section className="report-parent-response">
       <h2>Tanggapan Orang Tua/Wali Murid</h2>
       <div className="report-parent-response-writing">{school.parentResponse || ''}</div>
     </section>
-    <p className="report-signing-date">{city}, {monthYear}</p>
+    <p className="report-signing-date">{city}, {reportDate}</p>
     <div className="report-signature-pair">
       <section><p>Orang Tua/Wali</p><div className="report-signature-space" /><p className="report-signature-name">( ........................................ )</p></section>
       <section><p>Wali Kelas</p><div className="report-signature-space" /><p className="report-signature-name">{homeroomTeacher.fullName || '...........................'}</p><p className="report-nip">NIP. {homeroomTeacher.nip || '...........................'}</p></section>
@@ -145,7 +147,7 @@ function ReportSignatures({ report }) {
     <section className="report-principal-signature">
       <p>Mengetahui,</p><p>Kepala Sekolah</p><div className="report-principal-space" />
       <p className="report-signature-name">{school.principalName || '...........................'}</p>
-      <p className="report-nip">NIP. {school.principalNip || '................................'}</p>
+      <p className="report-nip">{school.principalIdType || 'NIP'}. {school.principalId || school.principalNip || '................................'}</p>
     </section>
   </>;
 }
