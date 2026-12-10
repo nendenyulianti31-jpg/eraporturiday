@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
   BookOpen, ChevronDown, GraduationCap, LayoutDashboard, LogOut, Menu, School,
   Settings2, Users, UserRoundCheck, X, LockKeyhole, ShieldCheck, ContactRound, ClipboardList, FileText, Lock
@@ -52,7 +52,6 @@ export default function AppShell() {
   const [passwordError, setPasswordError] = useState('');
   const [passwordBusy, setPasswordBusy] = useState(false);
   const location = useLocation();
-  const navigate = useNavigate();
   const isAdmin = user?.roles?.includes('ADMIN');
   const adminSection = new URLSearchParams(location.search).get('section') || 'overview';
   const activeAdminItem = adminMenuGroups.flatMap((group) => group.items).find((item) => item.id === adminSection);
