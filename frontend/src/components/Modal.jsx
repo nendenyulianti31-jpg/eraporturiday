@@ -71,11 +71,13 @@ export default function Modal({ title, description, fields, record, choices = {}
   const submittingRef = useRef(false);
   const titleId = useId();
   const descriptionId = useId();
+  const fieldsKey = fields.map((field) => field.name + ':' + (field.type || 'text')).join('|');
+  const recordKey = JSON.stringify(record || {});
 
   useEffect(() => {
     setValues(initialValues(fields, record));
     setFormError('');
-  }, [fields, record]);
+  }, [fieldsKey, recordKey]);
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
@@ -157,5 +159,4 @@ export default function Modal({ title, description, fields, record, choices = {}
       </form>
     </div>
   );
-}
 }
