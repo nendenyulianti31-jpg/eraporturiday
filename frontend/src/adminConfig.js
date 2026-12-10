@@ -2,6 +2,7 @@ export const ADMIN_NAV = [
   { id: 'overview', label: 'Ringkasan', icon: 'LayoutDashboard' },
   { id: 'settings', label: 'Sekolah & Periode', icon: 'Settings2' },
   { id: 'users', label: 'Pengguna & Guru', icon: 'Users' },
+  { id: 'switch', label: 'Tukar Akses', icon: 'KeyRound' },
   { id: 'Jurusan', label: 'Jurusan', icon: 'GraduationCap' },
   { id: 'Kelas', label: 'Kelas & Wali', icon: 'School' },
   { id: 'Siswa', label: 'Siswa', icon: 'ContactRound' },
