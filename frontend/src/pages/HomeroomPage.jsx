@@ -209,7 +209,15 @@ export default function HomeroomPage() {
     setActiveTab('p5');
   }
 
-  if (loading) return <div className="rounded-2xl border border-line bg-white p-8 text-center text-sm text-muted">Memuat ruang wali kelas…</div>;
+  if (loading) return (
+    <div className="space-y-4 rounded-lg border border-line bg-white p-5" role="status" aria-label="Memuat ruang wali kelas">
+      <div className="skeleton-shimmer h-5 w-52 rounded" />
+      <div className="skeleton-shimmer h-3 w-3/4 rounded" />
+      <div className="grid gap-3 pt-3 sm:grid-cols-3">
+        {[0, 1, 2].map((item) => <div key={item} className="rounded-lg border border-line p-4"><div className="skeleton-shimmer h-4 w-2/3 rounded" /><div className="skeleton-shimmer mt-4 h-8 w-1/3 rounded" /><div className="skeleton-shimmer mt-3 h-3 w-full rounded" /></div>)}
+      </div>
+    </div>
+  );
 
   return (
     <div className="space-y-6">
