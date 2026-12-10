@@ -42,8 +42,9 @@ export async function apiCall(action, data = {}, token = null) {
   return result.data;
 }
 
-async function createLoginProof(password, challenge) {
-  if (!globalThis.crypto?.subtle) {
+async function createLoginProof(password, username, challenge) {
+  const subtle = globalThis.crypto?.subtle;
+  if (!subtle) {
     throw new ApiError('Browser tidak mendukung verifikasi login aman. Gunakan browser terbaru melalui HTTPS.', 'CRYPTO_UNAVAILABLE');
   }
   const textEncoder = new TextEncoder();
@@ -63,42 +64,56 @@ async function createLoginProof(password, challenge) {
     return bytes;
   };
 
-  const passwordKey = await crypto.subtle.importKey(
+  const passwordKey = await subtle.importKey(
     'raw',
     textEncoder.encode(String(password)),
     'PBKDF2',
     false,
     ['deriveBits']
   );
-  const verifier = await crypto.subtle.deriveBits({
+  const saltedPassword = await subtle.deriveBits({
     name: 'PBKDF2',
     salt: hexToBytes(saltHex),
     iterations: Number(challenge.iterations),
     hash: 'SHA-256'
   }, passwordKey, 256);
 
-  const hmacKey = await crypto.subtle.importKey(
+  const saltedPasswordHmacKey = await subtle.importKey(
     'raw',
-    verifier,
+    saltedPassword,
     { name: 'HMAC', hash: 'SHA-256' },
     false,
     ['sign']
   );
-  const signature = await crypto.subtle.sign(
-    'HMAC',
-    hmacKey,
-    hexToBytes(String(challenge.nonce))
+  const clientKey = await subtle.sign('HMAC', saltedPasswordHmacKey, textEncoder.encode('Client Key'));
+  const storedKey = await subtle.digest('SHA-256', clientKey);
+  const storedKeyHmacKey = await subtle.importKey(
+    'raw',
+    storedKey,
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
   );
-  const bytes = new Uint8Array(signature);
+
+  const normalizedUsername = String(username).trim().toLowerCase();
+  const authMessage = challenge.challengeId + '|' + challenge.nonce + '|' + normalizedUsername;
+  const serverSignature = await subtle.sign('HMAC', storedKeyHmacKey, textEncoder.encode(authMessage));
+  const clientBytes = new Uint8Array(clientKey);
+  const signatureBytes = new Uint8Array(serverSignature);
+  const proofBytes = new Uint8Array(clientBytes.length);
+  for (let i = 0; i < clientBytes.length; i += 1) {
+    proofBytes[i] = clientBytes[i] ^ signatureBytes[i];
+  }
+
   let binary = '';
-  for (let i = 0; i < bytes.length; i += 1) binary += String.fromCharCode(bytes[i]);
+  for (let i = 0; i < proofBytes.length; i += 1) binary += String.fromCharCode(proofBytes[i]);
   return btoa(binary);
 }
 
 export const api = {
   login: async ({ username, password }) => {
     const challenge = await apiCall('auth.challenge', { username });
-    const proof = await createLoginProof(password, challenge);
+    const proof = await createLoginProof(password, username, challenge);
     return apiCall('auth.loginProof', { challengeId: challenge.challengeId, proof });
   },
   me: (token) => apiCall('auth.me', {}, token),
