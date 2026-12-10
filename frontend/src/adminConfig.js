@@ -69,9 +69,9 @@ export const ENTITY_CONFIG = {
     fields: [
       { name: 'teacherId', label: 'Guru mata pelajaran', type: 'select', source: 'teachers', required: true },
       { name: 'classId', label: 'Kelas', type: 'select', source: 'classes', required: true },
-      { name: 'subjectId', label: 'Mata pelajaran', type: 'select', source: 'subjects', required: true, filterBy: 'classId', matchBy: 'jurusanId' },
       { name: 'academicYear', label: 'Tahun ajaran', type: 'select', source: 'academicYear', required: true },
-      { name: 'semester', label: 'Semester', type: 'select', options: [{ value: 'GANJIL', label: 'Ganjil' }, { value: 'GENAP', label: 'Genap' }], required: true }
+      { name: 'semester', label: 'Semester', type: 'select', options: [{ value: 'GANJIL', label: 'Ganjil' }, { value: 'GENAP', label: 'Genap' }], required: true },
+      { name: 'subjectId', label: 'Mata pelajaran', type: 'select', source: 'subjects', required: true, filterBy: 'classId', matchBy: 'jurusanId' }
     ]
   },
   TemplateCP: {
