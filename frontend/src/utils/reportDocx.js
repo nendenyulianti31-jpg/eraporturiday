@@ -72,10 +72,10 @@ function competencyText(item) {
 
 function reportTables(report) {
   const { school = {}, student = {}, class: classInfo = {}, term = {}, grades = [], attendance = {}, extracurriculars = [], p5 = [], homeroomNote = '', homeroomTeacher = {} } = report || {};
-  const identityWidths = [1350, 220, 2700, 1450, 220, 3698];
+  const identityWidths = [1350, 220, 4626, 1440, 220, 1782];
   const identityRows = [
     [['Nama', true], [':', false], [safe(student.fullName), true], ['Kelas', true], [':', false], [safe(classInfo.className), true]],
-    [['NISN', true], [':', false], [safe(student.nisn), true], ['Fase', true], [':', false], [phaseFromClass(classInfo), true]],
+    [['NIS / NISN', true], [':', false], [safe([student.nis, student.nisn].filter(Boolean).join(' / ')), true], ['Fase', true], [':', false], [phaseFromClass(classInfo), true]],
     [['Nama Sekolah', true], [':', false], [safe(school.schoolName), true], ['Semester', true], [':', false], [semesterNo(term.semester), true]],
     [['Alamat', true], [':', false], [safe(school.schoolAddress), true], ['Tahun Pelajaran', true], [':', false], [safe(term.academicYear), true]],
   ].map((values) => values.map((value, index) => cell(para(value[0], { bold: value[1], size: 9.5, align: index === 1 || index === 4 ? AlignmentType.CENTER : AlignmentType.LEFT }), identityWidths[index])));
