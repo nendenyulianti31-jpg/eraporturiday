@@ -159,16 +159,21 @@ export default function Modal({ title, description, fields, record, choices = {}
                   field={field}
                   value={values[field.name]}
                   onChange={(nextValue) => setValues((current) => {
-                    if (field.name === 'classId') {
-                      const subjectField = fields.find((item) => item.name === 'subjectId' && item.filterBy === 'classId');
-                      if (subjectField) {
-                        const selectedClass = (choices.classes || []).find((item) => item.value === nextValue);
-                        const currentSubject = (choices.subjects || []).find((item) => item.value === current[subjectField.name]);
-                        const subjectStillValid = currentSubject && (!currentSubject.jurusanId || currentSubject.jurusanId === (selectedClass?.jurusanId || ''));
-                        return { ...current, [field.name]: nextValue, ...(subjectStillValid ? {} : { [subjectField.name]: '' }) };
-                      }
+                    const next = { ...current, [field.name]: nextValue };
+                    const subjectField = fields.find((item) => item.name === 'subjectId' && item.filterBy === 'classId');
+                    if (subjectField && ['classId', 'academicYear', 'semester'].includes(field.name) && current[subjectField.name]) {
+                      const selectedClass = (choices.classes || []).find((item) => item.value === next.classId);
+                      const currentSubject = (choices.subjects || []).find((item) => item.value === current[subjectField.name]);
+                      const wrongMajor = currentSubject && currentSubject.jurusanId && currentSubject.jurusanId !== (selectedClass?.jurusanId || '');
+                      const alreadyAssigned = (choices.assignments || []).some((assignment) =>
+                        String(assignment.classId) === String(next.classId) &&
+                        String(assignment.subjectId) === String(current[subjectField.name]) &&
+                        String(assignment.academicYear) === String(next.academicYear) &&
+                        String(assignment.semester) === String(next.semester)
+                      );
+                      if (wrongMajor || alreadyAssigned) next[subjectField.name] = '';
                     }
-                    return { ...current, [field.name]: nextValue };
+                    return next;
                   })}
                   choices={(() => {
                     const options = choices[field.source] || [];
