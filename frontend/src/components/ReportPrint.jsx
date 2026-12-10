@@ -81,7 +81,7 @@ function ReportFirstPage({ report }) {
         {p5.length ? p5.slice(0, 2).map((item, index) => (
           <div className="report-kokurikuler-item" key={item.p5Id || `kokurikuler-${index}`}>
             <h3>Tema/Topik {index + 1} : {item.theme || '—'}{item.dimension ? ` / ${item.dimension}` : ''}</h3>
-            <p>{item.achievementLevel ? <strong>{item.achievementLevel}. </strong> : null}{item.description || '—'}</p>
+            <p>{item.achievementLevel ? <strong>{item.achievementLevel}. </strong> : null}{item.description || 'Menunjukkan penguasaan: —. Perlu bimbingan/penguatan: —.'}</p>
           </div>
         )) : <p className="report-empty">Belum ada data kokurikuler pada semester ini.</p>}
       </section>
