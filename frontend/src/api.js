@@ -13,7 +13,7 @@ const WRITE_ACTIONS = new Set([
   'admin.settings.update', 'admin.users.create', 'admin.users.update', 'admin.users.resetPassword',
   'admin.switchAccess.start', 'admin.crud.create', 'admin.crud.update', 'admin.crud.delete',
   'admin.students.importCsv', 'admin.semester.setLock',
-  'teacher.grade.save', 'teacher.grade.finalize', 'teacher.tp.save', 'teacher.tp.assess',
+  'teacher.grade.save', 'teacher.grade.finalize', 'teacher.tp.save', 'teacher.tp.assess', 'teacher.tp.assess.bulk',
   'homeroom.attendance.save', 'homeroom.extracurricular.save', 'homeroom.p5.save', 'homeroom.note.save'
 ]);
 const inFlightWrites = new Map();
@@ -209,6 +209,7 @@ Object.assign(api, {
   teacherTpList: (classId, subjectId, studentId, token) => apiCall('teacher.tp.list', { classId, subjectId, studentId }, token),
   saveTeacherTp: (payload, token) => apiCall('teacher.tp.save', payload, token),
   saveTeacherTpAssessment: (payload, token) => apiCall('teacher.tp.assess', payload, token),
+  saveTeacherTpAssessmentsBulk: (items, token) => apiCall('teacher.tp.assess.bulk', { items }, token),
 
   // API Wali Kelas
   homeroomClasses: (token) => apiCall('homeroom.classes', {}, token),
