@@ -91,6 +91,8 @@ export default function AdminPage() {
   const [switchTargetId, setSwitchTargetId] = useState('');
   const [switchPin, setSwitchPin] = useState('');
   const [switchBusy, setSwitchBusy] = useState(false);
+  const [logoData, setLogoData] = useState('');
+  const [logoBusy, setLogoBusy] = useState(false);
 
   const activeYear = settings?.activeAcademicYear || '2026/2027';
   const activeSemester = settings?.activeSemester || 'GANJIL';
@@ -107,6 +109,7 @@ export default function AdminPage() {
       const nextRecords = {};
       ENTITY_KEYS.forEach((entity, index) => { nextRecords[entity] = entityResults[index]?.records || []; });
       setSettings(settingResult.settings || {});
+      setLogoData(settingResult.settings?.schoolLogoDataUrl || '');
       setUsers(userResult.users || []);
       setRecords(nextRecords);
     } catch (error) {
@@ -363,12 +366,57 @@ export default function AdminPage() {
     }
   }
 
+  async function handleLogoUpload(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    event.target.value = '';
+    if (!/^image\/(png|jpeg|webp)$/.test(file.type)) {
+      showNotice('Gunakan gambar PNG, JPG, atau WebP.', 'error'); return;
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      showNotice('Ukuran logo maksimal 8 MB sebelum diproses.', 'error'); return;
+    }
+    setLogoBusy(true);
+    try {
+      const source = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error('File logo tidak dapat dibaca.'));
+        reader.readAsDataURL(file);
+      });
+      const image = await new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => reject(new Error('Gambar logo tidak valid.'));
+        img.src = source;
+      });
+      const canvas = document.createElement('canvas');
+      const scale = Math.min(1, 320 / Math.max(image.width, image.height));
+      canvas.width = Math.max(1, Math.round(image.width * scale));
+      canvas.height = Math.max(1, Math.round(image.height * scale));
+      const context = canvas.getContext('2d');
+      context.clearRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      let encoded = '';
+      for (const quality of [0.82, 0.72, 0.62, 0.52, 0.42]) {
+        encoded = canvas.toDataURL('image/jpeg', quality);
+        if (encoded.length <= 44000) break;
+      }
+      if (!encoded || encoded.length > 48000) throw new Error('Logo terlalu kompleks. Gunakan gambar yang lebih sederhana atau ukuran lebih kecil.');
+      setLogoData(encoded);
+      showNotice('Logo berhasil dimuat. Klik Simpan Pengaturan agar digunakan.');
+    } catch (error) {
+      showNotice(error.message || 'Logo gagal diproses.', 'error');
+    } finally { setLogoBusy(false); }
+  }
+
   async function saveSettings(event) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const years = String(form.get('academicYears') || '').split(',').map((item) => item.trim()).filter(Boolean);
     const payload = {
       schoolName: String(form.get('schoolName') || '').trim(),
+      systemName: String(form.get('systemName') || '').trim(),
       schoolAddress: String(form.get('schoolAddress') || '').trim(),
       city: String(form.get('city') || '').trim(),
       reportDate: String(form.get('reportDate') || '').trim(),
@@ -376,7 +424,7 @@ export default function AdminPage() {
       principalIdType: String(form.get('principalIdType') || 'NIP').trim(),
       principalId: String(form.get('principalId') || '').trim(),
       principalNip: String(form.get('principalId') || '').trim(),
-      schoolLogoUrl: String(form.get('schoolLogoUrl') || '').trim(),
+      schoolLogoDataUrl: logoData,
       academicYears: years.length ? years : [activeYear],
       activeAcademicYear: String(form.get('activeAcademicYear') || activeYear),
       activeSemester: String(form.get('activeSemester') || activeSemester),
@@ -563,13 +611,29 @@ export default function AdminPage() {
           <div className="rounded-2xl border border-line bg-white p-5 shadow-sm sm:p-6"><div className="mb-5"><h2 className="text-sm font-semibold text-ink">Identitas sekolah</h2><p className="mt-1 text-xs text-muted">Data ini digunakan pada bagian identitas rapor.</p></div>
             <div className="grid gap-4 sm:grid-cols-2">
               <div><label className="form-label">Nama sekolah</label><input name="schoolName" required defaultValue={settings?.schoolName || 'SMK Tutwuri Handayani'} className="field-control" /></div>
+              <div><label className="form-label">Nama sistem</label><input name="systemName" defaultValue={settings?.systemName || 'e-Rapor'} className="field-control" placeholder="Contoh: e-Rapor SMK" /><p className="mt-1 text-[11px] text-muted">Ditampilkan pada identitas aplikasi di menu samping.</p></div>
               <div><label className="form-label">Nama kepala sekolah</label><input name="principalName" defaultValue={settings?.principalName || ''} className="field-control" /></div>
               <div className="sm:col-span-2"><label className="form-label">Alamat sekolah</label><textarea name="schoolAddress" rows={2} defaultValue={settings?.schoolAddress || ''} className="field-control" /></div>
               <div><label className="form-label">Kota penandatanganan rapor</label><input name="city" defaultValue={settings?.city || ''} className="field-control" placeholder="Contoh: Bandung" /></div>
               <div><label className="form-label">Tanggal rapor</label><input name="reportDate" type="date" defaultValue={settings?.reportDate || ''} className="field-control" /></div>
               <div><label className="form-label">Jenis nomor identitas kepala sekolah</label><select name="principalIdType" defaultValue={settings?.principalIdType || 'NIP'} className="field-control"><option value="NIP">NIP</option><option value="NUPTK">NUPTK</option></select></div>
               <div><label className="form-label">Nomor identitas kepala sekolah</label><input name="principalId" defaultValue={settings?.principalId || settings?.principalNip || ''} className="field-control" placeholder="Isi NIP atau NUPTK sesuai pilihan" /></div>
-              <div className="sm:col-span-2"><label className="form-label">URL logo sekolah</label><input name="schoolLogoUrl" type="url" defaultValue={settings?.schoolLogoUrl || ''} className="field-control" placeholder="https://…" /></div>
+              <div className="sm:col-span-2">
+                <label className="form-label">Logo sekolah</label>
+                <div className="flex flex-col gap-4 rounded-xl border border-dashed border-line bg-canvas/60 p-4 sm:flex-row sm:items-center">
+                  <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-line bg-white">
+                    {logoData ? <img src={logoData} alt="Pratinjau logo sekolah" className="h-full w-full object-contain p-2" /> : <School size={30} className="text-slate-300" />}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <input type="file" accept="image/png,image/jpeg,image/webp" onChange={handleLogoUpload} className="block w-full text-xs text-muted file:mr-3 file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-brand-700 hover:file:bg-brand-100" />
+                    <p className="mt-2 text-[11px] leading-5 text-muted">Pilih PNG, JPG, atau WebP. Gambar otomatis diperkecil dan dioptimalkan agar ringan. Maksimal 8 MB sebelum diproses.</p>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {logoData && <button type="button" onClick={()=>setLogoData('')} className="button-secondary min-h-8 px-3 text-xs">Hapus logo</button>}
+                      {logoBusy && <span className="text-xs text-muted">Mengoptimalkan gambar…</span>}
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
           <div className="rounded-2xl border border-line bg-white p-5 shadow-sm sm:p-6"><div className="mb-5"><h2 className="text-sm font-semibold text-ink">Tahun ajaran & semester</h2><p className="mt-1 text-xs text-muted">Pilih periode aktif yang menjadi acuan input dan pemantauan nilai.</p></div>
