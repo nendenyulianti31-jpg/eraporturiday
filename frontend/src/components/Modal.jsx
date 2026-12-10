@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { X } from 'lucide-react';
+import { createPortal } from 'react-dom';
 
 function initialValues(fields, record = {}) {
   return fields.reduce((values, field) => {
@@ -130,7 +131,7 @@ export default function Modal({ title, description, fields, record, choices = {}
     }
   }
 
-  return (
+  return createPortal(
     <div className="modal-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy && !submitting) onClose(); }}>
       <form ref={panelRef} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={description ? descriptionId : undefined} onSubmit={handleSubmit} className="modal-panel modal-panel-enter">
         <div className="modal-header">
@@ -157,6 +158,7 @@ export default function Modal({ title, description, fields, record, choices = {}
           <button type="submit" disabled={busy || submitting} className="button-primary">{busy || submitting ? 'Menyimpan…' : submitLabel}</button>
         </div>
       </form>
-    </div>
+    </div>,
+    document.body
   );
 }
