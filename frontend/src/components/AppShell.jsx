@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
-  BookOpen, ChevronDown, GraduationCap, LayoutDashboard, LogOut, Menu, School,
+  ArrowLeftRight, BookOpen, ChevronDown, GraduationCap, LayoutDashboard, LogOut, Menu, School,
   Settings2, Users, UserRoundCheck, X, LockKeyhole, ShieldCheck, ContactRound, ClipboardList, FileText, Lock
 } from 'lucide-react';
 import { useAuth } from '../AuthContext.jsx';
@@ -31,7 +31,10 @@ const adminMenuGroups = [
     { id: 'Pengampu', label: 'Penugasan', icon: ClipboardList },
     { id: 'TemplateCP', label: 'Template Capaian', icon: FileText }
   ] },
-  { label: 'Pengguna', items: [{ id: 'users', label: 'Pengguna & Guru', icon: Users }] },
+  { label: 'Pengguna', items: [
+    { id: 'users', label: 'Pengguna & Guru', icon: Users },
+    { id: 'switch', label: 'Tukar Akses', icon: ArrowLeftRight }
+  ] },
   { label: 'Pengendalian', items: [{ id: 'lock', label: 'Kunci Semester', icon: Lock }] }
 ];
 
@@ -44,7 +47,7 @@ function roleLabel(roles = []) {
 }
 
 export default function AppShell() {
-  const { user, logout, changePassword } = useAuth();
+  const { user, logout, changePassword, returnToAdmin } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -52,6 +55,9 @@ export default function AppShell() {
   const [passwordError, setPasswordError] = useState('');
   const [passwordBusy, setPasswordBusy] = useState(false);
   const location = useLocation();
+  const navigate = useNavigate();
+  const [returningToAdmin, setReturningToAdmin] = useState(false);
+  const [returnAccessError, setReturnAccessError] = useState('');
   const isAdmin = user?.roles?.includes('ADMIN');
   const adminSection = new URLSearchParams(location.search).get('section') || 'overview';
   const activeAdminItem = adminMenuGroups.flatMap((group) => group.items).find((item) => item.id === adminSection);
@@ -60,6 +66,19 @@ export default function AppShell() {
   useEffect(() => { setExpandedAdminGroup(activeAdminGroup); }, [activeAdminGroup]);
   const navItems = useMemo(() => (user?.roles || []).flatMap((role) => iconMap[role] || []), [user]);
   const activeLabel = (isAdmin ? activeAdminItem?.label : navItems.find((item) => location.pathname.startsWith(item.to))?.label) || 'Dashboard';
+
+  async function handleReturnToAdmin() {
+    setReturningToAdmin(true);
+    setReturnAccessError('');
+    try {
+      await returnToAdmin();
+      navigate('/admin', { replace: true });
+    } catch (error) {
+      setReturnAccessError(error.message || 'Belum dapat kembali ke Admin. Sesi Admin mungkin sudah berakhir.');
+    } finally {
+      setReturningToAdmin(false);
+    }
+  }
 
   async function submitPasswordChange(event) {
     event.preventDefault();
@@ -175,6 +194,20 @@ export default function AppShell() {
           </div>
           <div className="flex items-center gap-2 rounded-full border border-line bg-white px-3 py-1.5 text-xs text-muted"><span className="h-2 w-2 rounded-full bg-emerald-500" />Terhubung</div>
         </header>
+        {user?.isSwitchedAccess && (
+          <div className="border-b border-amber-200 bg-amber-50 px-4 py-3 sm:px-7">
+            <div className="mx-auto flex max-w-[1500px] flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <div className="text-xs leading-5 text-amber-900">
+                <p className="font-semibold">Tukar Akses aktif · {user.fullName}</p>
+                <p>Dimulai oleh Admin {user.actingAdminName || 'sekolah'}. Akses sementara berakhir setelah maksimal 1 jam.</p>
+                {returnAccessError && <p role="alert" className="mt-1 font-semibold text-red-700">{returnAccessError}</p>}
+              </div>
+              <button type="button" disabled={returningToAdmin} onClick={handleReturnToAdmin} className="button-secondary min-h-9 shrink-0 gap-2 border-amber-300 bg-white text-amber-900 hover:bg-amber-100">
+                <ArrowLeftRight size={15} />{returningToAdmin ? 'Mengembalikan akses…' : 'Kembali ke Admin'}
+              </button>
+            </div>
+          </div>
+        )}
         <main className="mx-auto w-full max-w-[1500px] p-4 sm:p-6 lg:p-8"><Outlet /></main>
       </div>
       {user?.mustChangePassword && (
