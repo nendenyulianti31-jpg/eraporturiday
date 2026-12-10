@@ -130,7 +130,7 @@ function ReportSecondPage({ report }) {
     <article className="report-page report-second-page">
       <section className="report-parent-response">
         <h2>Tanggapan Orang Tua/Wali Murid</h2>
-        <div className="report-parent-response-writing" />
+        <div className="report-parent-response-writing">Kami merasa nyaman dan aman menitipkan anak kami di sekolah ini, karena lingkungan sekolah yang kondusif dan guru-guru yang penyayang.</div>
       </section>
 
       <p className="report-signing-date">{schoolCity}, {formatMonthYear()}</p>
