@@ -51,8 +51,12 @@ const semesterName = (semester) => semester === 'GENAP' ? 'GENAP' : 'GASAL';
 
 function competencyText(item) {
   const existing = String(item.grade?.achievementDescription || '').trim();
-  if (existing) return existing;
   const score = Number(item.grade?.finalScore);
+  if (existing) {
+    if (Number.isFinite(score) && score < 78 && !/perlu bimbingan|perlu bantuan/i.test(existing)) return `Perlu bimbingan/bantuan. ${existing}`;
+    if (Number.isFinite(score) && score >= 78 && score < 88 && !/perlu ditingkatkan|perlu meningkatkan/i.test(existing)) return `${existing} Perlu meningkatkan ketelitian dan kemandirian dalam penerapannya.`;
+    return existing;
+  }
   const subject = item.subject?.subjectName || 'mata pelajaran';
   if (!Number.isFinite(score)) return '...........................';
   if (score >= 88) return `Menunjukkan penguasaan yang sangat baik dalam kompetensi ${subject}.`;
