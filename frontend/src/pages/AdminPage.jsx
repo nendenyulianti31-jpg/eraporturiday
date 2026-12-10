@@ -328,7 +328,15 @@ export default function AdminPage() {
   const titleForSection = ADMIN_NAV.find((item) => item.id === section)?.label || 'Administrasi';
 
   if (loading) {
-    return <div className="flex min-h-[50vh] items-center justify-center"><div className="flex items-center gap-3 text-sm text-muted"><RefreshCw size={17} className="animate-spin" />Memuat data administrasi…</div></div>;
+    return (
+      <div className="space-y-5" role="status" aria-label="Memuat data administrasi">
+        <div><div className="skeleton-shimmer h-3 w-36 rounded" /><div className="skeleton-shimmer mt-3 h-6 w-56 rounded" /></div>
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {[0, 1, 2, 3].map((item) => <div key={item} className="rounded-lg border border-line bg-white p-4"><div className="skeleton-shimmer h-3 w-2/3 rounded" /><div className="skeleton-shimmer mt-4 h-8 w-1/3 rounded" /><div className="skeleton-shimmer mt-3 h-3 w-4/5 rounded" /></div>)}
+        </div>
+        <div className="rounded-lg border border-line bg-white p-4"><div className="skeleton-shimmer h-4 w-40 rounded" />{[0, 1, 2, 3].map((item) => <div key={item} className="skeleton-shimmer mt-4 h-10 w-full rounded" />)}</div>
+      </div>
+    );
   }
 
   if (loadError && !settings) {
