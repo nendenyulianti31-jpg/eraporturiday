@@ -8,6 +8,16 @@ export class ApiError extends Error {
   }
 }
 
+const WRITE_ACTIONS = new Set([
+  'auth.changePassword', 'auth.switchAccess.end',
+  'admin.settings.update', 'admin.users.create', 'admin.users.update', 'admin.users.resetPassword',
+  'admin.switchAccess.start', 'admin.crud.create', 'admin.crud.update', 'admin.crud.delete',
+  'admin.students.importCsv', 'admin.semester.setLock',
+  'teacher.grade.save', 'teacher.grade.finalize',
+  'homeroom.attendance.save', 'homeroom.extracurricular.save', 'homeroom.p5.save', 'homeroom.note.save'
+]);
+const inFlightWrites = new Map();
+
 export async function apiCall(action, data = {}, token = null) {
   if (!API_URL) {
     throw new ApiError('URL API belum diatur. Isi VITE_API_URL pada .env.local.', 'CONFIG_ERROR');
@@ -15,7 +25,10 @@ export async function apiCall(action, data = {}, token = null) {
 
   const payload = { action, data };
   if (token) payload.token = token;
+  const requestKey = WRITE_ACTIONS.has(action) ? JSON.stringify([action, data, token || '']) : null;
+  if (requestKey && inFlightWrites.has(requestKey)) return inFlightWrites.get(requestKey);
 
+  const request = (async () => {
   let response;
   try {
     response = await fetch(API_URL, {
@@ -40,6 +53,15 @@ export async function apiCall(action, data = {}, token = null) {
     throw new ApiError(error.message || `Permintaan gagal (HTTP ${response.status}).`, error.code || 'HTTP_ERROR');
   }
   return result.data;
+  })();
+
+  if (!requestKey) return request;
+  inFlightWrites.set(requestKey, request);
+  try {
+    return await request;
+  } finally {
+    if (inFlightWrites.get(requestKey) === request) inFlightWrites.delete(requestKey);
+  }
 }
 
 async function createLoginProof(password, username, challenge) {
