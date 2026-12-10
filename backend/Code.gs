@@ -222,7 +222,7 @@ function login_(data) {
     throw apiError_('INVALID_CREDENTIALS', 'Username atau password salah.');
   }
 
-  // Password lama (120.000 iterasi) diperbarui otomatis ke 10.000 setelah login valid.
+  // Password lama diperbarui otomatis ke 10.000 iterasi setelah login berhasil.
   const upgradeStartedAt = Date.now();
   const effectiveUser = upgradePasswordHashIfNeeded_(password, user);
   const upgradeMs = Date.now() - upgradeStartedAt;
@@ -345,7 +345,7 @@ function configureAdminSwitchPinFromProperties() {
   const salt = randomHex_(16);
   // PIN adalah faktor autentikasi tambahan dengan format numerik 8-12 digit,
   // rate limit server-side (5 gagal / 15 menit), dan tidak pernah disimpan plaintext.
-  // Iterasi khusus PIN dan password akun disesuaikan agar verifikasi GAS lebih ringan.
+  // Iterasi khusus PIN diturunkan agar verifikasi GAS cepat; hash password akun tetap 120.000.
   const iterations = 10000;
   const hash = hashPassword_(pin, salt, iterations);
   properties.setProperties({
@@ -516,7 +516,7 @@ function validatePassword_(password) {
 }
 
 function getPasswordIterations_() {
-  // Nilai tetap agar tidak ada konfigurasi lama yang tanpa sengaja membuat login berat.
+  // Nilai tetap agar properti lama tidak membuat login kembali lambat.
   return APP.DEFAULT_PASSWORD_ITERATIONS;
 }
 
@@ -1843,8 +1843,8 @@ function seedStudent_(nis, fullName, classId, now) {
 }
 
 /**
- * Hash akun lama dinaikkan ke konfigurasi ringan setelah password berhasil diverifikasi.
- * Tidak meminta pengguna mengganti password dan tidak pernah menyimpan plaintext.
+ * Hash akun lama diperbarui setelah password berhasil diverifikasi.
+ * Pengguna tidak perlu mengganti password dan plaintext tidak disimpan.
  */
 function upgradePasswordHashIfNeeded_(password, user) {
   const parts = String(user.passwordAlgorithm || '').split('
@@ -3188,12 +3188,10 @@ function seedStudent_(nis, fullName, classId, now) {
 
   const credentials = createPasswordCredentials_(password, targetIterations);
   return withWriteLock_(function () {
-    // Baca ulang dari Sheet di dalam lock agar tidak menimpa perubahan password yang lebih baru.
     const current = getRows_('Users').find(function (row) {
       return String(row.userId) === String(user.userId);
     });
     if (!current || String(current.passwordHash) !== String(user.passwordHash)) return current || user;
-
     const next = Object.assign({}, current, credentials, { updatedAt: nowIso_() });
     writeRecord_('Users', current._rowNumber, next);
     return next;
