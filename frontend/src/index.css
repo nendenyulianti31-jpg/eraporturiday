@@ -14,7 +14,8 @@
 html { min-width: 320px; min-height: 100%; background: #f7f7f5; scroll-behavior: smooth; }
 body { margin: 0; min-width: 320px; min-height: 100vh; background: #f7f7f5; }
 button, input, select, textarea { font: inherit; }
-button { -webkit-tap-highlight-color: transparent; }
+button, a { -webkit-tap-highlight-color: transparent; }
+button:focus-visible, a:focus-visible { outline: 3px solid rgba(20,50,92,.35); outline-offset: 2px; }
 button:disabled { cursor: not-allowed; opacity: .58; }
 ::selection { background: #dce5f0; color: #14325c; }
 .tabular-nums, .score-value, [data-numeric="true"] { font-variant-numeric: tabular-nums lining-nums; }
