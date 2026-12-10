@@ -4,7 +4,7 @@ import {
   Activity, AlertCircle, ArrowDownToLine, BookOpen, Check, CheckCircle2, ChevronRight,
   CircleHelp, ClipboardList, Copy, FileText, GraduationCap, LayoutDashboard, Lock,
   Plus, RefreshCw, School, Search, Settings2, ShieldCheck, Unlock, Upload, Users,
-  UserRound, X, Trash2, Pencil, KeyRound
+  UserRound, X, Trash2, Pencil, KeyRound, FileSpreadsheet
 } from 'lucide-react';
 import { useAuth } from '../AuthContext.jsx';
 import { api } from '../api.js';
