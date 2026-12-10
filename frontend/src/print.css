@@ -1,4 +1,4 @@
-@page { size: 210mm 330mm; margin: 12.7mm; }
+@page { size: 210mm 330mm; margin: 0; }
 .report-page { box-sizing:border-box; width:184.6mm; max-width:100%; min-height:304.6mm; margin:0 auto; padding:0; background:#fff; color:#000; font-family:Arial,Helvetica,sans-serif; font-size:9pt; line-height:1.25; border:0; }
 .report-identity-table,.report-table { width:100%; border-collapse:collapse; table-layout:fixed; }
 .report-identity-table { margin-bottom:4mm; font-size:9pt; }
@@ -36,7 +36,7 @@
 @media print {
  html,body,#root{min-width:0!important;width:100%!important;background:#fff!important}
  body *{visibility:hidden!important}.print-area,.print-area *{visibility:visible!important}
- .print-area{position:absolute!important;inset:0 auto auto 0!important;display:block!important;width:100%!important;margin:0!important;padding:0!important;background:#fff!important}
+ .print-area{position:absolute!important;inset:0 auto auto 0!important;display:block!important;box-sizing:border-box!important;width:100%!important;margin:0!important;padding:12.7mm!important;background:#fff!important}
  .no-print{display:none!important}
  .report-page{box-sizing:border-box!important;width:184.6mm!important;max-width:none!important;min-height:304.6mm!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important;break-after:page;page-break-after:always}
  .report-page:last-child{break-after:auto;page-break-after:auto}
