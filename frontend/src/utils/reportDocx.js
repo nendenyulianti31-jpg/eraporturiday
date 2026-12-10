@@ -178,7 +178,7 @@ export async function downloadReportDocx(reports) {
     sections: [{
       properties: {
         page: {
-          size: { width: 12240, height: 15840 },
+          size: { width: 12240, height: 18720 },
           margin: { left: 680, right: 510, top: 907, bottom: 283 },
         },
       },
