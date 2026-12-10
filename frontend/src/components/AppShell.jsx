@@ -138,7 +138,7 @@ export default function AppShell() {
           <p className="truncate text-[11px] text-muted">SMK Tutwuri Handayani</p>
         </div>
       </div>
-      <div className="px-3">
+      <div className="sidebar-scroll-area min-h-0 flex-1 overflow-y-auto overscroll-contain px-3">
         <p className="px-3 pb-2 text-[10px] font-bold uppercase tracking-[0.15em] text-slate-400">Menu utama</p>
         {isAdmin ? (
           <nav className="space-y-1.5" aria-label="Menu utama administrator">
