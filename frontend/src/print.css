@@ -40,6 +40,6 @@
  .no-print{display:none!important}
  .report-page{box-sizing:border-box!important;width:190mm!important;max-width:none!important;min-height:277mm!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important;break-after:page;page-break-after:always}
  .report-page:last-child{break-after:auto;page-break-after:auto}
- .report-table,.report-kokurikuler,.report-bottom-grid,.report-footer-blocks,.report-parent-response,.report-signature-pair,.report-principal-signature{break-inside:avoid;page-break-inside:avoid}
+ .report-kokurikuler-item,.report-bottom-grid,.report-footer-blocks,.report-parent-response,.report-signature-pair,.report-principal-signature{break-inside:avoid;page-break-inside:avoid}
  .report-table tr{break-inside:avoid;page-break-inside:avoid}
 }
