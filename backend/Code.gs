@@ -249,6 +249,12 @@ function authenticate_(token) {
     cache.remove(sessionCacheKey_(token));
     throw apiError_('UNAUTHENTICATED', 'Akun tidak aktif atau tidak ditemukan.');
   }
+
+  // Perpanjang sesi bergulir selama akun aktif digunakan.
+  // CacheService membatasi TTL hingga 6 jam; setelah tidak ada aktivitas selama itu,
+  // pengguna harus login kembali. Token tidak diperpanjang jika sesi sudah hilang.
+  session.expiresAt = Date.now() + (APP.SESSION_TTL_SECONDS * 1000);
+  cache.put(sessionCacheKey_(token), JSON.stringify(session), APP.SESSION_TTL_SECONDS);
   return user;
 }
 
