@@ -8,11 +8,14 @@ import HomeroomPage from './pages/HomeroomPage.jsx';
 
 function LoadingScreen() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-canvas p-4">
-      <div className="w-full max-w-sm rounded-lg border border-line bg-white p-6" role="status" aria-label="Memeriksa sesi pengguna">
-        <div className="flex items-center gap-3"><div className="skeleton-shimmer h-10 w-10 rounded-lg" /><div className="min-w-0 flex-1"><div className="skeleton-shimmer h-3.5 w-28 rounded" /><div className="skeleton-shimmer mt-2 h-3 w-40 rounded" /></div></div>
-        <div className="skeleton-shimmer mt-7 h-3 w-full rounded" /><div className="skeleton-shimmer mt-3 h-3 w-5/6 rounded" />
-        <p className="mt-5 text-center text-xs text-muted">Memeriksa sesi pengguna…</p>
+    <div className="session-loading-screen" role="status" aria-label="Memeriksa sesi pengguna">
+      <div className="session-loading-content">
+        <div className="session-spinner" aria-hidden="true">
+          <span className="session-spinner-core" />
+          <span className="session-spinner-orbit" />
+        </div>
+        <p className="session-loading-title">Memeriksa sesi pengguna</p>
+        <p className="session-loading-caption">Mohon tunggu sebentar</p>
       </div>
     </div>
   );
