@@ -407,18 +407,75 @@ export default function AdminPage() {
     }
   }
 
+  function downloadStudentTemplate() {
+    const XLSX = window.XLSX;
+    if (!XLSX) {
+      showNotice('Fitur Excel belum termuat. Periksa koneksi internet lalu muat ulang halaman.', 'error');
+      return;
+    }
+    const headers = ['nis', 'nisn', 'fullName', 'gender', 'birthPlace', 'birthDate', 'address', 'enrollmentYear'];
+    const example = ['2026001', '0061234567', 'Nama Siswa', 'L', 'Bandung', '2010-05-17', 'Alamat lengkap', '2026'];
+    const sheet = XLSX.utils.aoa_to_sheet([headers, example]);
+    sheet['!cols'] = [{ wch: 16 }, { wch: 18 }, { wch: 28 }, { wch: 12 }, { wch: 18 }, { wch: 16 }, { wch: 36 }, { wch: 16 }];
+    sheet['!freeze'] = { xSplit: 0, ySplit: 1 };
+    const guide = XLSX.utils.aoa_to_sheet([
+      ['PANDUAN TEMPLATE IMPOR SISWA'],
+      ['Kolom', 'Wajib', 'Keterangan'],
+      ['nis', 'Ya', 'Nomor Induk Siswa. Harus unik.'],
+      ['nisn', 'Tidak', 'Nomor Induk Siswa Nasional.'],
+      ['fullName', 'Ya', 'Nama lengkap siswa.'],
+      ['gender', 'Ya', 'Isi L untuk laki-laki atau P untuk perempuan.'],
+      ['birthPlace', 'Tidak', 'Tempat lahir.'],
+      ['birthDate', 'Tidak', 'Tanggal lahir dengan format YYYY-MM-DD.'],
+      ['address', 'Tidak', 'Alamat siswa.'],
+      ['enrollmentYear', 'Tidak', 'Tahun masuk, contoh 2026.'],
+      [],
+      ['Petunjuk', 'Isi data mulai baris kedua pada sheet Data Siswa. Jangan ubah nama header. Pilih kelas tujuan di aplikasi sebelum mengunggah. Maksimal 1.000 siswa per impor. NIS yang sudah terdaftar atau ganda akan ditolak.']
+    ]);
+    guide['!cols'] = [{ wch: 22 }, { wch: 12 }, { wch: 90 }];
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, sheet, 'Data Siswa');
+    XLSX.utils.book_append_sheet(workbook, guide, 'Panduan');
+    XLSX.writeFile(workbook, 'Template_Impor_Siswa_E-Rapor.xlsx');
+  }
+
   async function handleCsv(event) {
     const file = event.target.files?.[0];
     if (!file) return;
     setCsvResult('');
     try {
-      const text = await file.text();
-      const parsed = parseCsv(text);
+      const extension = file.name.split('.').pop().toLowerCase();
+      let parsed;
+      if (['xlsx', 'xls'].includes(extension)) {
+        const XLSX = window.XLSX;
+        if (!XLSX) throw new Error('Pembaca Excel belum termuat. Periksa koneksi internet lalu muat ulang halaman.');
+        const workbook = XLSX.read(await file.arrayBuffer(), { type: 'array', cellDates: true });
+        const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+        if (!firstSheet) throw new Error('Sheet Data Siswa tidak ditemukan.');
+        parsed = XLSX.utils.sheet_to_json(firstSheet, { defval: '', raw: false, blankrows: false });
+      } else if (extension === 'csv') {
+        parsed = parseCsv(await file.text());
+      } else {
+        throw new Error('Gunakan file Excel .xlsx atau .xls, atau CSV.');
+      }
       const expectedHeaders = ['nis', 'nisn', 'fullName', 'gender', 'birthPlace', 'birthDate', 'address', 'enrollmentYear'];
-      const hasRequired = ['nis', 'fullName', 'gender'].every((field) => Object.prototype.hasOwnProperty.call(parsed[0] || {}, field));
-      if (!parsed.length || !hasRequired) throw new Error('CSV harus memiliki header nis, fullName, dan gender. Gunakan nama kolom sesuai panduan.');
-      const unknownHeaders = Object.keys(parsed[0]).filter((header) => !expectedHeaders.includes(header));
-      if (unknownHeaders.length) throw new Error(`Kolom CSV tidak dikenal: ${unknownHeaders.join(', ')}.`);
+      if (!parsed.length) throw new Error('Belum ada baris data siswa pada file.');
+      const headers = Object.keys(parsed[0]).map((header) => String(header).trim());
+      const hasRequired = ['nis', 'fullName', 'gender'].every((field) => headers.includes(field));
+      if (!hasRequired) throw new Error('Header wajib: nis, fullName, dan gender. Unduh dan gunakan template resmi.');
+      const unknownHeaders = headers.filter((header) => !expectedHeaders.includes(header));
+      if (unknownHeaders.length) throw new Error(`Kolom tidak dikenal: ${unknownHeaders.join(', ')}. Gunakan template resmi.`);
+      parsed = parsed.map((row) => {
+        const normalized = {};
+        expectedHeaders.forEach((header) => {
+          let value = row[header] ?? '';
+          if (value instanceof Date && !Number.isNaN(value.getTime())) value = value.toISOString().slice(0, 10);
+          normalized[header] = typeof value === 'string' ? value.trim() : value;
+        });
+        return normalized;
+      }).filter((row) => Object.values(row).some((value) => String(value ?? '').trim() !== ''));
+      if (!parsed.length) throw new Error('Tidak ada baris siswa yang berisi data.');
+      if (parsed.length > 1000) throw new Error('Maksimal 1.000 siswa per impor. Pisahkan file menjadi beberapa bagian.');
       if (!csvClassId) throw new Error('Pilih kelas tujuan sebelum mengimpor siswa.');
       setCsvBusy(true);
       const result = await api.importStudents(parsed, csvClassId, token);
@@ -426,8 +483,8 @@ export default function AdminPage() {
       showNotice(`${result.imported} siswa berhasil diimpor.`);
       await refreshAll(false);
     } catch (error) {
-      setCsvResult(error.message || 'File CSV belum dapat diproses.');
-      showNotice(error.message || 'Impor CSV gagal.', 'error');
+      setCsvResult(error.message || 'File belum dapat diproses.');
+      showNotice(error.message || 'Impor siswa gagal.', 'error');
     } finally {
       setCsvBusy(false);
       event.target.value = '';
@@ -564,8 +621,7 @@ export default function AdminPage() {
       {ENTITY_KEYS.includes(section) && (
         <section className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm">
           <div className="flex flex-col gap-3 border-b border-line p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5"><div><h2 className="text-sm font-semibold text-ink">{ENTITY_CONFIG[section].title}</h2><p className="mt-1 text-xs text-muted">{ENTITY_CONFIG[section].description}</p></div><div className="flex flex-col gap-2 sm:flex-row">
-              {section === 'Siswa' && <button type="button" onClick={() => setModal({ kind: 'csv' })} className="button-secondary inline-flex items-center justify-center gap-2"><Upload size={15} />Impor CSV</button>}
-              <button type="button" onClick={() => openCreate(section)} className="button-primary inline-flex items-center justify-center gap-2"><Plus size={16} />Tambah data</button>
+              {section === 'Siswa' ? <><button type="button" onClick={downloadStudentTemplate} className="button-secondary inline-flex items-center justify-center gap-2"><ArrowDownToLine size={15} />Unduh Template Excel</button><button type="button" onClick={() => setModal({ kind: 'csv' })} className="button-primary inline-flex items-center justify-center gap-2"><Upload size={15} />Impor Excel</button></> : <button type="button" onClick={() => openCreate(section)} className="button-primary inline-flex items-center justify-center gap-2"><Plus size={16} />Tambah data</button>}
             </div></div>
           <div className="border-b border-line px-4 py-3 sm:px-5"><AdvancedTableToolbar search={search} onSearch={(v)=>{setSearch(v);setPage(1);}} columns={entityFilterColumns} filterKey={filterKey} onFilterKey={(v)=>{setFilterKey(v);setPage(1);}} filterValue={filterValue} onFilterValue={(v)=>{setFilterValue(v);setPage(1);}} sortKey={sortKey} onSortKey={(v)=>{setSortKey(v);setPage(1);}} sortDirection={sortDirection} onSortDirection={(v)=>{setSortDirection(v);setPage(1);}} onReset={()=>{setSearch('');setFilterKey('');setFilterValue('');setSortKey('');setSortDirection('asc');setPage(1);}} /></div>
           <div className="overflow-x-auto"><table className="min-w-[680px] w-full text-left"><thead className="bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-400"><tr>{ENTITY_CONFIG[section].columns.map((column) => <th key={column} className="px-4 py-3">{columnLabel(column)}</th>)}<th className="px-5 py-3 text-right">Aksi</th></tr></thead><tbody key={page} className="divide-y divide-line pagination-page">{entityPageRows.map((record) => <tr key={record[ENTITY_CONFIG[section].key]} className="hover:bg-slate-50/70">{ENTITY_CONFIG[section].columns.map((column) => <TableCell key={column}>{renderColumn(section, column, record, lookups)}</TableCell>)}<td className="px-5 py-3"><div className="flex justify-end gap-1"><button type="button" onClick={() => openEdit(section, record)} title="Edit" className="icon-button"><Pencil size={15} /></button><button type="button" onClick={() => deleteEntity(section, record)} title="Hapus" className="icon-button text-slate-400 hover:bg-red-50 hover:text-red-600"><Trash2 size={15} /></button></div></td></tr>)}</tbody></table></div>
@@ -607,8 +663,8 @@ export default function AdminPage() {
 
       {modal?.kind === 'entity' && <Modal title={`${modal.mode === 'create' ? 'Tambah' : 'Edit'} ${ENTITY_CONFIG[modal.entity].title.toLowerCase()}`} description="Isi data sesuai ketentuan sekolah." fields={modal.fields} record={modal.record} choices={choices} onClose={() => setModal(null)} onSubmit={submitEntity} busy={busy} />}
       {modal?.kind === 'user' && <Modal title={modal.mode === 'create' ? 'Tambah akun pengguna' : 'Edit akun pengguna'} description="Akun dapat merangkap Guru Mata Pelajaran dan Wali Kelas." fields={modal.fields} record={modal.record} onClose={() => setModal(null)} onSubmit={submitUser} busy={busy} />}
-      {modal?.kind === 'csv' && <Modal title="Impor siswa dari CSV" description="CSV harus menggunakan header: nis, nisn, fullName, gender, birthPlace, birthDate, address, enrollmentYear." fields={[{ name: 'classId', label: 'Kelas tujuan', type: 'select', source: 'classes', required: true }]} record={{ classId: csvClassId }} choices={choices} onClose={() => { setModal(null); setCsvResult(''); }} onSubmit={async (values) => { setCsvClassId(values.classId); setModal({ kind: 'csv-ready', classId: values.classId }); }} submitLabel="Pilih file CSV" />}
-      {modal?.kind === 'csv-ready' && <div className="modal-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget && !csvBusy) setModal(null); }}><section role="dialog" aria-modal="true" aria-labelledby="csv-modal-title" className="modal-panel modal-panel-enter !max-w-md"><div className="modal-header"><div><h2 id="csv-modal-title" className="font-bold text-ink">Pilih file CSV</h2><p className="mt-1 text-sm text-muted">Tentukan berkas data siswa yang akan diimpor.</p></div><button type="button" onClick={() => setModal(null)} disabled={csvBusy} aria-label="Tutup" className="icon-button"><X size={17} /></button></div><div className="modal-content"><p className="text-sm text-muted">Kelas tujuan: <strong className="text-ink">{lookups.classes[modal.classId] || '—'}</strong></p><label className="mt-4 flex min-h-40 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 bg-canvas px-4 py-7 text-center transition hover:border-brand-400 hover:bg-brand-50/40"><Upload className="text-brand-600" size={24} /><span className="text-sm font-semibold text-ink">Pilih file .csv</span><span className="text-xs text-muted">Maksimal 1.000 siswa per impor</span><input type="file" accept=".csv,text/csv" onChange={handleCsv} disabled={csvBusy} className="sr-only" /></label>{csvBusy && <p role="status" className="mt-3 text-center text-sm text-muted">Mengimpor data siswa…</p>}{csvResult && <p role="status" className="mt-3 rounded-lg bg-brand-50 px-3 py-2 text-sm text-brand-700">{csvResult}</p>}</div><div className="modal-footer"><button type="button" onClick={() => setModal(null)} disabled={csvBusy} className="button-secondary">Tutup</button></div></section></div>}
+      {modal?.kind === 'csv' && <Modal title="Impor siswa dari Excel" description="Unggah file .xlsx atau .xls dari template resmi. Isi kolom wajib NIS, nama lengkap, dan jenis kelamin." fields={[{ name: 'classId', label: 'Kelas tujuan', type: 'select', source: 'classes', required: true }]} record={{ classId: csvClassId }} choices={choices} onClose={() => { setModal(null); setCsvResult(''); }} onSubmit={async (values) => { setCsvClassId(values.classId); setModal({ kind: 'csv-ready', classId: values.classId }); }} submitLabel="Lanjut pilih file" />}
+      {modal?.kind === 'csv-ready' && <div className="modal-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget && !csvBusy) setModal(null); }}><section role="dialog" aria-modal="true" aria-labelledby="csv-modal-title" className="modal-panel modal-panel-enter !max-w-md"><div className="modal-header"><div><h2 id="csv-modal-title" className="font-bold text-ink">Unggah data siswa</h2><p className="mt-1 text-sm text-muted">Pilih file Excel hasil pengisian template.</p></div><button type="button" onClick={() => setModal(null)} disabled={csvBusy} aria-label="Tutup" className="icon-button"><X size={17} /></button></div><div className="modal-content"><p className="text-sm text-muted">Kelas tujuan: <strong className="text-ink">{lookups.classes[modal.classId] || '—'}</strong></p><label className="mt-4 flex min-h-40 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 bg-canvas px-4 py-7 text-center transition hover:border-brand-400 hover:bg-brand-50/40"><Upload className="text-brand-600" size={24} /><span className="text-sm font-semibold text-ink">Pilih file Excel (.xlsx, .xls)</span><span className="text-xs text-muted">CSV juga didukung · Maksimal 1.000 siswa per impor</span><input type="file" accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" onChange={handleCsv} disabled={csvBusy} className="sr-only" /></label>{csvBusy && <p role="status" className="mt-3 text-center text-sm text-muted">Mengimpor data siswa…</p>}{csvResult && <p role="status" className="mt-3 rounded-lg bg-brand-50 px-3 py-2 text-sm text-brand-700">{csvResult}</p>}</div><div className="modal-footer"><button type="button" onClick={() => setModal(null)} disabled={csvBusy} className="button-secondary">Tutup</button></div></section></div>}
       {resetSecret && <div className="modal-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) setResetSecret(null); }}><section role="dialog" aria-modal="true" aria-labelledby="reset-secret-title" className="modal-panel modal-panel-enter !max-w-md"><div className="modal-header"><div className="rounded-xl bg-emerald-50 p-2.5 text-emerald-700"><KeyRound size={19} /></div><button type="button" onClick={() => setResetSecret(null)} aria-label="Tutup" className="icon-button"><X size={17} /></button></div><div className="modal-content"><h2 id="reset-secret-title" className="text-lg font-bold text-ink">Password sementara dibuat</h2><p className="mt-1 text-sm leading-6 text-muted">Untuk {resetSecret.fullName}. Bagikan dengan aman. Password ini hanya ditampilkan sekarang.</p><div className="mt-4 flex items-center gap-2 rounded-xl border border-line bg-canvas p-3"><code className="min-w-0 flex-1 break-all text-sm font-semibold text-ink">{resetSecret.password}</code><button type="button" onClick={async () => { try { await navigator.clipboard.writeText(resetSecret.password); showNotice('Password disalin.'); } catch { showNotice('Clipboard tidak tersedia di browser ini.', 'error'); } }} className="icon-button shrink-0" title="Salin password"><Copy size={16} /></button></div></div><div className="modal-footer"><button type="button" onClick={() => setResetSecret(null)} className="button-primary w-full">Saya sudah menyimpan password</button></div></section></div>}
     </div>
   );
