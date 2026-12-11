@@ -1329,6 +1329,21 @@ function adminUpdateEntity_(data, user) {
     const current = findById_(entity, id);
     if (!current) throw apiError_('NOT_FOUND', 'Data tidak ditemukan.');
     const next = Object.assign({}, current, changes);
+    if (entity === 'Mapel' && toBoolean_(current.isActive) && !toBoolean_(next.isActive)) {
+      const references = [
+        ['Pengampu', 'subjectId'], ['Nilai', 'subjectId'], ['NilaiAsesmen', 'subjectId'],
+        ['TujuanPembelajaran', 'subjectId'], ['CapaianTP', 'subjectId'],
+        ['TemplateCP', 'subjectId'], ['KelompokMapelPilihan', 'subjectId']
+      ];
+      const usedIn = references.filter(function (reference) {
+        return getRows_(reference[0]).some(function (row) {
+          return String(row[reference[1]]) === String(id);
+        });
+      }).map(function (reference) { return reference[0]; });
+      if (usedIn.length) {
+        throw apiError_('CONFLICT', 'Mata pelajaran belum dapat dinonaktifkan karena masih digunakan pada: ' + usedIn.join(', ') + '. Pertahankan mapel agar penugasan dan riwayat rapor tetap utuh.');
+      }
+    }
     if (entity === 'Jurusan' && toBoolean_(current.isActive) && !toBoolean_(next.isActive)) {
       const activeClasses = getRows_('Kelas').filter(function (classRecord) {
         return String(classRecord.jurusanId) === String(id) && toBoolean_(classRecord.isActive);
@@ -1418,8 +1433,10 @@ function validateEntityRecord_(entity, record, existingId) {
     if (record.jurusanId && !findById_('Jurusan', record.jurusanId)) throw apiError_('VALIDATION_ERROR', 'Jurusan mapel tidak ditemukan.');
   } else if (entity === 'Pengampu') {
     if (!userHasRole_(record.teacherId, 'GURU_MAPEL')) throw apiError_('VALIDATION_ERROR', 'Guru pengampu harus memiliki role GURU_MAPEL.');
-    if (!findById_('Mapel', record.subjectId)) throw apiError_('VALIDATION_ERROR', 'Mata pelajaran tidak ditemukan.');
-    if (!findById_('Kelas', record.classId)) throw apiError_('VALIDATION_ERROR', 'Kelas tidak ditemukan.');
+    const assignedSubject = findById_('Mapel', record.subjectId);
+    if (!assignedSubject || !toBoolean_(assignedSubject.isActive)) throw apiError_('VALIDATION_ERROR', 'Mata pelajaran tidak ditemukan atau sudah tidak aktif.');
+    const assignedClass = findById_('Kelas', record.classId);
+    if (!assignedClass || !toBoolean_(assignedClass.isActive)) throw apiError_('VALIDATION_ERROR', 'Kelas tidak ditemukan atau sudah tidak aktif.');
     requiredString_(record.academicYear, 'Tahun ajaran pengampu', 20);
     if (APP.SEMESTERS.indexOf(String(record.semester)) === -1) throw apiError_('VALIDATION_ERROR', 'Semester pengampu tidak valid.');
   } else if (entity === 'TemplateCP') {
