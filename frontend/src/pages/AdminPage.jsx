@@ -148,7 +148,7 @@ export default function AdminPage() {
         ...records.Jurusan.filter((item) => isActive(item.isActive)).map((item) => ({ value: item.jurusanId, label: `${item.code} · ${item.name}` }))
       ],
       classes: records.Kelas.filter((item) => isActive(item.isActive)).map((item) => ({ value: item.classId, label: item.className, jurusanId: item.jurusanId || '' })),
-      subjects: records.Mapel.filter((item) => isActive(item.isActive)).map((item) => ({ value: item.subjectId, label: `${item.code} · ${item.subjectName}${item.jurusanId ? '' : ' · Umum'}`, jurusanId: item.jurusanId || '' })),
+      subjects: records.Mapel.filter((item) => isActive(item.isActive) && item.subjectType !== 'PILIHAN').map((item) => ({ value: item.subjectId, label: `${item.code} · ${item.subjectName}${item.jurusanId ? '' : ' · Umum'}`, jurusanId: item.jurusanId || '' })),
       teachers: users.filter((item) => isActive(item.isActive) && item.roles?.includes('GURU_MAPEL')).map((item) => ({ value: item.userId, label: item.fullName })),
       homeroomTeachers: users.filter((item) => isActive(item.isActive) && item.roles?.includes('WALI_KELAS')).map((item) => ({ value: item.userId, label: item.fullName })),
       academicYear: academicYears.map((year) => ({ value: year, label: year })),
