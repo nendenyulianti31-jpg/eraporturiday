@@ -239,9 +239,7 @@ function dispatchAuthenticated_(action, data, user) {
   }
 }
 
-/* -------------------------------------------------------------------------- */
 /* Autentikasi, sesi, dan otorisasi                                            */
-/* -------------------------------------------------------------------------- */
 
 /**
  * Tahap 1 login: kirim salt + nonce acak. Password dan hash tidak pernah dikirim.
@@ -438,7 +436,6 @@ function createLoginSession_(user) {
   CacheService.getScriptCache().put(sessionCacheKey_(token), JSON.stringify(session), APP.SESSION_TTL_SECONDS);
   return { token: token, expiresIn: APP.SESSION_TTL_SECONDS, user: publicUser_(user) };
 }
-
 
 function authenticate_(token) {
   if (typeof token !== 'string' || token.length < 40 || token.length > 200) {
@@ -783,9 +780,7 @@ function constantTimeEquals_(left, right) {
   return difference === 0;
 }
 
-/* -------------------------------------------------------------------------- */
 /* Setup spreadsheet, skema, dan pembacaan batch                              */
-/* -------------------------------------------------------------------------- */
 
 function setupApp() {
   const spreadsheet = getSpreadsheet_();
@@ -1056,9 +1051,7 @@ function addLog_(user, action, entity, entityId, details) {
   }]);
 }
 
-/* -------------------------------------------------------------------------- */
 /* Pengaturan sekolah dan tahun ajaran                                         */
-/* -------------------------------------------------------------------------- */
 
 function getSettingsObject_() {
   const rows = getReferenceRows_('Pengaturan');
@@ -1189,9 +1182,7 @@ function setSemesterLock_(data, user) {
   });
 }
 
-/* -------------------------------------------------------------------------- */
 /* Administrasi pengguna                                                       */
-/* -------------------------------------------------------------------------- */
 
 function listUsers_() {
   return { users: getRows_('Users').map(publicUser_) };
@@ -1288,9 +1279,7 @@ function resetUserPassword_(data, actor) {
   });
 }
 
-/* -------------------------------------------------------------------------- */
 /* CRUD master data khusus admin                                               */
-/* -------------------------------------------------------------------------- */
 
 function assertAdminEntity_(entity) {
   if (ADMIN_CRUD_ENTITIES.indexOf(entity) === -1) throw apiError_('BAD_REQUEST', 'Entitas tidak tersedia pada CRUD admin.');
@@ -1469,9 +1458,7 @@ function userHasRole_(userId, role) {
   return Boolean(user && toBoolean_(user.isActive) && parseJsonArray_(user.roles).indexOf(role) !== -1);
 }
 
-/* -------------------------------------------------------------------------- */
 /* Impor siswa batch                                                           */
-/* -------------------------------------------------------------------------- */
 
 function importStudents_(data, actor) {
   if (!Array.isArray(data.rows) || !data.rows.length || data.rows.length > 1000) {
@@ -1520,9 +1507,7 @@ function importStudents_(data, actor) {
   });
 }
 
-/* -------------------------------------------------------------------------- */
 /* Guru mata pelajaran: penugasan, nilai, deskripsi, finalisasi                 */
-/* -------------------------------------------------------------------------- */
 
 function listElectiveGroups_() {
   const groups = getRows_('KelompokMapelPilihan').map(function (group) {
@@ -1732,7 +1717,6 @@ function requireTeacherAssignment_(user, classId, subjectId, term, studentId) {
   }
   throw apiError_('FORBIDDEN', 'Guru tidak ditugaskan pada mapel, kelas, atau semester tersebut.');
 }
-
 
 /**
  * TP terikat pada satu penugasan: guru + mapel + kelas/kelompok + tahun ajaran + semester.
@@ -2082,7 +2066,6 @@ function saveTeacherGrade_(data, user) {
   });
 }
 
-
 function saveTeacherGradesBulk_(data, user) {
   const items = Array.isArray(data.items) ? data.items : [];
   if (!items.length) throw apiError_('VALIDATION_ERROR', 'Tidak ada data nilai untuk disimpan.');
@@ -2166,9 +2149,7 @@ function finalizeTeacherGrade_(data, user) {
   });
 }
 
-/* -------------------------------------------------------------------------- */
 /* Wali kelas: daftar kelas, kelengkapan, absensi, ekskul, P5, catatan, rapor   */
-/* -------------------------------------------------------------------------- */
 
 function getHomeroomClassRecords_(user) {
   return getReferenceRows_('Kelas').filter(function (row) {
