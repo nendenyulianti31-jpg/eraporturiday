@@ -125,7 +125,7 @@ function apiError_(code, message) {
 function dispatchAuthenticated_(action, data, user) {
   switch (action) {
     case 'settings.get':
-      return { settings: getSettingsObject_() };
+      return { settings: getPublicSettings_() };
     case 'admin.settings.update':
       requireRole_(user, ['ADMIN']);
       return updateSchoolSettings_(data, user);
@@ -1065,6 +1065,24 @@ function getSettingsObject_() {
   const settings = {};
   rows.forEach(function (row) { settings[row.settingKey] = parseJsonValue_(row.settingValue); });
   return settings;
+}
+
+// Hanya kirim pengaturan yang dibutuhkan antarmuka umum. Profil NIP/NUPTK
+// wali kelas disimpan dengan key per-user dan tidak boleh ikut tersebar ke semua role.
+function getPublicSettings_() {
+  const all = getSettingsObject_();
+  const allowed = [
+    'activeAcademicYear', 'activeSemester', 'academicYears',
+    'schoolName', 'systemName', 'schoolAddress', 'city', 'reportDate',
+    'principalName', 'principalNip', 'principalIdType', 'principalId',
+    'schoolLogoUrl', 'schoolLogoDataUrl', 'parentResponse',
+    'formativeWeight', 'summativeWeight', 'asatWeight', 'asasWeight'
+  ];
+  const result = {};
+  allowed.forEach(function (key) {
+    if (Object.prototype.hasOwnProperty.call(all, key)) result[key] = all[key];
+  });
+  return result;
 }
 
 function putSetting_(key, value, type, userId) {
