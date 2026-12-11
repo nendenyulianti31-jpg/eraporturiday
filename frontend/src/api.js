@@ -9,7 +9,7 @@ export class ApiError extends Error {
 }
 
 const WRITE_ACTIONS = new Set([
-  'auth.changePassword', 'auth.switchAccess.end',
+  'auth.switchAccess.end',
   'admin.settings.update', 'admin.users.create', 'admin.users.update', 'admin.users.resetPassword',
   'admin.switchAccess.start', 'admin.crud.create', 'admin.crud.update', 'admin.crud.delete',
   'admin.students.importCsv', 'admin.semester.setLock',
