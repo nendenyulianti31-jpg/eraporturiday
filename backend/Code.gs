@@ -1154,13 +1154,56 @@ function updateSchoolSettings_(data, user) {
       if (activeYear && normalized.academicYears.indexOf(activeYear) === -1) normalized.academicYears.push(activeYear);
     }
 
-    Object.keys(normalized).forEach(function (key) {
-      const value = normalized[key];
-      putSetting_(key, value, typeof value === 'string' ? 'STRING' : 'JSON', user.userId);
+    // Simpan snapshot baris sebelum perubahan agar kegagalan di tengah proses
+    // dapat dipulihkan tanpa menghapus pengaturan yang sudah ada.
+    const settingsRowsBefore = getRows_('Pengaturan');
+    const previousByKey = Object.create(null);
+    settingsRowsBefore.forEach(function (row) {
+      if (Object.prototype.hasOwnProperty.call(normalized, row.settingKey)) {
+        previousByKey[String(row.settingKey)] = row;
+      }
     });
-    const scoreWeights = getScoreWeights_();
-    addLog_(user, 'UPDATE_SETTINGS', 'Pengaturan', '', { keys: keys, scoreWeights: scoreWeights });
-    return { settings: getSettingsObject_() };
+
+    try {
+      Object.keys(normalized).forEach(function (key) {
+        const value = normalized[key];
+        putSetting_(key, value, typeof value === 'string' ? 'STRING' : 'JSON', user.userId);
+      });
+      const scoreWeights = getScoreWeights_();
+      addLog_(user, 'UPDATE_SETTINGS', 'Pengaturan', '', { keys: keys, scoreWeights: scoreWeights });
+      return { settings: getSettingsObject_() };
+    } catch (writeError) {
+      // Pulihkan baris lama dahulu, baru hapus baris baru dari bawah ke atas
+      // agar nomor baris yang tersimpan tidak bergeser saat proses pemulihan.
+      const rollbackErrors = [];
+      Object.keys(previousByKey).reverse().forEach(function (key) {
+        try {
+          writeRecord_('Pengaturan', previousByKey[key]._rowNumber, previousByKey[key]);
+        } catch (rollbackError) {
+          rollbackErrors.push(rollbackError && rollbackError.message ? rollbackError.message : String(rollbackError));
+        }
+      });
+      const originalKeys = Object.create(null);
+      Object.keys(previousByKey).forEach(function (key) { originalKeys[key] = true; });
+      getRows_('Pengaturan').filter(function (row) {
+        return Object.prototype.hasOwnProperty.call(normalized, row.settingKey) &&
+          !Object.prototype.hasOwnProperty.call(originalKeys, String(row.settingKey));
+      }).sort(function (a, b) {
+        return b._rowNumber - a._rowNumber;
+      }).forEach(function (row) {
+        try {
+          deleteRecord_('Pengaturan', row._rowNumber);
+        } catch (rollbackError) {
+          rollbackErrors.push(rollbackError && rollbackError.message ? rollbackError.message : String(rollbackError));
+        }
+      });
+      invalidateReferenceCache_('Pengaturan');
+      if (rollbackErrors.length) {
+        throw apiError_('SAVE_INCONSISTENT', 'Pembaruan pengaturan gagal dan pemulihan otomatis tidak tuntas. Periksa pengaturan sekolah sebelum mencoba ulang. Detail: ' +
+          (writeError && writeError.message ? writeError.message : String(writeError)) + ' / Pemulihan: ' + rollbackErrors.join('; '));
+      }
+      throw writeError;
+    }
   });
 }
 
