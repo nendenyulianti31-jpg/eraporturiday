@@ -177,7 +177,7 @@ function reportTables(report, logoBytes) {
     [cell(para(homeroomNote || '—', { size: 9.5 }), bottomWidths[1])],
   ];
   const bottom = new Table({
-    width: { size: TABLE_WIDTH, type: WidthType.DXA }, columnWidths: bottomWidths, layout: 'fixed',
+    width: { size: DOCX_TABLE_WIDTH, type: WidthType.DXA }, columnWidths: bottomWidths.map(scaleWidth), layout: 'fixed',
     borders: NO_BORDERS,
     rows: [new TableRow({ cantSplit: true, children: [
       new TableCell({ width: { size: bottomWidths[0], type: WidthType.DXA }, borders: NO_BORDERS, margins: { top: 0, bottom: 0, left: 0, right: 100 }, children: [table(attendanceRows, [bottomWidths[0]])] }),
@@ -190,7 +190,7 @@ function reportTables(report, logoBytes) {
   const cityDate = `${safe(school.city)}, ${formatReportDate(school.reportDate || school.reportMonthYear)}`;
   const signatureWidths = [4819, 4819];
   const signatures = new Table({
-    width: { size: TABLE_WIDTH, type: WidthType.DXA }, columnWidths: signatureWidths, layout: 'fixed', borders: NO_BORDERS,
+    width: { size: DOCX_TABLE_WIDTH, type: WidthType.DXA }, columnWidths: signatureWidths.map(scaleWidth), layout: 'fixed', borders: NO_BORDERS,
     rows: [new TableRow({ cantSplit: true, children: [
       new TableCell({ width: { size: signatureWidths[0], type: WidthType.DXA }, borders: NO_BORDERS, children: [para('Orang Tua/Wali', { align: AlignmentType.CENTER }), blank(10), para('--------------------', { align: AlignmentType.CENTER })] }),
       new TableCell({ width: { size: signatureWidths[1], type: WidthType.DXA }, borders: NO_BORDERS, children: [para('Wali Kelas', { align: AlignmentType.CENTER }), blank(10), para(safe(homeroomTeacher.fullName), { align: AlignmentType.CENTER, bold: true }), para((homeroomTeacher.idType || 'NIP') + '. ' + safe(homeroomTeacher.idNumber || homeroomTeacher.nip), { align: AlignmentType.CENTER, size: 9 })] }),
