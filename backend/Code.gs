@@ -1890,6 +1890,9 @@ function deleteElectiveGroup_(data, user) {
     const group = findById_('KelompokMapelPilihan', groupId);
     if (!group) throw apiError_('NOT_FOUND', 'Kelompok mapel pilihan tidak ditemukan.');
     const memberIds = getRows_('PesertaMapelPilihan').filter(function (row) { return String(row.groupId) === groupId; }).map(function (row) { return String(row.studentId); });
+    const groupAssignmentIds = getRows_('Pengampu').filter(function (row) {
+      return String(row.classId) === groupId;
+    }).map(function (row) { return String(row.assignmentId); });
     const used = getRows_('Nilai').some(function (row) {
       return memberIds.indexOf(String(row.studentId)) !== -1 && String(row.subjectId) === String(group.subjectId) &&
         String(row.academicYear) === String(group.academicYear) && String(row.semester) === String(group.semester);
@@ -1897,9 +1900,9 @@ function deleteElectiveGroup_(data, user) {
       return memberIds.indexOf(String(row.studentId)) !== -1 && String(row.subjectId) === String(group.subjectId) &&
         String(row.academicYear) === String(group.academicYear) && String(row.semester) === String(group.semester);
     }) || getRows_('TujuanPembelajaran').some(function (row) {
-      return String(row.classId) === groupId || String(row.assignmentId) === groupId;
+      return String(row.classId) === groupId || groupAssignmentIds.indexOf(String(row.assignmentId)) !== -1;
     }) || getRows_('CapaianTP').some(function (row) {
-      return String(row.classId) === groupId || String(row.assignmentId) === groupId;
+      return String(row.classId) === groupId || groupAssignmentIds.indexOf(String(row.assignmentId)) !== -1;
     });
     if (used) throw apiError_('CONFLICT', 'Kelompok sudah memiliki data penilaian atau capaian kompetensi. Nonaktifkan kelompok, jangan hapus.');
     getRows_('PesertaMapelPilihan').filter(function (row) { return String(row.groupId) === groupId; }).sort(function (a, b) { return b._rowNumber - a._rowNumber; }).forEach(function (row) { deleteRecord_('PesertaMapelPilihan', row._rowNumber); });
