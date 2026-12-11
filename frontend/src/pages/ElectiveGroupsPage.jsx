@@ -52,7 +52,7 @@ export default function ElectiveGroupsPage({ token }) {
   }
   function editGroup(group) {
     setError(''); setNotice('');
-    setForm({ groupId: group.groupId, groupName: group.groupName, subjectId: group.subjectId, teacherId: group.teacherId, academicYear: group.academicYear, semester: group.semester, studentIds: group.studentIds || [] });
+    setForm({ groupId: group.groupId, groupName: group.groupName, subjectId: group.subjectId, teacherId: group.teacherId, academicYear: group.academicYear, semester: group.semester, studentIds: (group.studentIds || []).map(String) });
     setQuery(''); setClassFilter('ALL');
   }
   function toggleStudent(id) {
@@ -61,7 +61,7 @@ export default function ElectiveGroupsPage({ token }) {
   function toggleVisible() {
     const ids = filteredStudents.map((item) => String(item.studentId));
     const allSelected = ids.length && ids.every((id) => selected.has(id));
-    setForm((current) => ({ ...current, studentIds: allSelected ? current.studentIds.filter((id) => !ids.includes(id)) : [...new Set([...current.studentIds, ...ids])] }));
+    setForm((current) => ({ ...current, studentIds: allSelected ? current.studentIds.map(String).filter((id) => !ids.includes(id)) : [...new Set([...current.studentIds.map(String), ...ids])] }));
   }
   async function save(event) {
     event.preventDefault(); setSaving(true); setError(''); setNotice('');
