@@ -4,6 +4,7 @@ import AppShell from './components/AppShell.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 import AdminPage from './pages/AdminPage.jsx';
 import TeacherPage from './pages/TeacherPage.jsx';
+import TeacherOverviewPage from './pages/TeacherOverviewPage.jsx';
 import HomeroomPage from './pages/HomeroomPage.jsx';
 
 function LoadingScreen() {
@@ -53,6 +54,7 @@ export default function App() {
       </Route>
       <Route element={<ProtectedLayout roles={['GURU_MAPEL']} />}>
         <Route path="/teacher" element={<TeacherPage />} />
+        <Route path="/teacher/overview" element={<TeacherOverviewPage />} />
       </Route>
       <Route element={<ProtectedLayout roles={['WALI_KELAS']} />}>
         <Route path="/homeroom" element={<HomeroomPage />} />
