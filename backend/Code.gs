@@ -527,7 +527,10 @@ function changeOwnPasswordWithProof_(data, user) {
     const current = getRows_('Users').find(function (row) { return String(row.userId) === String(user.userId); }) || null;
     if (!current || !toBoolean_(current.isActive) || String(current.passwordSalt) !== String(user.passwordSalt) || String(current.passwordHash) !== String(user.passwordHash)) throw apiError_('CONFLICT', 'Data akun berubah. Muat ulang halaman dan coba kembali.');
     const next = Object.assign({}, current, { passwordSalt: newSalt, passwordHash: newStoredKey, passwordAlgorithm: 'SCRAM-PBKDF2-HMAC-SHA256$' + newIterations + '$32', mustChangePassword: false, updatedAt: nowIso_() });
-    writeRecord_('Users', current._rowNumber, next); invalidateReferenceCache_('Users'); addLog_(user, 'CHANGE_PASSWORD', 'Users', user.userId, {}); return { changed: true };
+    writeRecord_('Users', current._rowNumber, next); invalidateReferenceCache_('Users');
+    try { addLog_(user, 'CHANGE_PASSWORD', 'Users', user.userId, {}); }
+    catch (auditError) { invalidateReferenceCache_('Users'); rollbackSingleRecordAfterAuditFailure_('Users', 'userId', next, current, auditError, 'Perubahan password'); }
+    return { changed: true };
   });
 }
 
@@ -1329,7 +1332,12 @@ function createUser_(data, actor) {
     }, credentials);
     appendRecords_('Users', [record]);
     CacheService.getScriptCache().remove('users:rows:v1');
-    addLog_(actor, 'CREATE', 'Users', record.userId, { username: username, roles: roles });
+    try {
+      addLog_(actor, 'CREATE', 'Users', record.userId, { username: username, roles: roles });
+    } catch (auditError) {
+      invalidateReferenceCache_('Users');
+      rollbackSingleRecordAfterAuditFailure_('Users', 'userId', record, null, auditError, 'Pembuatan akun');
+    }
     return { user: publicUser_(record) };
   });
 }
@@ -1381,7 +1389,12 @@ function updateUser_(data, actor) {
     next.updatedAt = nowIso_();
     writeRecord_('Users', current._rowNumber, next);
     invalidateReferenceCache_('Users');
-    addLog_(actor, 'UPDATE', 'Users', userId, { fields: ['username', 'fullName', 'roles', 'isActive'].filter(function (field) { return data[field] !== undefined; }) });
+    try {
+      addLog_(actor, 'UPDATE', 'Users', userId, { fields: ['username', 'fullName', 'roles', 'isActive'].filter(function (field) { return data[field] !== undefined; }) });
+    } catch (auditError) {
+      invalidateReferenceCache_('Users');
+      rollbackSingleRecordAfterAuditFailure_('Users', 'userId', next, current, auditError, 'Perubahan akun');
+    }
     return { user: publicUser_(next) };
   });
 }
@@ -1396,7 +1409,12 @@ function resetUserPassword_(data, actor) {
     const next = Object.assign({}, current, credentials, { mustChangePassword: true, updatedAt: nowIso_() });
     writeRecord_('Users', current._rowNumber, next);
     invalidateReferenceCache_('Users');
-    addLog_(actor, 'RESET_PASSWORD', 'Users', userId, {});
+    try {
+      addLog_(actor, 'RESET_PASSWORD', 'Users', userId, {});
+    } catch (auditError) {
+      invalidateReferenceCache_('Users');
+      rollbackSingleRecordAfterAuditFailure_('Users', 'userId', next, current, auditError, 'Reset password');
+    }
     return { userId: userId, temporaryPassword: temporaryPassword, mustChangePassword: true };
   });
 }
