@@ -2869,6 +2869,22 @@ function getGradeCompleteness_(data, homeroomUser) {
   return { term: term, locked: isSemesterLocked_(term.academicYear, term.semester), classes: result };
 }
 
+function rollbackSingleRecordAfterAuditFailure_(sheetName, primaryKey, saved, previous, auditError, label) {
+  try {
+    if (previous) {
+      writeRecord_(sheetName, previous._rowNumber, previous);
+    } else {
+      const inserted = findById_(sheetName, saved[primaryKey]);
+      if (inserted) deleteRecord_(sheetName, inserted._rowNumber);
+    }
+  } catch (rollbackError) {
+    throw apiError_('SAVE_INCONSISTENT', label + ' tersimpan tetapi audit log gagal dan pemulihan juga gagal. Periksa data sebelum mencoba ulang. Detail: ' +
+      (auditError && auditError.message ? auditError.message : String(auditError)) + ' / Pemulihan: ' +
+      (rollbackError && rollbackError.message ? rollbackError.message : String(rollbackError)));
+  }
+  throw apiError_('AUDIT_LOG_FAILED', label + ' dibatalkan karena audit log gagal. Data sebelumnya telah dipulihkan.');
+}
+
 function upsertStudentRecord_(sheetName, primaryKey, uniqueFields, record) {
   const existing = getRows_(sheetName).find(function (row) {
     return uniqueFields.every(function (field) { return String(row[field]) === String(record[field]); });
@@ -2905,8 +2921,16 @@ function saveAttendance_(data, user) {
     assertSemesterOpen_(term.academicYear, term.semester);
     // Hak akses diperiksa ulang di dalam lock untuk mencegah perubahan kelas/penugasan saat menunggu.
     requireHomeroomStudent_(user, studentId, classId);
+    const previous = getRows_('Absensi').find(function (row) {
+      return String(row.studentId) === studentId && String(row.classId) === classId &&
+        String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
+    });
     const saved = upsertStudentRecord_('Absensi', 'attendanceId', ['studentId', 'classId', 'academicYear', 'semester'], record);
-    addLog_(user, 'SAVE_ATTENDANCE', 'Absensi', saved.attendanceId, { studentId: studentId });
+    try {
+      addLog_(user, 'SAVE_ATTENDANCE', 'Absensi', saved.attendanceId, { studentId: studentId });
+    } catch (auditError) {
+      rollbackSingleRecordAfterAuditFailure_('Absensi', 'attendanceId', saved, previous, auditError, 'Penyimpanan absensi');
+    }
     return { attendance: saved };
   });
 }
@@ -2934,7 +2958,11 @@ function saveExtracurricular_(data, user) {
         createdAt: now, updatedAt: now, createdBy: user.userId };
       appendRecords_('Ekskul', [record]);
     }
-    addLog_(user, 'SAVE_EXTRACURRICULAR', 'Ekskul', record.extracurricularId, { studentId: studentId });
+    try {
+      addLog_(user, 'SAVE_EXTRACURRICULAR', 'Ekskul', record.extracurricularId, { studentId: studentId });
+    } catch (auditError) {
+      rollbackSingleRecordAfterAuditFailure_('Ekskul', 'extracurricularId', record, data.extracurricularId ? current : null, auditError, 'Penyimpanan ekstrakurikuler');
+    }
     return { extracurricular: record };
   });
 }
@@ -2964,7 +2992,11 @@ function saveP5_(data, user) {
     } else {
       appendRecords_('P5', [record]);
     }
-    addLog_(user, 'SAVE_P5', 'P5', record.p5Id, { studentId: studentId });
+    try {
+      addLog_(user, 'SAVE_P5', 'P5', record.p5Id, { studentId: studentId });
+    } catch (auditError) {
+      rollbackSingleRecordAfterAuditFailure_('P5', 'p5Id', record, data.p5Id ? current : null, auditError, 'Penyimpanan P5');
+    }
     return { p5: record };
   });
 }
@@ -2983,8 +3015,16 @@ function saveHomeroomNote_(data, user) {
     assertSemesterOpen_(term.academicYear, term.semester);
     // Hak akses diperiksa ulang di dalam lock untuk mencegah perubahan kelas/penugasan saat menunggu.
     requireHomeroomStudent_(user, studentId, classId);
+    const previous = getRows_('CatatanWali').find(function (row) {
+      return String(row.studentId) === studentId && String(row.classId) === classId &&
+        String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
+    });
     const saved = upsertStudentRecord_('CatatanWali', 'noteId', ['studentId', 'classId', 'academicYear', 'semester'], record);
-    addLog_(user, 'SAVE_HOMEROOM_NOTE', 'CatatanWali', saved.noteId, { studentId: studentId });
+    try {
+      addLog_(user, 'SAVE_HOMEROOM_NOTE', 'CatatanWali', saved.noteId, { studentId: studentId });
+    } catch (auditError) {
+      rollbackSingleRecordAfterAuditFailure_('CatatanWali', 'noteId', saved, previous, auditError, 'Penyimpanan catatan wali kelas');
+    }
     return { note: saved };
   });
 }
