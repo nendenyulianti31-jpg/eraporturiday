@@ -180,8 +180,8 @@ function reportTables(report, logoBytes) {
     width: { size: DOCX_TABLE_WIDTH, type: WidthType.DXA }, columnWidths: bottomWidths.map(scaleWidth), layout: 'fixed',
     borders: NO_BORDERS,
     rows: [new TableRow({ cantSplit: true, children: [
-      new TableCell({ width: { size: bottomWidths[0], type: WidthType.DXA }, borders: NO_BORDERS, margins: { top: 0, bottom: 0, left: 0, right: 100 }, children: [table(attendanceRows, [bottomWidths[0]])] }),
-      new TableCell({ width: { size: bottomWidths[1], type: WidthType.DXA }, borders: NO_BORDERS, margins: { top: 0, bottom: 0, left: 100, right: 0 }, children: [table(noteRows, [bottomWidths[1]])] }),
+      new TableCell({ width: { size: scaleWidth(bottomWidths[0]), type: WidthType.DXA }, borders: NO_BORDERS, margins: { top: 0, bottom: 0, left: 0, right: 100 }, children: [table(attendanceRows, [bottomWidths[0]])] }),
+      new TableCell({ width: { size: scaleWidth(bottomWidths[1]), type: WidthType.DXA }, borders: NO_BORDERS, margins: { top: 0, bottom: 0, left: 100, right: 0 }, children: [table(noteRows, [bottomWidths[1]])] }),
     ] })],
   });
 
