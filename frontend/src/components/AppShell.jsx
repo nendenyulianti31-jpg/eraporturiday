@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { gsap } from 'gsap';
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowLeftRight, BookOpen, ChevronDown, GraduationCap, LayoutDashboard, LogOut, Menu, School,
   Settings2, Users, UserRoundCheck, X, LockKeyhole, ShieldCheck, ContactRound, ClipboardList, FileText, FilePenLine, Eye, Lock
@@ -216,9 +216,9 @@ export default function AppShell() {
                         const active = location.pathname.startsWith('/admin') && adminSection === item.id;
                         const to = item.id === 'overview' ? '/admin' : `/admin?section=${encodeURIComponent(item.id)}`;
                         return (
-                          <NavLink key={item.id} to={to} onClick={() => setMobileOpen(false)} end style={{ backgroundColor: active ? '#EFF4FF' : 'transparent' }} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${active ? 'text-[#214BC4]' : 'text-slate-600 hover:bg-slate-100 hover:text-ink'}`}>
+                          <Link key={item.id} to={to} onClick={() => setMobileOpen(false)} aria-current={active ? 'page' : undefined} style={{ backgroundColor: active ? '#EFF4FF' : 'transparent' }} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${active ? 'text-[#214BC4]' : 'text-slate-600 hover:bg-slate-100 hover:text-ink'}`}>
                             <Icon size={17} strokeWidth={1.8} />{item.label}
-                          </NavLink>
+                          </Link>
                         );
                       })}
                     </div>
