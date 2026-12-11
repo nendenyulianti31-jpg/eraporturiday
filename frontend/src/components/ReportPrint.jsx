@@ -2,11 +2,28 @@ import React from 'react';
 import { Download, Printer } from 'lucide-react';
 import { downloadReportDocx } from '../utils/reportDocx.js';
 
-const GROUPS = [
-  { key: 'UMUM', label: 'Kelompok Mata Pelajaran Umum' },
-  { key: 'DASAR_PROGRAM_KEAHLIAN', label: 'Dasar Program Keahlian' },
-  { key: 'KONSENTRASI_KEAHLIAN', label: 'Konsentrasi Keahlian' }
+const REPORT_GROUPS = [
+  { key: 'UMUM', label: 'A. Umum' },
+  { key: 'KEJURUAN', label: 'B. Kejuruan' },
+  { key: 'PILIHAN', label: 'C. Mata Pelajaran Pilihan' },
+  { key: 'MUATAN_LOKAL', label: 'D. Muatan Lokal' }
 ];
+
+function reportGroupKey(subject = {}) {
+  const group = String(subject.subjectGroup || '').toUpperCase();
+  if (group === 'PILIHAN' || String(subject.subjectType || '').toUpperCase() === 'PILIHAN') return 'PILIHAN';
+  if (group === 'MUATAN_LOKAL') return 'MUATAN_LOKAL';
+  if (group === 'UMUM') return 'UMUM';
+  return 'KEJURUAN';
+}
+
+function groupReportGrades(grades = []) {
+  return REPORT_GROUPS.map((group) => ({
+    ...group,
+    items: grades.filter((item) => reportGroupKey(item.subject || {}) === group.key)
+      .sort((a, b) => String(a.subject?.subjectName || '').localeCompare(String(b.subject?.subjectName || ''), 'id'))
+  })).filter((group) => group.items.length);
+}
 
 function formatDate(value) {
   if (!value) return '—';
@@ -72,13 +89,18 @@ function ReportFirstPage({ report }) {
         <colgroup><col style={{ width: '7.35%' }} /><col style={{ width: '27.94%' }} /><col style={{ width: '14.71%' }} /><col style={{ width: '50%' }} /></colgroup>
         <thead><tr><th className="report-center">No</th><th>Mata Pelajaran</th><th className="report-center">Nilai Akhir</th><th>Capaian Kompetensi</th></tr></thead>
         <tbody>
-          {grades.length ? grades.map((item, index) => (
-            <tr key={item.grade?.gradeId || `grade-${index}`}>
-              <td className="report-center">{index + 1}</td>
-              <td>{item.subject?.subjectName || '—'}</td>
-              <td className="report-center report-score">{item.grade?.finalScore ?? '—'}</td>
-              <td className="report-competency">{competencyParagraphs(item.grade?.achievementDescription)}</td>
-            </tr>
+          {groupReportGrades(grades).length ? groupReportGrades(grades).map((group) => (
+            <React.Fragment key={group.key}>
+              <tr className="report-grade-group"><th colSpan="4">{group.label}</th></tr>
+              {group.items.map((item, index) => (
+                <tr key={item.grade?.gradeId || (group.key + '-grade-' + index)}>
+                  <td className="report-center">{index + 1}</td>
+                  <td>{item.subject?.subjectName || '—'}</td>
+                  <td className="report-center report-score">{item.grade?.finalScore ?? '—'}</td>
+                  <td className="report-competency">{competencyParagraphs(item.grade?.achievementDescription)}</td>
+                </tr>
+              ))}
+            </React.Fragment>
           )) : <tr><td colSpan="4" className="report-center">Belum ada nilai final yang tersedia.</td></tr>}
         </tbody>
       </table>
