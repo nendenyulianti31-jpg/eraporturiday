@@ -2352,8 +2352,12 @@ function saveTeacherTp_(data, user) {
     };
     if (current) writeRecord_('TujuanPembelajaran', current._rowNumber, record);
     else appendRecords_('TujuanPembelajaran', [record]);
-    addLog_(user, current ? 'UPDATE_TP' : 'CREATE_TP', 'TujuanPembelajaran', record.tpId,
-      { assignmentId: record.assignmentId, subjectId: record.subjectId, classId: record.classId, sequence: sequence });
+    try {
+      addLog_(user, current ? 'UPDATE_TP' : 'CREATE_TP', 'TujuanPembelajaran', record.tpId,
+        { assignmentId: record.assignmentId, subjectId: record.subjectId, classId: record.classId, sequence: sequence });
+    } catch (auditError) {
+      rollbackSingleRecordAfterAuditFailure_('TujuanPembelajaran', 'tpId', record, current, auditError, 'Tujuan pembelajaran');
+    }
     delete record._rowNumber;
     return { tp: record };
   });
