@@ -24,7 +24,7 @@ const SCHEMAS = Object.freeze({
   Jurusan: ['jurusanId', 'code', 'name', 'isActive', 'createdAt', 'updatedAt'],
   Kelas: ['classId', 'className', 'jurusanId', 'tingkat', 'academicYear', 'homeroomTeacherId', 'isActive', 'createdAt', 'updatedAt'],
   Siswa: ['studentId', 'nis', 'nisn', 'fullName', 'gender', 'birthPlace', 'birthDate', 'address', 'classId', 'enrollmentYear', 'isActive', 'createdAt', 'updatedAt'],
-  Mapel: ['subjectId', 'code', 'subjectName', 'subjectGroup', 'subjectType', 'jurusanId', 'formativeWeight', 'summativeWeight', 'isActive', 'createdAt', 'updatedAt'],
+  Mapel: ['subjectId', 'code', 'subjectName', 'subjectGroup', 'jurusanId', 'formativeWeight', 'summativeWeight', 'isActive', 'createdAt', 'updatedAt', 'subjectType'],
   Pengampu: ['assignmentId', 'teacherId', 'subjectId', 'classId', 'academicYear', 'semester', 'createdAt', 'createdBy'],
   Nilai: ['gradeId', 'studentId', 'subjectId', 'classId', 'teacherId', 'academicYear', 'semester', 'formativeScores', 'summativeScores', 'formativeAverage', 'summativeAverage', 'finalScore', 'achievementDescription', 'descriptionSource', 'status', 'finalizedAt', 'finalizedBy', 'createdAt', 'updatedAt', 'updatedBy'],
   NilaiAsesmen: ['assessmentId', 'studentId', 'subjectId', 'classId', 'teacherId', 'academicYear', 'semester', 'asatScore', 'asasScore', 'createdAt', 'updatedAt'],
@@ -849,9 +849,12 @@ function ensureSheets_() {
       sheet.setFrozenRows(1);
       return;
     }
-    const actual = sheet.getRange(1, 1, 1, Math.max(lastColumn, expected.length)).getValues()[0]
-      .slice(0, expected.length).map(String);
-    if (actual.join('|') !== expected.join('|')) {
+    const actualFull = sheet.getRange(1, 1, 1, Math.max(lastColumn, expected.length)).getValues()[0].map(String);
+    const actual = actualFull.slice(0, Math.min(lastColumn, expected.length));
+    const expectedPrefix = expected.slice(0, actual.length);
+    if (actual.join('|') === expectedPrefix.join('|') && actual.length < expected.length) {
+      sheet.getRange(1, actual.length + 1, 1, expected.length - actual.length).setValues([expected.slice(actual.length)]);
+    } else if (actualFull.slice(0, expected.length).join('|') !== expected.join('|')) {
       throw new Error('Header sheet ' + sheetName + ' tidak sesuai skema. Jangan mengubah urutan kolom secara manual.');
     }
     sheet.setFrozenRows(1);
