@@ -3,21 +3,21 @@
 @tailwind utilities;
 :root {
   font-family: "Plus Jakarta Sans", sans-serif;
-  color: #1c1f24; background: #f7f7f5;
+  color: #1c1f24; background: #f7f9ff;
   font-synthesis: none; text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
   font-optical-sizing: auto; font-weight: 400;
   font-variant-numeric: tabular-nums;
-  --app-navy: #14325c; --app-yellow: #e8a317; --app-canvas: #f7f7f5;
+  --app-navy: #2a5ce6; --app-sky: #2a5ce6; --app-sky-mid: #5b83eb; --app-sky-light: #8eaaF0; --app-yellow: #5b83eb; --app-canvas: #f7f9ff;
 }
 * { box-sizing: border-box; }
 html { min-width: 320px; min-height: 100%; background: #f7f7f5; scroll-behavior: smooth; }
 body { margin: 0; min-width: 320px; min-height: 100vh; background: #f7f7f5; }
 button, input, select, textarea { font: inherit; }
 button, a { -webkit-tap-highlight-color: transparent; }
-button:focus-visible, a:focus-visible { outline: 3px solid rgba(20,50,92,.35); outline-offset: 2px; }
+button:focus-visible, a:focus-visible { outline: 3px solid rgba(42,92,230,.35); outline-offset: 2px; }
 button:disabled { cursor: not-allowed; opacity: .58; }
-::selection { background: #dce5f0; color: #14325c; }
+::selection { background: #dce7ff; color: #214bc4; }
 .tabular-nums, .score-value, [data-numeric="true"] { font-variant-numeric: tabular-nums lining-nums; }
 @keyframes page-enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes modal-enter { from { opacity: 0; transform: translateY(8px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
@@ -47,7 +47,7 @@ button:disabled { cursor: not-allowed; opacity: .58; }
     @apply w-full rounded-lg border border-line bg-white px-3 py-3 text-sm text-ink outline-none placeholder:text-slate-400;
     min-height: 44px; transition: border-color 120ms ease, box-shadow 120ms ease;
   }
-  .field-control:focus { border-color: #14325c; box-shadow: 0 0 0 3px rgba(20,50,92,.12); }
+  .field-control:focus { border-color: #2a5ce6; box-shadow: 0 0 0 3px rgba(42,92,230,.13); }
   .form-label { @apply mb-1.5 block text-xs font-semibold text-slate-600; }
   .button-primary {
     @apply inline-flex min-h-[44px] items-center justify-center rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-700 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-100 disabled:cursor-not-allowed disabled:opacity-60;
@@ -158,7 +158,7 @@ button:disabled { cursor: not-allowed; opacity: .58; }
 }
 .delete-confirm-button:hover:not(:disabled) { background: #991b1b; box-shadow: 0 4px 12px rgba(185,28,28,.16); }
 .delete-confirm-button:active:not(:disabled) { transform: scale(.97); }
-.delete-confirm-button:focus-visible, .delete-dialog-close:focus-visible { outline: 3px solid rgba(20,50,92,.3); outline-offset: 2px; }
+.delete-confirm-button:focus-visible, .delete-dialog-close:focus-visible { outline: 3px solid rgba(42,92,230,.3); outline-offset: 2px; }
 .delete-confirm-button:disabled, .delete-dialog-close:disabled { cursor: not-allowed; opacity: .65; }
 .delete-spinner {
   width: 15px; height: 15px; border: 2px solid rgba(255,255,255,.4);
@@ -206,16 +206,16 @@ button:disabled { cursor: not-allowed; opacity: .58; }
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: #14325c;
-  box-shadow: 0 0 0 7px rgba(20,50,92,.07);
+  background: #2a5ce6;
+  box-shadow: 0 0 0 7px rgba(42,92,230,.07);
   animation: session-core-pulse 1.8s ease-in-out infinite;
 }
 .session-spinner-orbit {
   position: absolute;
   inset: 0;
-  border: 3px solid rgba(20,50,92,.11);
+  border: 3px solid rgba(42,92,230,.11);
   border-top-color: #14325c;
-  border-right-color: #e8a317;
+  border-right-color: #8eaaF0;
   border-radius: 50%;
   animation: session-orbit-spin 850ms cubic-bezier(.55,.1,.35,.9) infinite;
 }
@@ -426,3 +426,28 @@ button:disabled { cursor: not-allowed; opacity: .58; }
 .excel-action-item:disabled { cursor:not-allowed; opacity:.45; }
 @keyframes excel-menu-in { from { opacity:0; transform:translateY(-5px) scale(.98); } to { opacity:1; transform:translateY(0) scale(1); } }
 @media(prefers-reduced-motion:reduce) { .excel-action-popover { animation:none; } .login-submit,.login-input { transition:none; } }
+
+/* Global visual identity — Sky palette, consistent from login through every workspace */
+:root {
+  --app-sky: #2A5CE6;
+  --app-sky-mid: #5B83EB;
+  --app-sky-light: #8EAAF0;
+  --app-navy: #2A5CE6;
+  --app-canvas: #F7F9FF;
+}
+html, body { background: #F7F9FF; }
+::selection { background: #DCE7FF; color: #214BC4; }
+button:focus-visible, a:focus-visible { outline-color: rgba(42,92,230,.42); }
+.field-control:focus { border-color: #2A5CE6; box-shadow: 0 0 0 3px rgba(42,92,230,.13); }
+.button-primary {
+  background-image: linear-gradient(110deg,#2A5CE6 0%,#5B83EB 100%);
+  box-shadow: 0 3px 10px rgba(42,92,230,.12);
+}
+.button-primary:hover:not(:disabled) {
+  background-image: linear-gradient(110deg,#214BC4 0%,#4774E5 100%);
+  box-shadow: 0 5px 14px rgba(42,92,230,.18);
+}
+.icon-button:hover { background: #EFF4FF; color: #214BC4; }
+.mobile-bottom-nav [aria-current="page"] { color: #2A5CE6; }
+.mobile-bottom-nav [aria-current="page"] > span:last-child { color: #2A5CE6; }
+.sidebar-scroll-area a[aria-current="page"] { background: #EFF4FF; color: #214BC4; }
