@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertCircle, Award, BookOpenCheck, CalendarDays, CheckCircle2, ClipboardList, FileText, GraduationCap, Printer, Save, Users } from 'lucide-react';
 import { api } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
@@ -70,6 +70,8 @@ export default function HomeroomPage() {
   const [notice, setNotice] = useState('');
   const [profile, setProfile] = useState({ idType: 'NIP', idNumber: '' });
   const [savingProfile, setSavingProfile] = useState(false);
+  const classDataRequestRef = useRef(0);
+  const reportRequestRef = useRef(0);
 
   const selectedClass = useMemo(() => classes.find((item) => String(item.classId) === String(classId)) || null, [classes, classId]);
   const selectedSection = TABS.find((tab) => tab.id === activeTab) || TABS[0];
@@ -102,7 +104,13 @@ export default function HomeroomPage() {
   }, [token]);
 
   const loadClassData = useCallback(async (currentClassId) => {
-    if (!currentClassId || !term?.academicYear || !term?.semester) return;
+    const requestId = ++classDataRequestRef.current;
+    if (!currentClassId || !term?.academicYear || !term?.semester) {
+      setStudents([]);
+      setCompleteness(null);
+      setLoadingStudents(false);
+      return;
+    }
     setLoadingStudents(true);
     setError('');
     setStudentId('');
@@ -113,29 +121,38 @@ export default function HomeroomPage() {
         api.homeroomStudents(currentClassId, token),
         api.homeroomCompleteness(term, token)
       ]);
+      if (requestId !== classDataRequestRef.current) return;
       setStudents(studentResult.students || []);
       setCompleteness(completenessResult);
     } catch (loadError) {
+      if (requestId !== classDataRequestRef.current) return;
       setStudents([]);
       setCompleteness(null);
       setError(loadError.message || 'Daftar siswa belum dapat dimuat.');
     } finally {
-      setLoadingStudents(false);
+      if (requestId === classDataRequestRef.current) setLoadingStudents(false);
     }
   }, [token, term]);
 
   const loadReport = useCallback(async (currentStudentId, currentClassId) => {
-    if (!currentStudentId || !currentClassId || !term) return;
+    const requestId = ++reportRequestRef.current;
+    if (!currentStudentId || !currentClassId || !term) {
+      setReport(null);
+      setLoadingReport(false);
+      return;
+    }
     setLoadingReport(true);
     setError('');
     try {
       const result = await api.homeroomReport({ studentId: currentStudentId, classId: currentClassId, ...term }, token);
+      if (requestId !== reportRequestRef.current) return;
       setReport(result);
     } catch (loadError) {
+      if (requestId !== reportRequestRef.current) return;
       setReport(null);
       setError(loadError.message || 'Data rapor siswa belum dapat dimuat.');
     } finally {
-      setLoadingReport(false);
+      if (requestId === reportRequestRef.current) setLoadingReport(false);
     }
   }, [token, term]);
 
