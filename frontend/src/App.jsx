@@ -1,11 +1,12 @@
+import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from './AuthContext.jsx';
 import AppShell from './components/AppShell.jsx';
-import LoginPage from './pages/LoginPage.jsx';
-import AdminPage from './pages/AdminPage.jsx';
-import TeacherPage from './pages/TeacherPage.jsx';
-import TeacherOverviewPage from './pages/TeacherOverviewPage.jsx';
-import HomeroomPage from './pages/HomeroomPage.jsx';
+const LoginPage = lazy(() => import('./pages/LoginPage.jsx'));
+const AdminPage = lazy(() => import('./pages/AdminPage.jsx'));
+const TeacherPage = lazy(() => import('./pages/TeacherPage.jsx'));
+const TeacherOverviewPage = lazy(() => import('./pages/TeacherOverviewPage.jsx'));
+const HomeroomPage = lazy(() => import('./pages/HomeroomPage.jsx'));
 
 function LoadingScreen() {
   return (
@@ -46,6 +47,7 @@ function HomeRedirect() {
 
 export default function App() {
   return (
+    <Suspense fallback={<LoadingScreen />}>
     <Routes>
       <Route path="/" element={<HomeRedirect />} />
       <Route path="/login" element={<LoginPage />} />
@@ -61,5 +63,6 @@ export default function App() {
       </Route>
       <Route path="*" element={<HomeRedirect />} />
     </Routes>
+    </Suspense>
   );
 }
