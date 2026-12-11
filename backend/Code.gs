@@ -2030,6 +2030,9 @@ function saveTeacherTp_(data, user) {
   const context = getTeacherTpAssignment_(data, user);
   const title = requiredString_(data.title, 'Rumusan tujuan pembelajaran', 1000);
   const sequence = asFiniteNumber_(data.sequence, 'Nomor TP', 1, 99);
+  if (!Number.isInteger(sequence)) {
+    throw apiError_('VALIDATION_ERROR', 'Nomor TP harus berupa bilangan bulat antara 1 sampai 99.');
+  }
   return withWriteLock_(function () {
     assertSemesterOpen_(context.term.academicYear, context.term.semester);
     const all = getRows_('TujuanPembelajaran');
