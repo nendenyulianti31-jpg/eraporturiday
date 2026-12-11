@@ -289,14 +289,19 @@ export default function TeacherPage() {
     try {
       const items=gradeImportPreview.map(item=>({studentId:item.studentId,formativeScores:item.formativeScores,summativeScores:item.summativeScores,asatScore:item.asatScore,asasScore:item.asasScore}));
       const result=await api.saveTeacherGradesBulk(activeAssignment.class.classId,activeAssignment.subject.subjectId,items,token);
-      saved=result.saved || items.length;
-      setGradeImportPreview([]);setGradeImportName('');
+      saved=Number(result.saved)||0;
       await loadGrades(activeAssignment);
-      setNotice(`${saved} draft nilai berhasil disimpan. Silakan periksa kembali lalu finalisasi dari formulir siswa.`);
+      if(result.partial){
+        setGradeImportPreview(gradeImportPreview.slice(saved));
+        setNotice(`${saved} draft nilai berhasil disimpan. Data mulai baris ${result.failed?.row||saved+1} belum tersimpan.`);
+        setError(`Impor dihentikan pada siswa ${result.failed?.studentId||'yang bermasalah'}: ${result.failed?.message||'validasi gagal'}. Baris yang belum tersimpan tetap berada di pratinjau.`);
+      } else {
+        setGradeImportPreview([]);setGradeImportName('');
+        setNotice(`${saved} draft nilai berhasil disimpan. Silakan periksa kembali lalu finalisasi dari formulir siswa.`);
+      }
     } catch(e) {
       await loadGrades(activeAssignment);
-      setError(`${saved} dari ${gradeImportPreview.length} baris berhasil disimpan. Proses berhenti: ${e.message||'terjadi kesalahan'}. Baris yang belum tersimpan tetap ada pada pratinjau.`);
-      setGradeImportPreview(gradeImportPreview.slice(saved));
+      setError(`Tidak dapat memastikan hasil impor: ${e.message||'terjadi kesalahan'}. Muat ulang daftar nilai sebelum mencoba kembali agar tidak membuat data ganda.`);
     } finally {setGradeImportSaving(false);}
   }
 
