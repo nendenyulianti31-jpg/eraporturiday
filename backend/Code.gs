@@ -2637,7 +2637,7 @@ function saveExtracurricular_(data, user) {
     let record;
     if (data.extracurricularId) {
       const current = findById_('Ekskul', data.extracurricularId);
-      if (!current || current.studentId !== studentId || current.classId !== classId || current.academicYear !== term.academicYear || current.semester !== term.semester) throw apiError_('FORBIDDEN', 'Data ekstrakurikuler tidak dapat diubah.');
+      if (!current || String(current.studentId) !== String(studentId) || String(current.classId) !== String(classId) || String(current.academicYear) !== String(term.academicYear) || String(current.semester) !== String(term.semester)) throw apiError_('FORBIDDEN', 'Data ekstrakurikuler tidak dapat diubah.');
       record = Object.assign({}, current, { activityName: activityName, achievement: String(data.achievement || ''), description: String(data.description || ''), updatedAt: now });
       writeRecord_('Ekskul', current._rowNumber, record);
     } else {
@@ -2666,7 +2666,7 @@ function saveP5_(data, user) {
     assertSemesterOpen_(term.academicYear, term.semester);
     if (data.p5Id) {
       const current = findById_('P5', data.p5Id);
-      if (!current || current.studentId !== studentId || current.classId !== classId || current.academicYear !== term.academicYear || current.semester !== term.semester) throw apiError_('FORBIDDEN', 'Data P5 tidak dapat diubah.');
+      if (!current || String(current.studentId) !== String(studentId) || String(current.classId) !== String(classId) || String(current.academicYear) !== String(term.academicYear) || String(current.semester) !== String(term.semester)) throw apiError_('FORBIDDEN', 'Data P5 tidak dapat diubah.');
       record.p5Id = current.p5Id;
       record.createdAt = current.createdAt;
       record.createdBy = current.createdBy;
