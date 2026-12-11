@@ -197,7 +197,10 @@ export const api = {
   deleteEntity: (entity, id, token) => apiCall('admin.crud.delete', { entity, id }, token),
   importStudents: (rows, classId, token) => apiCall('admin.students.importCsv', { rows, classId }, token),
   setSemesterLock: (academicYear, semester, locked, token) => apiCall('admin.semester.setLock', { academicYear, semester, locked }, token),
-  getCompleteness: (academicYear, semester, token) => apiCall('admin.grade.completeness', { academicYear, semester }, token)
+  getCompleteness: (academicYear, semester, token) => apiCall('admin.grade.completeness', { academicYear, semester }, token),
+  electiveGroups: (token) => apiCall('admin.elective.groups.list', {}, token),
+  saveElectiveGroup: (payload, token) => apiCall('admin.elective.groups.save', payload, token),
+  deleteElectiveGroup: (groupId, token) => apiCall('admin.elective.groups.delete', { groupId }, token)
 };
 
 // API Guru Mata Pelajaran
