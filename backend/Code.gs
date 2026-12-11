@@ -1860,7 +1860,10 @@ function saveElectiveGroup_(data, user) {
     // Jika guru pada salah satu kelompok diganti, samakan guru untuk seluruh kelompok
     // mapel dan periode yang sama (misalnya kelompok XI dan XII untuk PMKR).
     relatedGroups.forEach(function (relatedGroup) {
-      if (String(relatedGroup.teacherId) !== teacherId) {
+      // Kelompok yang sedang diedit sudah ditulis menggunakan objek `group` di atas.
+      // Jangan tulis ulang dari snapshot `relatedGroup` yang masih berisi nilai lama,
+      // karena itu dapat membatalkan perubahan nama/status kelompok saat guru diganti.
+      if (String(relatedGroup.groupId) !== groupId && String(relatedGroup.teacherId) !== teacherId) {
         writeRecord_('KelompokMapelPilihan', relatedGroup._rowNumber, Object.assign({}, relatedGroup, {
           teacherId: teacherId,
           updatedAt: now
