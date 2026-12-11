@@ -6,11 +6,11 @@ import ReportPrint from '../components/ReportPrint.jsx';
 import Pagination from '../components/Pagination.jsx';
 
 const TABS = [
-  { id: 'rapor', label: 'Rapor', icon: FileText },
-  { id: 'absensi', label: 'Ketidakhadiran', icon: CalendarDays },
-  { id: 'ekskul', label: 'Ekstrakurikuler', icon: Award },
-  { id: 'p5', label: 'Kokurikuler', icon: GraduationCap },
-  { id: 'catatan', label: 'Catatan wali', icon: ClipboardList }
+  { id: 'rapor', label: 'Rapor', description: 'Lihat format rapor lengkap dan siapkan cetak PDF atau Word.', icon: FileText },
+  { id: 'absensi', label: 'Ketidakhadiran', description: 'Catat jumlah hari sakit, izin, dan tanpa keterangan.', icon: CalendarDays },
+  { id: 'ekskul', label: 'Ekstrakurikuler', description: 'Isi kegiatan, pencapaian, dan keterangan ekstrakurikuler.', icon: Award },
+  { id: 'p5', label: 'Kokurikuler', description: 'Isi tema, dimensi profil lulusan, tingkat capaian, dan deskripsi perkembangan.', icon: GraduationCap },
+  { id: 'catatan', label: 'Catatan wali kelas', description: 'Tuliskan catatan perkembangan dan arahan untuk siswa.', icon: ClipboardList }
 ];
 
 function emptyExtra() {
@@ -72,6 +72,7 @@ export default function HomeroomPage() {
   const [savingProfile, setSavingProfile] = useState(false);
 
   const selectedClass = useMemo(() => classes.find((item) => item.classId === classId) || null, [classes, classId]);
+  const selectedSection = TABS.find((tab) => tab.id === activeTab) || TABS[0];
   const selectedStudent = useMemo(() => students.find((item) => item.studentId === studentId) || null, [students, studentId]);
   const filteredStudents=useMemo(()=>{const q=studentSearch.trim().toLowerCase();return students.filter(student=>[student.fullName,student.nis,student.gender==='L'?'Laki-laki':student.gender==='P'?'Perempuan':student.gender].some(value=>String(value??'').toLowerCase().includes(q)));},[students,studentSearch]);
   const visibleStudents=useMemo(()=>filteredStudents.slice((studentPage-1)*studentPageSize,studentPage*studentPageSize),[filteredStudents,studentPage,studentPageSize]);
@@ -287,11 +288,30 @@ export default function HomeroomPage() {
         <>
           <section className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-              <Field label="Pilih kelas"><select className="field-control min-w-0 sm:min-w-[260px]" value={classId} onChange={(event) => { setStudentId(''); setClassId(event.target.value); setBulkReports([]); setReport(null); }}>{classes.map((item) => <option key={item.classId} value={item.classId}>{item.className} · {item.jurusan || 'Program keahlian'}</option>)}</select></Field>
+              <Field label="Pilih kelas"><select className="field-control min-w-0 sm:min-w-[260px]" value={classId} onChange={(event) => { setStudentId(''); setClassId(event.target.value); setBulkReports([]); setReport(null); setActiveTab('rapor'); }}>{classes.map((item) => <option key={item.classId} value={item.classId}>{item.className} · {item.jurusan || 'Program keahlian'}</option>)}</select></Field>
               <button type="button" onClick={prepareClassReports} disabled={!students.length || printingClass} className="button-secondary gap-2"><Printer size={16} />{printingClass ? 'Menyiapkan rapor…' : 'Pratinjau rapor satu kelas'}</button>
             </div>
             {completenessRow && <div className="mt-4 grid gap-3 sm:grid-cols-4"><StatCard label="Jumlah siswa" value={completenessRow.studentCount} helper="Siswa aktif pada kelas" icon={Users} /><StatCard label="Mata pelajaran" value={completenessRow.subjectCount} helper="Penugasan semester ini" icon={BookOpenCheck} /><StatCard label="Nilai final" value={`${completenessRow.finalized}/${completenessRow.expected}`} helper={`${completenessRow.completionPercent}% lengkap`} icon={CheckCircle2} /><StatCard label="Belum final" value={completenessRow.missing + completenessRow.drafts} helper={`${completenessRow.drafts} draft · ${completenessRow.missing} kosong`} icon={ClipboardList} /></div>}
             {completenessRow && <div className="mt-4"><div className="mb-1.5 flex justify-between text-[11px] text-muted"><span>Kelengkapan nilai final</span><span className="font-semibold text-ink">{completenessRow.completionPercent}%</span></div><div className="h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-brand-600 transition-all" style={{ width: `${Math.max(0, Math.min(100, completenessRow.completionPercent))}%` }} /></div></div>}
+          </section>
+
+          <section className="no-print rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
+            <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+              <div><p className="text-[10px] font-bold uppercase tracking-[0.14em] text-brand-700">Langkah 2 · Bagian rapor</p><h2 className="mt-1 text-base font-semibold text-ink">Apa yang ingin dikelola?</h2><p className="mt-1 text-xs leading-5 text-muted">Pilih bagian terlebih dahulu, kemudian pilih siswa untuk melihat atau mengisi datanya.</p></div>
+              <span className="mt-1 text-[11px] text-muted">Bagian aktif: <strong className="text-ink">{selectedSection.label}</strong></span>
+            </div>
+            <div className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-5">
+              {TABS.map((tab) => {
+                const Icon = tab.icon;
+                const active = activeTab === tab.id;
+                return <button key={tab.id} type="button" aria-pressed={active} onClick={() => setActiveTab(tab.id)}
+                  className={`flex min-h-[104px] flex-col items-start rounded-xl border p-3 text-left transition-all ${active ? 'border-[#8EAAF0] bg-[#EFF4FF] text-[#214BC4] shadow-sm' : 'border-line bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50'}`}>
+                  <span className={`flex h-8 w-8 items-center justify-center rounded-lg ${active ? 'bg-white text-[#2A5CE6]' : 'bg-canvas text-slate-500'}`}><Icon size={17}/></span>
+                  <span className="mt-2 text-xs font-semibold">{tab.label}</span>
+                  <span className="mt-1 text-[10px] leading-4 text-muted">{tab.description}</span>
+                </button>;
+              })}
+            </div>
           </section>
 
           <div className="grid gap-5 xl:grid-cols-[minmax(280px,.72fr)_minmax(0,1.28fr)]">
@@ -302,10 +322,10 @@ export default function HomeroomPage() {
             </section>
 
             <section className="min-w-0 rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
-              {!selectedStudent ? <div className="flex min-h-[360px] flex-col items-center justify-center text-center"><div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-canvas text-slate-400"><Users size={23} /></div><h2 className="mt-3 text-sm font-semibold text-ink">Pilih siswa untuk mengelola rapor</h2><p className="mt-1 max-w-sm text-xs leading-5 text-muted">Pilih nama siswa pada daftar di sebelah kiri. Anda dapat mengisi absensi, ekstrakurikuler, kokurikuler, dan catatan wali kelas.</p></div> : (
+              {!selectedStudent ? <div className="flex min-h-[360px] flex-col items-center justify-center rounded-xl border border-dashed border-line bg-canvas/60 px-5 text-center"><div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-brand-700 shadow-sm"><Users size={23} /></div><p className="mt-4 text-[10px] font-bold uppercase tracking-[0.14em] text-brand-700">Langkah 3 · Pilih siswa</p><h2 className="mt-1 text-base font-semibold text-ink">Pilih siswa untuk {selectedSection.label.toLowerCase()}</h2><p className="mt-2 max-w-sm text-xs leading-5 text-muted">{selectedSection.description} Pilih nama siswa dari daftar di sebelah kiri untuk mulai.</p></div> : (
                 <>
                   <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"><div className="min-w-0"><h2 className="truncate text-base font-semibold text-ink">{selectedStudent.fullName}</h2><p className="mt-1 text-xs text-muted">NIS {selectedStudent.nis || '—'} · {selectedClass?.className}</p></div>{loadingReport && <span className="text-xs text-muted">Memuat data…</span>}</div>
-                  <div className="no-print mt-4 flex gap-1 overflow-x-auto rounded-xl bg-canvas p-1">{TABS.map((tab) => { const Icon = tab.icon; return <button key={tab.id} type="button" onClick={() => setActiveTab(tab.id)} className={`flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition ${activeTab === tab.id ? 'bg-white text-brand-700 shadow-sm' : 'text-slate-500 hover:text-ink'}`}><Icon size={14} />{tab.label}</button>; })}</div>
+                  <div className="no-print mt-3 rounded-xl bg-canvas px-3.5 py-3"><p className="text-xs font-semibold text-ink">{selectedSection.label}</p><p className="mt-0.5 text-[11px] leading-5 text-muted">{selectedSection.description}</p></div>
 
                   {loadingReport ? <div className="py-10 text-center text-sm text-muted">Memuat data rapor siswa…</div> : report && (
                     <div className="mt-4 space-y-4">
