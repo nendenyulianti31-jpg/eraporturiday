@@ -2050,7 +2050,14 @@ function getGradeCompleteness_(data, homeroomUser) {
   const classIds = allowedClasses.map(function (row) { return String(row.classId); });
   const students = getRows_('Siswa').filter(function (row) { return classIds.indexOf(String(row.classId)) !== -1 && toBoolean_(row.isActive); });
   const assignments = getReferenceRows_('Pengampu').filter(function (row) {
-    return classIds.indexOf(String(row.classId)) !== -1 && String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
+    const regularClass = classIds.indexOf(String(row.classId)) !== -1;
+    const group = electiveGroupById_(row.classId);
+    const electiveForHomeroom = group && getRows_('PesertaMapelPilihan').some(function (participant) {
+      if (String(participant.groupId) !== String(group.groupId)) return false;
+      const student = findById_('Siswa', participant.studentId);
+      return student && classIds.indexOf(String(student.classId)) !== -1;
+    });
+    return (regularClass || electiveForHomeroom) && String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
   });
   const reportTps = getRows_('TujuanPembelajaran');
   const reportTpAchievements = getRows_('CapaianTP');
@@ -2063,12 +2070,21 @@ function getGradeCompleteness_(data, homeroomUser) {
   });
   const result = allowedClasses.map(function (classRecord) {
     const classStudents = students.filter(function (student) { return String(student.classId) === String(classRecord.classId); });
-    const classAssignments = assignments.filter(function (assignment) { return String(assignment.classId) === String(classRecord.classId); });
+    const classAssignments = assignments.filter(function (assignment) {
+      if (String(assignment.classId) === String(classRecord.classId)) return true;
+      return Boolean(electiveGroupById_(assignment.classId)) && getRows_('PesertaMapelPilihan').some(function (participant) {
+        if (String(participant.groupId) !== String(assignment.classId)) return false;
+        const student = findById_('Siswa', participant.studentId);
+        return student && String(student.classId) === String(classRecord.classId);
+      });
+    });
     let expected = 0;
     let finalized = 0;
     let drafts = 0;
     classAssignments.forEach(function (assignment) {
+      const group = electiveGroupById_(assignment.classId);
       classStudents.forEach(function (student) {
+        if (group && !isElectiveParticipant_(group.groupId, student.studentId)) return;
         expected += 1;
         const grade = gradeByKey[[classRecord.classId, student.studentId, assignment.subjectId].join('|')];
         if (grade && grade.status === 'FINAL') finalized += 1;
