@@ -408,3 +408,21 @@ button:disabled { cursor: not-allowed; opacity: .58; }
 @media(max-width:480px) { .advanced-filter-panel { grid-template-columns:1fr; } .advanced-search { grid-column:auto; } .advanced-reset { width:100%; } }
 @media(prefers-reduced-motion:reduce) { .advanced-search input,.advanced-control input,.advanced-control select,.advanced-direction select,.advanced-reset { transition:none; } }
 
+
+/* Sky-blue identity and accessible Excel action menus */
+:root { --app-sky: #2A5CE6; --app-sky-mid: #5B83EB; --app-sky-light: #8EAAF0; }
+.login-page { background: linear-gradient(145deg,#2A5CE6 0%,#5B83EB 36%,#8EAAF0 68%,#fff 100%); }
+.login-input { width:100%; min-height:52px; border:1px solid #e2e8f0; border-radius:13px; background:#f8faff; padding:0 15px; color:#17233e; outline:none; transition:border-color .2s,box-shadow .2s,background .2s; }
+.login-input::placeholder { color:#a0aabe; }
+.login-input:focus { border-color:#5B83EB; background:#fff; box-shadow:0 0 0 4px rgba(91,131,235,.14); }
+.login-submit { min-height:52px; border:0; border-radius:13px; background:linear-gradient(110deg,#2A5CE6,#5B83EB); color:#fff; font-size:14px; font-weight:700; box-shadow:0 10px 22px rgba(42,92,230,.22); transition:transform .2s,box-shadow .2s,filter .2s; }
+.login-submit:hover:not(:disabled) { transform:translateY(-2px); box-shadow:0 14px 28px rgba(42,92,230,.28); filter:saturate(1.08); }
+.login-submit:active:not(:disabled) { transform:scale(.985); }
+.excel-action-menu > summary::-webkit-details-marker { display:none; }
+.excel-action-menu[open] > summary { box-shadow:0 0 0 4px rgba(91,131,235,.12); }
+.excel-action-popover { position:absolute; z-index:30; top:calc(100% + 8px); right:0; display:grid; width:230px; gap:4px; padding:7px; border:1px solid #e5eaf3; border-radius:13px; background:#fff; box-shadow:0 16px 40px rgba(25,48,94,.16); animation:excel-menu-in .16s ease-out both; }
+.excel-action-item { display:flex; width:100%; min-height:42px; align-items:center; border:0; border-radius:8px; background:transparent; padding:9px 11px; color:#334155; text-align:left; font-size:12px; font-weight:650; }
+.excel-action-item:hover:not(:disabled) { background:#eff4ff; color:#2A5CE6; }
+.excel-action-item:disabled { cursor:not-allowed; opacity:.45; }
+@keyframes excel-menu-in { from { opacity:0; transform:translateY(-5px) scale(.98); } to { opacity:1; transform:translateY(0) scale(1); } }
+@media(prefers-reduced-motion:reduce) { .excel-action-popover { animation:none; } .login-submit,.login-input { transition:none; } }
