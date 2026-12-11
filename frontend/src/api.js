@@ -196,7 +196,7 @@ export const api = {
   updateEntity: (entity, id, record, token) => apiCall('admin.crud.update', { entity, id, record }, token),
   deleteEntity: (entity, id, token) => apiCall('admin.crud.delete', { entity, id }, token),
   importStudents: (rows, classId, token) => apiCall('admin.students.importCsv', { rows, classId }, token),
-  setSemesterLock: (academicYear, semester, locked, token) => apiCall('admin.semester.setLock', { academicYear, semester, locked }, token),
+  setSemesterLock: (academicYear, semester, locked, token, confirmIncomplete = false) => apiCall('admin.semester.setLock', { academicYear, semester, locked, confirmIncomplete }, token),
   getCompleteness: (academicYear, semester, token) => apiCall('admin.grade.completeness', { academicYear, semester }, token),
   electiveGroups: (token) => apiCall('admin.elective.groups.list', {}, token),
   saveElectiveGroup: (payload, token) => apiCall('admin.elective.groups.save', payload, token),
