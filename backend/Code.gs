@@ -197,6 +197,9 @@ function dispatchAuthenticated_(action, data, user) {
     case 'teacher.grade.save':
       requireRole_(user, ['GURU_MAPEL']);
       return saveTeacherGrade_(data, user);
+    case 'teacher.grade.save.bulk':
+      requireRole_(user, ['GURU_MAPEL']);
+      return saveTeacherGradesBulk_(data, user);
     case 'teacher.grade.finalize':
       requireRole_(user, ['GURU_MAPEL']);
       return finalizeTeacherGrade_(data, user);
@@ -1928,6 +1931,34 @@ function saveTeacherGrade_(data, user) {
     record.scoreWeights = scoreWeights;
     return { grade: record };
   });
+}
+
+
+function saveTeacherGradesBulk_(data, user) {
+  const items = Array.isArray(data.items) ? data.items : [];
+  if (!items.length) throw apiError_('VALIDATION_ERROR', 'Tidak ada data nilai untuk disimpan.');
+  if (items.length > 100) throw apiError_('VALIDATION_ERROR', 'Maksimal 100 siswa per proses impor.');
+  const results = [];
+  for (let i = 0; i < items.length; i++) {
+    try {
+      const item = items[i] || {};
+      const payload = {
+        classId: data.classId,
+        subjectId: data.subjectId,
+        studentId: item.studentId,
+        formativeScores: item.formativeScores || [],
+        summativeScores: item.summativeScores || [],
+        asatScore: item.asatScore,
+        asasScore: item.asasScore,
+        descriptionSource: 'AUTO'
+      };
+      const saved = saveTeacherGrade_(payload, user);
+      results.push({ studentId: item.studentId, gradeId: saved.grade.gradeId });
+    } catch (error) {
+      throw apiError_('BULK_SAVE_PARTIAL', 'Impor berhenti pada baris ' + (i + 1) + '. ' + (error.message || String(error)) + '. ' + results.length + ' siswa sebelumnya sudah tersimpan sebagai draft.');
+    }
+  }
+  return { saved: results.length, items: results };
 }
 
 function finalizeTeacherGrade_(data, user) {
