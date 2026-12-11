@@ -1807,7 +1807,19 @@ function importStudents_(data, actor) {
       return record;
     });
     appendRecords_('Siswa', records);
-    addLog_(actor, 'IMPORT_CSV', 'Siswa', '', { count: records.length });
+    try { addLog_(actor, 'IMPORT_CSV', 'Siswa', '', { count: records.length }); }
+    catch (auditError) {
+      try {
+        records.forEach(function (record) {
+          const inserted = findById_('Siswa', record.studentId);
+          if (inserted) deleteRecord_('Siswa', inserted._rowNumber);
+        });
+        invalidateReferenceCache_('Siswa');
+      } catch (rollbackError) {
+        throw apiError_('SAVE_INCONSISTENT', 'Impor siswa tersimpan tetapi audit log dan pemulihan gagal. Periksa data impor sebelum mencoba ulang.');
+      }
+      throw apiError_('AUDIT_LOG_FAILED', 'Impor siswa dibatalkan karena audit log gagal. Data impor telah dipulihkan.');
+    }
     return { imported: records.length };
   });
 }
