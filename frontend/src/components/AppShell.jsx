@@ -33,6 +33,7 @@ const adminMenuGroups = [
   { label: 'Akademik', items: [
     { id: 'Mapel', label: 'Mata Pelajaran', icon: BookOpen },
     { id: 'Pengampu', label: 'Penugasan', icon: ClipboardList },
+    { id: 'elective', label: 'Mapel Pilihan', icon: Users },
     { id: 'TemplateCP', label: 'Template Capaian', icon: FileText }
   ] },
   { label: 'Pengguna', items: [
@@ -123,6 +124,7 @@ export default function AppShell() {
         { id: 'overview', label: 'Ringkasan', icon: LayoutDashboard },
         { id: 'Kelas', label: 'Kelas', icon: School },
         { id: 'Mapel', label: 'Mapel', icon: BookOpen },
+        { id: 'elective', label: 'Mapel Pilihan', icon: Users },
         { id: 'users', label: 'Pengguna', icon: Users }
       ]
     : navItems;
