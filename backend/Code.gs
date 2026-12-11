@@ -1990,7 +1990,12 @@ function getTeacherAssignments_(data, user) {
   const assignments = getReferenceRows_('Pengampu').filter(function (row) {
     if (String(row.teacherId) !== String(user.userId) || String(row.academicYear) !== term.academicYear || String(row.semester) !== term.semester) return false;
     const group = electiveGroupById_(row.classId);
-    if (group) return true;
+    if (group) {
+      return String(group.teacherId) === String(row.teacherId) &&
+        String(group.subjectId) === String(row.subjectId) &&
+        String(group.academicYear) === String(row.academicYear) &&
+        String(group.semester) === String(row.semester);
+    }
     const classRecord = findByIdCached_('Kelas', row.classId);
     return Boolean(classRecord && toBoolean_(classRecord.isActive));
   });
@@ -2038,6 +2043,11 @@ function requireTeacherAssignment_(user, classId, subjectId, term, studentId) {
       if (!classRecord || !toBoolean_(classRecord.isActive)) {
         throw apiError_('FORBIDDEN', 'Penugasan mengarah ke kelas atau kelompok yang tidak aktif.');
       }
+    } else if (String(group.teacherId) !== String(assignment.teacherId) ||
+        String(group.subjectId) !== String(assignment.subjectId) ||
+        String(group.academicYear) !== String(assignment.academicYear) ||
+        String(group.semester) !== String(assignment.semester)) {
+      throw apiError_('FORBIDDEN', 'Data penugasan tidak sesuai dengan kelompok mapel pilihan. Hubungi administrator.');
     }
     if (group && studentId && !isElectiveParticipant_(group.groupId, studentId)) throw apiError_('FORBIDDEN', 'Siswa bukan peserta kelompok mapel pilihan ini.');
     return assignment;
@@ -2046,7 +2056,13 @@ function requireTeacherAssignment_(user, classId, subjectId, term, studentId) {
     const groupAssignment = getReferenceRows_('Pengampu').find(function (row) {
       return String(row.teacherId) === String(user.userId) && String(row.subjectId) === String(subjectId) &&
         String(row.academicYear) === term.academicYear && String(row.semester) === term.semester &&
-        Boolean(electiveGroupById_(row.classId)) && isElectiveParticipant_(row.classId, studentId);
+        (function () {
+          const group = electiveGroupById_(row.classId);
+          return Boolean(group && String(group.teacherId) === String(row.teacherId) &&
+            String(group.subjectId) === String(row.subjectId) &&
+            String(group.academicYear) === String(row.academicYear) &&
+            String(group.semester) === String(row.semester));
+        })() && isElectiveParticipant_(row.classId, studentId);
     });
     if (groupAssignment) return groupAssignment;
   }
