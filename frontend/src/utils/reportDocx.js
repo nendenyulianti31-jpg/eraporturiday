@@ -1,5 +1,5 @@
 import {
-  AlignmentType, BorderStyle, Document, Packer, Paragraph, Table,
+  AlignmentType, BorderStyle, Document, ImageRun, PageBreak, Packer, Paragraph, Table,
   TableCell, TableRow, TextRun, VerticalAlign, WidthType
 } from 'docx';
 
@@ -82,7 +82,23 @@ function competencyText(item) {
   return String(item.grade?.achievementDescription || '').trim() || '...........................';
 }
 
-function reportTables(report) {
+async function loadLogoBytes(source) {
+  if (!source) return null;
+  try {
+    if (String(source).startsWith('data:')) {
+      const base64 = String(source).split(',')[1] || '';
+      const binary = atob(base64);
+      return Uint8Array.from(binary, (char) => char.charCodeAt(0));
+    }
+    const response = await fetch(source);
+    if (!response.ok) return null;
+    return new Uint8Array(await response.arrayBuffer());
+  } catch {
+    return null;
+  }
+}
+
+function reportTables(report, logoBytes) {
   const { school = {}, student = {}, class: classInfo = {}, term = {}, grades = [], attendance = {}, extracurriculars = [], p5 = [], homeroomNote = '', homeroomTeacher = {} } = report || {};
   const identityWidths = [1350, 220, 4626, 1440, 220, 1782];
   const identityRows = [
@@ -92,6 +108,13 @@ function reportTables(report) {
     [['Alamat', true], [':', false], [safe(school.schoolAddress), true], ['Tahun Pelajaran', true], [':', false], [safe(term.academicYear), true]],
   ].map((values) => values.map((value, index) => cell(para(value[0], { bold: value[1], size: 9.5, align: index === 1 || index === 4 ? AlignmentType.CENTER : AlignmentType.LEFT }), identityWidths[index])));
   const identity = table(identityRows, identityWidths);
+  const schoolHeader = logoBytes ? new Table({
+    width: { size: TABLE_WIDTH, type: WidthType.DXA }, columnWidths: [1000, 8638], layout: 'fixed', borders: NO_BORDERS,
+    rows: [new TableRow({ children: [
+      new TableCell({ width: { size: 1000, type: WidthType.DXA }, borders: NO_BORDERS, children: [new Paragraph({ children: [new ImageRun({ data: logoBytes, transformation: { width: 48, height: 48 } })] })] }),
+      new TableCell({ width: { size: 8638, type: WidthType.DXA }, borders: NO_BORDERS, verticalAlign: VerticalAlign.CENTER, children: [para(school.schoolName || 'SMK Tutwuri Handayani', { bold: true, size: 12 }), para(school.schoolAddress || '', { size: 9 })] }),
+    ] })],
+  }) : null;
 
   const gradeWidths = [709, 2693, 1417, 4819];
   const gradeRows = [[
@@ -121,6 +144,7 @@ function reportTables(report) {
     p5Rows.push([cell(para(`Tema/Topik ${index + 1} : ${safe(item?.theme)}${item?.dimension ? ` / ${item.dimension}` : ''}`, { bold: true, size: 9.5 }), TABLE_WIDTH)]);
     p5Rows.push([cell(para(item?.description || 'Menunjukkan penguasaan: ...........................\nPerlu bimbingan/penguatan: ...........................', { size: 9.5 }), TABLE_WIDTH)]);
   });
+  if (!(p5 || []).length) p5Rows.push([cell(para('Belum ada data kokurikuler pada semester ini.', { size: 9.5 }), TABLE_WIDTH)]);
   const p5Table = table(p5Rows, [TABLE_WIDTH]);
 
   const extraWidths = [709, 2976, 5953];
@@ -134,7 +158,7 @@ function reportTables(report) {
     cell(para(item.activityName || '...........................', { size: 9.5 }), extraWidths[1]),
     cell(para([item.achievement, item.description].filter(Boolean).join(' — ') || '...........................', { size: 9.5 }), extraWidths[2]),
   ]));
-  extraRows.push([cell(para(' ', { size: 9.5 }), extraWidths[0]), cell(para(' ', { size: 9.5 }), extraWidths[1]), cell(para(' ', { size: 9.5 }), extraWidths[2])]);
+  if (!(extracurriculars || []).length) extraRows.push([cell(para('Belum ada data ekstrakurikuler.', { align: AlignmentType.CENTER, size: 9.5 }), TABLE_WIDTH, { columnSpan: 3 })]);
   const extraTable = table(extraRows, extraWidths);
 
   const bottomWidths = [4144, 5494];
@@ -176,12 +200,14 @@ function reportTables(report) {
     para((school.principalIdType || 'NIP') + '. ' + safe(school.principalId || school.principalNip), { align: AlignmentType.CENTER, size: 9 }),
   ];
 
-  return { identity, gradeTable, p5Table, extraTable, bottom, parent, signatures, principal, semester: semesterName(term.semester) };
+  return { schoolHeader, identity, gradeTable, p5Table, extraTable, bottom, parent, signatures, principal, semester: semesterName(term.semester) };
 }
 
-function makeReportSections(report) {
-  const t = reportTables(report);
+function makeReportSections(report, logoBytes, isFirst) {
+  const t = reportTables(report, logoBytes);
   return [
+    ...(isFirst ? [] : [new Paragraph({ children: [new PageBreak()] })]),
+    ...(t.schoolHeader ? [t.schoolHeader] : []),
     t.identity,
     para(`LAPORAN HASIL BELAJAR (RAPOR) SEMESTER ${t.semester}`, { bold: true, align: AlignmentType.CENTER, size: 11, before: 100, after: 90 }),
     t.gradeTable,
@@ -196,7 +222,9 @@ function makeReportSections(report) {
 }
 
 export async function downloadReportDocx(reports) {
-  const sections = (reports || []).flatMap((report) => makeReportSections(report));
+  const reportList = reports || [];
+  const logoBytesList = await Promise.all(reportList.map((report) => loadLogoBytes(report?.school?.schoolLogoUrl)));
+  const sections = reportList.flatMap((report, index) => makeReportSections(report, logoBytesList[index], index === 0));
   const doc = new Document({
     sections: [{
       properties: {
