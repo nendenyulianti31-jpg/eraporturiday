@@ -2181,6 +2181,8 @@ function saveTeacherTpAssessmentsBulk_(data, user) {
     const achievements = getRows_('CapaianTP');
     const grades = getRows_('Nilai');
     const students = getRows_('Siswa');
+    const subjects = getRows_('Mapel');
+    const classes = getRows_('Kelas');
     const assignments = getReferenceRows_('Pengampu');
     const electiveGroups = getRows_('KelompokMapelPilihan');
     const electiveParticipants = getRows_('PesertaMapelPilihan');
@@ -2211,7 +2213,7 @@ function saveTeacherTpAssessmentsBulk_(data, user) {
       });
       if (!assignment) throw apiError_('FORBIDDEN', 'Penugasan TP tidak lagi aktif.');
 
-      const subject = getRows_('Mapel').find(function (row) {
+      const subject = subjects.find(function (row) {
         return String(row.subjectId) === String(tp.subjectId);
       });
       if (!subject || !toBoolean_(subject.isActive)) {
@@ -2226,7 +2228,7 @@ function saveTeacherTpAssessmentsBulk_(data, user) {
         electiveParticipants.some(function (row) {
           return String(row.groupId) === String(group.groupId) && String(row.studentId) === studentId;
         });
-      const studentClass = student && students.length && getRows_('Kelas').find(function (row) {
+      const studentClass = student && classes.find(function (row) {
         return String(row.classId) === String(student.classId);
       });
       if (!student || !toBoolean_(student.isActive) || !studentClass || !toBoolean_(studentClass.isActive) ||
