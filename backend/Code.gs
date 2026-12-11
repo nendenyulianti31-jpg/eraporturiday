@@ -14,7 +14,7 @@ const APP = Object.freeze({
   MAX_REQUEST_BYTES: 900000,
   ROLES: Object.freeze(['ADMIN', 'GURU_MAPEL', 'WALI_KELAS']),
   SEMESTERS: Object.freeze(['GANJIL', 'GENAP']),
-  SUBJECT_GROUPS: Object.freeze(['UMUM', 'DASAR_PROGRAM_KEAHLIAN', 'KONSENTRASI_KEAHLIAN'])
+  SUBJECT_GROUPS: Object.freeze(['UMUM', 'KEJURUAN', 'PILIHAN', 'MUATAN_LOKAL', 'DASAR_PROGRAM_KEAHLIAN', 'KONSENTRASI_KEAHLIAN'])
 });
 
 /** Kolom sheet adalah kontrak database. Urutan kolom tidak boleh diubah tanpa migrasi. */
@@ -1384,6 +1384,7 @@ function normalizeEntityDefaults_(entity, record) {
     record.isActive = record.isActive === undefined ? true : Boolean(record.isActive);
     record.formativeWeight = record.formativeWeight === undefined || record.formativeWeight === '' ? 40 : Number(record.formativeWeight);
     record.summativeWeight = record.summativeWeight === undefined || record.summativeWeight === '' ? 60 : Number(record.summativeWeight);
+    record.subjectType = String(record.subjectGroup || '').toUpperCase() === 'PILIHAN' ? 'PILIHAN' : 'WAJIB';
   }
   if (entity === 'Pengampu') record.semester = String(record.semester || '').toUpperCase();
   if (entity === 'TemplateCP') record.isActive = record.isActive === undefined ? true : Boolean(record.isActive);
@@ -2195,9 +2196,17 @@ function getStudentReport_(data, user) {
     if (tpDescriptions.length) publicGrade.achievementDescription = tpDescriptions.join(' ');
     return { grade: publicGrade, subject: subject };
   }).sort(function (left, right) {
-    const groupOrder = APP.SUBJECT_GROUPS;
-    const leftGroup = left.subject ? groupOrder.indexOf(left.subject.subjectGroup) : 99;
-    const rightGroup = right.subject ? groupOrder.indexOf(right.subject.subjectGroup) : 99;
+    const reportGroupOrder = function (subject) {
+      if (!subject) return 99;
+      const group = String(subject.subjectGroup || '').toUpperCase();
+      if (group === 'UMUM') return 0;
+      if (group === 'KEJURUAN' || group === 'DASAR_PROGRAM_KEAHLIAN' || group === 'KONSENTRASI_KEAHLIAN') return 1;
+      if (group === 'PILIHAN' || String(subject.subjectType || '').toUpperCase() === 'PILIHAN') return 2;
+      if (group === 'MUATAN_LOKAL') return 3;
+      return 99;
+    };
+    const leftGroup = reportGroupOrder(left.subject);
+    const rightGroup = reportGroupOrder(right.subject);
     if (leftGroup !== rightGroup) return leftGroup - rightGroup;
     return String(left.subject ? left.subject.subjectName : '').localeCompare(String(right.subject ? right.subject.subjectName : ''));
   });
@@ -3158,9 +3167,17 @@ function getStudentReport_(data, user) {
     const subject = findByIdCached_('Mapel', grade.subjectId);
     return { grade: publicGrade_(grade), subject: subject };
   }).sort(function (left, right) {
-    const groupOrder = APP.SUBJECT_GROUPS;
-    const leftGroup = left.subject ? groupOrder.indexOf(left.subject.subjectGroup) : 99;
-    const rightGroup = right.subject ? groupOrder.indexOf(right.subject.subjectGroup) : 99;
+    const reportGroupOrder = function (subject) {
+      if (!subject) return 99;
+      const group = String(subject.subjectGroup || '').toUpperCase();
+      if (group === 'UMUM') return 0;
+      if (group === 'KEJURUAN' || group === 'DASAR_PROGRAM_KEAHLIAN' || group === 'KONSENTRASI_KEAHLIAN') return 1;
+      if (group === 'PILIHAN' || String(subject.subjectType || '').toUpperCase() === 'PILIHAN') return 2;
+      if (group === 'MUATAN_LOKAL') return 3;
+      return 99;
+    };
+    const leftGroup = reportGroupOrder(left.subject);
+    const rightGroup = reportGroupOrder(right.subject);
     if (leftGroup !== rightGroup) return leftGroup - rightGroup;
     return String(left.subject ? left.subject.subjectName : '').localeCompare(String(right.subject ? right.subject.subjectName : ''));
   });
