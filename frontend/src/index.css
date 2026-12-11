@@ -451,3 +451,34 @@ button:focus-visible, a:focus-visible { outline-color: rgba(42,92,230,.42); }
 .mobile-bottom-nav [aria-current="page"] { color: #2A5CE6; }
 .mobile-bottom-nav [aria-current="page"] > span:last-child { color: #2A5CE6; }
 .sidebar-scroll-area a[aria-current="page"] { background: #EFF4FF; color: #214BC4; }
+
+/* Sidebar: keep inactive items quiet; only the current destination is tinted */
+.sidebar-scroll-area nav a {
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: #475569;
+}
+.sidebar-scroll-area nav a:hover:not([aria-current="page"]) {
+  background-color: #F3F5F8 !important;
+  color: #1C1F24;
+}
+.sidebar-scroll-area nav a[aria-current="page"] {
+  background-color: #EFF4FF !important;
+  background-image: none !important;
+  color: #214BC4 !important;
+  box-shadow: inset 0 0 0 1px rgba(42,92,230,.035);
+}
+.sidebar-scroll-area {
+  scrollbar-width: thin;
+  scrollbar-color: #C7CDD8 transparent;
+}
+.sidebar-scroll-area::-webkit-scrollbar { width: 7px; }
+.sidebar-scroll-area::-webkit-scrollbar-track { background: transparent; }
+.sidebar-scroll-area::-webkit-scrollbar-thumb {
+  background: #C7CDD8;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background-clip: padding-box;
+}
+.sidebar-scroll-area::-webkit-scrollbar-thumb:hover { background: #AAB3C2; background-clip: padding-box; }
