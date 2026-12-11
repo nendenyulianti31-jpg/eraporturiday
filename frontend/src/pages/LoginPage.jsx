@@ -17,7 +17,6 @@ export default function LoginPage() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [rememberMe, setRememberMe] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const pageRef = useRef(null);
@@ -41,7 +40,7 @@ export default function LoginPage() {
     setError('');
     setBusy(true);
     try {
-      const signedInUser = await login(username, password, rememberMe);
+      const signedInUser = await login(username, password);
       navigate(landingPath(signedInUser), { replace: true });
     } catch (requestError) {
       setError(requestError.message || 'Tidak dapat masuk. Periksa username dan password.');
@@ -69,7 +68,7 @@ export default function LoginPage() {
           <form onSubmit={submit} className="space-y-5">
             <div className="login-field"><label htmlFor="username" className="mb-2 block text-xs font-bold text-slate-600">Username</label><input id="username" autoComplete="username" required value={username} onChange={(event) => setUsername(event.target.value)} className="login-input" placeholder="Masukkan username" /></div>
             <div className="login-field"><label htmlFor="password" className="mb-2 block text-xs font-bold text-slate-600">Password</label><div className="relative"><input id="password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} className="login-input pr-12" placeholder="Masukkan password" /><button type="button" onClick={() => setShowPassword((current) => !current)} aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'} className="absolute inset-y-0 right-0 flex w-12 items-center justify-center text-slate-400 transition hover:text-[#2A5CE6]">{showPassword ? <EyeOff size={17}/> : <Eye size={17}/>}</button></div></div>
-            <label className="login-field flex cursor-pointer items-start gap-2.5 text-xs leading-5 text-slate-600"><input type="checkbox" checked={rememberMe} onChange={(event) => setRememberMe(event.target.checked)} className="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#2A5CE6] focus:ring-[#2A5CE6]" /><span><strong className="font-semibold text-slate-800">Tetap masuk di perangkat ini</strong><span className="block text-[11px] text-slate-400">Pilih hanya pada komputer pribadi.</span></span></label>
+            <p className="login-field text-xs text-slate-400">Sesi akan berakhir saat tab browser ditutup.</p>
             {error && <p role="alert" className="rounded-xl border border-red-100 bg-red-50 px-3 py-2.5 text-sm text-red-700">{error}</p>}
             <button type="submit" disabled={busy} className="login-submit flex w-full items-center justify-center gap-2">{busy ? 'Memeriksa akun…' : 'Masuk ke aplikasi'}{!busy && <ArrowRight size={17}/>}</button>
           </form>
