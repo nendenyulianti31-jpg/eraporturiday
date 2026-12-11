@@ -985,6 +985,11 @@ function appendRecords_(sheetName, records) {
   invalidateReferenceCache_(sheetName);
 }
 
+function deleteRecord_(sheetName, rowNumber) {
+  getSheet_(sheetName).deleteRow(rowNumber);
+  invalidateReferenceCache_(sheetName);
+}
+
 function writeRecord_(sheetName, rowNumber, record) {
   getSheet_(sheetName).getRange(rowNumber, 1, 1, SCHEMAS[sheetName].length)
     .setValues([recordValues_(sheetName, record)]);
