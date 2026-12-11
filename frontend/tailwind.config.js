@@ -4,7 +4,7 @@ export default {
   theme: {
     extend: {
       colors: {
-        ink: '#1c1f24', muted: '#66707a', line: '#e3e5e3', canvas: '#f7f7f5',
+        ink: '#263244', muted: '#667085', line: '#e5eaf1', canvas: '#f7f9ff',
         brand: { 50: '#eff4ff', 100: '#dce7ff', 200: '#bfd0fb', 300: '#8eaaF0', 400: '#7396ee', 500: '#5b83eb', 600: '#2a5ce6', 700: '#214bc4' }
       },
       boxShadow: {
@@ -12,7 +12,7 @@ export default {
         card: '0 1px 3px rgba(28, 31, 36, 0.045)',
         menu: '0 12px 32px rgba(42, 72, 145, 0.12)'
       },
-      borderRadius: { DEFAULT:'8px', sm:'8px', md:'8px', lg:'8px', xl:'8px', '2xl':'8px', '3xl':'8px' }
+      borderRadius: { DEFAULT:'8px', sm:'8px', md:'10px', lg:'12px', xl:'14px', '2xl':'16px', '3xl':'20px' }
     }
   },
   plugins: []
