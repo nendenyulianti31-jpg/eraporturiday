@@ -48,8 +48,6 @@ export default function TeacherPage() {
   const [searchParams] = useSearchParams();
   const activeTab = searchParams.get('tab') || 'nilai';
   const [assignments, setAssignments] = useState([]);
-  const [assignmentOverview, setAssignmentOverview] = useState({});
-  const [loadingOverview, setLoadingOverview] = useState(false);
   const [term, setTerm] = useState(null);
   const [locked, setLocked] = useState(false);
   const [activeKey, setActiveKey] = useState('');
@@ -141,23 +139,6 @@ export default function TeacherPage() {
   }, [token]);
 
   useEffect(() => { loadAssignments(); }, [loadAssignments]);
-
-  useEffect(() => {
-    let cancelled = false;
-    if (!assignments.length) { setAssignmentOverview({}); return; }
-    setLoadingOverview(true);
-    Promise.all(assignments.map(async (assignment) => {
-      try {
-        const result = await api.teacherGradeList(assignment.class.classId, assignment.subject.subjectId, token);
-        const students = result.students || [];
-        const finalCount = students.filter((item) => item.grade?.status === 'FINAL').length;
-        const draftCount = students.filter((item) => item.grade?.status === 'DRAFT').length;
-        return [assignment.assignmentId, { total: students.length, final: finalCount, draft: draftCount, todo: students.length - finalCount - draftCount }];
-      } catch { return [assignment.assignmentId, { total: 0, final: 0, draft: 0, todo: 0, unavailable: true }]; }
-    })).then((items) => { if (!cancelled) setAssignmentOverview(Object.fromEntries(items)); })
-      .finally(() => { if (!cancelled) setLoadingOverview(false); });
-    return () => { cancelled = true; };
-  }, [assignments, token]);
 
   const loadTpData = useCallback(async (assignment, studentId) => {
     if (!assignment?.class?.classId || !assignment?.subject?.subjectId) {
@@ -286,7 +267,7 @@ export default function TeacherPage() {
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-700">Ruang Guru</p>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight text-ink sm:text-3xl">Ruang Guru</h1>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">Pantau progres seluruh kelas dan mata pelajaran, lalu lanjutkan penilaian langsung dari daftar penugasan.</p>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">Pilih penugasan untuk mengelola dan menyelesaikan input nilai siswa.</p>
         </div>
         {term && <div className="rounded-xl border border-line bg-white px-3.5 py-2.5 text-xs text-muted"><span className="font-semibold text-ink">{term.academicYear}</span><span className="mx-2 text-slate-300">·</span>{term.semester}</div>}
       </div>
@@ -297,14 +278,6 @@ export default function TeacherPage() {
       {locked && <div className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-amber-900"><LockKeyhole size={19} className="mt-0.5 shrink-0" /><div><p className="text-sm font-semibold">Input nilai dikunci administrator</p><p className="mt-1 text-xs leading-5">Anda masih dapat melihat nilai, tetapi tidak dapat menyimpan atau mengubah draft pada semester ini.</p></div></div>}
 
       {['penugasan', 'nilai'].includes(activeTab) && <section className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
-        <div className="mb-4 flex items-center gap-2"><BookOpen size={18} className="text-brand-700" /><h2 className="text-sm font-semibold text-ink">Ringkasan penugasan & progres penilaian</h2></div>
-        <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <div className="rounded-xl bg-canvas p-3"><p className="text-[11px] text-muted">Mapel / kelas</p><p className="mt-1 text-xl font-semibold tabular-nums text-ink">{assignments.length}</p></div>
-          <div className="rounded-xl border border-amber-100 bg-amber-50 p-3"><p className="text-[11px] text-amber-800">Belum diisi</p><p className="mt-1 text-xl font-semibold tabular-nums text-amber-900">{Object.values(assignmentOverview).reduce((n,x)=>n+(x.todo||0),0)}</p></div>
-          <div className="rounded-xl border border-blue-100 bg-blue-50 p-3"><p className="text-[11px] text-blue-800">Draft</p><p className="mt-1 text-xl font-semibold tabular-nums text-blue-900">{Object.values(assignmentOverview).reduce((n,x)=>n+(x.draft||0),0)}</p></div>
-          <div className="rounded-xl border border-emerald-100 bg-emerald-50 p-3"><p className="text-[11px] text-emerald-800">Sudah final</p><p className="mt-1 text-xl font-semibold tabular-nums text-emerald-900">{Object.values(assignmentOverview).reduce((n,x)=>n+(x.final||0),0)}</p></div>
-        </div>
-        {loadingOverview && <p className="mb-3 text-xs text-muted">Memperbarui ringkasan progres seluruh penugasan…</p>}
         {loadingAssignments ? (
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" role="status" aria-label="Memuat penugasan">
             {[0, 1, 2].map((item) => <div key={item} className="rounded-lg border border-line p-4"><div className="skeleton-shimmer h-4 w-2/3 rounded" /><div className="skeleton-shimmer mt-3 h-3 w-1/2 rounded" /><div className="skeleton-shimmer mt-4 h-3 w-4/5 rounded" /></div>)}
@@ -320,9 +293,6 @@ export default function TeacherPage() {
                   <div className="flex items-start justify-between gap-2"><span className="text-sm font-semibold text-ink">{assignment.subject?.subjectName || 'Mapel'}</span>{selected && <Check size={16} className="text-brand-700" />}</div>
                   <p className="mt-1 text-xs text-muted">{assignment.class?.className || 'Kelas belum tersedia'}</p>
                   <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px]">
-                    <span className="rounded-full bg-slate-100 px-2 py-1 text-slate-600">{assignmentOverview[assignment.assignmentId]?.todo ?? '—'} belum</span>
-                    <span className="rounded-full bg-blue-50 px-2 py-1 text-blue-700">{assignmentOverview[assignment.assignmentId]?.draft ?? '—'} draft</span>
-                    <span className="rounded-full bg-emerald-50 px-2 py-1 text-emerald-700">{assignmentOverview[assignment.assignmentId]?.final ?? '—'} final</span>
                   </div>
                   <p className="mt-2 text-[11px] text-slate-500">{formatGroup(assignment.subject?.subjectGroup)} · Formatif {scoreWeights.formative}% / Sumatif {scoreWeights.summative}% · ASAT {scoreWeights.asat}% · ASAS {scoreWeights.asas}%</p>
                 </button>
