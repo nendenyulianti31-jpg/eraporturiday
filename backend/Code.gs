@@ -3011,9 +3011,38 @@ function updateHomeroomProfile_(data, user) {
     throw apiError_('VALIDATION_ERROR', 'Nomor NIP/NUPTK tidak valid. Gunakan angka dan pemisah yang sesuai.');
   }
   return withWriteLock_(function () {
-    putSetting_(homeroomProfileSettingKey_(user.userId, 'idType'), idType, 'STRING', user.userId);
-    putSetting_(homeroomProfileSettingKey_(user.userId, 'idNumber'), idNumber, 'STRING', user.userId);
-    addLog_(user, 'UPDATE_PROFILE', 'Users', user.userId, { fields: ['idType', 'idNumber'] });
+    const typeKey = homeroomProfileSettingKey_(user.userId, 'idType');
+    const numberKey = homeroomProfileSettingKey_(user.userId, 'idNumber');
+    const previous = [
+      findByField_('Pengaturan', 'settingKey', typeKey, true),
+      findByField_('Pengaturan', 'settingKey', numberKey, true)
+    ];
+    putSetting_(typeKey, idType, 'STRING', user.userId);
+    try {
+      putSetting_(numberKey, idNumber, 'STRING', user.userId);
+      addLog_(user, 'UPDATE_PROFILE', 'Users', user.userId, { fields: ['idType', 'idNumber'] });
+    } catch (writeError) {
+      const rollbackErrors = [];
+      [numberKey, typeKey].forEach(function (key, index) {
+        const oldRow = previous[index === 0 ? 1 : 0];
+        try {
+          if (oldRow) {
+            writeRecord_('Pengaturan', oldRow._rowNumber, oldRow);
+          } else {
+            const inserted = findByField_('Pengaturan', 'settingKey', key, true);
+            if (inserted) deleteRecord_('Pengaturan', inserted._rowNumber);
+          }
+        } catch (rollbackError) {
+          rollbackErrors.push(rollbackError && rollbackError.message ? rollbackError.message : String(rollbackError));
+        }
+      });
+      invalidateReferenceCache_('Pengaturan');
+      if (rollbackErrors.length) {
+        throw apiError_('SAVE_INCONSISTENT', 'Pembaruan profil wali kelas gagal dan pemulihan tidak tuntas. Periksa kembali identitas profil. Detail: ' +
+          (writeError && writeError.message ? writeError.message : String(writeError)) + ' / Pemulihan: ' + rollbackErrors.join('; '));
+      }
+      throw apiError_('AUDIT_LOG_FAILED', 'Pembaruan profil dibatalkan karena penyimpanan atau audit log gagal. Data sebelumnya telah dipulihkan.');
+    }
     return { profile: { idType: idType, idNumber: idNumber } };
   });
 }
