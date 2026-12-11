@@ -119,7 +119,7 @@ export default function AppShell() {
       return next;
     });
   }
-  const navItems = useMemo(() => (user?.roles || []).flatMap((role) => iconMap[role] || []), [user]);
+  const navItems = useMemo(() => (user?.roles || []).flatMap((role) => iconMap[role] || []).sort((a, b) => Number(b.to === '/teacher/overview') - Number(a.to === '/teacher/overview')), [user]);
   const activeLabel = (isAdmin ? activeAdminItem?.label : navItems.find((item) => { const [path, query] = item.to.split('?'); return location.pathname === path && (query ? location.search === `?${query}` : !location.search); })?.label) || 'Dashboard';
   const mobileLinks = isAdmin
     ? [
