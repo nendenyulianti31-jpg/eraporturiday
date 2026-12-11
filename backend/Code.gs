@@ -1630,12 +1630,15 @@ function getTeacherAssignments_(data, user) {
 
 function enrichAssignments_(assignments) {
   return assignments.map(function (assignment) {
-    const classRecord = findByIdCached_('Kelas', assignment.classId);
+    const group = electiveGroupById_(assignment.classId);
+    const classRecord = group ? null : findByIdCached_('Kelas', assignment.classId);
     const subject = findByIdCached_('Mapel', assignment.subjectId);
     return {
       assignmentId: assignment.assignmentId,
-      class: classRecord ? { classId: classRecord.classId, className: classRecord.className, tingkat: classRecord.tingkat } : null,
-      subject: subject ? { subjectId: subject.subjectId, subjectName: subject.subjectName, subjectGroup: subject.subjectGroup, formativeWeight: Number(subject.formativeWeight), summativeWeight: Number(subject.summativeWeight) } : null,
+      class: group
+        ? { classId: group.groupId, className: group.groupName + ' · Kelompok pilihan', tingkat: '', isElective: true, studentCount: getRows_('PesertaMapelPilihan').filter(function (row) { return String(row.groupId) === String(group.groupId); }).length }
+        : classRecord ? { classId: classRecord.classId, className: classRecord.className, tingkat: '', isElective: false } : null,
+      subject: subject ? { subjectId: subject.subjectId, subjectName: subject.subjectName, subjectGroup: subject.subjectGroup, subjectType: subject.subjectType || 'WAJIB', formativeWeight: Number(subject.formativeWeight), summativeWeight: Number(subject.summativeWeight) } : null,
       academicYear: assignment.academicYear,
       semester: assignment.semester
     };
@@ -1646,13 +1649,33 @@ function findByIdCached_(sheetName, id) {
   return getReferenceRows_(sheetName).find(function (row) { return String(row[PRIMARY_KEYS[sheetName]]) === String(id); }) || null;
 }
 
-function requireTeacherAssignment_(user, classId, subjectId, term) {
+function electiveGroupById_(groupId) {
+  return getRows_('KelompokMapelPilihan').find(function (row) { return String(row.groupId) === String(groupId) && toBoolean_(row.isActive); }) || null;
+}
+
+function isElectiveParticipant_(groupId, studentId) {
+  return getRows_('PesertaMapelPilihan').some(function (row) { return String(row.groupId) === String(groupId) && String(row.studentId) === String(studentId); });
+}
+
+function requireTeacherAssignment_(user, classId, subjectId, term, studentId) {
   const assignment = getReferenceRows_('Pengampu').find(function (row) {
     return String(row.teacherId) === String(user.userId) && String(row.classId) === String(classId) &&
       String(row.subjectId) === String(subjectId) && String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
   });
-  if (!assignment) throw apiError_('FORBIDDEN', 'Guru tidak ditugaskan pada mapel, kelas, atau semester tersebut.');
-  return assignment;
+  if (assignment) {
+    const group = electiveGroupById_(assignment.classId);
+    if (group && studentId && !isElectiveParticipant_(group.groupId, studentId)) throw apiError_('FORBIDDEN', 'Siswa bukan peserta kelompok mapel pilihan ini.');
+    return assignment;
+  }
+  if (studentId) {
+    const groupAssignment = getReferenceRows_('Pengampu').find(function (row) {
+      return String(row.teacherId) === String(user.userId) && String(row.subjectId) === String(subjectId) &&
+        String(row.academicYear) === term.academicYear && String(row.semester) === term.semester &&
+        Boolean(electiveGroupById_(row.classId)) && isElectiveParticipant_(row.classId, studentId);
+    });
+    if (groupAssignment) return groupAssignment;
+  }
+  throw apiError_('FORBIDDEN', 'Guru tidak ditugaskan pada mapel, kelas, atau semester tersebut.');
 }
 
 function getTeacherGradeList_(data, user) {
@@ -1891,10 +1914,11 @@ function saveTeacherGrade_(data, user) {
   if (['AUTO', 'MANUAL'].indexOf(descriptionSource) === -1) throw apiError_('VALIDATION_ERROR', 'Sumber deskripsi harus AUTO atau MANUAL.');
   return withWriteLock_(function () {
     assertSemesterOpen_(term.academicYear, term.semester);
-    requireTeacherAssignment_(user, classId, subjectId, term);
+    const assignment = requireTeacherAssignment_(user, classId, subjectId, term, studentId);
     const student = findById_('Siswa', studentId);
-    if (!student || String(student.classId) !== classId || !toBoolean_(student.isActive)) {
-      throw apiError_('FORBIDDEN', 'Siswa tidak terdaftar aktif pada kelas yang ditugaskan.');
+    const electiveGroup = electiveGroupById_(assignment.classId);
+    if (!student || !toBoolean_(student.isActive) || (!electiveGroup && String(student.classId) !== classId) || (electiveGroup && !isElectiveParticipant_(electiveGroup.groupId, studentId))) {
+      throw apiError_('FORBIDDEN', 'Siswa tidak terdaftar aktif pada kelas atau kelompok yang ditugaskan.');
     }
     const subject = findById_('Mapel', subjectId);
     if (!subject || !toBoolean_(subject.isActive)) throw apiError_('NOT_FOUND', 'Mata pelajaran tidak ditemukan atau tidak aktif.');
@@ -1918,7 +1942,7 @@ function saveTeacherGrade_(data, user) {
     const now = nowIso_();
     const record = {
       gradeId: current ? current.gradeId : makeId_(), studentId: studentId, subjectId: subjectId,
-      classId: classId, teacherId: user.userId, academicYear: term.academicYear, semester: term.semester,
+      classId: String(student.classId), teacherId: user.userId, academicYear: term.academicYear, semester: term.semester,
       formativeScores: JSON.stringify(formativeScores), summativeScores: JSON.stringify(summativeScores),
       formativeAverage: formativeAverage === null ? '' : formativeAverage,
       summativeAverage: summativeAverage === null ? '' : summativeAverage,
@@ -1947,7 +1971,7 @@ function finalizeTeacherGrade_(data, user) {
     if (!grade) throw apiError_('NOT_FOUND', 'Draft nilai tidak ditemukan.');
     const term = { academicYear: String(grade.academicYear), semester: String(grade.semester) };
     assertSemesterOpen_(term.academicYear, term.semester);
-    requireTeacherAssignment_(user, grade.classId, grade.subjectId, term);
+    requireTeacherAssignment_(user, grade.classId, grade.subjectId, term, grade.studentId);
     if (String(grade.teacherId) !== String(user.userId)) throw apiError_('FORBIDDEN', 'Hanya guru pembuat draft yang dapat melakukan finalisasi.');
     if (grade.status === 'FINAL') throw apiError_('GRADE_FINAL', 'Nilai sudah difinalisasi.');
     const assignment = requireTeacherAssignment_(user, grade.classId, grade.subjectId, term);
@@ -2846,13 +2870,16 @@ function getTeacherGradeList_(data, user) {
   const classId = requiredString_(data.classId, 'ID kelas', 100);
   const subjectId = requiredString_(data.subjectId, 'ID mata pelajaran', 100);
   requireTeacherAssignment_(user, classId, subjectId, term);
-  const classRecord = findById_('Kelas', classId);
+  const assignment = requireTeacherAssignment_(user, classId, subjectId, term);
+  const group = electiveGroupById_(assignment.classId);
+  const classRecord = group ? { classId: group.groupId, className: group.groupName + ' · Kelompok pilihan' } : findById_('Kelas', classId);
   const subject = findById_('Mapel', subjectId);
-  const students = getRows_('Siswa').filter(function (row) { return String(row.classId) === classId && toBoolean_(row.isActive); });
+  const studentIds = group ? getRows_('PesertaMapelPilihan').filter(function (row) { return String(row.groupId) === String(group.groupId); }).map(function (row) { return String(row.studentId); }) : null;
+  const students = getRows_('Siswa').filter(function (row) { return toBoolean_(row.isActive) && (group ? studentIds.indexOf(String(row.studentId)) !== -1 : String(row.classId) === classId); });
   const gradeMap = {};
   getRows_('Nilai').filter(function (row) {
-    return String(row.classId) === classId && String(row.subjectId) === subjectId &&
-      String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
+    return String(row.subjectId) === subjectId && String(row.academicYear) === term.academicYear &&
+      String(row.semester) === term.semester && students.some(function (student) { return String(student.studentId) === String(row.studentId) && String(student.classId) === String(row.classId); });
   }).forEach(function (grade) { gradeMap[String(grade.studentId)] = publicGrade_(grade); });
   return {
     term: term, locked: isSemesterLocked_(term.academicYear, term.semester),
