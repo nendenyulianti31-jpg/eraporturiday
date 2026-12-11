@@ -2534,6 +2534,11 @@ function saveTeacherGrade_(data, user) {
       createdAt: current ? current.createdAt : now, updatedAt: now, updatedBy: user.userId
     };
 
+    const assessmentBefore = getAssessmentScores_(studentId, subjectId, String(student.classId), term);
+    if (assessmentBefore && String(assessmentBefore.teacherId) !== String(user.userId)) {
+      throw apiError_('CONFLICT', 'Data ASAT/ASAS siswa ini tercatat atas guru lain. Periksa penugasan sebelum menyimpan nilai.');
+    }
+
     // Simpan nilai utama lebih dahulu. Jika penulisan asesmen gagal,
     // pulihkan nilai utama agar dua sheet tidak tertinggal dalam keadaan berbeda.
     if (current) writeRecord_('Nilai', current._rowNumber, record);
@@ -2558,7 +2563,38 @@ function saveTeacherGrade_(data, user) {
       }
       throw assessmentError;
     }
-    addLog_(user, current ? 'UPDATE_GRADE_DRAFT' : 'CREATE_GRADE_DRAFT', 'Nilai', record.gradeId, { studentId: studentId, subjectId: subjectId, classId: classId });
+    try {
+      addLog_(user, current ? 'UPDATE_GRADE_DRAFT' : 'CREATE_GRADE_DRAFT', 'Nilai', record.gradeId, { studentId: studentId, subjectId: subjectId, classId: classId });
+    } catch (auditError) {
+      const rollbackErrors = [];
+      try {
+        if (current) writeRecord_('Nilai', current._rowNumber, current);
+        else {
+          const insertedGrade = getRows_('Nilai').find(function (row) { return String(row.gradeId) === String(record.gradeId); });
+          if (insertedGrade) deleteRecord_('Nilai', insertedGrade._rowNumber);
+        }
+      } catch (rollbackGradeError) {
+        rollbackErrors.push('Nilai: ' + (rollbackGradeError && rollbackGradeError.message ? rollbackGradeError.message : String(rollbackGradeError)));
+      }
+      try {
+        if (assessmentBefore) writeRecord_('NilaiAsesmen', assessmentBefore._rowNumber, assessmentBefore);
+        else {
+          const insertedAssessment = getRows_('NilaiAsesmen').find(function (row) {
+            return String(row.studentId) === studentId && String(row.subjectId) === subjectId &&
+              String(row.classId) === String(student.classId) && String(row.academicYear) === term.academicYear &&
+              String(row.semester) === term.semester && String(row.teacherId) === String(user.userId);
+          });
+          if (insertedAssessment) deleteRecord_('NilaiAsesmen', insertedAssessment._rowNumber);
+        }
+      } catch (rollbackAssessmentError) {
+        rollbackErrors.push('NilaiAsesmen: ' + (rollbackAssessmentError && rollbackAssessmentError.message ? rollbackAssessmentError.message : String(rollbackAssessmentError)));
+      }
+      if (rollbackErrors.length) {
+        throw apiError_('SAVE_INCONSISTENT', 'Audit log gagal dan pemulihan nilai/asesmen tidak tuntas. Periksa kedua data siswa ini sebelum mencoba ulang. Detail: ' +
+          (auditError && auditError.message ? auditError.message : String(auditError)) + ' / Pemulihan: ' + rollbackErrors.join('; '));
+      }
+      throw apiError_('AUDIT_LOG_FAILED', 'Penyimpanan nilai dibatalkan karena audit log gagal. Nilai dan asesmen dikembalikan ke kondisi sebelumnya.');
+    }
     delete record._rowNumber;
     record.formativeScores = formativeScores;
     record.summativeScores = summativeScores;
