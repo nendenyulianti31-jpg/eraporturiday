@@ -1329,6 +1329,14 @@ function adminUpdateEntity_(data, user) {
     const current = findById_(entity, id);
     if (!current) throw apiError_('NOT_FOUND', 'Data tidak ditemukan.');
     const next = Object.assign({}, current, changes);
+    if (entity === 'Jurusan' && toBoolean_(current.isActive) && !toBoolean_(next.isActive)) {
+      const activeClasses = getRows_('Kelas').filter(function (classRecord) {
+        return String(classRecord.jurusanId) === String(id) && toBoolean_(classRecord.isActive);
+      });
+      if (activeClasses.length) {
+        throw apiError_('CONFLICT', 'Jurusan belum dapat dinonaktifkan karena masih digunakan oleh ' + activeClasses.length + ' kelas aktif. Nonaktifkan atau pindahkan kelas terkait terlebih dahulu.');
+      }
+    }
     if (entity === 'Kelas' && toBoolean_(current.isActive) && !toBoolean_(next.isActive)) {
       const activeStudents = getRows_('Siswa').filter(function (student) {
         return String(student.classId) === String(id) && toBoolean_(student.isActive);
