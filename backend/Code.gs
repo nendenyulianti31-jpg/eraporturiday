@@ -1441,6 +1441,7 @@ function adminDeleteEntity_(data, user) {
     const current = findById_(entity, id);
     if (!current) throw apiError_('NOT_FOUND', 'Data tidak ditemukan.');
     assertCanDeleteEntity_(entity, id);
+    if (entity === 'Pengampu') assertCanDeleteAssignment_(current);
     getSheet_(entity).deleteRow(current._rowNumber);
     invalidateReferenceCache_(entity);
     addLog_(user, 'DELETE', entity, id, {});
@@ -1560,6 +1561,48 @@ function assertStudentClassChangeSafe_(studentId) {
         usedIn.join(', ') +
         '. Fitur perpindahan resmi harus mencatat kelas asal, kelas tujuan, dan periode efektif agar rapor lama tetap utuh.'
     );
+  }
+}
+
+function assertCanDeleteAssignment_(assignment) {
+  const assignmentId = String(assignment.assignmentId);
+  const classId = String(assignment.classId);
+  const subjectId = String(assignment.subjectId);
+  const academicYear = String(assignment.academicYear);
+  const semester = String(assignment.semester);
+  const group = getRows_('KelompokMapelPilihan').find(function (row) {
+    return String(row.groupId) === classId;
+  });
+  const memberIds = group ? getRows_('PesertaMapelPilihan').filter(function (row) {
+    return String(row.groupId) === classId;
+  }).map(function (row) { return String(row.studentId); }) : [];
+  const gradeMatches = function (row) {
+    if (String(row.assignmentId || '') === assignmentId) return true;
+    if (String(row.subjectId) !== subjectId || String(row.academicYear) !== academicYear ||
+        String(row.semester) !== semester) return false;
+    if (String(row.classId) === classId) return true;
+    return Boolean(group && memberIds.indexOf(String(row.studentId)) !== -1);
+  };
+  const references = [
+    ['Nilai', gradeMatches],
+    ['NilaiAsesmen', gradeMatches],
+    ['TujuanPembelajaran', function (row) {
+      return String(row.assignmentId || '') === assignmentId || String(row.classId || '') === classId &&
+        String(row.subjectId) === subjectId && String(row.academicYear) === academicYear &&
+        String(row.semester) === semester;
+    }],
+    ['CapaianTP', function (row) {
+      return String(row.assignmentId || '') === assignmentId || String(row.classId || '') === classId &&
+        String(row.subjectId) === subjectId && String(row.academicYear) === academicYear &&
+        String(row.semester) === semester;
+    }]
+  ];
+  const usedIn = references.filter(function (entry) {
+    return getRows_(entry[0]).some(entry[1]);
+  }).map(function (entry) { return entry[0]; });
+  if (usedIn.length) {
+    throw apiError_('CONFLICT', 'Penugasan tidak dapat dihapus karena masih memiliki data pada: ' +
+      usedIn.join(', ') + '. Pertahankan penugasan agar nilai dan capaian kompetensi tetap terhubung.');
   }
 }
 
