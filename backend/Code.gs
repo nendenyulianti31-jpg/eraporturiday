@@ -1876,15 +1876,45 @@ function saveTeacherTpAssessmentsBulk_(data, user) {
         semester: term.semester, score: score, mastery: mastery, guidance: guidance,
         createdAt: current ? current.createdAt : now, updatedAt: now
       };
-      if (current) updates.push({ rowNumber: current._rowNumber, record: record });
+      if (current) updates.push({ rowNumber: current._rowNumber, previous: current, record: record });
       else inserts.push(record);
     });
 
-    // Semua validasi lolos: baru lakukan penulisan. Data baru ditulis sekaligus.
-    updates.forEach(function (item) {
-      writeRecord_('CapaianTP', item.rowNumber, item.record);
-    });
-    appendRecords_('CapaianTP', inserts);
+    // Semua validasi lolos. Jika penulisan lintas-baris gagal, pulihkan
+    // pembaruan lama dan hapus baris baru yang sempat berhasil ditambahkan.
+    try {
+      updates.forEach(function (item) {
+        writeRecord_('CapaianTP', item.rowNumber, item.record);
+      });
+      appendRecords_('CapaianTP', inserts);
+    } catch (writeError) {
+      const rollbackErrors = [];
+      updates.slice().reverse().forEach(function (item) {
+        try {
+          writeRecord_('CapaianTP', item.rowNumber, item.previous);
+        } catch (rollbackError) {
+          rollbackErrors.push(rollbackError && rollbackError.message ? rollbackError.message : String(rollbackError));
+        }
+      });
+      const insertedIds = Object.create(null);
+      inserts.forEach(function (item) { insertedIds[String(item.achievementId)] = true; });
+      getRows_('CapaianTP').filter(function (row) {
+        return Boolean(insertedIds[String(row.achievementId)]);
+      }).sort(function (a, b) {
+        return b._rowNumber - a._rowNumber;
+      }).forEach(function (row) {
+        try {
+          deleteRecord_('CapaianTP', row._rowNumber);
+        } catch (rollbackError) {
+          rollbackErrors.push(rollbackError && rollbackError.message ? rollbackError.message : String(rollbackError));
+        }
+      });
+      if (rollbackErrors.length) {
+        throw apiError_('SAVE_INCONSISTENT', 'Penyimpanan capaian TP gagal dan pemulihan otomatis tidak tuntas. Periksa data capaian sebelum mencoba ulang. Detail: ' +
+          (writeError && writeError.message ? writeError.message : String(writeError)) + ' / Pemulihan: ' + rollbackErrors.join('; '));
+      }
+      throw writeError;
+    }
     addLog_(user, 'SAVE_TP_ASSESSMENTS', 'CapaianTP', '', { saved: items.length, inserted: inserts.length, updated: updates.length });
     return { saved: items.length, inserted: inserts.length, updated: updates.length };
   });
