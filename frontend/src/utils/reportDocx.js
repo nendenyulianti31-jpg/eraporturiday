@@ -80,7 +80,7 @@ const formatReportDate = (value) => {
 };
 
 function competencyText(item) {
-  return String(item.grade?.achievementDescription || '').trim() || '...........................';
+  return String(item.grade?.achievementDescription || '').trim() || '—';
 }
 
 async function loadLogoBytes(source) {
@@ -103,7 +103,7 @@ function reportTables(report, logoBytes) {
   const { school = {}, student = {}, class: classInfo = {}, term = {}, grades = [], attendance = {}, extracurriculars = [], p5 = [], homeroomNote = '', homeroomTeacher = {} } = report || {};
   const identityWidths = [1350, 220, 4626, 1440, 220, 1782];
   const identityRows = [
-    [['Nama', true], [':', false], [dash(student.fullName), true], ['Kelas', true], [':', false], [safe(classInfo.className), true]],
+    [['Nama', true], [':', false], [dash(student.fullName), true], ['Kelas', true], [':', false], [dash(classInfo.className), true]],
     [['NIS / NISN', true], [':', false], [dash([student.nis, student.nisn].filter(Boolean).join(' / ')), true], ['Fase', true], [':', false], [phaseFromClass(classInfo), true]],
     [['Nama Sekolah', true], [':', false], [dash(school.schoolName || 'SMK Tutwuri Handayani'), true], ['Semester', true], [':', false], [semesterNo(term.semester), true]],
     [['Alamat', true], [':', false], [dash(school.schoolAddress), true], ['Tahun Pelajaran', true], [':', false], [dash(term.academicYear), true]],
@@ -132,8 +132,8 @@ function reportTables(report, logoBytes) {
       gradeRows.push([cell(para(group.label, { bold: true, size: 10 }), TABLE_WIDTH, { columnSpan: 4 })]);
       group.items.forEach((item, index) => gradeRows.push([
         cell(para(group.items.length > 1 ? String(index + 1) : '', { align: AlignmentType.CENTER }), gradeWidths[0]),
-        cell(para(item.subject?.subjectName || '...........................', { size: 9.5 }), gradeWidths[1]),
-        cell(para(item.grade?.finalScore ?? '...........................', { align: AlignmentType.CENTER, bold: true }), gradeWidths[2]),
+        cell(para(item.subject?.subjectName || '—', { size: 9.5 }), gradeWidths[1]),
+        cell(para(item.grade?.finalScore ?? '—', { align: AlignmentType.CENTER, bold: true }), gradeWidths[2]),
         cell(competencyText(item).split(/\n+/).filter(Boolean).map((part) => para(part, { size: 9.5 })), gradeWidths[3]),
       ]));
     });
@@ -156,7 +156,7 @@ function reportTables(report, logoBytes) {
   ]];
   (extracurriculars || []).forEach((item, index) => extraRows.push([
     cell(para(String(index + 1), { align: AlignmentType.CENTER }), extraWidths[0]),
-    cell(para(item.activityName || '...........................', { size: 9.5 }), extraWidths[1]),
+    cell(para(item.activityName || '—', { size: 9.5 }), extraWidths[1]),
     cell(para([item.achievement, item.description].filter(Boolean).join(' · ') || '—', { size: 9.5 }), extraWidths[2]),
   ]));
   if (!(extracurriculars || []).length) extraRows.push([cell(para('Belum ada data ekstrakurikuler.', { align: AlignmentType.CENTER, size: 9.5 }), TABLE_WIDTH, { columnSpan: 3 })]);
