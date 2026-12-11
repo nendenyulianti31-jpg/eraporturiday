@@ -1449,13 +1449,20 @@ function importStudents_(data, actor) {
   }
   return withWriteLock_(function () {
     const now = nowIso_();
-    const seenNis = {};
-    const classes = getRows_('Kelas').filter(function (item) { return toBoolean_(item.isActive); });
+    const seenNis = Object.create(null);
+    const activeClasses = getRows_('Kelas').filter(function (item) {
+      return toBoolean_(item.isActive);
+    });
+    const existingNis = Object.create(null);
+    getRows_('Siswa').forEach(function (student) {
+      existingNis[String(student.nis || '').trim().toLowerCase()] = true;
+    });
+
     const records = data.rows.map(function (row, index) {
       let classId = String(row.classId || data.classId || '').trim();
       const className = String(row.kelas || row.className || '').trim();
       if (!classId && className) {
-        const matches = classes.filter(function (item) {
+        const matches = activeClasses.filter(function (item) {
           return String(item.className || '').trim().toLowerCase() === className.toLowerCase();
         });
         if (matches.length === 0) {
@@ -1469,6 +1476,13 @@ function importStudents_(data, actor) {
       if (!classId) {
         throw apiError_('VALIDATION_ERROR', 'Kolom kelas wajib diisi pada baris ' + (index + 2) + '.');
       }
+      const selectedClass = activeClasses.find(function (item) {
+        return String(item.classId) === classId;
+      });
+      if (!selectedClass) {
+        throw apiError_('VALIDATION_ERROR', 'Kelas pada baris ' + (index + 2) + ' tidak ditemukan atau tidak aktif.');
+      }
+
       const record = {
         studentId: makeId_(), nis: requiredString_(row.nis, 'NIS baris ' + (index + 1), 30),
         nisn: String(row.nisn || ''), fullName: requiredString_(row.fullName, 'Nama siswa baris ' + (index + 1), 150),
@@ -1477,8 +1491,8 @@ function importStudents_(data, actor) {
         enrollmentYear: String(row.enrollmentYear || ''), isActive: true, createdAt: now, updatedAt: now
       };
       validateEntityRecord_('Siswa', record, null);
-      const nisKey = record.nis.toLowerCase();
-      if (seenNis[nisKey] || findByField_('Siswa', 'nis', record.nis, false)) {
+      const nisKey = record.nis.trim().toLowerCase();
+      if (seenNis[nisKey] || existingNis[nisKey]) {
         throw apiError_('DUPLICATE', 'NIS duplikat ditemukan pada impor: ' + record.nis);
       }
       seenNis[nisKey] = true;
