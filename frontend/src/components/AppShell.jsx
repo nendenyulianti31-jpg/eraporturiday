@@ -299,7 +299,7 @@ export default function AppShell() {
                 className={"relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-lg px-1 py-1.5 text-[10px] font-semibold transition-colors " + (active ? "text-brand-700" : "text-slate-500 hover:bg-canvas")}>
                 <Icon size={19} strokeWidth={active ? 2.2 : 1.8} />
                 <span className="max-w-full truncate">{item.label}</span>
-                {active && <span className="absolute bottom-0 h-0.5 w-5 rounded-full bg-[#E8A317]" />}
+                {active && <span className="absolute bottom-0 h-0.5 w-5 rounded-full bg-[#5B83EB]" />}
               </button>
             );
           })}
