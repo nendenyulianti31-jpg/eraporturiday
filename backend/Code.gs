@@ -74,8 +74,6 @@ function doPost(e) {
         data = createPasswordChangeChallenge_(user);
       } else if (action === 'auth.changePassword.proof') {
         data = changeOwnPasswordWithProof_(request.data || {}, user);
-      } else if (action === 'auth.changePassword') {
-        data = changeOwnPassword_(request.data || {}, user); // fallback kompatibilitas
       } else if (action === 'auth.switchAccess.end') {
         data = endAdminSwitchAccess_(user, request.token);
       } else {
@@ -523,21 +521,6 @@ function changeOwnPasswordWithProof_(data, user) {
     if (!current || !toBoolean_(current.isActive) || String(current.passwordSalt) !== String(user.passwordSalt) || String(current.passwordHash) !== String(user.passwordHash)) throw apiError_('CONFLICT', 'Data akun berubah. Muat ulang halaman dan coba kembali.');
     const next = Object.assign({}, current, { passwordSalt: newSalt, passwordHash: newStoredKey, passwordAlgorithm: 'SCRAM-PBKDF2-HMAC-SHA256$' + newIterations + '$32', mustChangePassword: false, updatedAt: nowIso_() });
     writeRecord_('Users', current._rowNumber, next); addLog_(user, 'CHANGE_PASSWORD', 'Users', user.userId, {}); return { changed: true };
-  });
-}
-function changeOwnPassword_(data, user) {
-  if (user._isSwitchedAccess) throw apiError_('FORBIDDEN', 'Perubahan password tidak tersedia selama Tukar Akses. Kembali ke Admin atau masuk sebagai pemilik akun.');
-  const currentPassword = String(data.currentPassword || '');
-  const newPassword = String(data.newPassword || '');
-  if (!verifyPassword_(currentPassword, user)) throw apiError_('INVALID_CREDENTIALS', 'Password saat ini salah.');
-  const credentials = createPasswordCredentials_(newPassword);
-  return withWriteLock_(function () {
-    const current = findById_('Users', user.userId);
-    if (!current || !toBoolean_(current.isActive)) throw apiError_('UNAUTHENTICATED', 'Akun tidak aktif.');
-    const next = Object.assign({}, current, credentials, { mustChangePassword: false, updatedAt: nowIso_() });
-    writeRecord_('Users', current._rowNumber, next);
-    addLog_(user, 'CHANGE_PASSWORD', 'Users', user.userId, {});
-    return { changed: true };
   });
 }
 
