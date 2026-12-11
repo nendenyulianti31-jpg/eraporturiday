@@ -56,7 +56,7 @@ export default function ElectiveGroupsPage({ token }) {
     setQuery(''); setClassFilter('ALL');
   }
   function toggleStudent(id) {
-    setForm((current) => ({ ...current, studentIds: current.studentIds.includes(id) ? current.studentIds.filter((item) => item !== id) : [...current.studentIds, id] }));
+    setForm((current) => ({ ...current, studentIds: current.studentIds.map(String).includes(String(id)) ? current.studentIds.filter((item) => String(item) !== String(id)) : [...current.studentIds.map(String), String(id)] }));
   }
   function toggleVisible() {
     const ids = filteredStudents.map((item) => String(item.studentId));
