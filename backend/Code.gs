@@ -1838,6 +1838,8 @@ function saveTeacherTpAssessmentsBulk_(data, user) {
     const grades = getRows_('Nilai');
     const students = getRows_('Siswa');
     const assignments = getReferenceRows_('Pengampu');
+    const electiveGroups = getRows_('KelompokMapelPilihan');
+    const electiveParticipants = getRows_('PesertaMapelPilihan');
     const seen = {};
     const updates = [];
     const inserts = [];
@@ -1866,9 +1868,12 @@ function saveTeacherTpAssessmentsBulk_(data, user) {
       if (!assignment) throw apiError_('FORBIDDEN', 'Penugasan TP tidak lagi aktif.');
 
       const student = students.find(function (row) { return String(row.studentId) === studentId; });
-      const group = electiveGroupById_(assignment.classId);
+      const group = electiveGroups.find(function (row) { return String(row.groupId) === String(assignment.classId) && toBoolean_(row.isActive); });
+      const isParticipant = group && electiveParticipants.some(function (row) {
+        return String(row.groupId) === String(group.groupId) && String(row.studentId) === studentId;
+      });
       if (!student || !toBoolean_(student.isActive) ||
-          (group ? !isElectiveParticipant_(group.groupId, studentId) : String(student.classId) !== String(assignment.classId))) {
+          (group ? !isParticipant : String(student.classId) !== String(assignment.classId))) {
         throw apiError_('FORBIDDEN', 'Siswa pada baris ' + (index + 1) + ' bukan peserta kelas/kelompok penugasan.');
       }
 
