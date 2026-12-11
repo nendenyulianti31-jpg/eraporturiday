@@ -2443,7 +2443,7 @@ function saveTeacherGradesBulk_(data, user) {
       return {
         saved: results.length,
         items: results,
-        partial: results.length > 0,
+        partial: true,
         failed: {
           row: i + 1,
           studentId: String(item.studentId || ''),
