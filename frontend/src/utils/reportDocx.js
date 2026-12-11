@@ -110,7 +110,7 @@ function reportTables(report) {
         cell(para(group.items.length > 1 ? String(index + 1) : '', { align: AlignmentType.CENTER }), gradeWidths[0]),
         cell(para(item.subject?.subjectName || '...........................', { size: 9.5 }), gradeWidths[1]),
         cell(para(item.grade?.finalScore ?? '...........................', { align: AlignmentType.CENTER, bold: true }), gradeWidths[2]),
-        cell(competencyText(item).split(/(?<=[.!?])\\s+/).filter(Boolean).map((part) => para(part, { size: 9.5 })), gradeWidths[3]),
+        cell(competencyText(item).split(/\\n+/).filter(Boolean).map((part) => para(part, { size: 9.5 })), gradeWidths[3]),
       ]));
     });
   }
