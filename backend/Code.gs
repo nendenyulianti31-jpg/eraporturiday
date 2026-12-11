@@ -2924,7 +2924,9 @@ function buildStudentReport_(studentId, classId, term, owned) {
     const tpDescriptions = tpRows.map(function (tp) {
       const achievement = reportTpAchievements.find(function (item) {
         return String(item.tpId) === String(tp.tpId) && String(item.studentId) === String(studentId) &&
-          String(item.assignmentId) === String(tp.assignmentId) && String(item.classId) === String(tp.classId) &&
+          String(item.assignmentId) === String(tp.assignmentId) &&
+          String(item.teacherId) === String(tp.teacherId) && String(item.subjectId) === String(tp.subjectId) &&
+          String(item.classId) === String(tp.classId) &&
           String(item.academicYear) === String(tp.academicYear) && String(item.semester) === String(tp.semester);
       });
       if (!achievement) return null;
