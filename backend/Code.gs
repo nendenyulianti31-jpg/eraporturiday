@@ -2641,6 +2641,7 @@ function normalizeEntityDefaults_(entity, record) {
     record.isActive = record.isActive === undefined ? true : Boolean(record.isActive);
     record.formativeWeight = record.formativeWeight === undefined || record.formativeWeight === '' ? 40 : Number(record.formativeWeight);
     record.summativeWeight = record.summativeWeight === undefined || record.summativeWeight === '' ? 60 : Number(record.summativeWeight);
+    record.subjectType = String(record.subjectGroup || '').toUpperCase() === 'PILIHAN' ? 'PILIHAN' : 'WAJIB';
   }
   if (entity === 'Pengampu') record.semester = String(record.semester || '').toUpperCase();
   if (entity === 'TemplateCP') record.isActive = record.isActive === undefined ? true : Boolean(record.isActive);
