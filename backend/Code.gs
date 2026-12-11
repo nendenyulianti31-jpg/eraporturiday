@@ -1905,7 +1905,7 @@ function finalizeTeacherGrade_(data, user) {
     requireTeacherAssignment_(user, grade.classId, grade.subjectId, term, grade.studentId);
     if (String(grade.teacherId) !== String(user.userId)) throw apiError_('FORBIDDEN', 'Hanya guru pembuat draft yang dapat melakukan finalisasi.');
     if (grade.status === 'FINAL') throw apiError_('GRADE_FINAL', 'Nilai sudah difinalisasi.');
-    const assignment = requireTeacherAssignment_(user, grade.classId, grade.subjectId, term);
+    const assignment = requireTeacherAssignment_(user, grade.classId, grade.subjectId, term, grade.studentId);
     const activeTps = getRows_('TujuanPembelajaran').filter(function (tp) {
       return String(tp.assignmentId) === String(assignment.assignmentId) && toBoolean_(tp.isActive);
     });
