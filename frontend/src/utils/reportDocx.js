@@ -190,7 +190,7 @@ function reportTables(report, logoBytes) {
     width: { size: TABLE_WIDTH, type: WidthType.DXA }, columnWidths: signatureWidths, layout: 'fixed', borders: NO_BORDERS,
     rows: [new TableRow({ cantSplit: true, children: [
       new TableCell({ width: { size: signatureWidths[0], type: WidthType.DXA }, borders: NO_BORDERS, children: [para('Orang Tua/Wali', { align: AlignmentType.CENTER }), blank(10), para('--------------------', { align: AlignmentType.CENTER })] }),
-      new TableCell({ width: { size: signatureWidths[1], type: WidthType.DXA }, borders: NO_BORDERS, children: [para(cityDate, { align: AlignmentType.CENTER }), para('Wali Kelas', { align: AlignmentType.CENTER }), blank(10), para(safe(homeroomTeacher.fullName), { align: AlignmentType.CENTER, bold: true }), para((homeroomTeacher.idType || 'NIP') + '. ' + safe(homeroomTeacher.idNumber || homeroomTeacher.nip), { align: AlignmentType.CENTER, size: 9 })] }),
+      new TableCell({ width: { size: signatureWidths[1], type: WidthType.DXA }, borders: NO_BORDERS, children: [para('Wali Kelas', { align: AlignmentType.CENTER }), blank(10), para(safe(homeroomTeacher.fullName), { align: AlignmentType.CENTER, bold: true }), para((homeroomTeacher.idType || 'NIP') + '. ' + safe(homeroomTeacher.idNumber || homeroomTeacher.nip), { align: AlignmentType.CENTER, size: 9 })] }),
     ] })],
   });
   const principal = [
@@ -217,6 +217,7 @@ function makeReportSections(report, logoBytes, isFirst) {
     t.bottom,
     t.parent,
     blank(4),
+    para(`${safe(report?.school?.city)}, ${formatReportDate(report?.school?.reportDate || report?.school?.reportMonthYear)}`, { align: AlignmentType.RIGHT, size: 9, after: 20 }),
     t.signatures,
     ...t.principal,
   ];
