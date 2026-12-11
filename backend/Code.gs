@@ -1504,6 +1504,21 @@ function adminUpdateEntity_(data, user) {
         throw apiError_('CONFLICT', 'Kelas belum dapat dinonaktifkan karena masih memiliki ' + activeStudents.length + ' siswa aktif. Pindahkan atau nonaktifkan data siswa terlebih dahulu agar akses wali kelas dan penugasan tidak terputus.');
       }
     }
+    if (entity === 'Kelas') {
+      const structuralFields = ['tingkat', 'academicYear', 'jurusanId'];
+      const structureChanged = structuralFields.some(function (field) {
+        return String(current[field] || '') !== String(next[field] || '');
+      });
+      if (structureChanged) {
+        const linkedSheets = ['Siswa', 'Pengampu', 'Nilai', 'NilaiAsesmen', 'TujuanPembelajaran', 'CapaianTP', 'Absensi', 'Ekskul', 'P5', 'CatatanWali'];
+        const usedIn = linkedSheets.filter(function (sheetName) {
+          return getRows_(sheetName).some(function (row) { return String(row.classId) === String(id); });
+        });
+        if (usedIn.length) {
+          throw apiError_('CONFLICT', 'Tingkat, tahun ajaran, atau jurusan kelas tidak dapat diubah karena kelas sudah terhubung dengan data pada: ' + usedIn.join(', ') + '. Buat kelas baru untuk konteks akademik yang berbeda agar riwayat rapor tetap utuh.');
+        }
+      }
+    }
     if (entity === 'Siswa' && String(current.classId) !== String(next.classId)) {
       assertStudentClassChangeSafe_(id);
     }
