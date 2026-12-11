@@ -3017,8 +3017,8 @@ function updateHomeroomProfile_(data, user) {
       findByField_('Pengaturan', 'settingKey', typeKey, true),
       findByField_('Pengaturan', 'settingKey', numberKey, true)
     ];
-    putSetting_(typeKey, idType, 'STRING', user.userId);
     try {
+      putSetting_(typeKey, idType, 'STRING', user.userId);
       putSetting_(numberKey, idNumber, 'STRING', user.userId);
       addLog_(user, 'UPDATE_PROFILE', 'Users', user.userId, { fields: ['idType', 'idNumber'] });
     } catch (writeError) {
