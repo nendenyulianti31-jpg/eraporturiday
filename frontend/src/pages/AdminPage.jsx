@@ -221,13 +221,25 @@ export default function AdminPage() {
 
   async function openEdit(entity, record) {
     const config = ENTITY_CONFIG[entity];
-    setModal({ kind: 'entity', entity, mode: 'edit', fields: config.fields, record });
+    const editableRecord = entity === 'Mapel' ? {
+      ...record,
+      subjectGroup: record.subjectType === 'PILIHAN'
+        ? 'PILIHAN'
+        : ['DASAR_PROGRAM_KEAHLIAN', 'KONSENTRASI_KEAHLIAN'].includes(record.subjectGroup)
+          ? 'KEJURUAN'
+          : record.subjectGroup || 'UMUM'
+    } : record;
+    setModal({ kind: 'entity', entity, mode: 'edit', fields: config.fields, record: editableRecord });
   }
 
   async function submitEntity(values) {
     const { entity, mode, record } = modal;
     const fields = modal.fields;
     const payload = cleanRecord(values, fields);
+    if (entity === 'Mapel') {
+      // Kelompok PILIHAN juga mengaktifkan alur kelompok lintas kelas.
+      payload.subjectType = payload.subjectGroup === 'PILIHAN' ? 'PILIHAN' : 'WAJIB';
+    }
     if (entity === 'Kelas' && payload.homeroomTeacherId === '') payload.homeroomTeacherId = '';
     setBusy(true);
     try {
