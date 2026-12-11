@@ -247,7 +247,7 @@ export default function TeacherPage() {
       if(!ws)throw new Error('Sheet Input Nilai tidak ditemukan.');
       const parsed=XLSX.utils.sheet_to_json(ws,{defval:'',raw:false,blankrows:false});
       if(!parsed.length)throw new Error('File tidak berisi baris nilai.');
-      if(parsed.length>500)throw new Error('Maksimal 500 siswa per impor.');
+      if(parsed.length>100)throw new Error('Maksimal 100 siswa per impor.');
       const required=['nis','formatif','sumatif','asat','asas'];
       const headers=Object.keys(parsed[0]).map(v=>String(v).trim().toLowerCase());
       if(required.some(k=>!headers.includes(k)))throw new Error('Header kolom tidak sesuai. Unduh template resmi terlebih dahulu.');
@@ -284,10 +284,9 @@ export default function TeacherPage() {
     setGradeImportSaving(true);setError('');setNotice('');
     let saved=0;
     try {
-      for(const item of gradeImportPreview) {
-        await api.saveTeacherGrade({classId:activeAssignment.class.classId,subjectId:activeAssignment.subject.subjectId,studentId:item.studentId,formativeScores:item.formativeScores,summativeScores:item.summativeScores,asatScore:item.asatScore,asasScore:item.asasScore,descriptionSource:'AUTO'},token);
-        saved++;
-      }
+      const items=gradeImportPreview.map(item=>({studentId:item.studentId,formativeScores:item.formativeScores,summativeScores:item.summativeScores,asatScore:item.asatScore,asasScore:item.asasScore}));
+      const result=await api.saveTeacherGradesBulk(activeAssignment.class.classId,activeAssignment.subject.subjectId,items,token);
+      saved=result.saved || items.length;
       setGradeImportPreview([]);setGradeImportName('');
       await loadGrades(activeAssignment);
       setNotice(`${saved} draft nilai berhasil disimpan. Silakan periksa kembali lalu finalisasi dari formulir siswa.`);
