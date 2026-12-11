@@ -1581,6 +1581,19 @@ function saveElectiveGroup_(data, user) {
         String(row.academicYear) === academicYear && String(row.semester) === semester;
     });
     if (duplicateGroup) throw apiError_('DUPLICATE', 'Nama kelompok tersebut sudah digunakan untuk mapel dan periode ini.');
+    students.forEach(function (student) {
+      const alreadyInRegularClass = getRows_('Pengampu').some(function (assignment) {
+        return String(assignment.classId) === String(student.classId) && String(assignment.subjectId) === subjectId &&
+          String(assignment.academicYear) === academicYear && String(assignment.semester) === semester;
+      });
+      if (alreadyInRegularClass) throw apiError_('CONFLICT', student.fullName + ' sudah memiliki penugasan kelas reguler untuk mata pelajaran ini.');
+      const alreadyInOtherGroup = getRows_('PesertaMapelPilihan').some(function (participant) {
+        if (String(participant.studentId) !== String(student.studentId) || String(participant.groupId) === groupId) return false;
+        const otherGroup = electiveGroupById_(participant.groupId);
+        return otherGroup && String(otherGroup.subjectId) === subjectId && String(otherGroup.academicYear) === academicYear && String(otherGroup.semester) === semester;
+      });
+      if (alreadyInOtherGroup) throw apiError_('CONFLICT', student.fullName + ' sudah terdaftar pada kelompok mapel pilihan ini.');
+    });
     const now = nowIso_();
     const group = {
       groupId: groupId, groupName: groupName, subjectId: subjectId, teacherId: teacherId,
@@ -1597,7 +1610,7 @@ function saveElectiveGroup_(data, user) {
     if (assignment) writeRecord_('Pengampu', assignment._rowNumber, Object.assign({}, assignment, { teacherId: teacherId }));
     else appendRecords_('Pengampu', [{ assignmentId: makeId_(), teacherId: teacherId, subjectId: subjectId, classId: groupId, academicYear: academicYear, semester: semester, createdAt: now, createdBy: user.userId }]);
 
-    getRows_('PesertaMapelPilihan').filter(function (row) { return String(row.groupId) === groupId; }).forEach(function (row) {
+    getRows_('PesertaMapelPilihan').filter(function (row) { return String(row.groupId) === groupId; }).sort(function (a, b) { return b._rowNumber - a._rowNumber; }).forEach(function (row) {
       deleteRecord_('PesertaMapelPilihan', row._rowNumber);
     });
     appendRecords_('PesertaMapelPilihan', students.map(function (student) {
@@ -1615,8 +1628,8 @@ function deleteElectiveGroup_(data, user) {
     if (!group) throw apiError_('NOT_FOUND', 'Kelompok mapel pilihan tidak ditemukan.');
     const used = getRows_('Nilai').some(function (row) { return String(row.classId) === groupId; });
     if (used) throw apiError_('CONFLICT', 'Kelompok sudah memiliki data nilai. Nonaktifkan kelompok, jangan hapus.');
-    getRows_('PesertaMapelPilihan').filter(function (row) { return String(row.groupId) === groupId; }).forEach(function (row) { deleteRecord_('PesertaMapelPilihan', row._rowNumber); });
-    getRows_('Pengampu').filter(function (row) { return String(row.classId) === groupId; }).forEach(function (row) { deleteRecord_('Pengampu', row._rowNumber); });
+    getRows_('PesertaMapelPilihan').filter(function (row) { return String(row.groupId) === groupId; }).sort(function (a, b) { return b._rowNumber - a._rowNumber; }).forEach(function (row) { deleteRecord_('PesertaMapelPilihan', row._rowNumber); });
+    getRows_('Pengampu').filter(function (row) { return String(row.classId) === groupId; }).sort(function (a, b) { return b._rowNumber - a._rowNumber; }).forEach(function (row) { deleteRecord_('Pengampu', row._rowNumber); });
     deleteRecord_('KelompokMapelPilihan', group._rowNumber);
     addLog_(user, 'DELETE_ELECTIVE_GROUP', 'KelompokMapelPilihan', groupId, {});
     return { deleted: true };
