@@ -2369,7 +2369,7 @@ function saveAttendance_(data, user) {
   };
   return withWriteLock_(function () {
     assertSemesterOpen_(term.academicYear, term.semester);
-    const saved = upsertStudentRecord_('Absensi', 'attendanceId', ['studentId', 'academicYear', 'semester'], record);
+    const saved = upsertStudentRecord_('Absensi', 'attendanceId', ['studentId', 'classId', 'academicYear', 'semester'], record);
     addLog_(user, 'SAVE_ATTENDANCE', 'Absensi', saved.attendanceId, { studentId: studentId });
     return { attendance: saved };
   });
@@ -2441,7 +2441,7 @@ function saveHomeroomNote_(data, user) {
   };
   return withWriteLock_(function () {
     assertSemesterOpen_(term.academicYear, term.semester);
-    const saved = upsertStudentRecord_('CatatanWali', 'noteId', ['studentId', 'academicYear', 'semester'], record);
+    const saved = upsertStudentRecord_('CatatanWali', 'noteId', ['studentId', 'classId', 'academicYear', 'semester'], record);
     addLog_(user, 'SAVE_HOMEROOM_NOTE', 'CatatanWali', saved.noteId, { studentId: studentId });
     return { note: saved };
   });
@@ -2564,16 +2564,16 @@ function buildStudentReport_(studentId, classId, term, owned) {
     return String(left.subject ? left.subject.subjectName : '').localeCompare(String(right.subject ? right.subject.subjectName : ''));
   });
   const attendance = getRows_('Absensi').find(function (row) {
-    return String(row.studentId) === studentId && String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
+    return String(row.studentId) === studentId && String(row.classId) === classId && String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
   }) || { sakitDays: 0, izinDays: 0, alphaDays: 0 };
   const extracurriculars = getRows_('Ekskul').filter(function (row) {
-    return String(row.studentId) === studentId && String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
+    return String(row.studentId) === studentId && String(row.classId) === classId && String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
   });
   const p5Records = getRows_('P5').filter(function (row) {
-    return String(row.studentId) === studentId && String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
+    return String(row.studentId) === studentId && String(row.classId) === classId && String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
   });
   const note = getRows_('CatatanWali').find(function (row) {
-    return String(row.studentId) === studentId && String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
+    return String(row.studentId) === studentId && String(row.classId) === classId && String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
   }) || null;
   const major = findByIdCached_('Jurusan', owned.classRecord.jurusanId);
   const reportSettings = getSettingsObject_();
