@@ -13,7 +13,7 @@ const WRITE_ACTIONS = new Set([
   'admin.settings.update', 'admin.users.create', 'admin.users.update', 'admin.users.resetPassword',
   'admin.switchAccess.start', 'admin.crud.create', 'admin.crud.update', 'admin.crud.delete',
   'admin.students.importCsv', 'admin.semester.setLock',
-  'teacher.grade.save', 'teacher.grade.finalize', 'teacher.tp.save', 'teacher.tp.assess', 'teacher.tp.assess.bulk',
+  'teacher.grade.save', 'teacher.grade.save.bulk', 'teacher.grade.finalize', 'teacher.tp.save', 'teacher.tp.assess', 'teacher.tp.assess.bulk',
   'homeroom.profile.update', 'homeroom.attendance.save', 'homeroom.extracurricular.save', 'homeroom.p5.save', 'homeroom.note.save'
 ]);
 const inFlightWrites = new Map();
@@ -208,6 +208,7 @@ Object.assign(api, {
   teacherAssignments: (token) => apiCall('teacher.assignments', {}, token),
   teacherGradeList: (classId, subjectId, token) => apiCall('teacher.grade.list', { classId, subjectId }, token),
   saveTeacherGrade: (payload, token) => apiCall('teacher.grade.save', payload, token),
+  saveTeacherGradesBulk: (classId, subjectId, items, token) => apiCall('teacher.grade.save.bulk', { classId, subjectId, items }, token),
   finalizeTeacherGrade: (gradeId, token) => apiCall('teacher.grade.finalize', { gradeId }, token),
   teacherTpList: (classId, subjectId, studentId, token) => apiCall('teacher.tp.list', { classId, subjectId, studentId }, token),
   saveTeacherTp: (payload, token) => apiCall('teacher.tp.save', payload, token),
