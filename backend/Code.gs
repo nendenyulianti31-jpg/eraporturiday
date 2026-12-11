@@ -2947,8 +2947,10 @@ function saveExtracurricular_(data, user) {
     // Hak akses diperiksa ulang di dalam lock untuk mencegah perubahan kelas/penugasan saat menunggu.
     requireHomeroomStudent_(user, studentId, classId);
     let record;
+    let previous = null;
     if (data.extracurricularId) {
       const current = findById_('Ekskul', data.extracurricularId);
+      previous = current;
       if (!current || String(current.studentId) !== String(studentId) || String(current.classId) !== String(classId) || String(current.academicYear) !== String(term.academicYear) || String(current.semester) !== String(term.semester)) throw apiError_('FORBIDDEN', 'Data ekstrakurikuler tidak dapat diubah.');
       record = Object.assign({}, current, { activityName: activityName, achievement: String(data.achievement || ''), description: String(data.description || ''), updatedAt: now });
       writeRecord_('Ekskul', current._rowNumber, record);
@@ -2961,7 +2963,7 @@ function saveExtracurricular_(data, user) {
     try {
       addLog_(user, 'SAVE_EXTRACURRICULAR', 'Ekskul', record.extracurricularId, { studentId: studentId });
     } catch (auditError) {
-      rollbackSingleRecordAfterAuditFailure_('Ekskul', 'extracurricularId', record, data.extracurricularId ? current : null, auditError, 'Penyimpanan ekstrakurikuler');
+      rollbackSingleRecordAfterAuditFailure_('Ekskul', 'extracurricularId', record, previous, auditError, 'Penyimpanan ekstrakurikuler');
     }
     return { extracurricular: record };
   });
@@ -2982,8 +2984,10 @@ function saveP5_(data, user) {
     assertSemesterOpen_(term.academicYear, term.semester);
     // Hak akses diperiksa ulang di dalam lock untuk mencegah perubahan kelas/penugasan saat menunggu.
     requireHomeroomStudent_(user, studentId, classId);
+    let previous = null;
     if (data.p5Id) {
       const current = findById_('P5', data.p5Id);
+      previous = current;
       if (!current || String(current.studentId) !== String(studentId) || String(current.classId) !== String(classId) || String(current.academicYear) !== String(term.academicYear) || String(current.semester) !== String(term.semester)) throw apiError_('FORBIDDEN', 'Data P5 tidak dapat diubah.');
       record.p5Id = current.p5Id;
       record.createdAt = current.createdAt;
@@ -2995,7 +2999,7 @@ function saveP5_(data, user) {
     try {
       addLog_(user, 'SAVE_P5', 'P5', record.p5Id, { studentId: studentId });
     } catch (auditError) {
-      rollbackSingleRecordAfterAuditFailure_('P5', 'p5Id', record, data.p5Id ? current : null, auditError, 'Penyimpanan P5');
+      rollbackSingleRecordAfterAuditFailure_('P5', 'p5Id', record, previous, auditError, 'Penyimpanan P5');
     }
     return { p5: record };
   });
