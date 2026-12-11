@@ -428,6 +428,7 @@ function createLoginSession_(user) {
   const token = randomToken_();
   const session = {
     userId: user.userId,
+    userUpdatedAt: String(user.updatedAt || ''),
     issuedAt: Date.now(),
     expiresAt: Date.now() + (APP.SESSION_TTL_SECONDS * 1000)
   };
@@ -458,12 +459,17 @@ function authenticate_(token) {
     cache.remove(sessionCacheKey_(token));
     throw apiError_('UNAUTHENTICATED', 'Akun tidak aktif atau tidak ditemukan.');
   }
+  if (!session.userUpdatedAt || String(session.userUpdatedAt) !== String(user.updatedAt || '')) {
+    cache.remove(sessionCacheKey_(token));
+    throw apiError_('SESSION_REVOKED', 'Data akun atau password telah berubah. Silakan login kembali.');
+  }
 
   if (session.isSwitchedAccess) {
     const adminUser = findByField_('Users', 'userId', session.actingAdminUserId, false);
-    if (!adminUser || !toBoolean_(adminUser.isActive) || parseJsonArray_(adminUser.roles).indexOf('ADMIN') === -1) {
+    if (!adminUser || !toBoolean_(adminUser.isActive) || parseJsonArray_(adminUser.roles).indexOf('ADMIN') === -1 ||
+        String(session.actingAdminUpdatedAt || '') !== String(adminUser.updatedAt || '')) {
       cache.remove(sessionCacheKey_(token));
-      throw apiError_('UNAUTHENTICATED', 'Sesi Tukar Akses dibatalkan karena akun Admin asal tidak aktif.');
+      throw apiError_('UNAUTHENTICATED', 'Sesi Tukar Akses dibatalkan karena akun Admin asal tidak aktif atau berubah. Silakan login kembali.');
     }
     const effectiveUser = Object.assign({}, user, {
       _isSwitchedAccess: true,
@@ -642,8 +648,10 @@ function startAdminSwitchAccess_(data, adminUser) {
   const expiresAt = now + (APP.SWITCH_ACCESS_TTL_SECONDS * 1000);
   const session = {
     userId: targetUser.userId,
+    userUpdatedAt: String(targetUser.updatedAt || ''),
     isSwitchedAccess: true,
     actingAdminUserId: adminUser.userId,
+    actingAdminUpdatedAt: String(adminUser.updatedAt || ''),
     issuedAt: now,
     expiresAt: expiresAt
   };
@@ -682,6 +690,7 @@ function endAdminSwitchAccess_(switchedUser, switchedToken) {
   const now = Date.now();
   const adminSession = {
     userId: admin.userId,
+    userUpdatedAt: String(admin.updatedAt || ''),
     issuedAt: now,
     expiresAt: now + (APP.SESSION_TTL_SECONDS * 1000)
   };
@@ -1199,6 +1208,7 @@ function normalizeRoles_(roles) {
 
 function createUser_(data, actor) {
   const username = requiredString_(data.username, 'Username', 60).toLowerCase();
+  if (!/^[a-z0-9._-]{3,60}$/.test(username)) throw apiError_('VALIDATION_ERROR', 'Username harus 3-60 karakter: huruf kecil, angka, titik, garis bawah, atau tanda hubung.');
   const fullName = requiredString_(data.fullName, 'Nama lengkap', 150);
   const roles = normalizeRoles_(data.roles);
 
@@ -1245,7 +1255,10 @@ function updateUser_(data, actor) {
     const current = findById_('Users', userId);
     if (!current) throw apiError_('NOT_FOUND', 'Pengguna tidak ditemukan.');
     const next = Object.assign({}, current);
-    if (data.username !== undefined) next.username = requiredString_(data.username, 'Username', 60).toLowerCase();
+    if (data.username !== undefined) {
+      next.username = requiredString_(data.username, 'Username', 60).toLowerCase();
+      if (!/^[a-z0-9._-]{3,60}$/.test(next.username)) throw apiError_('VALIDATION_ERROR', 'Username harus 3-60 karakter: huruf kecil, angka, titik, garis bawah, atau tanda hubung.');
+    }
     if (data.fullName !== undefined) next.fullName = requiredString_(data.fullName, 'Nama lengkap', 150);
     if (data.roles !== undefined) next.roles = JSON.stringify(normalizeRoles_(data.roles));
     if (data.isActive !== undefined) next.isActive = data.isActive === true || String(data.isActive).toLowerCase() === 'true';
