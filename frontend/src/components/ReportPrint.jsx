@@ -53,8 +53,8 @@ function phaseFromClass(classInfo = {}) {
 }
 
 function competencyParagraphs(value) {
-  const parts = String(value || '—').split(/\n+|(?<=[.!?])\s+(?=[A-ZÀ-Ü])/).map(part => part.trim()).filter(Boolean);
-  return <div className="report-competency">{parts.length ? parts.slice(0, 2).map((part, index) => <p key={index}>{part}</p>) : <p>—</p>}</div>;
+  const parts = String(value || '—').split(/\n+/).map(part => part.trim()).filter(Boolean);
+  return <div className="report-competency">{parts.length ? parts.map((part, index) => <p key={index}>{part}</p>) : <p>—</p>}</div>;
 }
 
 function ReportFirstPage({ report }) {
