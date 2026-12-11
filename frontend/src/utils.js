@@ -50,6 +50,9 @@ export function displayBoolean(value) {
 export function prettyGroup(value) {
   return ({
     UMUM: 'Umum',
+    KEJURUAN: 'Kejuruan',
+    PILIHAN: 'Mata Pelajaran Pilihan',
+    MUATAN_LOKAL: 'Muatan Lokal',
     DASAR_PROGRAM_KEAHLIAN: 'Dasar Program Keahlian',
     KONSENTRASI_KEAHLIAN: 'Konsentrasi Keahlian'
   })[value] || value || '—';
