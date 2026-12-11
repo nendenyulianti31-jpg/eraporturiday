@@ -2520,7 +2520,9 @@ function requireHomeroomStudent_(user, studentId, classId) {
   const classRecord = getHomeroomClassRecords_(user).find(function (row) { return String(row.classId) === String(classId); });
   if (!classRecord) throw apiError_('FORBIDDEN', 'Wali kelas tidak ditetapkan pada kelas ini.');
   const student = findById_('Siswa', studentId);
-  if (!student || String(student.classId) !== String(classId)) throw apiError_('FORBIDDEN', 'Siswa tidak berada di kelas wali tersebut.');
+  if (!student || !toBoolean_(student.isActive) || String(student.classId) !== String(classId)) {
+    throw apiError_('FORBIDDEN', 'Siswa tidak aktif atau tidak berada di kelas wali tersebut.');
+  }
   return { student: student, classRecord: classRecord };
 }
 
