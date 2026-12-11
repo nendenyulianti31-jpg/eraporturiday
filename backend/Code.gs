@@ -1251,6 +1251,28 @@ function updateUser_(data, actor) {
     if (data.isActive !== undefined) next.isActive = data.isActive === true || String(data.isActive).toLowerCase() === 'true';
     const currentRoles = parseJsonArray_(current.roles);
     const nextRoles = parseJsonArray_(next.roles);
+    const disablingAccount = toBoolean_(current.isActive) && !toBoolean_(next.isActive);
+    const removingTeacherRole = currentRoles.indexOf('GURU_MAPEL') !== -1 && nextRoles.indexOf('GURU_MAPEL') === -1;
+    const removingHomeroomRole = currentRoles.indexOf('WALI_KELAS') !== -1 && nextRoles.indexOf('WALI_KELAS') === -1;
+    if (disablingAccount || removingTeacherRole || removingHomeroomRole) {
+      const activeTerm = getActiveTerm_({});
+      const activeTeacherAssignments = getRows_('Pengampu').filter(function (assignment) {
+        return String(assignment.teacherId) === userId &&
+          String(assignment.academicYear) === String(activeTerm.academicYear) &&
+          String(assignment.semester) === String(activeTerm.semester) &&
+          (Boolean(electiveGroupById_(assignment.classId)) ||
+            (findByIdCached_('Kelas', assignment.classId) && toBoolean_(findByIdCached_('Kelas', assignment.classId).isActive)));
+      });
+      const activeHomeroomClasses = getRows_('Kelas').filter(function (classRecord) {
+        return String(classRecord.homeroomTeacherId) === userId && toBoolean_(classRecord.isActive);
+      });
+      if ((disablingAccount || removingTeacherRole) && activeTeacherAssignments.length) {
+        throw apiError_('CONFLICT', 'Akun masih memiliki ' + activeTeacherAssignments.length + ' penugasan mengajar pada semester aktif. Alihkan penugasan kepada guru lain sebelum menonaktifkan akun atau menghapus role Guru Mapel.');
+      }
+      if ((disablingAccount || removingHomeroomRole) && activeHomeroomClasses.length) {
+        throw apiError_('CONFLICT', 'Akun masih menjadi wali kelas untuk ' + activeHomeroomClasses.length + ' kelas aktif. Tetapkan wali kelas pengganti sebelum menonaktifkan akun atau menghapus role Wali Kelas.');
+      }
+    }
     if (currentRoles.indexOf('ADMIN') !== -1 && (!toBoolean_(next.isActive) || nextRoles.indexOf('ADMIN') === -1)) {
       const activeAdminCount = getRows_('Users').filter(function (row) { return toBoolean_(row.isActive) && parseJsonArray_(row.roles).indexOf('ADMIN') !== -1; }).length;
       if (activeAdminCount <= 1) throw apiError_('CONFLICT', 'Tidak dapat menonaktifkan atau menghapus role ADMIN terakhir.');
