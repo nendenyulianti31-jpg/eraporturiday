@@ -1556,7 +1556,9 @@ function saveElectiveGroup_(data, user) {
   const academicYear = requiredString_(data.academicYear, 'Tahun ajaran', 20);
   const semester = String(data.semester || '').toUpperCase();
   if (['GANJIL', 'GENAP'].indexOf(semester) === -1) throw apiError_('VALIDATION_ERROR', 'Semester harus Ganjil atau Genap.');
-  if (!findById_('Mapel', subjectId)) throw apiError_('NOT_FOUND', 'Mata pelajaran tidak ditemukan.');
+  const electiveSubject = findById_('Mapel', subjectId);
+  if (!electiveSubject || !toBoolean_(electiveSubject.isActive)) throw apiError_('NOT_FOUND', 'Mata pelajaran tidak ditemukan atau tidak aktif.');
+  if (String(electiveSubject.subjectType || 'WAJIB').toUpperCase() !== 'PILIHAN') throw apiError_('VALIDATION_ERROR', 'Kelompok hanya dapat dibuat untuk mata pelajaran yang berjenis Pilihan.');
   const teacher = findById_('Users', teacherId);
   if (!teacher || !toBoolean_(teacher.isActive) || parseJsonArray_(teacher.roles).indexOf('GURU_MAPEL') === -1) throw apiError_('VALIDATION_ERROR', 'Pilih akun guru mata pelajaran yang aktif.');
   const ids = Array.isArray(data.studentIds) ? data.studentIds.map(String) : [];
