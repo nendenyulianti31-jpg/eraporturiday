@@ -6,33 +6,23 @@ const TOKEN_KEY = 'erapor.session.token';
 const ADMIN_BACKUP_KEY = 'erapor.session.admin.backup';
 
 function readStoredToken() {
-  return localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY);
+  return sessionStorage.getItem(TOKEN_KEY);
 }
 
 function readBackupToken() {
-  return localStorage.getItem(ADMIN_BACKUP_KEY) || sessionStorage.getItem(ADMIN_BACKUP_KEY);
+  return sessionStorage.getItem(ADMIN_BACKUP_KEY);
 }
 
-function usesPersistentStorage() {
-  return Boolean(localStorage.getItem(TOKEN_KEY) || localStorage.getItem(ADMIN_BACKUP_KEY));
+function storeToken(token) {
+  sessionStorage.setItem(TOKEN_KEY, token);
 }
 
-function storeToken(token, rememberMe) {
-  localStorage.removeItem(TOKEN_KEY);
-  sessionStorage.removeItem(TOKEN_KEY);
-  (rememberMe ? localStorage : sessionStorage).setItem(TOKEN_KEY, token);
-}
-
-function storeAdminBackup(token, rememberMe) {
-  localStorage.removeItem(ADMIN_BACKUP_KEY);
-  sessionStorage.removeItem(ADMIN_BACKUP_KEY);
-  (rememberMe ? localStorage : sessionStorage).setItem(ADMIN_BACKUP_KEY, token);
+function storeAdminBackup(token) {
+  sessionStorage.setItem(ADMIN_BACKUP_KEY, token);
 }
 
 function clearStoredSessions() {
-  localStorage.removeItem(TOKEN_KEY);
   sessionStorage.removeItem(TOKEN_KEY);
-  localStorage.removeItem(ADMIN_BACKUP_KEY);
   sessionStorage.removeItem(ADMIN_BACKUP_KEY);
 }
 
@@ -57,9 +47,7 @@ export function AuthProvider({ children }) {
           try {
             const backupResult = await api.me(backupToken);
             if (active) {
-              const rememberMe = usesPersistentStorage();
-              storeToken(backupToken, rememberMe);
-              localStorage.removeItem(ADMIN_BACKUP_KEY);
+              storeToken(backupToken);
               sessionStorage.removeItem(ADMIN_BACKUP_KEY);
               setToken(backupToken);
               setUser(backupResult.user);
@@ -86,10 +74,10 @@ export function AuthProvider({ children }) {
     return () => { active = false; };
   }, [token]);
 
-  const login = useCallback(async (username, password, rememberMe = false) => {
+  const login = useCallback(async (username, password) => {
     const result = await api.login({ username, password });
     clearStoredSessions();
-    storeToken(result.token, rememberMe);
+    storeToken(result.token);
     setUser(result.user);
     setToken(result.token);
     return result.user;
@@ -99,21 +87,18 @@ export function AuthProvider({ children }) {
     if (!user?.roles?.includes('ADMIN') || user?.isSwitchedAccess) {
       throw new Error('Hanya sesi Admin asli yang dapat memulai Tukar Akses.');
     }
-    const rememberMe = usesPersistentStorage();
     const result = await api.startAdminSwitchAccess(targetUserId, pin, token);
-    storeAdminBackup(token, rememberMe);
-    storeToken(result.token, rememberMe);
+    storeAdminBackup(token);
+    storeToken(result.token);
     setUser(result.user);
     setToken(result.token);
     return result.user;
   }, [token, user]);
 
   const returnToAdmin = useCallback(async () => {
-    const rememberMe = usesPersistentStorage();
     try {
       const result = await api.endAdminSwitchAccess(token);
-      storeToken(result.token, rememberMe);
-      localStorage.removeItem(ADMIN_BACKUP_KEY);
+      storeToken(result.token);
       sessionStorage.removeItem(ADMIN_BACKUP_KEY);
       setUser(result.user);
       setToken(result.token);
@@ -122,8 +107,7 @@ export function AuthProvider({ children }) {
       const backupToken = readBackupToken();
       if (!backupToken) throw switchError;
       const backupResult = await api.me(backupToken);
-      storeToken(backupToken, rememberMe);
-      localStorage.removeItem(ADMIN_BACKUP_KEY);
+      storeToken(backupToken);
       sessionStorage.removeItem(ADMIN_BACKUP_KEY);
       setUser(backupResult.user);
       setToken(backupToken);
