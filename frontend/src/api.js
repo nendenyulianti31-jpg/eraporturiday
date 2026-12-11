@@ -207,6 +207,7 @@ export const api = {
 Object.assign(api, {
   teacherAssignments: (token) => apiCall('teacher.assignments', {}, token),
   teacherGradeList: (classId, subjectId, token) => apiCall('teacher.grade.list', { classId, subjectId }, token),
+  teacherReportPreview: (payload, token) => apiCall('teacher.report.preview', payload, token),
   saveTeacherGrade: (payload, token) => apiCall('teacher.grade.save', payload, token),
   saveTeacherGradesBulk: (classId, subjectId, items, token) => apiCall('teacher.grade.save.bulk', { classId, subjectId, items }, token),
   finalizeTeacherGrade: (gradeId, token) => apiCall('teacher.grade.finalize', { gradeId }, token),
