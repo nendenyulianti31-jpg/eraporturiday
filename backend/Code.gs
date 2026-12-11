@@ -1329,7 +1329,7 @@ function adminUpdateEntity_(data, user) {
     const current = findById_(entity, id);
     if (!current) throw apiError_('NOT_FOUND', 'Data tidak ditemukan.');
     const next = Object.assign({}, current, changes);
-    if (entity === 'Mapel' && toBoolean_(current.isActive) && !toBoolean_(next.isActive)) {
+    if (entity === 'Mapel') {
       const references = [
         ['Pengampu', 'subjectId'], ['Nilai', 'subjectId'], ['NilaiAsesmen', 'subjectId'],
         ['TujuanPembelajaran', 'subjectId'], ['CapaianTP', 'subjectId'],
@@ -1340,8 +1340,11 @@ function adminUpdateEntity_(data, user) {
           return String(row[reference[1]]) === String(id);
         });
       }).map(function (reference) { return reference[0]; });
-      if (usedIn.length) {
+      if (toBoolean_(current.isActive) && !toBoolean_(next.isActive) && usedIn.length) {
         throw apiError_('CONFLICT', 'Mata pelajaran belum dapat dinonaktifkan karena masih digunakan pada: ' + usedIn.join(', ') + '. Pertahankan mapel agar penugasan dan riwayat rapor tetap utuh.');
+      }
+      if (String(current.subjectGroup) !== String(next.subjectGroup) && usedIn.length) {
+        throw apiError_('CONFLICT', 'Kelompok mata pelajaran tidak dapat diubah karena mapel sudah memiliki penugasan atau riwayat akademik pada: ' + usedIn.join(', ') + '. Buat mapel baru jika pengelompokannya memang berbeda.');
       }
     }
     if (entity === 'Jurusan' && toBoolean_(current.isActive) && !toBoolean_(next.isActive)) {
