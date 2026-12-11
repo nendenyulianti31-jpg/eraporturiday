@@ -77,6 +77,11 @@ export default function TeacherPage() {
   const [tpImportName, setTpImportName] = useState('');
   const [tpSaving, setTpSaving] = useState(false);
   const [editingTpId, setEditingTpId] = useState('');
+  const [gradeImportBusy, setGradeImportBusy] = useState(false);
+  const [gradeImportPreview, setGradeImportPreview] = useState([]);
+  const [gradeImportName, setGradeImportName] = useState('');
+  const [gradeImportSaving, setGradeImportSaving] = useState(false);
+
 
   const [loadingAssignments, setLoadingAssignments] = useState(true);
   const [loadingGrades, setLoadingGrades] = useState(false);
@@ -204,6 +209,95 @@ export default function TeacherPage() {
     setDescription(grade?.achievementDescription || '');
   }, [selectedRow]);
 
+  function downloadGradeTemplate() {
+    const XLSX = window.XLSX;
+    if (!XLSX) { setError('Fitur Excel belum termuat. Muat ulang halaman.'); return; }
+    const data = [
+      ['nis','nama_siswa','formatif','sumatif','asat','asas'],
+      ...rows.filter(({grade})=>grade?.status!=='FINAL').map(({student,grade})=>[
+        student.nis||'',student.fullName,
+        (grade?.formativeScores||[]).join(', '),(grade?.summativeScores||[]).join(', '),
+        grade?.asatScore ?? '',grade?.asasScore ?? ''
+      ])
+    ];
+    const ws=XLSX.utils.aoa_to_sheet(data);
+    ws['!cols']=[{wch:18},{wch:32},{wch:24},{wch:24},{wch:12},{wch:12}];
+    ws['!freeze']={xSplit:0,ySplit:1};
+    const guide=XLSX.utils.aoa_to_sheet([
+      ['PANDUAN IMPOR NILAI'],['Kolom','Petunjuk'],
+      ['nis','Identitas siswa. Jangan diubah. Harus sesuai NIS di aplikasi.'],
+      ['nama_siswa','Nama siswa untuk referensi; jangan diubah.'],
+      ['formatif','Masukkan satu atau beberapa nilai 0–100. Jika lebih dari satu, pisahkan dengan koma.'],
+      ['sumatif','Masukkan satu atau beberapa nilai 0–100. Jika lebih dari satu, pisahkan dengan koma.'],
+      ['asat','Nilai ASAT 0–100. Boleh dikosongkan.'],
+      ['asas','Nilai ASAS 0–100. Boleh dikosongkan.'],
+      ['Catatan','File ini hanya untuk penugasan yang sedang dipilih. Hapus baris siswa yang tidak diubah. Nilai FINAL tidak dapat ditimpa. Impor menyimpan sebagai DRAFT; finalisasi dilakukan setelah pemeriksaan di aplikasi.']
+    ]);
+    guide['!cols']=[{wch:24},{wch:105}];
+    const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Input Nilai');XLSX.utils.book_append_sheet(wb,guide,'Panduan');
+    XLSX.writeFile(wb,'Template_Impor_Nilai.xlsx');
+  }
+
+  async function readGradeImport(file) {
+    setGradeImportBusy(true);setGradeImportPreview([]);setGradeImportName(file.name);setError('');setNotice('');
+    try {
+      const XLSX=window.XLSX;if(!XLSX)throw new Error('Pembaca Excel belum termuat. Muat ulang halaman.');
+      const wb=XLSX.read(await file.arrayBuffer(),{type:'array'});
+      const ws=wb.Sheets['Input Nilai'] || wb.Sheets[wb.SheetNames[0]];
+      if(!ws)throw new Error('Sheet Input Nilai tidak ditemukan.');
+      const parsed=XLSX.utils.sheet_to_json(ws,{defval:'',raw:false,blankrows:false});
+      if(!parsed.length)throw new Error('File tidak berisi baris nilai.');
+      if(parsed.length>500)throw new Error('Maksimal 500 siswa per impor.');
+      const required=['nis','formatif','sumatif','asat','asas'];
+      const headers=Object.keys(parsed[0]).map(v=>String(v).trim().toLowerCase());
+      if(required.some(k=>!headers.includes(k)))throw new Error('Header kolom tidak sesuai. Unduh template resmi terlebih dahulu.');
+      const seen=new Set();
+      const mapped=parsed.map((item,index)=>{
+        const nis=String(item.nis||'').trim();
+        const found=rows.find(r=>String(r.student.nis||'').trim()===nis);
+        if(!nis||!found)throw new Error(`Baris ${index+2}: NIS "${nis}" tidak ditemukan pada penugasan ini.`);
+        if(seen.has(nis))throw new Error(`Baris ${index+2}: NIS ${nis} duplikat.`);
+        seen.add(nis);
+        if(found.grade?.status==='FINAL')throw new Error(`Baris ${index+2}: nilai ${found.student.fullName} sudah FINAL dan tidak dapat diubah.`);
+        const fmt=String(item.formatif||'').trim(),sum=String(item.sumatif||'').trim();
+        const parseCell=(value,label)=>{
+          if(!value)return [];
+          return String(value).split(/[;,]+/).map(v=>v.trim()).filter(Boolean).map(v=>{
+            const n=Number(v.replace(',','.'));if(!Number.isFinite(n)||n<0||n>100)throw new Error(`Baris ${index+2}: nilai ${label} harus 0–100.`);return n;
+          });
+        };
+        const formativeScores=parseCell(fmt,'formatif'),summativeScores=parseCell(sum,'sumatif');
+        const asat=String(item.asat??'').trim()===''?'':Number(String(item.asat).replace(',','.'));
+        const asas=String(item.asas??'').trim()===''?'':Number(String(item.asas).replace(',','.'));
+        if((asat!==''&&(!Number.isFinite(asat)||asat<0||asat>100))||(asas!==''&&(!Number.isFinite(asas)||asas<0||asas>100)))throw new Error(`Baris ${index+2}: ASAT/ASAS harus 0–100 atau dikosongkan.`);
+        if(!formativeScores.length||!summativeScores.length||asat===''||asas==='')throw new Error(`Baris ${index+2}: formatif, sumatif, ASAT, dan ASAS wajib lengkap untuk menghitung nilai akhir.`);
+        return {studentId:found.student.studentId,studentName:found.student.fullName,nis,formativeScores,summativeScores,asatScore:asat,asasScore:asas};
+      });
+      setGradeImportPreview(mapped);
+      setNotice(`${mapped.length} baris valid. Periksa pratinjau sebelum menyimpan.`);
+    } catch(e) {setError(e.message||'File Excel tidak dapat dibaca.');}
+    finally {setGradeImportBusy(false);}
+  }
+
+  async function saveGradeImport() {
+    if(gradeImportSaving||!activeAssignment||!gradeImportPreview.length)return;
+    setGradeImportSaving(true);setError('');setNotice('');
+    let saved=0;
+    try {
+      for(const item of gradeImportPreview) {
+        await api.saveTeacherGrade({classId:activeAssignment.class.classId,subjectId:activeAssignment.subject.subjectId,studentId:item.studentId,formativeScores:item.formativeScores,summativeScores:item.summativeScores,asatScore:item.asatScore,asasScore:item.asasScore,descriptionSource:'AUTO'},token);
+        saved++;
+      }
+      setGradeImportPreview([]);setGradeImportName('');
+      await loadGrades(activeAssignment);
+      setNotice(`${saved} draft nilai berhasil disimpan. Silakan periksa kembali lalu finalisasi dari formulir siswa.`);
+    } catch(e) {
+      await loadGrades(activeAssignment);
+      setError(`${saved} dari ${gradeImportPreview.length} baris berhasil disimpan. Proses berhenti: ${e.message||'terjadi kesalahan'}. Baris yang belum tersimpan tetap ada pada pratinjau.`);
+      setGradeImportPreview(gradeImportPreview.slice(saved));
+    } finally {setGradeImportSaving(false);}
+  }
+
   async function saveDraft(andFinalize = false) {
     if (saveLock.current || !activeAssignment || !selectedRow) return;
     saveLock.current = true;
@@ -267,7 +361,7 @@ export default function TeacherPage() {
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-700">Ruang Guru</p>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight text-ink sm:text-3xl">Ruang Guru</h1>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">Pilih penugasan untuk mengelola dan menyelesaikan input nilai siswa.</p>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">Alur kerja: pilih mapel dan kelas → pilih siswa atau impor Excel → simpan draft → periksa → finalisasi.</p>
         </div>
         {term && <div className="rounded-xl border border-line bg-white px-3.5 py-2.5 text-xs text-muted"><span className="font-semibold text-ink">{term.academicYear}</span><span className="mx-2 text-slate-300">·</span>{term.semester}</div>}
       </div>
@@ -301,6 +395,31 @@ export default function TeacherPage() {
           </div>
         )}
       </section>}
+
+      {activeTab === 'nilai' && activeAssignment && (
+        <section className="rounded-2xl border border-brand-100 bg-white p-4 shadow-card sm:p-5">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div className="flex gap-3"><div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700"><BookOpen size={19}/></div><div><h2 className="text-sm font-semibold text-ink">Input nilai massal melalui Excel</h2><p className="mt-1 max-w-2xl text-xs leading-5 text-muted">Unduh template sesuai daftar siswa pada penugasan ini, isi nilai di Excel, lalu unggah untuk memeriksa data sebelum disimpan sebagai draft.</p></div></div>
+            <button type="button" onClick={downloadGradeTemplate} disabled={locked||loadingGrades||!rows.length} className="button-secondary shrink-0">↓ Unduh template Excel</button>
+          </div>
+          <div className="mt-4 grid gap-2 sm:grid-cols-3">
+            <div className="rounded-xl bg-canvas p-3"><p className="text-[11px] font-semibold text-ink">1. Unduh</p><p className="mt-1 text-[11px] leading-5 text-muted">Template sudah berisi NIS dan nama siswa untuk mapel/kelas terpilih.</p></div>
+            <div className="rounded-xl bg-canvas p-3"><p className="text-[11px] font-semibold text-ink">2. Isi & unggah</p><p className="mt-1 text-[11px] leading-5 text-muted">Isi formatif, sumatif, ASAT, dan ASAS. Nilai 0–100.</p></div>
+            <div className="rounded-xl bg-canvas p-3"><p className="text-[11px] font-semibold text-ink">3. Periksa & simpan</p><p className="mt-1 text-[11px] leading-5 text-muted">Pastikan pratinjau benar. Impor disimpan sebagai draft, bukan final.</p></div>
+          </div>
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <label className={`button-primary inline-flex cursor-pointer items-center gap-2 ${locked||gradeImportBusy||loadingGrades?'pointer-events-none opacity-50':''}`}>↑ Pilih file Excel<input type="file" accept=".xlsx,.xls" className="hidden" disabled={locked||gradeImportBusy||loadingGrades} onChange={async e=>{const f=e.target.files?.[0];if(f)await readGradeImport(f);e.target.value='';}}/></label>
+            {gradeImportName&&<span className="text-xs text-muted">{gradeImportName}</span>}
+            {gradeImportPreview.length>0&&<button type="button" className="button-secondary" onClick={()=>{setGradeImportPreview([]);setGradeImportName('');}}>Batalkan pratinjau</button>}
+          </div>
+          {gradeImportPreview.length>0&&<div className="mt-4 overflow-hidden rounded-xl border border-line">
+            <div className="flex flex-wrap items-center justify-between gap-2 bg-emerald-50 px-3 py-3"><p className="text-xs font-semibold text-emerald-800">{gradeImportPreview.length} baris valid · siap disimpan sebagai draft</p><button type="button" disabled={gradeImportSaving||locked} onClick={saveGradeImport} className="button-primary">{gradeImportSaving?'Menyimpan…':'Simpan semua draft'}</button></div>
+            <div className="max-h-72 overflow-auto"><table className="w-full min-w-[680px] text-left text-xs"><thead className="sticky top-0 bg-canvas text-muted"><tr>{['NIS','Nama siswa','Formatif','Sumatif','ASAT','ASAS'].map(x=><th key={x} className="px-3 py-2 font-semibold">{x}</th>)}</tr></thead><tbody>{gradeImportPreview.slice(0,100).map(x=><tr key={x.studentId} className="border-t border-line"><td className="px-3 py-2 tabular-nums">{x.nis}</td><td className="px-3 py-2 font-medium">{x.studentName}</td><td className="px-3 py-2">{x.formativeScores.join(', ')}</td><td className="px-3 py-2">{x.summativeScores.join(', ')}</td><td className="px-3 py-2">{x.asatScore}</td><td className="px-3 py-2">{x.asasScore}</td></tr>)}</tbody></table></div>
+            {gradeImportPreview.length>100&&<p className="px-3 py-2 text-[11px] text-muted">Menampilkan 100 dari {gradeImportPreview.length} baris valid.</p>}
+          </div>}
+          <p className="mt-3 text-[11px] leading-5 text-muted">Catatan: nilai yang sudah FINAL tidak dapat ditimpa. Setelah impor, buka tiap siswa untuk memeriksa hasil dan melakukan finalisasi. Jika proses terhenti, baris yang belum tersimpan tetap tersedia untuk dilanjutkan.</p>
+        </section>
+      )}
 
       {activeAssignment && ['nilai', 'capaian'].includes(activeTab) && (
         <div className="grid gap-5 xl:grid-cols-[minmax(0,1.1fr)_minmax(330px,.9fr)]">
@@ -393,7 +512,7 @@ export default function TeacherPage() {
                 }}>↓ Unduh template</button>
                 <label className={`button-secondary inline-flex cursor-pointer items-center gap-2 ${tpImportBusy?'pointer-events-none opacity-60':''}`}>Impor Excel<input type="file" accept=".xlsx,.xls" className="hidden" disabled={locked||tpImportBusy} onChange={async e=>{
                   const file=e.target.files?.[0];if(!file)return;setTpImportBusy(true);setTpImportName(file.name);setError('');setNotice('');
-                  try{const XLSX=window.XLSX;if(!XLSX)throw new Error('Pembaca Excel belum termuat. Muat ulang halaman.');const wb=XLSX.read(await file.arrayBuffer(),{type:'array'});const ws=wb.Sheets[wb.SheetNames[0]];if(!ws)throw new Error('Sheet Input Capaian tidak ditemukan.');const parsed=XLSX.utils.sheet_to_json(ws,{defval:'',raw:false,blankrows:false});if(!parsed.length)throw new Error('File tidak berisi data.');const required=['nis','nilai_tp','menunjukkan_penguasaan','perlu_bimbingan'];const headers=Object.keys(parsed[0]).map(v=>String(v).trim());if(required.some(k=>!headers.includes(k)))throw new Error('Header tidak sesuai. Unduh template resmi.');if(parsed.length>1000)throw new Error('Maksimal 1.000 baris per impor.');const seen=new Set();const mapped=parsed.map((item,index)=>{const nis=String(item.nis||'').trim();const student=rows.find(r=>String(r.student.nis||'').trim()===nis);if(!nis||!student)throw new Error(`Baris ${index+2}: NIS "${nis}" tidak ditemukan pada kelas ini.`);if(seen.has(nis))throw new Error(`Baris ${index+2}: NIS ${nis} duplikat.`);seen.add(nis);const score=Number(String(item.nilai_tp).replace(',','.'));if(item.nilai_tp===''||!Number.isFinite(score)||score<0||score>100)throw new Error(`Baris ${index+2}: nilai harus 0–100.`);const mastery=String(item.menunjukkan_penguasaan||'').trim();const guidance=String(item.perlu_bimbingan||'').trim();if(!mastery||!guidance)throw new Error(`Baris ${index+2}: penguasaan dan bimbingan wajib diisi.`);if(student.grade?.status==='FINAL')throw new Error(`Baris ${index+2}: nilai mapel siswa sudah FINAL.`);return {studentId:student.student.studentId,score,mastery,guidance};});const next={...tpGrid};mapped.forEach(item=>{next[item.studentId]=item;});setTpGrid(next);setNotice(`${mapped.length} baris dari ${file.name} berhasil dibaca. Klik Simpan semua untuk menyimpan ke database.`);}
+                  try{const XLSX=window.XLSX;if(!XLSX)throw new Error('Pembaca Excel belum termuat. Muat ulang halaman.');const wb=XLSX.read(await file.arrayBuffer(),{type:'array'});const ws=wb.Sheets[wb.SheetNames[0]];if(!ws)throw new Error('Sheet Input Capaian tidak ditemukan.');const parsed=XLSX.utils.sheet_to_json(ws,{defval:'',raw:false,blankrows:false});if(!parsed.length)throw new Error('File tidak berisi data.');const required=['nis','nilai_tp','menunjukkan_penguasaan','perlu_bimbingan'];const headers=Object.keys(parsed[0]).map(v=>String(v).trim());if(required.some(k=>!headers.includes(k)))throw new Error('Header tidak sesuai. Unduh template resmi.');if(parsed.length>1000)throw new Error('Maksimal 1.000 baris per impor.');const seen=new Set();const mapped=parsed.map((item,index)=>{const nis=String(item.nis||'').trim();const student=rows.find(r=>String(r.student.nis||'').trim()===nis);if(!nis||!student)throw new Error(`Baris ${index+2}: NIS "${nis}" tidak ditemukan pada kelas ini.`);if(seen.has(nis))throw new Error(`Baris ${index+2}: NIS ${nis} duplikat.`);seen.add(nis);const score=Number(String(item.nilai_tp).replace(',','.'));if(item.nilai_tp===''||!Number.isFinite(score)||score<0||score>100)throw new Error(`Baris ${index+2}: nilai harus 0–100.`);const mastery=String(item.menunjukkan_penguasaan||'').trim();const guidance=String(item.perlu_bimbingan||'').trim();if(!mastery||!guidance)throw new Error(`Baris ${index+2}: penguasaan dan bimbingan wajib diisi.`);if(student.grade?.status==='FINAL')throw new Error(`Baris ${index+2}: nilai mapel siswa sudah FINAL.`);return {studentId:student.student.studentId,score,mastery,guidance};});const next={...tpGrid};mapped.forEach(item=>{next[selectedTpId+':'+item.studentId]=item;});setTpGrid(next);setNotice(`${mapped.length} baris dari ${file.name} berhasil dibaca. Klik Simpan semua untuk menyimpan ke database.`);}
                   catch(err){setError(err.message||'File impor tidak dapat dibaca.');}finally{setTpImportBusy(false);e.target.value='';}
                 }}/></label>
                 {tpImportName&&<span className="text-[11px] text-muted">{tpImportName}</span>}
