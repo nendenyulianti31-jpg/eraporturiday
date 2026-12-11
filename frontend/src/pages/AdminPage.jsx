@@ -474,11 +474,27 @@ export default function AdminPage() {
   async function toggleSemesterLock() {
     const currentlyLocked = Boolean(completeness?.locked);
     const nextLocked = !currentlyLocked;
-    const message = nextLocked ? 'Kunci input nilai pada semester aktif?' : 'Buka kembali input nilai pada semester aktif?';
+    const classes = Array.isArray(completeness?.classes) ? completeness.classes : [];
+    const totals = classes.reduce((sum, item) => ({
+      expected: sum.expected + Number(item.expected || 0),
+      finalized: sum.finalized + Number(item.finalized || 0),
+      drafts: sum.drafts + Number(item.drafts || 0),
+      missing: sum.missing + Number(item.missing || 0)
+    }), { expected: 0, finalized: 0, drafts: 0, missing: 0 });
+    const incomplete = nextLocked && (totals.drafts > 0 || totals.missing > 0);
+    const summary = 'Ringkasan nilai semester ' + activeSemester + ' ' + activeYear + ':\\n' +
+      'FINAL: ' + totals.finalized + ' dari ' + totals.expected + '\\n' +
+      'DRAFT: ' + totals.drafts + '\\n' +
+      'Belum diinput: ' + totals.missing;
+    const message = nextLocked
+      ? summary + (incomplete
+        ? '\\n\\nPERINGATAN: Data belum lengkap. Jika tetap mengunci, input nilai akan ditutup untuk semua guru. Lanjutkan?'
+        : '\\n\\nSemua nilai sudah FINAL. Kunci input nilai sekarang?')
+      : 'Buka kembali input nilai pada semester aktif?';
     if (!window.confirm(message)) return;
     setBusy(true);
     try {
-      await api.setSemesterLock(activeYear, activeSemester, nextLocked, token);
+      await api.setSemesterLock(activeYear, activeSemester, nextLocked, token, incomplete);
       await refreshCompleteness();
       showNotice(nextLocked ? 'Input nilai berhasil dikunci.' : 'Input nilai berhasil dibuka.');
     } catch (error) {
