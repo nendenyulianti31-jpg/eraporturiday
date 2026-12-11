@@ -1309,7 +1309,7 @@ function assertAdminEntity_(entity) {
 function adminListEntity_(data) {
   const entity = String(data.entity || '');
   assertAdminEntity_(entity);
-  const rows = getRows_(entity).map(function (row) { delete row._rowNumber; return row; });
+  const rows = getRows_(entity).filter(function (row) { return entity !== 'Pengampu' || !electiveGroupById_(row.classId); }).map(function (row) { delete row._rowNumber; return row; });
   return { entity: entity, primaryKey: PRIMARY_KEYS[entity], records: rows };
 }
 
