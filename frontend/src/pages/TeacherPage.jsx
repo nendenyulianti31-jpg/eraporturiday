@@ -171,7 +171,7 @@ export default function TeacherPage() {
   const filteredTpRows = useMemo(() => {
     const q = tpSearch.trim().toLowerCase();
     return rows.map(({student,grade}) => {
-      const saved = tpAchievements[selectedTpId + ':' + student.studentId];
+      const saved = tpAchievements.find((item) => item.tpId === selectedTpId && item.studentId === student.studentId);
       const draft = tpGrid[selectedTpId + ':' + student.studentId] || {score:saved?.score ?? '',mastery:saved?.mastery ?? '',guidance:saved?.guidance ?? ''};
       const values = [student.fullName,student.nis,draft.score,draft.mastery,draft.guidance,grade?.status || 'Belum diisi'];
       return {student,grade,saved,draft,values};
