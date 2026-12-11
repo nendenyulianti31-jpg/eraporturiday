@@ -1594,6 +1594,16 @@ function saveElectiveGroup_(data, user) {
       });
       if (alreadyInOtherGroup) throw apiError_('CONFLICT', student.fullName + ' sudah terdaftar pada kelompok mapel pilihan ini.');
     });
+    const existingMembers = getRows_('PesertaMapelPilihan').filter(function (row) { return String(row.groupId) === groupId; }).map(function (row) { return String(row.studentId); }).sort();
+    const nextMembers = ids.slice().sort();
+    const membershipChanged = existingMembers.join('|') !== nextMembers.join('|');
+    if (current && membershipChanged) {
+      const hasGrades = getRows_('Nilai').some(function (row) {
+        return existingMembers.indexOf(String(row.studentId)) !== -1 && String(row.subjectId) === subjectId &&
+          String(row.academicYear) === academicYear && String(row.semester) === semester;
+      });
+      if (hasGrades) throw apiError_('CONFLICT', 'Peserta kelompok tidak dapat diubah karena sebagian siswa sudah memiliki nilai. Buat kelompok baru untuk perubahan peserta.');
+    }
     const now = nowIso_();
     const group = {
       groupId: groupId, groupName: groupName, subjectId: subjectId, teacherId: teacherId,
@@ -1626,7 +1636,11 @@ function deleteElectiveGroup_(data, user) {
   return withWriteLock_(function () {
     const group = findById_('KelompokMapelPilihan', groupId);
     if (!group) throw apiError_('NOT_FOUND', 'Kelompok mapel pilihan tidak ditemukan.');
-    const used = getRows_('Nilai').some(function (row) { return String(row.classId) === groupId; });
+    const memberIds = getRows_('PesertaMapelPilihan').filter(function (row) { return String(row.groupId) === groupId; }).map(function (row) { return String(row.studentId); });
+    const used = getRows_('Nilai').some(function (row) {
+      return memberIds.indexOf(String(row.studentId)) !== -1 && String(row.subjectId) === String(group.subjectId) &&
+        String(row.academicYear) === String(group.academicYear) && String(row.semester) === String(group.semester);
+    });
     if (used) throw apiError_('CONFLICT', 'Kelompok sudah memiliki data nilai. Nonaktifkan kelompok, jangan hapus.');
     getRows_('PesertaMapelPilihan').filter(function (row) { return String(row.groupId) === groupId; }).sort(function (a, b) { return b._rowNumber - a._rowNumber; }).forEach(function (row) { deleteRecord_('PesertaMapelPilihan', row._rowNumber); });
     getRows_('Pengampu').filter(function (row) { return String(row.classId) === groupId; }).sort(function (a, b) { return b._rowNumber - a._rowNumber; }).forEach(function (row) { deleteRecord_('Pengampu', row._rowNumber); });
@@ -1941,7 +1955,7 @@ function saveTeacherGrade_(data, user) {
     const subject = findById_('Mapel', subjectId);
     if (!subject || !toBoolean_(subject.isActive)) throw apiError_('NOT_FOUND', 'Mata pelajaran tidak ditemukan atau tidak aktif.');
     const current = getRows_('Nilai').find(function (row) {
-      return String(row.studentId) === studentId && String(row.subjectId) === subjectId && String(row.classId) === classId &&
+      return String(row.studentId) === studentId && String(row.subjectId) === subjectId && String(row.classId) === String(student.classId) &&
         String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
     });
     if (current && current.status === 'FINAL') throw apiError_('GRADE_FINAL', 'Nilai sudah difinalisasi dan tidak dapat diubah.');
