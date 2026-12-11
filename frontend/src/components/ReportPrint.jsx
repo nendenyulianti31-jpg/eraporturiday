@@ -66,11 +66,9 @@ function ReportFirstPage({ report }) {
   } = report;
   const schoolTitle = school.schoolName || 'SMK Tutwuri Handayani';
   const address = school.schoolAddress || '—';
-  const semester = semesterLabel(term.semester);
 
   return (
     <article className="report-page report-first-page">
-      {school.schoolLogoUrl ? <div className="report-school-brand"><img src={school.schoolLogoUrl} alt="Logo sekolah" /><div><strong>{schoolTitle}</strong><span>{address}</span></div></div> : null}
       <table className="report-identity-table">
         <colgroup>
           <col className="identity-label" /><col className="identity-colon" /><col className="identity-value identity-value-left" />
@@ -84,7 +82,7 @@ function ReportFirstPage({ report }) {
         </tbody>
       </table>
 
-      <h1 className="report-main-title">LAPORAN HASIL BELAJAR (RAPOR) SEMESTER {semester}</h1>
+      <h1 className="report-main-title">LAPORAN HASIL BELAJAR (RAPOR)</h1>
 
       <table className="report-table report-grade-table">
         <colgroup><col style={{ width: '7.35%' }} /><col style={{ width: '27.94%' }} /><col style={{ width: '14.71%' }} /><col style={{ width: '50%' }} /></colgroup>
