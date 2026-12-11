@@ -163,7 +163,7 @@ export default function TeacherPage() {
   }, [token]);
 
   useEffect(() => {
-    if (activeTab === 'capaian' && activeAssignment) loadTpData(activeAssignment, '');
+    if (['nilai', 'capaian'].includes(activeTab) && activeAssignment) loadTpData(activeAssignment, '');
   }, [activeTab, activeAssignment, loadTpData]);
 
   const selectedTp = tpList.find((tp) => tp.tpId === selectedTpId) || null;
@@ -536,7 +536,7 @@ export default function TeacherPage() {
           </section>
         </div>
       )}
-      {activeTab === 'capaian' && activeAssignment && (
+      {['nilai', 'capaian'].includes(activeTab) && activeAssignment && (
         <section className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div><h2 className="text-base font-semibold text-ink">Tujuan Pembelajaran & Capaian Kompetensi</h2><p className="mt-1 max-w-3xl text-xs leading-5 text-muted">Alurnya dibuat berurutan: buat Tujuan Pembelajaran (TP), pilih TP yang dinilai, isi capaian setiap siswa, lalu simpan. Menu ini khusus capaian kompetensi dan tidak mencampur formulir input nilai.</p><div className="mt-2 flex flex-wrap gap-2 text-[11px]"><span className="rounded-lg border border-line bg-canvas px-2.5 py-1.5 text-ink"><strong>Mapel:</strong> {activeAssignment.subject?.subjectName || "—"}</span><span className="rounded-lg border border-line bg-canvas px-2.5 py-1.5 text-ink"><strong>Tingkat:</strong> {activeAssignment.class?.tingkat ? `Kelas ${activeAssignment.class.tingkat}` : activeAssignment.class?.isElective ? "Kelompok pilihan · mengikuti tingkat peserta" : "—"}</span><span className="rounded-lg border border-line bg-canvas px-2.5 py-1.5 text-ink"><strong>Kelas/kelompok:</strong> {activeAssignment.class?.className || "—"}</span></div></div>
