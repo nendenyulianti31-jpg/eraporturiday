@@ -87,14 +87,14 @@ function ReportFirstPage({ report }) {
 
       <table className="report-table report-grade-table">
         <colgroup><col style={{ width: '7.35%' }} /><col style={{ width: '27.94%' }} /><col style={{ width: '14.71%' }} /><col style={{ width: '50%' }} /></colgroup>
-        <thead><tr><th className="report-center">No</th><th>Mata Pelajaran</th><th className="report-center">Nilai Akhir</th><th>Capaian Kompetensi</th></tr></thead>
+        <thead><tr><th className="report-center">No.</th><th>Mata Pelajaran</th><th className="report-center">Nilai Akhir</th><th>Capaian Kompetensi</th></tr></thead>
         <tbody>
           {groupReportGrades(grades).length ? groupReportGrades(grades).map((group) => (
             <React.Fragment key={group.key}>
               <tr className="report-grade-group"><th colSpan="4">{group.label}</th></tr>
               {group.items.map((item, index) => (
                 <tr key={item.grade?.gradeId || (group.key + '-grade-' + index)}>
-                  <td className="report-center">{index + 1}</td>
+                  <td className="report-center">{group.items.length > 1 ? index + 1 : ''}</td>
                   <td>{item.subject?.subjectName || '—'}</td>
                   <td className="report-center report-score">{item.grade?.finalScore ?? '—'}</td>
                   <td className="report-competency">{competencyParagraphs(item.grade?.achievementDescription)}</td>
