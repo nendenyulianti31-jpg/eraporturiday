@@ -1274,7 +1274,7 @@ function createUser_(data, actor) {
 function updateUser_(data, actor) {
   const userId = requiredString_(data.userId, 'ID pengguna', 80);
   return withWriteLock_(function () {
-    const current = findById_('Users', userId);
+    const current = getRows_('Users').find(function (row) { return String(row.userId) === userId; }) || null;
     if (!current) throw apiError_('NOT_FOUND', 'Pengguna tidak ditemukan.');
     const next = Object.assign({}, current);
     if (data.username !== undefined) {
@@ -1317,6 +1317,7 @@ function updateUser_(data, actor) {
     }
     next.updatedAt = nowIso_();
     writeRecord_('Users', current._rowNumber, next);
+    invalidateReferenceCache_('Users');
     addLog_(actor, 'UPDATE', 'Users', userId, { fields: ['username', 'fullName', 'roles', 'isActive'].filter(function (field) { return data[field] !== undefined; }) });
     return { user: publicUser_(next) };
   });
@@ -1327,10 +1328,11 @@ function resetUserPassword_(data, actor) {
   const temporaryPassword = randomToken_().slice(0, 18) + 'aA7!';
   const credentials = createPasswordCredentials_(temporaryPassword);
   return withWriteLock_(function () {
-    const current = findById_('Users', userId);
+    const current = getRows_('Users').find(function (row) { return String(row.userId) === userId; }) || null;
     if (!current) throw apiError_('NOT_FOUND', 'Pengguna tidak ditemukan.');
     const next = Object.assign({}, current, credentials, { mustChangePassword: true, updatedAt: nowIso_() });
     writeRecord_('Users', current._rowNumber, next);
+    invalidateReferenceCache_('Users');
     addLog_(actor, 'RESET_PASSWORD', 'Users', userId, {});
     return { userId: userId, temporaryPassword: temporaryPassword, mustChangePassword: true };
   });
