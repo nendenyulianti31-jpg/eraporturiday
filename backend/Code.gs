@@ -2047,11 +2047,12 @@ function saveTeacherGrade_(data, user) {
     const manualDescription = descriptionSource === 'MANUAL'
       ? requiredString_(data.achievementDescription, 'Deskripsi capaian', 1000)
       : '';
-    // Validasi konfigurasi bobot sebelum menyimpan bagian data apa pun.
+    // Validasi seluruh komponen sebelum penulisan lintas-sheet dimulai.
     const scoreWeights = getScoreWeights_();
-    const assessment = saveAssessmentScores_(data, user, term, String(student.classId), subjectId, studentId);
-    const asatScore = assessment.asatScore === '' ? null : Number(assessment.asatScore);
-    const asasScore = assessment.asasScore === '' ? null : Number(assessment.asasScore);
+    const asatScore = data.asatScore === '' || data.asatScore === null || data.asatScore === undefined
+      ? null : asFiniteNumber_(data.asatScore, 'Nilai ASAT', 0, 100);
+    const asasScore = data.asasScore === '' || data.asasScore === null || data.asasScore === undefined
+      ? null : asFiniteNumber_(data.asasScore, 'Nilai ASAS', 0, 100);
     const finalScore = calculateFinalScore_(formativeAverage, summativeAverage, asatScore, asasScore, scoreWeights);
     const description = descriptionSource === 'MANUAL'
       ? manualDescription
@@ -2068,8 +2069,31 @@ function saveTeacherGrade_(data, user) {
       status: 'DRAFT', finalizedAt: '', finalizedBy: '',
       createdAt: current ? current.createdAt : now, updatedAt: now, updatedBy: user.userId
     };
+
+    // Simpan nilai utama lebih dahulu. Jika penulisan asesmen gagal,
+    // pulihkan nilai utama agar dua sheet tidak tertinggal dalam keadaan berbeda.
     if (current) writeRecord_('Nilai', current._rowNumber, record);
     else appendRecords_('Nilai', [record]);
+    let assessment;
+    try {
+      assessment = saveAssessmentScores_(data, user, term, String(student.classId), subjectId, studentId);
+    } catch (assessmentError) {
+      try {
+        if (current) {
+          writeRecord_('Nilai', current._rowNumber, current);
+        } else {
+          const inserted = getRows_('Nilai').find(function (row) {
+            return String(row.gradeId) === String(record.gradeId);
+          });
+          if (inserted) deleteRecord_('Nilai', inserted._rowNumber);
+        }
+      } catch (rollbackError) {
+        throw apiError_('SAVE_INCONSISTENT', 'Penyimpanan asesmen gagal dan pemulihan nilai utama juga gagal. Jangan ulangi impor sebelum memeriksa data siswa ini. Detail: ' +
+          (assessmentError && assessmentError.message ? assessmentError.message : String(assessmentError)) + ' / Pemulihan: ' +
+          (rollbackError && rollbackError.message ? rollbackError.message : String(rollbackError)));
+      }
+      throw assessmentError;
+    }
     addLog_(user, current ? 'UPDATE_GRADE_DRAFT' : 'CREATE_GRADE_DRAFT', 'Nilai', record.gradeId, { studentId: studentId, subjectId: subjectId, classId: classId });
     delete record._rowNumber;
     record.formativeScores = formativeScores;
