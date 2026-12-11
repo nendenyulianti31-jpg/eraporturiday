@@ -2714,43 +2714,76 @@ function getGradeCompleteness_(data, homeroomUser) {
   const term = getActiveTerm_(data);
   const allowedClasses = homeroomUser ? getHomeroomClassRecords_(homeroomUser) : getReferenceRows_('Kelas').filter(function (row) { return toBoolean_(row.isActive); });
   const classIds = allowedClasses.map(function (row) { return String(row.classId); });
-  const students = getRows_('Siswa').filter(function (row) { return classIds.indexOf(String(row.classId)) !== -1 && toBoolean_(row.isActive); });
-  const assignments = getReferenceRows_('Pengampu').filter(function (row) {
-    const regularClass = classIds.indexOf(String(row.classId)) !== -1;
-    const group = electiveGroupById_(row.classId);
-    const electiveForHomeroom = group && getRows_('PesertaMapelPilihan').some(function (participant) {
-      if (String(participant.groupId) !== String(group.groupId)) return false;
-      const student = findById_('Siswa', participant.studentId);
-      return student && classIds.indexOf(String(student.classId)) !== -1;
-    });
-    return (regularClass || electiveForHomeroom) && String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
+  const classIdSet = Object.create(null);
+  classIds.forEach(function (id) { classIdSet[id] = true; });
+
+  // Ambil snapshot sekali agar ringkasan tidak membaca sheet berulang kali
+  // untuk setiap kelas, kelompok pilihan, dan peserta.
+  const students = getRows_('Siswa').filter(function (row) {
+    return classIdSet[String(row.classId)] && toBoolean_(row.isActive);
   });
-  const reportTps = getRows_('TujuanPembelajaran');
-  const reportTpAchievements = getRows_('CapaianTP');
+  const studentById = Object.create(null);
+  students.forEach(function (student) { studentById[String(student.studentId)] = student; });
+  const participants = getRows_('PesertaMapelPilihan');
+  const groups = getRows_('KelompokMapelPilihan').filter(function (row) { return toBoolean_(row.isActive); });
+  const groupById = Object.create(null);
+  groups.forEach(function (group) { groupById[String(group.groupId)] = group; });
+
+  function groupMatchesAssignment_(group, assignment) {
+    return Boolean(group) &&
+      String(group.teacherId) === String(assignment.teacherId) &&
+      String(group.subjectId) === String(assignment.subjectId) &&
+      String(group.academicYear) === String(assignment.academicYear) &&
+      String(group.semester) === String(assignment.semester);
+  }
+  function groupHasClassParticipant_(groupId, classId) {
+    return participants.some(function (participant) {
+      if (String(participant.groupId) !== String(groupId)) return false;
+      const student = studentById[String(participant.studentId)];
+      return Boolean(student && String(student.classId) === String(classId));
+    });
+  }
+
+  const assignments = getReferenceRows_('Pengampu').filter(function (row) {
+    if (String(row.academicYear) !== term.academicYear || String(row.semester) !== term.semester) return false;
+    if (classIdSet[String(row.classId)]) return true;
+    const group = groupById[String(row.classId)];
+    if (!groupMatchesAssignment_(group, row)) return false;
+    return participants.some(function (participant) {
+      if (String(participant.groupId) !== String(group.groupId)) return false;
+      const student = studentById[String(participant.studentId)];
+      return Boolean(student);
+    });
+  });
+
   const grades = getRows_('Nilai').filter(function (row) {
     return String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
   });
-  const gradeByKey = {};
+  const gradeByKey = Object.create(null);
   grades.forEach(function (grade) {
     gradeByKey[[grade.classId, grade.studentId, grade.subjectId].join('|')] = grade;
   });
+
   const result = allowedClasses.map(function (classRecord) {
-    const classStudents = students.filter(function (student) { return String(student.classId) === String(classRecord.classId); });
+    const classStudents = students.filter(function (student) {
+      return String(student.classId) === String(classRecord.classId);
+    });
     const classAssignments = assignments.filter(function (assignment) {
       if (String(assignment.classId) === String(classRecord.classId)) return true;
-      return Boolean(electiveGroupById_(assignment.classId)) && getRows_('PesertaMapelPilihan').some(function (participant) {
-        if (String(participant.groupId) !== String(assignment.classId)) return false;
-        const student = findById_('Siswa', participant.studentId);
-        return student && String(student.classId) === String(classRecord.classId);
-      });
+      const group = groupById[String(assignment.classId)];
+      return groupMatchesAssignment_(group, assignment) &&
+        groupHasClassParticipant_(group.groupId, classRecord.classId);
     });
     let expected = 0;
     let finalized = 0;
     let drafts = 0;
     classAssignments.forEach(function (assignment) {
-      const group = electiveGroupById_(assignment.classId);
+      const group = groupById[String(assignment.classId)];
       classStudents.forEach(function (student) {
-        if (group && !isElectiveParticipant_(group.groupId, student.studentId)) return;
+        if (group && !participants.some(function (participant) {
+          return String(participant.groupId) === String(group.groupId) &&
+            String(participant.studentId) === String(student.studentId);
+        })) return;
         expected += 1;
         const grade = gradeByKey[[classRecord.classId, student.studentId, assignment.subjectId].join('|')];
         if (grade && grade.status === 'FINAL') finalized += 1;
@@ -2758,10 +2791,12 @@ function getGradeCompleteness_(data, homeroomUser) {
       });
     });
     const major = findByIdCached_('Jurusan', classRecord.jurusanId);
-    return { classId: classRecord.classId, className: classRecord.className, jurusan: major ? major.name : '',
+    return {
+      classId: classRecord.classId, className: classRecord.className, jurusan: major ? major.name : '',
       studentCount: classStudents.length, subjectCount: classAssignments.length, expected: expected,
       finalized: finalized, drafts: drafts, missing: expected - finalized - drafts,
-      completionPercent: expected ? roundNumber_(finalized * 100 / expected, 1) : 0 };
+      completionPercent: expected ? roundNumber_(finalized * 100 / expected, 1) : 0
+    };
   });
   return { term: term, locked: isSemesterLocked_(term.academicYear, term.semester), classes: result };
 }
