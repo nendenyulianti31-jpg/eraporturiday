@@ -1329,6 +1329,14 @@ function adminUpdateEntity_(data, user) {
     const current = findById_(entity, id);
     if (!current) throw apiError_('NOT_FOUND', 'Data tidak ditemukan.');
     const next = Object.assign({}, current, changes);
+    if (entity === 'Kelas' && toBoolean_(current.isActive) && !toBoolean_(next.isActive)) {
+      const activeStudents = getRows_('Siswa').filter(function (student) {
+        return String(student.classId) === String(id) && toBoolean_(student.isActive);
+      });
+      if (activeStudents.length) {
+        throw apiError_('CONFLICT', 'Kelas belum dapat dinonaktifkan karena masih memiliki ' + activeStudents.length + ' siswa aktif. Pindahkan atau nonaktifkan data siswa terlebih dahulu agar akses wali kelas dan penugasan tidak terputus.');
+      }
+    }
     if (entity === 'Siswa' && String(current.classId) !== String(next.classId)) {
       assertStudentClassChangeSafe_(id);
     }
