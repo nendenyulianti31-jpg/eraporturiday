@@ -1587,6 +1587,10 @@ function saveElectiveGroup_(data, user) {
     unique[id] = true;
     const student = findById_('Siswa', id);
     if (!student || !toBoolean_(student.isActive)) throw apiError_('VALIDATION_ERROR', 'Ada siswa yang tidak ditemukan atau tidak aktif.');
+    const studentClass = findById_('Kelas', student.classId);
+    if (!studentClass || !toBoolean_(studentClass.isActive)) {
+      throw apiError_('VALIDATION_ERROR', 'Siswa ' + String(student.fullName || id) + ' belum memiliki kelas aktif. Perbaiki penempatan kelasnya sebelum memasukkan ke kelompok mapel pilihan.');
+    }
     return student;
   });
   return withWriteLock_(function () {
