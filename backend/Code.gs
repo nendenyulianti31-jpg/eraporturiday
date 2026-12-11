@@ -182,6 +182,9 @@ function dispatchAuthenticated_(action, data, user) {
     case 'teacher.grade.list':
       requireRole_(user, ['GURU_MAPEL']);
       return getTeacherGradeList_(data, user);
+    case 'teacher.report.preview':
+      requireRole_(user, ['GURU_MAPEL']);
+      return getTeacherStudentReport_(data, user);
     case 'teacher.tp.list':
       requireRole_(user, ['GURU_MAPEL']);
       return getTeacherTpList_(data, user);
@@ -2232,6 +2235,40 @@ function getStudentReport_(data, user) {
   const classId = requiredString_(data.classId, 'ID kelas', 100);
   const term = getActiveTerm_(data);
   const owned = requireHomeroomStudent_(user, studentId, classId);
+  return buildStudentReport_(studentId, classId, term, owned);
+}
+
+/**
+ * Pratinjau rapor lengkap untuk guru mapel.
+ * Guru hanya dapat membaca rapor siswa yang berada pada kelas/kelompok
+ * yang memang menjadi penugasannya pada semester aktif.
+ */
+function getTeacherStudentReport_(data, user) {
+  const assignmentClassId = requiredString_(data.assignmentClassId || data.classId, 'ID kelas/kelompok penugasan', 100);
+  const subjectId = requiredString_(data.subjectId, 'ID mata pelajaran', 100);
+  const studentId = requiredString_(data.studentId, 'ID siswa', 100);
+  const term = getActiveTerm_(data);
+
+  requireTeacherAssignment_(user, assignmentClassId, subjectId, term, studentId);
+  const student = findById_('Siswa', studentId);
+  if (!student || !toBoolean_(student.isActive)) {
+    throw apiError_('NOT_FOUND', 'Siswa aktif tidak ditemukan.');
+  }
+  const classId = String(student.classId || '');
+  const classRecord = classId ? findById_('Kelas', classId) : null;
+  if (!classRecord || !toBoolean_(classRecord.isActive)) {
+    throw apiError_('FORBIDDEN', 'Data kelas siswa tidak tersedia.');
+  }
+  const electiveGroup = electiveGroupById_(assignmentClassId);
+  if (!electiveGroup && String(assignmentClassId) !== classId) {
+    throw apiError_('FORBIDDEN', 'Siswa bukan bagian dari kelas penugasan guru ini.');
+  }
+  return buildStudentReport_(studentId, classId, term, { student: student, classRecord: classRecord });
+}
+
+function buildStudentReport_(studentId, classId, term, owned) {
+  const reportTps = getRows_('TujuanPembelajaran');
+  const reportTpAchievements = getRows_('CapaianTP');
   const grades = getRows_('Nilai').filter(function (row) {
     return String(row.studentId) === studentId && String(row.classId) === classId &&
       String(row.academicYear) === term.academicYear && String(row.semester) === term.semester && row.status === 'FINAL';
@@ -2287,6 +2324,8 @@ function getStudentReport_(data, user) {
   }) || null;
   const major = findByIdCached_('Jurusan', owned.classRecord.jurusanId);
   const reportSettings = getSettingsObject_();
+  const homeroomUser = owned.classRecord.homeroomTeacherId ? findById_('Users', owned.classRecord.homeroomTeacherId) : null;
+  const homeroomProfile = homeroomUser ? getHomeroomProfile_(homeroomUser) : { idType: 'NIP', idNumber: '' };
   return {
     term: term,
     school: {
@@ -2294,7 +2333,12 @@ function getStudentReport_(data, user) {
       schoolAddress: reportSettings.schoolAddress || '',
       principalName: reportSettings.principalName || '',
       principalNip: reportSettings.principalNip || '',
-      schoolLogoUrl: reportSettings.schoolLogoUrl || ''
+      schoolLogoUrl: reportSettings.schoolLogoUrl || '',
+      city: reportSettings.city || '',
+      reportDate: reportSettings.reportDate || reportSettings.reportMonthYear || '',
+      parentResponse: reportSettings.parentResponse || '',
+      principalIdType: reportSettings.principalIdType || 'NIP',
+      principalId: reportSettings.principalId || reportSettings.principalNip || ''
     },
     student: owned.student,
     class: Object.assign({}, owned.classRecord, { jurusanName: major ? major.name : '' }),
@@ -2303,15 +2347,9 @@ function getStudentReport_(data, user) {
     extracurriculars: extracurriculars,
     p5: p5Records,
     homeroomNote: note ? note.note : '',
-    homeroomTeacher: Object.assign({}, publicUser_(user), getHomeroomProfile_(user), { nip: getHomeroomProfile_(user).idNumber })
+    homeroomTeacher: homeroomUser ? Object.assign({}, publicUser_(homeroomUser), homeroomProfile, { nip: homeroomProfile.idNumber }) : { fullName: '', idType: 'NIP', idNumber: '', nip: '' }
   };
 }
-
-/* -------------------------------------------------------------------------- */
-/* Seed data dummy                                                             */
-/* -------------------------------------------------------------------------- */
-
-/** Jalankan manual sekali. Password awal ditampilkan satu kali lewat dialog spreadsheet dan hasil eksekusi fungsi. */
 function seedDummyData() {
   setupApp();
   const result = withWriteLock_(function () {
