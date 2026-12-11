@@ -93,6 +93,8 @@ export default function TeacherPage() {
   const [notice, setNotice] = useState('');
   const saveLock = useRef(false);
   const finalizeLock = useRef(false);
+  const gradesRequestRef = useRef(0);
+  const tpRequestRef = useRef(0);
 
   const activeAssignment = useMemo(() => assignments.find((item) => item.assignmentId === activeKey) || null, [assignments, activeKey]);
   const selectedRow = useMemo(() => rows.find((item) => String(item.student.studentId) === String(selectedStudentId)) || null, [rows, selectedStudentId]);
@@ -123,14 +125,18 @@ export default function TeacherPage() {
   }, [token]);
 
   const loadGrades = useCallback(async (assignment) => {
+    const requestId = ++gradesRequestRef.current;
     if (!assignment?.class?.classId || !assignment?.subject?.subjectId) {
       setRows([]);
+      setSelectedStudentId('');
+      setLoadingGrades(false);
       return;
     }
     setLoadingGrades(true);
     setError('');
     try {
       const result = await api.teacherGradeList(assignment.class.classId, assignment.subject.subjectId, token);
+      if (requestId !== gradesRequestRef.current) return;
       setRows(result.students || []);
       setScoreWeights(result.scoreWeights || { formative: 30, summative: 30, asat: 20, asas: 20 });
       setStudentPage(1);
@@ -138,26 +144,30 @@ export default function TeacherPage() {
       setTerm(result.term || null);
       setSelectedStudentId((current) => current && (result.students || []).some((item) => String(item.student.studentId) === String(current)) ? current : '');
     } catch (loadError) {
+      if (requestId !== gradesRequestRef.current) return;
       setRows([]);
       setSelectedStudentId('');
       setError(loadError.message || 'Daftar nilai belum dapat dimuat.');
     } finally {
-      setLoadingGrades(false);
+      if (requestId === gradesRequestRef.current) setLoadingGrades(false);
     }
   }, [token]);
 
   useEffect(() => { loadAssignments(); }, [loadAssignments]);
 
   const loadTpData = useCallback(async (assignment, studentId) => {
+    const requestId = ++tpRequestRef.current;
     if (!assignment?.class?.classId || !assignment?.subject?.subjectId) {
       setTpList([]); setTpAchievements([]); return;
     }
     try {
       const result = await api.teacherTpList(assignment.class.classId, assignment.subject.subjectId, '', token);
+      if (requestId !== tpRequestRef.current) return;
       setTpList(result.tps || []);
       setTpAchievements(result.achievements || []);
       setSelectedTpId((current) => current && (result.tps || []).some((tp) => String(tp.tpId) === String(current)) ? current : (result.tps?.[0]?.tpId || ''));
     } catch (loadError) {
+      if (requestId !== tpRequestRef.current) return;
       setError(loadError.message || 'Daftar Tujuan Pembelajaran belum dapat dimuat.');
     }
   }, [token]);
