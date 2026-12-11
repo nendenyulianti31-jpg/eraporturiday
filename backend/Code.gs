@@ -1329,6 +1329,9 @@ function adminUpdateEntity_(data, user) {
     const current = findById_(entity, id);
     if (!current) throw apiError_('NOT_FOUND', 'Data tidak ditemukan.');
     const next = Object.assign({}, current, changes);
+    if (entity === 'Siswa' && String(current.classId) !== String(next.classId)) {
+      assertStudentClassChangeSafe_(id);
+    }
     if (SCHEMAS[entity].indexOf('updatedAt') !== -1) next.updatedAt = nowIso_();
     normalizeEntityDefaults_(entity, next);
     validateEntityRecord_(entity, next, id);
@@ -1437,6 +1440,31 @@ function assertUniqueEntity_(entity, record, existingId) {
         String(row.assignmentId) !== String(existingId || '');
     });
     if (duplicateAssignment) throw apiError_('DUPLICATE', 'Penugasan guru, mapel, kelas, tahun ajaran, dan semester sudah ada.');
+  }
+}
+
+/**
+ * Mencegah perpindahan kelas melalui edit CRUD biasa bila siswa sudah memiliki
+ * data akademik/rapor. Perpindahan resmi memerlukan riwayat penempatan dan
+ * pemetaan wali kelas per periode; jangan sampai histori lama kehilangan konteks.
+ */
+function assertStudentClassChangeSafe_(studentId) {
+  const dependentSheets = [
+    'Nilai', 'NilaiAsesmen', 'CapaianTP', 'Absensi',
+    'Ekskul', 'P5', 'CatatanWali', 'PesertaMapelPilihan'
+  ];
+  const usedIn = dependentSheets.filter(function (sheetName) {
+    return getRows_(sheetName).some(function (row) {
+      return String(row.studentId) === String(studentId);
+    });
+  });
+  if (usedIn.length) {
+    throw apiError_(
+      'STUDENT_TRANSFER_REQUIRES_HISTORY',
+      'Perpindahan kelas belum dapat dilakukan melalui edit data siswa karena siswa sudah memiliki riwayat pada: ' +
+        usedIn.join(', ') +
+        '. Fitur perpindahan resmi harus mencatat kelas asal, kelas tujuan, dan periode efektif agar rapor lama tetap utuh.'
+    );
   }
 }
 
