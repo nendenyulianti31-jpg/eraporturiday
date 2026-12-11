@@ -2033,10 +2033,11 @@ function saveTeacherGrade_(data, user) {
     const manualDescription = descriptionSource === 'MANUAL'
       ? requiredString_(data.achievementDescription, 'Deskripsi capaian', 1000)
       : '';
+    // Validasi konfigurasi bobot sebelum menyimpan bagian data apa pun.
+    const scoreWeights = getScoreWeights_();
     const assessment = saveAssessmentScores_(data, user, term, String(student.classId), subjectId, studentId);
     const asatScore = assessment.asatScore === '' ? null : Number(assessment.asatScore);
     const asasScore = assessment.asasScore === '' ? null : Number(assessment.asasScore);
-    const scoreWeights = getScoreWeights_();
     const finalScore = calculateFinalScore_(formativeAverage, summativeAverage, asatScore, asasScore, scoreWeights);
     const description = descriptionSource === 'MANUAL'
       ? manualDescription
