@@ -95,7 +95,7 @@ export default function TeacherPage() {
   const finalizeLock = useRef(false);
 
   const activeAssignment = useMemo(() => assignments.find((item) => item.assignmentId === activeKey) || null, [assignments, activeKey]);
-  const selectedRow = useMemo(() => rows.find((item) => item.student.studentId === selectedStudentId) || null, [rows, selectedStudentId]);
+  const selectedRow = useMemo(() => rows.find((item) => String(item.student.studentId) === String(selectedStudentId)) || null, [rows, selectedStudentId]);
   const filteredStudentRows=useMemo(()=>{const q=studentSearch.trim().toLowerCase();return rows.filter(row=>[row.student.fullName,row.student.nis,row.grade?.formativeAverage,row.grade?.summativeAverage,row.grade?.status||'Belum diisi'].some(value=>String(value??'').toLowerCase().includes(q)));},[rows,studentSearch]);
   const visibleRows=useMemo(()=>filteredStudentRows.slice((studentPage-1)*studentPageSize,studentPage*studentPageSize),[filteredStudentRows,studentPage,studentPageSize]);
   useEffect(() => {
@@ -136,7 +136,7 @@ export default function TeacherPage() {
       setStudentPage(1);
       setLocked(Boolean(result.locked));
       setTerm(result.term || null);
-      setSelectedStudentId((current) => current && (result.students || []).some((item) => item.student.studentId === current) ? current : '');
+      setSelectedStudentId((current) => current && (result.students || []).some((item) => String(item.student.studentId) === String(current)) ? current : '');
     } catch (loadError) {
       setRows([]);
       setSelectedStudentId('');
@@ -156,7 +156,7 @@ export default function TeacherPage() {
       const result = await api.teacherTpList(assignment.class.classId, assignment.subject.subjectId, '', token);
       setTpList(result.tps || []);
       setTpAchievements(result.achievements || []);
-      setSelectedTpId((current) => current && (result.tps || []).some((tp) => tp.tpId === current) ? current : (result.tps?.[0]?.tpId || ''));
+      setSelectedTpId((current) => current && (result.tps || []).some((tp) => String(tp.tpId) === String(current)) ? current : (result.tps?.[0]?.tpId || ''));
     } catch (loadError) {
       setError(loadError.message || 'Daftar Tujuan Pembelajaran belum dapat dimuat.');
     }
@@ -166,12 +166,12 @@ export default function TeacherPage() {
     if (['nilai', 'capaian'].includes(activeTab) && activeAssignment) loadTpData(activeAssignment, '');
   }, [activeTab, activeAssignment, loadTpData]);
 
-  const selectedTp = tpList.find((tp) => tp.tpId === selectedTpId) || null;
+  const selectedTp = tpList.find((tp) => String(tp.tpId) === String(selectedTpId)) || null;
   const selectedTpAchievement = tpAchievements.find((item) => item.tpId === selectedTpId) || null;
   const filteredTpRows = useMemo(() => {
     const q = tpSearch.trim().toLowerCase();
     return rows.map(({student,grade}) => {
-      const saved = tpAchievements.find((item) => item.tpId === selectedTpId && item.studentId === student.studentId);
+      const saved = tpAchievements.find((item) => String(item.tpId) === String(selectedTpId) && String(item.studentId) === String(student.studentId));
       const draft = tpGrid[selectedTpId + ':' + student.studentId] || {score:saved?.score ?? '',mastery:saved?.mastery ?? '',guidance:saved?.guidance ?? ''};
       const values = [student.fullName,student.nis,draft.score,draft.mastery,draft.guidance,grade?.status || 'Belum diisi'];
       return {student,grade,saved,draft,values};
