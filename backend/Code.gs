@@ -1388,6 +1388,30 @@ function adminUpdateEntity_(data, user) {
     if (entity === 'Siswa' && String(current.classId) !== String(next.classId)) {
       assertStudentClassChangeSafe_(id);
     }
+    if (entity === 'Pengampu') {
+      const assignmentScopeChanged = ['teacherId', 'classId', 'subjectId', 'academicYear', 'semester'].some(function (field) {
+        return String(current[field] || '') !== String(next[field] || '');
+      });
+      if (assignmentScopeChanged) {
+        const relatedData = [
+          ['Nilai', function (row) { return String(row.assignmentId || '') === String(id) ||
+            (String(row.classId) === String(current.classId) && String(row.subjectId) === String(current.subjectId) &&
+             String(row.academicYear) === String(current.academicYear) && String(row.semester) === String(current.semester)); }],
+          ['NilaiAsesmen', function (row) { return String(row.assignmentId || '') === String(id) ||
+            (String(row.classId) === String(current.classId) && String(row.subjectId) === String(current.subjectId) &&
+             String(row.academicYear) === String(current.academicYear) && String(row.semester) === String(current.semester)); }],
+          ['TujuanPembelajaran', function (row) { return String(row.assignmentId) === String(id); }],
+          ['CapaianTP', function (row) { return String(row.assignmentId) === String(id); }]
+        ];
+        const usedIn = relatedData.filter(function (entry) {
+          return getRows_(entry[0]).some(entry[1]);
+        }).map(function (entry) { return entry[0]; });
+        if (usedIn.length) {
+          throw apiError_('CONFLICT', 'Penugasan guru tidak dapat dialihkan atau diubah karena sudah memiliki data akademik pada: ' +
+            usedIn.join(', ') + '. Buat penugasan baru untuk guru pengganti agar riwayat nilai dan capaian tetap terikat pada guru asal.');
+        }
+      }
+    }
     if (SCHEMAS[entity].indexOf('updatedAt') !== -1) next.updatedAt = nowIso_();
     normalizeEntityDefaults_(entity, next);
     validateEntityRecord_(entity, next, id);
