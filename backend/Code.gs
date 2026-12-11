@@ -51,7 +51,7 @@ const PRIMARY_KEYS = Object.freeze({
 const ADMIN_CRUD_ENTITIES = Object.freeze(['Jurusan', 'Kelas', 'Siswa', 'Mapel', 'Pengampu', 'TemplateCP']);
 const REFERENCE_SHEETS = Object.freeze(['Pengaturan', 'Jurusan', 'Kelas', 'Mapel', 'Pengampu', 'TemplateCP', 'KelompokMapelPilihan', 'PesertaMapelPilihan']);
 
-/** Endpoint publik: auth.challenge, auth.loginProof, dan auth.login (fallback kompatibilitas). Aksi lain wajib memiliki token sesi valid. */
+/** Endpoint publik hanya untuk auth.challenge dan auth.loginProof. Aksi lain wajib memiliki token sesi valid. */
 function doPost(e) {
   try {
     const request = parseRequest_(e);
@@ -63,8 +63,6 @@ function doPost(e) {
       data = createLoginChallenge_(request.data || {});
     } else if (action === 'auth.loginProof') {
       data = loginWithProof_(request.data || {});
-    } else if (action === 'auth.login') {
-      data = login_(request.data || {}); // kompatibilitas sementara untuk frontend versi lama
     } else {
       const user = authenticate_(request.token);
       if (action === 'auth.me') {
@@ -441,38 +439,6 @@ function createLoginSession_(user) {
   return { token: token, expiresIn: APP.SESSION_TTL_SECONDS, user: publicUser_(user) };
 }
 
-/** Login password langsung dipertahankan sementara untuk kompatibilitas versi frontend lama. */
-function login_(data) {
-  const loginStartedAt = Date.now();
-  const username = String(data.username || '').trim().toLowerCase();
-  const password = String(data.password || '');
-  if (!username || !password || password.length > 128) {
-    throw apiError_('INVALID_CREDENTIALS', 'Username atau password salah.');
-  }
-  assertLoginNotLocked_(username);
-
-  const lookupStartedAt = Date.now();
-  const user = findByField_('Users', 'username', username, false);
-  const lookupMs = Date.now() - lookupStartedAt;
-  if (!user || !toBoolean_(user.isActive)) {
-    recordLoginFailure_(username);
-    console.log('[AUTH_TIMING] lookup=' + lookupMs + 'ms verify=0ms total=' + (Date.now() - loginStartedAt) + 'ms result=rejected');
-    throw apiError_('INVALID_CREDENTIALS', 'Username atau password salah.');
-  }
-
-  const verifyStartedAt = Date.now();
-  const passwordValid = verifyPassword_(password, user);
-  const verifyMs = Date.now() - verifyStartedAt;
-  if (!passwordValid) {
-    recordLoginFailure_(username);
-    console.log('[AUTH_TIMING] lookup=' + lookupMs + 'ms verify=' + verifyMs + 'ms total=' + (Date.now() - loginStartedAt) + 'ms result=rejected');
-    throw apiError_('INVALID_CREDENTIALS', 'Username atau password salah.');
-  }
-
-  CacheService.getScriptCache().remove(loginFailureCacheKey_(username));
-  console.log('[AUTH_TIMING] lookup=' + lookupMs + 'ms verify=' + verifyMs + 'ms total=' + (Date.now() - loginStartedAt) + 'ms result=accepted legacy=true');
-  return createLoginSession_(user);
-}
 
 function authenticate_(token) {
   if (typeof token !== 'string' || token.length < 40 || token.length > 200) {
