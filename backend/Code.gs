@@ -2267,6 +2267,7 @@ function saveAttendance_(data, user) {
     updatedAt: nowIso_(), updatedBy: user.userId
   };
   return withWriteLock_(function () {
+    assertSemesterOpen_(term.academicYear, term.semester);
     const saved = upsertStudentRecord_('Absensi', 'attendanceId', ['studentId', 'academicYear', 'semester'], record);
     addLog_(user, 'SAVE_ATTENDANCE', 'Absensi', saved.attendanceId, { studentId: studentId });
     return { attendance: saved };
@@ -2281,6 +2282,7 @@ function saveExtracurricular_(data, user) {
   const activityName = requiredString_(data.activityName, 'Nama ekstrakurikuler', 150);
   const now = nowIso_();
   return withWriteLock_(function () {
+    assertSemesterOpen_(term.academicYear, term.semester);
     let record;
     if (data.extracurricularId) {
       const current = findById_('Ekskul', data.extracurricularId);
@@ -2310,6 +2312,7 @@ function saveP5_(data, user) {
     createdAt: nowIso_(), updatedAt: nowIso_(), createdBy: user.userId
   };
   return withWriteLock_(function () {
+    assertSemesterOpen_(term.academicYear, term.semester);
     if (data.p5Id) {
       const current = findById_('P5', data.p5Id);
       if (!current || current.studentId !== studentId || current.classId !== classId || current.academicYear !== term.academicYear || current.semester !== term.semester) throw apiError_('FORBIDDEN', 'Data P5 tidak dapat diubah.');
@@ -2336,6 +2339,7 @@ function saveHomeroomNote_(data, user) {
     semester: term.semester, homeroomTeacherId: user.userId, note: note, createdAt: nowIso_(), updatedAt: nowIso_()
   };
   return withWriteLock_(function () {
+    assertSemesterOpen_(term.academicYear, term.semester);
     const saved = upsertStudentRecord_('CatatanWali', 'noteId', ['studentId', 'academicYear', 'semester'], record);
     addLog_(user, 'SAVE_HOMEROOM_NOTE', 'CatatanWali', saved.noteId, { studentId: studentId });
     return { note: saved };
