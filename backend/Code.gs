@@ -2211,14 +2211,27 @@ function saveTeacherTpAssessmentsBulk_(data, user) {
       });
       if (!assignment) throw apiError_('FORBIDDEN', 'Penugasan TP tidak lagi aktif.');
 
+      const subject = getRows_('Mapel').find(function (row) {
+        return String(row.subjectId) === String(tp.subjectId);
+      });
+      if (!subject || !toBoolean_(subject.isActive)) {
+        throw apiError_('FORBIDDEN', 'Mata pelajaran TP pada baris ' + (index + 1) + ' sudah tidak aktif.');
+      }
       const student = students.find(function (row) { return String(row.studentId) === studentId; });
       const group = electiveGroups.find(function (row) { return String(row.groupId) === String(assignment.classId) && toBoolean_(row.isActive); });
-      const isParticipant = group && electiveParticipants.some(function (row) {
-        return String(row.groupId) === String(group.groupId) && String(row.studentId) === studentId;
+      const isParticipant = group && String(group.teacherId) === String(assignment.teacherId) &&
+        String(group.subjectId) === String(assignment.subjectId) &&
+        String(group.academicYear) === String(assignment.academicYear) &&
+        String(group.semester) === String(assignment.semester) &&
+        electiveParticipants.some(function (row) {
+          return String(row.groupId) === String(group.groupId) && String(row.studentId) === studentId;
+        });
+      const studentClass = student && students.length && getRows_('Kelas').find(function (row) {
+        return String(row.classId) === String(student.classId);
       });
-      if (!student || !toBoolean_(student.isActive) ||
+      if (!student || !toBoolean_(student.isActive) || !studentClass || !toBoolean_(studentClass.isActive) ||
           (group ? !isParticipant : String(student.classId) !== String(assignment.classId))) {
-        throw apiError_('FORBIDDEN', 'Siswa pada baris ' + (index + 1) + ' bukan peserta kelas/kelompok penugasan.');
+        throw apiError_('FORBIDDEN', 'Siswa pada baris ' + (index + 1) + ' bukan peserta kelas/kelompok aktif pada penugasan.');
       }
 
       const grade = grades.find(function (row) {
@@ -2234,6 +2247,14 @@ function saveTeacherTpAssessmentsBulk_(data, user) {
       const current = achievements.find(function (row) {
         return String(row.tpId) === tpId && String(row.studentId) === studentId;
       });
+      if (current && (String(current.assignmentId) !== String(tp.assignmentId) ||
+          String(current.teacherId) !== String(user.userId) ||
+          String(current.subjectId) !== String(tp.subjectId) ||
+          String(current.classId) !== String(tp.classId) ||
+          String(current.academicYear) !== String(term.academicYear) ||
+          String(current.semester) !== String(term.semester))) {
+        throw apiError_('DATA_INCONSISTENT', 'Riwayat capaian TP siswa ' + student.fullName + ' tidak cocok dengan penugasan saat ini. Data perlu diperiksa administrator sebelum diperbarui.');
+      }
       const record = {
         achievementId: current ? current.achievementId : makeId_(), tpId: tpId,
         assignmentId: tp.assignmentId, teacherId: user.userId, subjectId: tp.subjectId,
