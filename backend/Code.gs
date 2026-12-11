@@ -1775,10 +1775,13 @@ function saveTeacherTp_(data, user) {
     }
     // Setelah ada nilai FINAL, definisi TP untuk penugasan ini menjadi arsip.
     // Perubahan judul/urutan maupun penambahan TP baru dapat mengubah narasi rapor historis.
+    const tpElectiveGroup = electiveGroupById_(context.classId);
     const hasFinalGrade = getRows_('Nilai').some(function (grade) {
-      return String(grade.teacherId) === String(user.userId) &&
+      const belongsToAssignment = String(grade.classId) === String(context.classId) ||
+        (tpElectiveGroup && isElectiveParticipant_(context.classId, grade.studentId));
+      return belongsToAssignment &&
+        String(grade.teacherId) === String(user.userId) &&
         String(grade.subjectId) === String(context.subjectId) &&
-        String(grade.classId) === String(context.classId) &&
         String(grade.academicYear) === String(context.term.academicYear) &&
         String(grade.semester) === String(context.term.semester) &&
         String(grade.status).toUpperCase() === 'FINAL';
@@ -2524,7 +2527,7 @@ function buildStudentReport_(studentId, classId, term, owned) {
       const tpDescription = tpDescriptions.join(' ');
       // Jangan menghapus deskripsi manual guru; tampilkan bersama rincian capaian TP.
       publicGrade.achievementDescription = manualDescription
-        ? manualDescription + '\\n\\nCapaian berdasarkan TP: ' + tpDescription
+        ? manualDescription + '\n\nCapaian berdasarkan TP: ' + tpDescription
         : tpDescription;
     }
     return { grade: publicGrade, subject: subject };
