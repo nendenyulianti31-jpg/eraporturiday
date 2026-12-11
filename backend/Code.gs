@@ -1159,9 +1159,26 @@ function setSemesterLock_(data, user) {
   const term = getActiveTerm_(data);
   if (typeof data.locked !== 'boolean') throw apiError_('VALIDATION_ERROR', 'Status locked harus true atau false.');
   return withWriteLock_(function () {
+    // Penguncian harus berdasarkan ringkasan kelengkapan terbaru di server,
+    // bukan hanya konfirmasi dari browser.
+    const completeness = data.locked ? getGradeCompleteness_(term, null) : null;
+    const totals = completeness ? completeness.classes.reduce(function (sum, item) {
+      sum.expected += Number(item.expected || 0);
+      sum.finalized += Number(item.finalized || 0);
+      sum.drafts += Number(item.drafts || 0);
+      sum.missing += Number(item.missing || 0);
+      return sum;
+    }, { expected: 0, finalized: 0, drafts: 0, missing: 0 }) : null;
+    if (data.locked && totals && (totals.drafts > 0 || totals.missing > 0) && data.confirmIncomplete !== true) {
+      throw apiError_('CONFIRM_INCOMPLETE',
+        'Semester belum lengkap. FINAL: ' + totals.finalized + '/' + totals.expected +
+        ', DRAFT: ' + totals.drafts + ', belum diinput: ' + totals.missing +
+        '. Tinjau ringkasan kelengkapan dan konfirmasi kembali jika tetap ingin mengunci.');
+    }
     putSetting_(semesterLockKey_(term.academicYear, term.semester), data.locked, 'BOOLEAN', user.userId);
-    addLog_(user, data.locked ? 'LOCK_SEMESTER' : 'UNLOCK_SEMESTER', 'Pengaturan', semesterLockKey_(term.academicYear, term.semester), term);
-    return { academicYear: term.academicYear, semester: term.semester, locked: data.locked };
+    addLog_(user, data.locked ? 'LOCK_SEMESTER' : 'UNLOCK_SEMESTER', 'Pengaturan', semesterLockKey_(term.academicYear, term.semester),
+      Object.assign({}, term, totals || {}));
+    return { academicYear: term.academicYear, semester: term.semester, locked: data.locked, completeness: totals };
   });
 }
 
