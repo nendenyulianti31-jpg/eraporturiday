@@ -216,7 +216,7 @@ export default function AppShell() {
                         const active = location.pathname.startsWith('/admin') && adminSection === item.id;
                         const to = item.id === 'overview' ? '/admin' : `/admin?section=${encodeURIComponent(item.id)}`;
                         return (
-                          <NavLink key={item.id} to={to} onClick={() => setMobileOpen(false)} end className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${active ? 'bg-brand-50 text-brand-700' : 'text-slate-600 hover:bg-slate-50 hover:text-ink'}`}>
+                          <NavLink key={item.id} to={to} onClick={() => setMobileOpen(false)} end style={{ backgroundColor: active ? '#EFF4FF' : 'transparent' }} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${active ? 'text-[#214BC4]' : 'text-slate-600 hover:bg-slate-100 hover:text-ink'}`}>
                             <Icon size={17} strokeWidth={1.8} />{item.label}
                           </NavLink>
                         );
@@ -232,7 +232,7 @@ export default function AppShell() {
             {navItems.map((item) => {
               const Icon = item.icon;
               return (
-                <NavLink key={item.to} to={item.to} onClick={() => setMobileOpen(false)} end className={() => { const [path, query] = item.to.split('?'); const active = location.pathname === path && (query ? location.search === `?${query}` : !location.search); return `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${active ? 'bg-brand-50 text-brand-700' : 'text-slate-600 hover:bg-slate-50 hover:text-ink'}`; }}>
+                <NavLink key={item.to} to={item.to} onClick={() => setMobileOpen(false)} end style={() => { const [path, query] = item.to.split('?'); const active = location.pathname === path && (query ? location.search === `?${query}` : !location.search); return { backgroundColor: active ? '#EFF4FF' : 'transparent' }; }} className={() => { const [path, query] = item.to.split('?'); const active = location.pathname === path && (query ? location.search === `?${query}` : !location.search); return `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${active ? 'text-[#214BC4]' : 'text-slate-600 hover:bg-slate-100 hover:text-ink'}`; }}>
                   <Icon size={17} strokeWidth={1.8} />{item.label}
                 </NavLink>
               );
