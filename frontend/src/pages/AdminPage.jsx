@@ -524,6 +524,11 @@ export default function AdminPage() {
   async function handleCsv(event) {
     const file = event.target.files?.[0];
     if (!file) return;
+    if (file.size > 10 * 1024 * 1024) {
+      setCsvResult('Ukuran file maksimal 10 MB.');
+      event.target.value = '';
+      return;
+    }
     setCsvResult('');
     try {
       const extension = file.name.split('.').pop().toLowerCase();
@@ -531,7 +536,7 @@ export default function AdminPage() {
       if (['xlsx', 'xls'].includes(extension)) {
         const XLSX = window.XLSX;
         if (!XLSX) throw new Error('Pembaca Excel belum termuat. Periksa koneksi internet lalu muat ulang halaman.');
-        const workbook = XLSX.read(await file.arrayBuffer(), { type: 'array', cellDates: true });
+        const workbook = XLSX.read(await file.arrayBuffer(), { type: 'array', cellDates: true, cellFormula: false, cellHTML: false });
         const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
         if (!firstSheet) throw new Error('Sheet Data Siswa tidak ditemukan.');
         parsed = XLSX.utils.sheet_to_json(firstSheet, { defval: '', raw: false, blankrows: false });
