@@ -10,6 +10,7 @@
 .report-table th { background:#fff; font-weight:700; text-align:left; }
 .report-center { text-align:center!important; }.report-score { font-weight:700; }
 .report-grade-table { font-size:9pt; }.report-grade-table thead th { text-align:center; vertical-align:middle; }
+.report-grade-group th { text-align:left!important; font-weight:700; background:#fff; }
 .report-competency { line-height:1.25; }.report-competency p { margin:0 0 1.5mm; }.report-competency p:last-child { margin-bottom:0; }
 .report-kokurikuler { margin-top:4mm; border:1px solid #000; }
 .report-kokurikuler>h2 { margin:0; padding:1.5mm; border-bottom:1px solid #000; text-align:center; font-size:9pt; font-weight:700; }
