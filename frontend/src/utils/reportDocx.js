@@ -79,24 +79,7 @@ const formatReportDate = (value) => {
 };
 
 function competencyText(item) {
-  const existing = String(item.grade?.achievementDescription || '').trim();
-  const score = Number(item.grade?.finalScore);
-  const subject = item.subject?.subjectName || 'mata pelajaran';
-  if (!Number.isFinite(score)) return existing || '...........................';
-  const mastery = existing && /menunjukkan (penguasaan|pemahaman)|menguasai|mampu menerapkan/i.test(existing)
-    ? existing
-    : score >= 88
-      ? `Menunjukkan penguasaan yang sangat baik dalam kompetensi ${subject}.`
-      : score >= 78
-        ? `Menunjukkan penguasaan yang baik dalam kompetensi ${subject}.`
-        : `Menunjukkan penguasaan awal dalam kompetensi dasar ${subject}.`;
-  const guidance = score < 78
-    ? `Perlu bimbingan lebih lanjut dalam memahami dan menerapkan kompetensi ${subject}.`
-    : score < 88
-      ? `Masih perlu bimbingan/penguatan dalam meningkatkan ketelitian dan kemandirian saat menerapkan kompetensi ${subject}.`
-      : `Masih perlu bimbingan/penguatan untuk memperluas penerapan kompetensi ${subject} pada situasi yang lebih beragam.`;
-  if (/perlu bimbingan|perlu bantuan|perlu penguatan/i.test(mastery)) return mastery;
-  return `${mastery.replace(/[. ]+$/, '')}. ${guidance}`;
+  return String(item.grade?.achievementDescription || '').trim() || '...........................';
 }
 
 function reportTables(report) {
