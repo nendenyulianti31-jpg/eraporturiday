@@ -28,6 +28,7 @@ function cleanRecord(record, fields) {
     let value = record[field.name];
     if (field.type === 'number' && value !== '' && value !== undefined) value = Number(value);
     if (field.type === 'checkbox') value = Boolean(value);
+    if (field.name === 'subjectType' && !value) value = 'WAJIB';
     if (field.name === 'roles') value = Array.isArray(value) ? value : [];
     next[field.name] = value === undefined ? '' : value;
   });
