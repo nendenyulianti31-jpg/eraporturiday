@@ -142,7 +142,7 @@ function reportTables(report, logoBytes) {
 
   const p5Rows = [[cell(para('Kokurikuler', { bold: true, align: AlignmentType.CENTER }), TABLE_WIDTH)]];
   (p5 || []).forEach((item, index) => {
-    p5Rows.push([cell(para(`Tema/Topik ${index + 1} : ${safe(item?.theme)}${item?.dimension ? ` / ${item.dimension}` : ''}`, { bold: true, size: 9.5 }), TABLE_WIDTH)]);
+    p5Rows.push([cell(para(`Tema/Topik ${index + 1} : ${dash(item?.theme)}${item?.dimension ? ` / ${item.dimension}` : ''}`, { bold: true, size: 9.5 }), TABLE_WIDTH)]);
     p5Rows.push([cell(para(item?.description || 'Menunjukkan penguasaan: ...........................\nPerlu bimbingan/penguatan: ...........................', { size: 9.5 }), TABLE_WIDTH)]);
   });
   if (!(p5 || []).length) p5Rows.push([cell(para('Belum ada data kokurikuler pada semester ini.', { size: 9.5 }), TABLE_WIDTH)]);
