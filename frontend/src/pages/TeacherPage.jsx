@@ -553,14 +553,14 @@ export default function TeacherPage() {
                 catch(e){setError(e.message||'TP belum dapat disimpan.');}finally{setTpSaving(false);}
               }} className="button-primary whitespace-nowrap">{tpSaving?'Menyimpan…':editingTpId?'Simpan perubahan':'Tambah TP'}</button>
             </div>
-          </div>
+          </div></div>
           {tpList.length>0 && <div className="mt-4 rounded-xl border border-line p-4"><p className="mb-3 text-xs font-semibold text-ink">Langkah 2 · Pilih TP yang akan dinilai</p><div className="flex flex-wrap items-center gap-2">
             <label className="text-xs font-semibold text-ink" htmlFor="tp-select">TP yang dinilai</label>
             <select id="tp-select" className="field-control min-w-[240px] flex-1" value={selectedTpId} onChange={e=>setSelectedTpId(e.target.value)}>
               {tpList.map(tp=><option key={tp.tpId} value={tp.tpId}>TP {tp.sequence} — {tp.title}</option>)}
             </select>
             {selectedTp && <button type="button" disabled={locked} className="button-secondary text-xs" onClick={()=>{setEditingTpId(selectedTp.tpId);setTpSequence(String(selectedTp.sequence));setTpTitle(selectedTp.title);}}>Ubah rumusan TP</button>}
-          </div>}
+          </div></div>}
           {selectedTp && <>
             <div className="mt-4 rounded-xl border border-line p-4"><p className="mb-3 text-xs font-semibold text-ink">Langkah 3 · Isi capaian kompetensi siswa</p><div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-canvas p-3">
               <div className="min-w-0"><p className="text-xs font-semibold text-brand-700">TP {selectedTp.sequence}</p><p className="mt-0.5 text-sm font-semibold text-ink">{selectedTp.title}</p></div>
@@ -605,7 +605,7 @@ export default function TeacherPage() {
               setTpSaving(true);setError('');setNotice('');
               try{const pending=rows.map(({student,grade})=>({student,grade,draft:tpGrid[selectedTp.tpId+':'+student.studentId]})).filter(x=>x.draft&&x.draft.score!==''&&String(x.draft.mastery||'').trim()&&String(x.draft.guidance||'').trim()&&x.grade?.status!=='FINAL');if(!pending.length)throw new Error('Tidak ada baris lengkap untuk disimpan.');for(const item of pending){const score=Number(String(item.draft.score).replace(',','.'));if(!Number.isFinite(score)||score<0||score>100)throw new Error(`Nilai ${item.student.fullName} harus 0–100.`);}let savedCount=0;const items=pending.map(item=>({tpId:selectedTp.tpId,studentId:item.student.studentId,score:Number(String(item.draft.score).replace(',','.')),mastery:String(item.draft.mastery).trim(),guidance:String(item.draft.guidance).trim()}));const result=await api.saveTeacherTpAssessmentsBulk(items,token);savedCount=result.saved;setTpGrid({});await loadTpData(activeAssignment,'');setNotice(`${savedCount} capaian siswa berhasil disimpan.`);}
               catch(e){setError(e.message||'Sebagian capaian belum berhasil disimpan. Periksa kembali data dan simpan ulang.');}finally{setTpSaving(false);}
-            }}>{tpSaving?'Menyimpan data…':'Simpan semua capaian'}</button></div>
+            }}>{tpSaving?'Menyimpan data…':'Simpan semua capaian'}</button></div></div>
           </>}
           {!selectedTp&&<div className="mt-4 rounded-xl bg-canvas p-5 text-center text-sm text-muted">{tpList.length?'Pilih TP untuk menampilkan tabel capaian.':'Tambahkan TP terlebih dahulu untuk mulai mengisi capaian siswa.'}</div>}
           <p className="mt-4 text-[11px] leading-5 text-muted">Data TP dan penilaiannya tersimpan terpisah untuk setiap guru, mata pelajaran, kelas, tahun ajaran, dan semester. Ringkasan rapor menggunakan capaian TP yang telah disimpan.</p>
