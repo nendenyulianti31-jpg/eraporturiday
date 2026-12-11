@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { gsap } from 'gsap';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowLeftRight, BookOpen, ChevronDown, GraduationCap, LayoutDashboard, LogOut, Menu, School,
@@ -93,10 +94,11 @@ export default function AppShell() {
   }, [token]);
   useEffect(() => {
     const main = mainRef.current;
-    if (!main) return;
-    main.classList.remove('page-enter');
-    void main.offsetWidth;
-    main.classList.add('page-enter');
+    if (!main || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
+    const ctx = gsap.context(() => {
+      gsap.fromTo(main, { opacity: 0, y: 9 }, { opacity: 1, y: 0, duration: .32, ease: 'power2.out', clearProps: 'transform' });
+    }, main);
+    return () => ctx.revert();
   }, [location.pathname, location.search]);
   const [returningToAdmin, setReturningToAdmin] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
