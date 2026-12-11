@@ -1142,7 +1142,10 @@ function updateSchoolSettings_(data, user) {
 
     // Pastikan tahun aktif tetap tercantum dalam daftar tahun ajaran.
     if (normalized.activeAcademicYear !== undefined) {
-      const years = Array.isArray(settingsNow.academicYears) ? settingsNow.academicYears.slice() : [];
+      const baseYears = normalized.academicYears !== undefined
+        ? normalized.academicYears
+        : (Array.isArray(settingsNow.academicYears) ? settingsNow.academicYears.slice() : []);
+      const years = baseYears.slice();
       if (years.indexOf(normalized.activeAcademicYear) === -1) years.push(normalized.activeAcademicYear);
       normalized.academicYears = years;
     } else if (normalized.academicYears !== undefined) {
