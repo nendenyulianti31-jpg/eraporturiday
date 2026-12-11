@@ -2098,10 +2098,11 @@ function saveTeacherGradesBulk_(data, user) {
   const items = Array.isArray(data.items) ? data.items : [];
   if (!items.length) throw apiError_('VALIDATION_ERROR', 'Tidak ada data nilai untuk disimpan.');
   if (items.length > 100) throw apiError_('VALIDATION_ERROR', 'Maksimal 100 siswa per proses impor.');
+
   const results = [];
   for (let i = 0; i < items.length; i++) {
+    const item = items[i] || {};
     try {
-      const item = items[i] || {};
       const payload = {
         classId: data.classId,
         subjectId: data.subjectId,
@@ -2115,10 +2116,22 @@ function saveTeacherGradesBulk_(data, user) {
       const saved = saveTeacherGrade_(payload, user);
       results.push({ studentId: item.studentId, gradeId: saved.grade.gradeId });
     } catch (error) {
-      throw apiError_('BULK_SAVE_PARTIAL', 'Impor berhenti pada baris ' + (i + 1) + '. ' + (error.message || String(error)) + '. ' + results.length + ' siswa sebelumnya sudah tersimpan sebagai draft.');
+      // Laporkan jumlah dan identitas yang benar-benar tersimpan. Jangan membuat
+      // frontend menebak jumlah sukses dari pesan error.
+      return {
+        saved: results.length,
+        items: results,
+        partial: results.length > 0,
+        failed: {
+          row: i + 1,
+          studentId: String(item.studentId || ''),
+          message: error && error.message ? error.message : String(error)
+        },
+        remaining: items.length - i
+      };
     }
   }
-  return { saved: results.length, items: results };
+  return { saved: results.length, items: results, partial: false, failed: null, remaining: 0 };
 }
 
 function finalizeTeacherGrade_(data, user) {
