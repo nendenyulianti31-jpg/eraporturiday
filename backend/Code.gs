@@ -1631,6 +1631,42 @@ function saveElectiveGroup_(data, user) {
       });
       if (hasLearningData) throw apiError_('CONFLICT', 'Peserta kelompok tidak dapat diubah karena kelompok sudah memiliki data nilai atau capaian. Buat kelompok baru untuk perubahan peserta.');
     }
+    // Pergantian guru disinkronkan ke seluruh kelompok mapel/periode yang sama.
+    // Jika sudah ada data akademik, jangan pindahkan kepemilikan penugasan karena
+    // Nilai dan TP menyimpan teacherId lama untuk menjaga jejak serta narasi rapor.
+    const teacherChanged = Boolean(current && String(current.teacherId) !== teacherId);
+    const relatedGroups = teacherChanged
+      ? getRows_('KelompokMapelPilihan').filter(function (row) {
+          return String(row.subjectId) === subjectId &&
+            String(row.academicYear) === academicYear &&
+            String(row.semester) === semester;
+        })
+      : [current || { groupId: groupId }];
+    if (teacherChanged) {
+      const relatedGroupIds = relatedGroups.map(function (row) { return String(row.groupId); });
+      const relatedMemberIds = getRows_('PesertaMapelPilihan').filter(function (row) {
+        return relatedGroupIds.indexOf(String(row.groupId)) !== -1;
+      }).map(function (row) { return String(row.studentId); });
+      const hasAcademicData = getRows_('Nilai').some(function (row) {
+        return relatedMemberIds.indexOf(String(row.studentId)) !== -1 &&
+          String(row.subjectId) === subjectId && String(row.academicYear) === academicYear &&
+          String(row.semester) === semester;
+      }) || getRows_('NilaiAsesmen').some(function (row) {
+        return relatedMemberIds.indexOf(String(row.studentId)) !== -1 &&
+          String(row.subjectId) === subjectId && String(row.academicYear) === academicYear &&
+          String(row.semester) === semester;
+      }) || getRows_('TujuanPembelajaran').some(function (row) {
+        return relatedGroupIds.indexOf(String(row.classId)) !== -1 ||
+          relatedGroupIds.indexOf(String(row.assignmentId)) !== -1;
+      }) || getRows_('CapaianTP').some(function (row) {
+        return relatedGroupIds.indexOf(String(row.classId)) !== -1 ||
+          relatedGroupIds.indexOf(String(row.assignmentId)) !== -1;
+      });
+      if (hasAcademicData) {
+        throw apiError_('CONFLICT', 'Guru mapel pilihan tidak dapat diganti karena sudah ada nilai atau capaian TP pada kelompok mapel dan periode ini. Pertahankan guru lama agar riwayat penilaian dan rapor tetap utuh.');
+      }
+    }
+
     const now = nowIso_();
     const group = {
       groupId: groupId, groupName: groupName, subjectId: subjectId, teacherId: teacherId,
@@ -1644,14 +1680,6 @@ function saveElectiveGroup_(data, user) {
     // kelas asli siswa tetap tersimpan pada Siswa dan Nilai.
     // Jika guru pada salah satu kelompok diganti, samakan guru untuk seluruh kelompok
     // mapel dan periode yang sama (misalnya kelompok XI dan XII untuk PMKR).
-    const teacherChanged = Boolean(current && String(current.teacherId) !== teacherId);
-    const relatedGroups = teacherChanged
-      ? getRows_('KelompokMapelPilihan').filter(function (row) {
-          return String(row.subjectId) === subjectId &&
-            String(row.academicYear) === academicYear &&
-            String(row.semester) === semester;
-        })
-      : [group];
     relatedGroups.forEach(function (relatedGroup) {
       if (String(relatedGroup.teacherId) !== teacherId) {
         writeRecord_('KelompokMapelPilihan', relatedGroup._rowNumber, Object.assign({}, relatedGroup, {
