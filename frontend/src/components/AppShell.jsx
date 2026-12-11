@@ -12,8 +12,7 @@ const iconMap = {
     { to: '/admin', label: 'Administrasi', icon: LayoutDashboard }
   ],
   GURU_MAPEL: [
-    { to: '/teacher?tab=penugasan', label: 'Penugasan', icon: ClipboardList },
-    { to: '/teacher?tab=nilai', label: 'Input Nilai', icon: BookOpen },
+    { to: '/teacher?tab=nilai', label: 'Ruang Guru', icon: LayoutDashboard },
     { to: '/teacher?tab=capaian', label: 'Capaian Kompetensi', icon: FilePenLine },
     { to: '/teacher?tab=preview', label: 'Preview Rapor', icon: Eye }
   ],
