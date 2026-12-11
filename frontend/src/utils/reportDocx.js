@@ -110,7 +110,7 @@ function reportTables(report) {
         cell(para(group.items.length > 1 ? String(index + 1) : '', { align: AlignmentType.CENTER }), gradeWidths[0]),
         cell(para(item.subject?.subjectName || '...........................', { size: 9.5 }), gradeWidths[1]),
         cell(para(item.grade?.finalScore ?? '...........................', { align: AlignmentType.CENTER, bold: true }), gradeWidths[2]),
-        cell(competencyText(item).split(/\\n+/).filter(Boolean).map((part) => para(part, { size: 9.5 })), gradeWidths[3]),
+        cell(competencyText(item).split(/\n+/).filter(Boolean).map((part) => para(part, { size: 9.5 })), gradeWidths[3]),
       ]));
     });
   }
@@ -119,7 +119,7 @@ function reportTables(report) {
   const p5Rows = [[cell(para('Kokurikuler', { bold: true, align: AlignmentType.CENTER }), TABLE_WIDTH)]];
   (p5 || []).forEach((item, index) => {
     p5Rows.push([cell(para(`Tema/Topik ${index + 1} : ${safe(item?.theme)}${item?.dimension ? ` / ${item.dimension}` : ''}`, { bold: true, size: 9.5 }), TABLE_WIDTH)]);
-    p5Rows.push([cell(para(item?.description || 'Menunjukkan penguasaan: ...........................\\nPerlu bimbingan/penguatan: ...........................', { size: 9.5 }), TABLE_WIDTH)]);
+    p5Rows.push([cell(para(item?.description || 'Menunjukkan penguasaan: ...........................\nPerlu bimbingan/penguatan: ...........................', { size: 9.5 }), TABLE_WIDTH)]);
   });
   const p5Table = table(p5Rows, [TABLE_WIDTH]);
 
