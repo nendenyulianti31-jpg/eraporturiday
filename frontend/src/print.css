@@ -1,5 +1,10 @@
 @page { size: 210mm 330mm; margin: 0; }
 .report-page { box-sizing:border-box; width:184.6mm; max-width:100%; min-height:304.6mm; margin:0 auto; padding:0; background:#fff; color:#000; font-family:Arial,Helvetica,sans-serif; font-size:9pt; line-height:1.25; border:0; }
+.report-school-brand { display:flex; align-items:center; gap:4mm; margin:0 0 3mm; min-height:16mm; color:#000; }
+.report-school-brand img { width:16mm; height:16mm; object-fit:contain; flex:none; }
+.report-school-brand div { display:flex; flex-direction:column; gap:1mm; }
+.report-school-brand strong { font-size:12pt; line-height:1.2; }
+.report-school-brand span { font-size:8.5pt; }
 .report-identity-table,.report-table { width:100%; border-collapse:collapse; table-layout:fixed; }
 .report-identity-table { margin-bottom:4mm; font-size:9pt; }
 .report-identity-table th,.report-identity-table td { border:0; padding:1.2mm 1mm; vertical-align:top; overflow-wrap:anywhere; font-weight:700; }
@@ -33,7 +38,7 @@
 .report-signature-pair p { margin:0; }.report-signature-space { height:13mm; }.report-signature-name { font-weight:700; }
 .report-principal-signature { width:55%; margin:4mm auto 0; text-align:center; font-size:9pt; break-inside:avoid; page-break-inside:avoid; }
 .report-principal-signature p { margin:0 0 1mm; }.report-principal-space { height:13mm; }.report-nip { margin-top:1mm!important; font-size:8pt; }
-@media(max-width:720px){.report-page{width:100%;min-height:0;font-size:7.5pt}.report-identity-table,.report-grade-table,.report-extra-table{font-size:7pt}.report-table th,.report-table td{padding:1mm}.report-main-title{font-size:9pt}.report-bottom-grid{gap:2%}.report-kokurikuler-item h3,.report-kokurikuler-item p,.report-homeroom-note{font-size:7pt}}
+@media(max-width:720px){.report-page{width:100%;min-height:0;font-size:7.5pt}.report-identity-table,.report-grade-table,.report-extra-table{font-size:7pt}.report-school-brand img{width:12mm;height:12mm}.report-school-brand strong{font-size:9pt}.report-table th,.report-table td{padding:1mm}.report-main-title{font-size:9pt}.report-bottom-grid{gap:2%}.report-kokurikuler-item h3,.report-kokurikuler-item p,.report-homeroom-note{font-size:7pt}}
 @media print {
  html,body,#root{min-width:0!important;width:100%!important;background:#fff!important}
  body *{visibility:hidden!important}.print-area,.print-area *{visibility:visible!important}
