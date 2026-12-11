@@ -378,6 +378,7 @@ function loginWithProof_(data) {
           updatedAt: nowIso_()
         });
         writeRecord_('Users', current._rowNumber, next);
+        invalidateReferenceCache_('Users');
         return next;
       }
       if (String(current.passwordHash) === expectedStoredKey &&
@@ -523,10 +524,10 @@ function changeOwnPasswordWithProof_(data, user) {
   const recoveredStoredKey = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, recoveredClientKey));
   if (!constantTimeEquals_(recoveredStoredKey, Utilities.base64Encode(storedKeyBytes))) throw apiError_('INVALID_CREDENTIALS', 'Password saat ini salah.');
   return withWriteLock_(function () {
-    const current = findById_('Users', user.userId);
+    const current = getRows_('Users').find(function (row) { return String(row.userId) === String(user.userId); }) || null;
     if (!current || !toBoolean_(current.isActive) || String(current.passwordSalt) !== String(user.passwordSalt) || String(current.passwordHash) !== String(user.passwordHash)) throw apiError_('CONFLICT', 'Data akun berubah. Muat ulang halaman dan coba kembali.');
     const next = Object.assign({}, current, { passwordSalt: newSalt, passwordHash: newStoredKey, passwordAlgorithm: 'SCRAM-PBKDF2-HMAC-SHA256$' + newIterations + '$32', mustChangePassword: false, updatedAt: nowIso_() });
-    writeRecord_('Users', current._rowNumber, next); addLog_(user, 'CHANGE_PASSWORD', 'Users', user.userId, {}); return { changed: true };
+    writeRecord_('Users', current._rowNumber, next); invalidateReferenceCache_('Users'); addLog_(user, 'CHANGE_PASSWORD', 'Users', user.userId, {}); return { changed: true };
   });
 }
 
@@ -3137,6 +3138,7 @@ function setAdminPasswordFromProperties() {
         updatedAt: now
       });
       writeRecord_('Users', existing._rowNumber, next);
+      invalidateReferenceCache_('Users');
       addLog_(null, 'ADMIN_PASSWORD_RECOVERY', 'Users', existing.userId, { username: username, action: 'RESET_EXISTING' });
       return { success: true, username: username, action: 'password-reset' };
     }
@@ -3152,6 +3154,7 @@ function setAdminPasswordFromProperties() {
       updatedAt: now
     }, credentials);
     appendRecords_('Users', [record]);
+    invalidateReferenceCache_('Users');
     addLog_(null, 'ADMIN_PASSWORD_RECOVERY', 'Users', record.userId, { username: username, action: 'CREATED' });
     return { success: true, username: username, action: 'created' };
   });
