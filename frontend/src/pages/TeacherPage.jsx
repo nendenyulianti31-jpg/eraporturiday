@@ -232,8 +232,8 @@ export default function TeacherPage() {
       ['nama_siswa','Nama siswa untuk referensi; jangan diubah.'],
       ['formatif','Masukkan satu atau beberapa nilai 0–100. Jika lebih dari satu, pisahkan dengan koma.'],
       ['sumatif','Masukkan satu atau beberapa nilai 0–100. Jika lebih dari satu, pisahkan dengan koma.'],
-      ['asat','Nilai ASAT 0–100. Boleh dikosongkan.'],
-      ['asas','Nilai ASAS 0–100. Boleh dikosongkan.'],
+      ['asat','Nilai ASAT 0–100. Wajib diisi untuk menghitung nilai akhir.'],
+      ['asas','Nilai ASAS 0–100. Wajib diisi untuk menghitung nilai akhir.'],
       ['Catatan','File ini hanya untuk penugasan yang sedang dipilih. Hapus baris siswa yang tidak diubah. Nilai FINAL tidak dapat ditimpa. Impor menyimpan sebagai DRAFT; finalisasi dilakukan setelah pemeriksaan di aplikasi.']
     ]);
     guide['!cols']=[{wch:24},{wch:105}];
