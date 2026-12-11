@@ -2636,6 +2636,8 @@ function saveAttendance_(data, user) {
   }, attendanceDays);
   return withWriteLock_(function () {
     assertSemesterOpen_(term.academicYear, term.semester);
+    // Hak akses diperiksa ulang di dalam lock untuk mencegah perubahan kelas/penugasan saat menunggu.
+    requireHomeroomStudent_(user, studentId, classId);
     const saved = upsertStudentRecord_('Absensi', 'attendanceId', ['studentId', 'classId', 'academicYear', 'semester'], record);
     addLog_(user, 'SAVE_ATTENDANCE', 'Absensi', saved.attendanceId, { studentId: studentId });
     return { attendance: saved };
@@ -2651,6 +2653,8 @@ function saveExtracurricular_(data, user) {
   const now = nowIso_();
   return withWriteLock_(function () {
     assertSemesterOpen_(term.academicYear, term.semester);
+    // Hak akses diperiksa ulang di dalam lock untuk mencegah perubahan kelas/penugasan saat menunggu.
+    requireHomeroomStudent_(user, studentId, classId);
     let record;
     if (data.extracurricularId) {
       const current = findById_('Ekskul', data.extracurricularId);
@@ -2681,6 +2685,8 @@ function saveP5_(data, user) {
   };
   return withWriteLock_(function () {
     assertSemesterOpen_(term.academicYear, term.semester);
+    // Hak akses diperiksa ulang di dalam lock untuk mencegah perubahan kelas/penugasan saat menunggu.
+    requireHomeroomStudent_(user, studentId, classId);
     if (data.p5Id) {
       const current = findById_('P5', data.p5Id);
       if (!current || String(current.studentId) !== String(studentId) || String(current.classId) !== String(classId) || String(current.academicYear) !== String(term.academicYear) || String(current.semester) !== String(term.semester)) throw apiError_('FORBIDDEN', 'Data P5 tidak dapat diubah.');
@@ -2708,6 +2714,8 @@ function saveHomeroomNote_(data, user) {
   };
   return withWriteLock_(function () {
     assertSemesterOpen_(term.academicYear, term.semester);
+    // Hak akses diperiksa ulang di dalam lock untuk mencegah perubahan kelas/penugasan saat menunggu.
+    requireHomeroomStudent_(user, studentId, classId);
     const saved = upsertStudentRecord_('CatatanWali', 'noteId', ['studentId', 'classId', 'academicYear', 'semester'], record);
     addLog_(user, 'SAVE_HOMEROOM_NOTE', 'CatatanWali', saved.noteId, { studentId: studentId });
     return { note: saved };
@@ -2800,7 +2808,9 @@ function buildStudentReport_(studentId, classId, term, owned) {
     }).sort(function (a, b) { return Number(a.sequence) - Number(b.sequence); });
     const tpDescriptions = tpRows.map(function (tp) {
       const achievement = reportTpAchievements.find(function (item) {
-        return String(item.tpId) === String(tp.tpId) && String(item.studentId) === String(studentId);
+        return String(item.tpId) === String(tp.tpId) && String(item.studentId) === String(studentId) &&
+          String(item.assignmentId) === String(tp.assignmentId) && String(item.classId) === String(tp.classId) &&
+          String(item.academicYear) === String(tp.academicYear) && String(item.semester) === String(tp.semester);
       });
       if (!achievement) return null;
       return 'TP ' + tp.sequence + ' (' + tp.title + '): Menunjukkan penguasaan: ' + achievement.mastery + '. Perlu bimbingan/penguatan: ' + achievement.guidance + '.';
