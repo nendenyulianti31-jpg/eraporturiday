@@ -1085,54 +1085,73 @@ function updateSchoolSettings_(data, user) {
   const allowed = ['schoolName', 'systemName', 'schoolAddress', 'city', 'reportDate', 'principalName', 'principalIdType', 'principalId', 'principalNip', 'schoolLogoDataUrl', 'schoolLogoUrl', 'academicYears', 'activeAcademicYear', 'activeSemester', 'formativeWeight', 'summativeWeight', 'asatWeight', 'asasWeight'];
   const updates = data.settings || {};
   const keys = Object.keys(updates);
-  const currentWeights = getScoreWeights_();
-  const nextWeights = {
-    formative: updates.formativeWeight === undefined ? currentWeights.formative : Number(updates.formativeWeight),
-    summative: updates.summativeWeight === undefined ? currentWeights.summative : Number(updates.summativeWeight),
-    asat: updates.asatWeight === undefined ? currentWeights.asat : Number(updates.asatWeight),
-    asas: updates.asasWeight === undefined ? currentWeights.asas : Number(updates.asasWeight)
-  };
-  const weightValues = Object.keys(nextWeights).map(function (key) { return nextWeights[key]; });
-  if (weightValues.some(function (value) { return !Number.isFinite(value) || value < 0 || value > 100; }) ||
-      Math.abs(weightValues.reduce(function (sum, value) { return sum + value; }, 0) - 100) > 0.001) {
-    throw apiError_('VALIDATION_ERROR', 'Bobot Formatif, Sumatif, ASAT, dan ASAS harus valid dan berjumlah tepat 100%.');
-  }
   if (!keys.length || keys.some(function (key) { return allowed.indexOf(key) === -1; })) {
     throw apiError_('VALIDATION_ERROR', 'Pengaturan yang dikirim tidak valid.');
   }
+
   return withWriteLock_(function () {
+    // Susun dan validasi seluruh perubahan sebelum menyentuh sheet.
+    // Baca bobot terbaru di dalam lock agar tidak memakai konfigurasi usang.
+    const settingsNow = getSettingsObject_();
+    const currentWeights = getScoreWeights_();
+    const nextWeights = {
+      formative: updates.formativeWeight === undefined ? currentWeights.formative : Number(updates.formativeWeight),
+      summative: updates.summativeWeight === undefined ? currentWeights.summative : Number(updates.summativeWeight),
+      asat: updates.asatWeight === undefined ? currentWeights.asat : Number(updates.asatWeight),
+      asas: updates.asasWeight === undefined ? currentWeights.asas : Number(updates.asasWeight)
+    };
+    const weightValues = Object.keys(nextWeights).map(function (key) { return nextWeights[key]; });
+    if (weightValues.some(function (value) { return !Number.isFinite(value) || value < 0 || value > 100; }) ||
+        Math.abs(weightValues.reduce(function (sum, value) { return sum + value; }, 0) - 100) > 0.001) {
+      throw apiError_('VALIDATION_ERROR', 'Bobot Formatif, Sumatif, ASAT, dan ASAS harus valid dan berjumlah 100%.');
+    }
+
+    const normalized = {};
     keys.forEach(function (key) {
       let value = updates[key];
-      if (key === 'activeSemester' && APP.SEMESTERS.indexOf(String(value)) === -1) {
-        throw apiError_('VALIDATION_ERROR', 'Semester aktif harus GANJIL atau GENAP.');
+      if (key === 'activeSemester') {
+        value = String(value).toUpperCase();
+        if (APP.SEMESTERS.indexOf(value) === -1) throw apiError_('VALIDATION_ERROR', 'Semester aktif harus GANJIL atau GENAP.');
       }
-      if (key === 'activeAcademicYear') {
-        value = requiredString_(value, 'Tahun ajaran aktif', 20);
-        const settingsNow = getSettingsObject_();
-        const yearsNow = Array.isArray(settingsNow.academicYears) ? settingsNow.academicYears.slice() : [];
-        if (yearsNow.indexOf(value) === -1) yearsNow.push(value);
-        putSetting_('academicYears', yearsNow, 'JSON', user.userId);
-      }
+      if (key === 'activeAcademicYear') value = requiredString_(value, 'Tahun ajaran aktif', 20);
       if (key === 'academicYears') {
         if (!Array.isArray(value) || value.length < 1 || value.length > 20) throw apiError_('VALIDATION_ERROR', 'Daftar tahun ajaran harus berisi 1 sampai 20 item.');
         value = Array.from(new Set(value.map(function (year) { return requiredString_(year, 'Tahun ajaran', 20); })));
-        const currentActive = String(getSettingsObject_().activeAcademicYear || '');
-        if (currentActive && value.indexOf(currentActive) === -1) value.push(currentActive);
       }
       if (['formativeWeight', 'summativeWeight', 'asatWeight', 'asasWeight'].indexOf(key) !== -1) {
         value = asFiniteNumber_(value, 'Bobot ' + key, 0, 100);
       }
       if (key === 'schoolName') value = requiredString_(value, 'Nama sekolah', 150);
-      if (key === 'principalIdType' && ['NIP', 'NUPTK'].indexOf(String(value).toUpperCase()) === -1) throw apiError_('VALIDATION_ERROR', 'Jenis identitas kepala sekolah harus NIP atau NUPTK.');
-      if (key === 'principalIdType') value = String(value).toUpperCase();
+      if (key === 'principalIdType') {
+        value = String(value).toUpperCase();
+        if (['NIP', 'NUPTK'].indexOf(value) === -1) throw apiError_('VALIDATION_ERROR', 'Jenis identitas kepala sekolah harus NIP atau NUPTK.');
+      }
       if (key === 'systemName' && value !== '') value = requiredString_(value, 'Nama sistem', 60);
       if (key === 'schoolLogoDataUrl' && value !== '') {
         value = String(value);
-        if (value.length > 48000 || !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(value)) {
+        const prefix = 'data:image/jpeg;base64,';
+        if (value.length > 48000 || value.indexOf(prefix) !== 0 || !/^[A-Za-z0-9+/]+=*$/.test(value.slice(prefix.length))) {
           throw apiError_('VALIDATION_ERROR', 'Data logo tidak valid atau terlalu besar. Unggah ulang gambar logo.');
         }
       }
-      if (typeof value === 'string' && key !== 'schoolLogoDataUrl' && value.length > 500) throw apiError_('VALIDATION_ERROR', 'Nilai pengaturan terlalu panjang.');
+      if (typeof value === 'string' && key !== 'schoolLogoDataUrl' && value.length > 500) {
+        throw apiError_('VALIDATION_ERROR', 'Nilai pengaturan terlalu panjang.');
+      }
+      normalized[key] = value;
+    });
+
+    // Pastikan tahun aktif tetap tercantum dalam daftar tahun ajaran.
+    if (normalized.activeAcademicYear !== undefined) {
+      const years = Array.isArray(settingsNow.academicYears) ? settingsNow.academicYears.slice() : [];
+      if (years.indexOf(normalized.activeAcademicYear) === -1) years.push(normalized.activeAcademicYear);
+      normalized.academicYears = years;
+    } else if (normalized.academicYears !== undefined) {
+      const activeYear = String(settingsNow.activeAcademicYear || '');
+      if (activeYear && normalized.academicYears.indexOf(activeYear) === -1) normalized.academicYears.push(activeYear);
+    }
+
+    Object.keys(normalized).forEach(function (key) {
+      const value = normalized[key];
       putSetting_(key, value, typeof value === 'string' ? 'STRING' : 'JSON', user.userId);
     });
     const scoreWeights = getScoreWeights_();
