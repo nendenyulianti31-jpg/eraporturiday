@@ -2019,60 +2019,102 @@ function saveElectiveGroup_(data, user) {
       }
     }
 
-    const now = nowIso_();
-    const group = {
-      groupId: groupId, groupName: groupName, subjectId: subjectId, teacherId: teacherId,
-      academicYear: academicYear, semester: semester, isActive: data.isActive !== false,
-      createdAt: current ? current.createdAt : now, updatedAt: now, createdBy: current ? current.createdBy : user.userId
-    };
-    if (current) writeRecord_('KelompokMapelPilihan', current._rowNumber, group);
-    else appendRecords_('KelompokMapelPilihan', [group]);
-
-    // Pengampu tetap menjadi sumber daftar tugas guru. classId khusus ini hanya dipakai sebagai kunci kelompok;
-    // kelas asli siswa tetap tersimpan pada Siswa dan Nilai.
-    // Jika guru pada salah satu kelompok diganti, samakan guru untuk seluruh kelompok
-    // mapel dan periode yang sama (misalnya kelompok XI dan XII untuk PMKR).
-    relatedGroups.forEach(function (relatedGroup) {
-      // Kelompok yang sedang diedit sudah ditulis menggunakan objek `group` di atas.
-      // Jangan tulis ulang dari snapshot `relatedGroup` yang masih berisi nilai lama,
-      // karena itu dapat membatalkan perubahan nama/status kelompok saat guru diganti.
-      if (String(relatedGroup.groupId) !== groupId && String(relatedGroup.teacherId) !== teacherId) {
-        writeRecord_('KelompokMapelPilihan', relatedGroup._rowNumber, Object.assign({}, relatedGroup, {
-          teacherId: teacherId,
-          updatedAt: now
-        }));
-      }
-      const assignments = getRows_('Pengampu');
-      const assignment = assignments.find(function (row) {
-        return String(row.classId) === String(relatedGroup.groupId) &&
-          String(row.subjectId) === subjectId &&
-          String(row.academicYear) === academicYear &&
-          String(row.semester) === semester;
-      });
-      if (assignment) {
-        if (String(assignment.teacherId) !== teacherId) {
-          writeRecord_('Pengampu', assignment._rowNumber, Object.assign({}, assignment, { teacherId: teacherId }));
+    const relatedGroupIdsForRollback = relatedGroups.map(function (row) { return String(row.groupId); });
+    const previousGroup = current ? Object.assign({}, current) : null;
+    const previousRelatedGroups = relatedGroups.filter(function (row) { return String(row.groupId) !== groupId; }).map(function (row) { return Object.assign({}, row); });
+    const previousAssignments = getRows_('Pengampu').filter(function (row) {
+      return relatedGroupIdsForRollback.indexOf(String(row.classId)) !== -1 &&
+        String(row.subjectId) === subjectId && String(row.academicYear) === academicYear && String(row.semester) === semester;
+    }).map(function (row) { return Object.assign({}, row); });
+    const previousParticipants = getRows_('PesertaMapelPilihan').filter(function (row) { return String(row.groupId) === groupId; }).map(function (row) { return Object.assign({}, row); });
+    try {
+      const now = nowIso_();
+      const group = {
+        groupId: groupId, groupName: groupName, subjectId: subjectId, teacherId: teacherId,
+        academicYear: academicYear, semester: semester, isActive: data.isActive !== false,
+        createdAt: current ? current.createdAt : now, updatedAt: now, createdBy: current ? current.createdBy : user.userId
+      };
+      if (current) writeRecord_('KelompokMapelPilihan', current._rowNumber, group);
+      else appendRecords_('KelompokMapelPilihan', [group]);
+  
+      // Pengampu tetap menjadi sumber daftar tugas guru. classId khusus ini hanya dipakai sebagai kunci kelompok;
+      // kelas asli siswa tetap tersimpan pada Siswa dan Nilai.
+      // Jika guru pada salah satu kelompok diganti, samakan guru untuk seluruh kelompok
+      // mapel dan periode yang sama (misalnya kelompok XI dan XII untuk PMKR).
+      relatedGroups.forEach(function (relatedGroup) {
+        // Kelompok yang sedang diedit sudah ditulis menggunakan objek `group` di atas.
+        // Jangan tulis ulang dari snapshot `relatedGroup` yang masih berisi nilai lama,
+        // karena itu dapat membatalkan perubahan nama/status kelompok saat guru diganti.
+        if (String(relatedGroup.groupId) !== groupId && String(relatedGroup.teacherId) !== teacherId) {
+          writeRecord_('KelompokMapelPilihan', relatedGroup._rowNumber, Object.assign({}, relatedGroup, {
+            teacherId: teacherId,
+            updatedAt: now
+          }));
         }
-      } else {
-        appendRecords_('Pengampu', [{
-          assignmentId: makeId_(), teacherId: teacherId, subjectId: subjectId,
-          classId: relatedGroup.groupId, academicYear: academicYear, semester: semester,
-          createdAt: now, createdBy: user.userId
-        }]);
-      }
-    });
-
-    getRows_('PesertaMapelPilihan').filter(function (row) { return String(row.groupId) === groupId; }).sort(function (a, b) { return b._rowNumber - a._rowNumber; }).forEach(function (row) {
-      deleteRecord_('PesertaMapelPilihan', row._rowNumber);
-    });
-    appendRecords_('PesertaMapelPilihan', lockedStudents.map(function (student) {
-      return { participantId: makeId_(), groupId: groupId, studentId: student.studentId, createdAt: now, createdBy: user.userId };
-    }));
-    addLog_(user, current ? 'UPDATE_ELECTIVE_GROUP' : 'CREATE_ELECTIVE_GROUP', 'KelompokMapelPilihan', groupId, { studentCount: lockedStudents.length, subjectId: subjectId });
-    return { group: Object.assign({}, group, { studentIds: ids, studentCount: lockedStudents.length }) };
+        const assignments = getRows_('Pengampu');
+        const assignment = assignments.find(function (row) {
+          return String(row.classId) === String(relatedGroup.groupId) &&
+            String(row.subjectId) === subjectId &&
+            String(row.academicYear) === academicYear &&
+            String(row.semester) === semester;
+        });
+        if (assignment) {
+          if (String(assignment.teacherId) !== teacherId) {
+            writeRecord_('Pengampu', assignment._rowNumber, Object.assign({}, assignment, { teacherId: teacherId }));
+          }
+        } else {
+          appendRecords_('Pengampu', [{
+            assignmentId: makeId_(), teacherId: teacherId, subjectId: subjectId,
+            classId: relatedGroup.groupId, academicYear: academicYear, semester: semester,
+            createdAt: now, createdBy: user.userId
+          }]);
+        }
+      });
+  
+      getRows_('PesertaMapelPilihan').filter(function (row) { return String(row.groupId) === groupId; }).sort(function (a, b) { return b._rowNumber - a._rowNumber; }).forEach(function (row) {
+        deleteRecord_('PesertaMapelPilihan', row._rowNumber);
+      });
+      appendRecords_('PesertaMapelPilihan', lockedStudents.map(function (student) {
+        return { participantId: makeId_(), groupId: groupId, studentId: student.studentId, createdAt: now, createdBy: user.userId };
+      }));
+      addLog_(user, current ? 'UPDATE_ELECTIVE_GROUP' : 'CREATE_ELECTIVE_GROUP', 'KelompokMapelPilihan', groupId, { studentCount: lockedStudents.length, subjectId: subjectId });
+      return { group: Object.assign({}, group, { studentIds: ids, studentCount: lockedStudents.length }) };
+    } catch (saveError) {
+      const rollbackErrors = [];
+      const noteRollbackError = function (error) { rollbackErrors.push(error && error.message ? error.message : String(error)); };
+      try {
+        const savedGroup = findById_('KelompokMapelPilihan', groupId);
+        if (previousGroup) {
+          if (savedGroup) writeRecord_('KelompokMapelPilihan', savedGroup._rowNumber, previousGroup);
+          else { const restored = Object.assign({}, previousGroup); delete restored._rowNumber; appendRecords_('KelompokMapelPilihan', [restored]); }
+        } else if (savedGroup) deleteRecord_('KelompokMapelPilihan', savedGroup._rowNumber);
+      } catch (error) { noteRollbackError(error); }
+      previousRelatedGroups.forEach(function (snapshot) {
+        try {
+          const saved = findById_('KelompokMapelPilihan', snapshot.groupId);
+          if (saved) writeRecord_('KelompokMapelPilihan', saved._rowNumber, snapshot);
+          else { const restored = Object.assign({}, snapshot); delete restored._rowNumber; appendRecords_('KelompokMapelPilihan', [restored]); }
+        } catch (error) { noteRollbackError(error); }
+      });
+      try {
+        getRows_('Pengampu').filter(function (row) {
+          return relatedGroupIdsForRollback.indexOf(String(row.classId)) !== -1 &&
+            String(row.subjectId) === subjectId && String(row.academicYear) === academicYear && String(row.semester) === semester;
+        }).sort(function (a, b) { return b._rowNumber - a._rowNumber; }).forEach(function (row) { deleteRecord_('Pengampu', row._rowNumber); });
+        if (previousAssignments.length) appendRecords_('Pengampu', previousAssignments.map(function (row) { const restored = Object.assign({}, row); delete restored._rowNumber; return restored; }));
+      } catch (error) { noteRollbackError(error); }
+      try {
+        getRows_('PesertaMapelPilihan').filter(function (row) { return String(row.groupId) === groupId; })
+          .sort(function (a, b) { return b._rowNumber - a._rowNumber; }).forEach(function (row) { deleteRecord_('PesertaMapelPilihan', row._rowNumber); });
+        if (previousParticipants.length) appendRecords_('PesertaMapelPilihan', previousParticipants.map(function (row) { const restored = Object.assign({}, row); delete restored._rowNumber; return restored; }));
+      } catch (error) { noteRollbackError(error); }
+      if (rollbackErrors.length) throw apiError_('SAVE_INCONSISTENT', 'Penyimpanan kelompok mapel pilihan gagal dan pemulihan tidak tuntas. Periksa kelompok, penugasan, dan pesertanya sebelum mencoba ulang. Detail: ' +
+        (saveError && saveError.message ? saveError.message : String(saveError)) + ' / Pemulihan: ' + rollbackErrors.join('; '));
+      throw apiError_('SAVE_FAILED', 'Penyimpanan kelompok mapel pilihan dibatalkan. Data sebelumnya telah dipulihkan. Detail: ' +
+        (saveError && saveError.message ? saveError.message : String(saveError)));
+    }
   });
 }
-
 function deleteElectiveGroup_(data, user) {
   const groupId = requiredString_(data.groupId, 'ID kelompok', 100);
   return withWriteLock_(function () {
