@@ -8,6 +8,7 @@ export const ADMIN_NAV = [
   { id: 'Siswa', label: 'Siswa', icon: 'ContactRound' },
   { id: 'Mapel', label: 'Mata Pelajaran', icon: 'BookOpen' },
   { id: 'Pengampu', label: 'Penugasan', icon: 'ClipboardList' },
+  { id: 'elective', label: 'Mapel Pilihan', icon: 'Users' },
   { id: 'TemplateCP', label: 'Template Capaian', icon: 'FileText' },
   { id: 'lock', label: 'Kunci Semester', icon: 'Lock' }
 ];
