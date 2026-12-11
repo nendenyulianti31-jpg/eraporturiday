@@ -1719,8 +1719,9 @@ function getTeacherTpList_(data, user) {
   const studentId = String(data.studentId || '');
   if (studentId) {
     const student = findById_('Siswa', studentId);
-    if (!student || String(student.classId) !== classId || !toBoolean_(student.isActive)) {
-      throw apiError_('FORBIDDEN', 'Siswa tidak terdaftar pada kelas penugasan ini.');
+    const group = electiveGroupById_(assignment.classId);
+    if (!student || !toBoolean_(student.isActive) || (group ? !isElectiveParticipant_(group.groupId, studentId) : String(student.classId) !== classId)) {
+      throw apiError_('FORBIDDEN', 'Siswa tidak terdaftar pada kelas atau kelompok penugasan ini.');
     }
   }
   const tps = getRows_('TujuanPembelajaran').filter(function (row) {
@@ -1798,12 +1799,13 @@ function saveTeacherTpAssessment_(data, user) {
     if (String(tp.teacherId) !== String(user.userId) || String(tp.academicYear) !== term.academicYear ||
         String(tp.semester) !== term.semester) throw apiError_('FORBIDDEN', 'TP bukan milik penugasan guru ini.');
     const student = findById_('Siswa', studentId);
-    if (!student || String(student.classId) !== String(tp.classId) || !toBoolean_(student.isActive)) {
-      throw apiError_('FORBIDDEN', 'Siswa tidak terdaftar aktif pada kelas penugasan ini.');
+    const tpGroup = electiveGroupById_(tp.classId);
+    if (!student || !toBoolean_(student.isActive) || (tpGroup ? !isElectiveParticipant_(tpGroup.groupId, studentId) : String(student.classId) !== String(tp.classId))) {
+      throw apiError_('FORBIDDEN', 'Siswa tidak terdaftar aktif pada kelas atau kelompok penugasan ini.');
     }
     const grade = getRows_('Nilai').find(function (row) {
       return String(row.studentId) === studentId && String(row.subjectId) === String(tp.subjectId) &&
-        String(row.classId) === String(tp.classId) && String(row.academicYear) === term.academicYear &&
+        String(row.classId) === String(student.classId) && String(row.academicYear) === term.academicYear &&
         String(row.semester) === term.semester && row.status === 'FINAL';
     });
     if (grade) throw apiError_('GRADE_FINAL', 'Capaian TP tidak dapat diubah karena nilai mata pelajaran sudah final.');
@@ -2224,9 +2226,15 @@ function getStudentReport_(data, user) {
       String(row.academicYear) === term.academicYear && String(row.semester) === term.semester && row.status === 'FINAL';
   }).map(function (grade) {
     const subject = findByIdCached_('Mapel', grade.subjectId);
+    const gradeAssignment = getReferenceRows_('Pengampu').find(function (assignment) {
+      return String(assignment.teacherId) === String(grade.teacherId) && String(assignment.subjectId) === String(grade.subjectId) &&
+        String(assignment.academicYear) === term.academicYear && String(assignment.semester) === term.semester &&
+        (String(assignment.classId) === String(classId) || (Boolean(electiveGroupById_(assignment.classId)) && isElectiveParticipant_(assignment.classId, studentId)));
+    });
+    const tpClassId = gradeAssignment ? String(gradeAssignment.classId) : String(classId);
     const tpRows = reportTps.filter(function (tp) {
       return String(tp.teacherId) === String(grade.teacherId) && String(tp.subjectId) === String(grade.subjectId) &&
-        String(tp.classId) === String(classId) && String(tp.academicYear) === term.academicYear &&
+        String(tp.classId) === tpClassId && String(tp.academicYear) === term.academicYear &&
         String(tp.semester) === term.semester && toBoolean_(tp.isActive);
     }).sort(function (a, b) { return Number(a.sequence) - Number(b.sequence); });
     const tpDescriptions = tpRows.map(function (tp) {
