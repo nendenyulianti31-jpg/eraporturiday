@@ -1719,7 +1719,11 @@ function deleteElectiveGroup_(data, user) {
 function getTeacherAssignments_(data, user) {
   const term = getActiveTerm_(data);
   const assignments = getReferenceRows_('Pengampu').filter(function (row) {
-    return String(row.teacherId) === String(user.userId) && String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
+    if (String(row.teacherId) !== String(user.userId) || String(row.academicYear) !== term.academicYear || String(row.semester) !== term.semester) return false;
+    const group = electiveGroupById_(row.classId);
+    if (group) return true;
+    const classRecord = findByIdCached_('Kelas', row.classId);
+    return Boolean(classRecord && toBoolean_(classRecord.isActive));
   });
   return { term: term, locked: isSemesterLocked_(term.academicYear, term.semester), assignments: enrichAssignments_(assignments), scoreWeights: getScoreWeights_() };
 }
@@ -1760,6 +1764,12 @@ function requireTeacherAssignment_(user, classId, subjectId, term, studentId) {
   });
   if (assignment) {
     const group = electiveGroupById_(assignment.classId);
+    if (!group) {
+      const classRecord = findByIdCached_('Kelas', assignment.classId);
+      if (!classRecord || !toBoolean_(classRecord.isActive)) {
+        throw apiError_('FORBIDDEN', 'Penugasan mengarah ke kelas atau kelompok yang tidak aktif.');
+      }
+    }
     if (group && studentId && !isElectiveParticipant_(group.groupId, studentId)) throw apiError_('FORBIDDEN', 'Siswa bukan peserta kelompok mapel pilihan ini.');
     return assignment;
   }
