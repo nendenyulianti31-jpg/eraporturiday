@@ -4,6 +4,7 @@ import { AlertCircle, BookOpen, Check, CheckCircle2, ChevronDown, FilePenLine, L
 import { api } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
 import Pagination from '../components/Pagination.jsx';
+import ReportPrint from '../components/ReportPrint.jsx';
 
 function formatGroup(value) {
   return ({
@@ -81,6 +82,8 @@ export default function TeacherPage() {
   const [gradeImportPreview, setGradeImportPreview] = useState([]);
   const [gradeImportName, setGradeImportName] = useState('');
   const [gradeImportSaving, setGradeImportSaving] = useState(false);
+  const [previewReports, setPreviewReports] = useState([]);
+  const [previewLoading, setPreviewLoading] = useState(false);
 
 
   const [loadingAssignments, setLoadingAssignments] = useState(true);
@@ -354,6 +357,61 @@ export default function TeacherPage() {
     }
   }
 
+  const loadFullStudentReport = useCallback(async (studentId) => {
+    if (!activeAssignment?.class?.classId || !activeAssignment?.subject?.subjectId || !studentId || !term) {
+      setPreviewReports([]);
+      return;
+    }
+    setPreviewLoading(true);
+    setError('');
+    try {
+      const report = await api.teacherReportPreview({
+        studentId,
+        assignmentClassId: activeAssignment.class.classId,
+        subjectId: activeAssignment.subject.subjectId,
+        ...term
+      }, token);
+      setPreviewReports([report]);
+    } catch (loadError) {
+      setPreviewReports([]);
+      setError(loadError.message || 'Pratinjau rapor lengkap belum dapat dimuat.');
+    } finally {
+      setPreviewLoading(false);
+    }
+  }, [activeAssignment, term, token]);
+
+  useEffect(() => {
+    if (activeTab === 'preview' && selectedStudentId) loadFullStudentReport(selectedStudentId);
+    else setPreviewReports([]);
+  }, [activeTab, selectedStudentId, activeKey, loadFullStudentReport]);
+
+  async function prepareAllTeacherReports() {
+    if (!activeAssignment?.class?.classId || !activeAssignment?.subject?.subjectId || !rows.length || !term || previewLoading) return;
+    setPreviewLoading(true);
+    setError('');
+    setNotice('');
+    try {
+      const reports = [];
+      for (let index = 0; index < rows.length; index += 4) {
+        const batch = rows.slice(index, index + 4);
+        const results = await Promise.all(batch.map(({ student }) => api.teacherReportPreview({
+          studentId: student.studentId,
+          assignmentClassId: activeAssignment.class.classId,
+          subjectId: activeAssignment.subject.subjectId,
+          ...term
+        }, token)));
+        reports.push(...results);
+      }
+      setPreviewReports(reports);
+      setNotice(`Pratinjau rapor lengkap berhasil disiapkan untuk ${reports.length} siswa. Hanya nilai berstatus FINAL yang ditampilkan.`);
+    } catch (loadError) {
+      setPreviewReports([]);
+      setError(loadError.message || 'Rapor seluruh siswa belum dapat disiapkan.');
+    } finally {
+      setPreviewLoading(false);
+    }
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
@@ -554,10 +612,17 @@ export default function TeacherPage() {
         </section>
       )}
       
-      {activeTab === 'preview' && activeAssignment && <section className="space-y-4 rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
-        <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="text-base font-semibold text-ink">Pratinjau rapor mata pelajaran</h2><p className="mt-1 text-xs leading-5 text-muted">Pratinjau ini menampilkan hasil belajar dari mapel yang Anda ampu. Nilai yang masuk rapor hanya nilai berstatus FINAL.</p></div><button type="button" onClick={() => window.print()} className="no-print button-primary gap-2"><FilePenLine size={15} />Cetak / Simpan PDF</button></div>
-        <div className="no-print max-w-md"><label className="form-label" htmlFor="teacher-preview-student">Pilih siswa</label><select id="teacher-preview-student" className="field-control" value={selectedStudentId} onChange={(event) => setSelectedStudentId(event.target.value)}><option value="">Pilih siswa dari kelas</option>{rows.map(({student}) => <option key={student.studentId} value={student.studentId}>{student.fullName} · {student.nis || '—'}</option>)}</select></div>
-        {selectedRow ? <div className="print-area overflow-hidden rounded-xl border border-slate-300 bg-white text-slate-900"><div className="border-b border-slate-300 px-5 py-5 text-center"><p className="text-xs font-semibold uppercase tracking-widest">SMK Tutwuri Handayani</p><h3 className="mt-2 text-lg font-bold">RINGKASAN HASIL BELAJAR</h3><p className="mt-1 text-xs">Tahun Ajaran {term?.academicYear || '—'} · Semester {term?.semester === 'GENAP' ? 'Genap' : 'Ganjil'}</p></div><div className="grid gap-2 border-b border-slate-200 px-5 py-4 text-sm sm:grid-cols-2"><p><span className="text-slate-500">Nama:</span> <strong>{selectedRow.student.fullName}</strong></p><p><span className="text-slate-500">NIS:</span> <strong>{selectedRow.student.nis || '—'}</strong></p><p><span className="text-slate-500">Kelas:</span> <strong>{activeAssignment.class?.className || '—'}</strong></p><p><span className="text-slate-500">Mata pelajaran:</span> <strong>{activeAssignment.subject?.subjectName || '—'}</strong></p></div><div className="p-5"><table className="w-full border-collapse text-sm"><thead><tr className="bg-slate-50"><th className="border border-slate-300 p-2 text-left">Mata Pelajaran</th><th className="w-24 border border-slate-300 p-2 text-center">Nilai Akhir</th><th className="border border-slate-300 p-2 text-left">Capaian Kompetensi</th></tr></thead><tbody><tr><td className="border border-slate-300 p-2">{activeAssignment.subject?.subjectName}</td><td className="border border-slate-300 p-2 text-center font-semibold tabular-nums">{selectedRow.grade?.status === 'FINAL' ? selectedRow.grade.finalScore : '—'}</td><td className="border border-slate-300 p-2 leading-6">{selectedRow.grade?.status === 'FINAL' ? (selectedRow.grade.achievementDescription || '—') : 'Nilai belum difinalisasi.'}</td></tr></tbody></table><p className="mt-3 text-[11px] text-slate-500">Status: {selectedRow.grade?.status === 'FINAL' ? 'Final — siap masuk rapor' : selectedRow.grade?.status === 'DRAFT' ? 'Draft — belum tampil pada rapor resmi' : 'Belum ada nilai'}</p></div></div> : <div className="rounded-xl bg-canvas px-4 py-10 text-center text-sm text-muted">Pilih siswa untuk melihat pratinjau hasil belajarnya.</div>}
+      {activeTab === 'preview' && <section className="space-y-4 rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
+        <div><h2 className="text-base font-semibold text-ink">Pratinjau rapor lengkap</h2><p className="mt-1 text-xs leading-5 text-muted">Tampilan ini mengikuti rapor Wali Kelas: seluruh mata pelajaran yang sudah FINAL, capaian kompetensi, kokurikuler, ekstrakurikuler, kehadiran, dan catatan wali kelas. Guru hanya dapat melihat siswa pada kelas atau kelompok penugasan sendiri.</p></div>
+        {assignments.length ? <>
+          <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
+            <div><label className="form-label" htmlFor="teacher-preview-assignment">Pilih kelas / penugasan</label><select id="teacher-preview-assignment" className="field-control" value={activeKey} onChange={(event) => { setPreviewReports([]); setSelectedStudentId(''); setActiveKey(event.target.value); }}><option value="">Pilih penugasan</option>{assignments.map((assignment) => <option key={assignment.assignmentId} value={assignment.assignmentId}>{assignment.class?.className || 'Kelas'} · {assignment.subject?.subjectName || 'Mapel'}</option>)}</select></div>
+            <div><label className="form-label" htmlFor="teacher-preview-student">Pilih siswa</label><select id="teacher-preview-student" className="field-control" value={selectedStudentId} onChange={(event) => { setSelectedStudentId(event.target.value); setPreviewReports([]); }} disabled={!rows.length}><option value="">Pilih siswa dari kelas</option>{rows.map(({student}) => <option key={student.studentId} value={student.studentId}>{student.fullName} · {student.nis || '—'}</option>)}</select></div>
+            <button type="button" onClick={prepareAllTeacherReports} disabled={!rows.length || previewLoading} className="button-secondary gap-2">{previewLoading ? 'Menyiapkan rapor…' : 'Pratinjau semua siswa'}</button>
+          </div>
+          <div className="rounded-xl bg-canvas px-3.5 py-3 text-xs leading-5 text-muted">{activeAssignment ? <><strong className="text-ink">{activeAssignment.class?.className}</strong> · {activeAssignment.subject?.subjectName} · {rows.length} siswa pada cakupan penugasan.</> : 'Pilih penugasan untuk menampilkan siswa.'} Nilai draft dan nilai yang belum difinalisasi tidak ditampilkan di rapor.</div>
+          {previewLoading ? <div className="rounded-xl bg-canvas px-4 py-10 text-center text-sm text-muted">Sedang menyiapkan rapor lengkap…</div> : previewReports.length ? <ReportPrint reports={previewReports} /> : <div className="rounded-xl bg-canvas px-4 py-10 text-center text-sm text-muted">Pilih siswa atau tampilkan seluruh rapor kelas untuk melihat pratinjau.</div>}
+        </> : <div className="rounded-xl bg-canvas px-4 py-10 text-center text-sm text-muted">Belum ada penugasan aktif untuk menampilkan rapor.</div>}
       </section>}
       {assignments.length > 0 && <p className="text-[11px] leading-5 text-muted">Nilai akhir dihitung oleh server berdasarkan bobot mapel. Pemeriksaan akses kelas dan mapel tetap dilakukan oleh Apps Script pada setiap permintaan.</p>}
     </div>
