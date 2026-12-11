@@ -12,7 +12,7 @@ const WRITE_ACTIONS = new Set([
   'auth.switchAccess.end',
   'admin.settings.update', 'admin.users.create', 'admin.users.update', 'admin.users.resetPassword',
   'admin.switchAccess.start', 'admin.crud.create', 'admin.crud.update', 'admin.crud.delete',
-  'admin.students.importCsv', 'admin.semester.setLock',
+  'admin.students.importCsv', 'admin.semester.setLock', 'admin.elective.groups.save', 'admin.elective.groups.delete',
   'teacher.grade.save', 'teacher.grade.save.bulk', 'teacher.grade.finalize', 'teacher.tp.save', 'teacher.tp.assess', 'teacher.tp.assess.bulk',
   'homeroom.profile.update', 'homeroom.attendance.save', 'homeroom.extracurricular.save', 'homeroom.p5.save', 'homeroom.note.save'
 ]);
