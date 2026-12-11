@@ -2405,6 +2405,9 @@ function saveAssessmentScores_(data, user, term, classId, subjectId, studentId) 
   const asatScore = data.asatScore === '' || data.asatScore === null || data.asatScore === undefined ? '' : asFiniteNumber_(data.asatScore, 'Nilai ASAT', 0, 100);
   const asasScore = data.asasScore === '' || data.asasScore === null || data.asasScore === undefined ? '' : asFiniteNumber_(data.asasScore, 'Nilai ASAS', 0, 100);
   const current = getAssessmentScores_(studentId, subjectId, classId, term);
+  if (current && String(current.teacherId) !== String(user.userId)) {
+    throw apiError_('CONFLICT', 'Data ASAT/ASAS siswa ini tercatat atas guru lain. Periksa penugasan sebelum menyimpan nilai.');
+  }
   const now = nowIso_();
   const record = { assessmentId: current ? current.assessmentId : makeId_(), studentId: studentId, subjectId: subjectId,
     classId: classId, teacherId: user.userId, academicYear: term.academicYear, semester: term.semester,
