@@ -1447,7 +1447,8 @@ function adminCreateEntity_(data, user) {
     validateEntityRecord_(entity, record, null);
     assertUniqueEntity_(entity, record, null);
     appendRecords_(entity, [record]);
-    addLog_(user, 'CREATE', entity, record[pk], {});
+    try { addLog_(user, 'CREATE', entity, record[pk], {}); }
+    catch (auditError) { invalidateReferenceCache_(entity); rollbackSingleRecordAfterAuditFailure_(entity, pk, record, null, auditError, 'Pembuatan data ' + entity); }
     delete record._rowNumber;
     return { entity: entity, record: record };
   });
@@ -1545,7 +1546,8 @@ function adminUpdateEntity_(data, user) {
     validateEntityRecord_(entity, next, id);
     assertUniqueEntity_(entity, next, id);
     writeRecord_(entity, current._rowNumber, next);
-    addLog_(user, 'UPDATE', entity, id, { fields: Object.keys(changes) });
+    try { addLog_(user, 'UPDATE', entity, id, { fields: Object.keys(changes) }); }
+    catch (auditError) { invalidateReferenceCache_(entity); rollbackSingleRecordAfterAuditFailure_(entity, pk, next, current, auditError, 'Perubahan data ' + entity); }
     delete next._rowNumber;
     return { entity: entity, record: next };
   });
@@ -1562,7 +1564,12 @@ function adminDeleteEntity_(data, user) {
     if (entity === 'Pengampu') assertCanDeleteAssignment_(current);
     getSheet_(entity).deleteRow(current._rowNumber);
     invalidateReferenceCache_(entity);
-    addLog_(user, 'DELETE', entity, id, {});
+    try { addLog_(user, 'DELETE', entity, id, {}); }
+    catch (auditError) {
+      try { appendRecords_(entity, [current]); invalidateReferenceCache_(entity); }
+      catch (rollbackError) { throw apiError_('SAVE_INCONSISTENT', 'Penghapusan ' + entity + ' terjadi tetapi audit log dan pemulihan gagal. Periksa data sebelum mencoba ulang.'); }
+      throw apiError_('AUDIT_LOG_FAILED', 'Penghapusan ' + entity + ' dibatalkan karena audit log gagal. Data telah dipulihkan.');
+    }
     return { deleted: true, entity: entity, id: id };
   });
 }
