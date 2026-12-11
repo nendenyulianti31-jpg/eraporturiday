@@ -70,6 +70,7 @@ function ReportFirstPage({ report }) {
 
   return (
     <article className="report-page report-first-page">
+      {school.schoolLogoUrl ? <div className="report-school-brand"><img src={school.schoolLogoUrl} alt="Logo sekolah" /><div><strong>{schoolTitle}</strong><span>{address}</span></div></div> : null}
       <table className="report-identity-table">
         <colgroup>
           <col className="identity-label" /><col className="identity-colon" /><col className="identity-value identity-value-left" />
