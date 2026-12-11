@@ -35,7 +35,7 @@ const cell = (content, width, options = {}) => new TableCell({
     item instanceof Paragraph ? item : para(item, options)
   ),
 });
-const row = (cells) => new TableRow({ cantSplit: true, children: cells });
+const row = (cells) => new TableRow({ cantSplit: false, children: cells });
 const table = (rows, widths, options = {}) => new Table({
   width: { size: options.width || TABLE_WIDTH, type: WidthType.DXA },
   columnWidths: widths,
