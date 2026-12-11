@@ -46,7 +46,8 @@ const table = (rows, widths, options = {}) => new Table({
 const heading = (label) => para(label, { bold: true, align: AlignmentType.CENTER, size: 10, before: 80, after: 40 });
 const blank = (height = 1) => new Paragraph({ spacing: { before: 0, after: height * 20 }, children: [textRun(' ', false, 10)] });
 const safe = (value) => value === null || value === undefined || value === '' ? '...........................' : String(value);
-const phaseFromClass = (info = {}) => info.phase || (info.tingkat === 'X' ? 'E' : (info.tingkat === 'XI' || info.tingkat === 'XII' ? 'F' : '...........................'));
+const dash = (value) => value === null || value === undefined || value === '' ? '—' : String(value);
+const phaseFromClass = (info = {}) => info.phase || (info.tingkat === 'X' ? 'E' : (info.tingkat === 'XI' || info.tingkat === 'XII' ? 'F' : '—'));
 const semesterNo = (semester) => semester === 'GENAP' ? '2 (Dua)' : '1 (Satu)';
 const semesterName = (semester) => semester === 'GENAP' ? 'GENAP' : 'GASAL';
 
@@ -102,10 +103,10 @@ function reportTables(report, logoBytes) {
   const { school = {}, student = {}, class: classInfo = {}, term = {}, grades = [], attendance = {}, extracurriculars = [], p5 = [], homeroomNote = '', homeroomTeacher = {} } = report || {};
   const identityWidths = [1350, 220, 4626, 1440, 220, 1782];
   const identityRows = [
-    [['Nama', true], [':', false], [safe(student.fullName), true], ['Kelas', true], [':', false], [safe(classInfo.className), true]],
-    [['NIS / NISN', true], [':', false], [safe([student.nis, student.nisn].filter(Boolean).join(' / ')), true], ['Fase', true], [':', false], [phaseFromClass(classInfo), true]],
-    [['Nama Sekolah', true], [':', false], [safe(school.schoolName), true], ['Semester', true], [':', false], [semesterNo(term.semester), true]],
-    [['Alamat', true], [':', false], [safe(school.schoolAddress), true], ['Tahun Pelajaran', true], [':', false], [safe(term.academicYear), true]],
+    [['Nama', true], [':', false], [dash(student.fullName), true], ['Kelas', true], [':', false], [safe(classInfo.className), true]],
+    [['NIS / NISN', true], [':', false], [dash([student.nis, student.nisn].filter(Boolean).join(' / ')), true], ['Fase', true], [':', false], [phaseFromClass(classInfo), true]],
+    [['Nama Sekolah', true], [':', false], [dash(school.schoolName || 'SMK Tutwuri Handayani'), true], ['Semester', true], [':', false], [semesterNo(term.semester), true]],
+    [['Alamat', true], [':', false], [dash(school.schoolAddress), true], ['Tahun Pelajaran', true], [':', false], [dash(term.academicYear), true]],
   ].map((values) => values.map((value, index) => cell(para(value[0], { bold: value[1], size: 9.5, align: index === 1 || index === 4 ? AlignmentType.CENTER : AlignmentType.LEFT }), identityWidths[index])));
   const identity = table(identityRows, identityWidths);
   const schoolHeader = logoBytes ? new Table({
@@ -125,7 +126,7 @@ function reportTables(report, logoBytes) {
   ]];
   const reportGroups = groupReportGrades(grades);
   if (!reportGroups.length) {
-    gradeRows.push([cell(para('Belum ada nilai final.', { align: AlignmentType.CENTER }), TABLE_WIDTH, { columnSpan: 4 })]);
+    gradeRows.push([cell(para('Belum ada nilai final yang tersedia.', { align: AlignmentType.CENTER }), TABLE_WIDTH, { columnSpan: 4 })]);
   } else {
     reportGroups.forEach((group) => {
       gradeRows.push([cell(para(group.label, { bold: true, size: 10 }), TABLE_WIDTH, { columnSpan: 4 })]);
@@ -156,7 +157,7 @@ function reportTables(report, logoBytes) {
   (extracurriculars || []).forEach((item, index) => extraRows.push([
     cell(para(String(index + 1), { align: AlignmentType.CENTER }), extraWidths[0]),
     cell(para(item.activityName || '...........................', { size: 9.5 }), extraWidths[1]),
-    cell(para([item.achievement, item.description].filter(Boolean).join(' — ') || '...........................', { size: 9.5 }), extraWidths[2]),
+    cell(para([item.achievement, item.description].filter(Boolean).join(' · ') || '—', { size: 9.5 }), extraWidths[2]),
   ]));
   if (!(extracurriculars || []).length) extraRows.push([cell(para('Belum ada data ekstrakurikuler.', { align: AlignmentType.CENTER, size: 9.5 }), TABLE_WIDTH, { columnSpan: 3 })]);
   const extraTable = table(extraRows, extraWidths);
@@ -170,7 +171,7 @@ function reportTables(report, logoBytes) {
   ];
   const noteRows = [
     [cell(para('Catatan Wali Kelas', { bold: true, align: AlignmentType.CENTER }), bottomWidths[1])],
-    [cell(para(homeroomNote || '...........................', { size: 9.5 }), bottomWidths[1])],
+    [cell(para(homeroomNote || '—', { size: 9.5 }), bottomWidths[1])],
   ];
   const bottom = new Table({
     width: { size: TABLE_WIDTH, type: WidthType.DXA }, columnWidths: bottomWidths, layout: 'fixed',
@@ -181,7 +182,7 @@ function reportTables(report, logoBytes) {
     ] })],
   });
 
-  const parent = table([[cell(para('Tanggapan Orang Tua/Wali Murid', { bold: true, align: AlignmentType.CENTER }), TABLE_WIDTH)], [cell(para(school.parentResponse || ' ', { size: 9.5 }), TABLE_WIDTH)]], [TABLE_WIDTH]);
+  const parent = table([[cell(para('Tanggapan Orang Tua/Wali Murid', { bold: true, align: AlignmentType.CENTER }), TABLE_WIDTH)], [cell(para(school.parentResponse || '', { size: 9.5 }), TABLE_WIDTH)]], [TABLE_WIDTH]);
 
   const cityDate = `${safe(school.city)}, ${formatReportDate(school.reportDate || school.reportMonthYear)}`;
   const signatureWidths = [4819, 4819];
