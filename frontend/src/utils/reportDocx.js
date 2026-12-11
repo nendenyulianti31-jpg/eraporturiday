@@ -29,6 +29,7 @@ const cell = (content, width, options = {}) => new TableCell({
   width: { size: width, type: WidthType.DXA },
   borders: options.noBorder ? NO_BORDERS : BORDERS,
   margins: { top: 55, bottom: 55, left: 75, right: 75 },
+  columnSpan: options.columnSpan,
   verticalAlign: options.vAlign || VerticalAlign.CENTER,
   children: (Array.isArray(content) ? content : [content]).map((item) =>
     item instanceof Paragraph ? item : para(item, options)
@@ -110,37 +111,27 @@ function reportTables(report) {
   const identity = table(identityRows, identityWidths);
 
   const gradeWidths = [709, 2693, 1417, 4819];
-  const gradeSections = [];
+  const gradeRows = [[
+    cell(para('No.', { bold: true, align: AlignmentType.CENTER }), gradeWidths[0]),
+    cell(para('Mata Pelajaran', { bold: true, align: AlignmentType.CENTER }), gradeWidths[1]),
+    cell(para('Nilai Akhir', { bold: true, align: AlignmentType.CENTER }), gradeWidths[2]),
+    cell(para('Capaian Kompetensi', { bold: true, align: AlignmentType.CENTER }), gradeWidths[3]),
+  ]];
   const reportGroups = groupReportGrades(grades);
   if (!reportGroups.length) {
-    const emptyRows = [
-      [
-        cell(para('No', { bold: true, align: AlignmentType.CENTER }), gradeWidths[0]),
-        cell(para('Mata Pelajaran', { bold: true, align: AlignmentType.CENTER }), gradeWidths[1]),
-        cell(para('Nilai Akhir', { bold: true, align: AlignmentType.CENTER }), gradeWidths[2]),
-        cell(para('Capaian Kompetensi', { bold: true, align: AlignmentType.CENTER }), gradeWidths[3]),
-      ],
-      [cell(para('Belum ada nilai final.', { align: AlignmentType.CENTER }), TABLE_WIDTH)],
-    ];
-    gradeSections.push(table(emptyRows, gradeWidths));
+    gradeRows.push([cell(para('Belum ada nilai final.', { align: AlignmentType.CENTER }), TABLE_WIDTH, { columnSpan: 4 })]);
   } else {
     reportGroups.forEach((group) => {
-      const gradeRows = [[
-        cell(para('No', { bold: true, align: AlignmentType.CENTER }), gradeWidths[0]),
-        cell(para('Mata Pelajaran', { bold: true, align: AlignmentType.CENTER }), gradeWidths[1]),
-        cell(para('Nilai Akhir', { bold: true, align: AlignmentType.CENTER }), gradeWidths[2]),
-        cell(para('Capaian Kompetensi', { bold: true, align: AlignmentType.CENTER }), gradeWidths[3]),
-      ]];
+      gradeRows.push([cell(para(group.label, { bold: true, size: 10 }), TABLE_WIDTH, { columnSpan: 4 })]);
       group.items.forEach((item, index) => gradeRows.push([
-        cell(para(String(index + 1), { align: AlignmentType.CENTER }), gradeWidths[0]),
+        cell(para(group.items.length > 1 ? String(index + 1) : '', { align: AlignmentType.CENTER }), gradeWidths[0]),
         cell(para(item.subject?.subjectName || '...........................', { size: 9.5 }), gradeWidths[1]),
         cell(para(item.grade?.finalScore ?? '...........................', { align: AlignmentType.CENTER, bold: true }), gradeWidths[2]),
-        cell(competencyText(item).split(/(?<=[.!?])\s+/).filter(Boolean).map((part) => para(part, { size: 9.5 })), gradeWidths[3]),
+        cell(competencyText(item).split(/(?<=[.!?])\\s+/).filter(Boolean).map((part) => para(part, { size: 9.5 })), gradeWidths[3]),
       ]));
-      gradeSections.push(para(group.label, { bold: true, size: 10, before: 75, after: 35 }));
-      gradeSections.push(table(gradeRows, gradeWidths));
     });
   }
+  const gradeTable = table(gradeRows, gradeWidths);
 
   const p5Rows = [[cell(para('Kokurikuler', { bold: true, align: AlignmentType.CENTER }), TABLE_WIDTH)]];
   (p5 || []).forEach((item, index) => {
@@ -202,7 +193,7 @@ function reportTables(report) {
     para((school.principalIdType || 'NIP') + '. ' + safe(school.principalId || school.principalNip), { align: AlignmentType.CENTER, size: 9 }),
   ];
 
-  return { identity, gradeSections, p5Table, extraTable, bottom, parent, signatures, principal, semester: semesterName(term.semester) };
+  return { identity, gradeTable, p5Table, extraTable, bottom, parent, signatures, principal, semester: semesterName(term.semester) };
 }
 
 function makeReportSections(report) {
@@ -210,7 +201,7 @@ function makeReportSections(report) {
   return [
     t.identity,
     para(`LAPORAN HASIL BELAJAR (RAPOR) SEMESTER ${t.semester}`, { bold: true, align: AlignmentType.CENTER, size: 11, before: 100, after: 90 }),
-    ...t.gradeSections,
+    t.gradeTable,
     t.p5Table,
     t.extraTable,
     t.bottom,
