@@ -52,7 +52,6 @@ const safe = (value) => value === null || value === undefined || value === '' ? 
 const dash = (value) => value === null || value === undefined || value === '' ? '—' : String(value);
 const phaseFromClass = (info = {}) => info.phase || (info.tingkat === 'X' ? 'E' : (info.tingkat === 'XI' || info.tingkat === 'XII' ? 'F' : '—'));
 const semesterNo = (semester) => semester === 'GENAP' ? '2 (Dua)' : '1 (Satu)';
-const semesterName = (semester) => semester === 'GENAP' ? 'GENAP' : 'GASAL';
 
 const REPORT_GROUPS = [
   { key: 'UMUM', label: 'A. Umum' },
@@ -112,13 +111,6 @@ function reportTables(report, logoBytes) {
     [['Alamat', true], [':', false], [dash(school.schoolAddress), true], ['Tahun Pelajaran', true], [':', false], [dash(term.academicYear), true]],
   ].map((values) => values.map((value, index) => cell(para(value[0], { bold: value[1], size: 9.5, align: index === 1 || index === 4 ? AlignmentType.CENTER : AlignmentType.LEFT }), identityWidths[index])));
   const identity = table(identityRows, identityWidths);
-  const schoolHeader = logoBytes ? new Table({
-    width: { size: DOCX_TABLE_WIDTH, type: WidthType.DXA }, columnWidths: [scaleWidth(1000), scaleWidth(8638)], layout: 'fixed', borders: NO_BORDERS,
-    rows: [new TableRow({ cantSplit: true, children: [
-      new TableCell({ width: { size: scaleWidth(1000), type: WidthType.DXA }, borders: NO_BORDERS, children: [new Paragraph({ children: [new ImageRun({ data: logoBytes, transformation: { width: 48, height: 48 } })] })] }),
-      new TableCell({ width: { size: scaleWidth(8638), type: WidthType.DXA }, borders: NO_BORDERS, verticalAlign: VerticalAlign.CENTER, children: [para(school.schoolName || 'SMK Tutwuri Handayani', { bold: true, size: 12 }), para(school.schoolAddress || '', { size: 9 })] }),
-    ] })],
-  }) : null;
 
   const gradeWidths = [709, 2693, 1417, 4819];
   const gradeRows = [[
@@ -204,16 +196,15 @@ function reportTables(report, logoBytes) {
     para((school.principalIdType || 'NIP') + '. ' + safe(school.principalId || school.principalNip), { align: AlignmentType.CENTER, size: 9 }),
   ];
 
-  return { schoolHeader, identity, gradeTable, p5Table, extraTable, bottom, parent, signatures, principal, semester: semesterName(term.semester) };
+  return { identity, gradeTable, p5Table, extraTable, bottom, parent, signatures, principal };
 }
 
 function makeReportSections(report, logoBytes, isFirst) {
   const t = reportTables(report, logoBytes);
   return [
     ...(isFirst ? [] : [new Paragraph({ children: [new PageBreak()] })]),
-    ...(t.schoolHeader ? [t.schoolHeader] : []),
     t.identity,
-    para(`LAPORAN HASIL BELAJAR (RAPOR) SEMESTER ${t.semester}`, { bold: true, align: AlignmentType.CENTER, size: 11, before: 100, after: 90 }),
+    para('LAPORAN HASIL BELAJAR (RAPOR)', { bold: true, align: AlignmentType.CENTER, size: 11, before: 100, after: 90 }),
     t.gradeTable,
     t.p5Table,
     t.extraTable,
@@ -228,8 +219,7 @@ function makeReportSections(report, logoBytes, isFirst) {
 
 export async function downloadReportDocx(reports) {
   const reportList = reports || [];
-  const logoBytesList = await Promise.all(reportList.map((report) => loadLogoBytes(report?.school?.schoolLogoUrl)));
-  const sections = reportList.flatMap((report, index) => makeReportSections(report, logoBytesList[index], index === 0));
+  const sections = reportList.flatMap((report, index) => makeReportSections(report, null, index === 0));
   const doc = new Document({
     sections: [{
       properties: {
@@ -250,7 +240,7 @@ export async function downloadReportDocx(reports) {
   link.href = url;
   const first = reports?.[0] || {};
   const cls = String(first.class?.className || 'Kelas').replace(/[^a-z0-9-_]+/gi, '-');
-  link.download = `Rapor-${cls}-${first.term?.academicYear || ''}-${semesterName(first.term?.semester)}.docx`;
+  link.download = `Rapor-${cls}-${first.term?.academicYear || ''}.docx`;
   document.body.appendChild(link);
   link.click();
   link.remove();
