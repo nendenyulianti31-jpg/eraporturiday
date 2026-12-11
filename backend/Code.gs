@@ -1826,47 +1826,65 @@ function saveTeacherTpAssessmentsBulk_(data, user) {
   const items = Array.isArray(data.items) ? data.items : [];
   if (!items.length) throw apiError_('VALIDATION_ERROR', 'Tidak ada capaian TP untuk disimpan.');
   if (items.length > 1000) throw apiError_('VALIDATION_ERROR', 'Maksimal 1.000 capaian per proses.');
+
   return withWriteLock_(function () {
     const term = getActiveTerm_({});
     assertSemesterOpen_(term.academicYear, term.semester);
+
+    // Baca setiap sheet satu kali. Seluruh baris divalidasi sebelum ada perubahan,
+    // sehingga kesalahan satu siswa tidak meninggalkan impor setengah jalan.
     const tps = getRows_('TujuanPembelajaran');
     const achievements = getRows_('CapaianTP');
-    const saved = [];
+    const grades = getRows_('Nilai');
+    const students = getRows_('Siswa');
+    const assignments = getReferenceRows_('Pengampu');
+    const seen = {};
+    const updates = [];
+    const inserts = [];
+    const now = nowIso_();
+
     items.forEach(function (item, index) {
       const tpId = requiredString_(item.tpId, 'ID TP', 100);
       const studentId = requiredString_(item.studentId, 'ID siswa', 100);
+      const uniqueKey = tpId + ':' + studentId;
+      if (seen[uniqueKey]) throw apiError_('VALIDATION_ERROR', 'TP dan siswa duplikat pada baris ' + (index + 1) + '.');
+      seen[uniqueKey] = true;
+
       const tp = tps.find(function (row) {
         return String(row.tpId) === tpId && String(row.teacherId) === String(user.userId) &&
           String(row.academicYear) === term.academicYear && String(row.semester) === term.semester &&
           toBoolean_(row.isActive);
       });
       if (!tp) throw apiError_('FORBIDDEN', 'TP pada baris ' + (index + 1) + ' bukan milik penugasan aktif Anda.');
-      const assignment = getReferenceRows_('Pengampu').find(function (row) {
+
+      const assignment = assignments.find(function (row) {
         return String(row.assignmentId) === String(tp.assignmentId) &&
           String(row.teacherId) === String(user.userId) && String(row.subjectId) === String(tp.subjectId) &&
           String(row.classId) === String(tp.classId) && String(row.academicYear) === term.academicYear &&
           String(row.semester) === term.semester;
       });
       if (!assignment) throw apiError_('FORBIDDEN', 'Penugasan TP tidak lagi aktif.');
-      const student = findById_('Siswa', studentId);
+
+      const student = students.find(function (row) { return String(row.studentId) === studentId; });
       const group = electiveGroupById_(assignment.classId);
       if (!student || !toBoolean_(student.isActive) ||
           (group ? !isElectiveParticipant_(group.groupId, studentId) : String(student.classId) !== String(assignment.classId))) {
         throw apiError_('FORBIDDEN', 'Siswa pada baris ' + (index + 1) + ' bukan peserta kelas/kelompok penugasan.');
       }
-      const grade = getRows_('Nilai').find(function (row) {
+
+      const grade = grades.find(function (row) {
         return String(row.studentId) === studentId && String(row.subjectId) === String(tp.subjectId) &&
           String(row.classId) === String(student.classId) && String(row.academicYear) === term.academicYear &&
           String(row.semester) === term.semester;
       });
       if (grade && grade.status === 'FINAL') throw apiError_('GRADE_FINAL', 'Nilai mapel siswa ' + student.fullName + ' sudah FINAL.');
+
       const score = asFiniteNumber_(item.score, 'Nilai capaian TP', 0, 100);
       const mastery = requiredString_(item.mastery, 'Uraian penguasaan', 1000);
       const guidance = requiredString_(item.guidance, 'Uraian bimbingan', 1000);
       const current = achievements.find(function (row) {
         return String(row.tpId) === tpId && String(row.studentId) === studentId;
       });
-      const now = nowIso_();
       const record = {
         achievementId: current ? current.achievementId : makeId_(), tpId: tpId,
         assignmentId: tp.assignmentId, teacherId: user.userId, subjectId: tp.subjectId,
@@ -1874,12 +1892,17 @@ function saveTeacherTpAssessmentsBulk_(data, user) {
         semester: term.semester, score: score, mastery: mastery, guidance: guidance,
         createdAt: current ? current.createdAt : now, updatedAt: now
       };
-      if (current) writeRecord_('CapaianTP', current._rowNumber, record);
-      else { appendRecords_('CapaianTP', [record]); achievements.push(record); }
-      saved.push({ tpId: tpId, studentId: studentId, achievementId: record.achievementId });
+      if (current) updates.push({ rowNumber: current._rowNumber, record: record });
+      else inserts.push(record);
     });
-    addLog_(user, 'SAVE_TP_ASSESSMENTS', 'CapaianTP', '', { saved: saved.length });
-    return { saved: saved.length, items: saved };
+
+    // Semua validasi lolos: baru lakukan penulisan. Data baru ditulis sekaligus.
+    updates.forEach(function (item) {
+      writeRecord_('CapaianTP', item.rowNumber, item.record);
+    });
+    appendRecords_('CapaianTP', inserts);
+    addLog_(user, 'SAVE_TP_ASSESSMENTS', 'CapaianTP', '', { saved: items.length, inserted: inserts.length, updated: updates.length });
+    return { saved: items.length, inserted: inserts.length, updated: updates.length };
   });
 }
 
