@@ -1426,9 +1426,9 @@ function assertUniqueEntity_(entity, record, existingId) {
 function assertCanDeleteEntity_(entity, id) {
   const references = {
     Jurusan: [['Kelas', 'jurusanId'], ['Mapel', 'jurusanId']],
-    Kelas: [['Siswa', 'classId'], ['Pengampu', 'classId'], ['Absensi', 'classId'], ['Ekskul', 'classId'], ['P5', 'classId'], ['CatatanWali', 'classId']],
-    Siswa: [['Nilai', 'studentId'], ['Absensi', 'studentId'], ['Ekskul', 'studentId'], ['P5', 'studentId'], ['CatatanWali', 'studentId']],
-    Mapel: [['Pengampu', 'subjectId'], ['Nilai', 'subjectId'], ['TemplateCP', 'subjectId']]
+    Kelas: [['Siswa', 'classId'], ['Pengampu', 'classId'], ['NilaiAsesmen', 'classId'], ['TujuanPembelajaran', 'classId'], ['CapaianTP', 'classId'], ['Absensi', 'classId'], ['Ekskul', 'classId'], ['P5', 'classId'], ['CatatanWali', 'classId']],
+    Siswa: [['Nilai', 'studentId'], ['NilaiAsesmen', 'studentId'], ['CapaianTP', 'studentId'], ['Absensi', 'studentId'], ['Ekskul', 'studentId'], ['P5', 'studentId'], ['CatatanWali', 'studentId'], ['PesertaMapelPilihan', 'studentId']],
+    Mapel: [['Pengampu', 'subjectId'], ['Nilai', 'subjectId'], ['NilaiAsesmen', 'subjectId'], ['TujuanPembelajaran', 'subjectId'], ['CapaianTP', 'subjectId'], ['TemplateCP', 'subjectId'], ['KelompokMapelPilihan', 'subjectId']]
   }[entity] || [];
   references.forEach(function (reference) {
     const inUse = getRows_(reference[0]).some(function (row) { return String(row[reference[1]]) === String(id); });
@@ -1559,11 +1559,18 @@ function saveElectiveGroup_(data, user) {
     const nextMembers = ids.slice().sort();
     const membershipChanged = existingMembers.join('|') !== nextMembers.join('|');
     if (current && membershipChanged) {
-      const hasGrades = getRows_('Nilai').some(function (row) {
+      const hasLearningData = getRows_('Nilai').some(function (row) {
         return existingMembers.indexOf(String(row.studentId)) !== -1 && String(row.subjectId) === subjectId &&
           String(row.academicYear) === academicYear && String(row.semester) === semester;
+      }) || getRows_('NilaiAsesmen').some(function (row) {
+        return existingMembers.indexOf(String(row.studentId)) !== -1 && String(row.subjectId) === subjectId &&
+          String(row.academicYear) === academicYear && String(row.semester) === semester;
+      }) || getRows_('TujuanPembelajaran').some(function (row) {
+        return String(row.assignmentId) === String(groupId) || String(row.classId) === String(groupId);
+      }) || getRows_('CapaianTP').some(function (row) {
+        return String(row.assignmentId) === String(groupId) || String(row.classId) === String(groupId);
       });
-      if (hasGrades) throw apiError_('CONFLICT', 'Peserta kelompok tidak dapat diubah karena sebagian siswa sudah memiliki nilai. Buat kelompok baru untuk perubahan peserta.');
+      if (hasLearningData) throw apiError_('CONFLICT', 'Peserta kelompok tidak dapat diubah karena kelompok sudah memiliki data nilai atau capaian. Buat kelompok baru untuk perubahan peserta.');
     }
     const now = nowIso_();
     const group = {
@@ -1633,8 +1640,15 @@ function deleteElectiveGroup_(data, user) {
     const used = getRows_('Nilai').some(function (row) {
       return memberIds.indexOf(String(row.studentId)) !== -1 && String(row.subjectId) === String(group.subjectId) &&
         String(row.academicYear) === String(group.academicYear) && String(row.semester) === String(group.semester);
+    }) || getRows_('NilaiAsesmen').some(function (row) {
+      return memberIds.indexOf(String(row.studentId)) !== -1 && String(row.subjectId) === String(group.subjectId) &&
+        String(row.academicYear) === String(group.academicYear) && String(row.semester) === String(group.semester);
+    }) || getRows_('TujuanPembelajaran').some(function (row) {
+      return String(row.classId) === groupId || String(row.assignmentId) === groupId;
+    }) || getRows_('CapaianTP').some(function (row) {
+      return String(row.classId) === groupId || String(row.assignmentId) === groupId;
     });
-    if (used) throw apiError_('CONFLICT', 'Kelompok sudah memiliki data nilai. Nonaktifkan kelompok, jangan hapus.');
+    if (used) throw apiError_('CONFLICT', 'Kelompok sudah memiliki data penilaian atau capaian kompetensi. Nonaktifkan kelompok, jangan hapus.');
     getRows_('PesertaMapelPilihan').filter(function (row) { return String(row.groupId) === groupId; }).sort(function (a, b) { return b._rowNumber - a._rowNumber; }).forEach(function (row) { deleteRecord_('PesertaMapelPilihan', row._rowNumber); });
     getRows_('Pengampu').filter(function (row) { return String(row.classId) === groupId; }).sort(function (a, b) { return b._rowNumber - a._rowNumber; }).forEach(function (row) { deleteRecord_('Pengampu', row._rowNumber); });
     deleteRecord_('KelompokMapelPilihan', group._rowNumber);
