@@ -302,7 +302,7 @@ export default function TeacherPage() {
       const result=await api.saveTeacherGradesBulk(activeAssignment.class.classId,activeAssignment.subject.subjectId,items,token);
       saved=Number(result.saved)||0;
       await loadGrades(activeAssignment);
-      if(result.partial){
+      if(result.partial || result.failed){
         setGradeImportPreview(gradeImportPreview.slice(saved));
         setNotice(`${saved} draft nilai berhasil disimpan. Data mulai baris ${result.failed?.row||saved+1} belum tersimpan.`);
         setError(`Impor dihentikan pada siswa ${result.failed?.studentId||'yang bermasalah'}: ${result.failed?.message||'validasi gagal'}. Baris yang belum tersimpan tetap berada di pratinjau.`);
