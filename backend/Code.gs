@@ -2610,13 +2610,18 @@ function saveAttendance_(data, user) {
   const classId = requiredString_(data.classId, 'ID kelas', 100);
   const term = getActiveTerm_(data);
   requireHomeroomStudent_(user, studentId, classId);
-  const record = {
-    studentId: studentId, classId: classId, academicYear: term.academicYear, semester: term.semester,
+  const attendanceDays = {
     sakitDays: asFiniteNumber_(data.sakitDays, 'Jumlah sakit', 0, 366),
     izinDays: asFiniteNumber_(data.izinDays, 'Jumlah izin', 0, 366),
-    alphaDays: asFiniteNumber_(data.alphaDays, 'Jumlah alpa', 0, 366),
-    updatedAt: nowIso_(), updatedBy: user.userId
+    alphaDays: asFiniteNumber_(data.alphaDays, 'Jumlah alpa', 0, 366)
   };
+  if (Object.keys(attendanceDays).some(function (key) { return !Number.isInteger(attendanceDays[key]); })) {
+    throw apiError_('VALIDATION_ERROR', 'Jumlah hari sakit, izin, dan tanpa keterangan harus berupa bilangan bulat.');
+  }
+  const record = Object.assign({
+    studentId: studentId, classId: classId, academicYear: term.academicYear, semester: term.semester,
+    updatedAt: nowIso_(), updatedBy: user.userId
+  }, attendanceDays);
   return withWriteLock_(function () {
     assertSemesterOpen_(term.academicYear, term.semester);
     const saved = upsertStudentRecord_('Absensi', 'attendanceId', ['studentId', 'classId', 'academicYear', 'semester'], record);
