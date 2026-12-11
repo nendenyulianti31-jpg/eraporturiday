@@ -13,6 +13,7 @@ import { displayBoolean, parseCsv, prettyGroup } from '../utils.js';
 import Modal from '../components/Modal.jsx';
 import Pagination from '../components/Pagination.jsx';
 import AdvancedTableToolbar from '../components/AdvancedTableToolbar.jsx';
+import ElectiveGroupsPage from './ElectiveGroupsPage.jsx';
 
 const ENTITY_KEYS = Object.keys(ENTITY_CONFIG);
 const EMPTY_DATA = { Jurusan: [], Kelas: [], Siswa: [], Mapel: [], Pengampu: [], TemplateCP: [] };
@@ -713,6 +714,8 @@ export default function AdminPage() {
           {filteredUsers.length === 0 && <EmptyState title="Belum ada pengguna" description="Tambahkan akun Admin, Guru Mata Pelajaran, atau Wali Kelas." />}
         </section>
       )}
+
+      {section === 'elective' && <ElectiveGroupsPage token={token} />}
 
       {ENTITY_KEYS.includes(section) && (
         <section className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm">
