@@ -428,7 +428,7 @@ export default function TeacherPage() {
 
       {locked && <div className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-amber-900"><LockKeyhole size={19} className="mt-0.5 shrink-0" /><div><p className="text-sm font-semibold">Input nilai dikunci administrator</p><p className="mt-1 text-xs leading-5">Anda masih dapat melihat nilai, tetapi tidak dapat menyimpan atau mengubah draft pada semester ini.</p></div></div>}
 
-      {['penugasan', 'nilai'].includes(activeTab) && <section className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
+      {['penugasan', 'nilai', 'capaian'].includes(activeTab) && <section className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
         {loadingAssignments ? (
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" role="status" aria-label="Memuat penugasan">
             {[0, 1, 2].map((item) => <div key={item} className="rounded-lg border border-line p-4"><div className="skeleton-shimmer h-4 w-2/3 rounded" /><div className="skeleton-shimmer mt-3 h-3 w-1/2 rounded" /><div className="skeleton-shimmer mt-4 h-3 w-4/5 rounded" /></div>)}
@@ -536,7 +536,7 @@ export default function TeacherPage() {
           </section>
         </div>
       )}
-      {['nilai', 'capaian'].includes(activeTab) && activeAssignment && (
+      {activeTab === 'capaian' && activeAssignment && (
         <section className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div><h2 className="text-base font-semibold text-ink">Tujuan Pembelajaran & Capaian Kompetensi</h2><p className="mt-1 max-w-3xl text-xs leading-5 text-muted">Alurnya dibuat berurutan: buat Tujuan Pembelajaran (TP), pilih TP yang dinilai, isi capaian setiap siswa, lalu simpan. Menu ini khusus capaian kompetensi dan tidak mencampur formulir input nilai.</p><div className="mt-2 flex flex-wrap gap-2 text-[11px]"><span className="rounded-lg border border-line bg-canvas px-2.5 py-1.5 text-ink"><strong>Mapel:</strong> {activeAssignment.subject?.subjectName || "—"}</span><span className="rounded-lg border border-line bg-canvas px-2.5 py-1.5 text-ink"><strong>Tingkat:</strong> {activeAssignment.class?.tingkat ? `Kelas ${activeAssignment.class.tingkat}` : activeAssignment.class?.isElective ? "Kelompok pilihan · mengikuti tingkat peserta" : "—"}</span><span className="rounded-lg border border-line bg-canvas px-2.5 py-1.5 text-ink"><strong>Kelas/kelompok:</strong> {activeAssignment.class?.className || "—"}</span></div></div>
