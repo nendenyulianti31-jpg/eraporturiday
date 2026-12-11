@@ -47,5 +47,5 @@
  .report-page{box-sizing:border-box!important;width:184.6mm!important;max-width:none!important;min-height:304.6mm!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important;break-after:page;page-break-after:always}
  .report-page:last-child{break-after:auto;page-break-after:auto}
  .report-kokurikuler-item,.report-bottom-grid,.report-parent-response,.report-signature-pair,.report-principal-signature{break-inside:avoid;page-break-inside:avoid}
- .report-table tr{break-inside:avoid;page-break-inside:avoid}.report-table thead{display:table-header-group}.report-school-brand,.report-main-title{break-after:avoid;page-break-after:avoid} .report-page{orphans:3;widows:3}
+ .report-table tr{break-inside:avoid;page-break-inside:avoid}.report-grade-table tr{break-inside:auto;page-break-inside:auto}.report-table thead{display:table-header-group}.report-school-brand,.report-main-title{break-after:avoid;page-break-after:avoid} .report-page{orphans:3;widows:3}
 }
