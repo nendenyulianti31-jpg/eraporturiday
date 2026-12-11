@@ -2570,19 +2570,39 @@ function finalizeTeacherGrade_(data, user) {
     if (!grade) throw apiError_('NOT_FOUND', 'Draft nilai tidak ditemukan.');
     const term = { academicYear: String(grade.academicYear), semester: String(grade.semester) };
     assertSemesterOpen_(term.academicYear, term.semester);
-    requireTeacherAssignment_(user, grade.classId, grade.subjectId, term, grade.studentId);
-    if (String(grade.teacherId) !== String(user.userId)) throw apiError_('FORBIDDEN', 'Hanya guru pembuat draft yang dapat melakukan finalisasi.');
-    if (grade.status === 'FINAL') throw apiError_('GRADE_FINAL', 'Nilai sudah difinalisasi.');
     const assignment = requireTeacherAssignment_(user, grade.classId, grade.subjectId, term, grade.studentId);
+    if (String(grade.teacherId) !== String(user.userId)) throw apiError_('FORBIDDEN', 'Hanya guru pembuat draft yang dapat melakukan finalisasi.');
+    if (String(grade.status).toUpperCase() === 'FINAL') throw apiError_('GRADE_FINAL', 'Nilai sudah difinalisasi.');
+    if (String(grade.status).toUpperCase() !== 'DRAFT') throw apiError_('CONFLICT', 'Status nilai tidak valid untuk difinalisasi.');
+    const student = findById_('Siswa', grade.studentId);
+    if (!student || !toBoolean_(student.isActive) || String(student.classId) !== String(grade.classId)) {
+      throw apiError_('CONFLICT', 'Data siswa atau kelas pada draft nilai sudah berubah. Periksa kembali penempatan siswa.');
+    }
+    const activeSubject = findById_('Mapel', grade.subjectId);
+    if (!activeSubject || !toBoolean_(activeSubject.isActive)) throw apiError_('CONFLICT', 'Mata pelajaran pada draft nilai tidak aktif atau tidak ditemukan.');
+    const assignmentClassId = String(assignment.classId);
     const activeTps = getRows_('TujuanPembelajaran').filter(function (tp) {
-      return String(tp.assignmentId) === String(assignment.assignmentId) && toBoolean_(tp.isActive);
+      return String(tp.assignmentId) === String(assignment.assignmentId) &&
+        String(tp.teacherId) === String(assignment.teacherId) &&
+        String(tp.subjectId) === String(assignment.subjectId) &&
+        String(tp.classId) === assignmentClassId &&
+        String(tp.academicYear) === String(assignment.academicYear) &&
+        String(tp.semester) === String(assignment.semester) && toBoolean_(tp.isActive);
     });
     if (activeTps.length) {
       const achievements = getRows_('CapaianTP').filter(function (item) {
-        return String(item.studentId) === String(grade.studentId) && String(item.assignmentId) === String(assignment.assignmentId);
+        return String(item.studentId) === String(grade.studentId) &&
+          String(item.assignmentId) === String(assignment.assignmentId) &&
+          String(item.classId) === assignmentClassId &&
+          String(item.academicYear) === String(assignment.academicYear) &&
+          String(item.semester) === String(assignment.semester);
       });
       const missing = activeTps.filter(function (tp) {
-        return !achievements.some(function (item) { return String(item.tpId) === String(tp.tpId); });
+        return !achievements.some(function (item) {
+          return String(item.tpId) === String(tp.tpId) &&
+            String(item.teacherId) === String(assignment.teacherId) &&
+            String(item.subjectId) === String(assignment.subjectId);
+        });
       });
       if (missing.length) throw apiError_('VALIDATION_ERROR', 'Lengkapi capaian siswa untuk semua TP (' + missing.map(function (tp) { return 'TP ' + tp.sequence; }).join(', ') + ') sebelum finalisasi nilai.');
     }
