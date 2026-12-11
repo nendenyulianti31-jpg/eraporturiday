@@ -2607,6 +2607,9 @@ function finalizeTeacherGrade_(data, user) {
       if (missing.length) throw apiError_('VALIDATION_ERROR', 'Lengkapi capaian siswa untuk semua TP (' + missing.map(function (tp) { return 'TP ' + tp.sequence; }).join(', ') + ') sebelum finalisasi nilai.');
     }
     const assessment = getAssessmentScores_(grade.studentId, grade.subjectId, grade.classId, term);
+    if (assessment && String(assessment.teacherId) !== String(user.userId)) {
+      throw apiError_('CONFLICT', 'Data ASAT/ASAS tercatat atas guru lain. Periksa riwayat asesmen sebelum finalisasi.');
+    }
     if (grade.formativeAverage === '' || grade.formativeAverage === null || grade.formativeAverage === undefined ||
         grade.summativeAverage === '' || grade.summativeAverage === null || grade.summativeAverage === undefined ||
         !assessment || assessment.asatScore === '' || assessment.asasScore === '' || grade.finalScore === '' || grade.finalScore === null || grade.finalScore === undefined) {
