@@ -1386,7 +1386,10 @@ function validateEntityRecord_(entity, record, existingId) {
     requiredString_(record.name, 'Nama jurusan', 100);
   } else if (entity === 'Kelas') {
     requiredString_(record.className, 'Nama kelas', 80);
-    if (!findById_('Jurusan', record.jurusanId)) throw apiError_('VALIDATION_ERROR', 'Jurusan kelas tidak ditemukan.');
+    const classMajor = findById_('Jurusan', record.jurusanId);
+    if (!classMajor || !toBoolean_(classMajor.isActive)) {
+      throw apiError_('VALIDATION_ERROR', 'Jurusan kelas tidak ditemukan atau sudah tidak aktif.');
+    }
     if (['X', 'XI', 'XII'].indexOf(String(record.tingkat)) === -1) throw apiError_('VALIDATION_ERROR', 'Tingkat kelas harus X, XI, atau XII.');
     requiredString_(record.academicYear, 'Tahun ajaran kelas', 20);
     if (record.homeroomTeacherId && !userHasRole_(record.homeroomTeacherId, 'WALI_KELAS')) {
