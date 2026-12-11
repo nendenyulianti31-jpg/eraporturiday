@@ -11,9 +11,10 @@ const NO_BORDERS = {
   left: { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' },
   right: { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' },
 };
-const TABLE_WIDTH = 10466; // 184.6 mm: match F4 print content width
+const TABLE_WIDTH = 9638; // Base column grid in twips
+const DOCX_TABLE_WIDTH = 10466; // 184.6 mm: match F4 print content width
 const FONT = 'Arial';
-const WIDTH_SCALE = TABLE_WIDTH / 9638;
+const WIDTH_SCALE = DOCX_TABLE_WIDTH / TABLE_WIDTH;
 const scaleWidth = (value) => Math.round(value * WIDTH_SCALE);
 const pt = (value) => Math.round(value * 2);
 const textRun = (text, bold = false, size = 10) => new TextRun({
@@ -39,7 +40,7 @@ const cell = (content, width, options = {}) => new TableCell({
 });
 const row = (cells) => new TableRow({ cantSplit: false, children: cells });
 const table = (rows, widths, options = {}) => new Table({
-  width: { size: options.width ? scaleWidth(options.width) : TABLE_WIDTH, type: WidthType.DXA },
+  width: { size: options.width ? scaleWidth(options.width) : DOCX_TABLE_WIDTH, type: WidthType.DXA },
   columnWidths: widths.map(scaleWidth),
   layout: 'fixed',
   rows: rows.map((items) => row(items)),
@@ -112,7 +113,7 @@ function reportTables(report, logoBytes) {
   ].map((values) => values.map((value, index) => cell(para(value[0], { bold: value[1], size: 9.5, align: index === 1 || index === 4 ? AlignmentType.CENTER : AlignmentType.LEFT }), identityWidths[index])));
   const identity = table(identityRows, identityWidths);
   const schoolHeader = logoBytes ? new Table({
-    width: { size: TABLE_WIDTH, type: WidthType.DXA }, columnWidths: [scaleWidth(1000), scaleWidth(8638)], layout: 'fixed', borders: NO_BORDERS,
+    width: { size: DOCX_TABLE_WIDTH, type: WidthType.DXA }, columnWidths: [scaleWidth(1000), scaleWidth(8638)], layout: 'fixed', borders: NO_BORDERS,
     rows: [new TableRow({ cantSplit: true, children: [
       new TableCell({ width: { size: scaleWidth(1000), type: WidthType.DXA }, borders: NO_BORDERS, children: [new Paragraph({ children: [new ImageRun({ data: logoBytes, transformation: { width: 48, height: 48 } })] })] }),
       new TableCell({ width: { size: scaleWidth(8638), type: WidthType.DXA }, borders: NO_BORDERS, verticalAlign: VerticalAlign.CENTER, children: [para(school.schoolName || 'SMK Tutwuri Handayani', { bold: true, size: 12 }), para(school.schoolAddress || '', { size: 9 })] }),
