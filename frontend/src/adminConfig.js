@@ -52,7 +52,7 @@ export const ENTITY_CONFIG = {
   },
   Mapel: {
     title: 'Mata pelajaran', description: 'Kelompokkan mata pelajaran sesuai struktur kurikulum sekolah.', key: 'subjectId',
-    columns: ['code', 'subjectName', 'subjectGroup', 'jurusanId', 'isActive'],
+    columns: ['code', 'subjectName', 'subjectGroup', 'subjectType', 'jurusanId', 'isActive'],
     fields: [
       { name: 'code', label: 'Kode mapel', required: true },
       { name: 'subjectName', label: 'Nama mata pelajaran', required: true },
