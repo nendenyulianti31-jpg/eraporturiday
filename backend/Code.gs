@@ -2669,8 +2669,21 @@ function finalizeTeacherGrade_(data, user) {
       : grade.achievementDescription;
     const next = Object.assign({}, grade, { finalScore: finalScore, achievementDescription: achievementDescription,
       status: 'FINAL', finalizedAt: nowIso_(), finalizedBy: user.userId, updatedAt: nowIso_(), updatedBy: user.userId });
+    // Finalisasi belum dianggap berhasil sampai audit log tercatat.
+    // Jika pencatatan audit gagal, kembalikan status nilai ke snapshot DRAFT.
     writeRecord_('Nilai', grade._rowNumber, next);
-    addLog_(user, 'FINALIZE_GRADE', 'Nilai', gradeId, { studentId: grade.studentId, subjectId: grade.subjectId });
+    try {
+      addLog_(user, 'FINALIZE_GRADE', 'Nilai', gradeId, { studentId: grade.studentId, subjectId: grade.subjectId });
+    } catch (auditError) {
+      try {
+        writeRecord_('Nilai', grade._rowNumber, grade);
+      } catch (rollbackError) {
+        throw apiError_('SAVE_INCONSISTENT', 'Finalisasi tersimpan tetapi audit log gagal dan pemulihan status DRAFT juga gagal. Periksa nilai siswa ini sebelum melanjutkan. Detail: ' +
+          (auditError && auditError.message ? auditError.message : String(auditError)) + ' / Pemulihan: ' +
+          (rollbackError && rollbackError.message ? rollbackError.message : String(rollbackError)));
+      }
+      throw apiError_('AUDIT_LOG_FAILED', 'Finalisasi dibatalkan karena audit log gagal. Nilai dikembalikan ke status DRAFT. Coba lagi setelah koneksi spreadsheet stabil.');
+    }
     return { grade: publicGrade_(next) };
   });
 }
