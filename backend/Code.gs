@@ -1393,13 +1393,23 @@ function adminUpdateEntity_(data, user) {
         return String(current[field] || '') !== String(next[field] || '');
       });
       if (assignmentScopeChanged) {
+        const assignmentGroup = getRows_('KelompokMapelPilihan').find(function (group) {
+          return String(group.groupId) === String(current.classId);
+        });
+        const belongsToAssignment = function (row) {
+          const samePeriodAndSubject = String(row.subjectId) === String(current.subjectId) &&
+            String(row.academicYear) === String(current.academicYear) &&
+            String(row.semester) === String(current.semester);
+          if (!samePeriodAndSubject) return false;
+          if (String(row.classId) === String(current.classId) || String(row.assignmentId || '') === String(id)) return true;
+          return Boolean(assignmentGroup && getRows_('PesertaMapelPilihan').some(function (participant) {
+            return String(participant.groupId) === String(current.classId) &&
+              String(participant.studentId) === String(row.studentId);
+          }));
+        };
         const relatedData = [
-          ['Nilai', function (row) { return String(row.assignmentId || '') === String(id) ||
-            (String(row.classId) === String(current.classId) && String(row.subjectId) === String(current.subjectId) &&
-             String(row.academicYear) === String(current.academicYear) && String(row.semester) === String(current.semester)); }],
-          ['NilaiAsesmen', function (row) { return String(row.assignmentId || '') === String(id) ||
-            (String(row.classId) === String(current.classId) && String(row.subjectId) === String(current.subjectId) &&
-             String(row.academicYear) === String(current.academicYear) && String(row.semester) === String(current.semester)); }],
+          ['Nilai', belongsToAssignment],
+          ['NilaiAsesmen', belongsToAssignment],
           ['TujuanPembelajaran', function (row) { return String(row.assignmentId) === String(id); }],
           ['CapaianTP', function (row) { return String(row.assignmentId) === String(id); }]
         ];
