@@ -1622,7 +1622,10 @@ function validateEntityRecord_(entity, record, existingId) {
     requiredString_(record.nis, 'NIS', 30);
     requiredString_(record.fullName, 'Nama siswa', 150);
     if (['L', 'P'].indexOf(String(record.gender || '').toUpperCase()) === -1) throw apiError_('VALIDATION_ERROR', 'Jenis kelamin harus L atau P.');
-    if (!findById_('Kelas', record.classId)) throw apiError_('VALIDATION_ERROR', 'Kelas siswa tidak ditemukan.');
+    const studentClass = findById_('Kelas', record.classId);
+    if (!studentClass || (toBoolean_(record.isActive) && !toBoolean_(studentClass.isActive))) {
+      throw apiError_('VALIDATION_ERROR', 'Siswa aktif harus ditempatkan pada kelas yang masih aktif.');
+    }
   } else if (entity === 'Mapel') {
     requiredString_(record.code, 'Kode mapel', 30);
     requiredString_(record.subjectName, 'Nama mapel', 150);
