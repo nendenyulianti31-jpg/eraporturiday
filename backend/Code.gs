@@ -1250,9 +1250,28 @@ function setSemesterLock_(data, user) {
         ', DRAFT: ' + totals.drafts + ', belum diinput: ' + totals.missing +
         '. Tinjau ringkasan kelengkapan dan konfirmasi kembali jika tetap ingin mengunci.');
     }
-    putSetting_(semesterLockKey_(term.academicYear, term.semester), data.locked, 'BOOLEAN', user.userId);
-    addLog_(user, data.locked ? 'LOCK_SEMESTER' : 'UNLOCK_SEMESTER', 'Pengaturan', semesterLockKey_(term.academicYear, term.semester),
-      Object.assign({}, term, totals || {}));
+    const lockKey = semesterLockKey_(term.academicYear, term.semester);
+    const previousLock = findByField_('Pengaturan', 'settingKey', lockKey, true);
+    putSetting_(lockKey, data.locked, 'BOOLEAN', user.userId);
+    try {
+      addLog_(user, data.locked ? 'LOCK_SEMESTER' : 'UNLOCK_SEMESTER', 'Pengaturan', lockKey,
+        Object.assign({}, term, totals || {}));
+    } catch (auditError) {
+      try {
+        if (previousLock) {
+          writeRecord_('Pengaturan', previousLock._rowNumber, previousLock);
+        } else {
+          const insertedLock = findByField_('Pengaturan', 'settingKey', lockKey, true);
+          if (insertedLock) deleteRecord_('Pengaturan', insertedLock._rowNumber);
+        }
+        invalidateReferenceCache_('Pengaturan');
+      } catch (rollbackError) {
+        throw apiError_('SAVE_INCONSISTENT', 'Perubahan status kunci semester tersimpan tetapi audit log gagal dan pemulihan juga gagal. Periksa status kunci semester ini. Detail: ' +
+          (auditError && auditError.message ? auditError.message : String(auditError)) + ' / Pemulihan: ' +
+          (rollbackError && rollbackError.message ? rollbackError.message : String(rollbackError)));
+      }
+      throw apiError_('AUDIT_LOG_FAILED', 'Perubahan kunci semester dibatalkan karena audit log gagal. Status sebelumnya telah dipulihkan.');
+    }
     return { academicYear: term.academicYear, semester: term.semester, locked: data.locked, completeness: totals };
   });
 }
