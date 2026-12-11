@@ -2035,6 +2035,12 @@ function saveTeacherTp_(data, user) {
   }
   return withWriteLock_(function () {
     assertSemesterOpen_(context.term.academicYear, context.term.semester);
+    // Konteks awal dibaca sebelum lock. Pastikan penugasan belum berubah
+    // selama menunggu lock agar TP tidak tersimpan pada penugasan yang dicabut.
+    const activeAssignment = requireTeacherAssignment_(user, context.classId, context.subjectId, context.term);
+    if (String(activeAssignment.assignmentId) !== String(context.assignment.assignmentId)) {
+      throw apiError_('FORBIDDEN', 'Penugasan berubah. Muat ulang daftar mapel dan coba kembali.');
+    }
     const all = getRows_('TujuanPembelajaran');
     let current = null;
     if (data.tpId) {
