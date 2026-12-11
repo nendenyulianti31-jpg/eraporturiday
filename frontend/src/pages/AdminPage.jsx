@@ -349,9 +349,10 @@ export default function AdminPage() {
     setSwitchBusy(true);
     setNotice(null);
     try {
-      const switchedUser = await switchAccess(switchTargetId, switchPin);
+      await switchAccess(switchTargetId, switchPin);
       setSwitchPin('');
-      navigate(switchedUser.roles?.includes('GURU_MAPEL') ? '/teacher' : '/homeroom', { replace: true });
+      // AuthContext updates the active user; ProtectedLayout performs the single
+      // role-based redirect. Avoid a competing navigate() during the same render.
     } catch (error) {
       showNotice(error.message || 'Tukar Akses belum dapat dilakukan.', 'error');
     } finally {
