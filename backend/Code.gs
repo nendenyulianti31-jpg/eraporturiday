@@ -1618,10 +1618,42 @@ function saveElectiveGroup_(data, user) {
 
     // Pengampu tetap menjadi sumber daftar tugas guru. classId khusus ini hanya dipakai sebagai kunci kelompok;
     // kelas asli siswa tetap tersimpan pada Siswa dan Nilai.
-    const assignments = getRows_('Pengampu');
-    const assignment = assignments.find(function (row) { return String(row.classId) === groupId && String(row.subjectId) === subjectId && String(row.academicYear) === academicYear && String(row.semester) === semester; });
-    if (assignment) writeRecord_('Pengampu', assignment._rowNumber, Object.assign({}, assignment, { teacherId: teacherId }));
-    else appendRecords_('Pengampu', [{ assignmentId: makeId_(), teacherId: teacherId, subjectId: subjectId, classId: groupId, academicYear: academicYear, semester: semester, createdAt: now, createdBy: user.userId }]);
+    // Jika guru pada salah satu kelompok diganti, samakan guru untuk seluruh kelompok
+    // mapel dan periode yang sama (misalnya kelompok XI dan XII untuk PMKR).
+    const teacherChanged = Boolean(current && String(current.teacherId) !== teacherId);
+    const relatedGroups = teacherChanged
+      ? getRows_('KelompokMapelPilihan').filter(function (row) {
+          return String(row.subjectId) === subjectId &&
+            String(row.academicYear) === academicYear &&
+            String(row.semester) === semester;
+        })
+      : [group];
+    relatedGroups.forEach(function (relatedGroup) {
+      if (String(relatedGroup.teacherId) !== teacherId) {
+        writeRecord_('KelompokMapelPilihan', relatedGroup._rowNumber, Object.assign({}, relatedGroup, {
+          teacherId: teacherId,
+          updatedAt: now
+        }));
+      }
+      const assignments = getRows_('Pengampu');
+      const assignment = assignments.find(function (row) {
+        return String(row.classId) === String(relatedGroup.groupId) &&
+          String(row.subjectId) === subjectId &&
+          String(row.academicYear) === academicYear &&
+          String(row.semester) === semester;
+      });
+      if (assignment) {
+        if (String(assignment.teacherId) !== teacherId) {
+          writeRecord_('Pengampu', assignment._rowNumber, Object.assign({}, assignment, { teacherId: teacherId }));
+        }
+      } else {
+        appendRecords_('Pengampu', [{
+          assignmentId: makeId_(), teacherId: teacherId, subjectId: subjectId,
+          classId: relatedGroup.groupId, academicYear: academicYear, semester: semester,
+          createdAt: now, createdBy: user.userId
+        }]);
+      }
+    });
 
     getRows_('PesertaMapelPilihan').filter(function (row) { return String(row.groupId) === groupId; }).sort(function (a, b) { return b._rowNumber - a._rowNumber; }).forEach(function (row) {
       deleteRecord_('PesertaMapelPilihan', row._rowNumber);
