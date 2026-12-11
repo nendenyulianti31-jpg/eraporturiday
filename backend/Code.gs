@@ -1426,7 +1426,7 @@ function assertUniqueEntity_(entity, record, existingId) {
 function assertCanDeleteEntity_(entity, id) {
   const references = {
     Jurusan: [['Kelas', 'jurusanId'], ['Mapel', 'jurusanId']],
-    Kelas: [['Siswa', 'classId'], ['Pengampu', 'classId'], ['NilaiAsesmen', 'classId'], ['TujuanPembelajaran', 'classId'], ['CapaianTP', 'classId'], ['Absensi', 'classId'], ['Ekskul', 'classId'], ['P5', 'classId'], ['CatatanWali', 'classId']],
+    Kelas: [['Siswa', 'classId'], ['Pengampu', 'classId'], ['Nilai', 'classId'], ['NilaiAsesmen', 'classId'], ['TujuanPembelajaran', 'classId'], ['CapaianTP', 'classId'], ['Absensi', 'classId'], ['Ekskul', 'classId'], ['P5', 'classId'], ['CatatanWali', 'classId']],
     Siswa: [['Nilai', 'studentId'], ['NilaiAsesmen', 'studentId'], ['CapaianTP', 'studentId'], ['Absensi', 'studentId'], ['Ekskul', 'studentId'], ['P5', 'studentId'], ['CatatanWali', 'studentId'], ['PesertaMapelPilihan', 'studentId']],
     Mapel: [['Pengampu', 'subjectId'], ['Nilai', 'subjectId'], ['NilaiAsesmen', 'subjectId'], ['TujuanPembelajaran', 'subjectId'], ['CapaianTP', 'subjectId'], ['TemplateCP', 'subjectId'], ['KelompokMapelPilihan', 'subjectId']]
   }[entity] || [];
@@ -2030,13 +2030,16 @@ function saveTeacherGrade_(data, user) {
 
     const formativeAverage = averageScores_(formativeScores, 'Nilai formatif');
     const summativeAverage = averageScores_(summativeScores, 'Nilai sumatif');
+    const manualDescription = descriptionSource === 'MANUAL'
+      ? requiredString_(data.achievementDescription, 'Deskripsi capaian', 1000)
+      : '';
     const assessment = saveAssessmentScores_(data, user, term, String(student.classId), subjectId, studentId);
     const asatScore = assessment.asatScore === '' ? null : Number(assessment.asatScore);
     const asasScore = assessment.asasScore === '' ? null : Number(assessment.asasScore);
     const scoreWeights = getScoreWeights_();
     const finalScore = calculateFinalScore_(formativeAverage, summativeAverage, asatScore, asasScore, scoreWeights);
     const description = descriptionSource === 'MANUAL'
-      ? requiredString_(data.achievementDescription, 'Deskripsi capaian', 1000)
+      ? manualDescription
       : createAchievementDescription_(finalScore, subject);
     const now = nowIso_();
     const record = {
