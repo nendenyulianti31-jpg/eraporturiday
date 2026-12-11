@@ -3493,7 +3493,8 @@ function setAdminPasswordFromProperties() {
       });
       writeRecord_('Users', existing._rowNumber, next);
       invalidateReferenceCache_('Users');
-      addLog_(null, 'ADMIN_PASSWORD_RECOVERY', 'Users', existing.userId, { username: username, action: 'RESET_EXISTING' });
+      try { addLog_(null, 'ADMIN_PASSWORD_RECOVERY', 'Users', existing.userId, { username: username, action: 'RESET_EXISTING' }); }
+      catch (auditError) { invalidateReferenceCache_('Users'); rollbackSingleRecordAfterAuditFailure_('Users', 'userId', next, existing, auditError, 'Pemulihan akun admin'); }
       return { success: true, username: username, action: 'password-reset' };
     }
 
@@ -3509,7 +3510,8 @@ function setAdminPasswordFromProperties() {
     }, credentials);
     appendRecords_('Users', [record]);
     invalidateReferenceCache_('Users');
-    addLog_(null, 'ADMIN_PASSWORD_RECOVERY', 'Users', record.userId, { username: username, action: 'CREATED' });
+    try { addLog_(null, 'ADMIN_PASSWORD_RECOVERY', 'Users', record.userId, { username: username, action: 'CREATED' }); }
+    catch (auditError) { invalidateReferenceCache_('Users'); rollbackSingleRecordAfterAuditFailure_('Users', 'userId', record, null, auditError, 'Pembuatan akun admin darurat'); }
     return { success: true, username: username, action: 'created' };
   });
 
