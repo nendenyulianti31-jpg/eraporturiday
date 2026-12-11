@@ -1712,18 +1712,30 @@ function getTeacherGradeList_(data, user) {
   const term = getActiveTerm_(data);
   const classId = requiredString_(data.classId, 'ID kelas', 100);
   const subjectId = requiredString_(data.subjectId, 'ID mata pelajaran', 100);
-  requireTeacherAssignment_(user, classId, subjectId, term);
-  const classRecord = findById_('Kelas', classId);
+  const assignment = requireTeacherAssignment_(user, classId, subjectId, term);
+  const group = electiveGroupById_(assignment.classId);
+  const classRecord = group
+    ? { classId: group.groupId, className: group.groupName + ' · Kelompok pilihan' }
+    : findById_('Kelas', classId);
   const subject = findById_('Mapel', subjectId);
-  const students = getRows_('Siswa').filter(function (row) { return String(row.classId) === classId && toBoolean_(row.isActive); });
+  const memberIds = group ? getRows_('PesertaMapelPilihan').filter(function (row) {
+    return String(row.groupId) === String(group.groupId);
+  }).map(function (row) { return String(row.studentId); }) : null;
+  const students = getRows_('Siswa').filter(function (row) {
+    return toBoolean_(row.isActive) && (group ? memberIds.indexOf(String(row.studentId)) !== -1 : String(row.classId) === classId);
+  });
   const gradeMap = {};
   const assessmentMap = {};
+  const studentById = {};
+  students.forEach(function (student) { studentById[String(student.studentId)] = student; });
   getRows_('NilaiAsesmen').filter(function (row) {
-    return String(row.classId) === classId && String(row.subjectId) === subjectId &&
+    const student = studentById[String(row.studentId)];
+    return student && String(row.classId) === String(student.classId) && String(row.subjectId) === subjectId &&
       String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
   }).forEach(function (row) { assessmentMap[String(row.studentId)] = row; });
   getRows_('Nilai').filter(function (row) {
-    return String(row.classId) === classId && String(row.subjectId) === subjectId &&
+    const student = studentById[String(row.studentId)];
+    return student && String(row.classId) === String(student.classId) && String(row.subjectId) === subjectId &&
       String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
   }).forEach(function (grade) { gradeMap[String(grade.studentId)] = publicGrade_(grade); });
   return {
@@ -1739,119 +1751,6 @@ function getTeacherGradeList_(data, user) {
       return { student: student, grade: grade };
     })
   };
-}
-
-function getTeacherTpList_(data, user) {
-  const term = getActiveTerm_(data);
-  const classId = requiredString_(data.classId, 'ID kelas', 100);
-  const subjectId = requiredString_(data.subjectId, 'ID mapel', 100);
-  const assignment = requireTeacherAssignment_(user, classId, subjectId, term);
-  const studentId = String(data.studentId || '');
-  if (studentId) {
-    const student = findById_('Siswa', studentId);
-    const group = electiveGroupById_(assignment.classId);
-    if (!student || !toBoolean_(student.isActive) || (group ? !isElectiveParticipant_(group.groupId, studentId) : String(student.classId) !== classId)) {
-      throw apiError_('FORBIDDEN', 'Siswa tidak terdaftar pada kelas atau kelompok penugasan ini.');
-    }
-  }
-  const tps = getRows_('TujuanPembelajaran').filter(function (row) {
-    return String(row.assignmentId) === String(assignment.assignmentId) &&
-      String(row.teacherId) === String(user.userId) && String(row.academicYear) === term.academicYear &&
-      String(row.semester) === term.semester && toBoolean_(row.isActive);
-  }).sort(function (a, b) { return Number(a.sequence) - Number(b.sequence); });
-  const achievements = getRows_('CapaianTP').filter(function (row) {
-    return (!studentId || String(row.studentId) === studentId) && String(row.assignmentId) === String(assignment.assignmentId) &&
-      String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
-  });
-  return { assignmentId: assignment.assignmentId, term: term, locked: isSemesterLocked_(term.academicYear, term.semester),
-    tps: tps, achievements: achievements };
-}
-
-function saveTeacherTp_(data, user) {
-  const term = getActiveTerm_(data);
-  const classId = requiredString_(data.classId, 'ID kelas', 100);
-  const subjectId = requiredString_(data.subjectId, 'ID mapel', 100);
-  const assignment = requireTeacherAssignment_(user, classId, subjectId, term);
-  assertSemesterOpen_(term.academicYear, term.semester);
-  const title = requiredString_(data.title, 'Rumusan TP', 500);
-  const sequence = asFiniteNumber_(data.sequence, 'Urutan TP', 1, 99);
-  if (!Number.isInteger(sequence)) throw apiError_('VALIDATION_ERROR', 'Nomor TP harus berupa bilangan bulat.');
-  return withWriteLock_(function () {
-    const now = nowIso_();
-    const tpId = String(data.tpId || '');
-    let current = tpId ? findById_('TujuanPembelajaran', tpId) : null;
-    if (current && (String(current.teacherId) !== String(user.userId) || String(current.assignmentId) !== String(assignment.assignmentId))) {
-      throw apiError_('FORBIDDEN', 'TP hanya dapat diubah oleh guru pemilik penugasan.');
-    }
-    const duplicate = getRows_('TujuanPembelajaran').find(function (row) {
-      return String(row.assignmentId) === String(assignment.assignmentId) && String(row.sequence) === String(sequence) &&
-        toBoolean_(row.isActive) && String(row.tpId) !== tpId;
-    });
-    if (duplicate) throw apiError_('DUPLICATE', 'Nomor TP tersebut sudah digunakan pada penugasan ini.');
-    const record = { tpId: current ? current.tpId : makeId_(), assignmentId: assignment.assignmentId,
-      teacherId: user.userId, subjectId: subjectId, classId: classId, academicYear: term.academicYear,
-      semester: term.semester, sequence: sequence, title: title, isActive: true,
-      createdAt: current ? current.createdAt : now, updatedAt: now };
-    if (current) writeRecord_('TujuanPembelajaran', current._rowNumber, record);
-    else appendRecords_('TujuanPembelajaran', [record]);
-    addLog_(user, current ? 'UPDATE_TP' : 'CREATE_TP', 'TujuanPembelajaran', record.tpId, { assignmentId: assignment.assignmentId, sequence: sequence });
-    delete record._rowNumber;
-    return { tp: record };
-  });
-}
-
-function saveTeacherTpAssessmentsBulk_(data, user) {
-  const items = Array.isArray(data.items) ? data.items : [];
-  if (!items.length || items.length > 500) throw apiError_('VALIDATION_ERROR', 'Impor harus berisi 1 sampai 500 baris.');
-  const results = [];
-  items.forEach(function (item, index) {
-    try {
-      results.push(saveTeacherTpAssessment_(item, user));
-    } catch (error) {
-      throw apiError_('BULK_IMPORT_ERROR', 'Baris ' + (index + 2) + ' gagal disimpan: ' + (error.message || String(error)) + '. Sebanyak ' + results.length + ' baris sebelumnya sudah tersimpan.');
-    }
-  });
-  return { saved: results.length };
-}
-
-function saveTeacherTpAssessment_(data, user) {
-  const term = getActiveTerm_(data);
-  const tpId = requiredString_(data.tpId, 'ID TP', 100);
-  const studentId = requiredString_(data.studentId, 'ID siswa', 100);
-  const score = asFiniteNumber_(data.score, 'Nilai ketercapaian TP', 0, 100);
-  const mastery = requiredString_(data.mastery, 'Penguasaan siswa', 700);
-  const guidance = requiredString_(data.guidance, 'Bagian yang perlu bimbingan', 700);
-  return withWriteLock_(function () {
-    assertSemesterOpen_(term.academicYear, term.semester);
-    const tp = findById_('TujuanPembelajaran', tpId);
-    if (!tp || !toBoolean_(tp.isActive)) throw apiError_('NOT_FOUND', 'TP tidak ditemukan atau tidak aktif.');
-    requireTeacherAssignment_(user, tp.classId, tp.subjectId, term);
-    if (String(tp.teacherId) !== String(user.userId) || String(tp.academicYear) !== term.academicYear ||
-        String(tp.semester) !== term.semester) throw apiError_('FORBIDDEN', 'TP bukan milik penugasan guru ini.');
-    const student = findById_('Siswa', studentId);
-    const tpGroup = electiveGroupById_(tp.classId);
-    if (!student || !toBoolean_(student.isActive) || (tpGroup ? !isElectiveParticipant_(tpGroup.groupId, studentId) : String(student.classId) !== String(tp.classId))) {
-      throw apiError_('FORBIDDEN', 'Siswa tidak terdaftar aktif pada kelas atau kelompok penugasan ini.');
-    }
-    const grade = getRows_('Nilai').find(function (row) {
-      return String(row.studentId) === studentId && String(row.subjectId) === String(tp.subjectId) &&
-        String(row.classId) === String(student.classId) && String(row.academicYear) === term.academicYear &&
-        String(row.semester) === term.semester && row.status === 'FINAL';
-    });
-    if (grade) throw apiError_('GRADE_FINAL', 'Capaian TP tidak dapat diubah karena nilai mata pelajaran sudah final.');
-    const rows = getRows_('CapaianTP');
-    const current = rows.find(function (row) { return String(row.tpId) === tpId && String(row.studentId) === studentId; });
-    const now = nowIso_();
-    const record = { achievementId: current ? current.achievementId : makeId_(), tpId: tpId,
-      assignmentId: tp.assignmentId, teacherId: user.userId, subjectId: tp.subjectId, classId: tp.classId,
-      studentId: studentId, academicYear: term.academicYear, semester: term.semester, score: score,
-      mastery: mastery, guidance: guidance, createdAt: current ? current.createdAt : now, updatedAt: now };
-    if (current) writeRecord_('CapaianTP', current._rowNumber, record);
-    else appendRecords_('CapaianTP', [record]);
-    addLog_(user, 'SAVE_TP_ACHIEVEMENT', 'CapaianTP', record.achievementId, { tpId: tpId, studentId: studentId });
-    delete record._rowNumber;
-    return { achievement: record };
-  });
 }
 
 function publicGrade_(grade) {
@@ -1963,7 +1862,7 @@ function saveTeacherGrade_(data, user) {
 
     const formativeAverage = averageScores_(formativeScores, 'Nilai formatif');
     const summativeAverage = averageScores_(summativeScores, 'Nilai sumatif');
-    const assessment = saveAssessmentScores_(data, user, term, classId, subjectId, studentId);
+    const assessment = saveAssessmentScores_(data, user, term, String(student.classId), subjectId, studentId);
     const asatScore = assessment.asatScore === '' ? null : Number(assessment.asatScore);
     const asasScore = assessment.asasScore === '' ? null : Number(assessment.asasScore);
     const scoreWeights = getScoreWeights_();
