@@ -1770,6 +1770,37 @@ function saveElectiveGroup_(data, user) {
     return student;
   });
   return withWriteLock_(function () {
+    // Validasi ulang semua referensi setelah memperoleh lock. Data yang lolos
+    // pemeriksaan awal bisa berubah ketika permintaan menunggu lock.
+    const lockedSubject = getRows_('Mapel').find(function (row) {
+      return String(row.subjectId) === subjectId;
+    });
+    if (!lockedSubject || !toBoolean_(lockedSubject.isActive) ||
+        String(lockedSubject.subjectType || 'WAJIB').toUpperCase() !== 'PILIHAN') {
+      throw apiError_('CONFLICT', 'Mata pelajaran berubah atau tidak lagi aktif/berjenis Pilihan. Muat ulang data.');
+    }
+    const lockedTeacher = getRows_('Users').find(function (row) {
+      return String(row.userId) === teacherId;
+    });
+    if (!lockedTeacher || !toBoolean_(lockedTeacher.isActive) ||
+        parseJsonArray_(lockedTeacher.roles).indexOf('GURU_MAPEL') === -1) {
+      throw apiError_('CONFLICT', 'Akun guru berubah atau tidak lagi aktif sebagai guru mata pelajaran.');
+    }
+    const lockedStudents = ids.map(function (id) {
+      const student = getRows_('Siswa').find(function (row) {
+        return String(row.studentId) === id;
+      });
+      if (!student || !toBoolean_(student.isActive)) {
+        throw apiError_('CONFLICT', 'Ada siswa yang berubah status atau tidak lagi aktif. Muat ulang daftar siswa.');
+      }
+      const studentClass = getRows_('Kelas').find(function (row) {
+        return String(row.classId) === String(student.classId);
+      });
+      if (!studentClass || !toBoolean_(studentClass.isActive)) {
+        throw apiError_('CONFLICT', 'Kelas siswa ' + String(student.fullName || id) + ' tidak lagi aktif.');
+      }
+      return student;
+    });
     const groupId = String(data.groupId || makeId_());
     const current = findById_('KelompokMapelPilihan', groupId);
     if (current && (String(current.subjectId) !== subjectId || String(current.academicYear) !== academicYear || String(current.semester) !== semester)) {
@@ -1781,7 +1812,7 @@ function saveElectiveGroup_(data, user) {
         String(row.academicYear) === academicYear && String(row.semester) === semester;
     });
     if (duplicateGroup) throw apiError_('DUPLICATE', 'Nama kelompok tersebut sudah digunakan untuk mapel dan periode ini.');
-    students.forEach(function (student) {
+    lockedStudents.forEach(function (student) {
       const alreadyInRegularClass = getRows_('Pengampu').some(function (assignment) {
         return String(assignment.classId) === String(student.classId) && String(assignment.subjectId) === subjectId &&
           String(assignment.academicYear) === academicYear && String(assignment.semester) === semester;
@@ -1917,11 +1948,11 @@ function saveElectiveGroup_(data, user) {
     getRows_('PesertaMapelPilihan').filter(function (row) { return String(row.groupId) === groupId; }).sort(function (a, b) { return b._rowNumber - a._rowNumber; }).forEach(function (row) {
       deleteRecord_('PesertaMapelPilihan', row._rowNumber);
     });
-    appendRecords_('PesertaMapelPilihan', students.map(function (student) {
+    appendRecords_('PesertaMapelPilihan', lockedStudents.map(function (student) {
       return { participantId: makeId_(), groupId: groupId, studentId: student.studentId, createdAt: now, createdBy: user.userId };
     }));
-    addLog_(user, current ? 'UPDATE_ELECTIVE_GROUP' : 'CREATE_ELECTIVE_GROUP', 'KelompokMapelPilihan', groupId, { studentCount: students.length, subjectId: subjectId });
-    return { group: Object.assign({}, group, { studentIds: ids, studentCount: ids.length }) };
+    addLog_(user, current ? 'UPDATE_ELECTIVE_GROUP' : 'CREATE_ELECTIVE_GROUP', 'KelompokMapelPilihan', groupId, { studentCount: lockedStudents.length, subjectId: subjectId });
+    return { group: Object.assign({}, group, { studentIds: ids, studentCount: lockedStudents.length }) };
   });
 }
 
