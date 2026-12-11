@@ -1630,6 +1630,30 @@ function saveElectiveGroup_(data, user) {
         return String(row.assignmentId) === String(groupId) || String(row.classId) === String(groupId);
       });
       if (hasLearningData) throw apiError_('CONFLICT', 'Peserta kelompok tidak dapat diubah karena kelompok sudah memiliki data nilai atau capaian. Buat kelompok baru untuk perubahan peserta.');
+
+      // Peserta baru juga tidak boleh membawa nilai mapel/periode yang sama dari
+      // penugasan lain; kolom classId pada Nilai menyimpan kelas asal siswa,
+      // bukan groupId, sehingga nilai lama berpotensi terbaca sebagai nilai kelompok baru.
+      const addedMemberIds = nextMembers.filter(function (id) { return existingMembers.indexOf(id) === -1; });
+      const hasPriorSubjectData = getRows_('Nilai').some(function (row) {
+        return addedMemberIds.indexOf(String(row.studentId)) !== -1 &&
+          String(row.subjectId) === subjectId && String(row.academicYear) === academicYear &&
+          String(row.semester) === semester;
+      }) || getRows_('NilaiAsesmen').some(function (row) {
+        return addedMemberIds.indexOf(String(row.studentId)) !== -1 &&
+          String(row.subjectId) === subjectId && String(row.academicYear) === academicYear &&
+          String(row.semester) === semester;
+      }) || getRows_('CapaianTP').some(function (achievement) {
+        if (addedMemberIds.indexOf(String(achievement.studentId)) === -1) return false;
+        const tp = getRows_('TujuanPembelajaran').find(function (item) {
+          return String(item.tpId) === String(achievement.tpId);
+        });
+        return Boolean(tp && String(tp.subjectId) === subjectId &&
+          String(tp.academicYear) === academicYear && String(tp.semester) === semester);
+      });
+      if (hasPriorSubjectData) {
+        throw apiError_('CONFLICT', 'Peserta baru sudah memiliki nilai atau capaian pada mapel dan periode ini dari penugasan sebelumnya. Periksa riwayatnya sebelum memasukkan siswa ke kelompok.');
+      }
     }
     // Pergantian guru disinkronkan ke seluruh kelompok mapel/periode yang sama.
     // Jika sudah ada data akademik, jangan pindahkan kepemilikan penugasan karena
