@@ -3263,7 +3263,7 @@ function getGradeCompleteness_(data, homeroomUser) {
   // Ambil snapshot sekali agar ringkasan tidak membaca sheet berulang kali
   // untuk setiap kelas, kelompok pilihan, dan peserta.
   const students = getRows_('Siswa').filter(function (row) {
-    return classIdSet[String(row.classId)] && toBoolean_(row.isActive);
+    return classIdSet[String(row.classId || '').trim()] && toBoolean_(row.isActive);
   });
   const studentById = Object.create(null);
   students.forEach(function (student) {
@@ -3300,20 +3300,20 @@ function getGradeCompleteness_(data, homeroomUser) {
   }
   function groupHasClassParticipant_(groupId, classId) {
     return participants.some(function (participant) {
-      if (String(participant.groupId) !== String(groupId)) return false;
-      const student = studentById[String(participant.studentId)];
+      if (String(participant.groupId || '').trim() !== String(groupId || '').trim()) return false;
+      const student = studentById[String(participant.studentId || '').trim()];
       return Boolean(student && String(student.classId) === String(classId));
     });
   }
 
   const assignments = getReferenceRows_('Pengampu').filter(function (row) {
     if (String(row.academicYear) !== term.academicYear || String(row.semester) !== term.semester) return false;
-    if (classIdSet[String(row.classId)]) return true;
-    const group = groupById[String(row.classId)];
+    if (classIdSet[String(row.classId || '').trim()]) return true;
+    const group = groupById[String(row.classId || '').trim()];
     if (!groupMatchesAssignment_(group, row)) return false;
     return participants.some(function (participant) {
-      if (String(participant.groupId) !== String(group.groupId)) return false;
-      const student = studentById[String(participant.studentId)];
+      if (String(participant.groupId || '').trim() !== String(group.groupId || '').trim()) return false;
+      const student = studentById[String(participant.studentId || '').trim()];
       return Boolean(student);
     });
   });
@@ -3367,7 +3367,7 @@ function getGradeCompleteness_(data, homeroomUser) {
       classStudents.forEach(function (student) {
         if (group && !participants.some(function (participant) {
           return String(participant.groupId) === String(group.groupId) &&
-            String(participant.studentId) === String(student.studentId);
+            String(participant.studentId || '').trim() === String(student.studentId || '').trim();
         })) return;
         expected += 1;
         const gradeKey = JSON.stringify([
