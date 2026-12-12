@@ -60,3 +60,12 @@ Deskripsi gabungan dibentuk otomatis dari deskripsi semua mata pelajaran sumber,
 Kolom lama `NilaiAsesmen.asatScore` tetap dipakai sebagai penyimpanan nilai ASTS agar data historis tidak perlu dipindahkan. Label dan keterangan aplikasi menyebutnya ASTS; properti API lama dapat tetap menggunakan nama `asatScore` selama masa kompatibilitas.
 
 Penggabungan dilakukan pada objek data rapor, bukan dengan menghapus atau menggabungkan baris nilai sumber di Google Sheets. Komponen dan tata letak cetak rapor tidak diubah.
+
+
+## 6. KKM dan Deskripsi Kompetensi Otomatis
+
+KKM diatur oleh Administrator pada setiap data mata pelajaran sumber (rentang 0–100), karena batas ketuntasan dapat berbeda antar mata pelajaran. Nilai rata-rata formatif setiap TP dibandingkan dengan KKM mata pelajaran tersebut:
+- Nilai TP sama dengan atau lebih besar dari KKM masuk ke **Menunjukkan Penguasaan**.
+- Nilai TP di bawah KKM masuk ke **Perlu Bimbingan**.
+
+Pada mata pelajaran gabungan, sistem menggabungkan kedua kategori secara terpisah dari seluruh mata pelajaran sumber, dengan menghindari kalimat TP yang identik. Guru tetap mengelola TP dan nilai formatif pada mata pelajarannya masing-masing. Jika KKM suatu mata pelajaran sumber belum diatur, rapor tidak dibuat sampai Administrator melengkapinya. Layout cetak rapor tetap menggunakan komponen yang sudah ada.
