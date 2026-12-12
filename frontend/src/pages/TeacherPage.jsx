@@ -242,7 +242,7 @@ export default function TeacherPage() {
       ['PANDUAN IMPOR NILAI'],['Kolom','Petunjuk'],
       ['nis','Identitas siswa. Jangan diubah. Harus sesuai NIS di aplikasi.'],
       ['nama_siswa','Nama siswa untuk referensi; jangan diubah.'],
-      ['formatif','Masukkan satu atau beberapa nilai 0–100. Jika lebih dari satu, pisahkan dengan koma.'],
+      ['formatif','Tidak perlu diisi jika penugasan memiliki TP. Nilai formatif otomatis dihitung dari rata-rata asesmen pada setiap TP. Kolom ini hanya untuk penugasan lama yang belum menggunakan TP.'],
       ['sumatif','Masukkan satu atau beberapa nilai 0–100. Jika lebih dari satu, pisahkan dengan koma.'],
       ['asat','Nilai ASAT 0–100. Wajib diisi untuk menghitung nilai akhir.'],
       ['asas','Nilai ASAS 0–100. Wajib diisi untuk menghitung nilai akhir.'],
@@ -286,7 +286,7 @@ export default function TeacherPage() {
         const asat=String(item.asat??'').trim()===''?'':Number(String(item.asat).replace(',','.'));
         const asas=String(item.asas??'').trim()===''?'':Number(String(item.asas).replace(',','.'));
         if((asat!==''&&(!Number.isFinite(asat)||asat<0||asat>100))||(asas!==''&&(!Number.isFinite(asas)||asas<0||asas>100)))throw new Error(`Baris ${index+2}: ASAT/ASAS harus 0–100 atau dikosongkan.`);
-        if(!formativeScores.length||!summativeScores.length||asat===''||asas==='')throw new Error(`Baris ${index+2}: formatif, sumatif, ASAT, dan ASAS wajib lengkap untuk menghitung nilai akhir.`);
+        if((!formativeScores.length&&!tpList.length)||!summativeScores.length||asat===''||asas==='')throw new Error(`Baris ${index+2}: lengkapi asesmen formatif TP (atau nilai formatif untuk penugasan lama), sumatif, ASAT, dan ASAS.`);
         return {studentId:found.student.studentId,studentName:found.student.fullName,nis,formativeScores,summativeScores,asatScore:asat,asasScore:asas};
       });
       setGradeImportPreview(mapped);
