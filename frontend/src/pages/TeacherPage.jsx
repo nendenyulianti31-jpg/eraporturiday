@@ -268,14 +268,17 @@ export default function TeacherPage() {
   const selectedTpAchievement = tpAchievements.find((item) => item.tpId === selectedTpId) || null;
   const filteredTpRows = useMemo(() => {
     const q = tpSearch.trim().toLowerCase();
+    const sequenceIndex = Math.max(0, Number(selectedTp?.sequence || 1) - 1);
     return rows.map(({student,grade}) => {
       const saved = tpAchievements.find((item) => String(item.tpId) === String(selectedTpId) && String(item.studentId) === String(student.studentId));
-      const legacyScores = saved?.assessmentScores?.length ? saved.assessmentScores : (saved?.score !== undefined && saved?.score !== '' ? [saved.score] : []);
-      const draft = tpGrid[selectedTpId + ':' + student.studentId] || {scoreText:legacyScores.join(', ')};
+      const storedScores = grade?.formativeScores || [];
+      const legacyScore = getTpScoreForStudent(tpAchievements, selectedTpId, student.studentId);
+      const score = storedScores.length ? (storedScores[sequenceIndex] ?? '') : legacyScore;
+      const draft = { scoreText: score === '' || score === null || score === undefined ? '' : String(score) };
       const values = [student.fullName,student.nis,draft.scoreText,grade?.status || 'Belum diisi'];
       return {student,grade,saved,draft,values};
     }).filter(row => !q || row.values.some(value => String(value ?? '').toLowerCase().includes(q)));
-  }, [rows, tpAchievements, tpGrid, selectedTpId, tpSearch]);
+  }, [rows, tpAchievements, selectedTpId, selectedTp, tpSearch]);
   const visibleTpRows = useMemo(() => filteredTpRows.slice((tpPage - 1) * tpPageSize, tpPage * tpPageSize), [filteredTpRows, tpPage, tpPageSize]);
   useEffect(() => { setTpPage(1); }, [selectedTpId, activeKey]);
   useEffect(() => { const maxPage = Math.max(1, Math.ceil(filteredTpRows.length / tpPageSize)); if (tpPage > maxPage) setTpPage(maxPage); }, [filteredTpRows.length, tpPage, tpPageSize]);
@@ -323,9 +326,15 @@ export default function TeacherPage() {
       rows.forEach(({ student, grade }) => {
         const studentId = String(student.studentId);
         if (current[studentId]?.dirty) return;
+        const savedFormativeScores = (grade?.formativeScores || []).map((value) => value === '' || value === null || value === undefined ? '' : String(value));
         const formativeScores = tpList.length
-          ? tpList.map((tp) => getTpScoreForStudent(tpAchievements, tp.tpId, studentId))
-          : (grade?.formativeScores || []).map((value) => String(value));
+          ? tpList.map((tp) => {
+              const index = Math.max(0, Number(tp.sequence) - 1);
+              if (savedFormativeScores.length) return savedFormativeScores[index] ?? '';
+              const legacyScore = getTpScoreForStudent(tpAchievements, tp.tpId, studentId);
+              return legacyScore === '' ? '' : String(legacyScore);
+            })
+          : savedFormativeScores;
         next[studentId] = {
           formativeScores: formativeScores.map((value) => value === '' ? '' : String(value)),
           summativeScores: (grade?.summativeScores || []).map((value) => String(value)),
@@ -349,7 +358,15 @@ export default function TeacherPage() {
   const gradeTableRows = useMemo(() => rows.map(({ student, grade }) => {
     const studentId = String(student.studentId);
     const draft = gradeTableDrafts[studentId] || {
-      formativeScores: tpList.length ? tpList.map((tp) => getTpScoreForStudent(tpAchievements, tp.tpId, studentId)).map((value) => value === '' ? '' : String(value)) : (grade?.formativeScores || []).map(String),
+      formativeScores: tpList.length
+        ? tpList.map((tp) => {
+            const index = Math.max(0, Number(tp.sequence) - 1);
+            const stored = (grade?.formativeScores || [])[index];
+            if (stored !== undefined) return String(stored);
+            const legacyScore = getTpScoreForStudent(tpAchievements, tp.tpId, studentId);
+            return legacyScore === '' ? '' : String(legacyScore);
+          })
+        : (grade?.formativeScores || []).map((value) => value === '' || value === null || value === undefined ? '' : String(value)),
       summativeScores: (grade?.summativeScores || []).map(String),
       asatScore: grade?.asatScore === undefined || grade?.asatScore === null ? '' : String(grade.asatScore),
       asasScore: grade?.asasScore === undefined || grade?.asasScore === null ? '' : String(grade.asasScore),
@@ -358,14 +375,14 @@ export default function TeacherPage() {
       dirty: false
     };
     const formativeScores = tpList.length
-      ? tpList.map((tp) => getTpScoreForStudent(tpAchievements, tp.tpId, studentId))
+      ? tpList.map((tp) => draft.formativeScores[Math.max(0, Number(tp.sequence) - 1)] ?? '')
       : draft.formativeScores.slice(0, formativeColumnCount);
     const summativeScores = draft.summativeScores.slice(0, summativeColumnCount);
     const formativeAverage = averageNumericCells(formativeScores);
     const summativeAverage = averageNumericCells(summativeScores);
     const asatScore = formatNumericCell(draft.asatScore);
     const asasScore = formatNumericCell(draft.asasScore);
-    const allTpComplete = !tpList.length || tpList.every((tp) => getTpScoreForStudent(tpAchievements, tp.tpId, studentId) !== '');
+    const allTpComplete = !tpList.length || tpList.every((tp) => formatNumericCell(formativeScores[Math.max(0, Number(tp.sequence) - 1)]) !== '');
     const finalScore = [formativeAverage, summativeAverage, asatScore, asasScore].some((value) => value === null || value === '') || !allTpComplete
       ? null : Math.round(((formativeAverage + summativeAverage + asatScore + asasScore) / 4) * 100) / 100;
     return { student, grade, draft, formativeScores, summativeScores, formativeAverage, summativeAverage, asatScore, asasScore, finalScore, allTpComplete };
@@ -601,8 +618,10 @@ export default function TeacherPage() {
     let failed = null;
     try {
       const prepared = pending.map((row) => {
-        const parseColumnValues = (values, label) => values.map((value) => String(value ?? '').trim()).filter(Boolean).map((value) => {
-          const number = Number(value.replace(',', '.'));
+        const parseColumnValues = (values, label) => values.map((value) => {
+          const raw = String(value ?? '').trim();
+          if (!raw) return '';
+          const number = Number(raw.replace(',', '.'));
           if (!Number.isFinite(number) || number < 0 || number > 100) throw new Error(row.student.fullName + ': ' + label + ' harus berada pada rentang 0–100.');
           return number;
         });
@@ -620,7 +639,7 @@ export default function TeacherPage() {
             classId: activeAssignment.class.classId,
             subjectId: activeAssignment.subject.subjectId,
             studentId: row.student.studentId,
-            formativeScores: tpList.length ? [] : parseColumnValues(row.draft.formativeScores.slice(0, formativeColumnCount), 'Formatif'),
+            formativeScores: parseColumnValues(row.draft.formativeScores.slice(0, tpList.length || formativeColumnCount), 'Formatif'),
             summativeScores: parseColumnValues(row.draft.summativeScores.slice(0, summativeColumnCount), 'Sumatif'),
             asatScore,
             asasScore,
@@ -694,11 +713,12 @@ export default function TeacherPage() {
       const ready = latestRows.filter(({ student, grade }) => {
         if (!grade?.gradeId || grade.status === 'FINAL') return false;
         const studentId = String(student.studentId);
+        const storedFormative = grade.formativeScores || [];
         const formativeValues = currentTps.length
-          ? currentTps.map((tp) => getTpScoreForStudent(currentAchievements, tp.tpId, studentId))
-          : (grade.formativeScores || []);
+          ? currentTps.map((tp) => storedFormative[Math.max(0, Number(tp.sequence) - 1)] ?? '')
+          : storedFormative;
         const allTpComplete = !currentTps.length || currentTps.every(
-          (tp) => getTpScoreForStudent(currentAchievements, tp.tpId, studentId) !== ''
+          (tp) => formatNumericCell(storedFormative[Math.max(0, Number(tp.sequence) - 1)]) !== ''
         );
         return averageNumericCells(formativeValues) !== null &&
           allTpComplete &&
@@ -765,14 +785,14 @@ export default function TeacherPage() {
   function downloadGradeTemplate() {
     const XLSX = window.XLSX;
     if (!XLSX) { setError('Fitur Excel belum termuat. Muat ulang halaman.'); return; }
-    const formativeHeaders = tpList.length ? [] : Array.from({ length: 10 }, (_, index) => 'F' + (index + 1));
+    const formativeHeaders = Array.from({ length: Math.max(10, tpList.length) }, (_, index) => 'F' + (index + 1));
     const summativeHeaders = Array.from({ length: 10 }, (_, index) => 'U' + (index + 1));
     const headers = ['nis', 'nama_siswa', ...formativeHeaders, ...summativeHeaders, 'asts', 'asas'];
     const data = [
       headers,
       ...rows.filter(({ grade }) => grade?.status !== 'FINAL').map(({ student, grade }) => {
         const draft = gradeTableDrafts[String(student.studentId)] || {};
-        const formative = tpList.length ? [] : (draft.formativeScores || grade?.formativeScores || []);
+        const formative = draft.formativeScores || grade?.formativeScores || [];
         const summative = draft.summativeScores || grade?.summativeScores || [];
         return [
           student.nis || '', student.fullName,
@@ -791,9 +811,7 @@ export default function TeacherPage() {
       ['Kolom', 'Petunjuk'],
       ['nis', 'Identitas siswa. Jangan diubah. Harus sesuai NIS pada aplikasi.'],
       ['nama_siswa', 'Nama siswa sebagai referensi. Jangan diubah.'],
-      [tpList.length ? 'Formatif' : 'F1–F10', tpList.length
-        ? 'Nilai formatif diambil otomatis dari asesmen pada setiap TP. Input atau koreksi nilai formatif melalui menu Capaian Kompetensi, bukan pada file ini.'
-        : 'Masukkan nilai Formatif 1 sampai 10. Kolom yang tidak digunakan boleh dikosongkan. Setiap nilai harus 0–100.'],
+      ['F1–F' + Math.max(10, tpList.length), 'Masukkan nilai Formatif sesuai nomor TP. TP 1 terhubung ke F1, TP 2 ke F2, dan seterusnya. Kolom yang belum digunakan boleh dikosongkan. Setiap nilai harus 0–100.'],
       ['U1–U10', 'Masukkan nilai Sumatif/ulangan harian. Kolom yang tidak digunakan boleh dikosongkan. Nilai kosong tidak dihitung sebagai nol.'],
       ['asts', 'Nilai ASTS 0–100. Satu nilai untuk setiap siswa.'],
       ['asas', 'Nilai ASAS 0–100. Satu nilai untuk setiap siswa.'],
@@ -823,7 +841,7 @@ export default function TeacherPage() {
       const formativeColumns = headers.filter((value) => /^f\\d+$/.test(value)).sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)));
       const summativeColumns = headers.filter((value) => /^u\\d+$/.test(value)).sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)));
       const astsColumn = headers.includes('asts') ? 'asts' : (headers.includes('asat') ? 'asat' : '');
-      const hasFormative = tpList.length > 0 || formativeColumns.length > 0 || headers.includes('formatif');
+      const hasFormative = formativeColumns.length > 0 || headers.includes('formatif');
       const hasSummative = summativeColumns.length > 0 || headers.includes('sumatif');
       if (!headers.includes('nis') || !headers.includes('asas') || !astsColumn || !hasFormative || !hasSummative) {
         throw new Error('Header kolom tidak sesuai. Gunakan template resmi dari tombol Impor / Unduh Excel.');
@@ -836,22 +854,25 @@ export default function TeacherPage() {
         if (seen.has(nis)) throw new Error(`Baris ${index + 2}: NIS ${nis} duplikat.`);
         seen.add(nis);
         if (found.grade?.status === 'FINAL') throw new Error(`Baris ${index + 2}: nilai ${found.student.fullName} sudah FINAL dan tidak dapat diubah.`);
-        const parseValues = (values, label) => values.map((raw) => String(raw ?? '').trim()).filter(Boolean).map((raw) => {
-          const number = Number(raw.replace(',', '.'));
+        const parseValues = (values, label, preserveSlots = false) => values.map((raw) => {
+          const text = String(raw ?? '').trim();
+          if (!text) return preserveSlots ? '' : null;
+          const number = Number(text.replace(',', '.'));
           if (!Number.isFinite(number) || number < 0 || number > 100) throw new Error(`Baris ${index + 2}: nilai ${label} harus 0–100.`);
           return number;
-        });
-        const parseLegacy = (raw, label) => {
+        }).filter((value) => value !== null);
+        const parseLegacy = (raw, label, preserveSlots = false) => {
           if (String(raw ?? '').trim() === '') return [];
-          return String(raw).split(/[;,]+/).map((value) => value.trim()).filter(Boolean).map((rawValue) => {
+          return String(raw).split(/[;,]/).map((value) => value.trim()).map((rawValue) => {
+            if (!rawValue) return preserveSlots ? '' : null;
             const number = Number(rawValue.replace(',', '.'));
             if (!Number.isFinite(number) || number < 0 || number > 100) throw new Error(`Baris ${index + 2}: nilai ${label} harus 0–100.`);
             return number;
-          });
+          }).filter((value) => value !== null);
         };
-        const formativeScores = tpList.length ? [] : (formativeColumns.length
-          ? parseValues(formativeColumns.map((key) => item[headerMap[key]]), 'formatif')
-          : parseLegacy(item[headerMap.formatif], 'formatif'));
+        const formativeScores = formativeColumns.length
+          ? parseValues(formativeColumns.map((key) => item[headerMap[key]]), 'formatif', true)
+          : parseLegacy(item[headerMap.formatif], 'formatif', true);
         const summativeScores = summativeColumns.length
           ? parseValues(summativeColumns.map((key) => item[headerMap[key]]), 'sumatif')
           : parseLegacy(item[headerMap.sumatif], 'sumatif');
@@ -863,8 +884,8 @@ export default function TeacherPage() {
             (asas !== '' && (!Number.isFinite(asas) || asas < 0 || asas > 100))) {
           throw new Error(`Baris ${index + 2}: ASTS/ASAS harus 0–100 atau dikosongkan.`);
         }
-        if ((!formativeScores.length && !tpList.length) || !summativeScores.length || asat === '' || asas === '') {
-          throw new Error(`Baris ${index + 2}: lengkapi nilai formatif (atau capaian TP), sumatif, ASTS, dan ASAS.`);
+        if (!formativeScores.some((value) => value !== '') || !summativeScores.some((value) => value !== '') || asat === '' || asas === '') {
+          throw new Error(`Baris ${index + 2}: lengkapi setidaknya satu nilai Formatif, Sumatif, ASTS, dan ASAS.`);
         }
         return { studentId: found.student.studentId, studentName: found.student.fullName, nis, formativeScores, summativeScores, asatScore: asat, asasScore: asas };
       });
@@ -1177,7 +1198,7 @@ export default function TeacherPage() {
                   <tbody>
                     {visibleRows.map(({student},rowIndex)=>{const row=gradeTableRows.find(item=>String(item.student.studentId)===String(student.studentId));if(!row)return null;const {grade,draft}=row;const isFinal=grade?.status==='FINAL';const disabled=locked||gradeTableSaving||bulkFinalizing||loadingGrades||loadingTpData||gradeImportPreview.length>0||isFinal;const fields=activeGradeComponent==='Formatif'?'formativeScores':activeGradeComponent==='Sumatif'?'summativeScores':null;const cells=activeGradeComponent==='Formatif'?row.formativeScores:activeGradeComponent==='Sumatif'?row.summativeScores:[activeGradeComponent==='ASTS'?row.asatScore:row.asasScore];const avg=activeGradeComponent==='Formatif'?row.formativeAverage:activeGradeComponent==='Sumatif'?row.summativeAverage:cells[0];return <tr key={student.studentId} className="border-t border-line hover:bg-slate-50">
                       <td className="px-3 py-2.5 text-center tabular-nums text-muted">{(studentPage-1)*studentPageSize+rowIndex+1}</td><td className="px-3 py-2.5 tabular-nums text-muted">{student.nis||'—'}</td><td className="px-3 py-2.5"><span className="font-semibold text-ink">{student.fullName}</span>{draft.dirty&&<span className="mt-1 block text-[10px] font-semibold text-amber-700">Ada perubahan</span>}</td>
-                      {cells.map((value,index)=><td key={index} className="px-2 py-2 text-center">{activeGradeComponent==='Formatif'&&tpList.length?<span className="inline-flex min-h-9 min-w-[54px] items-center justify-center rounded-md bg-canvas px-2 font-semibold tabular-nums">{value===''?'—':Number(value).toLocaleString('id-ID',{maximumFractionDigits:2})}</span>:<input type="number" min="0" max="100" step="0.01" inputMode="decimal" className="grade-input min-h-9 w-[62px] rounded-md border border-line bg-white px-1 text-center text-xs font-semibold tabular-nums outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-50 disabled:bg-slate-50" value={activeGradeComponent==='Formatif'?draft.formativeScores[index]??'':activeGradeComponent==='Sumatif'?draft.summativeScores[index]??'':activeGradeComponent==='ASTS'?draft.asatScore??'':draft.asasScore??''} disabled={disabled||bulkFinalizing||(activeGradeComponent==='Formatif'&&tpList.length>0)} onChange={event=>fields?updateGradeTableCell(student.studentId,fields,index,event.target.value):updateGradeTableComponent(student.studentId,activeGradeComponent==='ASTS'?'asatScore':'asasScore',event.target.value)} aria-label={activeGradeComponent+' '+student.fullName}/>}</td>)}
+                      {cells.map((value,index)=><td key={index} className="px-2 py-2 text-center"><input type="number" min="0" max="100" step="0.01" inputMode="decimal" className="grade-input min-h-9 w-[62px] rounded-md border border-line bg-white px-1 text-center text-xs font-semibold tabular-nums outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-50 disabled:bg-slate-50" value={activeGradeComponent==='Formatif'?draft.formativeScores[index]??'':activeGradeComponent==='Sumatif'?draft.summativeScores[index]??'':activeGradeComponent==='ASTS'?draft.asatScore??'':draft.asasScore??''} disabled={disabled||bulkFinalizing} onChange={event=>fields?updateGradeTableCell(student.studentId,fields,index,event.target.value):updateGradeTableComponent(student.studentId,activeGradeComponent==='ASTS'?'asatScore':'asasScore',event.target.value)} aria-label={activeGradeComponent+' '+student.fullName}/></td>)}
                       <td className="px-2 py-2 text-center font-bold tabular-nums text-brand-700">{avg===null||avg===undefined||avg===''?'—':Number(avg).toLocaleString('id-ID',{maximumFractionDigits:2})}</td>
                     </tr>})}
                     {!filteredStudentRows.length&&<tr><td colSpan={4 + (activeGradeComponent==='Formatif' ? (tpList.length||formativeColumnCount) : activeGradeComponent==='Sumatif' ? summativeColumnCount : 1)} className="px-4 py-10 text-center text-sm text-muted">Siswa tidak ditemukan.</td></tr>}
@@ -1229,7 +1250,7 @@ export default function TeacherPage() {
       {activeTab === 'capaian' && activeAssignment && (
         <section className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
-            <div><h2 className="text-base font-semibold text-ink">Tujuan Pembelajaran & Capaian Kompetensi</h2><p className="mt-1 max-w-3xl text-xs leading-5 text-muted">Nomor TP sama dengan nomor nilai Formatif: TP 1 = Formatif 1, TP 2 = Formatif 2, TP 3 = Formatif 3, dan seterusnya. Pilih TP yang dinilai, lalu masukkan satu atau beberapa nilai formatif untuk setiap siswa. Sistem menghitung rata-rata per TP dan menempatkannya pada kolom Formatif dengan nomor yang sama. Anda tidak perlu mengisi ulang uraian penguasaan atau bimbingan.</p><div className="mt-2 flex flex-wrap gap-2 text-[11px]"><span className="rounded-lg border border-line bg-canvas px-2.5 py-1.5 text-ink"><strong>Mapel:</strong> {activeAssignment.subject?.subjectName || "—"}</span><span className="rounded-lg border border-line bg-canvas px-2.5 py-1.5 text-ink"><strong>Tingkat:</strong> {activeAssignment.class?.tingkat ? `Kelas ${activeAssignment.class.tingkat}` : activeAssignment.class?.isElective ? "Kelompok pilihan · mengikuti tingkat peserta" : "—"}</span><span className="rounded-lg border border-line bg-canvas px-2.5 py-1.5 text-ink"><strong>Kelas/kelompok:</strong> {activeAssignment.class?.className || "—"}</span></div></div>
+            <div><h2 className="text-base font-semibold text-ink">Tujuan Pembelajaran & Capaian Kompetensi</h2><p className="mt-1 max-w-3xl text-xs leading-5 text-muted">Nomor TP mengikuti nomor nilai Formatif: TP 1 membaca Formatif 1, TP 2 membaca Formatif 2, TP 3 membaca Formatif 3, dan seterusnya. Nilai diisi terlebih dahulu pada menu Input Penilaian. Halaman ini hanya menampilkan nilai yang sudah tersimpan, sehingga guru tidak perlu mengisi nilai yang sama dua kali.</p><div className="mt-2 flex flex-wrap gap-2 text-[11px]"><span className="rounded-lg border border-line bg-canvas px-2.5 py-1.5 text-ink"><strong>Mapel:</strong> {activeAssignment.subject?.subjectName || "—"}</span><span className="rounded-lg border border-line bg-canvas px-2.5 py-1.5 text-ink"><strong>Tingkat:</strong> {activeAssignment.class?.tingkat ? `Kelas ${activeAssignment.class.tingkat}` : activeAssignment.class?.isElective ? "Kelompok pilihan · mengikuti tingkat peserta" : "—"}</span><span className="rounded-lg border border-line bg-canvas px-2.5 py-1.5 text-ink"><strong>Kelas/kelompok:</strong> {activeAssignment.class?.className || "—"}</span></div></div>
             <span className="rounded-full bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-700">{tpList.length} TP · {rows.length} siswa</span>
           </div>
           <div className="mt-4 rounded-xl border border-line bg-canvas p-4">
@@ -1314,48 +1335,28 @@ export default function TeacherPage() {
             </>}
           </div></div>}
           {selectedTp && <>
-            <div className="mt-4 rounded-xl border border-line p-4"><p className="mb-3 text-xs font-semibold text-ink">Langkah 3 · Isi nilai asesmen formatif untuk TP ini</p><div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-canvas p-3">
-              <div className="min-w-0"><p className="text-xs font-semibold text-brand-700">Nilai Formatif {selectedTp.sequence} · TP {selectedTp.sequence}</p><p className="mt-0.5 text-sm font-semibold text-ink">{selectedTp.title}</p></div>
-              <div className="flex flex-wrap items-center gap-2">
-                <details className="excel-action-menu relative">
-                  <summary className="button-primary inline-flex cursor-pointer list-none items-center gap-2">⇅ Impor / Unduh Excel <ChevronDown size={15}/></summary>
-                  <div className="excel-action-popover">
-                    <button type="button" disabled={locked||tpImportBusy||!rows.length||!selectedTp} className="excel-action-item" onClick={(event)=>{
-                      const XLSX=window.XLSX;if(!XLSX){setError('Fitur Excel belum termuat. Muat ulang halaman dan periksa koneksi internet.');return;}
-                      const data=[['nis','nama_siswa','nilai_formatif'],...rows.map(({student})=>[student.nis||'',student.fullName,''])];
-                      const ws=XLSX.utils.aoa_to_sheet(data);ws['!cols']=[{wch:18},{wch:30},{wch:34}];ws['!freeze']={xSplit:0,ySplit:1};
-                      const guide=XLSX.utils.aoa_to_sheet([['PANDUAN IMPOR ASESMEN FORMATIF TP'],['Kolom','Petunjuk'],['nis','Identitas siswa. Jangan diubah. Harus cocok dengan NIS di aplikasi.'],['nama_siswa','Nama siswa untuk referensi; jangan diubah.'],['nilai_formatif','Masukkan satu atau beberapa nilai 0–100, pisahkan dengan koma. Contoh: 80, 85, 90. Sistem menghitung rata-ratanya.'],['Catatan','Template ini khusus TP yang sedang dipilih. Hapus baris siswa yang tidak ingin diimpor. Nilai mapel FINAL tidak dapat diubah.']]);guide['!cols']=[{wch:30},{wch:110}];
-                      const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Input Capaian');XLSX.utils.book_append_sheet(wb,guide,'Panduan');XLSX.writeFile(wb,'Template_Impor_Capaian_TP.xlsx');event.currentTarget.closest('details')?.removeAttribute('open');
-                    }}>↓ Unduh template capaian</button>
-                    <label className={`excel-action-item cursor-pointer ${tpImportBusy?'pointer-events-none opacity-60':''}`}>↑ Impor file Excel<input type="file" accept=".xlsx,.xls" className="hidden" disabled={locked||tpImportBusy} onChange={async e=>{
-                      const input=e.currentTarget;const menu=input.closest('details');const file=input.files?.[0];if(!file)return;setTpImportBusy(true);setTpImportName(file.name);setError('');setNotice('');
-                      try{if(file.size>10*1024*1024)throw new Error('Ukuran file maksimal 10 MB.');const XLSX=window.XLSX;if(!XLSX)throw new Error('Pembaca Excel belum termuat. Muat ulang halaman.');const wb=XLSX.read(await file.arrayBuffer(),{type:'array',cellFormula:false,cellHTML:false});const ws=wb.Sheets[wb.SheetNames[0]];if(!ws)throw new Error('Sheet Input Capaian tidak ditemukan.');const parsed=XLSX.utils.sheet_to_json(ws,{defval:'',raw:false,blankrows:false});if(!parsed.length)throw new Error('File tidak berisi data.');const required=['nis','nilai_formatif'];const headers=Object.keys(parsed[0]).map(v=>String(v).trim());if(required.some(k=>!headers.includes(k)))throw new Error('Header tidak sesuai. Unduh template resmi.');if(parsed.length>1000)throw new Error('Maksimal 1.000 baris per impor.');const seen=new Set();const mapped=parsed.map((item,index)=>{const nis=String(item.nis||'').trim();const student=rows.find(r=>String(r.student.nis||'').trim()===nis);if(!nis||!student)throw new Error(`Baris ${index+2}: NIS "${nis}" tidak ditemukan pada kelas ini.`);if(seen.has(nis))throw new Error(`Baris ${index+2}: NIS ${nis} duplikat.`);seen.add(nis);const scores=parseScores(String(item.nilai_formatif||''));if(!scores.length)throw new Error(`Baris ${index+2}: masukkan minimal satu nilai formatif.`);if(student.grade?.status==='FINAL')throw new Error(`Baris ${index+2}: nilai mapel siswa sudah FINAL.`);return {studentId:student.student.studentId,scoreText:scores.join(', ')};});const next={...tpGrid};mapped.forEach(item=>{next[selectedTpId+':'+item.studentId]=item;});setTpGrid(next);setNotice(`${mapped.length} baris dari ${file.name} berhasil dibaca. Klik Simpan semua untuk menyimpan ke database.`);menu?.removeAttribute('open');}
-                      catch(err){setError(err.message||'File impor tidak dapat dibaca.');}finally{setTpImportBusy(false);input.value='';}
-                    }}/></label>
-                  </div>
-                </details>
-                {tpImportName&&<span className="text-[11px] text-muted">{tpImportName}</span>}
+            <div className="mt-4 rounded-xl border border-line p-4">
+              <p className="mb-2 text-xs font-semibold text-ink">Nilai terkait · Formatif {selectedTp.sequence}</p>
+              <div className="rounded-xl bg-canvas p-3">
+                <p className="text-xs font-semibold text-brand-700">TP {selectedTp.sequence}</p>
+                <p className="mt-0.5 text-sm font-semibold text-ink">{selectedTp.title}</p>
+                <p className="mt-1 text-[11px] text-muted">Nilai dibaca otomatis dari Formatif {selectedTp.sequence} pada menu Input Penilaian.</p>
               </div>
-            </div>
-            <div className="mt-4"><input type="search" className="field-control" value={tpSearch} onChange={event=>{setTpSearch(event.target.value);setTpPage(1);}} placeholder="Cari nama siswa, NIS, nilai, atau capaian TP…" aria-label="Cari capaian kompetensi" /></div>
-            <div className="mt-3 overflow-x-auto rounded-xl border border-line">
-              <table className="w-full min-w-[760px] border-collapse text-left text-xs">
-                <thead className="bg-canvas text-[10px] uppercase tracking-wide text-muted"><tr><th className="w-10 px-3 py-3 text-center">No.</th><th className="min-w-[190px] px-3 py-3">Nama siswa / NIS</th><th className="min-w-[260px] px-3 py-3">Nilai asesmen formatif (0–100)</th><th className="w-24 px-3 py-3 text-center">Status</th></tr></thead>
-                <tbody>{visibleTpRows.map(({student,grade,saved,draft},index)=>{const gridKey=selectedTp.tpId+':'+student.studentId;const final=grade?.status==='FINAL';return <tr key={student.studentId} className="border-t border-line align-top">
-                  <td className="px-3 py-3 text-center tabular-nums text-muted">{(tpPage-1)*tpPageSize+index+1}</td>
-                  <td className="px-3 py-3"><p className="font-semibold text-ink">{student.fullName}</p><p className="mt-1 text-[10px] text-muted">NIS {student.nis||'—'}</p></td>
-                  <td className="px-3 py-3"><input type="text" inputMode="decimal" className="field-control min-w-[240px] tabular-nums" value={draft.scoreText} disabled={locked||final||tpSaving} placeholder="Contoh: 80, 85, 90" aria-label={`Nilai formatif ${student.fullName}`} onChange={e=>setTpGrid(prev=>({...prev,[gridKey]:{...draft,scoreText:e.target.value}}))}/><p className="mt-1 text-[11px] text-muted">Rata-rata: {(()=>{try{const scores=parseScores(draft.scoreText);return scores.length?average(scores).toLocaleString('id-ID'):'—';}catch{return 'Periksa angka';}})()}</p></td>
-                  <td className="px-3 py-3 text-center">{final?<span className="rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-semibold text-emerald-700">FINAL</span>:saved?<span className="rounded-full bg-blue-50 px-2 py-1 text-[10px] font-semibold text-blue-700">TERSIMPAN</span>:<span className="text-[10px] text-muted">Belum diisi</span>}</td>
-                </tr>;})}
-                {!filteredTpRows.length&&<tr><td colSpan="4" className="px-4 py-8 text-center text-muted">{rows.length?'Siswa tidak ditemukan.':'Belum ada siswa pada kelas ini.'}</td></tr>}</tbody>
-              </table>
-            </div>
+              <div className="mt-4"><input type="search" className="field-control" value={tpSearch} onChange={event=>{setTpSearch(event.target.value);setTpPage(1);}} placeholder="Cari nama siswa, NIS, nilai, atau status…" aria-label="Cari capaian kompetensi" /></div>
+              <div className="mt-3 overflow-x-auto rounded-xl border border-line">
+                <table className="w-full min-w-[680px] border-collapse text-left text-xs">
+                  <thead className="bg-canvas text-[10px] uppercase tracking-wide text-muted"><tr><th className="w-10 px-3 py-3 text-center">No.</th><th className="min-w-[190px] px-3 py-3">Nama siswa / NIS</th><th className="min-w-[220px] px-3 py-3">Nilai Formatif {selectedTp.sequence}</th><th className="w-24 px-3 py-3 text-center">Status</th></tr></thead>
+                  <tbody>{visibleTpRows.map(({student,grade,draft},index)=>{const final=grade?.status==='FINAL';const filled=draft.scoreText!=='';return <tr key={student.studentId} className="border-t border-line align-middle">
+                    <td className="px-3 py-3 text-center tabular-nums text-muted">{(tpPage-1)*tpPageSize+index+1}</td>
+                    <td className="px-3 py-3"><p className="font-semibold text-ink">{student.fullName}</p><p className="mt-1 text-[10px] text-muted">NIS {student.nis||'—'}</p></td>
+                    <td className="px-3 py-3"><span className={filled?"inline-flex min-w-16 justify-center rounded-lg bg-brand-50 px-3 py-2 text-xs font-semibold tabular-nums text-brand-700":"text-xs text-muted"}>{filled?Number(draft.scoreText).toLocaleString('id-ID',{maximumFractionDigits:2}):'Belum diisi'}</span></td>
+                    <td className="px-3 py-3 text-center">{final?<span className="rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-semibold text-emerald-700">FINAL</span>:filled?<span className="rounded-full bg-blue-50 px-2 py-1 text-[10px] font-semibold text-blue-700">TERISI</span>:<span className="text-[10px] text-muted">Belum diisi</span>}</td>
+                  </tr>;})}
+                  {!filteredTpRows.length&&<tr><td colSpan="4" className="px-4 py-8 text-center text-muted">{rows.length?'Siswa tidak ditemukan.':'Belum ada siswa pada kelas ini.'}</td></tr>}</tbody>
+                </table>
+              </div>
             <Pagination page={tpPage} pageSize={tpPageSize} total={filteredTpRows.length} onPageChange={setTpPage} onPageSizeChange={(size)=>{setTpPageSize(size);setTpPage(1);}} />
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-3"><p className="text-[11px] leading-5 text-muted">Langkah 4 · Periksa semua isian, lalu tekan Simpan semua capaian. Perubahan belum tersimpan sebelum tombol ini ditekan. Siswa dengan nilai mapel FINAL dikunci.</p><button type="button" className="button-primary" disabled={locked||tpSaving||rows.length===0||!rows.some(({student})=>{const d=tpGrid[selectedTpId+':'+student.studentId];return d&&String(d.scoreText||'').trim();})} onClick={async()=>{
-              setTpSaving(true);setError('');setNotice('');
-              try{const pending=rows.map(({student,grade})=>({student,grade,draft:tpGrid[selectedTp.tpId+':'+student.studentId]})).filter(x=>x.draft&&String(x.draft.scoreText||'').trim()&&x.grade?.status!=='FINAL');if(!pending.length)throw new Error('Belum ada nilai formatif yang diisi.');const items=pending.map(item=>({tpId:selectedTp.tpId,studentId:item.student.studentId,scores:parseScores(item.draft.scoreText)}));const result=await api.saveTeacherTpAssessmentsBulk(items,token);savedCount=result.saved;setTpGrid({});await loadTpData(activeAssignment,'');setNotice(`${savedCount} capaian siswa berhasil disimpan.`);}
-              catch(e){setError(e.message||'Sebagian capaian belum berhasil disimpan. Periksa kembali data dan simpan ulang.');}finally{setTpSaving(false);}
-            }}>{tpSaving?'Menyimpan data…':'Simpan semua capaian'}</button></div></div>
+            <p className="mt-3 text-[11px] leading-5 text-muted">Untuk mengisi atau memperbaiki nilai, buka menu Input Penilaian → Formatif {selectedTp.sequence}. Setelah disimpan sebagai draft, nilai akan langsung tampil di sini.</p></div>
           </>}
           {!selectedTp&&<div className="mt-4 rounded-xl bg-canvas p-5 text-center text-sm text-muted">{tpList.length?'Pilih TP untuk menampilkan tabel capaian.':'Susun beberapa TP pada daftar di atas, lalu tekan Simpan Draft TP untuk mulai mengisi capaian siswa.'}</div>}
           <p className="mt-4 text-[11px] leading-5 text-muted">Data TP dan penilaiannya tersimpan terpisah untuk setiap guru, mata pelajaran, kelas, tahun ajaran, dan semester. Ringkasan rapor menggunakan capaian TP yang telah disimpan.</p>
