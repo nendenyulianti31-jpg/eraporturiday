@@ -404,10 +404,11 @@ export default function TeacherPage() {
           const key = isFormative ? 'formativeScores' : 'summativeScores';
           const values = draft[key] || [];
           const removedValue = values[columnIndex] ?? '';
+          const hasShiftedValues = values.slice(columnIndex + 1).some((value) => String(value ?? '').trim() !== '');
           return [id, {
             ...draft,
             [key]: values.filter((_, index) => index !== columnIndex),
-            dirty: Boolean(draft.dirty || String(removedValue).trim() !== '')
+            dirty: Boolean(draft.dirty || String(removedValue).trim() !== '' || hasShiftedValues)
           }];
         })));
       },
