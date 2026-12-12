@@ -3334,9 +3334,15 @@ function finalizeTeacherGrade_(data, user) {
     // Data yang tersimpan di Spreadsheet tetap divalidasi ulang saat finalisasi.
     // Nilai kosong/non-numerik di baris lama tidak boleh berubah menjadi NaN lalu FINAL.
     const latestTpFormativeScores = getStudentTpFormativeScores_(assignment, grade.studentId, term);
-    const latestFormativeAverage = latestTpFormativeScores === null
-      ? asFiniteNumber_(grade.formativeAverage, 'Rata-rata formatif tersimpan', 0, 100)
-      : averageScores_(latestTpFormativeScores, 'Nilai Formatif');
+    const storedFormativeScores = parseJsonArray_(grade.formativeScores);
+    const hasStoredFormativeValues = storedFormativeScores.some(function (value) {
+      return value !== '' && value !== null && value !== undefined;
+    });
+    const latestFormativeAverage = hasStoredFormativeValues
+      ? averageScores_(storedFormativeScores, 'Nilai Formatif')
+      : latestTpFormativeScores === null
+        ? asFiniteNumber_(grade.formativeAverage, 'Rata-rata formatif tersimpan', 0, 100)
+        : averageScores_(latestTpFormativeScores, 'Nilai Formatif');
     if (latestFormativeAverage === null) {
       throw apiError_('VALIDATION_ERROR', 'Nilai formatif belum tersedia. Lengkapi asesmen formatif pada setiap TP terlebih dahulu.');
     }
