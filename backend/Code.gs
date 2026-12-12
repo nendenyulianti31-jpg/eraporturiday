@@ -924,7 +924,11 @@ function findByField_(sheetName, fieldName, value, useCache) {
     ? getCachedUserRows_()
     : (useCache ? getReferenceRows_(sheetName) : getRows_(sheetName));
   const target = String(value);
-  return rows.find(function (row) { return String(row[fieldName]) === target; }) || null;
+  const matches = rows.filter(function (row) { return String(row[fieldName]) === target; });
+  if (matches.length > 1) {
+    throw apiError_('DATA_INCONSISTENT', 'Ditemukan data ganda pada sheet ' + sheetName + ' untuk kolom ' + fieldName + '. Periksa data sebelum melanjutkan.');
+  }
+  return matches[0] || null;
 }
 
 function getCachedUserRows_() {
