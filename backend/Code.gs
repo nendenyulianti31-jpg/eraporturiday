@@ -2327,7 +2327,13 @@ function electiveGroupById_(groupId) {
 }
 
 function isElectiveParticipant_(groupId, studentId) {
-  return getRows_('PesertaMapelPilihan').some(function (row) { return String(row.groupId) === String(groupId) && String(row.studentId) === String(studentId); });
+  const matches = getRows_('PesertaMapelPilihan').filter(function (row) {
+    return String(row.groupId) === String(groupId) && String(row.studentId) === String(studentId);
+  });
+  if (matches.length > 1) {
+    throw apiError_('DATA_INCONSISTENT', 'Siswa tercatat lebih dari satu kali sebagai peserta kelompok mapel pilihan. Periksa sheet PesertaMapelPilihan.');
+  }
+  return matches.length === 1;
 }
 
 function requireTeacherAssignment_(user, classId, subjectId, term, studentId) {
