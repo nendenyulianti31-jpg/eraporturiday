@@ -813,13 +813,7 @@ export default function TeacherPage() {
                 <span className="rounded-lg bg-canvas px-2.5 py-1.5 text-muted">{rows.length} siswa</span>
               </div>
             </div>
-            <details className="excel-action-menu relative shrink-0">
-              <summary className="button-primary inline-flex cursor-pointer list-none items-center gap-2">⇅ Excel: Unduh / Unggah <ChevronDown size={15}/></summary>
-              <div className="excel-action-popover">
-                <button type="button" disabled={locked||loadingGrades||loadingTpData||!rows.length} onClick={(event)=>{downloadGradeTemplate();event.currentTarget.closest('details')?.removeAttribute('open');}} className="excel-action-item">↓ Unduh template Excel</button>
-                <label className={'excel-action-item cursor-pointer '+(locked||gradeImportBusy||loadingGrades||loadingTpData||gradeTableDirtyCount>0?'pointer-events-none opacity-50':'')}>↑ Unggah file Excel<input type="file" accept=".xlsx,.xls" className="hidden" disabled={locked||gradeImportBusy||loadingGrades||loadingTpData||gradeTableDirtyCount>0} onChange={async e=>{const input=e.currentTarget;const menu=input.closest('details');const file=input.files?.[0];if(file)await readGradeImport(file);input.value='';menu?.removeAttribute('open');}}/></label>
-              </div>
-            </details>
+
           </div>
 
           <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -834,10 +828,7 @@ export default function TeacherPage() {
             <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Komponen penilaian">
               {['Formatif','Sumatif','ASTS','ASAS'].map((component)=><button key={component} type="button" role="tab" aria-selected={activeGradeComponent===component} onClick={()=>setActiveGradeComponent(component)} className={`rounded-lg px-3.5 py-2 text-xs font-bold transition ${activeGradeComponent===component?'bg-brand-700 text-white':'bg-canvas text-muted hover:bg-slate-100'}`}>{component}</button>)}
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[11px] text-muted">{gradeTableDirtyCount} baris belum disimpan</span>
-              <button type="button" className="button-primary gap-2" onClick={saveGradeTableDrafts} disabled={locked||gradeTableSaving||gradeImportPreview.length>0||gradeTableDirtyCount===0}><Save size={15}/>{gradeTableSaving?(gradeTableSaveProgress||'Menyimpan…'):'Simpan semua draft'}</button>
-            </div>
+
           </div>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
             <div><h3 className="text-sm font-bold text-ink">Nilai {activeGradeComponent}</h3><p className="mt-1 text-[11px] text-muted">{activeGradeComponent==='Formatif'?'Rata-rata seluruh nilai formatif dihitung otomatis.':activeGradeComponent==='Sumatif'?'Rata-rata seluruh nilai sumatif dihitung otomatis.':'Masukkan satu nilai '+activeGradeComponent+' untuk setiap siswa.'}</p></div>
@@ -851,11 +842,20 @@ export default function TeacherPage() {
               <label htmlFor="teacher-student-search" className="form-label">Cari siswa</label>
               <input id="teacher-student-search" type="search" className="field-control" value={studentSearch} onChange={event=>{setStudentSearch(event.target.value);setStudentPage(1);}} placeholder="Nama siswa atau NIS…" aria-label="Cari siswa"/>
             </div>
-            <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted">
-              <span>{gradeTableDirtyCount} baris belum disimpan</span>
-              <button type="button" className="button-primary gap-2" onClick={saveGradeTableDrafts} disabled={locked||gradeTableSaving||gradeImportPreview.length>0||gradeTableDirtyCount===0}>
-                <Save size={15}/>{gradeTableSaving ? (gradeTableSaveProgress || 'Menyimpan…') : 'Simpan semua draft'}
-              </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <details className="excel-action-menu relative shrink-0">
+                <summary className="button-secondary inline-flex min-h-10 cursor-pointer list-none items-center gap-2 px-3 text-xs">⇅ Excel: Unduh / Unggah <ChevronDown size={15}/></summary>
+                <div className="excel-action-popover">
+                  <button type="button" disabled={locked||loadingGrades||loadingTpData||!rows.length} onClick={(event)=>{downloadGradeTemplate();event.currentTarget.closest('details')?.removeAttribute('open');}} className="excel-action-item">↓ Unduh template Excel</button>
+                  <label className={'excel-action-item cursor-pointer '+(locked||gradeImportBusy||loadingGrades||loadingTpData||gradeTableDirtyCount>0?'pointer-events-none opacity-50':'')}>↑ Unggah file Excel<input type="file" accept=".xlsx,.xls" className="hidden" disabled={locked||gradeImportBusy||loadingGrades||loadingTpData||gradeTableDirtyCount>0} onChange={async e=>{const input=e.currentTarget;const menu=input.closest('details');const file=input.files?.[0];if(file)await readGradeImport(file);input.value='';menu?.removeAttribute('open');}}/></label>
+                </div>
+              </details>
+              <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted">
+                <span>{gradeTableDirtyCount} baris belum disimpan</span>
+                <button type="button" className="button-primary gap-2" onClick={saveGradeTableDrafts} disabled={locked||gradeTableSaving||gradeImportPreview.length>0||gradeTableDirtyCount===0}>
+                  <Save size={15}/>{gradeTableSaving ? (gradeTableSaveProgress || 'Menyimpan…') : 'Simpan semua draft'}
+                </button>
+              </div>
             </div>
           </div>
 
@@ -899,7 +899,7 @@ export default function TeacherPage() {
           </div>
           <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-[11px] leading-5 text-muted">Nilai akhir dihitung dari rata-rata Formatif, Sumatif, ASTS, dan ASAS. Bobot masing-masing 25%. Kolom Formatif yang bersumber dari TP tidak dapat diedit di sini.</p>
-            {gradeTableDirtyCount>0&&<button type="button" className="button-primary gap-2" disabled={locked||gradeTableSaving} onClick={saveGradeTableDrafts}><Save size={15}/>{gradeTableSaving?(gradeTableSaveProgress||'Menyimpan…'):'Simpan semua draft ('+gradeTableDirtyCount+')'}</button>}
+
           </div>
           <Pagination page={studentPage} pageSize={studentPageSize} total={filteredStudentRows.length} onPageChange={setStudentPage} onPageSizeChange={(size)=>{setStudentPageSize(size);setStudentPage(1);}}/>
           {finalizeTarget&&<div className="fixed inset-0 z-[95] flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-sm" onMouseDown={(event)=>{if(event.target===event.currentTarget&&!finalizingStudentId)setFinalizeTarget(null);}}>
