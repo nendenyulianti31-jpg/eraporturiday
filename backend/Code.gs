@@ -3342,7 +3342,7 @@ function getGradeCompleteness_(data, homeroomUser) {
     return participants.some(function (participant) {
       if (String(participant.groupId || '').trim() !== String(groupId || '').trim()) return false;
       const student = studentById[String(participant.studentId || '').trim()];
-      return Boolean(student && String(student.classId) === String(classId));
+      return Boolean(student && String(student.classId || '').trim() === String(classId || '').trim());
     });
   }
 
@@ -3391,11 +3391,11 @@ function getGradeCompleteness_(data, homeroomUser) {
 
   const result = allowedClasses.map(function (classRecord) {
     const classStudents = students.filter(function (student) {
-      return String(student.classId) === String(classRecord.classId);
+      return String(student.classId || '').trim() === String(classRecord.classId || '').trim();
     });
     const classAssignments = assignments.filter(function (assignment) {
       if (String(assignment.classId) === String(classRecord.classId)) return true;
-      const group = groupById[String(assignment.classId)];
+      const group = groupById[String(assignment.classId || '').trim()];
       return groupMatchesAssignment_(group, assignment) &&
         groupHasClassParticipant_(group.groupId, classRecord.classId);
     });
@@ -3403,10 +3403,10 @@ function getGradeCompleteness_(data, homeroomUser) {
     let finalized = 0;
     let drafts = 0;
     classAssignments.forEach(function (assignment) {
-      const group = groupById[String(assignment.classId)];
+      const group = groupById[String(assignment.classId || '').trim()];
       classStudents.forEach(function (student) {
         if (group && !participants.some(function (participant) {
-          return String(participant.groupId) === String(group.groupId) &&
+          return String(participant.groupId || '').trim() === String(group.groupId || '').trim() &&
             String(participant.studentId || '').trim() === String(student.studentId || '').trim();
         })) return;
         expected += 1;
