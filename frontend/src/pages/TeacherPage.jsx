@@ -478,15 +478,26 @@ export default function TeacherPage() {
             <div><h2 className="text-base font-semibold text-ink">Penugasan Anda</h2><p className="mt-1 text-sm text-muted">Pilih satu mata pelajaran dan kelas untuk mulai mengelola data.</p></div>
             <p className="text-xs font-medium text-muted">{assignments.length} penugasan tersedia</p>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 stagger-once">
+          <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
             {assignments.map((assignment) => {
               const selected = assignment.assignmentId === activeKey;
               return (
-                <button key={assignment.assignmentId} type="button" onClick={() => setActiveKey(assignment.assignmentId)} className={`rounded-xl border p-3.5 text-left transition ${selected ? 'border-brand-300 bg-brand-50 ring-2 ring-brand-100' : 'border-line bg-white hover:border-slate-300 hover:bg-slate-50'}`}>
-                  <div className="flex items-start justify-between gap-2"><span className="text-base font-semibold text-ink">{assignment.subject?.subjectName || 'Mapel'}</span>{selected && <span className="inline-flex items-center gap-1 rounded-full bg-brand-100 px-2 py-1 text-xs font-semibold text-brand-700"><Check size={13} /> Dipilih</span>}</div>
-                  <p className="mt-1 text-sm font-medium text-muted">{assignment.class?.className || 'Kelas belum tersedia'}</p>
-                  <p className="mt-3 text-xs leading-5 text-slate-600">{formatGroup(assignment.subject?.subjectGroup)}</p>
-                  <p className="mt-1 text-xs leading-5 text-slate-500">Komposisi nilai akhir: 25% per komponen (Formatif, Sumatif, ASTS, ASAS).</p>
+                <button
+                  key={assignment.assignmentId}
+                  type="button"
+                  onClick={() => setActiveKey(assignment.assignmentId)}
+                  aria-pressed={selected}
+                  className={`flex min-h-[64px] items-center justify-between gap-3 rounded-lg border px-3 py-2.5 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 ${selected ? 'border-brand-300 bg-brand-50' : 'border-line bg-white hover:border-slate-300 hover:bg-slate-50'}`}
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-semibold text-ink">{assignment.subject?.subjectName || 'Mapel'}</span>
+                    <span className="mt-0.5 block text-xs text-muted">{assignment.class?.className || 'Kelas belum tersedia'}</span>
+                  </span>
+                  {selected ? (
+                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-brand-100 px-2 py-1 text-[11px] font-semibold text-brand-700"><Check size={12} /> Dipilih</span>
+                  ) : (
+                    <span className="shrink-0 text-xs text-muted">Pilih</span>
+                  )}
                 </button>
               );
             })}
