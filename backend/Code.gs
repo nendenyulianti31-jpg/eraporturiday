@@ -3126,9 +3126,18 @@ function finalizeTeacherGrade_(data, user) {
 /* Wali kelas: daftar kelas, kelengkapan, absensi, ekskul, P5, catatan, rapor   */
 
 function getHomeroomClassRecords_(user) {
-  return getReferenceRows_('Kelas').filter(function (row) {
+  const classes = getReferenceRows_('Kelas').filter(function (row) {
     return String(row.homeroomTeacherId) === String(user.userId) && toBoolean_(row.isActive);
   });
+  const seen = {};
+  classes.forEach(function (row) {
+    const id = String(row.classId || '');
+    if (!id || seen[id]) {
+      throw apiError_('DATA_INCONSISTENT', 'Data kelas wali tidak konsisten karena ID kelas kosong atau terduplikasi. Periksa sheet Kelas.');
+    }
+    seen[id] = true;
+  });
+  return classes;
 }
 
 function getHomeroomClasses_(user) {
@@ -3155,7 +3164,18 @@ function getHomeroomStudents_(data, user) {
   if (!getHomeroomClassRecords_(user).some(function (row) { return String(row.classId) === classId; })) {
     throw apiError_('FORBIDDEN', 'Kelas bukan tanggung jawab wali kelas ini.');
   }
-  return { students: getRows_('Siswa').filter(function (row) { return String(row.classId) === classId && toBoolean_(row.isActive); }) };
+  const students = getRows_('Siswa').filter(function (row) {
+    return String(row.classId) === classId && toBoolean_(row.isActive);
+  });
+  const seen = {};
+  students.forEach(function (row) {
+    const id = String(row.studentId || '');
+    if (!id || seen[id]) {
+      throw apiError_('DATA_INCONSISTENT', 'Daftar siswa tidak dapat ditampilkan karena ID siswa kosong atau terduplikasi pada kelas ini. Periksa sheet Siswa.');
+    }
+    seen[id] = true;
+  });
+  return { students: students };
 }
 
 function getGradeCompleteness_(data, homeroomUser) {
