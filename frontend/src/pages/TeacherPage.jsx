@@ -40,6 +40,29 @@ function calculatePreview(formativeText, summativeText, astsText, asasText) {
   } catch { return null; }
 }
 
+function formatNumericCell(value) {
+  if (value === '' || value === null || value === undefined) return '';
+  const number = Number(value);
+  return Number.isFinite(number) ? number : '';
+}
+
+function averageNumericCells(values) {
+  const numbers = values.map(formatNumericCell).filter((value) => value !== '');
+  return numbers.length ? numbers.reduce((sum, value) => sum + value, 0) / numbers.length : null;
+}
+
+function getTpScoreForStudent(tpAchievements, tpId, studentId) {
+  const saved = tpAchievements.find((item) =>
+    String(item.tpId) === String(tpId) && String(item.studentId) === String(studentId)
+  );
+  if (!saved) return '';
+  const scores = saved.assessmentScores?.length
+    ? saved.assessmentScores
+    : (saved.score !== undefined && saved.score !== '' ? [saved.score] : []);
+  const numericScores = scores.map(formatNumericCell).filter((value) => value !== '');
+  return numericScores.length ? numericScores.reduce((sum, value) => sum + value, 0) / numericScores.length : '';
+}
+
 function ScorePill({ score }) {
   if (score === null || score === undefined || score === '') return <span className="text-xs text-slate-400">Belum ada nilai</span>;
   return <span className="inline-flex rounded-lg bg-brand-50 px-2.5 py-1 text-xs font-semibold tabular-nums text-brand-700">{Number(score).toLocaleString('id-ID')}</span>;
@@ -83,6 +106,14 @@ export default function TeacherPage() {
   const [gradeImportPreview, setGradeImportPreview] = useState([]);
   const [gradeImportName, setGradeImportName] = useState('');
   const [gradeImportSaving, setGradeImportSaving] = useState(false);
+  const [gradeTableDrafts, setGradeTableDrafts] = useState({});
+  const [formativeColumnCount, setFormativeColumnCount] = useState(1);
+  const [summativeColumnCount, setSummativeColumnCount] = useState(2);
+  const [gradeTableSaving, setGradeTableSaving] = useState(false);
+  const [gradeTableSaveProgress, setGradeTableSaveProgress] = useState('');
+  const [finalizeTarget, setFinalizeTarget] = useState(null);
+  const [finalizingStudentId, setFinalizingStudentId] = useState('');
+  const [loadingTpData, setLoadingTpData] = useState(false);
   const [previewReports, setPreviewReports] = useState([]);
   const [previewLoading, setPreviewLoading] = useState(false);
 
