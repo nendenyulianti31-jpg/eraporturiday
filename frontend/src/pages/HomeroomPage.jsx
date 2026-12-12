@@ -304,11 +304,11 @@ export default function HomeroomPage() {
       {classes.length === 0 ? <div className="rounded-2xl border border-line bg-white px-5 py-12 text-center"><Users size={28} className="mx-auto text-slate-400" /><h2 className="mt-3 text-base font-semibold text-ink">Belum ada kelas tanggung jawab</h2><p className="mx-auto mt-1 max-w-md text-sm leading-6 text-muted">Administrator perlu menetapkan akun Anda sebagai wali kelas pada data kelas yang aktif.</p></div> : (
         <>
           <section className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-              <Field label="Pilih kelas"><select className="field-control min-w-0 sm:min-w-[260px]" value={classId} onChange={(event) => { setStudentId(''); setClassId(event.target.value); setBulkReports([]); setReport(null); setActiveTab('rapor'); }}>{classes.map((item) => <option key={item.classId} value={item.classId}>{item.className} · {item.jurusan || 'Program keahlian'}</option>)}</select></Field>
-              <button type="button" onClick={prepareClassReports} disabled={!students.length || printingClass} className="button-secondary gap-2"><Printer size={16} />{printingClass ? 'Menyiapkan rapor…' : 'Pratinjau rapor satu kelas'}</button>
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div><p className="text-[10px] font-bold uppercase tracking-[0.14em] text-brand-700">Ringkasan kelas</p><h2 className="mt-1 text-sm font-semibold text-ink">{selectedClass?.className || 'Kelas belum dipilih'}</h2></div>
+              <span className="rounded-full bg-canvas px-3 py-1.5 text-[11px] font-medium text-muted">{selectedClass?.jurusan || 'Program keahlian'}</span>
             </div>
-            {completenessRow && <div className="mt-4 grid gap-3 sm:grid-cols-4"><StatCard label="Jumlah siswa" value={completenessRow.studentCount} helper="Siswa aktif pada kelas" icon={Users} /><StatCard label="Mata pelajaran" value={completenessRow.subjectCount} helper="Penugasan semester ini" icon={BookOpenCheck} /><StatCard label="Nilai final" value={`${completenessRow.finalized}/${completenessRow.expected}`} helper={`${completenessRow.completionPercent}% lengkap`} icon={CheckCircle2} /><StatCard label="Belum final" value={completenessRow.missing + completenessRow.drafts} helper={`${completenessRow.drafts} draft · ${completenessRow.missing} kosong`} icon={ClipboardList} /></div>}
+            {completenessRow && <div className="grid gap-3 sm:grid-cols-4"><StatCard label="Jumlah siswa" value={completenessRow.studentCount} helper="Siswa aktif pada kelas" icon={Users} /><StatCard label="Mata pelajaran" value={completenessRow.subjectCount} helper="Penugasan semester ini" icon={BookOpenCheck} /><StatCard label="Nilai final" value={`${completenessRow.finalized}/${completenessRow.expected}`} helper={`${completenessRow.completionPercent}% lengkap`} icon={CheckCircle2} /><StatCard label="Belum final" value={completenessRow.missing + completenessRow.drafts} helper={`${completenessRow.drafts} draft · ${completenessRow.missing} kosong`} icon={ClipboardList} /></div>}
             {completenessRow && <div className="mt-4"><div className="mb-1.5 flex justify-between text-[11px] text-muted"><span>Kelengkapan nilai final</span><span className="font-semibold text-ink">{completenessRow.completionPercent}%</span></div><div className="h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-brand-600 transition-all" style={{ width: `${Math.max(0, Math.min(100, completenessRow.completionPercent))}%` }} /></div></div>}
           </section>
 
@@ -316,6 +316,17 @@ export default function HomeroomPage() {
             <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
               <div><p className="text-[10px] font-bold uppercase tracking-[0.14em] text-brand-700">Langkah 2 · Bagian rapor</p><h2 className="mt-1 text-base font-semibold text-ink">Apa yang ingin dikelola?</h2><p className="mt-1 text-xs leading-5 text-muted">Pilih bagian terlebih dahulu, kemudian pilih siswa untuk melihat atau mengisi datanya.</p></div>
               <span className="mt-1 text-[11px] text-muted">Bagian aktif: <strong className="text-ink">{selectedSection.label}</strong></span>
+            </div>
+            <div className="mt-4 flex flex-col gap-3 rounded-xl border border-brand-100 bg-brand-50/50 p-3.5 sm:flex-row sm:items-end sm:justify-between sm:p-4">
+              <div className="w-full sm:max-w-[440px]">
+                <Field label="Pilih kelas yang akan dikelola">
+                  <select className="field-control min-h-[46px] w-full bg-white px-4 text-sm font-medium" value={classId} onChange={(event) => { setStudentId(''); setClassId(event.target.value); setBulkReports([]); setReport(null); setActiveTab('rapor'); }}>
+                    {classes.map((item) => <option key={item.classId} value={item.classId}>{item.className} · {item.jurusan || 'Program keahlian'}</option>)}
+                  </select>
+                </Field>
+                <p className="mt-1.5 text-[11px] leading-4 text-muted">Daftar siswa dan ringkasan nilai mengikuti kelas yang dipilih.</p>
+              </div>
+              {activeTab === 'rapor' && <button type="button" onClick={prepareClassReports} disabled={!students.length || printingClass} className="button-secondary min-h-[46px] shrink-0 gap-2 bg-white px-4"><Printer size={16} />{printingClass ? 'Menyiapkan rapor…' : 'Pratinjau rapor satu kelas'}</button>}
             </div>
             <div className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-5">
               {TABS.map((tab) => {
