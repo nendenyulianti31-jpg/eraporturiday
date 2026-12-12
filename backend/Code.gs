@@ -2652,6 +2652,15 @@ function saveTeacherTpAssessmentsBulk_(data, user) {
         throw apiError_('DATA_INCONSISTENT', 'Ditemukan lebih dari satu riwayat capaian untuk TP dan siswa ' + student.fullName + '. Periksa sheet CapaianTP sebelum menyimpan.');
       }
       const current = matchingAchievements[0] || null;
+      if (current) {
+        const currentAchievementId = String(current.achievementId || '').trim();
+        const matchingAchievementIds = currentAchievementId ? achievements.filter(function (row) {
+          return String(row.achievementId || '').trim() === currentAchievementId;
+        }) : [];
+        if (!currentAchievementId || matchingAchievementIds.length !== 1) {
+          throw apiError_('DATA_INCONSISTENT', 'ID riwayat capaian TP kosong atau terduplikasi. Perbaiki sheet CapaianTP sebelum menyimpan.');
+        }
+      }
       if (current && (String(current.assignmentId) !== String(tp.assignmentId) ||
           String(current.teacherId) !== String(user.userId) ||
           String(current.subjectId) !== String(tp.subjectId) ||
