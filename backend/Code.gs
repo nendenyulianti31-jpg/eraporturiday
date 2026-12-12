@@ -3529,18 +3529,28 @@ function buildStudentReport_(studentId, classId, term, owned) {
     if (leftGroup !== rightGroup) return leftGroup - rightGroup;
     return String(left.subject ? left.subject.subjectName : '').localeCompare(String(right.subject ? right.subject.subjectName : ''));
   });
-  const attendance = getRows_('Absensi').find(function (row) {
-    return String(row.studentId) === studentId && String(row.classId) === classId && String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
-  }) || { sakitDays: 0, izinDays: 0, alphaDays: 0 };
+  const matchingAttendance = getRows_('Absensi').filter(function (row) {
+    return String(row.studentId) === studentId && String(row.classId) === classId &&
+      String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
+  });
+  if (matchingAttendance.length > 1) {
+    throw apiError_('DATA_INCONSISTENT', 'Rapor tidak dapat dibuat karena ditemukan data absensi ganda untuk siswa ini. Periksa sheet Absensi.');
+  }
+  const attendance = matchingAttendance[0] || { sakitDays: 0, izinDays: 0, alphaDays: 0 };
   const extracurriculars = getRows_('Ekskul').filter(function (row) {
     return String(row.studentId) === studentId && String(row.classId) === classId && String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
   });
   const p5Records = getRows_('P5').filter(function (row) {
     return String(row.studentId) === studentId && String(row.classId) === classId && String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
   });
-  const note = getRows_('CatatanWali').find(function (row) {
-    return String(row.studentId) === studentId && String(row.classId) === classId && String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
-  }) || null;
+  const matchingNotes = getRows_('CatatanWali').filter(function (row) {
+    return String(row.studentId) === studentId && String(row.classId) === classId &&
+      String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
+  });
+  if (matchingNotes.length > 1) {
+    throw apiError_('DATA_INCONSISTENT', 'Rapor tidak dapat dibuat karena ditemukan catatan wali kelas ganda untuk siswa ini. Periksa sheet CatatanWali.');
+  }
+  const note = matchingNotes[0] || null;
   const major = findByIdCached_('Jurusan', owned.classRecord.jurusanId);
   const reportSettings = getSettingsObject_();
   const homeroomUser = owned.classRecord.homeroomTeacherId ? findById_('Users', owned.classRecord.homeroomTeacherId) : null;
