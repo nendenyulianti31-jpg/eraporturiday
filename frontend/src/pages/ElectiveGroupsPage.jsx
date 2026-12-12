@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { BookOpen, Check, Plus, RefreshCw, Save, Search, Trash2, Users, X } from 'lucide-react';
 import { api } from '../api.js';
+import { useDeleteManager } from '../components/DeleteManager.jsx';
 
 export default function ElectiveGroupsPage({ token }) {
+  const { requestDelete } = useDeleteManager();
   const [groups, setGroups] = useState([]);
   const [students, setStudents] = useState([]);
   const [classes, setClasses] = useState([]);
@@ -73,11 +75,28 @@ export default function ElectiveGroupsPage({ token }) {
     } catch (e) { setError(e.message || 'Kelompok belum berhasil disimpan.'); }
     finally { setSaving(false); }
   }
-  async function remove(group) {
-    if (!window.confirm('Hapus kelompok ' + group.groupName + '? Penghapusan hanya diizinkan jika belum memiliki data nilai.')) return;
-    setError(''); setNotice('');
-    try { await api.deleteElectiveGroup(group.groupId, token); setNotice('Kelompok berhasil dihapus.'); if (form.groupId === group.groupId) startNew(); await load(); }
-    catch (e) { setError(e.message || 'Kelompok tidak dapat dihapus.'); }
+  function remove(group) {
+    const previousIndex = groups.findIndex((item) => String(item.groupId) === String(group.groupId));
+    const wasEditing = String(form.groupId) === String(group.groupId);
+    requestDelete({
+      title: 'Hapus kelompok mapel pilihan?',
+      itemLabel: group.groupName,
+      scope: 'MAPEL PILIHAN',
+      description: 'Kelompok akan disembunyikan dari daftar terlebih dahulu. Anda masih memiliki 6,5 detik untuk Undo sebelum penghapusan dikirim ke server. Kelompok yang sudah memiliki data nilai atau capaian tetap tidak dapat dihapus.',
+      successMessage: 'Kelompok ' + group.groupName + ' berhasil dihapus.',
+      onOptimistic: () => {
+        setGroups((current) => current.filter((item) => String(item.groupId) !== String(group.groupId)));
+        if (wasEditing) startNew();
+        setError(''); setNotice('');
+      },
+      onUndo: () => setGroups((current) => {
+        if (current.some((item) => String(item.groupId) === String(group.groupId))) return current;
+        const restored = [...current];
+        restored.splice(Math.min(Math.max(previousIndex, 0), restored.length), 0, group);
+        return restored;
+      }),
+      onCommit: () => api.deleteElectiveGroup(group.groupId, token)
+    });
   }
 
   if (loading) return <div className="rounded-2xl border border-line bg-white p-8 text-center text-sm text-muted">Memuat data kelompok belajar…</div>;
