@@ -2658,11 +2658,15 @@ function calculateFinalScore_(formativeAverage, summativeAverage, asatScore, asa
 }
 
 function getAssessmentScores_(studentId, subjectId, classId, term) {
-  return getRows_('NilaiAsesmen').find(function (row) {
+  const matches = getRows_('NilaiAsesmen').filter(function (row) {
     return String(row.studentId) === String(studentId) && String(row.subjectId) === String(subjectId) &&
       String(row.classId) === String(classId) && String(row.academicYear) === String(term.academicYear) &&
       String(row.semester) === String(term.semester);
-  }) || null;
+  });
+  if (matches.length > 1) {
+    throw apiError_('DATA_INCONSISTENT', 'Ditemukan lebih dari satu data ASAT/ASAS untuk siswa, mapel, kelas, dan semester ini. Periksa sheet NilaiAsesmen sebelum menyimpan nilai.');
+  }
+  return matches[0] || null;
 }
 
 function saveAssessmentScores_(data, user, term, classId, subjectId, studentId) {
