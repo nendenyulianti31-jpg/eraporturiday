@@ -843,14 +843,14 @@ export default function TeacherPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      {activeTab !== 'nilai' && <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-700">Ruang Guru</p>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight text-ink sm:text-3xl">Ruang Guru</h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">Kelola nilai dan capaian belajar siswa untuk setiap mata pelajaran dan kelas yang ditugaskan kepada Anda.</p>
         </div>
         {term && <div className="rounded-xl border border-line bg-white px-3.5 py-2.5 text-xs text-muted"><span className="font-semibold text-ink">{term.academicYear}</span><span className="mx-2 text-slate-300">·</span>{term.semester}</div>}
-      </div>
+      </div>}
 
       {['penugasan', 'capaian'].includes(activeTab) && <section aria-label="Tahapan kerja guru" className="rounded-2xl border border-brand-100 bg-brand-50/60 p-4 sm:p-5">
         <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
@@ -955,7 +955,7 @@ export default function TeacherPage() {
             <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
               <input type="search" className="field-control min-h-10 w-full sm:w-52" value={studentSearch} onChange={event=>{setStudentSearch(event.target.value);setStudentPage(1);}} placeholder="Cari nama siswa atau NIS…" aria-label="Cari siswa"/>
               <details className="excel-action-menu relative shrink-0">
-                <summary className="button-primary inline-flex min-h-10 cursor-pointer list-none items-center gap-2 px-3 text-xs">⇅ Excel: Unduh / Unggah <ChevronDown size={15}/></summary>
+                <summary className="inline-flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-lg bg-[#14325C] px-3 py-2.5 text-xs font-semibold text-white transition hover:bg-[#102849]">⇅ Excel: Unduh / Unggah <ChevronDown size={15}/></summary>
                 <div className="excel-action-popover">
                   <button type="button" disabled={locked||loadingGrades||loadingTpData||!rows.length} onClick={(event)=>{downloadGradeTemplate();event.currentTarget.closest('details')?.removeAttribute('open');}} className="excel-action-item">↓ Unduh template Excel</button>
                   <label className={'excel-action-item cursor-pointer '+(locked||gradeImportBusy||loadingGrades||loadingTpData||gradeTableDirtyCount>0?'pointer-events-none opacity-50':'')}>↑ Unggah file Excel<input type="file" accept=".xlsx,.xls" className="hidden" disabled={locked||gradeImportBusy||loadingGrades||loadingTpData||gradeTableDirtyCount>0} onChange={async e=>{const input=e.currentTarget;const menu=input.closest('details');const file=input.files?.[0];if(file)await readGradeImport(file);input.value='';menu?.removeAttribute('open');}}/></label>
@@ -965,7 +965,7 @@ export default function TeacherPage() {
           </div>
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Komponen penilaian">
-              {['Formatif','Sumatif','ASTS','ASAS'].map((component)=><button key={component} type="button" role="tab" aria-selected={activeGradeComponent===component} onClick={()=>setActiveGradeComponent(component)} className={`rounded-lg px-3.5 py-2 text-xs font-bold transition ${activeGradeComponent===component?'bg-brand-700 text-white':'bg-canvas text-muted hover:bg-slate-100'}`}>{component}</button>)}
+              {['Formatif','Sumatif','ASTS','ASAS'].map((component)=><button key={component} type="button" role="tab" aria-selected={activeGradeComponent===component} onClick={()=>setActiveGradeComponent(component)} className={`rounded-lg px-3.5 py-2 text-xs font-bold transition ${activeGradeComponent===component?'bg-[#14325C] text-white':'bg-canvas text-muted hover:bg-slate-100'}`}>{component}</button>)}
             </div>
           </div>
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
