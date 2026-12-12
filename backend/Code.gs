@@ -3242,15 +3242,15 @@ function requireHomeroomStudent_(user, studentId, classId) {
 
 function getHomeroomStudents_(data, user) {
   const classId = requiredString_(data.classId, 'ID kelas', 100);
-  if (!getHomeroomClassRecords_(user).some(function (row) { return String(row.classId) === classId; })) {
+  if (!getHomeroomClassRecords_(user).some(function (row) { return String(row.classId || '').trim() === classId; })) {
     throw apiError_('FORBIDDEN', 'Kelas bukan tanggung jawab wali kelas ini.');
   }
   const students = getRows_('Siswa').filter(function (row) {
     return String(row.classId) === classId && toBoolean_(row.isActive);
   });
-  const seen = {};
+  const seen = Object.create(null);
   students.forEach(function (row) {
-    const id = String(row.studentId || '');
+    const id = String(row.studentId || '').trim();
     if (!id || seen[id]) {
       throw apiError_('DATA_INCONSISTENT', 'Daftar siswa tidak dapat ditampilkan karena ID siswa kosong atau terduplikasi pada kelas ini. Periksa sheet Siswa.');
     }
@@ -3405,7 +3405,7 @@ function rollbackSingleRecordAfterAuditFailure_(sheetName, primaryKey, saved, pr
     if (previous) {
       writeRecord_(sheetName, previous._rowNumber, previous);
     } else {
-      const inserted = findById_(sheetName, saved[primaryKey]);
+      const inserted = findUniqueEntityById_(sheetName, saved[primaryKey]);
       if (inserted) deleteRecord_(sheetName, inserted._rowNumber);
     }
   } catch (rollbackError) {
