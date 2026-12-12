@@ -607,7 +607,21 @@ export default function TeacherPage() {
             <select id="tp-select" className="field-control min-w-[240px] flex-1" value={selectedTpId} onChange={e=>setSelectedTpId(e.target.value)}>
               {tpList.map(tp=><option key={tp.tpId} value={tp.tpId}>TP {tp.sequence} — {tp.title}</option>)}
             </select>
-            {selectedTp && <button type="button" disabled={locked} className="button-secondary text-xs" onClick={()=>{setEditingTpId(selectedTp.tpId);setTpSequence(String(selectedTp.sequence));setTpTitle(selectedTp.title);}}>Ubah rumusan TP</button>}
+            {selectedTp && <>
+              <button type="button" disabled={locked||tpSaving} className="button-secondary text-xs" onClick={()=>{setEditingTpId(selectedTp.tpId);setTpSequence(String(selectedTp.sequence));setTpTitle(selectedTp.title);}}>Edit TP</button>
+              <button type="button" disabled={locked||tpSaving} className="button-secondary text-xs border-red-200 text-red-700 hover:bg-red-50" onClick={async()=>{
+                const confirmed=window.confirm(`Hapus TP ${selectedTp.sequence} — ${selectedTp.title}? TP hanya dapat dihapus jika belum memiliki data capaian siswa dan belum ada nilai FINAL.`);
+                if(!confirmed)return;
+                setTpSaving(true);setError('');setNotice('');
+                try{
+                  await api.deleteTeacherTp(selectedTp.tpId,activeAssignment.class.classId,activeAssignment.subject.subjectId,token);
+                  setNotice('TP berhasil dihapus.');
+                  setEditingTpId('');setTpTitle('');
+                  await loadTpData(activeAssignment,'');
+                }catch(e){setError(e.message||'TP belum dapat dihapus.');}
+                finally{setTpSaving(false);}
+              }}>Hapus TP</button>
+            </>}
           </div></div>}
           {selectedTp && <>
             <div className="mt-4 rounded-xl border border-line p-4"><p className="mb-3 text-xs font-semibold text-ink">Langkah 3 · Isi capaian kompetensi siswa</p><div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-canvas p-3">
