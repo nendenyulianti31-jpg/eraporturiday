@@ -2747,9 +2747,21 @@ function getTeacherGradeList_(data, user) {
     ? { classId: group.groupId, className: group.groupName + ' · Kelompok pilihan' }
     : findById_('Kelas', classId);
   const subject = findById_('Mapel', subjectId);
-  const memberIds = group ? getRows_('PesertaMapelPilihan').filter(function (row) {
-    return String(row.groupId) === String(group.groupId);
-  }).map(function (row) { return String(row.studentId); }) : null;
+  const memberIds = group ? (function () {
+    const ids = [];
+    const seenMembers = Object.create(null);
+    getRows_('PesertaMapelPilihan').filter(function (row) {
+      return String(row.groupId) === String(group.groupId);
+    }).forEach(function (row) {
+      const studentId = String(row.studentId || '').trim();
+      if (!studentId || seenMembers[studentId]) {
+        throw apiError_('DATA_INCONSISTENT', 'Daftar nilai kelompok pilihan tidak dapat ditampilkan karena terdapat peserta dengan ID kosong atau keanggotaan ganda. Periksa sheet PesertaMapelPilihan.');
+      }
+      seenMembers[studentId] = true;
+      ids.push(studentId);
+    });
+    return ids;
+  })() : null;
   const students = getRows_('Siswa').filter(function (row) {
     return toBoolean_(row.isActive) && (group ? memberIds.indexOf(String(row.studentId)) !== -1 : String(row.classId) === classId);
   });
