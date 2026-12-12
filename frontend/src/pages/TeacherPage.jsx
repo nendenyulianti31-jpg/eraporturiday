@@ -154,14 +154,6 @@ export default function TeacherPage() {
 
   useEffect(() => { loadAssignments(); }, [loadAssignments]);
 
-  useEffect(() => {
-    const handleCommittedDelete = (event) => {
-      if (event.detail?.eventKey === 'teacher-tp' && activeAssignment) loadTpData(activeAssignment, '');
-    };
-    window.addEventListener('erapor:delete-committed', handleCommittedDelete);
-    return () => window.removeEventListener('erapor:delete-committed', handleCommittedDelete);
-  }, [activeAssignment, loadTpData]);
-
   const loadTpData = useCallback(async (assignment, studentId) => {
     const requestId = ++tpRequestRef.current;
     if (!assignment?.class?.classId || !assignment?.subject?.subjectId) {
@@ -182,6 +174,14 @@ export default function TeacherPage() {
   useEffect(() => {
     if (['nilai', 'capaian'].includes(activeTab) && activeAssignment) loadTpData(activeAssignment, '');
   }, [activeTab, activeAssignment, loadTpData]);
+
+  useEffect(() => {
+    const handleCommittedDelete = (event) => {
+      if (event.detail?.eventKey === 'teacher-tp' && activeAssignment) loadTpData(activeAssignment, '');
+    };
+    window.addEventListener('erapor:delete-committed', handleCommittedDelete);
+    return () => window.removeEventListener('erapor:delete-committed', handleCommittedDelete);
+  }, [activeAssignment, loadTpData]);
 
   const selectedTp = tpList.find((tp) => String(tp.tpId) === String(selectedTpId)) || null;
   const selectedTpAchievement = tpAchievements.find((item) => item.tpId === selectedTpId) || null;
