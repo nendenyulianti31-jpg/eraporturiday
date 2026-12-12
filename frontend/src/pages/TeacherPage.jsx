@@ -81,6 +81,20 @@ function getTpScoreForStudent(tpAchievements, tpId, studentId) {
   return numericScores.length ? numericScores.reduce((sum, value) => sum + value, 0) / numericScores.length : '';
 }
 
+function getFormativeScoreSlots(savedScores, tpList, tpAchievements, studentId) {
+  const scores = (Array.isArray(savedScores) ? savedScores : [])
+    .map((value) => value === null || value === undefined ? '' : String(value));
+  const maxTpSequence = Math.max(0, ...(tpList || []).map((tp) => Number(tp.sequence) || 0));
+  while (scores.length < maxTpSequence) scores.push('');
+  (tpList || []).forEach((tp) => {
+    const index = Math.max(0, Number(tp.sequence || 1) - 1);
+    if (scores[index] !== '' && scores[index] !== undefined) return;
+    const legacyScore = getTpScoreForStudent(tpAchievements || [], tp.tpId, studentId);
+    if (legacyScore !== '') scores[index] = String(legacyScore);
+  });
+  return scores;
+}
+
 function ScorePill({ score }) {
   if (score === null || score === undefined || score === '') return <span className="text-xs text-slate-400">Belum ada nilai</span>;
   return <span className="inline-flex rounded-lg bg-brand-50 px-2.5 py-1 text-xs font-semibold tabular-nums text-brand-700">{Number(score).toLocaleString('id-ID')}</span>;
@@ -311,14 +325,8 @@ export default function TeacherPage() {
     }
     const grade = selectedRow.grade;
     const savedFormativeScores = Array.isArray(grade?.formativeScores) ? grade.formativeScores : [];
-    const tpFormativeScores = tpList.map((tp) => {
-      const index = Math.max(0, Number(tp.sequence || 1) - 1);
-      const savedScore = savedFormativeScores[index];
-      if (savedScore !== undefined && savedScore !== null && savedScore !== '') return String(savedScore);
-      const legacyScore = getTpScoreForStudent(tpAchievements, tp.tpId, selectedRow.student.studentId);
-      return legacyScore === '' ? '' : String(legacyScore);
-    });
-    setFormativeText(tpList.length ? tpFormativeScores.join(', ') : savedFormativeScores.join(', '));
+    const mergedFormativeScores = getFormativeScoreSlots(savedFormativeScores, tpList, tpAchievements, selectedRow.student.studentId);
+    setFormativeText(mergedFormativeScores.join(', '));
     setSummativeText((grade?.summativeScores || []).join(', '));
     setAsatText(grade?.asatScore === undefined || grade?.asatScore === null ? '' : String(grade.asatScore));
     setAsasText(grade?.asasScore === undefined || grade?.asasScore === null ? '' : String(grade.asasScore));
@@ -334,14 +342,7 @@ export default function TeacherPage() {
         const studentId = String(student.studentId);
         if (current[studentId]?.dirty) return;
         const savedFormativeScores = (grade?.formativeScores || []).map((value) => value === '' || value === null || value === undefined ? '' : String(value));
-        const formativeScores = tpList.length
-          ? tpList.map((tp) => {
-              const index = Math.max(0, Number(tp.sequence) - 1);
-              if (savedFormativeScores.length) return savedFormativeScores[index] ?? '';
-              const legacyScore = getTpScoreForStudent(tpAchievements, tp.tpId, studentId);
-              return legacyScore === '' ? '' : String(legacyScore);
-            })
-          : savedFormativeScores;
+        const formativeScores = getFormativeScoreSlots(savedFormativeScores, tpList, tpAchievements, studentId);
         next[studentId] = {
           formativeScores: formativeScores.map((value) => value === '' ? '' : String(value)),
           summativeScores: (grade?.summativeScores || []).map((value) => String(value)),
@@ -354,26 +355,16 @@ export default function TeacherPage() {
       });
       return next;
     });
-    if (tpList.length) {
-      setFormativeColumnCount(tpList.length);
-    } else {
-      setFormativeColumnCount((current) => Math.max(current, 1, ...rows.map(({ grade }) => grade?.formativeScores?.length || 0)));
-    }
+    const maxTpSequence = Math.max(0, ...tpList.map((tp) => Number(tp.sequence) || 0));
+    setFormativeColumnCount((current) => Math.max(current, 1, maxTpSequence, ...rows.map(({ grade }) => grade?.formativeScores?.length || 0)));
     setSummativeColumnCount((current) => Math.max(current, 2, ...rows.map(({ grade }) => grade?.summativeScores?.length || 0)));
   }, [rows, tpList, tpAchievements, loadingTpData]);
 
   const gradeTableRows = useMemo(() => rows.map(({ student, grade }) => {
     const studentId = String(student.studentId);
+    const defaultFormativeScores = getFormativeScoreSlots(grade?.formativeScores, tpList, tpAchievements, studentId);
     const draft = gradeTableDrafts[studentId] || {
-      formativeScores: tpList.length
-        ? tpList.map((tp) => {
-            const index = Math.max(0, Number(tp.sequence) - 1);
-            const stored = (grade?.formativeScores || [])[index];
-            if (stored !== undefined) return String(stored);
-            const legacyScore = getTpScoreForStudent(tpAchievements, tp.tpId, studentId);
-            return legacyScore === '' ? '' : String(legacyScore);
-          })
-        : (grade?.formativeScores || []).map((value) => value === '' || value === null || value === undefined ? '' : String(value)),
+      formativeScores: defaultFormativeScores,
       summativeScores: (grade?.summativeScores || []).map(String),
       asatScore: grade?.asatScore === undefined || grade?.asatScore === null ? '' : String(grade.asatScore),
       asasScore: grade?.asasScore === undefined || grade?.asasScore === null ? '' : String(grade.asasScore),
@@ -381,9 +372,9 @@ export default function TeacherPage() {
       achievementDescription: grade?.achievementDescription || '',
       dirty: false
     };
-    const formativeScores = tpList.length
-      ? tpList.map((tp) => draft.formativeScores[Math.max(0, Number(tp.sequence) - 1)] ?? '')
-      : draft.formativeScores.slice(0, formativeColumnCount);
+    const maxTpSequence = Math.max(0, ...tpList.map((tp) => Number(tp.sequence) || 0));
+    const formativeScores = (draft.formativeScores || defaultFormativeScores)
+      .slice(0, Math.max(1, formativeColumnCount, maxTpSequence));
     const summativeScores = draft.summativeScores.slice(0, summativeColumnCount);
     const formativeAverage = averageNumericCells(formativeScores);
     const summativeAverage = averageNumericCells(summativeScores);
@@ -401,20 +392,11 @@ export default function TeacherPage() {
   );
 
   const activeComponentFilledCount = useMemo(() => gradeTableRows.filter((row) => {
-    if (activeGradeComponent === 'Formatif') return row.formativeAverage !== null && row.allTpComplete;
+    if (activeGradeComponent === 'Formatif') return row.formativeAverage !== null;
     if (activeGradeComponent === 'Sumatif') return row.summativeAverage !== null;
     if (activeGradeComponent === 'ASTS') return row.asatScore !== '' && row.asatScore !== null;
     return row.asasScore !== '' && row.asasScore !== null;
   }).length, [gradeTableRows, activeGradeComponent]);
-  const formativeCompletion = useMemo(() => {
-    const completed = rows.filter(({ student, grade }) => {
-      const stored = Array.isArray(grade?.formativeScores) ? grade.formativeScores : [];
-      if (stored.some((value) => value !== '' && value !== null && value !== undefined)) return true;
-      return tpList.some((tp) => getTpScoreForStudent(tpAchievements, tp.tpId, student.studentId) !== '');
-    }).length;
-    return { completed, total: rows.length, ready: rows.length > 0 && completed === rows.length };
-  }, [rows, tpList, tpAchievements]);
-
   const finalizableCount = useMemo(
     () => gradeTableRows.filter((row) => row.finalScore !== null && row.grade?.status !== 'FINAL').length,
     [gradeTableRows]
@@ -438,11 +420,6 @@ export default function TeacherPage() {
     }
     if (tpDefinitionDrafts.some((item) => Number(item.sequence) === sequence)) {
       setError('Nomor TP ' + sequence + ' sudah ada dalam daftar yang belum disimpan.');
-      return;
-    }
-    const expectedSequence = getNextTpSequence(tpList, tpDefinitionDrafts);
-    if (sequence !== expectedSequence) {
-      setError('Nomor TP harus berurutan agar sama dengan nomor Formatif. Nomor berikutnya adalah TP ' + expectedSequence + ' = Formatif ' + expectedSequence + '.');
       return;
     }
     const newDraft = {
@@ -512,16 +489,6 @@ export default function TeacherPage() {
       setError('Nomor TP ' + duplicateSaved.sequence + ' sudah tersimpan. Ubah nomor tersebut sebelum menyimpan.');
       return;
     }
-    const completeSequence = [...tpList, ...tpDefinitionDrafts]
-      .map((item) => Number(item.sequence))
-      .sort((a, b) => a - b);
-    const missingSequence = completeSequence.findIndex((sequence, index) => sequence !== index + 1);
-    if (missingSequence >= 0) {
-      const expected = missingSequence + 1;
-      setError('TP ' + expected + ' belum ada. Lengkapi TP ' + expected + ' terlebih dahulu agar tetap menjadi nilai Formatif ' + expected + '.');
-      return;
-    }
-
     setTpSaving(true);
     setError('');
     setNotice('');
@@ -655,7 +622,7 @@ export default function TeacherPage() {
             classId: activeAssignment.class.classId,
             subjectId: activeAssignment.subject.subjectId,
             studentId: row.student.studentId,
-            formativeScores: parseColumnValues(row.draft.formativeScores.slice(0, tpList.length || formativeColumnCount), 'Formatif'),
+            formativeScores: parseColumnValues(row.draft.formativeScores.slice(0, Math.max(1, formativeColumnCount, ...tpList.map((tp) => Number(tp.sequence) || 0))), 'Formatif'),
             summativeScores: parseColumnValues(row.draft.summativeScores.slice(0, summativeColumnCount), 'Sumatif'),
             asatScore,
             asasScore,
@@ -1145,12 +1112,9 @@ export default function TeacherPage() {
 
       {activeTab === 'nilai' && activeAssignment && (
         <>
-        <div className="flex flex-col gap-3 rounded-xl border border-brand-200 bg-brand-50/70 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <p className="text-sm font-bold text-brand-900">Langkah 1 · Isi nilai Formatif terlebih dahulu</p>
-            <p className="mt-1 text-xs leading-5 text-brand-800">Pilih tab Formatif, isi nilai untuk seluruh siswa, lalu tekan Simpan Draft. Setelah nilai tersimpan, lanjutkan ke Capaian Kompetensi. Nilai Formatif akan dibaca otomatis oleh TP dengan nomor yang sama.</p>
-          </div>
-          <span className="shrink-0 rounded-lg bg-white px-3 py-2 text-xs font-semibold text-brand-800">{formativeCompletion.completed}/{formativeCompletion.total} siswa tersimpan</span>
+        <div className="flex flex-col gap-2 rounded-xl border border-line bg-canvas px-4 py-3">
+          <p className="text-sm font-semibold text-ink">Pengisian penilaian fleksibel</p>
+          <p className="text-xs leading-5 text-muted">Formatif, Sumatif, ASTS, ASAS, dan Capaian Kompetensi dapat diisi dalam urutan apa pun. Simpan draft kapan saja; kelengkapan diperiksa saat finalisasi.</p>
         </div>
         {locked && <div role="alert" className="flex items-start gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-amber-950">
           <LockKeyhole size={18} className="mt-0.5 shrink-0 text-amber-700" />
@@ -1190,7 +1154,7 @@ export default function TeacherPage() {
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
             <div><h3 className="text-sm font-bold text-ink">Nilai {activeGradeComponent}</h3><p className="mt-1 text-[11px] text-muted">{activeGradeComponent==='Formatif'?'Rata-rata seluruh nilai formatif dihitung otomatis.':activeGradeComponent==='Sumatif'?'Rata-rata seluruh nilai sumatif dihitung otomatis.':'Masukkan satu nilai '+activeGradeComponent+' untuk setiap siswa.'}</p></div>
             <div className="flex items-center gap-2">
-              {activeGradeComponent==='Formatif'&&!tpList.length&&<button type="button" className="button-secondary min-h-9 px-3 text-xs" disabled={locked||gradeTableSaving||bulkFinalizing||formativeColumnCount>=10||gradeImportPreview.length>0} onClick={()=>setFormativeColumnCount(v=>Math.min(10,v+1))}>＋ Tambah kolom</button>}
+              {activeGradeComponent==='Formatif'&&<button type="button" className="button-secondary min-h-9 px-3 text-xs" disabled={locked||gradeTableSaving||bulkFinalizing||formativeColumnCount>=10||gradeImportPreview.length>0} onClick={()=>setFormativeColumnCount(v=>Math.min(10,v+1))}>＋ Tambah kolom</button>}
               {activeGradeComponent==='Sumatif'&&<button type="button" className="button-secondary min-h-9 px-3 text-xs" disabled={locked||gradeTableSaving||bulkFinalizing||summativeColumnCount>=10||gradeImportPreview.length>0} onClick={()=>setSummativeColumnCount(v=>Math.min(10,v+1))}>＋ Tambah kolom</button>}
             </div>
           </div>
@@ -1218,10 +1182,11 @@ export default function TeacherPage() {
                 <table className="w-full min-w-[650px] border-collapse text-left text-xs">
                   <thead className="sticky top-0 z-10 bg-canvas text-[10px] text-muted"><tr>
                     <th className="w-12 border-b border-line px-3 py-3 text-center">No.</th><th className="w-24 border-b border-line px-3 py-3">NIS</th><th className="min-w-[190px] border-b border-line px-3 py-3">Nama Siswa</th>
-                    {(activeGradeComponent==='Formatif'?Array.from({length:tpList.length||formativeColumnCount},(_,i)=>'F'+(i+1)):activeGradeComponent==='Sumatif'?Array.from({length:summativeColumnCount},(_,i)=>'U'+(i+1)):[activeGradeComponent]).map((label,index)=>{
+                    {(activeGradeComponent==='Formatif'?Array.from({length:Math.max(formativeColumnCount,...tpList.map(tp=>Number(tp.sequence)||0),1)},(_,i)=>'F'+(i+1)):activeGradeComponent==='Sumatif'?Array.from({length:summativeColumnCount},(_,i)=>'U'+(i+1)):[activeGradeComponent]).map((label,index)=>{
                       const canDelete = activeGradeComponent==='Formatif' ? (!tpList.length && formativeColumnCount>1) : activeGradeComponent==='Sumatif' ? summativeColumnCount>1 : false;
-                      const sequence = tpList[index]?.sequence || index + 1;
-                       return <th key={label} className="border-b border-line px-2 py-3 text-center"><div className="flex flex-col items-center justify-center gap-0.5"><span>{activeGradeComponent==='Formatif'&&tpList.length?'Formatif '+sequence:label}</span>{activeGradeComponent==='Formatif'&&tpList.length&&<span className="text-[9px] font-medium text-muted">TP {sequence}</span>}{canDelete&&<button type="button" title={'Hapus kolom '+label} aria-label={'Hapus kolom '+label} onClick={()=>requestRemoveGradeColumn(activeGradeComponent==='Formatif'?'formatif':'sumatif',index)} className="inline-flex h-5 w-5 items-center justify-center rounded-full text-sm font-bold leading-none text-red-600 hover:bg-red-50">×</button>}</div></th>;
+                      const sequence = index + 1;
+                      const hasTp = activeGradeComponent==='Formatif' && tpList.some(tp=>Number(tp.sequence)===sequence);
+                       return <th key={label} className="border-b border-line px-2 py-3 text-center"><div className="flex flex-col items-center justify-center gap-0.5"><span>{label}</span>{hasTp&&<span className="text-[9px] font-medium text-muted">TP {sequence}</span>}{canDelete&&<button type="button" title={'Hapus kolom '+label} aria-label={'Hapus kolom '+label} onClick={()=>requestRemoveGradeColumn(activeGradeComponent==='Formatif'?'formatif':'sumatif',index)} className="inline-flex h-5 w-5 items-center justify-center rounded-full text-sm font-bold leading-none text-red-600 hover:bg-red-50">×</button>}</div></th>;
                     })}
                     <th className="w-24 border-b border-line px-2 py-3 text-center">Rata-rata</th>
                   </tr></thead>
@@ -1231,7 +1196,7 @@ export default function TeacherPage() {
                       {cells.map((value,index)=><td key={index} className="px-2 py-2 text-center"><input type="number" min="0" max="100" step="0.01" inputMode="decimal" className="grade-input min-h-9 w-[62px] rounded-md border border-line bg-white px-1 text-center text-xs font-semibold tabular-nums outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-50 disabled:bg-slate-50" value={activeGradeComponent==='Formatif'?draft.formativeScores[index]??'':activeGradeComponent==='Sumatif'?draft.summativeScores[index]??'':activeGradeComponent==='ASTS'?draft.asatScore??'':draft.asasScore??''} disabled={disabled||bulkFinalizing} onChange={event=>fields?updateGradeTableCell(student.studentId,fields,index,event.target.value):updateGradeTableComponent(student.studentId,activeGradeComponent==='ASTS'?'asatScore':'asasScore',event.target.value)} aria-label={activeGradeComponent+' '+student.fullName}/></td>)}
                       <td className="px-2 py-2 text-center font-bold tabular-nums text-brand-700">{avg===null||avg===undefined||avg===''?'—':Number(avg).toLocaleString('id-ID',{maximumFractionDigits:2})}</td>
                     </tr>})}
-                    {!filteredStudentRows.length&&<tr><td colSpan={4 + (activeGradeComponent==='Formatif' ? (tpList.length||formativeColumnCount) : activeGradeComponent==='Sumatif' ? summativeColumnCount : 1)} className="px-4 py-10 text-center text-sm text-muted">Siswa tidak ditemukan.</td></tr>}
+                    {!filteredStudentRows.length&&<tr><td colSpan={4 + (activeGradeComponent==='Formatif' ? (Math.max(formativeColumnCount,...tpList.map(tp=>Number(tp.sequence)||0),1)) : activeGradeComponent==='Sumatif' ? summativeColumnCount : 1)} className="px-4 py-10 text-center text-sm text-muted">Siswa tidak ditemukan.</td></tr>}
                   </tbody>
                 </table>
               </div>
@@ -1249,7 +1214,7 @@ export default function TeacherPage() {
               </button>
             </div>
           </div>
-          <p className="mt-2 text-[11px] leading-5 text-muted">Nilai akhir dihitung dari rata-rata Formatif, Sumatif, ASTS, dan ASAS; masing-masing berbobot 25%. Nilai Formatif diisi langsung pada kolom di atas. TP membaca nilai Formatif dengan nomor yang sama dan menampilkannya di Capaian Kompetensi.</p>
+          <p className="mt-2 text-[11px] leading-5 text-muted">Nilai akhir dihitung dari rata-rata Formatif, Sumatif, ASTS, dan ASAS; masing-masing berbobot 25%. Semua komponen dapat diisi dalam urutan apa pun. TP membaca nilai Formatif bernomor sama ketika nilai tersebut tersedia.</p>
           <Pagination page={studentPage} pageSize={studentPageSize} total={filteredStudentRows.length} onPageChange={setStudentPage} onPageSizeChange={(size)=>{setStudentPageSize(size);setStudentPage(1);}}/>
           {bulkFinalizeTarget&&<div className="fixed inset-0 z-[96] flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-sm" onMouseDown={(event)=>{if(event.target===event.currentTarget&&!bulkFinalizing)setBulkFinalizeTarget(null);}}>
             <section role="alertdialog" aria-modal="true" aria-labelledby="teacher-bulk-finalize-title" className="w-full max-w-md rounded-2xl border border-line bg-white p-5 shadow-2xl animate-[modal-enter_180ms_ease-out]">
@@ -1280,18 +1245,14 @@ export default function TeacherPage() {
       {activeTab === 'capaian' && activeAssignment && (
         <section className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
-            <div><h2 className="text-base font-semibold text-ink">Langkah 2 · Capaian Kompetensi</h2><p className="mt-1 max-w-3xl text-xs leading-5 text-muted">Buka bagian ini setelah nilai Formatif seluruh siswa di Input Penilaian tersimpan. Susun TP sesuai nomor Formatif; TP 3 membaca F3. Nilai tidak perlu dimasukkan ulang di halaman ini.</p><div className="mt-2 flex flex-wrap gap-2 text-[11px]"><span className="rounded-lg border border-line bg-canvas px-2.5 py-1.5 text-ink"><strong>Mapel:</strong> {activeAssignment.subject?.subjectName || "—"}</span><span className="rounded-lg border border-line bg-canvas px-2.5 py-1.5 text-ink"><strong>Tingkat:</strong> {activeAssignment.class?.tingkat ? `Kelas ${activeAssignment.class.tingkat}` : activeAssignment.class?.isElective ? "Kelompok pilihan · mengikuti tingkat peserta" : "—"}</span><span className="rounded-lg border border-line bg-canvas px-2.5 py-1.5 text-ink"><strong>Kelas/kelompok:</strong> {activeAssignment.class?.className || "—"}</span></div></div>
+            <div><h2 className="text-base font-semibold text-ink">Capaian Kompetensi</h2><p className="mt-1 max-w-3xl text-xs leading-5 text-muted">Susun dan kelola TP kapan saja. Setiap TP terhubung dengan nilai Formatif bernomor sama (TP 3 membaca F3), tetapi pengisian TP tidak perlu menunggu nilai Formatif dan sebaliknya.</p><div className="mt-2 flex flex-wrap gap-2 text-[11px]"><span className="rounded-lg border border-line bg-canvas px-2.5 py-1.5 text-ink"><strong>Mapel:</strong> {activeAssignment.subject?.subjectName || "—"}</span><span className="rounded-lg border border-line bg-canvas px-2.5 py-1.5 text-ink"><strong>Tingkat:</strong> {activeAssignment.class?.tingkat ? `Kelas ${activeAssignment.class.tingkat}` : activeAssignment.class?.isElective ? "Kelompok pilihan · mengikuti tingkat peserta" : "—"}</span><span className="rounded-lg border border-line bg-canvas px-2.5 py-1.5 text-ink"><strong>Kelas/kelompok:</strong> {activeAssignment.class?.className || "—"}</span></div></div>
             <span className="rounded-full bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-700">{tpList.length} TP · {rows.length} siswa</span>
           </div>
-          {loadingGrades || loadingTpData ? <div className="mt-4 flex items-center justify-center gap-3 rounded-xl border border-line px-4 py-8 text-sm text-muted"><span className="h-5 w-5 animate-spin rounded-full border-2 border-brand-100 border-t-brand-600"></span>Memeriksa nilai Formatif tersimpan…</div> : !formativeCompletion.ready ? <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4">
-            <p className="text-sm font-bold text-amber-950">Selesaikan Langkah 1 terlebih dahulu</p>
-            <p className="mt-1 text-xs leading-5 text-amber-900">Nilai Formatif baru tersimpan untuk {formativeCompletion.completed} dari {formativeCompletion.total} siswa. Lengkapi nilai Formatif untuk seluruh siswa dan tekan Simpan Draft sebelum mengisi Capaian Kompetensi.</p>
-            <button type="button" className="mt-3 inline-flex min-h-10 items-center justify-center rounded-lg bg-[#14325C] px-4 py-2 text-xs font-semibold text-white hover:bg-[#102849]" onClick={() => { setActiveGradeComponent('Formatif'); setSearchParams({ tab: 'nilai' }); }}>Kembali ke Input Formatif</button>
-          </div> : <>
+          {loadingGrades || loadingTpData ? <div className="mt-4 flex items-center justify-center gap-3 rounded-xl border border-line px-4 py-8 text-sm text-muted"><span className="h-5 w-5 animate-spin rounded-full border-2 border-brand-100 border-t-brand-600"></span>Memuat data Capaian Kompetensi…</div> : <>
           <div className="mt-4 rounded-xl border border-line bg-canvas p-4">
-            <p className="mb-3 text-xs font-semibold text-ink">Langkah 1 · Susun daftar tujuan pembelajaran</p>
+            <p className="mb-3 text-xs font-semibold text-ink">Daftar tujuan pembelajaran</p>
             <div className="grid gap-3 md:grid-cols-[110px_minmax(0,1fr)_auto]">
-              <div><label className="form-label">Nomor TP / Formatif</label><input type="number" min="1" max="99" className="field-control" value={tpSequence} onChange={e=>setTpSequence(e.target.value)} disabled={locked||tpSaving||Boolean(editingTpId)}/><p className="mt-1 text-[10px] leading-4 text-muted">{editingTpId?'Nomor TP tetap agar pasangan nilai Formatif tidak berubah.':'Nomor TP sama dengan nomor Formatif. TP 3 menjadi nilai Formatif 3; nomor harus berurutan.'}</p></div>
+              <div><label className="form-label">Nomor TP</label><input type="number" min="1" max="99" className="field-control" value={tpSequence} onChange={e=>setTpSequence(e.target.value)} disabled={locked||tpSaving||Boolean(editingTpId)}/><p className="mt-1 text-[10px] leading-4 text-muted">{editingTpId?'Nomor TP tetap agar pasangan nilai Formatif tidak berubah.':'Nomor TP tetap terhubung dengan nomor Formatif yang sama. TP dapat dibuat kapan saja, tidak harus berurutan.'}</p></div>
               <div><label className="form-label">Rumusan tujuan pembelajaran</label><input className="field-control" value={tpTitle} onChange={e=>setTpTitle(e.target.value)} placeholder="Contoh: Menerapkan struktur kontrol dalam program" disabled={locked||tpSaving}/></div>
               <div className="flex items-end gap-2">
                 {editingTpId ? <>
@@ -1325,7 +1286,7 @@ export default function TeacherPage() {
               </div>
             </div>}
           </div>
-          {tpList.length>0 && <div className="mt-4 rounded-xl border border-line p-4"><p className="mb-3 text-xs font-semibold text-ink">Langkah 2 · Pilih TP yang akan dinilai</p><div className="flex flex-wrap items-center gap-2">
+          {tpList.length>0 && <div className="mt-4 rounded-xl border border-line p-4"><p className="mb-3 text-xs font-semibold text-ink">Pilih TP untuk melihat nilai terkait</p><div className="flex flex-wrap items-center gap-2">
             <label className="text-xs font-semibold text-ink" htmlFor="tp-select">TP yang dinilai</label>
             <select id="tp-select" className="field-control min-w-[240px] flex-1" value={selectedTpId} onChange={e=>setSelectedTpId(e.target.value)}>
               {tpList.map(tp=><option key={tp.tpId} value={tp.tpId}>Formatif {tp.sequence} · TP {tp.sequence} — {tp.title}</option>)}
