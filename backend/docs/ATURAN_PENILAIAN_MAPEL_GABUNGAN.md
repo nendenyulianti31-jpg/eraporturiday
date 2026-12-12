@@ -24,7 +24,7 @@ Penggabungan hanya berlaku bila tingkat kelas adalah `X`. Kelas XI dan XII tetap
 
 | Cakupan | Nama mata pelajaran rapor | Mata pelajaran sumber |
 | --- | --- | --- |
-| Semua program kelas X | Proyek Ilmu Pengetahuan Alam dan Sosial | Kimia + Fisika |
+| Semua program kelas X | PIPAS | Kimia + Fisika |
 | X RPL (kode jurusan RPL/PPLG) | Dasar-dasar Pemrograman Perangkat Lunak dan Gim | Pemrograman Dasar + Sistem Komputer |
 | X TKR | Dasar-dasar Teknik Kendaraan Ringan | Teknik Dasar Otomotif + Gambar Teknik Otomotif + Pekerjaan Dasar Teknik Otomotif |
 | X TPM | Dasar-dasar Teknik Mesin | PDTM + DPTM + GTM |
@@ -41,7 +41,7 @@ Untuk tiap kelompok, sistem menghitung empat komponen gabungan secara terpisah:
 
 Nilai akhir gabungan adalah rata-rata empat komponen gabungan tersebut. Nilai mentah asesmen dari mata pelajaran yang berbeda tidak digabung menjadi satu kumpulan nilai.
 
-Contoh IPAS:
+Contoh PIPAS:
 - Kimia: Formatif 86, Sumatif 85, ASTS 80, ASAS 90.
 - Fisika: Formatif 80, Sumatif 90, ASTS 85, ASAS 95.
 - Komponen gabungan: Formatif 83, Sumatif 87,5, ASTS 82,5, ASAS 92,5.
