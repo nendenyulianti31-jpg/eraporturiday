@@ -2096,18 +2096,36 @@ function saveElectiveGroup_(data, user) {
           else { const restored = Object.assign({}, snapshot); delete restored._rowNumber; appendRecords_('KelompokMapelPilihan', [restored]); }
         } catch (error) { noteRollbackError(error); }
       });
-      try {
-        getRows_('Pengampu').filter(function (row) {
-          return relatedGroupIdsForRollback.indexOf(String(row.classId)) !== -1 &&
-            String(row.subjectId) === subjectId && String(row.academicYear) === academicYear && String(row.semester) === semester;
-        }).sort(function (a, b) { return b._rowNumber - a._rowNumber; }).forEach(function (row) { deleteRecord_('Pengampu', row._rowNumber); });
-        if (previousAssignments.length) appendRecords_('Pengampu', previousAssignments.map(function (row) { const restored = Object.assign({}, row); delete restored._rowNumber; return restored; }));
-      } catch (error) { noteRollbackError(error); }
-      try {
-        getRows_('PesertaMapelPilihan').filter(function (row) { return String(row.groupId) === groupId; })
-          .sort(function (a, b) { return b._rowNumber - a._rowNumber; }).forEach(function (row) { deleteRecord_('PesertaMapelPilihan', row._rowNumber); });
-        if (previousParticipants.length) appendRecords_('PesertaMapelPilihan', previousParticipants.map(function (row) { const restored = Object.assign({}, row); delete restored._rowNumber; return restored; }));
-      } catch (error) { noteRollbackError(error); }
+      // Hapus hanya baris baru, satu per satu, lalu pulihkan snapshot berdasarkan ID.
+      // Setiap pemulihan berdiri sendiri agar satu kegagalan tidak melewati baris lain.
+      const restoreSnapshots = function (sheetName, primaryKey, snapshots, isCurrentRow) {
+        const snapshotIds = Object.create(null);
+        snapshots.forEach(function (row) { snapshotIds[String(row[primaryKey])] = true; });
+        getRows_(sheetName).filter(isCurrentRow).sort(function (a, b) { return b._rowNumber - a._rowNumber; })
+          .forEach(function (row) {
+            if (snapshotIds[String(row[primaryKey])]) return;
+            try { deleteRecord_(sheetName, row._rowNumber); }
+            catch (error) { noteRollbackError(error); }
+          });
+        snapshots.forEach(function (snapshot) {
+          try {
+            const saved = findById_(sheetName, snapshot[primaryKey]);
+            if (saved) writeRecord_(sheetName, saved._rowNumber, snapshot);
+            else {
+              const restored = Object.assign({}, snapshot);
+              delete restored._rowNumber;
+              appendRecords_(sheetName, [restored]);
+            }
+          } catch (error) { noteRollbackError(error); }
+        });
+      };
+      restoreSnapshots('Pengampu', 'assignmentId', previousAssignments, function (row) {
+        return relatedGroupIdsForRollback.indexOf(String(row.classId)) !== -1 &&
+          String(row.subjectId) === subjectId && String(row.academicYear) === academicYear && String(row.semester) === semester;
+      });
+      restoreSnapshots('PesertaMapelPilihan', 'participantId', previousParticipants, function (row) {
+        return String(row.groupId) === groupId;
+      });
       if (rollbackErrors.length) throw apiError_('SAVE_INCONSISTENT', 'Penyimpanan kelompok mapel pilihan gagal dan pemulihan tidak tuntas. Periksa kelompok, penugasan, dan pesertanya sebelum mencoba ulang. Detail: ' +
         (saveError && saveError.message ? saveError.message : String(saveError)) + ' / Pemulihan: ' + rollbackErrors.join('; '));
       throw apiError_('SAVE_FAILED', 'Penyimpanan kelompok mapel pilihan dibatalkan. Data sebelumnya telah dipulihkan. Detail: ' +
