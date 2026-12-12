@@ -1328,7 +1328,9 @@ function createUser_(data, actor) {
   }
 
   return withWriteLock_(function () {
-    if (findByField_('Users', 'username', username, false)) {
+    if (getRows_('Users').some(function (row) {
+      return String(row.username || '').toLowerCase() === username;
+    })) {
       throw apiError_('DUPLICATE', 'Username sudah digunakan.');
     }
     const now = nowIso_();
@@ -1351,8 +1353,11 @@ function createUser_(data, actor) {
 function updateUser_(data, actor) {
   const userId = requiredString_(data.userId, 'ID pengguna', 80);
   return withWriteLock_(function () {
-    const current = getRows_('Users').find(function (row) { return String(row.userId) === userId; }) || null;
-    if (!current) throw apiError_('NOT_FOUND', 'Pengguna tidak ditemukan.');
+    const userRows = getRows_('Users');
+    const userMatches = userRows.filter(function (row) { return String(row.userId) === userId; });
+    if (!userMatches.length) throw apiError_('NOT_FOUND', 'Pengguna tidak ditemukan.');
+    if (userMatches.length > 1) throw apiError_('DATA_INCONSISTENT', 'ID pengguna terduplikasi pada sheet Users. Perbaiki data akun sebelum mengubahnya.');
+    const current = userMatches[0];
     const next = Object.assign({}, current);
     if (data.username !== undefined) {
       next.username = requiredString_(data.username, 'Username', 60).toLowerCase();
@@ -1389,7 +1394,11 @@ function updateUser_(data, actor) {
       const activeAdminCount = getRows_('Users').filter(function (row) { return toBoolean_(row.isActive) && parseJsonArray_(row.roles).indexOf('ADMIN') !== -1; }).length;
       if (activeAdminCount <= 1) throw apiError_('CONFLICT', 'Tidak dapat menonaktifkan atau menghapus role ADMIN terakhir.');
     }
-    if (next.username !== current.username && findByField_('Users', 'username', next.username, false)) {
+    const usernameChanged = String(next.username || '').toLowerCase() !== String(current.username || '').toLowerCase();
+    if (usernameChanged && userRows.some(function (row) {
+      return String(row.userId) !== userId &&
+        String(row.username || '').toLowerCase() === String(next.username || '').toLowerCase();
+    })) {
       throw apiError_('DUPLICATE', 'Username sudah digunakan.');
     }
     next.updatedAt = nowIso_();
