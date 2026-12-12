@@ -188,8 +188,9 @@ export default function TeacherPage() {
   const loadTpData = useCallback(async (assignment, studentId) => {
     const requestId = ++tpRequestRef.current;
     if (!assignment?.class?.classId || !assignment?.subject?.subjectId) {
-      setTpList([]); setTpAchievements([]); return;
+      setTpList([]); setTpAchievements([]); setLoadingTpData(false); return;
     }
+    setLoadingTpData(true);
     try {
       const result = await api.teacherTpList(assignment.class.classId, assignment.subject.subjectId, '', token);
       if (requestId !== tpRequestRef.current) return;
@@ -199,6 +200,8 @@ export default function TeacherPage() {
     } catch (loadError) {
       if (requestId !== tpRequestRef.current) return;
       setError(loadError.message || 'Daftar Tujuan Pembelajaran belum dapat dimuat.');
+    } finally {
+      if (requestId === tpRequestRef.current) setLoadingTpData(false);
     }
   }, [token]);
 
@@ -239,6 +242,10 @@ export default function TeacherPage() {
   useEffect(() => {
     setSelectedStudentId('');
     setRows([]);
+    setGradeTableDrafts({});
+    setFormativeColumnCount(1);
+    setSummativeColumnCount(2);
+    setStudentPage(1);
     if (activeAssignment) loadGrades(activeAssignment);
   }, [activeAssignment, loadGrades]);
 
@@ -261,6 +268,208 @@ export default function TeacherPage() {
     setDescriptionSource(grade?.descriptionSource || 'AUTO');
     setDescription(grade?.achievementDescription || '');
   }, [selectedRow, tpList, tpAchievements]);
+
+  useEffect(() => {
+    if (!rows.length || loadingTpData) return;
+    setGradeTableDrafts((current) => {
+      const next = { ...current };
+      rows.forEach(({ student, grade }) => {
+        const studentId = String(student.studentId);
+        if (current[studentId]?.dirty) return;
+        const formativeScores = tpList.length
+          ? tpList.map((tp) => getTpScoreForStudent(tpAchievements, tp.tpId, studentId))
+          : (grade?.formativeScores || []).map((value) => String(value));
+        next[studentId] = {
+          formativeScores: formativeScores.map((value) => value === '' ? '' : String(value)),
+          summativeScores: (grade?.summativeScores || []).map((value) => String(value)),
+          asatScore: grade?.asatScore === undefined || grade?.asatScore === null ? '' : String(grade.asatScore),
+          asasScore: grade?.asasScore === undefined || grade?.asasScore === null ? '' : String(grade.asasScore),
+          descriptionSource: grade?.descriptionSource || 'AUTO',
+          achievementDescription: grade?.achievementDescription || '',
+          dirty: false
+        };
+      });
+      return next;
+    });
+    if (tpList.length) {
+      setFormativeColumnCount(tpList.length);
+    } else {
+      setFormativeColumnCount((current) => Math.max(current, 1, ...rows.map(({ grade }) => grade?.formativeScores?.length || 0)));
+    }
+    setSummativeColumnCount((current) => Math.max(current, 2, ...rows.map(({ grade }) => grade?.summativeScores?.length || 0)));
+  }, [rows, tpList, tpAchievements, loadingTpData]);
+
+  const gradeTableRows = useMemo(() => rows.map(({ student, grade }) => {
+    const studentId = String(student.studentId);
+    const draft = gradeTableDrafts[studentId] || {
+      formativeScores: tpList.length ? tpList.map((tp) => getTpScoreForStudent(tpAchievements, tp.tpId, studentId)).map((value) => value === '' ? '' : String(value)) : (grade?.formativeScores || []).map(String),
+      summativeScores: (grade?.summativeScores || []).map(String),
+      asatScore: grade?.asatScore === undefined || grade?.asatScore === null ? '' : String(grade.asatScore),
+      asasScore: grade?.asasScore === undefined || grade?.asasScore === null ? '' : String(grade.asasScore),
+      descriptionSource: grade?.descriptionSource || 'AUTO',
+      achievementDescription: grade?.achievementDescription || '',
+      dirty: false
+    };
+    const formativeScores = tpList.length
+      ? tpList.map((tp) => getTpScoreForStudent(tpAchievements, tp.tpId, studentId))
+      : draft.formativeScores.slice(0, formativeColumnCount);
+    const summativeScores = draft.summativeScores.slice(0, summativeColumnCount);
+    const formativeAverage = averageNumericCells(formativeScores);
+    const summativeAverage = averageNumericCells(summativeScores);
+    const asatScore = formatNumericCell(draft.asatScore);
+    const asasScore = formatNumericCell(draft.asasScore);
+    const finalScore = [formativeAverage, summativeAverage, asatScore, asasScore].some((value) => value === null || value === '')
+      ? null : Math.round(((formativeAverage + summativeAverage + asatScore + asasScore) / 4) * 100) / 100;
+    const allTpComplete = !tpList.length || tpList.every((tp) => getTpScoreForStudent(tpAchievements, tp.tpId, studentId) !== '');
+    return { student, grade, draft, formativeScores, summativeScores, formativeAverage, summativeAverage, asatScore, asasScore, finalScore, allTpComplete };
+  }), [rows, gradeTableDrafts, tpList, tpAchievements, formativeColumnCount, summativeColumnCount]);
+
+  const gradeTableDirtyCount = useMemo(
+    () => gradeTableRows.filter((row) => row.draft.dirty && row.grade?.status !== 'FINAL').length,
+    [gradeTableRows]
+  );
+
+  function updateGradeTableCell(studentId, field, index, value) {
+    setGradeTableDrafts((current) => {
+      const existing = current[String(studentId)] || {};
+      const nextValues = [...(existing[field] || [])];
+      nextValues[index] = value;
+      return {
+        ...current,
+        [String(studentId)]: { ...existing, [field]: nextValues, dirty: true }
+      };
+    });
+  }
+
+  function updateGradeTableComponent(studentId, field, value) {
+    setGradeTableDrafts((current) => ({
+      ...current,
+      [String(studentId)]: { ...(current[String(studentId)] || {}), [field]: value, dirty: true }
+    }));
+  }
+
+  function requestRemoveGradeColumn(kind) {
+    const isFormative = kind === 'formatif';
+    if (isFormative && tpList.length) return;
+    const count = isFormative ? formativeColumnCount : summativeColumnCount;
+    if (count <= 1) return;
+    const snapshot = gradeTableDrafts;
+    const label = (isFormative ? 'F' : 'U') + count;
+    requestDelete({
+      title: 'Hapus kolom nilai?',
+      itemLabel: 'Kolom ' + label,
+      scope: 'INPUT NILAI',
+      description: 'Kolom ' + label + ' akan dihapus dari tabel sementara beserta isi pada kolom tersebut. Setelah masa Undo, perubahan ini tetap menjadi draf sampai Anda menekan Simpan semua draft.',
+      onOptimistic: () => {
+        if (isFormative) setFormativeColumnCount((value) => Math.max(1, value - 1));
+        else setSummativeColumnCount((value) => Math.max(1, value - 1));
+        setGradeTableDrafts((current) => Object.fromEntries(Object.entries(current).map(([id, draft]) => {
+          const key = isFormative ? 'formativeScores' : 'summativeScores';
+          const values = draft[key] || [];
+          const removedValue = values[count - 1] ?? '';
+          return [id, {
+            ...draft,
+            [key]: values.slice(0, count - 1),
+            dirty: Boolean(draft.dirty || String(removedValue).trim() !== '')
+          }];
+        })));
+      },
+      onUndo: () => {
+        if (isFormative) setFormativeColumnCount(count);
+        else setSummativeColumnCount(count);
+        setGradeTableDrafts(snapshot);
+      },
+      onCommit: async () => {}
+    });
+  }
+
+  async function saveGradeTableDrafts() {
+    if (gradeTableSaving || locked || !activeAssignment) return;
+    const pending = gradeTableRows.filter((row) => row.draft.dirty && row.grade?.status !== 'FINAL');
+    if (!pending.length) return;
+    const prepared = pending.map((row) => {
+      const parseColumnValues = (values, label) => values.map((value) => String(value ?? '').trim()).filter(Boolean).map((value) => {
+        const number = Number(value.replace(',', '.'));
+        if (!Number.isFinite(number) || number < 0 || number > 100) throw new Error(row.student.fullName + ': ' + label + ' harus berada pada rentang 0–100.');
+        return number;
+      });
+      return {
+        row,
+        payload: {
+          classId: activeAssignment.class.classId,
+          subjectId: activeAssignment.subject.subjectId,
+          studentId: row.student.studentId,
+          formativeScores: tpList.length ? [] : parseColumnValues(row.draft.formativeScores.slice(0, formativeColumnCount), 'Formatif'),
+          summativeScores: parseColumnValues(row.draft.summativeScores.slice(0, summativeColumnCount), 'Sumatif'),
+          asatScore: String(row.draft.asatScore ?? '').trim() === '' ? '' : Number(row.draft.asatScore),
+          asasScore: String(row.draft.asasScore ?? '').trim() === '' ? '' : Number(row.draft.asasScore),
+          descriptionSource: row.draft.descriptionSource || 'AUTO',
+          achievementDescription: row.draft.achievementDescription
+        }
+      };
+    });
+    for (const item of prepared) {
+      ['asatScore', 'asasScore'].forEach((key) => {
+        const value = item.payload[key];
+        if (value !== '' && (!Number.isFinite(value) || value < 0 || value > 100)) {
+          throw new Error(item.row.student.fullName + ': nilai ASTS dan ASAS harus berada pada rentang 0–100.');
+        }
+      });
+    }
+    setGradeTableSaving(true);
+    setGradeTableSaveProgress('Menyiapkan penyimpanan…');
+    setError('');
+    setNotice('');
+    let saved = 0;
+    let failed = null;
+    try {
+      for (let index = 0; index < prepared.length; index += 1) {
+        const item = prepared[index];
+        setGradeTableSaveProgress('Menyimpan ' + (index + 1) + ' dari ' + prepared.length + ' siswa…');
+        try {
+          await api.saveTeacherGrade(item.payload, token);
+          saved += 1;
+          setGradeTableDrafts((current) => ({
+            ...current,
+            [String(item.row.student.studentId)]: { ...(current[String(item.row.student.studentId)] || {}), dirty: false }
+          }));
+        } catch (saveError) {
+          failed = { row: item.row, error: saveError };
+          break;
+        }
+      }
+      await loadGrades(activeAssignment);
+      if (failed) {
+        setNotice(saved + ' dari ' + prepared.length + ' draft berhasil disimpan.');
+        setError('Belum berhasil menyimpan ' + failed.row.student.fullName + ': ' + (failed.error.message || 'terjadi kesalahan') + '. Isian baris tersebut dan baris berikutnya tetap tersedia untuk diperbaiki.');
+      } else {
+        setNotice(saved + ' draft nilai berhasil disimpan. Periksa kelengkapan setiap baris sebelum finalisasi.');
+      }
+    } catch (saveError) {
+      setError(saveError.message || 'Nilai belum dapat disimpan. Periksa kembali data sebelum mencoba lagi.');
+    } finally {
+      setGradeTableSaving(false);
+      setGradeTableSaveProgress('');
+    }
+  }
+
+  async function finalizeGradeRow() {
+    if (!finalizeTarget || finalizingStudentId) return;
+    const target = finalizeTarget;
+    setFinalizingStudentId(String(target.studentId));
+    setError('');
+    setNotice('');
+    try {
+      await api.finalizeTeacherGrade(target.gradeId, token);
+      setNotice('Nilai ' + target.studentName + ' berhasil difinalisasi.');
+      setFinalizeTarget(null);
+      await loadGrades(activeAssignment);
+    } catch (finalizeError) {
+      setError(finalizeError.message || 'Nilai belum dapat difinalisasi. Periksa nilai dan capaian TP siswa.');
+    } finally {
+      setFinalizingStudentId('');
+    }
+  }
 
   function downloadGradeTemplate() {
     const XLSX = window.XLSX;
