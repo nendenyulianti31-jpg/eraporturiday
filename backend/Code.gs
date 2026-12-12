@@ -3262,16 +3262,16 @@ function getGradeCompleteness_(data, homeroomUser) {
   });
   const studentById = Object.create(null);
   students.forEach(function (student) {
-    const id = String(student.studentId);
-    if (studentById[id]) throw apiError_('DATA_INCONSISTENT', 'ID siswa terduplikasi. Perbaiki sheet Siswa sebelum menghitung kelengkapan semester.');
+    const id = String(student.studentId || '').trim();
+    if (!id || studentById[id]) throw apiError_('DATA_INCONSISTENT', 'ID siswa kosong atau terduplikasi. Perbaiki sheet Siswa sebelum menghitung kelengkapan semester.');
     studentById[id] = student;
   });
   const participants = getRows_('PesertaMapelPilihan');
   const groups = getRows_('KelompokMapelPilihan').filter(function (row) { return toBoolean_(row.isActive); });
   const groupById = Object.create(null);
   groups.forEach(function (group) {
-    const id = String(group.groupId);
-    if (groupById[id]) throw apiError_('DATA_INCONSISTENT', 'ID kelompok mapel pilihan terduplikasi. Perbaiki sheet KelompokMapelPilihan.');
+    const id = String(group.groupId || '').trim();
+    if (!id || groupById[id]) throw apiError_('DATA_INCONSISTENT', 'ID kelompok mapel pilihan kosong atau terduplikasi. Perbaiki sheet KelompokMapelPilihan.');
     groupById[id] = group;
   });
 
@@ -3302,9 +3302,16 @@ function getGradeCompleteness_(data, homeroomUser) {
     });
   });
   const assignmentKeys = Object.create(null);
+  const assignmentIds = Object.create(null);
   assignments.forEach(function (assignment) {
-    const key = [assignment.teacherId, assignment.subjectId, assignment.classId, assignment.academicYear, assignment.semester].join('|');
-    if (assignmentKeys[key]) throw apiError_('DATA_INCONSISTENT', 'Penugasan guru terduplikasi. Perbaiki sheet Pengampu sebelum menghitung kelengkapan semester.');
+    const assignmentId = String(assignment.assignmentId || '').trim();
+    const keyParts = [assignment.teacherId, assignment.subjectId, assignment.classId, assignment.academicYear, assignment.semester]
+      .map(function (value) { return String(value || '').trim(); });
+    const key = JSON.stringify(keyParts);
+    if (!assignmentId || assignmentIds[assignmentId] || keyParts.some(function (value) { return !value; }) || assignmentKeys[key]) {
+      throw apiError_('DATA_INCONSISTENT', 'Penugasan guru memiliki ID kosong/duplikat atau data kunci yang tidak lengkap/ganda. Perbaiki sheet Pengampu sebelum menghitung kelengkapan semester.');
+    }
+    assignmentIds[assignmentId] = true;
     assignmentKeys[key] = true;
   });
 
