@@ -110,6 +110,7 @@ export default function TeacherPage() {
   const [formativeColumnCount, setFormativeColumnCount] = useState(1);
   const [summativeColumnCount, setSummativeColumnCount] = useState(2);
   const [gradeTableSaving, setGradeTableSaving] = useState(false);
+  const [activeGradeComponent, setActiveGradeComponent] = useState('Formatif');
   const [gradeTableSaveProgress, setGradeTableSaveProgress] = useState('');
   const [finalizeTarget, setFinalizeTarget] = useState(null);
   const [finalizingStudentId, setFinalizingStudentId] = useState('');
@@ -821,26 +822,30 @@ export default function TeacherPage() {
             </details>
           </div>
 
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-canvas px-3.5 py-3">
-            <div className="min-w-0">
-              <p className="text-xs font-semibold text-ink">Kolom penilaian</p>
-              <p className="mt-1 text-[11px] leading-5 text-muted">
-                {tpList.length
-                  ? 'Formatif ditarik otomatis dari setiap TP di menu Capaian Kompetensi. Nilainya hanya ditampilkan di sini.'
-                  : 'Formatif dapat diisi langsung karena penugasan ini belum menggunakan TP.'}
-                {' '}Sumatif, ASTS, dan ASAS diisi pada tabel.
-              </p>
+          <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {[
+              {label:'JUMLAH SISWA',value:rows.length},
+              {label:'SUDAH LENGKAP',value:gradeTableRows.filter(row=>row.finalScore!==null).length},
+              {label:'BELUM LENGKAP',value:gradeTableRows.filter(row=>row.finalScore===null).length},
+              {label:'STATUS PENILAIAN',value:gradeTableDirtyCount?'DRAFT':'SIAP DIPERIKSA'}
+            ].map((item)=><div key={item.label} className="rounded-lg border border-line bg-white px-3 py-2.5"><p className="text-[10px] font-semibold tracking-wide text-muted">{item.label}</p><p className="mt-1 text-lg font-bold tabular-nums text-ink">{item.value}</p></div>)}
+          </div>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Komponen penilaian">
+              {['Formatif','Sumatif','ASTS','ASAS'].map((component)=><button key={component} type="button" role="tab" aria-selected={activeGradeComponent===component} onClick={()=>setActiveGradeComponent(component)} className={`rounded-lg px-3.5 py-2 text-xs font-bold transition ${activeGradeComponent===component?'bg-brand-700 text-white':'bg-canvas text-muted hover:bg-slate-100'}`}>{component}</button>)}
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              {!tpList.length && <>
-                <button type="button" className="button-secondary min-h-9 px-3 text-xs" disabled={locked||gradeTableSaving||gradeImportPreview.length>0||loadingGrades||loadingTpData||formativeColumnCount>=10} onClick={()=>setFormativeColumnCount((value)=>Math.min(10,value+1))}>+ Formatif</button>
-                <button type="button" className="button-secondary min-h-9 px-3 text-xs" disabled={locked||gradeTableSaving||gradeImportPreview.length>0||loadingGrades||loadingTpData||formativeColumnCount<=1} onClick={()=>requestRemoveGradeColumn('formatif')}>− Formatif</button>
-              </>}
-              <button type="button" className="button-secondary min-h-9 px-3 text-xs" disabled={locked||gradeTableSaving||gradeImportPreview.length>0||loadingGrades||loadingTpData||summativeColumnCount>=10} onClick={()=>setSummativeColumnCount((value)=>Math.min(10,value+1))}>+ Sumatif</button>
-              <button type="button" className="button-secondary min-h-9 px-3 text-xs" disabled={locked||gradeTableSaving||gradeImportPreview.length>0||loadingGrades||loadingTpData||summativeColumnCount<=1} onClick={()=>requestRemoveGradeColumn('sumatif')}>− Sumatif</button>
+              <span className="text-[11px] text-muted">{gradeTableDirtyCount} baris belum disimpan</span>
+              <button type="button" className="button-primary gap-2" onClick={saveGradeTableDrafts} disabled={locked||gradeTableSaving||gradeImportPreview.length>0||gradeTableDirtyCount===0}><Save size={15}/>{gradeTableSaving?(gradeTableSaveProgress||'Menyimpan…'):'Simpan semua draft'}</button>
             </div>
           </div>
-
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+            <div><h3 className="text-sm font-bold text-ink">Nilai {activeGradeComponent}</h3><p className="mt-1 text-[11px] text-muted">{activeGradeComponent==='Formatif'?'Rata-rata seluruh nilai formatif dihitung otomatis.':activeGradeComponent==='Sumatif'?'Rata-rata seluruh nilai sumatif dihitung otomatis.':'Masukkan satu nilai '+activeGradeComponent+' untuk setiap siswa.'}</p></div>
+            <div className="flex items-center gap-2">
+              {activeGradeComponent==='Formatif'&&!tpList.length&&<><button type="button" className="button-secondary min-h-9 px-3 text-xs" disabled={locked||gradeTableSaving||formativeColumnCount>=10||gradeImportPreview.length>0} onClick={()=>setFormativeColumnCount(v=>Math.min(10,v+1))}>＋ Tambah kolom</button><button type="button" className="button-secondary min-h-9 px-3 text-xs" disabled={locked||gradeTableSaving||formativeColumnCount<=1||gradeImportPreview.length>0} onClick={()=>requestRemoveGradeColumn('formatif')}>− Hapus kolom</button></>}
+              {activeGradeComponent==='Sumatif'&&<><button type="button" className="button-secondary min-h-9 px-3 text-xs" disabled={locked||gradeTableSaving||summativeColumnCount>=10||gradeImportPreview.length>0} onClick={()=>setSummativeColumnCount(v=>Math.min(10,v+1))}>＋ Tambah kolom</button><button type="button" className="button-secondary min-h-9 px-3 text-xs" disabled={locked||gradeTableSaving||summativeColumnCount<=1||gradeImportPreview.length>0} onClick={()=>requestRemoveGradeColumn('sumatif')}>− Hapus kolom</button></>}
+            </div>
+          </div>
           <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div className="w-full sm:max-w-xs">
               <label htmlFor="teacher-student-search" className="form-label">Cari siswa</label>
@@ -871,76 +876,27 @@ export default function TeacherPage() {
             {gradeImportPreview.length>100&&<p className="px-3 py-2 text-[11px] text-muted">Menampilkan 100 dari {gradeImportPreview.length} baris valid.</p>}
           </div>}
 
-          <div className="mt-4 overflow-hidden rounded-xl border border-line">
-            {loadingGrades || loadingTpData ? (
-              <div className="flex items-center justify-center gap-3 px-4 py-12 text-sm text-muted" role="status">
-                <span className="h-5 w-5 animate-spin rounded-full border-2 border-brand-100 border-t-brand-600"></span>
-                Memuat tabel penilaian…
-              </div>
-            ) : !rows.length ? (
-              <div className="px-4 py-12 text-center text-sm text-muted">Belum ada siswa aktif pada kelas atau kelompok penugasan ini.</div>
-            ) : (
+          <div className="mt-3 overflow-hidden rounded-lg border border-line">
+            {loadingGrades || loadingTpData ? <div className="flex items-center justify-center gap-3 px-4 py-12 text-sm text-muted" role="status"><span className="h-5 w-5 animate-spin rounded-full border-2 border-brand-100 border-t-brand-600"></span>Memuat tabel penilaian…</div> : !rows.length ? <div className="px-4 py-12 text-center text-sm text-muted">Belum ada siswa aktif pada kelas atau kelompok penugasan ini.</div> : (
               <div className="max-h-[68vh] overflow-auto">
-                <table className="w-full min-w-[1120px] border-collapse text-left text-xs">
-                  <thead className="sticky top-0 z-10 bg-canvas text-[10px] uppercase tracking-wide text-muted">
-                    <tr>
-                      <th rowSpan={2} className="w-10 border-b border-line px-3 py-3 text-center">No.</th>
-                      <th rowSpan={2} className="w-24 border-b border-line px-3 py-3">NIS</th>
-                      <th rowSpan={2} className="min-w-[190px] border-b border-line px-3 py-3">Nama siswa</th>
-                      <th colSpan={tpList.length || formativeColumnCount} className="border-b border-line px-3 py-2 text-center">Formatif {tpList.length?'· otomatis dari TP':''}</th>
-                      <th colSpan={summativeColumnCount} className="border-b border-line px-3 py-2 text-center">Sumatif</th>
-                      <th rowSpan={2} className="w-[82px] border-b border-line px-3 py-3 text-center">ASTS</th>
-                      <th rowSpan={2} className="w-[82px] border-b border-line px-3 py-3 text-center">ASAS</th>
-                      <th rowSpan={2} className="w-[90px] border-b border-line px-3 py-3 text-center">Nilai akhir</th>
-                      <th rowSpan={2} className="w-[100px] border-b border-line px-3 py-3 text-center">Status</th>
-                      <th rowSpan={2} className="w-[115px] border-b border-line px-3 py-3 text-center">Aksi</th>
-                    </tr>
-                    <tr>
-                      {Array.from({length:tpList.length || formativeColumnCount},(_,index)=><th key={'f'+index} className="border-b border-line px-2 py-2 text-center" title={tpList[index]?.title || (tpList.length?'Tujuan Pembelajaran':'Nilai formatif')}>{tpList.length?'TP '+(tpList[index]?.sequence || index+1):'F'+(index+1)}</th>)}
-                      {Array.from({length:summativeColumnCount},(_,index)=><th key={'u'+index} className="border-b border-line px-2 py-2 text-center">U{index+1}</th>)}
-                    </tr>
-                  </thead>
+                <table className="w-full min-w-[650px] border-collapse text-left text-xs">
+                  <thead className="sticky top-0 z-10 bg-canvas text-[10px] text-muted"><tr>
+                    <th className="w-12 border-b border-line px-3 py-3 text-center">No.</th><th className="w-24 border-b border-line px-3 py-3">NIS</th><th className="min-w-[190px] border-b border-line px-3 py-3">Nama siswa</th>
+                    {(activeGradeComponent==='Formatif'?Array.from({length:tpList.length||formativeColumnCount},(_,i)=>'F'+(i+1)):activeGradeComponent==='Sumatif'?Array.from({length:summativeColumnCount},(_,i)=>'U'+(i+1)):[activeGradeComponent]).map((label,index)=><th key={label} className="border-b border-line px-2 py-3 text-center"><div className="flex items-center justify-center gap-1"><span>{activeGradeComponent==='Formatif'&&tpList.length?'TP '+(tpList[index]?.sequence||index+1):label}</span>{((activeGradeComponent==='Formatif'&&!tpList.length&&formativeColumnCount>1)||(activeGradeComponent==='Sumatif'&&summativeColumnCount>1))&&index===((activeGradeComponent==='Formatif'?formativeColumnCount:summativeColumnCount)-1)&&<button type="button" title={'Hapus kolom '+label} aria-label={'Hapus kolom '+label} onClick={()=>requestRemoveGradeColumn(activeGradeComponent==='Formatif'?'formatif':'sumatif')} className="rounded bg-red-50 px-1.5 text-sm font-bold text-red-700 hover:bg-red-100">×</button>}</div></th>)}
+                    <th className="w-24 border-b border-line px-2 py-3 text-center">Rata-rata</th><th className="w-24 border-b border-line px-2 py-3 text-center">Status</th>
+                  </tr></thead>
                   <tbody>
-                    {visibleRows.map(({student},rowIndex)=>{
-                      const tableRow=gradeTableRows.find((item)=>String(item.student.studentId)===String(student.studentId));
-                      if(!tableRow)return null;
-                      const {grade,draft}=tableRow;
-                      const isFinal=grade?.status==='FINAL';
-                      const disabled=locked||gradeTableSaving||gradeImportPreview.length>0||isFinal;
-                      const dirty=Boolean(draft.dirty);
-                      const statusLabel=isFinal?'FINAL':grade?.status==='DRAFT'?(dirty?'DRAFT · BELUM DISIMPAN':'DRAFT'):(dirty?'BELUM DISIMPAN':'KOSONG');
-                      const statusClass=isFinal?'bg-emerald-50 text-emerald-700':grade?.status==='DRAFT'?'bg-amber-50 text-amber-700':'bg-slate-100 text-slate-500';
-                      const canFinalize=grade?.status==='DRAFT'&&!dirty&&tableRow.finalScore!==null&&tableRow.allTpComplete&&!locked;
-                      const shownFinal=isFinal?grade.finalScore:tableRow.finalScore;
-                      return <tr key={student.studentId} className={'border-t border-line align-middle transition-colors hover:bg-slate-50 '+(isFinal?'bg-emerald-50/20':'')}>
-                        <td className="px-3 py-2.5 text-center tabular-nums text-muted">{(studentPage-1)*studentPageSize+rowIndex+1}</td>
-                        <td className="px-3 py-2.5 tabular-nums text-muted">{student.nis||'—'}</td>
-                        <td className="px-3 py-2.5"><p className="font-semibold text-ink">{student.fullName}</p>{dirty&&<p className="mt-1 text-[10px] font-semibold text-amber-700">Ada perubahan</p>}</td>
-                        {Array.from({length:tpList.length || formativeColumnCount},(_,columnIndex)=>{
-                          const value=tableRow.formativeScores[columnIndex]??'';
-                          return <td key={'f'+columnIndex} className="px-2 py-2 text-center">
-                            {tpList.length
-                              ? <span className="inline-flex min-h-9 min-w-[54px] items-center justify-center rounded-md bg-canvas px-2 font-semibold tabular-nums text-ink">{value===''?'—':Number(value).toLocaleString('id-ID',{maximumFractionDigits:2})}</span>
-                              : <input type="number" min="0" max="100" step="0.01" inputMode="decimal" className="grade-input min-h-10 w-[66px] rounded-lg border border-line bg-white px-1.5 text-center text-xs font-semibold tabular-nums text-ink outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-50 disabled:bg-slate-50" value={draft.formativeScores[columnIndex]??''} disabled={disabled} onChange={(event)=>updateGradeTableCell(student.studentId,'formativeScores',columnIndex,event.target.value)} aria-label={'Formatif '+(columnIndex+1)+' '+student.fullName}/>}
-                          </td>;
-                        })}
-                        {Array.from({length:summativeColumnCount},(_,columnIndex)=><td key={'u'+columnIndex} className="px-2 py-2 text-center">
-                          <input type="number" min="0" max="100" step="0.01" inputMode="decimal" className="grade-input min-h-10 w-[66px] rounded-lg border border-line bg-white px-1.5 text-center text-xs font-semibold tabular-nums text-ink outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-50 disabled:bg-slate-50" value={draft.summativeScores[columnIndex]??''} disabled={disabled} onChange={(event)=>updateGradeTableCell(student.studentId,'summativeScores',columnIndex,event.target.value)} aria-label={'Sumatif '+(columnIndex+1)+' '+student.fullName}/>
-                        </td>)}
-                        <td className="px-2 py-2 text-center"><input type="number" min="0" max="100" step="0.01" inputMode="decimal" className="grade-input min-h-10 w-[70px] rounded-lg border border-line bg-white px-1.5 text-center text-xs font-semibold tabular-nums text-ink outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-50 disabled:bg-slate-50" value={draft.asatScore??''} disabled={disabled} onChange={(event)=>updateGradeTableComponent(student.studentId,'asatScore',event.target.value)} aria-label={'Nilai ASTS '+student.fullName}/></td>
-                        <td className="px-2 py-2 text-center"><input type="number" min="0" max="100" step="0.01" inputMode="decimal" className="grade-input min-h-10 w-[70px] rounded-lg border border-line bg-white px-1.5 text-center text-xs font-semibold tabular-nums text-ink outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-50 disabled:bg-slate-50" value={draft.asasScore??''} disabled={disabled} onChange={(event)=>updateGradeTableComponent(student.studentId,'asasScore',event.target.value)} aria-label={'Nilai ASAS '+student.fullName}/></td>
-                        <td className="px-2 py-2 text-center font-bold tabular-nums text-ink">{shownFinal===null||shownFinal===undefined||shownFinal===''?'—':Number(shownFinal).toLocaleString('id-ID',{maximumFractionDigits:2})}</td>
-                        <td className="px-2 py-2 text-center"><span className={'inline-flex rounded-full px-2 py-1 text-[9px] font-bold '+statusClass}>{statusLabel}</span></td>
-                        <td className="px-2 py-2 text-center">{isFinal?<span className="text-[10px] font-semibold text-emerald-700">Terkunci</span>:grade?.status==='DRAFT'?<button type="button" className="button-secondary min-h-8 px-2 text-[10px] text-brand-700" disabled={!canFinalize||finalizingStudentId===String(student.studentId)||gradeTableSaving||gradeImportPreview.length>0} onClick={()=>setFinalizeTarget({studentId:student.studentId,studentName:student.fullName,gradeId:grade.gradeId})}>{finalizingStudentId===String(student.studentId)?'Memproses…':'Finalisasi'}</button>:<span className="text-[10px] text-muted">Simpan draft</span>}</td>
-                      </tr>;
-                    })}
-                    {!filteredStudentRows.length&&<tr><td colSpan={8+(tpList.length||formativeColumnCount)+summativeColumnCount} className="px-4 py-10 text-center text-sm text-muted">Siswa tidak ditemukan.</td></tr>}
+                    {visibleRows.map(({student},rowIndex)=>{const row=gradeTableRows.find(item=>String(item.student.studentId)===String(student.studentId));if(!row)return null;const {grade,draft}=row;const isFinal=grade?.status==='FINAL';const disabled=locked||gradeTableSaving||gradeImportPreview.length>0||isFinal;const fields=activeGradeComponent==='Formatif'?'formativeScores':activeGradeComponent==='Sumatif'?'summativeScores':null;const cells=activeGradeComponent==='Formatif'?row.formativeScores:activeGradeComponent==='Sumatif'?row.summativeScores:[activeGradeComponent==='ASTS'?row.asatScore:row.asasScore];const avg=activeGradeComponent==='Formatif'?row.formativeAverage:activeGradeComponent==='Sumatif'?row.summativeAverage:cells[0];return <tr key={student.studentId} className="border-t border-line hover:bg-slate-50">
+                      <td className="px-3 py-2.5 text-center tabular-nums text-muted">{(studentPage-1)*studentPageSize+rowIndex+1}</td><td className="px-3 py-2.5 tabular-nums text-muted">{student.nis||'—'}</td><td className="px-3 py-2.5"><span className="font-semibold text-ink">{student.fullName}</span>{draft.dirty&&<span className="mt-1 block text-[10px] font-semibold text-amber-700">Ada perubahan</span>}</td>
+                      {cells.map((value,index)=><td key={index} className="px-2 py-2 text-center">{activeGradeComponent==='Formatif'&&tpList.length?<span className="inline-flex min-h-9 min-w-[54px] items-center justify-center rounded-md bg-canvas px-2 font-semibold tabular-nums">{value===''?'—':Number(value).toLocaleString('id-ID',{maximumFractionDigits:2})}</span>:<input type="number" min="0" max="100" step="0.01" inputMode="decimal" className="grade-input min-h-9 w-[62px] rounded-md border border-line bg-white px-1 text-center text-xs font-semibold tabular-nums outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-50 disabled:bg-slate-50" value={activeGradeComponent==='Formatif'?draft.formativeScores[index]??'':activeGradeComponent==='Sumatif'?draft.summativeScores[index]??'':activeGradeComponent==='ASTS'?draft.asatScore??'':draft.asasScore??''} disabled={disabled||(activeGradeComponent==='Formatif'&&tpList.length>0)} onChange={event=>fields?updateGradeTableCell(student.studentId,fields,index,event.target.value):updateGradeTableComponent(student.studentId,activeGradeComponent==='ASTS'?'asatScore':'asasScore',event.target.value)} aria-label={activeGradeComponent+' '+student.fullName}/>}</td>)}
+                      <td className="px-2 py-2 text-center font-bold tabular-nums text-brand-700">{avg===null||avg===undefined||avg===''?'—':Number(avg).toLocaleString('id-ID',{maximumFractionDigits:2})}</td><td className="px-2 py-2 text-center"><span className={`inline-flex rounded-full px-2 py-1 text-[9px] font-bold ${isFinal?'bg-emerald-50 text-emerald-700':grade?.status==='DRAFT'?'bg-amber-50 text-amber-700':'bg-slate-100 text-slate-500'}`}>{isFinal?'FINAL':grade?.status==='DRAFT'?(draft.dirty?'DRAFT · BELUM DISIMPAN':'DRAFT'):(draft.dirty?'BELUM DISIMPAN':'KOSONG')}</span></td>
+                    </tr>})}
+                    {!filteredStudentRows.length&&<tr><td colSpan={5} className="px-4 py-10 text-center text-sm text-muted">Siswa tidak ditemukan.</td></tr>}
                   </tbody>
                 </table>
               </div>
             )}
           </div>
-
           <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-[11px] leading-5 text-muted">Nilai akhir dihitung dari rata-rata Formatif, Sumatif, ASTS, dan ASAS. Bobot masing-masing 25%. Kolom Formatif yang bersumber dari TP tidak dapat diedit di sini.</p>
             {gradeTableDirtyCount>0&&<button type="button" className="button-primary gap-2" disabled={locked||gradeTableSaving} onClick={saveGradeTableDrafts}><Save size={15}/>{gradeTableSaving?(gradeTableSaveProgress||'Menyimpan…'):'Simpan semua draft ('+gradeTableDirtyCount+')'}</button>}
