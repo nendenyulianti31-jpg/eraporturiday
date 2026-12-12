@@ -3906,7 +3906,13 @@ function setAdminPasswordFromProperties() {
 
   const result = withWriteLock_(function () {
     const users = getRows_('Users');
-    const existing = users.find(function (item) { return String(item.username || '').toLowerCase() === username; });
+    const existingMatches = users.filter(function (item) {
+      return String(item.username || '').trim().toLowerCase() === username;
+    });
+    if (existingMatches.length > 1) {
+      throw apiError_('DATA_INCONSISTENT', 'Pemulihan Admin dibatalkan karena username terduplikasi pada sheet Users. Periksa data akun terlebih dahulu.');
+    }
+    const existing = existingMatches[0] || null;
     const credentials = createPasswordCredentials_(password);
     const now = nowIso_();
 
