@@ -2290,9 +2290,10 @@ function getTeacherAssignments_(data, user) {
   const assignmentKeys = Object.create(null);
   assignments.forEach(function (row) {
     const assignmentId = String(row.assignmentId || '').trim();
-    const naturalKey = [row.teacherId, row.classId, row.subjectId, row.academicYear, row.semester]
-      .map(function (value) { return String(value || '').trim(); }).join('|');
-    if (!assignmentId || assignmentIds[assignmentId] || naturalKey.indexOf('||') !== -1 || assignmentKeys[naturalKey]) {
+    const keyParts = [row.teacherId, row.classId, row.subjectId, row.academicYear, row.semester]
+      .map(function (value) { return String(value || '').trim(); });
+    const naturalKey = JSON.stringify(keyParts);
+    if (!assignmentId || assignmentIds[assignmentId] || keyParts.some(function (value) { return !value; }) || assignmentKeys[naturalKey]) {
       throw apiError_('DATA_INCONSISTENT', 'Daftar penugasan tidak dapat ditampilkan karena terdapat ID kosong/duplikat atau penugasan ganda. Periksa sheet Pengampu.');
     }
     assignmentIds[assignmentId] = true;
@@ -2765,7 +2766,7 @@ function getTeacherGradeList_(data, user) {
   const students = getRows_('Siswa').filter(function (row) {
     return toBoolean_(row.isActive) && (group ? memberIds.indexOf(String(row.studentId)) !== -1 : String(row.classId) === classId);
   });
-  const seenStudentIds = {};
+  const seenStudentIds = Object.create(null);
   students.forEach(function (student) {
     const id = String(student.studentId || '');
     if (!id || seenStudentIds[id]) {
@@ -2773,9 +2774,9 @@ function getTeacherGradeList_(data, user) {
     }
     seenStudentIds[id] = true;
   });
-  const gradeMap = {};
-  const assessmentMap = {};
-  const studentById = {};
+  const gradeMap = Object.create(null);
+  const assessmentMap = Object.create(null);
+  const studentById = Object.create(null);
   students.forEach(function (student) { studentById[String(student.studentId)] = student; });
   getRows_('NilaiAsesmen').filter(function (row) {
     const student = studentById[String(row.studentId)];
