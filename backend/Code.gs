@@ -2529,24 +2529,40 @@ function saveTeacherTpAssessmentsBulk_(data, user) {
         throw apiError_('FORBIDDEN', 'Penugasan TP tidak lagi aktif.');
       }
 
-      const subject = subjects.find(function (row) {
+      const matchingSubjects = subjects.filter(function (row) {
         return String(row.subjectId) === String(tp.subjectId);
       });
+      if (matchingSubjects.length > 1) {
+        throw apiError_('DATA_INCONSISTENT', 'ID mata pelajaran pada TP ditemukan lebih dari satu kali. Periksa sheet Mapel sebelum menyimpan capaian.');
+      }
+      const subject = matchingSubjects[0] || null;
       if (!subject || !toBoolean_(subject.isActive)) {
         throw apiError_('FORBIDDEN', 'Mata pelajaran TP pada baris ' + (index + 1) + ' sudah tidak aktif.');
       }
-      const student = students.find(function (row) { return String(row.studentId) === studentId; });
-      const group = electiveGroups.find(function (row) { return String(row.groupId) === String(assignment.classId) && toBoolean_(row.isActive); });
+      const matchingStudents = students.filter(function (row) { return String(row.studentId) === studentId; });
+      if (matchingStudents.length > 1) {
+        throw apiError_('DATA_INCONSISTENT', 'ID siswa ' + studentId + ' ditemukan lebih dari satu kali. Periksa sheet Siswa sebelum menyimpan capaian.');
+      }
+      const student = matchingStudents[0] || null;
+      const matchingGroups = electiveGroups.filter(function (row) { return String(row.groupId) === String(assignment.classId); });
+      if (matchingGroups.length > 1) {
+        throw apiError_('DATA_INCONSISTENT', 'ID kelompok mapel pilihan ditemukan lebih dari satu kali. Periksa sheet KelompokMapelPilihan sebelum menyimpan capaian.');
+      }
+      const group = matchingGroups.length && toBoolean_(matchingGroups[0].isActive) ? matchingGroups[0] : null;
       const isParticipant = group && String(group.teacherId) === String(assignment.teacherId) &&
         String(group.subjectId) === String(assignment.subjectId) &&
         String(group.academicYear) === String(assignment.academicYear) &&
         String(group.semester) === String(assignment.semester) &&
-        electiveParticipants.some(function (row) {
+        electiveParticipants.filter(function (row) {
           return String(row.groupId) === String(group.groupId) && String(row.studentId) === studentId;
-        });
-      const studentClass = student && classes.find(function (row) {
+        }).length === 1;
+      const matchingClasses = student ? classes.filter(function (row) {
         return String(row.classId) === String(student.classId);
-      });
+      }) : [];
+      if (matchingClasses.length > 1) {
+        throw apiError_('DATA_INCONSISTENT', 'ID kelas siswa ditemukan lebih dari satu kali. Periksa sheet Kelas sebelum menyimpan capaian.');
+      }
+      const studentClass = matchingClasses[0] || null;
       if (!student || !toBoolean_(student.isActive) || !studentClass || !toBoolean_(studentClass.isActive) ||
           (group ? !isParticipant : String(student.classId) !== String(assignment.classId))) {
         throw apiError_('FORBIDDEN', 'Siswa pada baris ' + (index + 1) + ' bukan peserta kelas/kelompok aktif pada penugasan.');
