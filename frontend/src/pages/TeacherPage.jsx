@@ -89,7 +89,7 @@ function ScorePill({ score }) {
 export default function TeacherPage() {
   const { token } = useAuth();
   const { requestDelete } = useDeleteManager();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const activeTab = searchParams.get('tab') || 'nilai';
   const [assignments, setAssignments] = useState([]);
   const [term, setTerm] = useState(null);
@@ -406,6 +406,15 @@ export default function TeacherPage() {
     if (activeGradeComponent === 'ASTS') return row.asatScore !== '' && row.asatScore !== null;
     return row.asasScore !== '' && row.asasScore !== null;
   }).length, [gradeTableRows, activeGradeComponent]);
+  const formativeCompletion = useMemo(() => {
+    const completed = rows.filter(({ student, grade }) => {
+      const stored = Array.isArray(grade?.formativeScores) ? grade.formativeScores : [];
+      if (stored.some((value) => value !== '' && value !== null && value !== undefined)) return true;
+      return tpList.some((tp) => getTpScoreForStudent(tpAchievements, tp.tpId, student.studentId) !== '');
+    }).length;
+    return { completed, total: rows.length, ready: rows.length > 0 && completed === rows.length };
+  }, [rows, tpList, tpAchievements]);
+
   const finalizableCount = useMemo(
     () => gradeTableRows.filter((row) => row.finalScore !== null && row.grade?.status !== 'FINAL').length,
     [gradeTableRows]
@@ -1136,6 +1145,13 @@ export default function TeacherPage() {
 
       {activeTab === 'nilai' && activeAssignment && (
         <>
+        <div className="flex flex-col gap-3 rounded-xl border border-brand-200 bg-brand-50/70 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-sm font-bold text-brand-900">Langkah 1 · Isi nilai Formatif terlebih dahulu</p>
+            <p className="mt-1 text-xs leading-5 text-brand-800">Pilih tab Formatif, isi nilai untuk seluruh siswa, lalu tekan Simpan Draft. Setelah nilai tersimpan, lanjutkan ke Capaian Kompetensi. Nilai Formatif akan dibaca otomatis oleh TP dengan nomor yang sama.</p>
+          </div>
+          <span className="shrink-0 rounded-lg bg-white px-3 py-2 text-xs font-semibold text-brand-800">{formativeCompletion.completed}/{formativeCompletion.total} siswa tersimpan</span>
+        </div>
         {locked && <div role="alert" className="flex items-start gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-amber-950">
           <LockKeyhole size={18} className="mt-0.5 shrink-0 text-amber-700" />
           <div>
@@ -1264,9 +1280,14 @@ export default function TeacherPage() {
       {activeTab === 'capaian' && activeAssignment && (
         <section className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
-            <div><h2 className="text-base font-semibold text-ink">Tujuan Pembelajaran & Capaian Kompetensi</h2><p className="mt-1 max-w-3xl text-xs leading-5 text-muted">Nomor TP mengikuti nomor nilai Formatif: TP 1 membaca Formatif 1, TP 2 membaca Formatif 2, TP 3 membaca Formatif 3, dan seterusnya. Nilai diisi terlebih dahulu pada menu Input Penilaian. Halaman ini hanya menampilkan nilai yang sudah tersimpan, sehingga guru tidak perlu mengisi nilai yang sama dua kali.</p><div className="mt-2 flex flex-wrap gap-2 text-[11px]"><span className="rounded-lg border border-line bg-canvas px-2.5 py-1.5 text-ink"><strong>Mapel:</strong> {activeAssignment.subject?.subjectName || "—"}</span><span className="rounded-lg border border-line bg-canvas px-2.5 py-1.5 text-ink"><strong>Tingkat:</strong> {activeAssignment.class?.tingkat ? `Kelas ${activeAssignment.class.tingkat}` : activeAssignment.class?.isElective ? "Kelompok pilihan · mengikuti tingkat peserta" : "—"}</span><span className="rounded-lg border border-line bg-canvas px-2.5 py-1.5 text-ink"><strong>Kelas/kelompok:</strong> {activeAssignment.class?.className || "—"}</span></div></div>
+            <div><h2 className="text-base font-semibold text-ink">Langkah 2 · Capaian Kompetensi</h2><p className="mt-1 max-w-3xl text-xs leading-5 text-muted">Buka bagian ini setelah nilai Formatif seluruh siswa di Input Penilaian tersimpan. Susun TP sesuai nomor Formatif; TP 3 membaca F3. Nilai tidak perlu dimasukkan ulang di halaman ini.</p><div className="mt-2 flex flex-wrap gap-2 text-[11px]"><span className="rounded-lg border border-line bg-canvas px-2.5 py-1.5 text-ink"><strong>Mapel:</strong> {activeAssignment.subject?.subjectName || "—"}</span><span className="rounded-lg border border-line bg-canvas px-2.5 py-1.5 text-ink"><strong>Tingkat:</strong> {activeAssignment.class?.tingkat ? `Kelas ${activeAssignment.class.tingkat}` : activeAssignment.class?.isElective ? "Kelompok pilihan · mengikuti tingkat peserta" : "—"}</span><span className="rounded-lg border border-line bg-canvas px-2.5 py-1.5 text-ink"><strong>Kelas/kelompok:</strong> {activeAssignment.class?.className || "—"}</span></div></div>
             <span className="rounded-full bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-700">{tpList.length} TP · {rows.length} siswa</span>
           </div>
+          {loadingGrades || loadingTpData ? <div className="mt-4 flex items-center justify-center gap-3 rounded-xl border border-line px-4 py-8 text-sm text-muted"><span className="h-5 w-5 animate-spin rounded-full border-2 border-brand-100 border-t-brand-600"></span>Memeriksa nilai Formatif tersimpan…</div> : !formativeCompletion.ready ? <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4">
+            <p className="text-sm font-bold text-amber-950">Selesaikan Langkah 1 terlebih dahulu</p>
+            <p className="mt-1 text-xs leading-5 text-amber-900">Nilai Formatif baru tersimpan untuk {formativeCompletion.completed} dari {formativeCompletion.total} siswa. Lengkapi nilai Formatif untuk seluruh siswa dan tekan Simpan Draft sebelum mengisi Capaian Kompetensi.</p>
+            <button type="button" className="mt-3 inline-flex min-h-10 items-center justify-center rounded-lg bg-[#14325C] px-4 py-2 text-xs font-semibold text-white hover:bg-[#102849]" onClick={() => { setActiveGradeComponent('Formatif'); setSearchParams({ tab: 'nilai' }); }}>Kembali ke Input Formatif</button>
+          </div> : <>
           <div className="mt-4 rounded-xl border border-line bg-canvas p-4">
             <p className="mb-3 text-xs font-semibold text-ink">Langkah 1 · Susun daftar tujuan pembelajaran</p>
             <div className="grid gap-3 md:grid-cols-[110px_minmax(0,1fr)_auto]">
@@ -1374,6 +1395,7 @@ export default function TeacherPage() {
           </>}
           {!selectedTp&&<div className="mt-4 rounded-xl bg-canvas p-5 text-center text-sm text-muted">{tpList.length?'Pilih TP untuk menampilkan tabel capaian.':'Susun beberapa TP pada daftar di atas, lalu tekan Simpan Draft TP untuk mulai mengisi capaian siswa.'}</div>}
           <p className="mt-4 text-[11px] leading-5 text-muted">Data TP dan penilaiannya tersimpan terpisah untuk setiap guru, mata pelajaran, kelas, tahun ajaran, dan semester. Ringkasan rapor menggunakan capaian TP yang telah disimpan.</p>
+          </>}
         </section>
       )}
       
