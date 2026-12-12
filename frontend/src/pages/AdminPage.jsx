@@ -443,16 +443,7 @@ export default function AdminPage() {
       academicYears: years.length ? years : [activeYear],
       activeAcademicYear: String(form.get('activeAcademicYear') || activeYear),
       activeSemester: String(form.get('activeSemester') || activeSemester),
-      formativeWeight: Number(form.get('formativeWeight')),
-      summativeWeight: Number(form.get('summativeWeight')),
-      asatWeight: Number(form.get('asatWeight')),
-      asasWeight: Number(form.get('asasWeight'))
     };
-    const weightTotal = payload.formativeWeight + payload.summativeWeight + payload.asatWeight + payload.asasWeight;
-    if ([payload.formativeWeight, payload.summativeWeight, payload.asatWeight, payload.asasWeight].some((value) => !Number.isFinite(value) || value < 0 || value > 100) || Math.abs(weightTotal - 100) > 0.001) {
-      showNotice('Total bobot Formatif, Sumatif, ASAT, dan ASAS harus tepat 100%.', 'error');
-      return;
-    }
     setBusy(true);
     try {
       const result = await api.updateSettings(payload, token);
@@ -685,14 +676,11 @@ export default function AdminPage() {
               <div><label className="form-label">Semester aktif</label><select name="activeSemester" defaultValue={activeSemester} className="field-control"><option value="GANJIL">Ganjil</option><option value="GENAP">Genap</option></select></div>
             </div>
           </div>
-          <div className="rounded-2xl border border-line bg-white p-5 shadow-sm sm:p-6"><div className="mb-5"><h2 className="text-sm font-semibold text-ink">Bobot komponen penilaian</h2><p className="mt-1 text-xs leading-5 text-muted">Bobot berlaku untuk perhitungan Nilai Akhir seluruh mata pelajaran pada periode aktif. Nilai awal 30%–30%–20%–20% dapat diubah mengikuti keputusan kurikulum. Total wajib 100%.</p></div>
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              <div><label className="form-label" htmlFor="weight-formative">Formatif (%)</label><input id="weight-formative" name="formativeWeight" type="number" min="0" max="100" step="0.01" required defaultValue={settings?.formativeWeight ?? 30} className="field-control" /></div>
-              <div><label className="form-label" htmlFor="weight-summative">Sumatif (%)</label><input id="weight-summative" name="summativeWeight" type="number" min="0" max="100" step="0.01" required defaultValue={settings?.summativeWeight ?? 30} className="field-control" /></div>
-              <div><label className="form-label" htmlFor="weight-asat">ASAT (%)</label><input id="weight-asat" name="asatWeight" type="number" min="0" max="100" step="0.01" required defaultValue={settings?.asatWeight ?? 20} className="field-control" /></div>
-              <div><label className="form-label" htmlFor="weight-asas">ASAS (%)</label><input id="weight-asas" name="asasWeight" type="number" min="0" max="100" step="0.01" required defaultValue={settings?.asasWeight ?? 20} className="field-control" /></div>
+          <div className="rounded-2xl border border-line bg-white p-5 shadow-sm sm:p-6">
+            <div className="mb-4"><h2 className="text-sm font-semibold text-ink">Komposisi nilai akhir</h2><p className="mt-1 text-xs leading-5 text-muted">Komposisi ditetapkan sama untuk semua mata pelajaran. Nilai akhir dihitung dari rata-rata empat komponen; Admin tidak perlu mengatur bobot secara manual.</p></div>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {['Formatif','Sumatif','ASTS','ASAS'].map((label) => <div key={label} className="rounded-xl bg-canvas px-3 py-3 text-center"><p className="text-xs font-medium text-muted">{label}</p><p className="mt-1 text-xl font-semibold tabular-nums text-ink">25%</p></div>)}
             </div>
-            <p className="mt-3 text-[11px] text-muted">Contoh bawaan: Formatif 30% + Sumatif 30% + ASAT 20% + ASAS 20% = 100%.</p>
           </div>
           <div className="flex justify-end"><button type="submit" disabled={busy} className="button-primary">{busy ? 'Menyimpan…' : 'Simpan pengaturan'}</button></div>
         </form>
