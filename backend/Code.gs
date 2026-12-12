@@ -3911,7 +3911,7 @@ function mergeSourceAchievementDescriptions_(sourceItems) {
   const guidance = [];
   const manual = [];
   function addGrouped(target, raw, subjectName) {
-    String(raw || '').split('\\n').forEach(function (line) {
+    String(raw || '').split('\n').forEach(function (line) {
       const value = line.trim();
       if (!value || value === '—') return;
       const existing = target.find(function (entry) { return entry.description === value; });
@@ -3925,7 +3925,7 @@ function mergeSourceAchievementDescriptions_(sourceItems) {
   function format(entries) {
     return entries.map(function (entry) {
       return entry.subjectNames.join(' & ') + ': ' + entry.description;
-    }).join('\\n');
+    }).join('\n');
   }
   sourceItems.forEach(function (item) {
     const subjectName = String(item.subject.subjectName || 'Mapel');
@@ -3937,10 +3937,10 @@ function mergeSourceAchievementDescriptions_(sourceItems) {
     }
   });
   return [
-    'Menunjukkan Penguasaan:\\n' + (mastery.length ? format(mastery) : '—'),
-    'Perlu Bimbingan:\\n' + (guidance.length ? format(guidance) : '—'),
-    manual.length ? 'Catatan capaian:\\n' + manual.join('\\n') : ''
-  ].filter(Boolean).join('\\n\\n');
+    'Menunjukkan Penguasaan:\n' + (mastery.length ? format(mastery) : '—'),
+    'Perlu Bimbingan:\n' + (guidance.length ? format(guidance) : '—'),
+    manual.length ? 'Catatan capaian:\n' + manual.join('\n') : ''
+  ].filter(Boolean).join('\n\n');
 }
 
 function buildMergedReportItem_(definition, sourceSubjects, sourceItems, studentId, term) {
@@ -4072,14 +4072,14 @@ function buildStudentReport_(studentId, classId, term, owned) {
       publicGrade.finalScore = roundNumber_(Number(publicGrade.finalScore), 2);
     }
     const manualDescription = String(publicGrade.achievementDescription || '').trim();
-    publicGrade.masteryDescription = masteryDescriptions.length ? masteryDescriptions.join('\\n') : '—';
-    publicGrade.guidanceDescription = guidanceDescriptions.length ? guidanceDescriptions.join('\\n') : '—';
+    publicGrade.masteryDescription = masteryDescriptions.length ? masteryDescriptions.join('\n') : '—';
+    publicGrade.guidanceDescription = guidanceDescriptions.length ? guidanceDescriptions.join('\n') : '—';
     publicGrade.manualAchievementDescription = manualDescription;
     publicGrade.achievementDescription = [
-      'Menunjukkan Penguasaan:\\n' + publicGrade.masteryDescription,
-      'Perlu Bimbingan:\\n' + publicGrade.guidanceDescription,
-      manualDescription ? 'Catatan capaian:\\n' + manualDescription : ''
-    ].filter(Boolean).join('\\n\\n');
+      'Menunjukkan Penguasaan:\n' + publicGrade.masteryDescription,
+      'Perlu Bimbingan:\n' + publicGrade.guidanceDescription,
+      manualDescription ? 'Catatan capaian:\n' + manualDescription : ''
+    ].filter(Boolean).join('\n\n');
     return { grade: publicGrade, subject: subject };
   });
 
