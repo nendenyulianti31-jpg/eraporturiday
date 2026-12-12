@@ -3111,7 +3111,7 @@ function saveTeacherGrade_(data, user) {
     const record = {
       gradeId: current ? current.gradeId : makeId_(), studentId: studentId, subjectId: subjectId,
       classId: String(student.classId), teacherId: user.userId, academicYear: term.academicYear, semester: term.semester,
-      formativeScores: JSON.stringify(formativeScores), summativeScores: JSON.stringify(summativeScores),
+      formativeScores: JSON.stringify(effectiveFormativeScores), summativeScores: JSON.stringify(summativeScores),
       formativeAverage: formativeAverage === null ? '' : formativeAverage,
       summativeAverage: summativeAverage === null ? '' : summativeAverage,
       finalScore: finalScore === null ? '' : finalScore,
