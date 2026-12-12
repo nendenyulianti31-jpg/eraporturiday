@@ -3113,9 +3113,9 @@ function finalizeTeacherGrade_(data, user) {
     if (activeTps.length) {
       const seenTpIds = {};
       activeTps.forEach(function (tp) {
-        const key = String(tp.tpId);
-        if (seenTpIds[key]) {
-          throw apiError_('DATA_INCONSISTENT', 'Ditemukan ID tujuan pembelajaran yang terduplikasi pada penugasan ini. Periksa sheet TujuanPembelajaran sebelum finalisasi.');
+        const key = String(tp.tpId || '').trim();
+        if (!key || seenTpIds[key]) {
+          throw apiError_('DATA_INCONSISTENT', 'Ditemukan ID tujuan pembelajaran yang kosong atau terduplikasi pada penugasan ini. Periksa sheet TujuanPembelajaran sebelum finalisasi.');
         }
         seenTpIds[key] = true;
       });
@@ -3652,7 +3652,10 @@ function buildStudentReport_(studentId, classId, term, owned) {
   });
   const reportGradeKeys = Object.create(null);
   allStudentTermGrades.forEach(function (row) {
-    const key = String(row.subjectId);
+    const key = String(row.subjectId || '').trim();
+    if (!key) {
+      throw apiError_('DATA_INCONSISTENT', 'Rapor tidak dapat dibuat karena ditemukan nilai tanpa ID mata pelajaran. Periksa sheet Nilai.');
+    }
     if (reportGradeKeys[key]) {
       throw apiError_('DATA_INCONSISTENT', 'Rapor tidak dapat dibuat karena ditemukan nilai ganda untuk siswa ini pada mata pelajaran yang sama. Periksa sheet Nilai.');
     }
