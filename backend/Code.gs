@@ -2764,7 +2764,7 @@ function getTeacherGradeList_(data, user) {
     return ids;
   })() : null;
   const students = getRows_('Siswa').filter(function (row) {
-    return toBoolean_(row.isActive) && (group ? memberIds.indexOf(String(row.studentId || '').trim()) !== -1 : String(row.classId) === classId);
+    return toBoolean_(row.isActive) && (group ? memberIds.indexOf(String(row.studentId || '').trim()) !== -1 : String(row.classId || '').trim() === classId);
   });
   const seenStudentIds = Object.create(null);
   students.forEach(function (student) {
@@ -2780,7 +2780,7 @@ function getTeacherGradeList_(data, user) {
   students.forEach(function (student) { studentById[String(student.studentId || '').trim()] = student; });
   getRows_('NilaiAsesmen').filter(function (row) {
     const student = studentById[String(row.studentId || '').trim()];
-    return student && String(row.classId || '').trim() === String(student.classId || '').trim() && String(row.subjectId) === subjectId &&
+    return student && String(row.classId || '').trim() === String(student.classId || '').trim() && String(row.subjectId || '').trim() === subjectId &&
       String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
   }).forEach(function (row) {
     const studentKey = String(row.studentId || '').trim();
@@ -2791,7 +2791,7 @@ function getTeacherGradeList_(data, user) {
   });
   getRows_('Nilai').filter(function (row) {
     const student = studentById[String(row.studentId || '').trim()];
-    return student && String(row.classId || '').trim() === String(student.classId || '').trim() && String(row.subjectId) === subjectId &&
+    return student && String(row.classId || '').trim() === String(student.classId || '').trim() && String(row.subjectId || '').trim() === subjectId &&
       String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
   }).forEach(function (grade) {
     const studentKey = String(grade.studentId || '').trim();
