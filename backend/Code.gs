@@ -2301,11 +2301,25 @@ function enrichAssignments_(assignments) {
 }
 
 function findByIdCached_(sheetName, id) {
-  return getReferenceRows_(sheetName).find(function (row) { return String(row[PRIMARY_KEYS[sheetName]]) === String(id); }) || null;
+  const key = PRIMARY_KEYS[sheetName];
+  const matches = getReferenceRows_(sheetName).filter(function (row) {
+    return String(row[key]) === String(id);
+  });
+  if (matches.length > 1) {
+    throw apiError_('DATA_INCONSISTENT', 'Ditemukan ID ' + key + ' yang terduplikasi pada sheet ' + sheetName + '. Periksa data master sebelum melanjutkan.');
+  }
+  return matches[0] || null;
 }
 
 function electiveGroupById_(groupId) {
-  return getRows_('KelompokMapelPilihan').find(function (row) { return String(row.groupId) === String(groupId) && toBoolean_(row.isActive); }) || null;
+  const matches = getRows_('KelompokMapelPilihan').filter(function (row) {
+    return String(row.groupId) === String(groupId);
+  });
+  if (matches.length > 1) {
+    throw apiError_('DATA_INCONSISTENT', 'ID kelompok mapel pilihan terduplikasi. Periksa sheet KelompokMapelPilihan.');
+  }
+  const group = matches[0] || null;
+  return group && toBoolean_(group.isActive) ? group : null;
 }
 
 function isElectiveParticipant_(groupId, studentId) {
@@ -3125,7 +3139,7 @@ function getHomeroomClasses_(user) {
 function requireHomeroomStudent_(user, studentId, classId) {
   const classRecord = getHomeroomClassRecords_(user).find(function (row) { return String(row.classId) === String(classId); });
   if (!classRecord) throw apiError_('FORBIDDEN', 'Wali kelas tidak ditetapkan pada kelas ini.');
-  const student = findById_('Siswa', studentId);
+  const student = findUniqueEntityById_('Siswa', studentId);
   if (!student || !toBoolean_(student.isActive) || String(student.classId) !== String(classId)) {
     throw apiError_('FORBIDDEN', 'Siswa tidak aktif atau tidak berada di kelas wali tersebut.');
   }
