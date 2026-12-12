@@ -24,7 +24,7 @@ const SCHEMAS = Object.freeze({
   Jurusan: ['jurusanId', 'code', 'name', 'isActive', 'createdAt', 'updatedAt'],
   Kelas: ['classId', 'className', 'jurusanId', 'tingkat', 'academicYear', 'homeroomTeacherId', 'isActive', 'createdAt', 'updatedAt'],
   Siswa: ['studentId', 'nis', 'nisn', 'fullName', 'gender', 'birthPlace', 'birthDate', 'address', 'classId', 'enrollmentYear', 'isActive', 'createdAt', 'updatedAt'],
-  Mapel: ['subjectId', 'code', 'subjectName', 'subjectGroup', 'jurusanId', 'formativeWeight', 'summativeWeight', 'isActive', 'createdAt', 'updatedAt', 'subjectType'],
+  Mapel: ['subjectId', 'code', 'subjectName', 'subjectGroup', 'jurusanId', 'formativeWeight', 'summativeWeight', 'isActive', 'createdAt', 'updatedAt', 'subjectType', 'kkm'],
   Pengampu: ['assignmentId', 'teacherId', 'subjectId', 'classId', 'academicYear', 'semester', 'createdAt', 'createdBy'],
   Nilai: ['gradeId', 'studentId', 'subjectId', 'classId', 'teacherId', 'academicYear', 'semester', 'formativeScores', 'summativeScores', 'formativeAverage', 'summativeAverage', 'finalScore', 'achievementDescription', 'descriptionSource', 'status', 'finalizedAt', 'finalizedBy', 'createdAt', 'updatedAt', 'updatedBy'],
   NilaiAsesmen: ['assessmentId', 'studentId', 'subjectId', 'classId', 'teacherId', 'academicYear', 'semester', 'asatScore', 'asasScore', 'createdAt', 'updatedAt'],
@@ -1670,6 +1670,8 @@ function validateEntityRecord_(entity, record, existingId) {
     requiredString_(record.code, 'Kode mapel', 30);
     requiredString_(record.subjectName, 'Nama mapel', 150);
     if (APP.SUBJECT_GROUPS.indexOf(String(record.subjectGroup)) === -1) throw apiError_('VALIDATION_ERROR', 'Kelompok mapel tidak valid.');
+    const kkm = asFiniteNumber_(record.kkm, 'KKM mata pelajaran', 0, 100);
+    if (!Number.isFinite(kkm)) throw apiError_('VALIDATION_ERROR', 'KKM mata pelajaran wajib diisi.');
     const formative = asFiniteNumber_(record.formativeWeight, 'Bobot formatif', 0, 100);
     const summative = asFiniteNumber_(record.summativeWeight, 'Bobot sumatif', 0, 100);
     if (Math.abs(formative + summative - 100) > 0.001) throw apiError_('VALIDATION_ERROR', 'Bobot formatif dan sumatif harus berjumlah 100%.');
@@ -3905,20 +3907,25 @@ function resolveMergedSourceSubjects_(definition, classRecord, subjectRows) {
 }
 
 function mergeSourceAchievementDescriptions_(sourceItems) {
-  const groups = [];
+  const mastery = [];
+  const guidance = [];
+  const manual = [];
+  function addUnique(target, value) {
+    const text = String(value || '').trim();
+    if (text && target.indexOf(text) === -1) target.push(text);
+  }
   sourceItems.forEach(function (item) {
-    const description = String(item.grade.achievementDescription || '').trim();
-    if (!description) return;
-    const existing = groups.find(function (entry) { return entry.description === description; });
-    if (existing) {
-      existing.subjectNames.push(String(item.subject.subjectName || 'Mapel'));
-    } else {
-      groups.push({ description: description, subjectNames: [String(item.subject.subjectName || 'Mapel')] });
-    }
+    const subjectName = String(item.subject.subjectName || 'Mapel');
+    addUnique(mastery, item.grade.masteryDescription);
+    addUnique(guidance, item.grade.guidanceDescription);
+    const manualDescription = String(item.grade.manualAchievementDescription || '').trim();
+    if (manualDescription) addUnique(manual, subjectName + ': ' + manualDescription);
   });
-  return groups.map(function (entry) {
-    return entry.subjectNames.join(' & ') + ': ' + entry.description;
-  }).join('\n\n');
+  return [
+    'Menunjukkan Penguasaan:\\n' + (mastery.length ? mastery.join('\\n') : '—'),
+    'Perlu Bimbingan:\\n' + (guidance.length ? guidance.join('\\n') : '—'),
+    manual.length ? 'Catatan capaian:\\n' + manual.join('\\n') : ''
+  ].filter(Boolean).join('\\n\\n');
 }
 
 function buildMergedReportItem_(definition, sourceSubjects, sourceItems, studentId, term) {
@@ -4008,6 +4015,13 @@ function buildStudentReport_(studentId, classId, term, owned) {
         String(tp.classId) === tpClassId && String(tp.academicYear) === term.academicYear &&
         String(tp.semester) === term.semester && toBoolean_(tp.isActive);
     }).sort(function (a, b) { return Number(a.sequence) - Number(b.sequence); });
+    const kkm = subject.kkm === '' || subject.kkm === null || subject.kkm === undefined
+      ? null : asFiniteNumber_(subject.kkm, 'KKM mata pelajaran ' + subject.subjectName, 0, 100);
+    if (tpRows.length && kkm === null) {
+      throw apiError_('DATA_INCONSISTENT', 'KKM untuk mata pelajaran ' + subject.subjectName + ' belum diatur. Administrator harus mengisi KKM pada data Mapel sebelum rapor dapat dibuat.');
+    }
+    const masteryDescriptions = [];
+    const guidanceDescriptions = [];
     const tpDescriptions = tpRows.map(function (tp) {
       const matchingAchievements = reportTpAchievements.filter(function (item) {
         return String(item.tpId) === String(tp.tpId) && String(item.studentId) === String(studentId) &&
@@ -4025,6 +4039,8 @@ function buildStudentReport_(studentId, classId, term, owned) {
       const average = achievement.score === '' || achievement.score === null || achievement.score === undefined
         ? null : asFiniteNumber_(achievement.score, 'Rata-rata asesmen formatif TP', 0, 100);
       if (average === null) return null;
+      const description = 'Mapel ' + subject.subjectName + ' — TP ' + tp.sequence + ' (' + tp.title + '), nilai formatif ' + roundNumber_(average, 2) + ' (KKM ' + kkm + ').';
+      (average >= kkm ? masteryDescriptions : guidanceDescriptions).push(description);
       return 'TP ' + tp.sequence + ' (' + tp.title + '): rata-rata ' + average + ' dari ' + (scores.length || 1) + ' asesmen formatif.';
     }).filter(Boolean);
 
@@ -4041,13 +4057,15 @@ function buildStudentReport_(studentId, classId, term, owned) {
     } else if (publicGrade.finalScore !== '' && publicGrade.finalScore !== null && publicGrade.finalScore !== undefined) {
       publicGrade.finalScore = roundNumber_(Number(publicGrade.finalScore), 2);
     }
-    if (tpDescriptions.length) {
-      const manualDescription = String(publicGrade.achievementDescription || '').trim();
-      const tpDescription = tpDescriptions.join(' ');
-      publicGrade.achievementDescription = manualDescription
-        ? manualDescription + '\n\nCapaian berdasarkan TP: ' + tpDescription
-        : tpDescription;
-    }
+    const manualDescription = String(publicGrade.achievementDescription || '').trim();
+    publicGrade.masteryDescription = masteryDescriptions.length ? masteryDescriptions.join('\\n') : '—';
+    publicGrade.guidanceDescription = guidanceDescriptions.length ? guidanceDescriptions.join('\\n') : '—';
+    publicGrade.manualAchievementDescription = manualDescription;
+    publicGrade.achievementDescription = [
+      'Menunjukkan Penguasaan:\\n' + publicGrade.masteryDescription,
+      'Perlu Bimbingan:\\n' + publicGrade.guidanceDescription,
+      manualDescription ? 'Catatan capaian:\\n' + manualDescription : ''
+    ].filter(Boolean).join('\\n\\n');
     return { grade: publicGrade, subject: subject };
   });
 
