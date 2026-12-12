@@ -2816,12 +2816,12 @@ function saveTeacherGrade_(data, user) {
   return withWriteLock_(function () {
     assertSemesterOpen_(term.academicYear, term.semester);
     const assignment = requireTeacherAssignment_(user, classId, subjectId, term, studentId);
-    const student = findById_('Siswa', studentId);
+    const student = findUniqueEntityById_('Siswa', studentId);
     const electiveGroup = electiveGroupById_(assignment.classId);
     if (!student || !toBoolean_(student.isActive) || (!electiveGroup && String(student.classId) !== classId) || (electiveGroup && !isElectiveParticipant_(electiveGroup.groupId, studentId))) {
       throw apiError_('FORBIDDEN', 'Siswa tidak terdaftar aktif pada kelas atau kelompok yang ditugaskan.');
     }
-    const subject = findById_('Mapel', subjectId);
+    const subject = findUniqueEntityById_('Mapel', subjectId);
     if (!subject || !toBoolean_(subject.isActive)) throw apiError_('NOT_FOUND', 'Mata pelajaran tidak ditemukan atau tidak aktif.');
     const matchingGrades = getRows_('Nilai').filter(function (row) {
       return String(row.studentId) === studentId && String(row.subjectId) === subjectId && String(row.classId) === String(student.classId) &&
@@ -2994,11 +2994,11 @@ function finalizeTeacherGrade_(data, user) {
     if (String(grade.teacherId) !== String(user.userId)) throw apiError_('FORBIDDEN', 'Hanya guru pembuat draft yang dapat melakukan finalisasi.');
     if (String(grade.status).toUpperCase() === 'FINAL') throw apiError_('GRADE_FINAL', 'Nilai sudah difinalisasi.');
     if (String(grade.status).toUpperCase() !== 'DRAFT') throw apiError_('CONFLICT', 'Status nilai tidak valid untuk difinalisasi.');
-    const student = findById_('Siswa', grade.studentId);
+    const student = findUniqueEntityById_('Siswa', grade.studentId);
     if (!student || !toBoolean_(student.isActive) || String(student.classId) !== String(grade.classId)) {
       throw apiError_('CONFLICT', 'Data siswa atau kelas pada draft nilai sudah berubah. Periksa kembali penempatan siswa.');
     }
-    const activeSubject = findById_('Mapel', grade.subjectId);
+    const activeSubject = findUniqueEntityById_('Mapel', grade.subjectId);
     if (!activeSubject || !toBoolean_(activeSubject.isActive)) throw apiError_('CONFLICT', 'Mata pelajaran pada draft nilai tidak aktif atau tidak ditemukan.');
     const assignmentClassId = String(assignment.classId);
     const activeTps = getRows_('TujuanPembelajaran').filter(function (tp) {
@@ -3064,7 +3064,7 @@ function finalizeTeacherGrade_(data, user) {
     if (finalScore === null || !Number.isFinite(finalScore)) {
       throw apiError_('DATA_INCONSISTENT', 'Komponen nilai tidak dapat dihitung dengan benar. Periksa data nilai sebelum finalisasi.');
     }
-    const subject = findById_('Mapel', grade.subjectId);
+    const subject = activeSubject;
     const achievementDescription = String(grade.descriptionSource || 'AUTO').toUpperCase() === 'AUTO'
       ? createAchievementDescription_(finalScore, subject)
       : grade.achievementDescription;
