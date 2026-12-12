@@ -3910,20 +3910,35 @@ function mergeSourceAchievementDescriptions_(sourceItems) {
   const mastery = [];
   const guidance = [];
   const manual = [];
-  function addUnique(target, value) {
-    const text = String(value || '').trim();
-    if (text && target.indexOf(text) === -1) target.push(text);
+  function addGrouped(target, raw, subjectName) {
+    String(raw || '').split('\\n').forEach(function (line) {
+      const value = line.trim();
+      if (!value || value === '—') return;
+      const existing = target.find(function (entry) { return entry.description === value; });
+      if (existing) {
+        if (existing.subjectNames.indexOf(subjectName) === -1) existing.subjectNames.push(subjectName);
+      } else {
+        target.push({ description: value, subjectNames: [subjectName] });
+      }
+    });
+  }
+  function format(entries) {
+    return entries.map(function (entry) {
+      return entry.subjectNames.join(' & ') + ': ' + entry.description;
+    }).join('\\n');
   }
   sourceItems.forEach(function (item) {
     const subjectName = String(item.subject.subjectName || 'Mapel');
-    addUnique(mastery, item.grade.masteryDescription);
-    addUnique(guidance, item.grade.guidanceDescription);
+    addGrouped(mastery, item.grade.masteryDescription, subjectName);
+    addGrouped(guidance, item.grade.guidanceDescription, subjectName);
     const manualDescription = String(item.grade.manualAchievementDescription || '').trim();
-    if (manualDescription) addUnique(manual, subjectName + ': ' + manualDescription);
+    if (manualDescription && manual.indexOf(subjectName + ': ' + manualDescription) === -1) {
+      manual.push(subjectName + ': ' + manualDescription);
+    }
   });
   return [
-    'Menunjukkan Penguasaan:\\n' + (mastery.length ? mastery.join('\\n') : '—'),
-    'Perlu Bimbingan:\\n' + (guidance.length ? guidance.join('\\n') : '—'),
+    'Menunjukkan Penguasaan:\\n' + (mastery.length ? format(mastery) : '—'),
+    'Perlu Bimbingan:\\n' + (guidance.length ? format(guidance) : '—'),
     manual.length ? 'Catatan capaian:\\n' + manual.join('\\n') : ''
   ].filter(Boolean).join('\\n\\n');
 }
@@ -4022,7 +4037,7 @@ function buildStudentReport_(studentId, classId, term, owned) {
     }
     const masteryDescriptions = [];
     const guidanceDescriptions = [];
-    const tpDescriptions = tpRows.map(function (tp) {
+    tpRows.forEach(function (tp) {
       const matchingAchievements = reportTpAchievements.filter(function (item) {
         return String(item.tpId) === String(tp.tpId) && String(item.studentId) === String(studentId) &&
           String(item.assignmentId) === String(tp.assignmentId) &&
@@ -4041,8 +4056,7 @@ function buildStudentReport_(studentId, classId, term, owned) {
       if (average === null) return null;
       const description = 'Mapel ' + subject.subjectName + ' — TP ' + tp.sequence + ' (' + tp.title + '), nilai formatif ' + roundNumber_(average, 2) + ' (KKM ' + kkm + ').';
       (average >= kkm ? masteryDescriptions : guidanceDescriptions).push(description);
-      return 'TP ' + tp.sequence + ' (' + tp.title + '): rata-rata ' + average + ' dari ' + (scores.length || 1) + ' asesmen formatif.';
-    }).filter(Boolean);
+    });
 
     const assessment = getAssessmentScores_(studentId, grade.subjectId, classId, term);
     if (assessment && String(assessment.teacherId || '') !== String(grade.teacherId || '')) {
