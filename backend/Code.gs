@@ -2171,28 +2171,45 @@ function deleteElectiveGroup_(data, user) {
       groupDeleted = true;
       addLog_(user, 'DELETE_ELECTIVE_GROUP', 'KelompokMapelPilihan', groupId, {});
     } catch (deleteError) {
-      try {
-        // Pulihkan hanya baris yang sudah berhasil dihapus. Baris dikembalikan
-        // dengan ID yang sama agar referensi akademik tetap konsisten.
-        if (groupDeleted) {
-          const restoredGroup = Object.assign({}, group);
-          delete restoredGroup._rowNumber;
-          appendRecords_('KelompokMapelPilihan', [restoredGroup]);
-        }
-        if (deletedAssignments.length) {
-          appendRecords_('Pengampu', deletedAssignments.map(function (row) {
-            const restored = Object.assign({}, row); delete restored._rowNumber; return restored;
-          }));
-        }
-        if (deletedParticipants.length) {
-          appendRecords_('PesertaMapelPilihan', deletedParticipants.map(function (row) {
-            const restored = Object.assign({}, row); delete restored._rowNumber; return restored;
-          }));
-        }
-      } catch (rollbackError) {
-        throw apiError_('SAVE_INCONSISTENT', 'Penghapusan kelompok gagal dan pemulihan data tidak selesai. Jangan ulangi penghapusan; periksa kelompok, peserta, dan penugasannya. Detail: ' +
-          (deleteError && deleteError.message ? deleteError.message : String(deleteError)) + ' / Pemulihan: ' +
-          (rollbackError && rollbackError.message ? rollbackError.message : String(rollbackError)));
+      const rollbackErrors = [];
+      const noteRollbackError = function (error) {
+        rollbackErrors.push(error && error.message ? error.message : String(error));
+      };
+      // Pulihkan setiap entitas secara terpisah. Kegagalan satu sheet tidak
+      // boleh menghentikan pemulihan penugasan atau peserta pada sheet lain.
+      if (groupDeleted) {
+        try {
+          const savedGroup = findById_('KelompokMapelPilihan', groupId);
+          if (!savedGroup) {
+            const restoredGroup = Object.assign({}, group);
+            delete restoredGroup._rowNumber;
+            appendRecords_('KelompokMapelPilihan', [restoredGroup]);
+          }
+        } catch (error) { noteRollbackError(error); }
+      }
+      deletedAssignments.forEach(function (snapshot) {
+        try {
+          const saved = findById_('Pengampu', snapshot.assignmentId);
+          if (!saved) {
+            const restored = Object.assign({}, snapshot);
+            delete restored._rowNumber;
+            appendRecords_('Pengampu', [restored]);
+          }
+        } catch (error) { noteRollbackError(error); }
+      });
+      deletedParticipants.forEach(function (snapshot) {
+        try {
+          const saved = findById_('PesertaMapelPilihan', snapshot.participantId);
+          if (!saved) {
+            const restored = Object.assign({}, snapshot);
+            delete restored._rowNumber;
+            appendRecords_('PesertaMapelPilihan', [restored]);
+          }
+        } catch (error) { noteRollbackError(error); }
+      });
+      if (rollbackErrors.length) {
+        throw apiError_('SAVE_INCONSISTENT', 'Penghapusan kelompok gagal dan sebagian pemulihan data tidak tuntas. Jangan ulangi penghapusan; periksa kelompok, peserta, dan penugasannya. Detail: ' +
+          (deleteError && deleteError.message ? deleteError.message : String(deleteError)) + ' / Pemulihan: ' + rollbackErrors.join('; '));
       }
       throw apiError_('DELETE_FAILED', 'Penghapusan kelompok dibatalkan. Data yang sempat terhapus telah dipulihkan. Detail: ' +
         (deleteError && deleteError.message ? deleteError.message : String(deleteError)));
