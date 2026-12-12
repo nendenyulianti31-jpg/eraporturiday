@@ -2897,9 +2897,9 @@ function calculateFinalScore_(formativeAverage, summativeAverage, asatScore, asa
 
 function getAssessmentScores_(studentId, subjectId, classId, term) {
   const matches = getRows_('NilaiAsesmen').filter(function (row) {
-    return String(row.studentId) === String(studentId) && String(row.subjectId) === String(subjectId) &&
-      String(row.classId) === String(classId) && String(row.academicYear) === String(term.academicYear) &&
-      String(row.semester) === String(term.semester);
+    return String(row.studentId || '').trim() === String(studentId || '').trim() && String(row.subjectId || '').trim() === String(subjectId || '').trim() &&
+      String(row.classId || '').trim() === String(classId || '').trim() && String(row.academicYear || '').trim() === String(term.academicYear || '').trim() &&
+      String(row.semester || '').trim() === String(term.semester || '').trim();
   });
   if (matches.length > 1) {
     throw apiError_('DATA_INCONSISTENT', 'Ditemukan lebih dari satu data ASAT/ASAS untuk siswa, mapel, kelas, dan semester ini. Periksa sheet NilaiAsesmen sebelum menyimpan nilai.');
@@ -3449,7 +3449,7 @@ function rollbackSingleRecordAfterAuditFailure_(sheetName, primaryKey, saved, pr
 
 function upsertStudentRecord_(sheetName, primaryKey, uniqueFields, record) {
   const matches = getRows_(sheetName).filter(function (row) {
-    return uniqueFields.every(function (field) { return String(row[field]) === String(record[field]); });
+    return uniqueFields.every(function (field) { return String(row[field] === null || row[field] === undefined ? '' : row[field]).trim() === String(record[field] === null || record[field] === undefined ? '' : record[field]).trim(); });
   });
   if (matches.length > 1) {
     throw apiError_('DATA_INCONSISTENT', 'Ditemukan lebih dari satu catatan untuk siswa dan semester ini pada sheet ' + sheetName + '. Periksa data ganda sebelum menyimpan.');
