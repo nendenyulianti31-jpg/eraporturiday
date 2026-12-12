@@ -2487,20 +2487,33 @@ function saveTeacherTpAssessmentsBulk_(data, user) {
       if (seen[uniqueKey]) throw apiError_('VALIDATION_ERROR', 'TP dan siswa duplikat pada baris ' + (index + 1) + '.');
       seen[uniqueKey] = true;
 
-      const tp = tps.find(function (row) {
-        return String(row.tpId) === tpId && String(row.teacherId) === String(user.userId) &&
-          String(row.academicYear) === term.academicYear && String(row.semester) === term.semester &&
-          toBoolean_(row.isActive);
+      const matchingTps = tps.filter(function (row) {
+        return String(row.tpId) === tpId;
       });
-      if (!tp) throw apiError_('FORBIDDEN', 'TP pada baris ' + (index + 1) + ' bukan milik penugasan aktif Anda.');
+      if (matchingTps.length > 1) {
+        throw apiError_('DATA_INCONSISTENT', 'ID TP ' + tpId + ' ditemukan lebih dari satu kali. Periksa sheet TujuanPembelajaran sebelum menyimpan capaian.');
+      }
+      const tp = matchingTps[0] || null;
+      if (!tp || String(tp.teacherId) !== String(user.userId) ||
+          String(tp.academicYear) !== term.academicYear || String(tp.semester) !== term.semester ||
+          !toBoolean_(tp.isActive)) {
+        throw apiError_('FORBIDDEN', 'TP pada baris ' + (index + 1) + ' bukan milik penugasan aktif Anda.');
+      }
 
-      const assignment = assignments.find(function (row) {
-        return String(row.assignmentId) === String(tp.assignmentId) &&
-          String(row.teacherId) === String(user.userId) && String(row.subjectId) === String(tp.subjectId) &&
-          String(row.classId) === String(tp.classId) && String(row.academicYear) === term.academicYear &&
-          String(row.semester) === term.semester;
+      const matchingAssignments = assignments.filter(function (row) {
+        return String(row.assignmentId) === String(tp.assignmentId);
       });
-      if (!assignment) throw apiError_('FORBIDDEN', 'Penugasan TP tidak lagi aktif.');
+      if (matchingAssignments.length > 1) {
+        throw apiError_('DATA_INCONSISTENT', 'ID penugasan untuk TP ' + tpId + ' ditemukan lebih dari satu kali. Periksa sheet Pengampu sebelum menyimpan capaian.');
+      }
+      const assignment = matchingAssignments[0] || null;
+      if (!assignment || String(assignment.teacherId) !== String(user.userId) ||
+          String(assignment.subjectId) !== String(tp.subjectId) ||
+          String(assignment.classId) !== String(tp.classId) ||
+          String(assignment.academicYear) !== term.academicYear ||
+          String(assignment.semester) !== term.semester) {
+        throw apiError_('FORBIDDEN', 'Penugasan TP tidak lagi aktif.');
+      }
 
       const subject = subjects.find(function (row) {
         return String(row.subjectId) === String(tp.subjectId);
