@@ -1924,10 +1924,11 @@ function saveElectiveGroup_(data, user) {
   if (String(electiveSubject.subjectType || 'WAJIB').toUpperCase() !== 'PILIHAN') throw apiError_('VALIDATION_ERROR', 'Kelompok hanya dapat dibuat untuk mata pelajaran yang berjenis Pilihan.');
   const teacher = findUniqueUserByField_('userId', teacherId);
   if (!teacher || !toBoolean_(teacher.isActive) || parseJsonArray_(teacher.roles).indexOf('GURU_MAPEL') === -1) throw apiError_('VALIDATION_ERROR', 'Pilih akun guru mata pelajaran yang aktif.');
-  const ids = Array.isArray(data.studentIds) ? data.studentIds.map(String) : [];
+  const ids = Array.isArray(data.studentIds) ? data.studentIds.map(function (id) { return String(id || '').trim(); }) : [];
   if (!ids.length || ids.length > 1000) throw apiError_('VALIDATION_ERROR', 'Pilih minimal satu siswa (maksimal 1000).');
-  const unique = {};
+  const unique = Object.create(null);
   const students = ids.map(function (id) {
+    if (!id) throw apiError_('VALIDATION_ERROR', 'ID siswa tidak boleh kosong.');
     if (unique[id]) throw apiError_('DUPLICATE', 'Siswa terpilih lebih dari satu kali.');
     unique[id] = true;
     const student = findUniqueEntityById_('Siswa', id);
@@ -1990,7 +1991,7 @@ function saveElectiveGroup_(data, user) {
       });
       if (alreadyInOtherGroup) throw apiError_('CONFLICT', student.fullName + ' sudah terdaftar pada kelompok mapel pilihan ini.');
     });
-    const existingMembers = getRows_('PesertaMapelPilihan').filter(function (row) { return String(row.groupId) === groupId; }).map(function (row) { return String(row.studentId); }).sort();
+    const existingMembers = getRows_('PesertaMapelPilihan').filter(function (row) { return String(row.groupId) === groupId; }) .map(function (row) { return String(row.studentId || '').trim(); }).sort();
     const nextMembers = ids.slice().sort();
     const membershipChanged = existingMembers.join('|') !== nextMembers.join('|');
     if (current && membershipChanged) {
@@ -3210,9 +3211,9 @@ function getHomeroomClassRecords_(user) {
   const classes = getReferenceRows_('Kelas').filter(function (row) {
     return String(row.homeroomTeacherId) === String(user.userId) && toBoolean_(row.isActive);
   });
-  const seen = {};
+  const seen = Object.create(null);
   classes.forEach(function (row) {
-    const id = String(row.classId || '');
+    const id = String(row.classId || '').trim();
     if (!id || seen[id]) {
       throw apiError_('DATA_INCONSISTENT', 'Data kelas wali tidak konsisten karena ID kelas kosong atau terduplikasi. Periksa sheet Kelas.');
     }
