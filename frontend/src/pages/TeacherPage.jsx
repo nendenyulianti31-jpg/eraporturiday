@@ -22,6 +22,17 @@ function formatSemester(value) {
   return value || '—';
 }
 
+function getNextTpSequence(savedTps = [], draftTps = []) {
+  const used = new Set(
+    [...savedTps, ...draftTps]
+      .map((item) => Number(item.sequence))
+      .filter((sequence) => Number.isInteger(sequence) && sequence > 0)
+  );
+  let next = 1;
+  while (used.has(next)) next += 1;
+  return next;
+}
+
 function parseScores(value) {
   if (!String(value || '').trim()) return [];
   return String(value).split(/[;,\n]+/).map((item) => item.trim()).filter(Boolean).map((item) => {
@@ -221,11 +232,11 @@ export default function TeacherPage() {
     try {
       const result = await api.teacherTpList(assignment.class.classId, assignment.subject.subjectId, '', token);
       if (requestId !== tpRequestRef.current) return;
-      const loadedTps = result.tps || [];
+      const loadedTps = [...(result.tps || [])].sort((a, b) => Number(a.sequence) - Number(b.sequence));
       setTpList(loadedTps);
       setTpAchievements(result.achievements || []);
       setSelectedTpId((current) => current && loadedTps.some((tp) => String(tp.tpId) === String(current)) ? current : (loadedTps[0]?.tpId || ''));
-      const nextSequence = Math.max(0, ...loadedTps.map((tp) => Number(tp.sequence) || 0)) + 1;
+      const nextSequence = getNextTpSequence(loadedTps);
       if (tpDefinitionAssignmentRef.current !== assignment.assignmentId) {
         tpDefinitionAssignmentRef.current = assignment.assignmentId;
         setTpDefinitionDrafts([]);
@@ -396,17 +407,18 @@ export default function TeacherPage() {
       setError('Nomor TP ' + sequence + ' sudah ada dalam daftar yang belum disimpan.');
       return;
     }
-    setTpDefinitionDrafts((current) => [
-      ...current,
-      { draftId: 'tp-draft-' + (++tpDefinitionDraftIdRef.current), sequence: String(sequence), title }
-    ]);
-    const highestSequence = Math.max(
-      0,
-      ...tpList.map((tp) => Number(tp.sequence) || 0),
-      ...tpDefinitionDrafts.map((item) => Number(item.sequence) || 0),
-      sequence
-    );
-    setTpSequence(String(highestSequence + 1));
+    const expectedSequence = getNextTpSequence(tpList, tpDefinitionDrafts);
+    if (sequence !== expectedSequence) {
+      setError('Nomor TP harus berurutan agar sama dengan nomor Formatif. Nomor berikutnya adalah TP ' + expectedSequence + ' = Formatif ' + expectedSequence + '.');
+      return;
+    }
+    const newDraft = {
+      draftId: 'tp-draft-' + (++tpDefinitionDraftIdRef.current),
+      sequence: String(sequence),
+      title
+    };
+    setTpDefinitionDrafts((current) => [...current, newDraft]);
+    setTpSequence(String(getNextTpSequence(tpList, [...tpDefinitionDrafts, newDraft])));
     setTpTitle('');
     setError('');
     setNotice('');
@@ -467,6 +479,15 @@ export default function TeacherPage() {
       setError('Nomor TP ' + duplicateSaved.sequence + ' sudah tersimpan. Ubah nomor tersebut sebelum menyimpan.');
       return;
     }
+    const completeSequence = [...tpList, ...tpDefinitionDrafts]
+      .map((item) => Number(item.sequence))
+      .sort((a, b) => a - b);
+    const missingSequence = completeSequence.findIndex((sequence, index) => sequence !== index + 1);
+    if (missingSequence >= 0) {
+      const expected = missingSequence + 1;
+      setError('TP ' + expected + ' belum ada. Lengkapi TP ' + expected + ' terlebih dahulu agar tetap menjadi nilai Formatif ' + expected + '.');
+      return;
+    }
 
     setTpSaving(true);
     setError('');
@@ -475,8 +496,9 @@ export default function TeacherPage() {
     let failedDraft = null;
     const savedDraftIds = [];
     try {
-      for (let index = 0; index < tpDefinitionDrafts.length; index += 1) {
-        const item = tpDefinitionDrafts[index];
+      const orderedDrafts = [...tpDefinitionDrafts].sort((a, b) => Number(a.sequence) - Number(b.sequence));
+      for (let index = 0; index < orderedDrafts.length; index += 1) {
+        const item = orderedDrafts[index];
         try {
           await api.saveTeacherTp({
             classId: activeAssignment.class.classId,
@@ -501,8 +523,7 @@ export default function TeacherPage() {
         setError('TP ' + failedDraft.item.sequence + ' belum berhasil disimpan: ' + (failedDraft.error.message || 'terjadi kesalahan') + '. Baris tersebut dan baris setelahnya tetap ada untuk diperbaiki.');
       } else {
         setNotice(savedCount + ' TP berhasil disimpan. Tujuan pembelajaran sudah tersedia untuk dipilih pada penilaian capaian.');
-        const nextSequence = Math.max(0, ...tpList.map((tp) => Number(tp.sequence) || 0), ...tpDefinitionDrafts.map((item) => Number(item.sequence) || 0)) + 1;
-        setTpSequence(String(nextSequence));
+        setTpSequence(String(getNextTpSequence(tpList, tpDefinitionDrafts)));
       }
     } catch (saveError) {
       setError(saveError.message || 'Daftar TP belum dapat disimpan.');
@@ -1148,7 +1169,8 @@ export default function TeacherPage() {
                     <th className="w-12 border-b border-line px-3 py-3 text-center">No.</th><th className="w-24 border-b border-line px-3 py-3">NIS</th><th className="min-w-[190px] border-b border-line px-3 py-3">Nama Siswa</th>
                     {(activeGradeComponent==='Formatif'?Array.from({length:tpList.length||formativeColumnCount},(_,i)=>'F'+(i+1)):activeGradeComponent==='Sumatif'?Array.from({length:summativeColumnCount},(_,i)=>'U'+(i+1)):[activeGradeComponent]).map((label,index)=>{
                       const canDelete = activeGradeComponent==='Formatif' ? (!tpList.length && formativeColumnCount>1) : activeGradeComponent==='Sumatif' ? summativeColumnCount>1 : false;
-                      return <th key={label} className="border-b border-line px-2 py-3 text-center"><div className="flex items-center justify-center gap-1"><span>{activeGradeComponent==='Formatif'&&tpList.length?'TP '+(tpList[index]?.sequence||index+1):label}</span>{canDelete&&<button type="button" title={'Hapus kolom '+label} aria-label={'Hapus kolom '+label} onClick={()=>requestRemoveGradeColumn(activeGradeComponent==='Formatif'?'formatif':'sumatif',index)} className="inline-flex h-5 w-5 items-center justify-center rounded-full text-sm font-bold leading-none text-red-600 hover:bg-red-50">×</button>}</div></th>;
+                      const sequence = tpList[index]?.sequence || index + 1;
+                       return <th key={label} className="border-b border-line px-2 py-3 text-center"><div className="flex flex-col items-center justify-center gap-0.5"><span>{activeGradeComponent==='Formatif'&&tpList.length?'Formatif '+sequence:label}</span>{activeGradeComponent==='Formatif'&&tpList.length&&<span className="text-[9px] font-medium text-muted">TP {sequence}</span>}{canDelete&&<button type="button" title={'Hapus kolom '+label} aria-label={'Hapus kolom '+label} onClick={()=>requestRemoveGradeColumn(activeGradeComponent==='Formatif'?'formatif':'sumatif',index)} className="inline-flex h-5 w-5 items-center justify-center rounded-full text-sm font-bold leading-none text-red-600 hover:bg-red-50">×</button>}</div></th>;
                     })}
                     <th className="w-24 border-b border-line px-2 py-3 text-center">Rata-rata</th>
                   </tr></thead>
@@ -1207,13 +1229,13 @@ export default function TeacherPage() {
       {activeTab === 'capaian' && activeAssignment && (
         <section className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
-            <div><h2 className="text-base font-semibold text-ink">Tujuan Pembelajaran & Capaian Kompetensi</h2><p className="mt-1 max-w-3xl text-xs leading-5 text-muted">Alurnya: buat TP, pilih TP yang dinilai, lalu masukkan satu atau beberapa nilai formatif untuk setiap siswa. Sistem menghitung rata-rata per TP dan menggunakannya sebagai komponen nilai formatif mata pelajaran. Anda tidak perlu mengisi ulang uraian penguasaan atau bimbingan.</p><div className="mt-2 flex flex-wrap gap-2 text-[11px]"><span className="rounded-lg border border-line bg-canvas px-2.5 py-1.5 text-ink"><strong>Mapel:</strong> {activeAssignment.subject?.subjectName || "—"}</span><span className="rounded-lg border border-line bg-canvas px-2.5 py-1.5 text-ink"><strong>Tingkat:</strong> {activeAssignment.class?.tingkat ? `Kelas ${activeAssignment.class.tingkat}` : activeAssignment.class?.isElective ? "Kelompok pilihan · mengikuti tingkat peserta" : "—"}</span><span className="rounded-lg border border-line bg-canvas px-2.5 py-1.5 text-ink"><strong>Kelas/kelompok:</strong> {activeAssignment.class?.className || "—"}</span></div></div>
+            <div><h2 className="text-base font-semibold text-ink">Tujuan Pembelajaran & Capaian Kompetensi</h2><p className="mt-1 max-w-3xl text-xs leading-5 text-muted">Nomor TP sama dengan nomor nilai Formatif: TP 1 = Formatif 1, TP 2 = Formatif 2, TP 3 = Formatif 3, dan seterusnya. Pilih TP yang dinilai, lalu masukkan satu atau beberapa nilai formatif untuk setiap siswa. Sistem menghitung rata-rata per TP dan menempatkannya pada kolom Formatif dengan nomor yang sama. Anda tidak perlu mengisi ulang uraian penguasaan atau bimbingan.</p><div className="mt-2 flex flex-wrap gap-2 text-[11px]"><span className="rounded-lg border border-line bg-canvas px-2.5 py-1.5 text-ink"><strong>Mapel:</strong> {activeAssignment.subject?.subjectName || "—"}</span><span className="rounded-lg border border-line bg-canvas px-2.5 py-1.5 text-ink"><strong>Tingkat:</strong> {activeAssignment.class?.tingkat ? `Kelas ${activeAssignment.class.tingkat}` : activeAssignment.class?.isElective ? "Kelompok pilihan · mengikuti tingkat peserta" : "—"}</span><span className="rounded-lg border border-line bg-canvas px-2.5 py-1.5 text-ink"><strong>Kelas/kelompok:</strong> {activeAssignment.class?.className || "—"}</span></div></div>
             <span className="rounded-full bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-700">{tpList.length} TP · {rows.length} siswa</span>
           </div>
           <div className="mt-4 rounded-xl border border-line bg-canvas p-4">
             <p className="mb-3 text-xs font-semibold text-ink">Langkah 1 · Susun daftar tujuan pembelajaran</p>
             <div className="grid gap-3 md:grid-cols-[110px_minmax(0,1fr)_auto]">
-              <div><label className="form-label">Nomor TP</label><input type="number" min="1" max="99" className="field-control" value={tpSequence} onChange={e=>setTpSequence(e.target.value)} disabled={locked||tpSaving}/></div>
+              <div><label className="form-label">Nomor TP / Formatif</label><input type="number" min="1" max="99" className="field-control" value={tpSequence} onChange={e=>setTpSequence(e.target.value)} disabled={locked||tpSaving||Boolean(editingTpId)}/><p className="mt-1 text-[10px] leading-4 text-muted">{editingTpId?'Nomor TP tetap agar pasangan nilai Formatif tidak berubah.':'Nomor TP sama dengan nomor Formatif. TP 3 menjadi nilai Formatif 3; nomor harus berurutan.'}</p></div>
               <div><label className="form-label">Rumusan tujuan pembelajaran</label><input className="field-control" value={tpTitle} onChange={e=>setTpTitle(e.target.value)} placeholder="Contoh: Menerapkan struktur kontrol dalam program" disabled={locked||tpSaving}/></div>
               <div className="flex items-end gap-2">
                 {editingTpId ? <>
@@ -1233,15 +1255,15 @@ export default function TeacherPage() {
               </div>
               <div className="divide-y divide-slate-100">
                 {tpDefinitionDrafts.map((item,index)=><div key={item.draftId} className="grid gap-2 px-3 py-3 md:grid-cols-[110px_minmax(0,1fr)_auto] md:items-end">
-                  <div><label className="form-label">Nomor TP {index+1}</label><input type="number" min="1" max="99" className="field-control min-h-10" value={item.sequence} disabled={locked||tpSaving} onChange={e=>updateTpDefinitionDraft(item.draftId,'sequence',e.target.value)}/></div>
+                  <div><label className="form-label">Formatif {item.sequence} · TP {item.sequence}</label><input type="number" min="1" max="99" className="field-control min-h-10" value={item.sequence} disabled={locked||tpSaving} onChange={e=>updateTpDefinitionDraft(item.draftId,'sequence',e.target.value)}/></div>
                   <div><label className="form-label">Rumusan tujuan pembelajaran</label><input className="field-control min-h-10" value={item.title} disabled={locked||tpSaving} placeholder="Tulis rumusan TP…" onChange={e=>updateTpDefinitionDraft(item.draftId,'title',e.target.value)}/></div>
                   <button type="button" className="button-secondary min-h-10 px-3 text-xs text-red-700" disabled={locked||tpSaving} onClick={()=>removeTpDefinitionDraft(item)}>Hapus</button>
                 </div>)}
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line bg-slate-50 px-3 py-3">
                 <button type="button" className="button-secondary min-h-10 px-3 text-xs" disabled={locked||tpSaving||tpDefinitionDrafts.length>=20} onClick={()=>{
-                  const highest=Math.max(0,...tpList.map(tp=>Number(tp.sequence)||0),...tpDefinitionDrafts.map(item=>Number(item.sequence)||0));
-                  setTpDefinitionDrafts(current=>[...current,{draftId:'tp-draft-'+(++tpDefinitionDraftIdRef.current),sequence:String(highest+1),title:''}]);
+                  const nextSequence=getNextTpSequence(tpList,tpDefinitionDrafts);
+                  setTpDefinitionDrafts(current=>[...current,{draftId:'tp-draft-'+(++tpDefinitionDraftIdRef.current),sequence:String(nextSequence),title:''}]);
                 }}>＋ Tambah baris TP</button>
                 <button type="button" className="button-primary min-h-10 px-4 text-xs" disabled={locked||tpSaving||tpDefinitionDrafts.length===0} onClick={saveTpDefinitionDrafts}>{tpSaving?'Menyimpan TP…':'Simpan daftar TP ('+tpDefinitionDrafts.length+')'}</button>
               </div>
@@ -1250,7 +1272,7 @@ export default function TeacherPage() {
           {tpList.length>0 && <div className="mt-4 rounded-xl border border-line p-4"><p className="mb-3 text-xs font-semibold text-ink">Langkah 2 · Pilih TP yang akan dinilai</p><div className="flex flex-wrap items-center gap-2">
             <label className="text-xs font-semibold text-ink" htmlFor="tp-select">TP yang dinilai</label>
             <select id="tp-select" className="field-control min-w-[240px] flex-1" value={selectedTpId} onChange={e=>setSelectedTpId(e.target.value)}>
-              {tpList.map(tp=><option key={tp.tpId} value={tp.tpId}>TP {tp.sequence} — {tp.title}</option>)}
+              {tpList.map(tp=><option key={tp.tpId} value={tp.tpId}>Formatif {tp.sequence} · TP {tp.sequence} — {tp.title}</option>)}
             </select>
             {selectedTp && <>
               <button type="button" disabled={locked||tpSaving} className="button-secondary text-xs" onClick={()=>{setEditingTpId(selectedTp.tpId);setTpSequence(String(selectedTp.sequence));setTpTitle(selectedTp.title);window.scrollTo({top:0,behavior:'smooth'});}}>Edit TP</button>
@@ -1293,7 +1315,7 @@ export default function TeacherPage() {
           </div></div>}
           {selectedTp && <>
             <div className="mt-4 rounded-xl border border-line p-4"><p className="mb-3 text-xs font-semibold text-ink">Langkah 3 · Isi nilai asesmen formatif untuk TP ini</p><div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-canvas p-3">
-              <div className="min-w-0"><p className="text-xs font-semibold text-brand-700">TP {selectedTp.sequence}</p><p className="mt-0.5 text-sm font-semibold text-ink">{selectedTp.title}</p></div>
+              <div className="min-w-0"><p className="text-xs font-semibold text-brand-700">Nilai Formatif {selectedTp.sequence} · TP {selectedTp.sequence}</p><p className="mt-0.5 text-sm font-semibold text-ink">{selectedTp.title}</p></div>
               <div className="flex flex-wrap items-center gap-2">
                 <details className="excel-action-menu relative">
                   <summary className="button-primary inline-flex cursor-pointer list-none items-center gap-2">⇅ Impor / Unduh Excel <ChevronDown size={15}/></summary>
