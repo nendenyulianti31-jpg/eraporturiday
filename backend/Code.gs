@@ -3248,10 +3248,10 @@ function getHomeroomStudents_(data, user) {
 function getGradeCompleteness_(data, homeroomUser) {
   const term = getActiveTerm_(data);
   const allowedClasses = homeroomUser ? getHomeroomClassRecords_(homeroomUser) : getReferenceRows_('Kelas').filter(function (row) { return toBoolean_(row.isActive); });
-  const classIds = allowedClasses.map(function (row) { return String(row.classId); });
+  const classIds = allowedClasses.map(function (row) { return String(row.classId || '').trim(); });
   const classIdSet = Object.create(null);
   classIds.forEach(function (id) {
-    if (classIdSet[id]) throw apiError_('DATA_INCONSISTENT', 'ID kelas terduplikasi. Perbaiki sheet Kelas sebelum menghitung kelengkapan semester.');
+    if (!id || classIdSet[id]) throw apiError_('DATA_INCONSISTENT', 'ID kelas kosong atau terduplikasi. Perbaiki sheet Kelas sebelum menghitung kelengkapan semester.');
     classIdSet[id] = true;
   });
 
@@ -3273,6 +3273,17 @@ function getGradeCompleteness_(data, homeroomUser) {
     const id = String(group.groupId || '').trim();
     if (!id || groupById[id]) throw apiError_('DATA_INCONSISTENT', 'ID kelompok mapel pilihan kosong atau terduplikasi. Perbaiki sheet KelompokMapelPilihan.');
     groupById[id] = group;
+  });
+  const participantKeys = Object.create(null);
+  participants.forEach(function (participant) {
+    const groupId = String(participant.groupId || '').trim();
+    if (!groupById[groupId]) return;
+    const studentId = String(participant.studentId || '').trim();
+    const key = JSON.stringify([groupId, studentId]);
+    if (!studentId || participantKeys[key]) {
+      throw apiError_('DATA_INCONSISTENT', 'Peserta kelompok mapel pilihan memiliki ID siswa kosong atau keanggotaan ganda. Perbaiki sheet PesertaMapelPilihan.');
+    }
+    participantKeys[key] = true;
   });
 
   function groupMatchesAssignment_(group, assignment) {
@@ -3320,7 +3331,13 @@ function getGradeCompleteness_(data, homeroomUser) {
   });
   const gradeByKey = Object.create(null);
   grades.forEach(function (grade) {
-    const key = [grade.classId, grade.studentId, grade.subjectId].join('|');
+    const keyParts = [grade.classId, grade.studentId, grade.subjectId].map(function (value) {
+      return String(value || '').trim();
+    });
+    if (keyParts.some(function (value) { return !value; })) {
+      throw apiError_('DATA_INCONSISTENT', 'Ditemukan data nilai dengan ID kelas, siswa, atau mata pelajaran kosong. Periksa sheet Nilai sebelum mengunci semester.');
+    }
+    const key = JSON.stringify(keyParts);
     if (gradeByKey[key]) {
       throw apiError_('DATA_INCONSISTENT', 'Ditemukan data nilai ganda pada kelas, siswa, dan mata pelajaran yang sama. Periksa sheet Nilai sebelum mengunci semester.');
     }
