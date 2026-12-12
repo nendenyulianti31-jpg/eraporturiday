@@ -2137,7 +2137,7 @@ function saveElectiveGroup_(data, user) {
       const rollbackErrors = [];
       const noteRollbackError = function (error) { rollbackErrors.push(error && error.message ? error.message : String(error)); };
       try {
-        const savedGroup = findById_('KelompokMapelPilihan', groupId);
+        const savedGroup = findUniqueEntityById_('KelompokMapelPilihan', groupId);
         if (previousGroup) {
           if (savedGroup) writeRecord_('KelompokMapelPilihan', savedGroup._rowNumber, previousGroup);
           else { const restored = Object.assign({}, previousGroup); delete restored._rowNumber; appendRecords_('KelompokMapelPilihan', [restored]); }
@@ -2145,7 +2145,7 @@ function saveElectiveGroup_(data, user) {
       } catch (error) { noteRollbackError(error); }
       previousRelatedGroups.forEach(function (snapshot) {
         try {
-          const saved = findById_('KelompokMapelPilihan', snapshot.groupId);
+          const saved = findUniqueEntityById_('KelompokMapelPilihan', snapshot.groupId);
           if (saved) writeRecord_('KelompokMapelPilihan', saved._rowNumber, snapshot);
           else { const restored = Object.assign({}, snapshot); delete restored._rowNumber; appendRecords_('KelompokMapelPilihan', [restored]); }
         } catch (error) { noteRollbackError(error); }
@@ -2163,7 +2163,7 @@ function saveElectiveGroup_(data, user) {
           });
         snapshots.forEach(function (snapshot) {
           try {
-            const saved = findById_(sheetName, snapshot[primaryKey]);
+            const saved = findUniqueEntityById_(sheetName, snapshot[primaryKey]);
             if (saved) writeRecord_(sheetName, saved._rowNumber, snapshot);
             else {
               const restored = Object.assign({}, snapshot);
