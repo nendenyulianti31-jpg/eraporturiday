@@ -2921,7 +2921,11 @@ function publicGrade_(grade) {
   const copy = Object.assign({}, grade);
   copy.formativeScores = parseJsonArray_(grade.formativeScores);
   copy.summativeScores = parseJsonArray_(grade.summativeScores);
-  delete copy._rowNumber;  return copy;
+  if (copy.finalScore !== '' && copy.finalScore !== null && copy.finalScore !== undefined && Number.isFinite(Number(copy.finalScore))) {
+    copy.finalScore = roundNumber_(Number(copy.finalScore), 2);
+  }
+  delete copy._rowNumber;
+  return copy;
 }
 
 function averageScores_(scores, label) {
@@ -3839,7 +3843,7 @@ function getMergedSubjectDefinitionsForClass_(classRecord) {
     {
       id: 'X_RPL_DASAR',
       name: 'Dasar-dasar Pemrograman Perangkat Lunak dan Gim',
-      majorCodes: ['RPL'],
+      majorCodes: ['RPL', 'PPLG'],
       subjectGroup: 'DASAR_PROGRAM_KEAHLIAN',
       sources: [
         { label: 'Pemrograman Dasar', aliases: ['PEMROGRAMANDASAR'] },
@@ -3854,7 +3858,7 @@ function getMergedSubjectDefinitionsForClass_(classRecord) {
       sources: [
         { label: 'Teknik Dasar Otomotif', aliases: ['TEKNIKDASAROTOMOTIF'] },
         { label: 'Gambar Teknik Otomotif', aliases: ['GAMBARTEKNIKOTOMOTIF'] },
-        { label: 'Pekerjaan Dasar Teknik Otomotif', aliases: ['PEKERJAANDASARTEKNIKOTOMOTIF'] }
+        { label: 'Pekerjaan Dasar Teknik Otomotif', aliases: ['PEKERJAANDASARTEKNIKOTOMOTIF', 'PDTO'] }
       ]
     },
     {
