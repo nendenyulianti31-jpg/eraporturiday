@@ -187,6 +187,9 @@ function dispatchAuthenticated_(action, data, user) {
     case 'teacher.tp.save':
       requireRole_(user, ['GURU_MAPEL']);
       return saveTeacherTp_(data, user);
+    case 'teacher.tp.delete':
+      requireRole_(user, ['GURU_MAPEL']);
+      return deleteTeacherTp_(data, user);
     case 'teacher.tp.assess':
       requireRole_(user, ['GURU_MAPEL']);
       return saveTeacherTpAssessment_(data, user);
@@ -2555,6 +2558,61 @@ function saveTeacherTp_(data, user) {
     }
     delete record._rowNumber;
     return { tp: record };
+  });
+}
+
+function deleteTeacherTp_(data, user) {
+  const context = getTeacherTpAssignment_(data, user);
+  const tpId = requiredString_(data.tpId, 'ID TP', 100);
+  return withWriteLock_(function () {
+    assertSemesterOpen_(context.term.academicYear, context.term.semester);
+    const activeAssignment = requireTeacherAssignment_(user, context.classId, context.subjectId, context.term);
+    if (String(activeAssignment.assignmentId) !== String(context.assignment.assignmentId)) {
+      throw apiError_('FORBIDDEN', 'Penugasan berubah. Muat ulang daftar mapel dan coba kembali.');
+    }
+    const all = getRows_('TujuanPembelajaran');
+    const matching = all.filter(function (tp) { return String(tp.tpId) === tpId; });
+    if (matching.length > 1) {
+      throw apiError_('DATA_INCONSISTENT', 'ID tujuan pembelajaran terduplikasi. Periksa sheet TujuanPembelajaran.');
+    }
+    const current = matching[0] || null;
+    if (!current || String(current.assignmentId) !== String(context.assignment.assignmentId) ||
+        String(current.teacherId) !== String(user.userId) || !toBoolean_(current.isActive)) {
+      throw apiError_('FORBIDDEN', 'TP tidak ditemukan atau bukan milik penugasan ini.');
+    }
+    const electiveGroup = electiveGroupById_(context.classId);
+    const hasFinalGrade = getRows_('Nilai').some(function (grade) {
+      const belongsToAssignment = String(grade.classId) === String(context.classId) ||
+        (electiveGroup && isElectiveParticipant_(context.classId, grade.studentId));
+      return belongsToAssignment &&
+        String(grade.teacherId) === String(user.userId) &&
+        String(grade.subjectId) === String(context.subjectId) &&
+        String(grade.academicYear) === String(context.term.academicYear) &&
+        String(grade.semester) === String(context.term.semester) &&
+        String(grade.status).toUpperCase() === 'FINAL';
+    });
+    if (hasFinalGrade) {
+      throw apiError_('CONFLICT', 'TP tidak dapat dihapus karena sudah ada nilai FINAL pada mapel dan kelas ini.');
+    }
+    const hasAchievements = getRows_('CapaianTP').some(function (item) {
+      return String(item.tpId) === tpId &&
+        String(item.assignmentId || '') === String(context.assignment.assignmentId);
+    });
+    if (hasAchievements) {
+      throw apiError_('CONFLICT', 'TP tidak dapat dihapus karena sudah memiliki data capaian siswa. Hapus atau koreksi capaian terkait terlebih dahulu.');
+    }
+    const updated = Object.assign({}, current, { isActive: false, updatedAt: nowIso_() });
+    writeRecord_('TujuanPembelajaran', current._rowNumber, updated);
+    try {
+      addLog_(user, 'DELETE_TP', 'TujuanPembelajaran', tpId, {
+        assignmentId: current.assignmentId, subjectId: current.subjectId,
+        classId: current.classId, sequence: current.sequence
+      });
+    } catch (auditError) {
+      rollbackSingleRecordAfterAuditFailure_('TujuanPembelajaran', 'tpId', updated, current, auditError, 'Penghapusan tujuan pembelajaran');
+    }
+    delete updated._rowNumber;
+    return { deleted: true, tpId: tpId };
   });
 }
 
