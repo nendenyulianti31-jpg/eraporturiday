@@ -2972,6 +2972,7 @@ function calculateFinalScore_(formativeAverage, summativeAverage, asatScore, asa
 }
 
 function getAssessmentScores_(studentId, subjectId, classId, term) {
+  // Kolom asatScore dipertahankan demi kompatibilitas data lama; penggunaannya sekarang adalah nilai ASTS.
   const matches = getRows_('NilaiAsesmen').filter(function (row) {
     return String(row.studentId || '').trim() === String(studentId || '').trim() && String(row.subjectId || '').trim() === String(subjectId || '').trim() &&
       String(row.classId || '').trim() === String(classId || '').trim() && String(row.academicYear || '').trim() === String(term.academicYear || '').trim() &&
@@ -3857,7 +3858,7 @@ function getMergedSubjectDefinitionsForClass_(classRecord) {
       subjectGroup: 'DASAR_PROGRAM_KEAHLIAN',
       sources: [
         { label: 'Teknik Dasar Otomotif', aliases: ['TEKNIKDASAROTOMOTIF'] },
-        { label: 'Gambar Teknik Otomotif', aliases: ['GAMBARTEKNIKOTOMOTIF'] },
+        { label: 'Gambar Teknik Otomotif', aliases: ['GAMBARTEKNIKOTOMOTIF', 'GTO'] },
         { label: 'Pekerjaan Dasar Teknik Otomotif', aliases: ['PEKERJAANDASARTEKNIKOTOMOTIF', 'PDTO'] }
       ]
     },
