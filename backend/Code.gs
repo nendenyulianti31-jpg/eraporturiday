@@ -2483,9 +2483,13 @@ function saveTeacherTpAssessmentsBulk_(data, user) {
       const score = asFiniteNumber_(item.score, 'Nilai capaian TP', 0, 100);
       const mastery = requiredString_(item.mastery, 'Uraian penguasaan', 1000);
       const guidance = requiredString_(item.guidance, 'Uraian bimbingan', 1000);
-      const current = achievements.find(function (row) {
+      const matchingAchievements = achievements.filter(function (row) {
         return String(row.tpId) === tpId && String(row.studentId) === studentId;
       });
+      if (matchingAchievements.length > 1) {
+        throw apiError_('DATA_INCONSISTENT', 'Ditemukan lebih dari satu riwayat capaian untuk TP dan siswa ' + student.fullName + '. Periksa sheet CapaianTP sebelum menyimpan.');
+      }
+      const current = matchingAchievements[0] || null;
       if (current && (String(current.assignmentId) !== String(tp.assignmentId) ||
           String(current.teacherId) !== String(user.userId) ||
           String(current.subjectId) !== String(tp.subjectId) ||
