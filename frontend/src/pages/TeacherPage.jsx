@@ -191,6 +191,8 @@ export default function TeacherPage() {
       setTpList([]); setTpAchievements([]); setLoadingTpData(false); return;
     }
     setLoadingTpData(true);
+    setTpList([]);
+    setTpAchievements([]);
     try {
       const result = await api.teacherTpList(assignment.class.classId, assignment.subject.subjectId, '', token);
       if (requestId !== tpRequestRef.current) return;
@@ -331,7 +333,7 @@ export default function TeacherPage() {
 
   function updateGradeTableCell(studentId, field, index, value) {
     setGradeTableDrafts((current) => {
-      const existing = current[String(studentId)] || {};
+      const existing = current[String(studentId)] || gradeTableRows.find((row) => String(row.student.studentId) === String(studentId))?.draft || {};
       const nextValues = [...(existing[field] || [])];
       nextValues[index] = value;
       return {
@@ -344,7 +346,7 @@ export default function TeacherPage() {
   function updateGradeTableComponent(studentId, field, value) {
     setGradeTableDrafts((current) => ({
       ...current,
-      [String(studentId)]: { ...(current[String(studentId)] || {}), [field]: value, dirty: true }
+      [String(studentId)]: { ...(current[String(studentId)] || gradeTableRows.find((row) => String(row.student.studentId) === String(studentId))?.draft || {}), [field]: value, dirty: true }
     }));
   }
 
@@ -814,7 +816,7 @@ export default function TeacherPage() {
               <summary className="button-primary inline-flex cursor-pointer list-none items-center gap-2">⇅ Excel: Unduh / Unggah <ChevronDown size={15}/></summary>
               <div className="excel-action-popover">
                 <button type="button" disabled={locked||loadingGrades||loadingTpData||!rows.length} onClick={(event)=>{downloadGradeTemplate();event.currentTarget.closest('details')?.removeAttribute('open');}} className="excel-action-item">↓ Unduh template Excel</button>
-                <label className={'excel-action-item cursor-pointer '+(locked||gradeImportBusy||loadingGrades||loadingTpData?'pointer-events-none opacity-50':'')}>↑ Unggah file Excel<input type="file" accept=".xlsx,.xls" className="hidden" disabled={locked||gradeImportBusy||loadingGrades||loadingTpData} onChange={async e=>{const input=e.currentTarget;const menu=input.closest('details');const file=input.files?.[0];if(file)await readGradeImport(file);input.value='';menu?.removeAttribute('open');}}/></label>
+                <label className={'excel-action-item cursor-pointer '+(locked||gradeImportBusy||loadingGrades||loadingTpData||gradeTableDirtyCount>0?'pointer-events-none opacity-50':'')}>↑ Unggah file Excel<input type="file" accept=".xlsx,.xls" className="hidden" disabled={locked||gradeImportBusy||loadingGrades||loadingTpData||gradeTableDirtyCount>0} onChange={async e=>{const input=e.currentTarget;const menu=input.closest('details');const file=input.files?.[0];if(file)await readGradeImport(file);input.value='';menu?.removeAttribute('open');}}/></label>
               </div>
             </details>
           </div>
@@ -831,11 +833,11 @@ export default function TeacherPage() {
             </div>
             <div className="flex flex-wrap items-center gap-2">
               {!tpList.length && <>
-                <button type="button" className="button-secondary min-h-9 px-3 text-xs" disabled={locked||gradeTableSaving||formativeColumnCount>=10} onClick={()=>setFormativeColumnCount((value)=>Math.min(10,value+1))}>+ Formatif</button>
-                <button type="button" className="button-secondary min-h-9 px-3 text-xs" disabled={locked||gradeTableSaving||formativeColumnCount<=1} onClick={()=>requestRemoveGradeColumn('formatif')}>− Formatif</button>
+                <button type="button" className="button-secondary min-h-9 px-3 text-xs" disabled={locked||gradeTableSaving||gradeImportPreview.length>0||loadingGrades||loadingTpData||formativeColumnCount>=10} onClick={()=>setFormativeColumnCount((value)=>Math.min(10,value+1))}>+ Formatif</button>
+                <button type="button" className="button-secondary min-h-9 px-3 text-xs" disabled={locked||gradeTableSaving||gradeImportPreview.length>0||loadingGrades||loadingTpData||formativeColumnCount<=1} onClick={()=>requestRemoveGradeColumn('formatif')}>− Formatif</button>
               </>}
-              <button type="button" className="button-secondary min-h-9 px-3 text-xs" disabled={locked||gradeTableSaving||summativeColumnCount>=10} onClick={()=>setSummativeColumnCount((value)=>Math.min(10,value+1))}>+ Sumatif</button>
-              <button type="button" className="button-secondary min-h-9 px-3 text-xs" disabled={locked||gradeTableSaving||summativeColumnCount<=1} onClick={()=>requestRemoveGradeColumn('sumatif')}>− Sumatif</button>
+              <button type="button" className="button-secondary min-h-9 px-3 text-xs" disabled={locked||gradeTableSaving||gradeImportPreview.length>0||loadingGrades||loadingTpData||summativeColumnCount>=10} onClick={()=>setSummativeColumnCount((value)=>Math.min(10,value+1))}>+ Sumatif</button>
+              <button type="button" className="button-secondary min-h-9 px-3 text-xs" disabled={locked||gradeTableSaving||gradeImportPreview.length>0||loadingGrades||loadingTpData||summativeColumnCount<=1} onClick={()=>requestRemoveGradeColumn('sumatif')}>− Sumatif</button>
             </div>
           </div>
 
@@ -846,7 +848,7 @@ export default function TeacherPage() {
             </div>
             <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted">
               <span>{gradeTableDirtyCount} baris belum disimpan</span>
-              <button type="button" className="button-primary gap-2" onClick={saveGradeTableDrafts} disabled={locked||gradeTableSaving||gradeTableDirtyCount===0}>
+              <button type="button" className="button-primary gap-2" onClick={saveGradeTableDrafts} disabled={locked||gradeTableSaving||gradeImportPreview.length>0||gradeTableDirtyCount===0}>
                 <Save size={15}/>{gradeTableSaving ? (gradeTableSaveProgress || 'Menyimpan…') : 'Simpan semua draft'}
               </button>
             </div>
@@ -904,7 +906,7 @@ export default function TeacherPage() {
                       if(!tableRow)return null;
                       const {grade,draft}=tableRow;
                       const isFinal=grade?.status==='FINAL';
-                      const disabled=locked||gradeTableSaving||isFinal;
+                      const disabled=locked||gradeTableSaving||gradeImportPreview.length>0||isFinal;
                       const dirty=Boolean(draft.dirty);
                       const statusLabel=isFinal?'FINAL':grade?.status==='DRAFT'?(dirty?'DRAFT · BELUM DISIMPAN':'DRAFT'):(dirty?'BELUM DISIMPAN':'KOSONG');
                       const statusClass=isFinal?'bg-emerald-50 text-emerald-700':grade?.status==='DRAFT'?'bg-amber-50 text-amber-700':'bg-slate-100 text-slate-500';
@@ -929,7 +931,7 @@ export default function TeacherPage() {
                         <td className="px-2 py-2 text-center"><input type="number" min="0" max="100" step="0.01" inputMode="decimal" className="grade-input min-h-10 w-[70px] rounded-lg border border-line bg-white px-1.5 text-center text-xs font-semibold tabular-nums text-ink outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-50 disabled:bg-slate-50" value={draft.asasScore??''} disabled={disabled} onChange={(event)=>updateGradeTableComponent(student.studentId,'asasScore',event.target.value)} aria-label={'Nilai ASAS '+student.fullName}/></td>
                         <td className="px-2 py-2 text-center font-bold tabular-nums text-ink">{shownFinal===null||shownFinal===undefined||shownFinal===''?'—':Number(shownFinal).toLocaleString('id-ID',{maximumFractionDigits:2})}</td>
                         <td className="px-2 py-2 text-center"><span className={'inline-flex rounded-full px-2 py-1 text-[9px] font-bold '+statusClass}>{statusLabel}</span></td>
-                        <td className="px-2 py-2 text-center">{isFinal?<span className="text-[10px] font-semibold text-emerald-700">Terkunci</span>:grade?.status==='DRAFT'?<button type="button" className="button-secondary min-h-8 px-2 text-[10px] text-brand-700" disabled={!canFinalize||finalizingStudentId===String(student.studentId)||gradeTableSaving} onClick={()=>setFinalizeTarget({studentId:student.studentId,studentName:student.fullName,gradeId:grade.gradeId})}>{finalizingStudentId===String(student.studentId)?'Memproses…':'Finalisasi'}</button>:<span className="text-[10px] text-muted">Simpan draft</span>}</td>
+                        <td className="px-2 py-2 text-center">{isFinal?<span className="text-[10px] font-semibold text-emerald-700">Terkunci</span>:grade?.status==='DRAFT'?<button type="button" className="button-secondary min-h-8 px-2 text-[10px] text-brand-700" disabled={!canFinalize||finalizingStudentId===String(student.studentId)||gradeTableSaving||gradeImportPreview.length>0} onClick={()=>setFinalizeTarget({studentId:student.studentId,studentName:student.fullName,gradeId:grade.gradeId})}>{finalizingStudentId===String(student.studentId)?'Memproses…':'Finalisasi'}</button>:<span className="text-[10px] text-muted">Simpan draft</span>}</td>
                       </tr>;
                     })}
                     {!filteredStudentRows.length&&<tr><td colSpan={8+(tpList.length||formativeColumnCount)+summativeColumnCount} className="px-4 py-10 text-center text-sm text-muted">Siswa tidak ditemukan.</td></tr>}
