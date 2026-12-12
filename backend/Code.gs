@@ -3309,7 +3309,14 @@ function finalizeTeacherGrade_(data, user) {
     }
     // Data yang tersimpan di Spreadsheet tetap divalidasi ulang saat finalisasi.
     // Nilai kosong/non-numerik di baris lama tidak boleh berubah menjadi NaN lalu FINAL.
-    const storedFormative = asFiniteNumber_(grade.formativeAverage, 'Rata-rata formatif tersimpan', 0, 100);
+    const latestTpFormativeScores = getStudentTpFormativeScores_(assignment, grade.studentId, term);
+    const latestFormativeAverage = latestTpFormativeScores === null
+      ? asFiniteNumber_(grade.formativeAverage, 'Rata-rata formatif tersimpan', 0, 100)
+      : averageScores_(latestTpFormativeScores, 'Rata-rata TP formatif');
+    if (latestFormativeAverage === null) {
+      throw apiError_('VALIDATION_ERROR', 'Nilai formatif belum tersedia. Lengkapi asesmen formatif pada setiap TP terlebih dahulu.');
+    }
+    const storedFormative = asFiniteNumber_(latestFormativeAverage, 'Rata-rata formatif tersimpan', 0, 100);
     const storedSummative = asFiniteNumber_(grade.summativeAverage, 'Rata-rata sumatif tersimpan', 0, 100);
     const storedAsat = asFiniteNumber_(assessment.asatScore, 'Nilai ASAT tersimpan', 0, 100);
     const storedAsas = asFiniteNumber_(assessment.asasScore, 'Nilai ASAS tersimpan', 0, 100);
@@ -3322,8 +3329,11 @@ function finalizeTeacherGrade_(data, user) {
     const achievementDescription = String(grade.descriptionSource || 'AUTO').toUpperCase() === 'AUTO'
       ? createAchievementDescription_(finalScore, subject)
       : grade.achievementDescription;
-    const next = Object.assign({}, grade, { finalScore: finalScore, achievementDescription: achievementDescription,
-      status: 'FINAL', finalizedAt: nowIso_(), finalizedBy: user.userId, updatedAt: nowIso_(), updatedBy: user.userId });
+    const next = Object.assign({}, grade, {
+      formativeScores: latestTpFormativeScores === null ? grade.formativeScores : JSON.stringify(latestTpFormativeScores),
+      formativeAverage: storedFormative, finalScore: finalScore, achievementDescription: achievementDescription,
+      status: 'FINAL', finalizedAt: nowIso_(), finalizedBy: user.userId, updatedAt: nowIso_(), updatedBy: user.userId
+    });
     // Finalisasi belum dianggap berhasil sampai audit log tercatat.
     // Jika pencatatan audit gagal, kembalikan status nilai ke snapshot DRAFT.
     writeRecord_('Nilai', grade._rowNumber, next);
