@@ -5,6 +5,7 @@ import { api } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
 import Pagination from '../components/Pagination.jsx';
 import ReportPrint from '../components/ReportPrint.jsx';
+import { useDeleteManager } from '../components/DeleteManager.jsx';
 
 function formatGroup(value) {
   return ({
@@ -46,6 +47,7 @@ function ScorePill({ score }) {
 
 export default function TeacherPage() {
   const { token } = useAuth();
+  const { requestDelete } = useDeleteManager();
   const [searchParams] = useSearchParams();
   const activeTab = searchParams.get('tab') || 'nilai';
   const [assignments, setAssignments] = useState([]);
@@ -620,17 +622,41 @@ export default function TeacherPage() {
             </select>
             {selectedTp && <>
               <button type="button" disabled={locked||tpSaving} className="button-secondary text-xs" onClick={()=>{setEditingTpId(selectedTp.tpId);setTpSequence(String(selectedTp.sequence));setTpTitle(selectedTp.title);}}>Edit TP</button>
-              <button type="button" disabled={locked||tpSaving} className="button-secondary text-xs border-red-200 text-red-700 hover:bg-red-50" onClick={async()=>{
-                const confirmed=window.confirm(`Hapus TP ${selectedTp.sequence} — ${selectedTp.title}? TP hanya dapat dihapus jika belum memiliki data capaian siswa dan belum ada nilai FINAL.`);
-                if(!confirmed)return;
-                setTpSaving(true);setError('');setNotice('');
-                try{
-                  await api.deleteTeacherTp(selectedTp.tpId,activeAssignment.class.classId,activeAssignment.subject.subjectId,token);
-                  setNotice('TP berhasil dihapus.');
-                  setEditingTpId('');setTpTitle('');
-                  await loadTpData(activeAssignment,'');
-                }catch(e){setError(e.message||'TP belum dapat dihapus.');}
-                finally{setTpSaving(false);}
+              <button type="button" disabled={locked||tpSaving} className="button-secondary text-xs border-red-200 text-red-700 hover:bg-red-50" onClick={()=>{
+                const tpToDelete=selectedTp;
+                const previousIndex=tpList.findIndex(item=>String(item.tpId)===String(tpToDelete.tpId));
+                requestDelete({
+                  title:'Hapus Tujuan Pembelajaran?',
+                  itemLabel:`TP ${tpToDelete.sequence} — ${tpToDelete.title}`,
+                  scope:'CAPAIAN',
+                  description:'TP akan disembunyikan terlebih dahulu. Anda masih memiliki 6,5 detik untuk Undo sebelum penghapusan diproses. TP yang sudah memiliki capaian siswa atau nilai FINAL tetap akan ditolak oleh sistem.',
+                  successMessage:`TP ${tpToDelete.sequence} berhasil dihapus.`,
+                  onOptimistic:()=>{
+                    setTpList(current=>current.filter(item=>String(item.tpId)!==String(tpToDelete.tpId)));
+                    setSelectedTpId(current=>String(current)===String(tpToDelete.tpId)
+                      ? (tpList.find(item=>String(item.tpId)!==String(tpToDelete.tpId))?.tpId||'')
+                      : current);
+                    setEditingTpId('');setTpTitle('');
+                    setError('');setNotice('');
+                  },
+                  onUndo:()=>{
+                    setTpList(current=>{
+                      if(current.some(item=>String(item.tpId)===String(tpToDelete.tpId)))return current;
+                      const restored=[...current];
+                      restored.splice(Math.min(Math.max(previousIndex,0),restored.length),0,tpToDelete);
+                      return restored;
+                    });
+                    setSelectedTpId(current=>current||tpToDelete.tpId);
+                  },
+                  onCommit:async()=>{
+                    setTpSaving(true);
+                    try{
+                      await api.deleteTeacherTp(tpToDelete.tpId,activeAssignment.class.classId,activeAssignment.subject.subjectId,token);
+                      await loadTpData(activeAssignment,'');
+                      setNotice('TP berhasil dihapus.');
+                    }finally{setTpSaving(false);}
+                  }
+                });
               }}>Hapus TP</button>
             </>}
           </div></div>}
