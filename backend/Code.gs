@@ -3319,7 +3319,7 @@ function saveExtracurricular_(data, user) {
     let record;
     let previous = null;
     if (data.extracurricularId) {
-      const current = findById_('Ekskul', data.extracurricularId);
+      const current = findUniqueEntityById_('Ekskul', data.extracurricularId);
       previous = current;
       if (!current || String(current.studentId) !== String(studentId) || String(current.classId) !== String(classId) || String(current.academicYear) !== String(term.academicYear) || String(current.semester) !== String(term.semester)) throw apiError_('FORBIDDEN', 'Data ekstrakurikuler tidak dapat diubah.');
       record = Object.assign({}, current, { activityName: activityName, achievement: String(data.achievement || ''), description: String(data.description || ''), updatedAt: now });
@@ -3356,7 +3356,7 @@ function saveP5_(data, user) {
     requireHomeroomStudent_(user, studentId, classId);
     let previous = null;
     if (data.p5Id) {
-      const current = findById_('P5', data.p5Id);
+      const current = findUniqueEntityById_('P5', data.p5Id);
       previous = current;
       if (!current || String(current.studentId) !== String(studentId) || String(current.classId) !== String(classId) || String(current.academicYear) !== String(term.academicYear) || String(current.semester) !== String(term.semester)) throw apiError_('FORBIDDEN', 'Data P5 tidak dapat diubah.');
       record.p5Id = current.p5Id;
