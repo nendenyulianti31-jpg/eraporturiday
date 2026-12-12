@@ -96,6 +96,12 @@ export default function AdminPage() {
   const [logoData, setLogoData] = useState('');
   const [logoBusy, setLogoBusy] = useState(false);
 
+  useEffect(() => {
+    const handleCommittedDelete = () => refreshAll(false);
+    window.addEventListener('erapor:delete-committed', handleCommittedDelete);
+    return () => window.removeEventListener('erapor:delete-committed', handleCommittedDelete);
+  }, [refreshAll]);
+
   const activeYear = settings?.activeAcademicYear || '2026/2027';
   const activeSemester = settings?.activeSemester || 'GANJIL';
 
@@ -288,6 +294,7 @@ export default function AdminPage() {
       title: `Hapus ${ENTITY_CONFIG[entity].title.toLowerCase()}?`,
       itemLabel: label,
       scope: ENTITY_CONFIG[entity].title,
+      eventKey: 'admin-entity',
       description: 'Data akan disembunyikan dari daftar terlebih dahulu. Anda masih memiliki 6,5 detik untuk Undo sebelum penghapusan dikirim ke server.',
       successMessage: `${label} berhasil dihapus.`,
       onOptimistic: () => setRecords((current) => ({
