@@ -250,7 +250,7 @@ function createLoginChallenge_(data) {
   }
   assertLoginNotLocked_(username);
 
-  const user = findByField_('Users', 'username', username, false);
+  const user = findUniqueUserByField_('username', username, true);
   if (!user || !toBoolean_(user.isActive)) {
     throw apiError_('INVALID_CREDENTIALS', 'Username atau password salah.');
   }
@@ -455,7 +455,7 @@ function authenticate_(token) {
     cache.remove(sessionCacheKey_(token));
     throw apiError_('SESSION_EXPIRED', 'Sesi berakhir. Silakan masuk kembali.');
   }
-  const user = findByField_('Users', 'userId', session.userId, false);
+  const user = findUniqueUserByField_('userId', session.userId, false);
   if (!user || !toBoolean_(user.isActive)) {
     cache.remove(sessionCacheKey_(token));
     throw apiError_('UNAUTHENTICATED', 'Akun tidak aktif atau tidak ditemukan.');
@@ -466,7 +466,7 @@ function authenticate_(token) {
   }
 
   if (session.isSwitchedAccess) {
-    const adminUser = findByField_('Users', 'userId', session.actingAdminUserId, false);
+    const adminUser = findUniqueUserByField_('userId', session.actingAdminUserId, false);
     if (!adminUser || !toBoolean_(adminUser.isActive) || parseJsonArray_(adminUser.roles).indexOf('ADMIN') === -1 ||
         String(session.actingAdminUpdatedAt || '') !== String(adminUser.updatedAt || '')) {
       cache.remove(sessionCacheKey_(token));
@@ -630,7 +630,7 @@ function startAdminSwitchAccess_(data, adminUser) {
   verifyAdminSwitchPin_(data.pin, adminUser.userId);
 
   const targetUserId = requiredString_(data.targetUserId, 'Akun tujuan', 100);
-  const targetUser = findByField_('Users', 'userId', targetUserId, false);
+  const targetUser = findUniqueUserByField_('userId', targetUserId, false);
   if (!targetUser || !toBoolean_(targetUser.isActive)) {
     throw apiError_('NOT_FOUND', 'Akun tujuan tidak ditemukan atau tidak aktif.');
   }
@@ -684,7 +684,7 @@ function endAdminSwitchAccess_(switchedUser, switchedToken) {
   if (!switchedUser._isSwitchedAccess || !switchedUser._actingAdminUserId) {
     throw apiError_('FORBIDDEN', 'Sesi ini tidak sedang menggunakan Tukar Akses.');
   }
-  const admin = findByField_('Users', 'userId', switchedUser._actingAdminUserId, false);
+  const admin = findUniqueUserByField_('userId', switchedUser._actingAdminUserId, false);
   if (!admin || !toBoolean_(admin.isActive) || parseJsonArray_(admin.roles).indexOf('ADMIN') === -1) {
     CacheService.getScriptCache().remove(sessionCacheKey_(switchedToken));
     throw apiError_('UNAUTHENTICATED', 'Akun Admin asal tidak aktif. Silakan login kembali dengan akun Admin lain.');
@@ -898,6 +898,18 @@ function invalidateReferenceCache_(sheetName) {
   const cache = CacheService.getScriptCache();
   cache.remove('ref:' + sheetName);
   if (sheetName === 'Users') cache.remove('users:rows:v1');
+}
+
+function findUniqueUserByField_(fieldName, value, caseInsensitive) {
+  const target = caseInsensitive ? String(value).trim().toLowerCase() : String(value);
+  const matches = getCachedUserRows_().filter(function (row) {
+    const candidate = caseInsensitive ? String(row[fieldName] || '').trim().toLowerCase() : String(row[fieldName]);
+    return candidate === target;
+  });
+  if (matches.length > 1) {
+    throw apiError_('DATA_INCONSISTENT', 'Data akun Users memiliki duplikasi pada kolom ' + fieldName + '. Hubungi administrator untuk memperbaikinya.');
+  }
+  return matches[0] || null;
 }
 
 function findByField_(sheetName, fieldName, value, useCache) {
