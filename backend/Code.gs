@@ -2728,10 +2728,14 @@ function saveTeacherGrade_(data, user) {
     }
     const subject = findById_('Mapel', subjectId);
     if (!subject || !toBoolean_(subject.isActive)) throw apiError_('NOT_FOUND', 'Mata pelajaran tidak ditemukan atau tidak aktif.');
-    const current = getRows_('Nilai').find(function (row) {
+    const matchingGrades = getRows_('Nilai').filter(function (row) {
       return String(row.studentId) === studentId && String(row.subjectId) === subjectId && String(row.classId) === String(student.classId) &&
         String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
     });
+    if (matchingGrades.length > 1) {
+      throw apiError_('DATA_INCONSISTENT', 'Ditemukan lebih dari satu data nilai untuk siswa, mapel, kelas, dan semester ini. Periksa sheet Nilai sebelum menyimpan.');
+    }
+    const current = matchingGrades[0] || null;
     if (current && current.status === 'FINAL') throw apiError_('GRADE_FINAL', 'Nilai sudah difinalisasi dan tidak dapat diubah.');
     if (current && String(current.teacherId) !== String(user.userId)) throw apiError_('FORBIDDEN', 'Draft nilai ini dibuat oleh guru lain.');
 
@@ -2879,6 +2883,16 @@ function finalizeTeacherGrade_(data, user) {
   return withWriteLock_(function () {
     const grade = findById_('Nilai', gradeId);
     if (!grade) throw apiError_('NOT_FOUND', 'Draft nilai tidak ditemukan.');
+    const duplicateGrades = getRows_('Nilai').filter(function (row) {
+      return String(row.studentId) === String(grade.studentId) &&
+        String(row.subjectId) === String(grade.subjectId) &&
+        String(row.classId) === String(grade.classId) &&
+        String(row.academicYear) === String(grade.academicYear) &&
+        String(row.semester) === String(grade.semester);
+    });
+    if (duplicateGrades.length > 1) {
+      throw apiError_('DATA_INCONSISTENT', 'Ditemukan lebih dari satu data nilai untuk siswa, mapel, kelas, dan semester ini. Periksa sheet Nilai sebelum finalisasi.');
+    }
     const term = { academicYear: String(grade.academicYear), semester: String(grade.semester) };
     assertSemesterOpen_(term.academicYear, term.semester);
     const assignment = requireTeacherAssignment_(user, grade.classId, grade.subjectId, term, grade.studentId);
