@@ -318,9 +318,9 @@ export default function TeacherPage() {
     const summativeAverage = averageNumericCells(summativeScores);
     const asatScore = formatNumericCell(draft.asatScore);
     const asasScore = formatNumericCell(draft.asasScore);
-    const finalScore = [formativeAverage, summativeAverage, asatScore, asasScore].some((value) => value === null || value === '')
-      ? null : Math.round(((formativeAverage + summativeAverage + asatScore + asasScore) / 4) * 100) / 100;
     const allTpComplete = !tpList.length || tpList.every((tp) => getTpScoreForStudent(tpAchievements, tp.tpId, studentId) !== '');
+    const finalScore = [formativeAverage, summativeAverage, asatScore, asasScore].some((value) => value === null || value === '') || !allTpComplete
+      ? null : Math.round(((formativeAverage + summativeAverage + asatScore + asasScore) / 4) * 100) / 100;
     return { student, grade, draft, formativeScores, summativeScores, formativeAverage, summativeAverage, asatScore, asasScore, finalScore, allTpComplete };
   }), [rows, gradeTableDrafts, tpList, tpAchievements, formativeColumnCount, summativeColumnCount]);
 
@@ -599,7 +599,7 @@ export default function TeacherPage() {
         setError(`Impor dihentikan pada siswa ${result.failed?.studentId||'yang bermasalah'}: ${result.failed?.message||'validasi gagal'}. Baris yang belum tersimpan tetap berada di pratinjau.`);
       } else {
         setGradeImportPreview([]);setGradeImportName('');
-        setNotice(`${saved} draft nilai berhasil disimpan. Silakan periksa kembali lalu finalisasi dari formulir siswa.`);
+        setNotice(`${saved} draft nilai berhasil disimpan. Silakan periksa tabel dan finalisasi pada baris siswa yang sudah lengkap.`);
       }
     } catch(e) {
       await loadGrades(activeAssignment);
@@ -742,7 +742,7 @@ export default function TeacherPage() {
           </li>
           <li className="flex items-start gap-3 rounded-xl bg-white p-3">
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-100 text-sm font-bold text-brand-700">2</span>
-            <span><strong className="block text-sm text-ink">Isi nilai & capaian</strong><span className="mt-1 block text-xs leading-5 text-muted">Pilih siswa, masukkan nilai atau isi capaian kompetensi.</span></span>
+            <span><strong className="block text-sm text-ink">Isi nilai & capaian</strong><span className="mt-1 block text-xs leading-5 text-muted">Isi nilai pada tabel atau melalui Excel; asesmen formatif berbasis TP dikelola di Capaian Kompetensi.</span></span>
           </li>
           <li className="flex items-start gap-3 rounded-xl bg-white p-3">
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-100 text-sm font-bold text-brand-700">3</span>
@@ -932,7 +932,7 @@ export default function TeacherPage() {
                         <td className="px-2 py-2 text-center">{isFinal?<span className="text-[10px] font-semibold text-emerald-700">Terkunci</span>:grade?.status==='DRAFT'?<button type="button" className="button-secondary min-h-8 px-2 text-[10px] text-brand-700" disabled={!canFinalize||finalizingStudentId===String(student.studentId)||gradeTableSaving} onClick={()=>setFinalizeTarget({studentId:student.studentId,studentName:student.fullName,gradeId:grade.gradeId})}>{finalizingStudentId===String(student.studentId)?'Memproses…':'Finalisasi'}</button>:<span className="text-[10px] text-muted">Simpan draft</span>}</td>
                       </tr>;
                     })}
-                    {!filteredStudentRows.length&&<tr><td colSpan={6+(tpList.length||formativeColumnCount)+summativeColumnCount} className="px-4 py-10 text-center text-sm text-muted">Siswa tidak ditemukan.</td></tr>}
+                    {!filteredStudentRows.length&&<tr><td colSpan={8+(tpList.length||formativeColumnCount)+summativeColumnCount} className="px-4 py-10 text-center text-sm text-muted">Siswa tidak ditemukan.</td></tr>}
                   </tbody>
                 </table>
               </div>
