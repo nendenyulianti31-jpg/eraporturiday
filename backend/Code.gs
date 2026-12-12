@@ -3155,9 +3155,13 @@ function rollbackSingleRecordAfterAuditFailure_(sheetName, primaryKey, saved, pr
 }
 
 function upsertStudentRecord_(sheetName, primaryKey, uniqueFields, record) {
-  const existing = getRows_(sheetName).find(function (row) {
+  const matches = getRows_(sheetName).filter(function (row) {
     return uniqueFields.every(function (field) { return String(row[field]) === String(record[field]); });
   });
+  if (matches.length > 1) {
+    throw apiError_('DATA_INCONSISTENT', 'Ditemukan lebih dari satu catatan untuk siswa dan semester ini pada sheet ' + sheetName + '. Periksa data ganda sebelum menyimpan.');
+  }
+  const existing = matches[0] || null;
   if (existing) {
     record[primaryKey] = existing[primaryKey];
     record.createdAt = existing.createdAt;
