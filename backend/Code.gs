@@ -845,10 +845,10 @@ function ensureDefaultSettings_() {
     schoolLogoUrl: { value: '', type: 'STRING' },
     systemName: { value: 'e-Rapor', type: 'STRING' },
     schoolLogoDataUrl: { value: '', type: 'STRING' },
-    formativeWeight: { value: 30, type: 'NUMBER' },
-    summativeWeight: { value: 30, type: 'NUMBER' },
-    asatWeight: { value: 20, type: 'NUMBER' },
-    asasWeight: { value: 20, type: 'NUMBER' }
+    formativeWeight: { value: 25, type: 'NUMBER' },
+    summativeWeight: { value: 25, type: 'NUMBER' },
+    asatWeight: { value: 25, type: 'NUMBER' },
+    asasWeight: { value: 25, type: 'NUMBER' }
   };
   withWriteLock_(function () {
     Object.keys(defaults).forEach(function (key) {
@@ -1123,7 +1123,7 @@ function putSetting_(key, value, type, userId) {
 }
 
 function updateSchoolSettings_(data, user) {
-  const allowed = ['schoolName', 'systemName', 'schoolAddress', 'city', 'reportDate', 'principalName', 'principalIdType', 'principalId', 'principalNip', 'schoolLogoDataUrl', 'schoolLogoUrl', 'academicYears', 'activeAcademicYear', 'activeSemester', 'formativeWeight', 'summativeWeight', 'asatWeight', 'asasWeight'];
+  const allowed = ['schoolName', 'systemName', 'schoolAddress', 'city', 'reportDate', 'principalName', 'principalIdType', 'principalId', 'principalNip', 'schoolLogoDataUrl', 'schoolLogoUrl', 'academicYears', 'activeAcademicYear', 'activeSemester'];
   const updates = data.settings || {};
   const keys = Object.keys(updates);
   if (!keys.length || keys.some(function (key) { return allowed.indexOf(key) === -1; })) {
@@ -1132,20 +1132,7 @@ function updateSchoolSettings_(data, user) {
 
   return withWriteLock_(function () {
     // Susun dan validasi seluruh perubahan sebelum menyentuh sheet.
-    // Baca bobot terbaru di dalam lock agar tidak memakai konfigurasi usang.
     const settingsNow = getSettingsObject_();
-    const currentWeights = getScoreWeights_();
-    const nextWeights = {
-      formative: updates.formativeWeight === undefined ? currentWeights.formative : Number(updates.formativeWeight),
-      summative: updates.summativeWeight === undefined ? currentWeights.summative : Number(updates.summativeWeight),
-      asat: updates.asatWeight === undefined ? currentWeights.asat : Number(updates.asatWeight),
-      asas: updates.asasWeight === undefined ? currentWeights.asas : Number(updates.asasWeight)
-    };
-    const weightValues = Object.keys(nextWeights).map(function (key) { return nextWeights[key]; });
-    if (weightValues.some(function (value) { return !Number.isFinite(value) || value < 0 || value > 100; }) ||
-        Math.abs(weightValues.reduce(function (sum, value) { return sum + value; }, 0) - 100) > 0.001) {
-      throw apiError_('VALIDATION_ERROR', 'Bobot Formatif, Sumatif, ASAT, dan ASAS harus valid dan berjumlah 100%.');
-    }
 
     const normalized = {};
     keys.forEach(function (key) {
@@ -1158,9 +1145,6 @@ function updateSchoolSettings_(data, user) {
       if (key === 'academicYears') {
         if (!Array.isArray(value) || value.length < 1 || value.length > 20) throw apiError_('VALIDATION_ERROR', 'Daftar tahun ajaran harus berisi 1 sampai 20 item.');
         value = Array.from(new Set(value.map(function (year) { return requiredString_(year, 'Tahun ajaran', 20); })));
-      }
-      if (['formativeWeight', 'summativeWeight', 'asatWeight', 'asasWeight'].indexOf(key) !== -1) {
-        value = asFiniteNumber_(value, 'Bobot ' + key, 0, 100);
       }
       if (key === 'schoolName') value = requiredString_(value, 'Nama sekolah', 150);
       if (key === 'principalIdType') {
@@ -2921,6 +2905,12 @@ function getTeacherGradeList_(data, user) {
         const assessment = assessmentMap[String(student.studentId || '').trim()] || null;
         grade.asatScore = assessment ? assessment.asatScore : '';
         grade.asasScore = assessment ? assessment.asasScore : '';
+        const components = getGradeComponents_(grade);
+        if (components) {
+          grade.finalScore = roundNumber_(calculateFinalScore_(components.formative, components.summative, components.asat, components.asas), 2);
+        } else if (grade.finalScore !== '' && grade.finalScore !== null && grade.finalScore !== undefined) {
+          grade.finalScore = roundNumber_(Number(grade.finalScore), 2);
+        }
       }
       return { student: student, grade: grade };
     })
@@ -2938,7 +2928,7 @@ function averageScores_(scores, label) {
   if (!Array.isArray(scores) || scores.length > 50) throw apiError_('VALIDATION_ERROR', label + ' harus berupa daftar maksimal 50 nilai.');
   if (scores.length === 0) return null;
   const values = scores.map(function (score) { return asFiniteNumber_(score, label, 0, 100); });
-  return roundNumber_(values.reduce(function (sum, value) { return sum + value; }, 0) / values.length, 2);
+  return values.reduce(function (sum, value) { return sum + value; }, 0) / values.length;
 }
 
 function roundNumber_(value, decimals) {
@@ -2947,24 +2937,34 @@ function roundNumber_(value, decimals) {
 }
 
 function getScoreWeights_() {
-  const settings = getSettingsObject_();
-  const weights = {
-    formative: Number(settings.formativeWeight === undefined ? 30 : settings.formativeWeight),
-    summative: Number(settings.summativeWeight === undefined ? 30 : settings.summativeWeight),
-    asat: Number(settings.asatWeight === undefined ? 20 : settings.asatWeight),
-    asas: Number(settings.asasWeight === undefined ? 20 : settings.asasWeight)
-  };
-  const values = Object.keys(weights).map(function (key) { return weights[key]; });
-  if (values.some(function (value) { return !Number.isFinite(value) || value < 0 || value > 100; }) || Math.abs(values.reduce(function (sum, value) { return sum + value; }, 0) - 100) > 0.001) {
-    throw apiError_('CONFIGURATION_ERROR', 'Bobot Formatif, Sumatif, ASAT, dan ASAS harus valid dan berjumlah 100%.');
-  }
-  return weights;
+  // Bobot nilai adalah ketetapan sistem: setiap komponen bernilai 25%.
+  // Pengaturan bobot lama tetap dibiarkan di Sheet untuk kompatibilitas, tetapi tidak lagi digunakan.
+  return { formative: 25, summative: 25, asat: 25, asas: 25 };
 }
 
-function calculateFinalScore_(formativeAverage, summativeAverage, asatScore, asasScore, weights) {
-  if (formativeAverage === null || summativeAverage === null || asatScore === null || asasScore === null) return null;
-  return roundNumber_((formativeAverage * weights.formative / 100) + (summativeAverage * weights.summative / 100) +
-    (asatScore * weights.asat / 100) + (asasScore * weights.asas / 100), 2);
+function optionalGradeScore_(value, label) {
+  if (value === '' || value === null || value === undefined) return null;
+  return asFiniteNumber_(value, label, 0, 100);
+}
+
+function getGradeComponents_(grade) {
+  if (!grade) return null;
+  const values = {
+    formative: optionalGradeScore_(grade.formativeAverage, 'Nilai formatif'),
+    summative: optionalGradeScore_(grade.summativeAverage, 'Nilai sumatif'),
+    asat: optionalGradeScore_(grade.asatScore, 'Nilai ASTS'),
+    asas: optionalGradeScore_(grade.asasScore, 'Nilai ASAS')
+  };
+  if (Object.keys(values).some(function (key) { return values[key] === null; })) return null;
+  return values;
+}
+
+function calculateFinalScore_(formativeAverage, summativeAverage, asatScore, asasScore) {
+  const values = [formativeAverage, summativeAverage, asatScore, asasScore];
+  if (values.some(function (value) { return value === null || value === undefined || value === ''; })) return null;
+  const numbers = values.map(function (value) { return asFiniteNumber_(value, 'Komponen nilai akhir', 0, 100); });
+  // Jangan bulatkan nilai antara; pembulatan hanya dilakukan ketika ditampilkan.
+  return numbers.reduce(function (sum, value) { return sum + value; }, 0) / 4;
 }
 
 function getAssessmentScores_(studentId, subjectId, classId, term) {
@@ -2974,17 +2974,17 @@ function getAssessmentScores_(studentId, subjectId, classId, term) {
       String(row.semester || '').trim() === String(term.semester || '').trim();
   });
   if (matches.length > 1) {
-    throw apiError_('DATA_INCONSISTENT', 'Ditemukan lebih dari satu data ASAT/ASAS untuk siswa, mapel, kelas, dan semester ini. Periksa sheet NilaiAsesmen sebelum menyimpan nilai.');
+    throw apiError_('DATA_INCONSISTENT', 'Ditemukan lebih dari satu data ASTS/ASAS untuk siswa, mapel, kelas, dan semester ini. Periksa sheet NilaiAsesmen sebelum menyimpan nilai.');
   }
   return matches[0] || null;
 }
 
 function saveAssessmentScores_(data, user, term, classId, subjectId, studentId) {
-  const asatScore = data.asatScore === '' || data.asatScore === null || data.asatScore === undefined ? '' : asFiniteNumber_(data.asatScore, 'Nilai ASAT', 0, 100);
+  const asatScore = data.asatScore === '' || data.asatScore === null || data.asatScore === undefined ? '' : asFiniteNumber_(data.asatScore, 'Nilai ASTS', 0, 100);
   const asasScore = data.asasScore === '' || data.asasScore === null || data.asasScore === undefined ? '' : asFiniteNumber_(data.asasScore, 'Nilai ASAS', 0, 100);
   const current = getAssessmentScores_(studentId, subjectId, classId, term);
   if (current && String(current.teacherId) !== String(user.userId)) {
-    throw apiError_('CONFLICT', 'Data ASAT/ASAS siswa ini tercatat atas guru lain. Periksa penugasan sebelum menyimpan nilai.');
+    throw apiError_('CONFLICT', 'Data ASTS/ASAS siswa ini tercatat atas guru lain. Periksa penugasan sebelum menyimpan nilai.');
   }
   const now = nowIso_();
   const record = { assessmentId: current ? current.assessmentId : makeId_(), studentId: studentId, subjectId: subjectId,
@@ -3049,8 +3049,8 @@ function getStudentTpFormativeScores_(assignment, studentId, term) {
     const achievement = matches[0];
     const raw = parseJsonArray_(achievement.assessmentScores);
     const score = raw.length
-      ? roundNumber_(raw.map(function (value) { return asFiniteNumber_(value, 'Nilai asesmen formatif TP', 0, 100); })
-          .reduce(function (sum, value) { return sum + value; }, 0) / raw.length, 2)
+      ? raw.map(function (value) { return asFiniteNumber_(value, 'Nilai asesmen formatif TP', 0, 100); })
+          .reduce(function (sum, value) { return sum + value; }, 0) / raw.length
       : (achievement.score === '' || achievement.score === null || achievement.score === undefined
         ? null : asFiniteNumber_(achievement.score, 'Nilai capaian TP lama', 0, 100));
     if (score !== null) scores.push(score);
@@ -3092,7 +3092,7 @@ function saveTeacherGrade_(data, user) {
     const effectiveFormativeScores = tpFormativeScores === null ? formativeScores : tpFormativeScores;
     const formativeAverage = tpFormativeScores === null
       ? averageScores_(effectiveFormativeScores, 'Nilai formatif')
-      : (effectiveFormativeScores.length ? roundNumber_(effectiveFormativeScores.reduce(function (sum, value) { return sum + value; }, 0) / effectiveFormativeScores.length, 2) : null);
+      : (effectiveFormativeScores.length ? effectiveFormativeScores.reduce(function (sum, value) { return sum + value; }, 0) / effectiveFormativeScores.length : null);
     const summativeAverage = averageScores_(summativeScores, 'Nilai sumatif');
     const manualDescription = descriptionSource === 'MANUAL'
       ? requiredString_(data.achievementDescription, 'Deskripsi capaian', 1000)
@@ -3100,7 +3100,7 @@ function saveTeacherGrade_(data, user) {
     // Validasi seluruh komponen sebelum penulisan lintas-sheet dimulai.
     const scoreWeights = getScoreWeights_();
     const asatScore = data.asatScore === '' || data.asatScore === null || data.asatScore === undefined
-      ? null : asFiniteNumber_(data.asatScore, 'Nilai ASAT', 0, 100);
+      ? null : asFiniteNumber_(data.asatScore, 'Nilai ASTS', 0, 100);
     const asasScore = data.asasScore === '' || data.asasScore === null || data.asasScore === undefined
       ? null : asFiniteNumber_(data.asasScore, 'Nilai ASAS', 0, 100);
     const finalScore = calculateFinalScore_(formativeAverage, summativeAverage, asatScore, asasScore, scoreWeights);
@@ -3122,7 +3122,7 @@ function saveTeacherGrade_(data, user) {
 
     const assessmentBefore = getAssessmentScores_(studentId, subjectId, String(student.classId), term);
     if (assessmentBefore && String(assessmentBefore.teacherId) !== String(user.userId)) {
-      throw apiError_('CONFLICT', 'Data ASAT/ASAS siswa ini tercatat atas guru lain. Periksa penugasan sebelum menyimpan nilai.');
+      throw apiError_('CONFLICT', 'Data ASTS/ASAS siswa ini tercatat atas guru lain. Periksa penugasan sebelum menyimpan nilai.');
     }
 
     // Simpan nilai utama lebih dahulu. Jika penulisan asesmen gagal,
@@ -3302,12 +3302,12 @@ function finalizeTeacherGrade_(data, user) {
     }
     const assessment = getAssessmentScores_(grade.studentId, grade.subjectId, grade.classId, term);
     if (assessment && String(assessment.teacherId) !== String(user.userId)) {
-      throw apiError_('CONFLICT', 'Data ASAT/ASAS tercatat atas guru lain. Periksa riwayat asesmen sebelum finalisasi.');
+      throw apiError_('CONFLICT', 'Data ASTS/ASAS tercatat atas guru lain. Periksa riwayat asesmen sebelum finalisasi.');
     }
     if (grade.formativeAverage === '' || grade.formativeAverage === null || grade.formativeAverage === undefined ||
         grade.summativeAverage === '' || grade.summativeAverage === null || grade.summativeAverage === undefined ||
         !assessment || assessment.asatScore === '' || assessment.asasScore === '' || grade.finalScore === '' || grade.finalScore === null || grade.finalScore === undefined) {
-      throw apiError_('VALIDATION_ERROR', 'Lengkapi nilai formatif, sumatif, ASAT, dan ASAS sebelum finalisasi.');
+      throw apiError_('VALIDATION_ERROR', 'Lengkapi nilai formatif, sumatif, ASTS, dan ASAS sebelum finalisasi.');
     }
     // Data yang tersimpan di Spreadsheet tetap divalidasi ulang saat finalisasi.
     // Nilai kosong/non-numerik di baris lama tidak boleh berubah menjadi NaN lalu FINAL.
@@ -3320,7 +3320,7 @@ function finalizeTeacherGrade_(data, user) {
     }
     const storedFormative = asFiniteNumber_(latestFormativeAverage, 'Rata-rata formatif tersimpan', 0, 100);
     const storedSummative = asFiniteNumber_(grade.summativeAverage, 'Rata-rata sumatif tersimpan', 0, 100);
-    const storedAsat = asFiniteNumber_(assessment.asatScore, 'Nilai ASAT tersimpan', 0, 100);
+    const storedAsat = asFiniteNumber_(assessment.asatScore, 'Nilai ASTS tersimpan', 0, 100);
     const storedAsas = asFiniteNumber_(assessment.asasScore, 'Nilai ASAS tersimpan', 0, 100);
     const weights = getScoreWeights_();
     const finalScore = calculateFinalScore_(storedFormative, storedSummative, storedAsat, storedAsas, weights);
@@ -3817,9 +3817,146 @@ function getTeacherStudentReport_(data, user) {
   return buildStudentReport_(studentId, classId, term, { student: student, classRecord: classRecord });
 }
 
+function normalizeMergedSubjectKey_(value) {
+  return String(value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+}
+
+function getMergedSubjectDefinitionsForClass_(classRecord) {
+  if (!classRecord || String(classRecord.tingkat || '').toUpperCase() !== 'X') return [];
+  const major = classRecord.jurusanId ? findUniqueEntityById_('Jurusan', classRecord.jurusanId) : null;
+  const majorCode = normalizeMergedSubjectKey_(major ? major.code : '');
+  const definitions = [
+    {
+      id: 'X_IPAS',
+      name: 'Proyek Ilmu Pengetahuan Alam dan Sosial',
+      majorCodes: ['*'],
+      subjectGroup: 'UMUM',
+      sources: [
+        { label: 'Kimia', aliases: ['KIMIA', 'KIM'] },
+        { label: 'Fisika', aliases: ['FISIKA', 'FIS'] }
+      ]
+    },
+    {
+      id: 'X_RPL_DASAR',
+      name: 'Dasar-dasar Pemrograman Perangkat Lunak dan Gim',
+      majorCodes: ['RPL'],
+      subjectGroup: 'DASAR_PROGRAM_KEAHLIAN',
+      sources: [
+        { label: 'Pemrograman Dasar', aliases: ['PEMROGRAMANDASAR'] },
+        { label: 'Sistem Komputer', aliases: ['SISTEMKOMPUTER', 'SISKOM'] }
+      ]
+    },
+    {
+      id: 'X_TKR_DASAR',
+      name: 'Dasar-dasar Teknik Kendaraan Ringan',
+      majorCodes: ['TKR'],
+      subjectGroup: 'DASAR_PROGRAM_KEAHLIAN',
+      sources: [
+        { label: 'Teknik Dasar Otomotif', aliases: ['TEKNIKDASAROTOMOTIF'] },
+        { label: 'Gambar Teknik Otomotif', aliases: ['GAMBARTEKNIKOTOMOTIF'] },
+        { label: 'Pekerjaan Dasar Teknik Otomotif', aliases: ['PEKERJAANDASARTEKNIKOTOMOTIF'] }
+      ]
+    },
+    {
+      id: 'X_TPM_DASAR',
+      name: 'Dasar-dasar Teknik Mesin',
+      majorCodes: ['TPM'],
+      subjectGroup: 'DASAR_PROGRAM_KEAHLIAN',
+      sources: [
+        { label: 'PDTM', aliases: ['PDTM', 'PEKERJAANDASARTEKNIKMESIN'] },
+        { label: 'DPTM', aliases: ['DPTM', 'DASARPERANCANGANTEKNIKMESIN'] },
+        { label: 'GTM', aliases: ['GTM', 'GAMBARTEKNIKMESIN'] }
+      ]
+    }
+  ];
+  return definitions.filter(function (group) {
+    return group.majorCodes.indexOf('*') !== -1 || group.majorCodes.indexOf(majorCode) !== -1;
+  });
+}
+
+function resolveMergedSourceSubjects_(definition, classRecord, subjectRows) {
+  return definition.sources.map(function (source) {
+    const aliases = source.aliases.map(normalizeMergedSubjectKey_);
+    const candidates = subjectRows.filter(function (subject) {
+      const subjectMajorId = String(subject.jurusanId || '').trim();
+      const isSharedOrClassMajor = !subjectMajorId || subjectMajorId === String(classRecord.jurusanId || '').trim();
+      if (!isSharedOrClassMajor) return false;
+      const nameKey = normalizeMergedSubjectKey_(subject.subjectName);
+      const codeKey = normalizeMergedSubjectKey_(subject.code);
+      return aliases.indexOf(nameKey) !== -1 || aliases.indexOf(codeKey) !== -1;
+    });
+    const classSpecific = candidates.filter(function (subject) {
+      return String(subject.jurusanId || '').trim() === String(classRecord.jurusanId || '').trim() && String(subject.jurusanId || '').trim() !== '';
+    });
+    const shared = candidates.filter(function (subject) { return !String(subject.jurusanId || '').trim(); });
+    const selected = classSpecific.length ? classSpecific : shared;
+    if (selected.length !== 1) {
+      throw apiError_('DATA_INCONSISTENT',
+        'Kelompok rapor ' + definition.name + ' belum dapat diproses: sumber ' + source.label +
+        (selected.length > 1 ? ' terdaftar lebih dari satu kali.' : ' belum ditemukan pada data Mapel.') +
+        ' Periksa nama/kode mapel dan jurusannya tanpa mengubah nilai sumber.');
+    }
+    return selected[0];
+  });
+}
+
+function mergeSourceAchievementDescriptions_(sourceItems) {
+  const groups = [];
+  sourceItems.forEach(function (item) {
+    const description = String(item.grade.achievementDescription || '').trim();
+    if (!description) return;
+    const existing = groups.find(function (entry) { return entry.description === description; });
+    if (existing) {
+      existing.subjectNames.push(String(item.subject.subjectName || 'Mapel'));
+    } else {
+      groups.push({ description: description, subjectNames: [String(item.subject.subjectName || 'Mapel')] });
+    }
+  });
+  return groups.map(function (entry) {
+    return entry.subjectNames.join(' & ') + ': ' + entry.description;
+  }).join('\n\n');
+}
+
+function buildMergedReportItem_(definition, sourceSubjects, sourceItems, studentId, term) {
+  if (sourceItems.length !== sourceSubjects.length) return null;
+  const components = sourceItems.map(function (item) { return getGradeComponents_(item.grade); });
+  if (components.some(function (value) { return !value; })) return null;
+  const componentMean = function (key) {
+    return components.reduce(function (sum, value) { return sum + value[key]; }, 0) / components.length;
+  };
+  const formative = componentMean('formative');
+  const summative = componentMean('summative');
+  const asts = componentMean('asat');
+  const asas = componentMean('asas');
+  const finalScore = calculateFinalScore_(formative, summative, asts, asas);
+  const subject = {
+    subjectId: 'MERGED_' + definition.id,
+    code: definition.id,
+    subjectName: definition.name,
+    subjectGroup: definition.subjectGroup,
+    subjectType: 'WAJIB',
+    isMerged: true
+  };
+  const grade = {
+    gradeId: 'MERGED_' + definition.id + '_' + studentId + '_' + term.academicYear + '_' + term.semester,
+    status: 'FINAL',
+    formativeAverage: roundNumber_(formative, 2),
+    summativeAverage: roundNumber_(summative, 2),
+    asatScore: roundNumber_(asts, 2),
+    asasScore: roundNumber_(asas, 2),
+    finalScore: roundNumber_(finalScore, 2),
+    achievementDescription: mergeSourceAchievementDescriptions_(sourceItems),
+    descriptionSource: 'AUTO',
+    isMerged: true,
+    sourceSubjectIds: sourceSubjects.map(function (source) { return source.subjectId; })
+  };
+  return { grade: grade, subject: subject };
+}
+
 function buildStudentReport_(studentId, classId, term, owned) {
   const reportTps = getRows_('TujuanPembelajaran');
   const reportTpAchievements = getRows_('CapaianTP');
+  const classRecord = owned.classRecord;
   const allStudentTermGrades = getRows_('Nilai').filter(function (row) {
     return String(row.studentId) === studentId && String(row.classId) === classId &&
       String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
@@ -3827,16 +3964,29 @@ function buildStudentReport_(studentId, classId, term, owned) {
   const reportGradeKeys = Object.create(null);
   allStudentTermGrades.forEach(function (row) {
     const key = String(row.subjectId || '').trim();
-    if (!key) {
-      throw apiError_('DATA_INCONSISTENT', 'Rapor tidak dapat dibuat karena ditemukan nilai tanpa ID mata pelajaran. Periksa sheet Nilai.');
-    }
-    if (reportGradeKeys[key]) {
-      throw apiError_('DATA_INCONSISTENT', 'Rapor tidak dapat dibuat karena ditemukan nilai ganda untuk siswa ini pada mata pelajaran yang sama. Periksa sheet Nilai.');
-    }
+    if (!key) throw apiError_('DATA_INCONSISTENT', 'Rapor tidak dapat dibuat karena ditemukan nilai tanpa ID mata pelajaran. Periksa sheet Nilai.');
+    if (reportGradeKeys[key]) throw apiError_('DATA_INCONSISTENT', 'Rapor tidak dapat dibuat karena ditemukan nilai ganda untuk siswa ini pada mata pelajaran yang sama. Periksa sheet Nilai.');
     reportGradeKeys[key] = true;
   });
-  const grades = allStudentTermGrades.filter(function (row) {
-    return row.status === 'FINAL';
+
+  const subjectRows = getRows_('Mapel');
+  const mergedDefinitions = getMergedSubjectDefinitionsForClass_(classRecord);
+  const resolvedMergedGroups = mergedDefinitions.map(function (definition) {
+    return { definition: definition, sources: resolveMergedSourceSubjects_(definition, classRecord, subjectRows) };
+  });
+  const mergedSourceIds = Object.create(null);
+  resolvedMergedGroups.forEach(function (group) {
+    group.sources.forEach(function (subject) {
+      const subjectId = String(subject.subjectId || '').trim();
+      if (mergedSourceIds[subjectId]) {
+        throw apiError_('DATA_INCONSISTENT', 'Satu mata pelajaran sumber terpetakan ke lebih dari satu kelompok rapor gabungan. Periksa definisi kelompok mapel kelas X.');
+      }
+      mergedSourceIds[subjectId] = true;
+    });
+  });
+
+  const sourceReportItems = allStudentTermGrades.filter(function (row) {
+    return String(row.status || '').toUpperCase() === 'FINAL';
   }).map(function (grade) {
     const subject = findUniqueEntityById_('Mapel', grade.subjectId);
     const gradeAssignments = getReferenceRows_('Pengampu').filter(function (assignment) {
@@ -3873,26 +4023,55 @@ function buildStudentReport_(studentId, classId, term, owned) {
       if (average === null) return null;
       return 'TP ' + tp.sequence + ' (' + tp.title + '): rata-rata ' + average + ' dari ' + (scores.length || 1) + ' asesmen formatif.';
     }).filter(Boolean);
+
+    const assessment = getAssessmentScores_(studentId, grade.subjectId, classId, term);
+    if (assessment && String(assessment.teacherId || '') !== String(grade.teacherId || '')) {
+      throw apiError_('DATA_INCONSISTENT', 'Data ASTS/ASAS tidak cocok dengan guru pemilik nilai sumber. Periksa sheet NilaiAsesmen.');
+    }
     const publicGrade = publicGrade_(grade);
+    publicGrade.asatScore = assessment ? assessment.asatScore : '';
+    publicGrade.asasScore = assessment ? assessment.asasScore : '';
+    const components = getGradeComponents_(publicGrade);
+    if (components) {
+      publicGrade.finalScore = roundNumber_(calculateFinalScore_(components.formative, components.summative, components.asat, components.asas), 2);
+    } else if (publicGrade.finalScore !== '' && publicGrade.finalScore !== null && publicGrade.finalScore !== undefined) {
+      publicGrade.finalScore = roundNumber_(Number(publicGrade.finalScore), 2);
+    }
     if (tpDescriptions.length) {
       const manualDescription = String(publicGrade.achievementDescription || '').trim();
       const tpDescription = tpDescriptions.join(' ');
-      // Jangan menghapus deskripsi manual guru; tampilkan bersama rincian capaian TP.
       publicGrade.achievementDescription = manualDescription
         ? manualDescription + '\n\nCapaian berdasarkan TP: ' + tpDescription
         : tpDescription;
     }
     return { grade: publicGrade, subject: subject };
-  }).sort(function (left, right) {
-    const reportGroupOrder = function (subject) {
-      if (!subject) return 99;
-      const group = String(subject.subjectGroup || '').toUpperCase();
-      if (group === 'UMUM') return 0;
-      if (group === 'KEJURUAN' || group === 'DASAR_PROGRAM_KEAHLIAN' || group === 'KONSENTRASI_KEAHLIAN') return 1;
-      if (group === 'PILIHAN' || String(subject.subjectType || '').toUpperCase() === 'PILIHAN') return 2;
-      if (group === 'MUATAN_LOKAL') return 3;
-      return 99;
-    };
+  });
+
+  const reportItemsBySubjectId = Object.create(null);
+  sourceReportItems.forEach(function (item) {
+    reportItemsBySubjectId[String(item.subject.subjectId)] = item;
+  });
+  const grades = sourceReportItems.filter(function (item) {
+    return !mergedSourceIds[String(item.subject.subjectId)];
+  });
+  resolvedMergedGroups.forEach(function (group) {
+    const sourceItems = group.sources.map(function (subject) {
+      return reportItemsBySubjectId[String(subject.subjectId)];
+    }).filter(Boolean);
+    const mergedItem = buildMergedReportItem_(group.definition, group.sources, sourceItems, studentId, term);
+    if (mergedItem) grades.push(mergedItem);
+  });
+
+  const reportGroupOrder = function (subject) {
+    if (!subject) return 99;
+    const group = String(subject.subjectGroup || '').toUpperCase();
+    if (group === 'UMUM') return 0;
+    if (group === 'KEJURUAN' || group === 'DASAR_PROGRAM_KEAHLIAN' || group === 'KONSENTRASI_KEAHLIAN') return 1;
+    if (group === 'PILIHAN' || String(subject.subjectType || '').toUpperCase() === 'PILIHAN') return 2;
+    if (group === 'MUATAN_LOKAL') return 3;
+    return 99;
+  };
+  grades.sort(function (left, right) {
     const leftGroup = reportGroupOrder(left.subject);
     const rightGroup = reportGroupOrder(right.subject);
     if (leftGroup !== rightGroup) return leftGroup - rightGroup;
