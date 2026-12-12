@@ -2402,13 +2402,33 @@ function getTeacherTpList_(data, user) {
   }).sort(function (a, b) { return Number(a.sequence) - Number(b.sequence); }).map(function (tp) {
     const copy = Object.assign({}, tp); delete copy._rowNumber; return copy;
   });
-  const tpIds = tps.map(function (tp) { return String(tp.tpId); });
+  const tpIds = {};
+  tps.forEach(function (tp) {
+    const id = String(tp.tpId || '');
+    if (!id || tpIds[id]) {
+      throw apiError_('DATA_INCONSISTENT', 'Daftar TP tidak dapat ditampilkan karena ID TP kosong atau terduplikasi pada penugasan ini. Periksa sheet TujuanPembelajaran.');
+    }
+    tpIds[id] = true;
+  });
   const achievements = getRows_('CapaianTP').filter(function (item) {
     return String(item.assignmentId) === String(context.assignment.assignmentId) &&
-      tpIds.indexOf(String(item.tpId)) !== -1;
-  }).map(function (item) { const copy = Object.assign({}, item); delete copy._rowNumber; return copy; });
+      tpIds[String(item.tpId)];
+  });
+  const achievementKeys = {};
+  achievements.forEach(function (item) {
+    const key = [item.tpId, item.studentId].map(function (value) { return String(value || ''); }).join('|');
+    if (!item.studentId || achievementKeys[key]) {
+      throw apiError_('DATA_INCONSISTENT', 'Capaian TP tidak dapat ditampilkan karena terdapat data siswa kosong atau capaian ganda untuk TP yang sama. Periksa sheet CapaianTP.');
+    }
+    achievementKeys[key] = true;
+  });
+  const publicAchievements = achievements.map(function (item) {
+    const copy = Object.assign({}, item);
+    delete copy._rowNumber;
+    return copy;
+  });
   return { term: context.term, assignmentId: context.assignment.assignmentId,
-    tps: tps, achievements: achievements };
+    tps: tps, achievements: publicAchievements };
 }
 
 function saveTeacherTp_(data, user) {
