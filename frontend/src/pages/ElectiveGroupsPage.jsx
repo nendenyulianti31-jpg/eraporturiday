@@ -37,6 +37,11 @@ export default function ElectiveGroupsPage({ token }) {
     finally { setLoading(false); }
   }
   useEffect(() => { load(); }, [token]);
+  useEffect(() => {
+    const handleCommittedDelete = (event) => { if (event.detail?.eventKey === 'elective-group') load(); };
+    window.addEventListener('erapor:delete-committed', handleCommittedDelete);
+    return () => window.removeEventListener('erapor:delete-committed', handleCommittedDelete);
+  }, [token]);
 
   const selected = useMemo(() => new Set(form.studentIds.map(String)), [form.studentIds]);
   const filteredStudents = useMemo(() => students.filter((student) => {
@@ -82,6 +87,7 @@ export default function ElectiveGroupsPage({ token }) {
       title: 'Hapus kelompok mapel pilihan?',
       itemLabel: group.groupName,
       scope: 'MAPEL PILIHAN',
+      eventKey: 'elective-group',
       description: 'Kelompok akan disembunyikan dari daftar terlebih dahulu. Anda masih memiliki 6,5 detik untuk Undo sebelum penghapusan dikirim ke server. Kelompok yang sudah memiliki data nilai atau capaian tetap tidak dapat dihapus.',
       successMessage: 'Kelompok ' + group.groupName + ' berhasil dihapus.',
       onOptimistic: () => {
