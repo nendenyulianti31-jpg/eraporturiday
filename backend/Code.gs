@@ -687,9 +687,11 @@ function endAdminSwitchAccess_(switchedUser, switchedToken) {
     throw apiError_('FORBIDDEN', 'Sesi ini tidak sedang menggunakan Tukar Akses.');
   }
   const admin = findUniqueUserByField_('userId', switchedUser._actingAdminUserId, false);
-  if (!admin || !toBoolean_(admin.isActive) || parseJsonArray_(admin.roles).indexOf('ADMIN') === -1) {
+  const originalAdminUpdatedAt = switchedUser._session && switchedUser._session.actingAdminUpdatedAt;
+  if (!admin || !toBoolean_(admin.isActive) || parseJsonArray_(admin.roles).indexOf('ADMIN') === -1 ||
+      !originalAdminUpdatedAt || String(admin.updatedAt || '') !== String(originalAdminUpdatedAt)) {
     CacheService.getScriptCache().remove(sessionCacheKey_(switchedToken));
-    throw apiError_('UNAUTHENTICATED', 'Akun Admin asal tidak aktif. Silakan login kembali dengan akun Admin lain.');
+    throw apiError_('UNAUTHENTICATED', 'Sesi Tukar Akses dibatalkan karena akun Admin asal tidak aktif atau telah berubah. Silakan login kembali.');
   }
 
   const adminToken = randomToken_();
