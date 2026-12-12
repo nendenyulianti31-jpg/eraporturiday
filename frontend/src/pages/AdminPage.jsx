@@ -123,7 +123,7 @@ export default function AdminPage() {
   }, [token]);
 
   useEffect(() => {
-    const handleCommittedDelete = () => refreshAll(false);
+    const handleCommittedDelete = (event) => { if (event.detail?.eventKey === 'admin-entity') refreshAll(false); };
     window.addEventListener('erapor:delete-committed', handleCommittedDelete);
     return () => window.removeEventListener('erapor:delete-committed', handleCommittedDelete);
   }, [refreshAll]);
@@ -308,6 +308,22 @@ export default function AdminPage() {
         return { ...current, [entity]: restored };
       }),
       onCommit: () => api.deleteEntity(entity, id, token)
+    });
+  }
+
+  function requestLogoRemoval() {
+    const previousLogo = logoData;
+    if (!previousLogo) return;
+    requestDelete({
+      title: 'Hapus logo sekolah?',
+      itemLabel: 'Logo sekolah',
+      scope: 'PENGATURAN',
+      eventKey: 'admin-logo-draft',
+      description: 'Logo akan dihapus dari pratinjau pengaturan. Anda masih bisa Undo selama 6,5 detik. Perubahan baru diterapkan ke sistem setelah Anda menyimpan pengaturan sekolah.',
+      successMessage: 'Logo dihapus dari pengaturan sementara. Simpan pengaturan untuk menerapkan perubahan.',
+      onOptimistic: () => setLogoData(''),
+      onUndo: () => setLogoData(previousLogo),
+      onCommit: async () => {}
     });
   }
 
@@ -663,7 +679,7 @@ export default function AdminPage() {
                     <input type="file" accept="image/png,image/jpeg,image/webp" onChange={handleLogoUpload} className="block w-full text-xs text-muted file:mr-3 file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-brand-700 hover:file:bg-brand-100" />
                     <p className="mt-2 text-[11px] leading-5 text-muted">Pilih PNG, JPG, atau WebP. Gambar otomatis diperkecil dan dioptimalkan agar ringan. Maksimal 8 MB sebelum diproses.</p>
                     <div className="mt-3 flex flex-wrap gap-2">
-                      {logoData && <button type="button" onClick={()=>setLogoData('')} className="button-secondary min-h-8 px-3 text-xs">Hapus logo</button>}
+                      {logoData && <button type="button" onClick={requestLogoRemoval} className="button-secondary min-h-8 px-3 text-xs">Hapus logo</button>}
                       {logoBusy && <span className="text-xs text-muted">Mengoptimalkan gambar…</span>}
                     </div>
                   </div>
