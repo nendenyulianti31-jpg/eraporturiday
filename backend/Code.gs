@@ -2721,7 +2721,7 @@ function saveTeacherTpAssessmentsBulk_(data, user) {
       const rollbackErrors = [];
       updates.slice().reverse().forEach(function (item) {
         try {
-          const saved = findById_('CapaianTP', item.record.achievementId);
+          const saved = findUniqueEntityById_('CapaianTP', item.record.achievementId);
           if (saved) writeRecord_('CapaianTP', saved._rowNumber, item.previous);
         } catch (rollbackError) {
           rollbackErrors.push(rollbackError && rollbackError.message ? rollbackError.message : String(rollbackError));
