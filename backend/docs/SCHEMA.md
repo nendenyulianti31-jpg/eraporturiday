@@ -94,8 +94,8 @@ Kunci konfigurasi sekolah: `academicYears` (daftar tahun ajaran), `activeAcademi
 | `subjectName` | string | Nama mata pelajaran. |
 | `subjectGroup` | string | `UMUM`, `DASAR_PROGRAM_KEAHLIAN`, atau `KONSENTRASI_KEAHLIAN`. |
 | `jurusanId` | string | FK ke `Jurusan.jurusanId`; nullable untuk mapel umum lintas jurusan. |
-| `formativeWeight` | number | Bobot formatif 0–100. |
-| `summativeWeight` | number | Bobot sumatif 0–100; total kedua bobot wajib 100. |
+| `formativeWeight` | number | Kolom kompatibilitas data lama; tidak dipakai untuk menghitung nilai akhir saat ini. |
+| `summativeWeight` | number | Kolom kompatibilitas data lama; tidak dipakai untuk menghitung nilai akhir saat ini. |
 | `isActive` | boolean | Status mapel. |
 | `createdAt` | datetime | Waktu pembuatan. |
 | `updatedAt` | datetime | Waktu perubahan terakhir. |
@@ -130,7 +130,7 @@ Kunci unik bisnis: `subjectId + classId + academicYear + semester`.
 | `summativeScores` | JSON string | Array nilai sumatif 0–100. |
 | `formativeAverage` | number | Rata-rata formatif; nullable selama belum diisi. |
 | `summativeAverage` | number | Rata-rata sumatif; nullable selama belum diisi. |
-| `finalScore` | number | Nilai akhir berbobot; nullable jika salah satu komponen belum ada. |
+| `finalScore` | number | Rata-rata Formatif, Sumatif, ASTS, dan ASAS dengan porsi sama 25%; nullable jika salah satu komponen belum ada. |
 | `achievementDescription` | string | Deskripsi capaian otomatis atau manual. |
 | `descriptionSource` | string | `AUTO` atau `MANUAL`. |
 | `status` | string | `DRAFT` atau `FINAL`. |
