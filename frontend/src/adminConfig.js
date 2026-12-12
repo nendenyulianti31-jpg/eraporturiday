@@ -53,10 +53,11 @@ export const ENTITY_CONFIG = {
   },
   Mapel: {
     title: 'Mata pelajaran', description: 'Kelompokkan mata pelajaran sesuai struktur kurikulum sekolah.', key: 'subjectId',
-    columns: ['code', 'subjectName', 'subjectGroup', 'subjectType', 'jurusanId', 'isActive'],
+    columns: ['code', 'subjectName', 'kkm', 'subjectGroup', 'subjectType', 'jurusanId', 'isActive'],
     fields: [
       { name: 'code', label: 'Kode mapel', required: true },
       { name: 'subjectName', label: 'Nama mata pelajaran', required: true },
+      { name: 'kkm', label: 'KKM / Batas ketuntasan', type: 'number', min: 0, max: 100, required: true },
       { name: 'subjectGroup', label: 'Kelompok mapel rapor', type: 'select', options: [{ value: 'UMUM', label: 'A. Umum' }, { value: 'KEJURUAN', label: 'B. Kejuruan' }, { value: 'PILIHAN', label: 'C. Mata Pelajaran Pilihan' }, { value: 'MUATAN_LOKAL', label: 'D. Muatan Lokal' }], required: true },
       { name: 'jurusanId', label: 'Jurusan (opsional)', type: 'select', source: 'jurusanWithAll', allowEmpty: true },
       { name: 'isActive', label: 'Status aktif', type: 'checkbox', defaultValue: true }
