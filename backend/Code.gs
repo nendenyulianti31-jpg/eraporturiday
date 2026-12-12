@@ -3370,7 +3370,12 @@ function getGradeCompleteness_(data, homeroomUser) {
             String(participant.studentId) === String(student.studentId);
         })) return;
         expected += 1;
-        const grade = gradeByKey[[classRecord.classId, student.studentId, assignment.subjectId].join('|')];
+        const gradeKey = JSON.stringify([
+          String(classRecord.classId || '').trim(),
+          String(student.studentId || '').trim(),
+          String(assignment.subjectId || '').trim()
+        ]);
+        const grade = gradeByKey[gradeKey];
         if (grade && grade.status === 'FINAL') finalized += 1;
         else if (grade && grade.status === 'DRAFT') drafts += 1;
       });
