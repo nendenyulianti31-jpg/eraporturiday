@@ -2893,6 +2893,13 @@ function createAchievementDescription_(score, subject) {
     return rightSpecific - leftSpecific;
   });
   if (!templates.length) return 'Capaian pembelajaran pada ' + subject.subjectName + ' memperoleh nilai ' + score + '.';
+  const highestPriority = templates[0].subjectId ? 1 : 0;
+  const equallySpecific = templates.filter(function (template) {
+    return (template.subjectId ? 1 : 0) === highestPriority;
+  });
+  if (equallySpecific.length > 1) {
+    throw apiError_('DATA_INCONSISTENT', 'Ditemukan lebih dari satu template capaian yang cocok untuk mata pelajaran dan rentang nilai ini. Periksa sheet TemplateCP agar deskripsi rapor tidak dipilih secara ambigu.');
+  }
   return String(templates[0].description)
     .replace(/\{subjectName\}/g, String(subject.subjectName))
     .replace(/\{score\}/g, String(score));
