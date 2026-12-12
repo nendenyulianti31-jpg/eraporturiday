@@ -1655,7 +1655,7 @@ function validateEntityRecord_(entity, record, existingId) {
     requiredString_(record.name, 'Nama jurusan', 100);
   } else if (entity === 'Kelas') {
     requiredString_(record.className, 'Nama kelas', 80);
-    const classMajor = findById_('Jurusan', record.jurusanId);
+    const classMajor = findUniqueEntityById_('Jurusan', record.jurusanId);
     if (!classMajor || !toBoolean_(classMajor.isActive)) {
       throw apiError_('VALIDATION_ERROR', 'Jurusan kelas tidak ditemukan atau sudah tidak aktif.');
     }
@@ -1668,7 +1668,7 @@ function validateEntityRecord_(entity, record, existingId) {
     requiredString_(record.nis, 'NIS', 30);
     requiredString_(record.fullName, 'Nama siswa', 150);
     if (['L', 'P'].indexOf(String(record.gender || '').toUpperCase()) === -1) throw apiError_('VALIDATION_ERROR', 'Jenis kelamin harus L atau P.');
-    const studentClass = findById_('Kelas', record.classId);
+    const studentClass = findUniqueEntityById_('Kelas', record.classId);
     if (!studentClass || (toBoolean_(record.isActive) && !toBoolean_(studentClass.isActive))) {
       throw apiError_('VALIDATION_ERROR', 'Siswa aktif harus ditempatkan pada kelas yang masih aktif.');
     }
@@ -1679,17 +1679,17 @@ function validateEntityRecord_(entity, record, existingId) {
     const formative = asFiniteNumber_(record.formativeWeight, 'Bobot formatif', 0, 100);
     const summative = asFiniteNumber_(record.summativeWeight, 'Bobot sumatif', 0, 100);
     if (Math.abs(formative + summative - 100) > 0.001) throw apiError_('VALIDATION_ERROR', 'Bobot formatif dan sumatif harus berjumlah 100%.');
-    if (record.jurusanId && !findById_('Jurusan', record.jurusanId)) throw apiError_('VALIDATION_ERROR', 'Jurusan mapel tidak ditemukan.');
+    if (record.jurusanId && !findUniqueEntityById_('Jurusan', record.jurusanId)) throw apiError_('VALIDATION_ERROR', 'Jurusan mapel tidak ditemukan.');
   } else if (entity === 'Pengampu') {
     if (!userHasRole_(record.teacherId, 'GURU_MAPEL')) throw apiError_('VALIDATION_ERROR', 'Guru pengampu harus memiliki role GURU_MAPEL.');
-    const assignedSubject = findById_('Mapel', record.subjectId);
+    const assignedSubject = findUniqueEntityById_('Mapel', record.subjectId);
     if (!assignedSubject || !toBoolean_(assignedSubject.isActive)) throw apiError_('VALIDATION_ERROR', 'Mata pelajaran tidak ditemukan atau sudah tidak aktif.');
-    const assignedClass = findById_('Kelas', record.classId);
+    const assignedClass = findUniqueEntityById_('Kelas', record.classId);
     if (!assignedClass || !toBoolean_(assignedClass.isActive)) throw apiError_('VALIDATION_ERROR', 'Kelas tidak ditemukan atau sudah tidak aktif.');
     requiredString_(record.academicYear, 'Tahun ajaran pengampu', 20);
     if (APP.SEMESTERS.indexOf(String(record.semester)) === -1) throw apiError_('VALIDATION_ERROR', 'Semester pengampu tidak valid.');
   } else if (entity === 'TemplateCP') {
-    if (record.subjectId && !findById_('Mapel', record.subjectId)) throw apiError_('VALIDATION_ERROR', 'Mapel pada template tidak ditemukan.');
+    if (record.subjectId && !findUniqueEntityById_('Mapel', record.subjectId)) throw apiError_('VALIDATION_ERROR', 'Mapel pada template tidak ditemukan.');
     const min = asFiniteNumber_(record.minScore, 'Nilai minimum', 0, 100);
     const max = asFiniteNumber_(record.maxScore, 'Nilai maksimum', 0, 100);
     if (min > max) throw apiError_('VALIDATION_ERROR', 'Nilai minimum tidak boleh lebih besar dari maksimum.');
@@ -1809,7 +1809,7 @@ function assertCanDeleteEntity_(entity, id) {
 }
 
 function userHasRole_(userId, role) {
-  const user = findById_('Users', userId);
+  const user = findUniqueUserByField_('userId', userId);
   return Boolean(user && toBoolean_(user.isActive) && parseJsonArray_(user.roles).indexOf(role) !== -1);
 }
 
@@ -1913,10 +1913,10 @@ function saveElectiveGroup_(data, user) {
   const academicYear = requiredString_(data.academicYear, 'Tahun ajaran', 20);
   const semester = String(data.semester || '').toUpperCase();
   if (['GANJIL', 'GENAP'].indexOf(semester) === -1) throw apiError_('VALIDATION_ERROR', 'Semester harus Ganjil atau Genap.');
-  const electiveSubject = findById_('Mapel', subjectId);
+  const electiveSubject = findUniqueEntityById_('Mapel', subjectId);
   if (!electiveSubject || !toBoolean_(electiveSubject.isActive)) throw apiError_('NOT_FOUND', 'Mata pelajaran tidak ditemukan atau tidak aktif.');
   if (String(electiveSubject.subjectType || 'WAJIB').toUpperCase() !== 'PILIHAN') throw apiError_('VALIDATION_ERROR', 'Kelompok hanya dapat dibuat untuk mata pelajaran yang berjenis Pilihan.');
-  const teacher = findById_('Users', teacherId);
+  const teacher = findUniqueUserByField_('userId', teacherId);
   if (!teacher || !toBoolean_(teacher.isActive) || parseJsonArray_(teacher.roles).indexOf('GURU_MAPEL') === -1) throw apiError_('VALIDATION_ERROR', 'Pilih akun guru mata pelajaran yang aktif.');
   const ids = Array.isArray(data.studentIds) ? data.studentIds.map(String) : [];
   if (!ids.length || ids.length > 1000) throw apiError_('VALIDATION_ERROR', 'Pilih minimal satu siswa (maksimal 1000).');
@@ -1924,9 +1924,9 @@ function saveElectiveGroup_(data, user) {
   const students = ids.map(function (id) {
     if (unique[id]) throw apiError_('DUPLICATE', 'Siswa terpilih lebih dari satu kali.');
     unique[id] = true;
-    const student = findById_('Siswa', id);
+    const student = findUniqueEntityById_('Siswa', id);
     if (!student || !toBoolean_(student.isActive)) throw apiError_('VALIDATION_ERROR', 'Ada siswa yang tidak ditemukan atau tidak aktif.');
-    const studentClass = findById_('Kelas', student.classId);
+    const studentClass = findUniqueEntityById_('Kelas', student.classId);
     if (!studentClass || !toBoolean_(studentClass.isActive)) {
       throw apiError_('VALIDATION_ERROR', 'Siswa ' + String(student.fullName || id) + ' belum memiliki kelas aktif. Perbaiki penempatan kelasnya sebelum memasukkan ke kelompok mapel pilihan.');
     }
@@ -3500,7 +3500,7 @@ function getTeacherStudentReport_(data, user) {
     throw apiError_('NOT_FOUND', 'Siswa aktif tidak ditemukan.');
   }
   const classId = String(student.classId || '');
-  const classRecord = classId ? findById_('Kelas', classId) : null;
+  const classRecord = classId ? findUniqueEntityById_('Kelas', classId) : null;
   if (!classRecord || !toBoolean_(classRecord.isActive)) {
     throw apiError_('FORBIDDEN', 'Data kelas siswa tidak tersedia.');
   }
@@ -3529,7 +3529,7 @@ function buildStudentReport_(studentId, classId, term, owned) {
   const grades = allStudentTermGrades.filter(function (row) {
     return row.status === 'FINAL';
   }).map(function (grade) {
-    const subject = findByIdCached_('Mapel', grade.subjectId);
+    const subject = findUniqueEntityById_('Mapel', grade.subjectId);
     const gradeAssignment = getReferenceRows_('Pengampu').find(function (assignment) {
       return String(assignment.teacherId) === String(grade.teacherId) && String(assignment.subjectId) === String(grade.subjectId) &&
         String(assignment.academicYear) === term.academicYear && String(assignment.semester) === term.semester &&
@@ -3603,9 +3603,9 @@ function buildStudentReport_(studentId, classId, term, owned) {
     throw apiError_('DATA_INCONSISTENT', 'Rapor tidak dapat dibuat karena ditemukan catatan wali kelas ganda untuk siswa ini. Periksa sheet CatatanWali.');
   }
   const note = matchingNotes[0] || null;
-  const major = findByIdCached_('Jurusan', owned.classRecord.jurusanId);
+  const major = findUniqueEntityById_('Jurusan', owned.classRecord.jurusanId);
   const reportSettings = getSettingsObject_();
-  const homeroomUser = owned.classRecord.homeroomTeacherId ? findById_('Users', owned.classRecord.homeroomTeacherId) : null;
+  const homeroomUser = owned.classRecord.homeroomTeacherId ? findUniqueUserByField_('userId', owned.classRecord.homeroomTeacherId) : null;
   const homeroomProfile = homeroomUser ? getHomeroomProfile_(homeroomUser) : { idType: 'NIP', idNumber: '' };
   return {
     term: term,
