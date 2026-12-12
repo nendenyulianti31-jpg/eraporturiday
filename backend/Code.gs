@@ -2746,13 +2746,13 @@ function getTeacherGradeList_(data, user) {
   const group = electiveGroupById_(assignment.classId);
   const classRecord = group
     ? { classId: group.groupId, className: group.groupName + ' · Kelompok pilihan' }
-    : findById_('Kelas', classId);
-  const subject = findById_('Mapel', subjectId);
+    : findUniqueEntityById_('Kelas', classId);
+  const subject = findUniqueEntityById_('Mapel', subjectId);
   const memberIds = group ? (function () {
     const ids = [];
     const seenMembers = Object.create(null);
     getRows_('PesertaMapelPilihan').filter(function (row) {
-      return String(row.groupId) === String(group.groupId);
+      return String(row.groupId || '').trim() === String(group.groupId || '').trim();
     }).forEach(function (row) {
       const studentId = String(row.studentId || '').trim();
       if (!studentId || seenMembers[studentId]) {
@@ -2764,11 +2764,11 @@ function getTeacherGradeList_(data, user) {
     return ids;
   })() : null;
   const students = getRows_('Siswa').filter(function (row) {
-    return toBoolean_(row.isActive) && (group ? memberIds.indexOf(String(row.studentId)) !== -1 : String(row.classId) === classId);
+    return toBoolean_(row.isActive) && (group ? memberIds.indexOf(String(row.studentId || '').trim()) !== -1 : String(row.classId) === classId);
   });
   const seenStudentIds = Object.create(null);
   students.forEach(function (student) {
-    const id = String(student.studentId || '');
+    const id = String(student.studentId || '').trim();
     if (!id || seenStudentIds[id]) {
       throw apiError_('DATA_INCONSISTENT', 'Daftar nilai tidak dapat ditampilkan karena ID siswa kosong atau terduplikasi. Periksa sheet Siswa.');
     }
@@ -2777,24 +2777,24 @@ function getTeacherGradeList_(data, user) {
   const gradeMap = Object.create(null);
   const assessmentMap = Object.create(null);
   const studentById = Object.create(null);
-  students.forEach(function (student) { studentById[String(student.studentId)] = student; });
+  students.forEach(function (student) { studentById[String(student.studentId || '').trim()] = student; });
   getRows_('NilaiAsesmen').filter(function (row) {
-    const student = studentById[String(row.studentId)];
-    return student && String(row.classId) === String(student.classId) && String(row.subjectId) === subjectId &&
+    const student = studentById[String(row.studentId || '').trim()];
+    return student && String(row.classId || '').trim() === String(student.classId || '').trim() && String(row.subjectId) === subjectId &&
       String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
   }).forEach(function (row) {
-    const studentKey = String(row.studentId);
+    const studentKey = String(row.studentId || '').trim();
     if (assessmentMap[studentKey]) {
       throw apiError_('DATA_INCONSISTENT', 'Ditemukan lebih dari satu data asesmen untuk siswa ' + (studentById[studentKey].fullName || studentKey) + '. Periksa sheet NilaiAsesmen.');
     }
     assessmentMap[studentKey] = row;
   });
   getRows_('Nilai').filter(function (row) {
-    const student = studentById[String(row.studentId)];
-    return student && String(row.classId) === String(student.classId) && String(row.subjectId) === subjectId &&
+    const student = studentById[String(row.studentId || '').trim()];
+    return student && String(row.classId || '').trim() === String(student.classId || '').trim() && String(row.subjectId) === subjectId &&
       String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
   }).forEach(function (grade) {
-    const studentKey = String(grade.studentId);
+    const studentKey = String(grade.studentId || '').trim();
     if (gradeMap[studentKey]) {
       throw apiError_('DATA_INCONSISTENT', 'Ditemukan lebih dari satu data nilai untuk siswa ' + (studentById[studentKey].fullName || studentKey) + '. Periksa sheet Nilai.');
     }
@@ -2804,9 +2804,9 @@ function getTeacherGradeList_(data, user) {
     term: term, locked: isSemesterLocked_(term.academicYear, term.semester), scoreWeights: getScoreWeights_(),
     class: classRecord, subject: subject,
     students: students.map(function (student) {
-      const grade = gradeMap[String(student.studentId)] || null;
+      const grade = gradeMap[String(student.studentId || '').trim()] || null;
       if (grade) {
-        const assessment = assessmentMap[String(student.studentId)] || null;
+        const assessment = assessmentMap[String(student.studentId || '').trim()] || null;
         grade.asatScore = assessment ? assessment.asatScore : '';
         grade.asasScore = assessment ? assessment.asasScore : '';
       }
