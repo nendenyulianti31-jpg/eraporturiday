@@ -2079,6 +2079,25 @@ function saveElectiveGroup_(data, user) {
         String(row.subjectId) === subjectId && String(row.academicYear) === academicYear && String(row.semester) === semester;
     }).map(function (row) { return Object.assign({}, row); });
     const previousParticipants = getRows_('PesertaMapelPilihan').filter(function (row) { return String(row.groupId) === groupId; }).map(function (row) { return Object.assign({}, row); });
+    const assignmentSnapshotIds = Object.create(null);
+    previousAssignments.forEach(function (row) {
+      const id = String(row.assignmentId || '').trim();
+      if (!id || assignmentSnapshotIds[id]) {
+        throw apiError_('DATA_INCONSISTENT', 'ID penugasan kosong atau terduplikasi pada data yang akan diubah. Perbaiki sheet Pengampu sebelum menyimpan kelompok.');
+      }
+      assignmentSnapshotIds[id] = true;
+    });
+    const participantSnapshotIds = Object.create(null);
+    const participantStudentIds = Object.create(null);
+    previousParticipants.forEach(function (row) {
+      const participantId = String(row.participantId || '').trim();
+      const studentId = String(row.studentId || '').trim();
+      if (!participantId || participantSnapshotIds[participantId] || !studentId || participantStudentIds[studentId]) {
+        throw apiError_('DATA_INCONSISTENT', 'Data peserta kelompok memiliki ID kosong/duplikat atau siswa ganda. Perbaiki sheet PesertaMapelPilihan sebelum menyimpan kelompok.');
+      }
+      participantSnapshotIds[participantId] = true;
+      participantStudentIds[studentId] = true;
+    });
     try {
       const now = nowIso_();
       const group = {
