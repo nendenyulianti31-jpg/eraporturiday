@@ -3163,7 +3163,10 @@ function getGradeCompleteness_(data, homeroomUser) {
   const allowedClasses = homeroomUser ? getHomeroomClassRecords_(homeroomUser) : getReferenceRows_('Kelas').filter(function (row) { return toBoolean_(row.isActive); });
   const classIds = allowedClasses.map(function (row) { return String(row.classId); });
   const classIdSet = Object.create(null);
-  classIds.forEach(function (id) { classIdSet[id] = true; });
+  classIds.forEach(function (id) {
+    if (classIdSet[id]) throw apiError_('DATA_INCONSISTENT', 'ID kelas terduplikasi. Perbaiki sheet Kelas sebelum menghitung kelengkapan semester.');
+    classIdSet[id] = true;
+  });
 
   // Ambil snapshot sekali agar ringkasan tidak membaca sheet berulang kali
   // untuk setiap kelas, kelompok pilihan, dan peserta.
@@ -3171,11 +3174,19 @@ function getGradeCompleteness_(data, homeroomUser) {
     return classIdSet[String(row.classId)] && toBoolean_(row.isActive);
   });
   const studentById = Object.create(null);
-  students.forEach(function (student) { studentById[String(student.studentId)] = student; });
+  students.forEach(function (student) {
+    const id = String(student.studentId);
+    if (studentById[id]) throw apiError_('DATA_INCONSISTENT', 'ID siswa terduplikasi. Perbaiki sheet Siswa sebelum menghitung kelengkapan semester.');
+    studentById[id] = student;
+  });
   const participants = getRows_('PesertaMapelPilihan');
   const groups = getRows_('KelompokMapelPilihan').filter(function (row) { return toBoolean_(row.isActive); });
   const groupById = Object.create(null);
-  groups.forEach(function (group) { groupById[String(group.groupId)] = group; });
+  groups.forEach(function (group) {
+    const id = String(group.groupId);
+    if (groupById[id]) throw apiError_('DATA_INCONSISTENT', 'ID kelompok mapel pilihan terduplikasi. Perbaiki sheet KelompokMapelPilihan.');
+    groupById[id] = group;
+  });
 
   function groupMatchesAssignment_(group, assignment) {
     return Boolean(group) &&
@@ -3202,6 +3213,12 @@ function getGradeCompleteness_(data, homeroomUser) {
       const student = studentById[String(participant.studentId)];
       return Boolean(student);
     });
+  });
+  const assignmentKeys = Object.create(null);
+  assignments.forEach(function (assignment) {
+    const key = [assignment.teacherId, assignment.subjectId, assignment.classId, assignment.academicYear, assignment.semester].join('|');
+    if (assignmentKeys[key]) throw apiError_('DATA_INCONSISTENT', 'Penugasan guru terduplikasi. Perbaiki sheet Pengampu sebelum menghitung kelengkapan semester.');
+    assignmentKeys[key] = true;
   });
 
   const grades = getRows_('Nilai').filter(function (row) {
