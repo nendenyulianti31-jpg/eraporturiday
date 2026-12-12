@@ -3484,8 +3484,10 @@ function saveAttendance_(data, user) {
     // Hak akses diperiksa ulang di dalam lock untuk mencegah perubahan kelas/penugasan saat menunggu.
     requireHomeroomStudent_(user, studentId, classId);
     const previous = getRows_('Absensi').find(function (row) {
-      return String(row.studentId) === studentId && String(row.classId) === classId &&
-        String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
+      return String(row.studentId === null || row.studentId === undefined ? '' : row.studentId).trim() === studentId.trim() &&
+        String(row.classId === null || row.classId === undefined ? '' : row.classId).trim() === classId.trim() &&
+        String(row.academicYear === null || row.academicYear === undefined ? '' : row.academicYear).trim() === String(term.academicYear).trim() &&
+        String(row.semester === null || row.semester === undefined ? '' : row.semester).trim() === String(term.semester).trim();
     });
     const saved = upsertStudentRecord_('Absensi', 'attendanceId', ['studentId', 'classId', 'academicYear', 'semester'], record);
     try {
@@ -3582,8 +3584,10 @@ function saveHomeroomNote_(data, user) {
     // Hak akses diperiksa ulang di dalam lock untuk mencegah perubahan kelas/penugasan saat menunggu.
     requireHomeroomStudent_(user, studentId, classId);
     const previous = getRows_('CatatanWali').find(function (row) {
-      return String(row.studentId) === studentId && String(row.classId) === classId &&
-        String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
+      return String(row.studentId === null || row.studentId === undefined ? '' : row.studentId).trim() === studentId.trim() &&
+        String(row.classId === null || row.classId === undefined ? '' : row.classId).trim() === classId.trim() &&
+        String(row.academicYear === null || row.academicYear === undefined ? '' : row.academicYear).trim() === String(term.academicYear).trim() &&
+        String(row.semester === null || row.semester === undefined ? '' : row.semester).trim() === String(term.semester).trim();
     });
     const saved = upsertStudentRecord_('CatatanWali', 'noteId', ['studentId', 'classId', 'academicYear', 'semester'], record);
     try {
