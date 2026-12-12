@@ -2275,7 +2275,13 @@ function deleteElectiveGroup_(data, user) {
 
 function getTeacherAssignments_(data, user) {
   const term = getActiveTerm_(data);
-  const assignments = getReferenceRows_('Pengampu').filter(function (row) {
+  const allAssignments = getReferenceRows_('Pengampu');
+  const assignmentIdCounts = Object.create(null);
+  allAssignments.forEach(function (row) {
+    const id = String(row.assignmentId || '').trim();
+    if (id) assignmentIdCounts[id] = (assignmentIdCounts[id] || 0) + 1;
+  });
+  const assignments = allAssignments.filter(function (row) {
     if (String(row.teacherId) !== String(user.userId) || String(row.academicYear) !== term.academicYear || String(row.semester) !== term.semester) return false;
     const group = electiveGroupById_(row.classId);
     if (group) {
@@ -2294,7 +2300,7 @@ function getTeacherAssignments_(data, user) {
     const keyParts = [row.teacherId, row.classId, row.subjectId, row.academicYear, row.semester]
       .map(function (value) { return String(value || '').trim(); });
     const naturalKey = JSON.stringify(keyParts);
-    if (!assignmentId || assignmentIds[assignmentId] || keyParts.some(function (value) { return !value; }) || assignmentKeys[naturalKey]) {
+    if (!assignmentId || assignmentIdCounts[assignmentId] !== 1 || assignmentIds[assignmentId] || keyParts.some(function (value) { return !value; }) || assignmentKeys[naturalKey]) {
       throw apiError_('DATA_INCONSISTENT', 'Daftar penugasan tidak dapat ditampilkan karena terdapat ID kosong/duplikat atau penugasan ganda. Periksa sheet Pengampu.');
     }
     assignmentIds[assignmentId] = true;
@@ -2381,8 +2387,13 @@ function requireTeacherAssignment_(user, classId, subjectId, term, studentId) {
   if (!assignment) {
     throw apiError_('FORBIDDEN', 'Guru tidak ditugaskan pada mapel, kelas, atau semester tersebut.');
   }
+  const assignmentFields = ['assignmentId', 'teacherId', 'classId', 'subjectId', 'academicYear', 'semester'];
+  if (assignmentFields.some(function (field) { return !String(assignment[field] || '').trim(); })) {
+    throw apiError_('DATA_INCONSISTENT', 'Data penugasan memiliki ID atau referensi wajib yang kosong. Periksa sheet Pengampu.');
+  }
+  const normalizedAssignmentId = String(assignment.assignmentId).trim();
   const duplicateAssignmentId = allAssignments.filter(function (row) {
-    return String(row.assignmentId) === String(assignment.assignmentId);
+    return String(row.assignmentId || '').trim() === normalizedAssignmentId;
   });
   if (duplicateAssignmentId.length > 1) {
     throw apiError_('DATA_INCONSISTENT', 'ID penugasan ditemukan lebih dari satu kali. Periksa sheet Pengampu.');
