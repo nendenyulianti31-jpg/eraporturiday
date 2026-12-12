@@ -3156,7 +3156,7 @@ function finalizeTeacherGrade_(data, user) {
         String(tp.semester) === String(assignment.semester) && toBoolean_(tp.isActive);
     });
     if (activeTps.length) {
-      const seenTpIds = {};
+      const seenTpIds = Object.create(null);
       activeTps.forEach(function (tp) {
         const key = String(tp.tpId || '').trim();
         if (!key || seenTpIds[key]) {
@@ -3262,10 +3262,10 @@ function getHomeroomClasses_(user) {
 }
 
 function requireHomeroomStudent_(user, studentId, classId) {
-  const classRecord = getHomeroomClassRecords_(user).find(function (row) { return String(row.classId) === String(classId); });
+  const classRecord = getHomeroomClassRecords_(user).find(function (row) { return String(row.classId || '').trim() === String(classId || '').trim(); });
   if (!classRecord) throw apiError_('FORBIDDEN', 'Wali kelas tidak ditetapkan pada kelas ini.');
   const student = findUniqueEntityById_('Siswa', studentId);
-  if (!student || !toBoolean_(student.isActive) || String(student.classId) !== String(classId)) {
+  if (!student || !toBoolean_(student.isActive) || String(student.classId || '').trim() !== String(classId || '').trim()) {
     throw apiError_('FORBIDDEN', 'Siswa tidak aktif atau tidak berada di kelas wali tersebut.');
   }
   return { student: student, classRecord: classRecord };
@@ -3277,7 +3277,7 @@ function getHomeroomStudents_(data, user) {
     throw apiError_('FORBIDDEN', 'Kelas bukan tanggung jawab wali kelas ini.');
   }
   const students = getRows_('Siswa').filter(function (row) {
-    return String(row.classId) === classId && toBoolean_(row.isActive);
+    return String(row.classId || '').trim() === classId && toBoolean_(row.isActive);
   });
   const seen = Object.create(null);
   students.forEach(function (row) {
