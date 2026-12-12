@@ -2422,9 +2422,9 @@ function getTeacherTpList_(data, user) {
   }).sort(function (a, b) { return Number(a.sequence) - Number(b.sequence); }).map(function (tp) {
     const copy = Object.assign({}, tp); delete copy._rowNumber; return copy;
   });
-  const tpIds = {};
+  const tpIds = Object.create(null);
   tps.forEach(function (tp) {
-    const id = String(tp.tpId || '');
+    const id = String(tp.tpId || '').trim();
     if (!id || tpIds[id]) {
       throw apiError_('DATA_INCONSISTENT', 'Daftar TP tidak dapat ditampilkan karena ID TP kosong atau terduplikasi pada penugasan ini. Periksa sheet TujuanPembelajaran.');
     }
@@ -2434,10 +2434,11 @@ function getTeacherTpList_(data, user) {
     return String(item.assignmentId) === String(context.assignment.assignmentId) &&
       tpIds[String(item.tpId)];
   });
-  const achievementKeys = {};
+  const achievementKeys = Object.create(null);
   achievements.forEach(function (item) {
-    const key = [item.tpId, item.studentId].map(function (value) { return String(value || ''); }).join('|');
-    if (!item.studentId || achievementKeys[key]) {
+    const studentId = String(item.studentId || '').trim();
+    const key = JSON.stringify([String(item.tpId || '').trim(), studentId]);
+    if (!studentId || achievementKeys[key]) {
       throw apiError_('DATA_INCONSISTENT', 'Capaian TP tidak dapat ditampilkan karena terdapat data siswa kosong atau capaian ganda untuk TP yang sama. Periksa sheet CapaianTP.');
     }
     achievementKeys[key] = true;
@@ -2495,12 +2496,15 @@ function saveTeacherTp_(data, user) {
     if (hasFinalGrade) {
       throw apiError_('CONFLICT', 'Definisi TP dikunci karena sudah ada nilai FINAL pada mapel dan kelas ini. Hubungi admin jika perlu koreksi data.');
     }
-    const duplicate = all.find(function (tp) {
+    const duplicateSequences = all.filter(function (tp) {
       return String(tp.assignmentId) === String(context.assignment.assignmentId) &&
         Number(tp.sequence) === sequence && toBoolean_(tp.isActive) &&
         (!current || String(tp.tpId) !== String(current.tpId));
     });
-    if (duplicate) throw apiError_('CONFLICT', 'Nomor TP tersebut sudah digunakan pada mapel dan kelas ini.');
+    if (duplicateSequences.length > 1) {
+      throw apiError_('DATA_INCONSISTENT', 'Nomor TP pada penugasan ini sudah terduplikasi. Perbaiki sheet TujuanPembelajaran sebelum menyimpan.');
+    }
+    if (duplicateSequences.length === 1) throw apiError_('CONFLICT', 'Nomor TP tersebut sudah digunakan pada mapel dan kelas ini.');
     const now = nowIso_();
     const record = {
       tpId: current ? current.tpId : makeId_(), assignmentId: context.assignment.assignmentId,
@@ -2547,7 +2551,7 @@ function saveTeacherTpAssessmentsBulk_(data, user) {
     const assignments = getReferenceRows_('Pengampu');
     const electiveGroups = getRows_('KelompokMapelPilihan');
     const electiveParticipants = getRows_('PesertaMapelPilihan');
-    const seen = {};
+    const seen = Object.create(null);
     const updates = [];
     const inserts = [];
     const now = nowIso_();
@@ -2555,7 +2559,7 @@ function saveTeacherTpAssessmentsBulk_(data, user) {
     items.forEach(function (item, index) {
       const tpId = requiredString_(item.tpId, 'ID TP', 100);
       const studentId = requiredString_(item.studentId, 'ID siswa', 100);
-      const uniqueKey = tpId + ':' + studentId;
+      const uniqueKey = JSON.stringify([tpId, studentId]);
       if (seen[uniqueKey]) throw apiError_('VALIDATION_ERROR', 'TP dan siswa duplikat pada baris ' + (index + 1) + '.');
       seen[uniqueKey] = true;
 
