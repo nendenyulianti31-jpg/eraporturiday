@@ -1243,7 +1243,7 @@ export default function TeacherPage() {
                   const highest=Math.max(0,...tpList.map(tp=>Number(tp.sequence)||0),...tpDefinitionDrafts.map(item=>Number(item.sequence)||0));
                   setTpDefinitionDrafts(current=>[...current,{draftId:'tp-draft-'+(++tpDefinitionDraftIdRef.current),sequence:String(highest+1),title:''}]);
                 }}>＋ Tambah baris TP</button>
-                <button type="button" className="button-primary min-h-10 px-4 text-xs" disabled={locked||tpSaving||tpDefinitionDrafts.length===0} onClick={saveTpDefinitionDrafts}>{tpSaving?'Menyimpan TP…':'Simpan Draft TP ('+tpDefinitionDrafts.length+')'}</button>
+                <button type="button" className="button-primary min-h-10 px-4 text-xs" disabled={locked||tpSaving||tpDefinitionDrafts.length===0} onClick={saveTpDefinitionDrafts}>{tpSaving?'Menyimpan TP…':'Simpan daftar TP ('+tpDefinitionDrafts.length+')'}</button>
               </div>
             </div>}
           </div>
