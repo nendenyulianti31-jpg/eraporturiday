@@ -2976,7 +2976,7 @@ function saveTeacherGradesBulk_(data, user) {
 function finalizeTeacherGrade_(data, user) {
   const gradeId = requiredString_(data.gradeId, 'ID nilai', 100);
   return withWriteLock_(function () {
-    const grade = findById_('Nilai', gradeId);
+    const grade = findUniqueEntityById_('Nilai', gradeId);
     if (!grade) throw apiError_('NOT_FOUND', 'Draft nilai tidak ditemukan.');
     const duplicateGrades = getRows_('Nilai').filter(function (row) {
       return String(row.studentId) === String(grade.studentId) &&
@@ -3010,6 +3010,14 @@ function finalizeTeacherGrade_(data, user) {
         String(tp.semester) === String(assignment.semester) && toBoolean_(tp.isActive);
     });
     if (activeTps.length) {
+      const seenTpIds = {};
+      activeTps.forEach(function (tp) {
+        const key = String(tp.tpId);
+        if (seenTpIds[key]) {
+          throw apiError_('DATA_INCONSISTENT', 'Ditemukan ID tujuan pembelajaran yang terduplikasi pada penugasan ini. Periksa sheet TujuanPembelajaran sebelum finalisasi.');
+        }
+        seenTpIds[key] = true;
+      });
       const achievements = getRows_('CapaianTP').filter(function (item) {
         return String(item.studentId) === String(grade.studentId) &&
           String(item.assignmentId) === String(assignment.assignmentId) &&
