@@ -3530,11 +3530,15 @@ function buildStudentReport_(studentId, classId, term, owned) {
     return row.status === 'FINAL';
   }).map(function (grade) {
     const subject = findUniqueEntityById_('Mapel', grade.subjectId);
-    const gradeAssignment = getReferenceRows_('Pengampu').find(function (assignment) {
+    const gradeAssignments = getReferenceRows_('Pengampu').filter(function (assignment) {
       return String(assignment.teacherId) === String(grade.teacherId) && String(assignment.subjectId) === String(grade.subjectId) &&
         String(assignment.academicYear) === term.academicYear && String(assignment.semester) === term.semester &&
         (String(assignment.classId) === String(classId) || (Boolean(electiveGroupById_(assignment.classId)) && isElectiveParticipant_(assignment.classId, studentId)));
     });
+    if (gradeAssignments.length > 1) {
+      throw apiError_('DATA_INCONSISTENT', 'Rapor tidak dapat dibuat karena penugasan guru untuk mata pelajaran ini terduplikasi. Periksa sheet Pengampu.');
+    }
+    const gradeAssignment = gradeAssignments[0] || null;
     const tpClassId = gradeAssignment ? String(gradeAssignment.classId) : String(classId);
     const tpRows = reportTps.filter(function (tp) {
       return String(tp.teacherId) === String(grade.teacherId) && String(tp.subjectId) === String(grade.subjectId) &&
