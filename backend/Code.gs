@@ -884,7 +884,13 @@ function getReferenceRows_(sheetName) {
     try { return JSON.parse(cached); } catch (error) { cache.remove(key); }
   }
   const rows = getRows_(sheetName);
-  cache.put(key, JSON.stringify(rows), APP.REFERENCE_CACHE_SECONDS);
+  // CacheService memiliki batas ukuran per item. Kegagalan cache tidak boleh
+  // menggagalkan pembacaan data referensi yang sebenarnya berhasil.
+  try {
+    cache.put(key, JSON.stringify(rows), APP.REFERENCE_CACHE_SECONDS);
+  } catch (cacheError) {
+    // Lanjutkan dengan data langsung dari spreadsheet.
+  }
   return rows;
 }
 
@@ -2473,11 +2479,15 @@ function saveTeacherTpAssessmentsBulk_(data, user) {
         throw apiError_('FORBIDDEN', 'Siswa pada baris ' + (index + 1) + ' bukan peserta kelas/kelompok aktif pada penugasan.');
       }
 
-      const grade = grades.find(function (row) {
+      const matchingGrades = grades.filter(function (row) {
         return String(row.studentId) === studentId && String(row.subjectId) === String(tp.subjectId) &&
           String(row.classId) === String(student.classId) && String(row.academicYear) === term.academicYear &&
           String(row.semester) === term.semester;
       });
+      if (matchingGrades.length > 1) {
+        throw apiError_('DATA_INCONSISTENT', 'Ditemukan lebih dari satu nilai untuk siswa ' + student.fullName + ' pada mata pelajaran ini. Periksa sheet Nilai sebelum menyimpan capaian TP.');
+      }
+      const grade = matchingGrades[0] || null;
       if (grade && grade.status === 'FINAL') throw apiError_('GRADE_FINAL', 'Nilai mapel siswa ' + student.fullName + ' sudah FINAL.');
 
       const score = asFiniteNumber_(item.score, 'Nilai capaian TP', 0, 100);
@@ -2600,12 +2610,24 @@ function getTeacherGradeList_(data, user) {
     const student = studentById[String(row.studentId)];
     return student && String(row.classId) === String(student.classId) && String(row.subjectId) === subjectId &&
       String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
-  }).forEach(function (row) { assessmentMap[String(row.studentId)] = row; });
+  }).forEach(function (row) {
+    const studentKey = String(row.studentId);
+    if (assessmentMap[studentKey]) {
+      throw apiError_('DATA_INCONSISTENT', 'Ditemukan lebih dari satu data asesmen untuk siswa ' + (studentById[studentKey].fullName || studentKey) + '. Periksa sheet NilaiAsesmen.');
+    }
+    assessmentMap[studentKey] = row;
+  });
   getRows_('Nilai').filter(function (row) {
     const student = studentById[String(row.studentId)];
     return student && String(row.classId) === String(student.classId) && String(row.subjectId) === subjectId &&
       String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
-  }).forEach(function (grade) { gradeMap[String(grade.studentId)] = publicGrade_(grade); });
+  }).forEach(function (grade) {
+    const studentKey = String(grade.studentId);
+    if (gradeMap[studentKey]) {
+      throw apiError_('DATA_INCONSISTENT', 'Ditemukan lebih dari satu data nilai untuk siswa ' + (studentById[studentKey].fullName || studentKey) + '. Periksa sheet Nilai.');
+    }
+    gradeMap[studentKey] = publicGrade_(grade);
+  });
   return {
     term: term, locked: isSemesterLocked_(term.academicYear, term.semester), scoreWeights: getScoreWeights_(),
     class: classRecord, subject: subject,
@@ -3062,7 +3084,11 @@ function getGradeCompleteness_(data, homeroomUser) {
   });
   const gradeByKey = Object.create(null);
   grades.forEach(function (grade) {
-    gradeByKey[[grade.classId, grade.studentId, grade.subjectId].join('|')] = grade;
+    const key = [grade.classId, grade.studentId, grade.subjectId].join('|');
+    if (gradeByKey[key]) {
+      throw apiError_('DATA_INCONSISTENT', 'Ditemukan data nilai ganda pada kelas, siswa, dan mata pelajaran yang sama. Periksa sheet Nilai sebelum mengunci semester.');
+    }
+    gradeByKey[key] = grade;
   });
 
   const result = allowedClasses.map(function (classRecord) {
