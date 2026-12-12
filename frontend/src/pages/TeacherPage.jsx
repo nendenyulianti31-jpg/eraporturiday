@@ -434,10 +434,31 @@ export default function TeacherPage() {
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-700">Ruang Guru</p>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight text-ink sm:text-3xl">Ruang Guru</h1>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">Alur kerja: pilih mapel dan kelas → pilih siswa atau impor Excel → simpan draft → periksa → finalisasi.</p>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">Kelola nilai dan capaian belajar siswa untuk setiap mata pelajaran dan kelas yang ditugaskan kepada Anda.</p>
         </div>
         {term && <div className="rounded-xl border border-line bg-white px-3.5 py-2.5 text-xs text-muted"><span className="font-semibold text-ink">{term.academicYear}</span><span className="mx-2 text-slate-300">·</span>{term.semester}</div>}
       </div>
+
+      {['penugasan', 'nilai', 'capaian'].includes(activeTab) && <section aria-label="Tahapan kerja guru" className="rounded-2xl border border-brand-100 bg-brand-50/60 p-4 sm:p-5">
+        <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+          <h2 className="text-sm font-semibold text-ink">Alur kerja guru</h2>
+          <p className="text-xs text-muted">Ikuti tahapan ini agar data siap masuk ke rapor.</p>
+        </div>
+        <ol className="mt-3 grid gap-3 sm:grid-cols-3">
+          <li className="flex items-start gap-3 rounded-xl bg-white p-3">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-100 text-sm font-bold text-brand-700">1</span>
+            <span><strong className="block text-sm text-ink">Pilih penugasan</strong><span className="mt-1 block text-xs leading-5 text-muted">Tentukan mata pelajaran dan kelas yang akan dikelola.</span></span>
+          </li>
+          <li className="flex items-start gap-3 rounded-xl bg-white p-3">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-100 text-sm font-bold text-brand-700">2</span>
+            <span><strong className="block text-sm text-ink">Isi nilai & capaian</strong><span className="mt-1 block text-xs leading-5 text-muted">Pilih siswa, masukkan nilai atau isi capaian kompetensi.</span></span>
+          </li>
+          <li className="flex items-start gap-3 rounded-xl bg-white p-3">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-100 text-sm font-bold text-brand-700">3</span>
+            <span><strong className="block text-sm text-ink">Periksa & finalisasi</strong><span className="mt-1 block text-xs leading-5 text-muted">Periksa hasil. Finalisasi jika semua data sudah benar.</span></span>
+          </li>
+        </ol>
+      </section>}
 
       {error && <div role="alert" className="flex items-start gap-2 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700"><AlertCircle size={17} className="mt-0.5 shrink-0" />{error}</div>}
       {notice && <div role="status" className="save-confirmation flex items-center gap-2 rounded-lg border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"><CheckCircle2 size={17} />{notice}</div>}
@@ -452,20 +473,25 @@ export default function TeacherPage() {
         ) : assignments.length === 0 ? (
           <div className="rounded-xl bg-canvas px-4 py-8 text-center"><Users size={24} className="mx-auto text-slate-400" /><p className="mt-2 text-sm font-semibold text-ink">Belum ada penugasan aktif</p><p className="mt-1 text-xs text-muted">Hubungi administrator untuk menetapkan mapel, kelas, tahun ajaran, dan semester.</p></div>
         ) : (
-          <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3 stagger-once">
+          <>
+          <div className="mb-3 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+            <div><h2 className="text-base font-semibold text-ink">Penugasan Anda</h2><p className="mt-1 text-sm text-muted">Pilih satu mata pelajaran dan kelas untuk mulai mengelola data.</p></div>
+            <p className="text-xs font-medium text-muted">{assignments.length} penugasan tersedia</p>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 stagger-once">
             {assignments.map((assignment) => {
               const selected = assignment.assignmentId === activeKey;
               return (
                 <button key={assignment.assignmentId} type="button" onClick={() => setActiveKey(assignment.assignmentId)} className={`rounded-xl border p-3.5 text-left transition ${selected ? 'border-brand-300 bg-brand-50 ring-2 ring-brand-100' : 'border-line bg-white hover:border-slate-300 hover:bg-slate-50'}`}>
-                  <div className="flex items-start justify-between gap-2"><span className="text-sm font-semibold text-ink">{assignment.subject?.subjectName || 'Mapel'}</span>{selected && <Check size={16} className="text-brand-700" />}</div>
-                  <p className="mt-1 text-xs text-muted">{assignment.class?.className || 'Kelas belum tersedia'}</p>
-                  <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px]">
-                  </div>
-                  <p className="mt-2 text-[11px] text-slate-500">{formatGroup(assignment.subject?.subjectGroup)} · Formatif {scoreWeights.formative}% / Sumatif {scoreWeights.summative}% · ASAT {scoreWeights.asat}% · ASAS {scoreWeights.asas}%</p>
+                  <div className="flex items-start justify-between gap-2"><span className="text-base font-semibold text-ink">{assignment.subject?.subjectName || 'Mapel'}</span>{selected && <span className="inline-flex items-center gap-1 rounded-full bg-brand-100 px-2 py-1 text-xs font-semibold text-brand-700"><Check size={13} /> Dipilih</span>}</div>
+                  <p className="mt-1 text-sm font-medium text-muted">{assignment.class?.className || 'Kelas belum tersedia'}</p>
+                  <p className="mt-3 text-xs leading-5 text-slate-600">{formatGroup(assignment.subject?.subjectGroup)}</p>
+                  <p className="mt-1 text-xs leading-5 text-slate-500">Bobot: Formatif {scoreWeights.formative}% · Sumatif {scoreWeights.summative}% · ASAT {scoreWeights.asat}% · ASAS {scoreWeights.asas}%</p>
                 </button>
               );
             })}
           </div>
+          </>
         )}
       </section>}
 
@@ -506,19 +532,25 @@ export default function TeacherPage() {
               <div><h2 className="text-base font-semibold text-ink">{activeAssignment.subject?.subjectName}</h2><p className="mt-1 text-xs text-muted">{activeAssignment.class?.className} · {formatGroup(activeAssignment.subject?.subjectGroup)}</p></div>
               <span className="rounded-full bg-canvas px-3 py-1.5 text-xs font-medium text-muted">{rows.length} siswa</span>
             </div>
-            <div className="mt-3"><input type="search" className="field-control" value={studentSearch} onChange={event=>{setStudentSearch(event.target.value);setStudentPage(1);}} placeholder="Cari nama siswa, NIS, atau status nilai…" aria-label="Cari siswa" /></div><div key={studentPage} className="mt-4 overflow-hidden rounded-xl border border-line pagination-page">
-              <div className="hidden grid-cols-[minmax(0,1fr)_90px_90px_82px] gap-3 bg-canvas px-3 py-2.5 text-[10px] font-semibold uppercase tracking-wide text-muted sm:grid"><span>Nama siswa</span><span>Formatif</span><span>Sumatif</span><span>Status</span></div>
+            <div className="mt-3"><label htmlFor="teacher-student-search" className="form-label">Cari siswa</label><input id="teacher-student-search" type="search" className="field-control" value={studentSearch} onChange={event=>{setStudentSearch(event.target.value);setStudentPage(1);}} placeholder="Ketik nama, NIS, atau status nilai…" aria-label="Cari siswa" /></div>
+            <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 rounded-xl bg-canvas px-3 py-2.5 text-xs text-muted" aria-label="Keterangan status nilai">
+              <span className="inline-flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-slate-400"></span><strong className="text-ink">KOSONG</strong> Belum ada nilai tersimpan</span>
+              <span className="inline-flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-amber-500"></span><strong className="text-ink">DRAFT</strong> Tersimpan, belum final</span>
+              <span className="inline-flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-emerald-600"></span><strong className="text-ink">FINAL</strong> Sudah final, tidak dapat diubah</span>
+            </div>
+            <div key={studentPage} className="mt-4 overflow-hidden rounded-xl border border-line pagination-page">
+              <div className="hidden grid-cols-[minmax(0,1fr)_90px_90px_82px] gap-3 bg-canvas px-3 py-2.5 text-xs font-semibold uppercase tracking-wide text-muted sm:grid"><span>Nama siswa</span><span>Formatif</span><span>Sumatif</span><span>Status</span></div>
               {loadingGrades ? (
                 <div className="space-y-2 p-3" role="status" aria-label="Memuat daftar siswa">
                   {[0, 1, 2].map((item) => <div key={item} className="flex items-center gap-3 rounded-lg border border-line p-3"><div className="skeleton-shimmer h-10 w-10 rounded-full" /><div className="min-w-0 flex-1"><div className="skeleton-shimmer h-3.5 w-1/2 rounded" /><div className="skeleton-shimmer mt-2 h-3 w-1/3 rounded" /></div></div>)}
                 </div>
               ) : rows.length === 0 ? <div className="py-8 text-center text-sm text-muted">Belum ada siswa aktif pada kelas ini.</div> : visibleRows.map(({ student, grade }) => (
                 <button key={student.studentId} type="button" onClick={() => setSelectedStudentId(student.studentId)} className={`grid min-h-[76px] w-full grid-cols-1 gap-1 border-t border-line px-4 py-4 text-left transition-colors first:border-t-0 hover:bg-canvas sm:min-h-0 sm:grid-cols-[minmax(0,1fr)_90px_90px_82px] sm:items-center sm:gap-3 ${selectedStudentId === student.studentId ? 'bg-brand-50' : 'bg-white hover:bg-slate-50'}`}>
-                  <span className="min-w-0"><span className="block truncate text-sm font-medium text-ink">{student.fullName}</span><span className="mt-0.5 block text-[11px] text-muted">NIS {student.nis || '—'}</span></span>
+                  <span className="min-w-0"><span className="block truncate text-sm font-medium text-ink">{student.fullName}</span><span className="mt-0.5 block text-xs text-muted">NIS {student.nis || '—'}</span></span>
                   <span className="text-xs text-muted sm:hidden">Formatif: {grade?.formativeAverage ?? '—'} · Sumatif: {grade?.summativeAverage ?? '—'}</span>
                   <span className="hidden sm:block"><ScorePill score={grade?.formativeAverage} /></span>
                   <span className="hidden sm:block"><ScorePill score={grade?.summativeAverage} /></span>
-                  <span className={`w-fit rounded-full px-2.5 py-1 text-[10px] font-semibold ${grade?.status === 'FINAL' ? 'bg-emerald-50 text-emerald-700' : grade?.status === 'DRAFT' ? 'bg-amber-50 text-amber-700' : 'bg-slate-100 text-slate-500'}`}>{grade?.status || 'KOSONG'}</span>
+                  <span className={`w-fit rounded-full px-2.5 py-1 text-xs font-semibold ${grade?.status === 'FINAL' ? 'bg-emerald-50 text-emerald-700' : grade?.status === 'DRAFT' ? 'bg-amber-50 text-amber-700' : 'bg-slate-100 text-slate-500'}`}>{grade?.status || 'KOSONG'}</span>
                 </button>
               ))}
             </div>
