@@ -3025,9 +3025,7 @@ function saveTeacherGrade_(data, user) {
         if (current) {
           writeRecord_('Nilai', current._rowNumber, current);
         } else {
-          const inserted = getRows_('Nilai').find(function (row) {
-            return String(row.gradeId) === String(record.gradeId);
-          });
+          const inserted = findUniqueEntityById_('Nilai', record.gradeId);
           if (inserted) deleteRecord_('Nilai', inserted._rowNumber);
         }
       } catch (rollbackError) {
@@ -3044,7 +3042,7 @@ function saveTeacherGrade_(data, user) {
       try {
         if (current) writeRecord_('Nilai', current._rowNumber, current);
         else {
-          const insertedGrade = getRows_('Nilai').find(function (row) { return String(row.gradeId) === String(record.gradeId); });
+          const insertedGrade = findUniqueEntityById_('Nilai', record.gradeId);
           if (insertedGrade) deleteRecord_('Nilai', insertedGrade._rowNumber);
         }
       } catch (rollbackGradeError) {
@@ -3053,12 +3051,10 @@ function saveTeacherGrade_(data, user) {
       try {
         if (assessmentBefore) writeRecord_('NilaiAsesmen', assessmentBefore._rowNumber, assessmentBefore);
         else {
-          const insertedAssessment = getRows_('NilaiAsesmen').find(function (row) {
-            return String(row.studentId) === studentId && String(row.subjectId) === subjectId &&
-              String(row.classId) === String(student.classId) && String(row.academicYear) === term.academicYear &&
-              String(row.semester) === term.semester && String(row.teacherId) === String(user.userId);
-          });
-          if (insertedAssessment) deleteRecord_('NilaiAsesmen', insertedAssessment._rowNumber);
+          const insertedAssessment = getAssessmentScores_(studentId, subjectId, String(student.classId), term);
+          if (insertedAssessment && String(insertedAssessment.teacherId) === String(user.userId)) {
+            deleteRecord_('NilaiAsesmen', insertedAssessment._rowNumber);
+          }
         }
       } catch (rollbackAssessmentError) {
         rollbackErrors.push('NilaiAsesmen: ' + (rollbackAssessmentError && rollbackAssessmentError.message ? rollbackAssessmentError.message : String(rollbackAssessmentError)));
