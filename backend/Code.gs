@@ -3832,7 +3832,7 @@ function getMergedSubjectDefinitionsForClass_(classRecord) {
   const definitions = [
     {
       id: 'X_IPAS',
-      name: 'Proyek Ilmu Pengetahuan Alam dan Sosial',
+      name: 'PIPAS',
       majorCodes: ['*'],
       subjectGroup: 'UMUM',
       sources: [
