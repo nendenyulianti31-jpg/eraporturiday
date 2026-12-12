@@ -2418,8 +2418,8 @@ function getTeacherTpAssignment_(data, user) {
 function getTeacherTpList_(data, user) {
   const context = getTeacherTpAssignment_(data, user);
   const tps = getRows_('TujuanPembelajaran').filter(function (tp) {
-    return String(tp.assignmentId) === String(context.assignment.assignmentId) &&
-      String(tp.teacherId) === String(user.userId) && toBoolean_(tp.isActive);
+    return String(tp.assignmentId || '').trim() === String(context.assignment.assignmentId || '').trim() &&
+      String(tp.teacherId || '').trim() === String(user.userId || '').trim() && toBoolean_(tp.isActive);
   }).sort(function (a, b) { return Number(a.sequence) - Number(b.sequence); }).map(function (tp) {
     const copy = Object.assign({}, tp); delete copy._rowNumber; return copy;
   });
@@ -2432,8 +2432,8 @@ function getTeacherTpList_(data, user) {
     tpIds[id] = true;
   });
   const achievements = getRows_('CapaianTP').filter(function (item) {
-    return String(item.assignmentId) === String(context.assignment.assignmentId) &&
-      tpIds[String(item.tpId)];
+    return String(item.assignmentId || '').trim() === String(context.assignment.assignmentId || '').trim() &&
+      tpIds[String(item.tpId || '').trim()];
   });
   const achievementKeys = Object.create(null);
   achievements.forEach(function (item) {
