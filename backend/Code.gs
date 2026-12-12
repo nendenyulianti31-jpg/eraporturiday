@@ -310,7 +310,7 @@ function loginWithProof_(data) {
 
   const username = String(challenge.username || '');
   assertLoginNotLocked_(username);
-  const user = findByField_('Users', 'username', username, false);
+  const user = findUniqueUserByField_('username', username, true);
   if (!user || !toBoolean_(user.isActive) || String(user.userId) !== String(challenge.userId)) {
     recordLoginFailure_(username);
     throw apiError_('INVALID_CREDENTIALS', 'Username atau password salah.');
