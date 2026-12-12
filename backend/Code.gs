@@ -2397,7 +2397,11 @@ function saveTeacherTp_(data, user) {
     const all = getRows_('TujuanPembelajaran');
     let current = null;
     if (data.tpId) {
-      current = all.find(function (tp) { return String(tp.tpId) === String(data.tpId); }) || null;
+      const matchingTps = all.filter(function (tp) { return String(tp.tpId) === String(data.tpId); });
+      if (matchingTps.length > 1) {
+        throw apiError_('DATA_INCONSISTENT', 'ID tujuan pembelajaran terduplikasi. Perbaiki sheet TujuanPembelajaran sebelum mengubah TP.');
+      }
+      current = matchingTps[0] || null;
       if (!current || String(current.assignmentId) !== String(context.assignment.assignmentId) ||
           String(current.teacherId) !== String(user.userId)) {
         throw apiError_('FORBIDDEN', 'TP tidak termasuk penugasan ini.');
