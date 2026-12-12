@@ -2290,6 +2290,18 @@ function getTeacherAssignments_(data, user) {
     const classRecord = findByIdCached_('Kelas', row.classId);
     return Boolean(classRecord && toBoolean_(classRecord.isActive));
   });
+  const assignmentIds = Object.create(null);
+  const assignmentKeys = Object.create(null);
+  assignments.forEach(function (row) {
+    const assignmentId = String(row.assignmentId || '').trim();
+    const naturalKey = [row.teacherId, row.classId, row.subjectId, row.academicYear, row.semester]
+      .map(function (value) { return String(value || '').trim(); }).join('|');
+    if (!assignmentId || assignmentIds[assignmentId] || naturalKey.indexOf('||') !== -1 || assignmentKeys[naturalKey]) {
+      throw apiError_('DATA_INCONSISTENT', 'Daftar penugasan tidak dapat ditampilkan karena terdapat ID kosong/duplikat atau penugasan ganda. Periksa sheet Pengampu.');
+    }
+    assignmentIds[assignmentId] = true;
+    assignmentKeys[naturalKey] = true;
+  });
   return { term: term, locked: isSemesterLocked_(term.academicYear, term.semester), assignments: enrichAssignments_(assignments), scoreWeights: getScoreWeights_() };
 }
 
