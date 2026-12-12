@@ -1410,12 +1410,12 @@ function updateUser_(data, actor) {
       const activeAdminCount = getRows_('Users').filter(function (row) { return toBoolean_(row.isActive) && parseJsonArray_(row.roles).indexOf('ADMIN') !== -1; }).length;
       if (activeAdminCount <= 1) throw apiError_('CONFLICT', 'Tidak dapat menonaktifkan atau menghapus role ADMIN terakhir.');
     }
-    const usernameChanged = String(next.username || '').toLowerCase() !== String(current.username || '').toLowerCase();
-    if (usernameChanged && userRows.some(function (row) {
-      return String(row.userId) !== userId &&
-        String(row.username || '').toLowerCase() === String(next.username || '').toLowerCase();
-    })) {
-      throw apiError_('DUPLICATE', 'Username sudah digunakan.');
+    const normalizedNextUsername = String(next.username || '').trim().toLowerCase();
+    const usernameMatches = userRows.filter(function (row) {
+      return String(row.username || '').trim().toLowerCase() === normalizedNextUsername;
+    });
+    if (usernameMatches.length > 1 || usernameMatches.some(function (row) { return String(row.userId) !== userId; })) {
+      throw apiError_('DUPLICATE', 'Username sudah digunakan atau terduplikasi pada sheet Users.');
     }
     next.updatedAt = nowIso_();
     writeRecord_('Users', current._rowNumber, next);
@@ -1435,8 +1435,10 @@ function resetUserPassword_(data, actor) {
   const temporaryPassword = randomToken_().slice(0, 18) + 'aA7!';
   const credentials = createPasswordCredentials_(temporaryPassword);
   return withWriteLock_(function () {
-    const current = getRows_('Users').find(function (row) { return String(row.userId) === userId; }) || null;
-    if (!current) throw apiError_('NOT_FOUND', 'Pengguna tidak ditemukan.');
+    const userMatches = getRows_('Users').filter(function (row) { return String(row.userId) === userId; });
+    if (!userMatches.length) throw apiError_('NOT_FOUND', 'Pengguna tidak ditemukan.');
+    if (userMatches.length > 1) throw apiError_('DATA_INCONSISTENT', 'ID pengguna terduplikasi pada sheet Users. Reset password dibatalkan.');
+    const current = userMatches[0];
     const next = Object.assign({}, current, credentials, { mustChangePassword: true, updatedAt: nowIso_() });
     writeRecord_('Users', current._rowNumber, next);
     invalidateReferenceCache_('Users');
