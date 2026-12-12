@@ -3090,7 +3090,9 @@ function saveTeacherGrade_(data, user) {
 
     const tpFormativeScores = getStudentTpFormativeScores_(assignment, studentId, term);
     const effectiveFormativeScores = tpFormativeScores === null ? formativeScores : tpFormativeScores;
-    const formativeAverage = averageScores_(effectiveFormativeScores, 'Rata-rata TP formatif');
+    const formativeAverage = tpFormativeScores === null
+      ? averageScores_(effectiveFormativeScores, 'Nilai formatif')
+      : (effectiveFormativeScores.length ? roundNumber_(effectiveFormativeScores.reduce(function (sum, value) { return sum + value; }, 0) / effectiveFormativeScores.length, 2) : null);
     const summativeAverage = averageScores_(summativeScores, 'Nilai sumatif');
     const manualDescription = descriptionSource === 'MANUAL'
       ? requiredString_(data.achievementDescription, 'Deskripsi capaian', 1000)
@@ -3312,7 +3314,7 @@ function finalizeTeacherGrade_(data, user) {
     const latestTpFormativeScores = getStudentTpFormativeScores_(assignment, grade.studentId, term);
     const latestFormativeAverage = latestTpFormativeScores === null
       ? asFiniteNumber_(grade.formativeAverage, 'Rata-rata formatif tersimpan', 0, 100)
-      : averageScores_(latestTpFormativeScores, 'Rata-rata TP formatif');
+      : (latestTpFormativeScores.length ? roundNumber_(latestTpFormativeScores.reduce(function (sum, value) { return sum + value; }, 0) / latestTpFormativeScores.length, 2) : null);
     if (latestFormativeAverage === null) {
       throw apiError_('VALIDATION_ERROR', 'Nilai formatif belum tersedia. Lengkapi asesmen formatif pada setiap TP terlebih dahulu.');
     }
