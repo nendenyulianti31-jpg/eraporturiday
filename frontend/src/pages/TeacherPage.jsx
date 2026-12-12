@@ -661,8 +661,6 @@ export default function TeacherPage() {
                     setTpSaving(true);
                     try{
                       await api.deleteTeacherTp(tpToDelete.tpId,activeAssignment.class.classId,activeAssignment.subject.subjectId,token);
-                      await loadTpData(activeAssignment,'');
-                      setNotice('TP berhasil dihapus.');
                     }finally{setTpSaving(false);}
                   }
                 });
