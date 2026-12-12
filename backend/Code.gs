@@ -2040,6 +2040,11 @@ function saveElectiveGroup_(data, user) {
             String(row.semester) === semester;
         })
       : [current || { groupId: groupId }];
+    const relatedGroupIds = relatedGroups.map(function (row) { return String(row.groupId || '').trim(); });
+    if (relatedGroupIds.some(function (id) { return !id; }) ||
+        new Set(relatedGroupIds).size !== relatedGroupIds.length) {
+      throw apiError_('DATA_INCONSISTENT', 'ID kelompok mapel pilihan kosong atau ganda pada mapel dan periode ini. Periksa data sebelum mengubah penugasan guru.');
+    }
     if (teacherChanged) {
       const relatedGroupIds = relatedGroups.map(function (row) { return String(row.groupId); });
       const relatedMemberIds = getRows_('PesertaMapelPilihan').filter(function (row) {
