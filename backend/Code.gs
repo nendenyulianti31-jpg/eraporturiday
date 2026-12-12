@@ -366,9 +366,11 @@ function loginWithProof_(data) {
   let effectiveUser = user;
   if (isLegacy) {
     effectiveUser = withWriteLock_(function () {
-      const current = getRows_('Users').find(function (row) {
+      const currentMatches = getRows_('Users').filter(function (row) {
         return String(row.userId) === String(user.userId);
       });
+      if (currentMatches.length > 1) throw apiError_('DATA_INCONSISTENT', 'ID pengguna terduplikasi. Migrasi kredensial login dibatalkan.');
+      const current = currentMatches[0] || null;
       if (!current) throw apiError_('UNAUTHENTICATED', 'Akun tidak aktif atau tidak ditemukan.');
       if (String(current.passwordHash) === String(user.passwordHash) &&
           String(current.passwordAlgorithm) === String(user.passwordAlgorithm)) {
@@ -1345,7 +1347,7 @@ function createUser_(data, actor) {
 
   return withWriteLock_(function () {
     if (getRows_('Users').some(function (row) {
-      return String(row.username || '').toLowerCase() === username;
+      return String(row.username || '').trim().toLowerCase() === username;
     })) {
       throw apiError_('DUPLICATE', 'Username sudah digunakan.');
     }
@@ -1929,9 +1931,11 @@ function saveElectiveGroup_(data, user) {
         String(lockedSubject.subjectType || 'WAJIB').toUpperCase() !== 'PILIHAN') {
       throw apiError_('CONFLICT', 'Mata pelajaran berubah atau tidak lagi aktif/berjenis Pilihan. Muat ulang data.');
     }
-    const lockedTeacher = getRows_('Users').find(function (row) {
+    const lockedTeacherMatches = getRows_('Users').filter(function (row) {
       return String(row.userId) === teacherId;
     });
+    if (lockedTeacherMatches.length > 1) throw apiError_('DATA_INCONSISTENT', 'ID guru terduplikasi pada sheet Users.');
+    const lockedTeacher = lockedTeacherMatches[0] || null;
     if (!lockedTeacher || !toBoolean_(lockedTeacher.isActive) ||
         parseJsonArray_(lockedTeacher.roles).indexOf('GURU_MAPEL') === -1) {
       throw apiError_('CONFLICT', 'Akun guru berubah atau tidak lagi aktif sebagai guru mata pelajaran.');
