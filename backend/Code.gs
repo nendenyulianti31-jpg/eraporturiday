@@ -2709,6 +2709,14 @@ function getTeacherGradeList_(data, user) {
   const students = getRows_('Siswa').filter(function (row) {
     return toBoolean_(row.isActive) && (group ? memberIds.indexOf(String(row.studentId)) !== -1 : String(row.classId) === classId);
   });
+  const seenStudentIds = {};
+  students.forEach(function (student) {
+    const id = String(student.studentId || '');
+    if (!id || seenStudentIds[id]) {
+      throw apiError_('DATA_INCONSISTENT', 'Daftar nilai tidak dapat ditampilkan karena ID siswa kosong atau terduplikasi. Periksa sheet Siswa.');
+    }
+    seenStudentIds[id] = true;
+  });
   const gradeMap = {};
   const assessmentMap = {};
   const studentById = {};
