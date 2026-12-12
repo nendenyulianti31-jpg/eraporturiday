@@ -1101,8 +1101,7 @@ function getPublicSettings_() {
     'activeAcademicYear', 'activeSemester', 'academicYears',
     'schoolName', 'systemName', 'schoolAddress', 'city', 'reportDate',
     'principalName', 'principalNip', 'principalIdType', 'principalId',
-    'schoolLogoUrl', 'schoolLogoDataUrl', 'parentResponse',
-    'formativeWeight', 'summativeWeight', 'asatWeight', 'asasWeight'
+    'schoolLogoUrl', 'schoolLogoDataUrl', 'parentResponse'
   ];
   const result = {};
   allowed.forEach(function (key) {
