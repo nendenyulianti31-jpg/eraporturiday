@@ -798,94 +798,166 @@ export default function TeacherPage() {
       </section>}
 
       {activeTab === 'nilai' && activeAssignment && (
-        <section className="rounded-2xl border border-brand-100 bg-white p-4 shadow-card sm:p-5">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-            <div className="flex gap-3"><div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700"><BookOpen size={19}/></div><div><h2 className="text-sm font-semibold text-ink">Input nilai massal melalui Excel</h2><p className="mt-1 max-w-2xl text-xs leading-5 text-muted">Unduh template sesuai daftar siswa pada penugasan ini, isi nilai di Excel, lalu unggah untuk memeriksa data sebelum disimpan sebagai draft.</p></div></div>
+        <section className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2"><BookOpen size={18} className="text-brand-700"/><h2 className="text-base font-semibold text-ink">Input Penilaian</h2></div>
+              <p className="mt-1 text-xs leading-5 text-muted">Isi nilai seluruh siswa langsung pada tabel. Perubahan dapat disimpan sebagai draft bersama-sama.</p>
+              <div className="mt-2 flex flex-wrap gap-2 text-[11px]">
+                <span className="rounded-lg bg-canvas px-2.5 py-1.5 font-semibold text-ink">{activeAssignment.class?.className}</span>
+                <span className="rounded-lg bg-canvas px-2.5 py-1.5 text-muted">{activeAssignment.subject?.subjectName}</span>
+                <span className="rounded-lg bg-canvas px-2.5 py-1.5 text-muted">{term?.academicYear || '—'} · {term?.semester || '—'}</span>
+                <span className="rounded-lg bg-canvas px-2.5 py-1.5 text-muted">{rows.length} siswa</span>
+              </div>
+            </div>
             <details className="excel-action-menu relative shrink-0">
-              <summary className="button-primary inline-flex cursor-pointer list-none items-center gap-2">⇅ Impor / Unduh Excel <ChevronDown size={15}/></summary>
+              <summary className="button-primary inline-flex cursor-pointer list-none items-center gap-2">⇅ Excel: Unduh / Unggah <ChevronDown size={15}/></summary>
               <div className="excel-action-popover">
-                <button type="button" disabled={locked||loadingGrades||!rows.length} onClick={(event)=>{downloadGradeTemplate();event.currentTarget.closest('details')?.removeAttribute('open');}} className="excel-action-item">↓ Unduh template nilai</button>
-                <label className={`excel-action-item cursor-pointer ${locked||gradeImportBusy||loadingGrades?'pointer-events-none opacity-50':''}`}>↑ Impor file Excel<input type="file" accept=".xlsx,.xls" className="hidden" disabled={locked||gradeImportBusy||loadingGrades} onChange={async e=>{const input=e.currentTarget;const menu=input.closest('details');const f=input.files?.[0];if(f)await readGradeImport(f);input.value='';menu?.removeAttribute('open');}}/></label>
+                <button type="button" disabled={locked||loadingGrades||loadingTpData||!rows.length} onClick={(event)=>{downloadGradeTemplate();event.currentTarget.closest('details')?.removeAttribute('open');}} className="excel-action-item">↓ Unduh template Excel</button>
+                <label className={'excel-action-item cursor-pointer '+(locked||gradeImportBusy||loadingGrades||loadingTpData?'pointer-events-none opacity-50':'')}>↑ Unggah file Excel<input type="file" accept=".xlsx,.xls" className="hidden" disabled={locked||gradeImportBusy||loadingGrades||loadingTpData} onChange={async e=>{const input=e.currentTarget;const menu=input.closest('details');const file=input.files?.[0];if(file)await readGradeImport(file);input.value='';menu?.removeAttribute('open');}}/></label>
               </div>
             </details>
           </div>
-          <div className="mt-4 grid gap-2 sm:grid-cols-3">
-            <div className="rounded-xl bg-canvas p-3"><p className="text-[11px] font-semibold text-ink">1. Unduh</p><p className="mt-1 text-[11px] leading-5 text-muted">Template sudah berisi NIS dan nama siswa untuk mapel/kelas terpilih.</p></div>
-            <div className="rounded-xl bg-canvas p-3"><p className="text-[11px] font-semibold text-ink">2. Isi & unggah</p><p className="mt-1 text-[11px] leading-5 text-muted">Isi formatif, sumatif, ASTS, dan ASAS. Nilai 0–100.</p></div>
-            <div className="rounded-xl bg-canvas p-3"><p className="text-[11px] font-semibold text-ink">3. Periksa & simpan</p><p className="mt-1 text-[11px] leading-5 text-muted">Pastikan pratinjau benar. Impor disimpan sebagai draft, bukan final.</p></div>
+
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-canvas px-3.5 py-3">
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-ink">Kolom penilaian</p>
+              <p className="mt-1 text-[11px] leading-5 text-muted">
+                {tpList.length
+                  ? 'Formatif ditarik otomatis dari setiap TP di menu Capaian Kompetensi. Nilainya hanya ditampilkan di sini.'
+                  : 'Formatif dapat diisi langsung karena penugasan ini belum menggunakan TP.'}
+                {' '}Sumatif, ASTS, dan ASAS diisi pada tabel.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {!tpList.length && <>
+                <button type="button" className="button-secondary min-h-9 px-3 text-xs" disabled={locked||gradeTableSaving||formativeColumnCount>=10} onClick={()=>setFormativeColumnCount((value)=>Math.min(10,value+1))}>+ Formatif</button>
+                <button type="button" className="button-secondary min-h-9 px-3 text-xs" disabled={locked||gradeTableSaving||formativeColumnCount<=1} onClick={()=>requestRemoveGradeColumn('formatif')}>− Formatif</button>
+              </>}
+              <button type="button" className="button-secondary min-h-9 px-3 text-xs" disabled={locked||gradeTableSaving||summativeColumnCount>=10} onClick={()=>setSummativeColumnCount((value)=>Math.min(10,value+1))}>+ Sumatif</button>
+              <button type="button" className="button-secondary min-h-9 px-3 text-xs" disabled={locked||gradeTableSaving||summativeColumnCount<=1} onClick={()=>requestRemoveGradeColumn('sumatif')}>− Sumatif</button>
+            </div>
           </div>
-          <div className="mt-4 flex flex-wrap items-center gap-2">
-            {gradeImportName&&<span className="text-xs text-muted">File: {gradeImportName}</span>}
-            {gradeImportPreview.length>0&&<button type="button" className="button-secondary" onClick={()=>{setGradeImportPreview([]);setGradeImportName('');}}>Batalkan pratinjau</button>}
+
+          <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div className="w-full sm:max-w-xs">
+              <label htmlFor="teacher-student-search" className="form-label">Cari siswa</label>
+              <input id="teacher-student-search" type="search" className="field-control" value={studentSearch} onChange={event=>{setStudentSearch(event.target.value);setStudentPage(1);}} placeholder="Nama siswa atau NIS…" aria-label="Cari siswa"/>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted">
+              <span>{gradeTableDirtyCount} baris belum disimpan</span>
+              <button type="button" className="button-primary gap-2" onClick={saveGradeTableDrafts} disabled={locked||gradeTableSaving||gradeTableDirtyCount===0}>
+                <Save size={15}/>{gradeTableSaving ? (gradeTableSaveProgress || 'Menyimpan…') : 'Simpan semua draft'}
+              </button>
+            </div>
           </div>
-          {gradeImportPreview.length>0&&<div className="mt-4 overflow-hidden rounded-xl border border-line">
-            <div className="flex flex-wrap items-center justify-between gap-2 bg-emerald-50 px-3 py-3"><p className="text-xs font-semibold text-emerald-800">{gradeImportPreview.length} baris valid · siap disimpan sebagai draft</p><button type="button" disabled={gradeImportSaving||locked} onClick={saveGradeImport} className="button-primary">{gradeImportSaving?'Menyimpan…':'Simpan semua draft'}</button></div>
-            <div className="max-h-72 overflow-auto"><table className="w-full min-w-[680px] text-left text-xs"><thead className="sticky top-0 bg-canvas text-muted"><tr>{['NIS','Nama siswa','Formatif','Sumatif','ASTS','ASAS'].map(x=><th key={x} className="px-3 py-2 font-semibold">{x}</th>)}</tr></thead><tbody>{gradeImportPreview.slice(0,100).map(x=><tr key={x.studentId} className="border-t border-line"><td className="px-3 py-2 tabular-nums">{x.nis}</td><td className="px-3 py-2 font-medium">{x.studentName}</td><td className="px-3 py-2">{x.formativeScores.join(', ')}</td><td className="px-3 py-2">{x.summativeScores.join(', ')}</td><td className="px-3 py-2">{x.asatScore}</td><td className="px-3 py-2">{x.asasScore}</td></tr>)}</tbody></table></div>
+
+          {gradeImportPreview.length>0&&<div className="mt-4 overflow-hidden rounded-xl border border-emerald-200">
+            <div className="flex flex-wrap items-center justify-between gap-2 bg-emerald-50 px-3 py-3">
+              <div><p className="text-xs font-semibold text-emerald-800">{gradeImportPreview.length} baris Excel valid</p><p className="mt-1 text-[10px] text-emerald-700">Periksa pratinjau berikut sebelum menyimpan sebagai draft.</p></div>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" className="button-secondary min-h-9 px-3 text-xs" disabled={gradeImportSaving} onClick={()=>{setGradeImportPreview([]);setGradeImportName('');}}>Batalkan</button>
+                <button type="button" disabled={gradeImportSaving||locked} onClick={saveGradeImport} className="button-primary min-h-9 px-3 text-xs">{gradeImportSaving?'Menyimpan…':'Simpan hasil Excel'}</button>
+              </div>
+            </div>
+            <div className="max-h-60 overflow-auto">
+              <table className="w-full min-w-[680px] text-left text-xs">
+                <thead className="sticky top-0 bg-canvas text-muted"><tr>{['NIS','Nama siswa','Formatif / TP','Sumatif','ASTS','ASAS'].map(label=><th key={label} className="px-3 py-2 font-semibold">{label}</th>)}</tr></thead>
+                <tbody>{gradeImportPreview.slice(0,100).map(item=><tr key={item.studentId} className="border-t border-line"><td className="px-3 py-2 tabular-nums">{item.nis}</td><td className="px-3 py-2 font-medium">{item.studentName}</td><td className="px-3 py-2">{item.formativeScores.length?item.formativeScores.join(', '):(tpList.length?'Otomatis dari TP':'—')}</td><td className="px-3 py-2">{item.summativeScores.join(', ')}</td><td className="px-3 py-2">{item.asatScore}</td><td className="px-3 py-2">{item.asasScore}</td></tr>)}</tbody>
+              </table>
+            </div>
             {gradeImportPreview.length>100&&<p className="px-3 py-2 text-[11px] text-muted">Menampilkan 100 dari {gradeImportPreview.length} baris valid.</p>}
           </div>}
-          <p className="mt-3 text-[11px] leading-5 text-muted">Catatan: nilai yang sudah FINAL tidak dapat ditimpa. Setelah impor, buka tiap siswa untuk memeriksa hasil dan melakukan finalisasi. Jika proses terhenti, baris yang belum tersimpan tetap tersedia untuk dilanjutkan.</p>
+
+          <div className="mt-4 overflow-hidden rounded-xl border border-line">
+            {loadingGrades || loadingTpData ? (
+              <div className="flex items-center justify-center gap-3 px-4 py-12 text-sm text-muted" role="status">
+                <span className="h-5 w-5 animate-spin rounded-full border-2 border-brand-100 border-t-brand-600"></span>
+                Memuat tabel penilaian…
+              </div>
+            ) : !rows.length ? (
+              <div className="px-4 py-12 text-center text-sm text-muted">Belum ada siswa aktif pada kelas atau kelompok penugasan ini.</div>
+            ) : (
+              <div className="max-h-[68vh] overflow-auto">
+                <table className="w-full min-w-[1120px] border-collapse text-left text-xs">
+                  <thead className="sticky top-0 z-10 bg-canvas text-[10px] uppercase tracking-wide text-muted">
+                    <tr>
+                      <th rowSpan={2} className="w-10 border-b border-line px-3 py-3 text-center">No.</th>
+                      <th rowSpan={2} className="w-24 border-b border-line px-3 py-3">NIS</th>
+                      <th rowSpan={2} className="min-w-[190px] border-b border-line px-3 py-3">Nama siswa</th>
+                      <th colSpan={tpList.length || formativeColumnCount} className="border-b border-line px-3 py-2 text-center">Formatif {tpList.length?'· otomatis dari TP':''}</th>
+                      <th colSpan={summativeColumnCount} className="border-b border-line px-3 py-2 text-center">Sumatif</th>
+                      <th rowSpan={2} className="w-[82px] border-b border-line px-3 py-3 text-center">ASTS</th>
+                      <th rowSpan={2} className="w-[82px] border-b border-line px-3 py-3 text-center">ASAS</th>
+                      <th rowSpan={2} className="w-[90px] border-b border-line px-3 py-3 text-center">Nilai akhir</th>
+                      <th rowSpan={2} className="w-[100px] border-b border-line px-3 py-3 text-center">Status</th>
+                      <th rowSpan={2} className="w-[115px] border-b border-line px-3 py-3 text-center">Aksi</th>
+                    </tr>
+                    <tr>
+                      {Array.from({length:tpList.length || formativeColumnCount},(_,index)=><th key={'f'+index} className="border-b border-line px-2 py-2 text-center" title={tpList[index]?.title || (tpList.length?'Tujuan Pembelajaran':'Nilai formatif')}>{tpList.length?'TP '+(tpList[index]?.sequence || index+1):'F'+(index+1)}</th>)}
+                      {Array.from({length:summativeColumnCount},(_,index)=><th key={'u'+index} className="border-b border-line px-2 py-2 text-center">U{index+1}</th>)}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {visibleRows.map(({student},rowIndex)=>{
+                      const tableRow=gradeTableRows.find((item)=>String(item.student.studentId)===String(student.studentId));
+                      if(!tableRow)return null;
+                      const {grade,draft}=tableRow;
+                      const isFinal=grade?.status==='FINAL';
+                      const disabled=locked||gradeTableSaving||isFinal;
+                      const dirty=Boolean(draft.dirty);
+                      const statusLabel=isFinal?'FINAL':grade?.status==='DRAFT'?(dirty?'DRAFT · BELUM DISIMPAN':'DRAFT'):(dirty?'BELUM DISIMPAN':'KOSONG');
+                      const statusClass=isFinal?'bg-emerald-50 text-emerald-700':grade?.status==='DRAFT'?'bg-amber-50 text-amber-700':'bg-slate-100 text-slate-500';
+                      const canFinalize=grade?.status==='DRAFT'&&!dirty&&tableRow.finalScore!==null&&tableRow.allTpComplete&&!locked;
+                      const shownFinal=isFinal?grade.finalScore:tableRow.finalScore;
+                      return <tr key={student.studentId} className={'border-t border-line align-middle transition-colors hover:bg-slate-50 '+(isFinal?'bg-emerald-50/20':'')}>
+                        <td className="px-3 py-2.5 text-center tabular-nums text-muted">{(studentPage-1)*studentPageSize+rowIndex+1}</td>
+                        <td className="px-3 py-2.5 tabular-nums text-muted">{student.nis||'—'}</td>
+                        <td className="px-3 py-2.5"><p className="font-semibold text-ink">{student.fullName}</p>{dirty&&<p className="mt-1 text-[10px] font-semibold text-amber-700">Ada perubahan</p>}</td>
+                        {Array.from({length:tpList.length || formativeColumnCount},(_,columnIndex)=>{
+                          const value=tableRow.formativeScores[columnIndex]??'';
+                          return <td key={'f'+columnIndex} className="px-2 py-2 text-center">
+                            {tpList.length
+                              ? <span className="inline-flex min-h-9 min-w-[54px] items-center justify-center rounded-md bg-canvas px-2 font-semibold tabular-nums text-ink">{value===''?'—':Number(value).toLocaleString('id-ID',{maximumFractionDigits:2})}</span>
+                              : <input type="number" min="0" max="100" step="0.01" inputMode="decimal" className="grade-input min-h-10 w-[66px] rounded-lg border border-line bg-white px-1.5 text-center text-xs font-semibold tabular-nums text-ink outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-50 disabled:bg-slate-50" value={draft.formativeScores[columnIndex]??''} disabled={disabled} onChange={(event)=>updateGradeTableCell(student.studentId,'formativeScores',columnIndex,event.target.value)} aria-label={'Formatif '+(columnIndex+1)+' '+student.fullName}/>}
+                          </td>;
+                        })}
+                        {Array.from({length:summativeColumnCount},(_,columnIndex)=><td key={'u'+columnIndex} className="px-2 py-2 text-center">
+                          <input type="number" min="0" max="100" step="0.01" inputMode="decimal" className="grade-input min-h-10 w-[66px] rounded-lg border border-line bg-white px-1.5 text-center text-xs font-semibold tabular-nums text-ink outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-50 disabled:bg-slate-50" value={draft.summativeScores[columnIndex]??''} disabled={disabled} onChange={(event)=>updateGradeTableCell(student.studentId,'summativeScores',columnIndex,event.target.value)} aria-label={'Sumatif '+(columnIndex+1)+' '+student.fullName}/>
+                        </td>)}
+                        <td className="px-2 py-2 text-center"><input type="number" min="0" max="100" step="0.01" inputMode="decimal" className="grade-input min-h-10 w-[70px] rounded-lg border border-line bg-white px-1.5 text-center text-xs font-semibold tabular-nums text-ink outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-50 disabled:bg-slate-50" value={draft.asatScore??''} disabled={disabled} onChange={(event)=>updateGradeTableComponent(student.studentId,'asatScore',event.target.value)} aria-label={'Nilai ASTS '+student.fullName}/></td>
+                        <td className="px-2 py-2 text-center"><input type="number" min="0" max="100" step="0.01" inputMode="decimal" className="grade-input min-h-10 w-[70px] rounded-lg border border-line bg-white px-1.5 text-center text-xs font-semibold tabular-nums text-ink outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-50 disabled:bg-slate-50" value={draft.asasScore??''} disabled={disabled} onChange={(event)=>updateGradeTableComponent(student.studentId,'asasScore',event.target.value)} aria-label={'Nilai ASAS '+student.fullName}/></td>
+                        <td className="px-2 py-2 text-center font-bold tabular-nums text-ink">{shownFinal===null||shownFinal===undefined||shownFinal===''?'—':Number(shownFinal).toLocaleString('id-ID',{maximumFractionDigits:2})}</td>
+                        <td className="px-2 py-2 text-center"><span className={'inline-flex rounded-full px-2 py-1 text-[9px] font-bold '+statusClass}>{statusLabel}</span></td>
+                        <td className="px-2 py-2 text-center">{isFinal?<span className="text-[10px] font-semibold text-emerald-700">Terkunci</span>:grade?.status==='DRAFT'?<button type="button" className="button-secondary min-h-8 px-2 text-[10px] text-brand-700" disabled={!canFinalize||finalizingStudentId===String(student.studentId)||gradeTableSaving} onClick={()=>setFinalizeTarget({studentId:student.studentId,studentName:student.fullName,gradeId:grade.gradeId})}>{finalizingStudentId===String(student.studentId)?'Memproses…':'Finalisasi'}</button>:<span className="text-[10px] text-muted">Simpan draft</span>}</td>
+                      </tr>;
+                    })}
+                    {!filteredStudentRows.length&&<tr><td colSpan={6+(tpList.length||formativeColumnCount)+summativeColumnCount} className="px-4 py-10 text-center text-sm text-muted">Siswa tidak ditemukan.</td></tr>}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+
+          <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-[11px] leading-5 text-muted">Nilai akhir dihitung dari rata-rata Formatif, Sumatif, ASTS, dan ASAS. Bobot masing-masing 25%. Kolom Formatif yang bersumber dari TP tidak dapat diedit di sini.</p>
+            {gradeTableDirtyCount>0&&<button type="button" className="button-primary gap-2" disabled={locked||gradeTableSaving} onClick={saveGradeTableDrafts}><Save size={15}/>{gradeTableSaving?(gradeTableSaveProgress||'Menyimpan…'):'Simpan semua draft ('+gradeTableDirtyCount+')'}</button>}
+          </div>
+          <Pagination page={studentPage} pageSize={studentPageSize} total={filteredStudentRows.length} onPageChange={setStudentPage} onPageSizeChange={(size)=>{setStudentPageSize(size);setStudentPage(1);}}/>
+          {finalizeTarget&&<div className="fixed inset-0 z-[95] flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-sm" onMouseDown={(event)=>{if(event.target===event.currentTarget&&!finalizingStudentId)setFinalizeTarget(null);}}>
+            <section role="alertdialog" aria-modal="true" aria-labelledby="teacher-finalize-title" className="w-full max-w-sm rounded-2xl border border-line bg-white p-5 shadow-2xl animate-[modal-enter_180ms_ease-out]">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700"><ShieldCheck size={21}/></div>
+              <h2 id="teacher-finalize-title" className="mt-4 text-base font-bold text-ink">Finalisasi nilai siswa?</h2>
+              <p className="mt-2 text-xs leading-5 text-muted">Nilai <strong className="text-ink">{finalizeTarget.studentName}</strong> akan dikunci dan tidak dapat diubah lagi setelah finalisasi berhasil.</p>
+              <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                <button type="button" className="button-secondary" disabled={Boolean(finalizingStudentId)} onClick={()=>setFinalizeTarget(null)}>Batal</button>
+                <button type="button" className="button-primary gap-2" disabled={Boolean(finalizingStudentId)} onClick={finalizeGradeRow}><ShieldCheck size={15}/>{finalizingStudentId?'Memproses…':'Ya, finalisasi'}</button>
+              </div>
+            </section>
+          </div>}
         </section>
       )}
 
-      {activeTab === 'nilai' && activeAssignment && (
-        <div className="grid gap-5 xl:grid-cols-[minmax(0,1.1fr)_minmax(330px,.9fr)]">
-          <section className="min-w-0 rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div><h2 className="text-base font-semibold text-ink">{activeAssignment.subject?.subjectName}</h2><p className="mt-1 text-xs text-muted">{activeAssignment.class?.className} · {formatGroup(activeAssignment.subject?.subjectGroup)}</p></div>
-              <span className="rounded-full bg-canvas px-3 py-1.5 text-xs font-medium text-muted">{rows.length} siswa</span>
-            </div>
-            <div className="mt-3"><label htmlFor="teacher-student-search" className="form-label">Cari siswa</label><input id="teacher-student-search" type="search" className="field-control" value={studentSearch} onChange={event=>{setStudentSearch(event.target.value);setStudentPage(1);}} placeholder="Ketik nama, NIS, atau status nilai…" aria-label="Cari siswa" /></div>
-            <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 rounded-xl bg-canvas px-3 py-2.5 text-xs text-muted" aria-label="Keterangan status nilai">
-              <span className="inline-flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-slate-400"></span><strong className="text-ink">KOSONG</strong> Belum ada nilai tersimpan</span>
-              <span className="inline-flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-amber-500"></span><strong className="text-ink">DRAFT</strong> Tersimpan, belum final</span>
-              <span className="inline-flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-emerald-600"></span><strong className="text-ink">FINAL</strong> Sudah final, tidak dapat diubah</span>
-            </div>
-            <div key={studentPage} className="mt-4 overflow-hidden rounded-xl border border-line pagination-page">
-              <div className="hidden grid-cols-[minmax(0,1fr)_90px_90px_82px] gap-3 bg-canvas px-3 py-2.5 text-xs font-semibold uppercase tracking-wide text-muted sm:grid"><span>Nama siswa</span><span>Formatif</span><span>Sumatif</span><span>Status</span></div>
-              {loadingGrades ? (
-                <div className="space-y-2 p-3" role="status" aria-label="Memuat daftar siswa">
-                  {[0, 1, 2].map((item) => <div key={item} className="flex items-center gap-3 rounded-lg border border-line p-3"><div className="skeleton-shimmer h-10 w-10 rounded-full" /><div className="min-w-0 flex-1"><div className="skeleton-shimmer h-3.5 w-1/2 rounded" /><div className="skeleton-shimmer mt-2 h-3 w-1/3 rounded" /></div></div>)}
-                </div>
-              ) : rows.length === 0 ? <div className="py-8 text-center text-sm text-muted">Belum ada siswa aktif pada kelas ini.</div> : visibleRows.map(({ student, grade }) => (
-                <button key={student.studentId} type="button" onClick={() => setSelectedStudentId(student.studentId)} className={`grid min-h-[76px] w-full grid-cols-1 gap-1 border-t border-line px-4 py-4 text-left transition-colors first:border-t-0 hover:bg-canvas sm:min-h-0 sm:grid-cols-[minmax(0,1fr)_90px_90px_82px] sm:items-center sm:gap-3 ${selectedStudentId === student.studentId ? 'bg-brand-50' : 'bg-white hover:bg-slate-50'}`}>
-                  <span className="min-w-0"><span className="block truncate text-sm font-medium text-ink">{student.fullName}</span><span className="mt-0.5 block text-xs text-muted">NIS {student.nis || '—'}</span></span>
-                  <span className="text-xs text-muted sm:hidden">Formatif: {grade?.formativeAverage ?? '—'} · Sumatif: {grade?.summativeAverage ?? '—'}</span>
-                  <span className="hidden sm:block"><ScorePill score={grade?.formativeAverage} /></span>
-                  <span className="hidden sm:block"><ScorePill score={grade?.summativeAverage} /></span>
-                  <span className={`w-fit rounded-full px-2.5 py-1 text-xs font-semibold ${grade?.status === 'FINAL' ? 'bg-emerald-50 text-emerald-700' : grade?.status === 'DRAFT' ? 'bg-amber-50 text-amber-700' : 'bg-slate-100 text-slate-500'}`}>{grade?.status || 'KOSONG'}</span>
-                </button>
-              ))}
-            </div>
-            <Pagination page={studentPage} pageSize={studentPageSize} total={filteredStudentRows.length} onPageChange={setStudentPage} onPageSizeChange={(size) => { setStudentPageSize(size); setStudentPage(1); }} />
-          </section>
-
-          <section className="min-w-0 rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
-            <div className="flex items-center gap-2"><FilePenLine size={18} className="text-brand-700" /><h2 className="text-base font-semibold text-ink">Input nilai</h2></div>
-            {!selectedRow ? (
-              <div className="flex min-h-[260px] flex-col items-center justify-center text-center"><div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-canvas text-slate-400"><ChevronDown size={22} /></div><p className="mt-3 text-sm font-semibold text-ink">Pilih siswa terlebih dahulu</p><p className="mt-1 max-w-xs text-xs leading-5 text-muted">Pilih nama siswa pada daftar untuk melihat nilai dan membuka formulir penilaian.</p></div>
-            ) : (
-              <div className="mt-4 space-y-4">
-                <div className="rounded-xl bg-canvas p-3.5"><p className="text-sm font-semibold text-ink">{selectedRow.student.fullName}</p><p className="mt-1 text-xs text-muted">NIS {selectedRow.student.nis || '—'} · {activeAssignment.class?.className}</p><div className="mt-3 flex flex-wrap items-center gap-2"><span className="text-xs text-muted">Nilai akhir</span><span className="text-xl font-semibold tabular-nums text-ink">{previewScore === null ? (selectedRow.grade?.finalScore ?? '—') : previewScore.toLocaleString('id-ID')}</span><span className="text-[10px] text-muted">F {25}% · S {25}% · ASTS {25}% · ASAS {25}%</span></div></div>
-                {selectedRow.grade?.status === 'FINAL' ? (
-                  <div className="rounded-xl border border-emerald-100 bg-emerald-50 p-4"><div className="flex items-center gap-2 text-sm font-semibold text-emerald-800"><ShieldCheck size={17} />Nilai sudah final</div><p className="mt-2 text-xs leading-5 text-emerald-800">Nilai akhir {selectedRow.grade.finalScore}. Finalisasi tercatat pada {selectedRow.grade.finalizedAt ? new Date(selectedRow.grade.finalizedAt).toLocaleString('id-ID') : '—'}. Nilai final tidak dapat diubah.</p><div className="mt-3 space-y-2 text-xs text-emerald-900"><p>Formatif: {(selectedRow.grade.formativeScores || []).join(', ') || '—'}</p><p>Sumatif: {(selectedRow.grade.summativeScores || []).join(', ') || '—'}</p><p>ASTS: {selectedRow.grade.asatScore ?? '—'} · ASAS: {selectedRow.grade.asasScore ?? '—'}</p><p>{selectedRow.grade.achievementDescription || 'Deskripsi belum tersedia.'}</p></div></div>
-                ) : (
-                  <>
-                    {activeTab !== 'capaian' && <>
-                    <div><label className="form-label">Nilai formatif (otomatis dari TP)</label><input className="field-control grade-input tabular-nums bg-canvas" value={formativeText} readOnly aria-readonly="true" /><p className="mt-1 text-[11px] text-muted">Diambil dari rata-rata setiap TP yang sudah dinilai. Isi nilai formatif pada bagian Tujuan Pembelajaran; tidak perlu mengetik ulang di sini.</p></div>
-                    <div><label className="form-label">Nilai sumatif (ulangan harian)</label><input className="field-control grade-input tabular-nums" value={summativeText} onChange={(event) => setSummativeText(event.target.value)} disabled={!canEdit || saving} placeholder="Contoh: 82, 88" /><p className="mt-1 text-[11px] text-muted">Masukkan satu atau beberapa nilai ulangan harian; sistem menghitung rata-ratanya.</p></div>
-                    <div className="grid gap-3 sm:grid-cols-2"><div><label className="form-label">Nilai ASTS</label><input type="number" min="0" max="100" step="0.01" className="field-control grade-input tabular-nums" value={asatText} onChange={(event) => setAsatText(event.target.value)} disabled={!canEdit || saving} placeholder="0–100"/><p className="mt-1 text-[11px] text-muted">Asesmen Tengah Semester.</p></div><div><label className="form-label">Nilai ASAS</label><input type="number" min="0" max="100" step="0.01" className="field-control grade-input tabular-nums" value={asasText} onChange={(event) => setAsasText(event.target.value)} disabled={!canEdit || saving} placeholder="0–100"/><p className="mt-1 text-[11px] text-muted">Asesmen Sumatif Akhir Semester.</p></div></div>
-                    <div className="rounded-lg bg-canvas px-3 py-2 text-[11px] leading-5 text-muted">Nilai akhir: rata-rata Formatif, Sumatif, ASTS, dan ASAS. Setiap komponen bernilai 25%.</div>
-                    </>}
-                    {activeTab !== 'nilai' && activeTab !== 'capaian' && <div className="rounded-xl border border-line p-3.5"><p className="text-xs font-semibold text-ink">Deskripsi capaian pembelajaran</p><div className="mt-3 flex flex-wrap gap-4 text-xs"><label className="flex items-center gap-2"><input type="radio" name="descriptionSource" checked={descriptionSource === 'AUTO'} onChange={() => setDescriptionSource('AUTO')} disabled={!canEdit || saving} />Otomatis dari template</label><label className="flex items-center gap-2"><input type="radio" name="descriptionSource" checked={descriptionSource === 'MANUAL'} onChange={() => setDescriptionSource('MANUAL')} disabled={!canEdit || saving} />Edit manual</label></div>{descriptionSource === 'MANUAL' ? <textarea className="field-control mt-3 min-h-24" value={description} onChange={(event) => setDescription(event.target.value)} disabled={!canEdit || saving} placeholder="Tuliskan deskripsi capaian pembelajaran siswa…" /> : <p className="mt-3 text-xs leading-5 text-muted">Sistem memilih template CP berdasarkan nilai akhir dan rentang nilai yang dikelola administrator.</p>}</div>}
-                    <div className="flex flex-col gap-2 sm:flex-row"><button type="button" disabled={!canEdit || saving} onClick={() => saveDraft(false)} className="button-secondary flex-1 gap-2"><Save size={16} />{saving ? 'Menyimpan…' : 'Simpan draft'}</button><button type="button" disabled={!canEdit || saving || previewScore === null} onClick={() => saveDraft(true)} className="button-primary flex-1 gap-2"><ShieldCheck size={16} />Simpan & finalisasi</button></div>
-                    {selectedRow.grade?.status === 'DRAFT' && <button type="button" disabled={!canEdit || saving} onClick={finalizeExisting} className="w-full rounded-xl px-3 py-2 text-xs font-semibold text-brand-700 hover:bg-brand-50">Finalisasi draft yang tersimpan</button>}
-                  </>
-                )}
-              </div>
-            )}
-          </section>
-        </div>
-      )}
       {activeTab === 'capaian' && activeAssignment && (
         <section className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
