@@ -1112,9 +1112,12 @@ export default function TeacherPage() {
 
       {activeTab === 'nilai' && activeAssignment && (
         <>
-        <div className="flex flex-col gap-2 rounded-xl border border-line bg-canvas px-4 py-3">
-          <p className="text-sm font-semibold text-ink">Pengisian penilaian fleksibel</p>
-          <p className="text-xs leading-5 text-muted">Formatif, Sumatif, ASTS, ASAS, dan Capaian Kompetensi dapat diisi dalam urutan apa pun. Simpan draft kapan saja; kelengkapan diperiksa saat finalisasi.</p>
+        <div className="flex flex-col gap-3 rounded-xl border border-brand-200 bg-brand-50/70 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-sm font-bold text-brand-900">Langkah 1 · Input Formatif</p>
+            <p className="mt-1 text-xs leading-5 text-brand-800">Formatif, Sumatif, ASTS, ASAS, dan Capaian Kompetensi bebas diisi dalam urutan apa pun. Setiap TP terhubung dengan nilai Formatif bernomor sama, misalnya TP 3 membaca F3.</p>
+          </div>
+          <span className="shrink-0 rounded-lg bg-white px-3 py-2 text-xs font-semibold text-brand-800">Bebas urutan input</span>
         </div>
         {locked && <div role="alert" className="flex items-start gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-amber-950">
           <LockKeyhole size={18} className="mt-0.5 shrink-0 text-amber-700" />
@@ -1245,14 +1248,14 @@ export default function TeacherPage() {
       {activeTab === 'capaian' && activeAssignment && (
         <section className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
-            <div><h2 className="text-base font-semibold text-ink">Capaian Kompetensi</h2><p className="mt-1 max-w-3xl text-xs leading-5 text-muted">Susun dan kelola TP kapan saja. Setiap TP terhubung dengan nilai Formatif bernomor sama (TP 3 membaca F3), tetapi pengisian TP tidak perlu menunggu nilai Formatif dan sebaliknya.</p><div className="mt-2 flex flex-wrap gap-2 text-[11px]"><span className="rounded-lg border border-line bg-canvas px-2.5 py-1.5 text-ink"><strong>Mapel:</strong> {activeAssignment.subject?.subjectName || "—"}</span><span className="rounded-lg border border-line bg-canvas px-2.5 py-1.5 text-ink"><strong>Tingkat:</strong> {activeAssignment.class?.tingkat ? `Kelas ${activeAssignment.class.tingkat}` : activeAssignment.class?.isElective ? "Kelompok pilihan · mengikuti tingkat peserta" : "—"}</span><span className="rounded-lg border border-line bg-canvas px-2.5 py-1.5 text-ink"><strong>Kelas/kelompok:</strong> {activeAssignment.class?.className || "—"}</span></div></div>
+            <div><h2 className="text-base font-semibold text-ink">Langkah 2 · Capaian Kompetensi</h2><p className="mt-1 max-w-3xl text-xs leading-5 text-muted">Kelola tujuan pembelajaran dan capaian kompetensi untuk mata pelajaran ini. TP terhubung dengan nilai Formatif bernomor sama (TP 3 membaca F3), tetapi keduanya dapat diisi kapan saja dan tidak saling mengunci.</p><div className="mt-2 flex flex-wrap gap-2 text-[11px]"><span className="rounded-lg border border-line bg-canvas px-2.5 py-1.5 text-ink"><strong>Mapel:</strong> {activeAssignment.subject?.subjectName || "—"}</span><span className="rounded-lg border border-line bg-canvas px-2.5 py-1.5 text-ink"><strong>Tingkat:</strong> {activeAssignment.class?.tingkat ? `Kelas ${activeAssignment.class.tingkat}` : activeAssignment.class?.isElective ? "Kelompok pilihan · mengikuti tingkat peserta" : "—"}</span><span className="rounded-lg border border-line bg-canvas px-2.5 py-1.5 text-ink"><strong>Kelas/kelompok:</strong> {activeAssignment.class?.className || "—"}</span></div></div>
             <span className="rounded-full bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-700">{tpList.length} TP · {rows.length} siswa</span>
           </div>
           {loadingGrades || loadingTpData ? <div className="mt-4 flex items-center justify-center gap-3 rounded-xl border border-line px-4 py-8 text-sm text-muted"><span className="h-5 w-5 animate-spin rounded-full border-2 border-brand-100 border-t-brand-600"></span>Memuat data Capaian Kompetensi…</div> : <>
           <div className="mt-4 rounded-xl border border-line bg-canvas p-4">
-            <p className="mb-3 text-xs font-semibold text-ink">Daftar tujuan pembelajaran</p>
+            <p className="mb-3 text-xs font-semibold text-ink">Langkah 1 · Susun daftar tujuan pembelajaran</p>
             <div className="grid gap-3 md:grid-cols-[110px_minmax(0,1fr)_auto]">
-              <div><label className="form-label">Nomor TP</label><input type="number" min="1" max="99" className="field-control" value={tpSequence} onChange={e=>setTpSequence(e.target.value)} disabled={locked||tpSaving||Boolean(editingTpId)}/><p className="mt-1 text-[10px] leading-4 text-muted">{editingTpId?'Nomor TP tetap agar pasangan nilai Formatif tidak berubah.':'Nomor TP tetap terhubung dengan nomor Formatif yang sama. TP dapat dibuat kapan saja, tidak harus berurutan.'}</p></div>
+              <div><label className="form-label">Nomor TP / Formatif</label><input type="number" min="1" max="99" className="field-control" value={tpSequence} onChange={e=>setTpSequence(e.target.value)} disabled={locked||tpSaving||Boolean(editingTpId)}/><p className="mt-1 text-[10px] leading-4 text-muted">{editingTpId?'Nomor TP tetap agar pasangan nilai Formatif tidak berubah.':'Nomor TP terhubung dengan nilai Formatif bernomor sama. TP dapat dibuat dengan nomor berapa pun dan tidak wajib berurutan.'}</p></div>
               <div><label className="form-label">Rumusan tujuan pembelajaran</label><input className="field-control" value={tpTitle} onChange={e=>setTpTitle(e.target.value)} placeholder="Contoh: Menerapkan struktur kontrol dalam program" disabled={locked||tpSaving}/></div>
               <div className="flex items-end gap-2">
                 {editingTpId ? <>
@@ -1286,7 +1289,7 @@ export default function TeacherPage() {
               </div>
             </div>}
           </div>
-          {tpList.length>0 && <div className="mt-4 rounded-xl border border-line p-4"><p className="mb-3 text-xs font-semibold text-ink">Pilih TP untuk melihat nilai terkait</p><div className="flex flex-wrap items-center gap-2">
+          {tpList.length>0 && <div className="mt-4 rounded-xl border border-line p-4"><p className="mb-3 text-xs font-semibold text-ink">Langkah 2 · Pilih TP yang akan dinilai</p><div className="flex flex-wrap items-center gap-2">
             <label className="text-xs font-semibold text-ink" htmlFor="tp-select">TP yang dinilai</label>
             <select id="tp-select" className="field-control min-w-[240px] flex-1" value={selectedTpId} onChange={e=>setSelectedTpId(e.target.value)}>
               {tpList.map(tp=><option key={tp.tpId} value={tp.tpId}>Formatif {tp.sequence} · TP {tp.sequence} — {tp.title}</option>)}
