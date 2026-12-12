@@ -154,6 +154,14 @@ export default function TeacherPage() {
 
   useEffect(() => { loadAssignments(); }, [loadAssignments]);
 
+  useEffect(() => {
+    const handleCommittedDelete = (event) => {
+      if (event.detail?.eventKey === 'teacher-tp' && activeAssignment) loadTpData(activeAssignment, '');
+    };
+    window.addEventListener('erapor:delete-committed', handleCommittedDelete);
+    return () => window.removeEventListener('erapor:delete-committed', handleCommittedDelete);
+  }, [activeAssignment, loadTpData]);
+
   const loadTpData = useCallback(async (assignment, studentId) => {
     const requestId = ++tpRequestRef.current;
     if (!assignment?.class?.classId || !assignment?.subject?.subjectId) {
@@ -629,6 +637,7 @@ export default function TeacherPage() {
                   title:'Hapus Tujuan Pembelajaran?',
                   itemLabel:`TP ${tpToDelete.sequence} — ${tpToDelete.title}`,
                   scope:'CAPAIAN',
+                  eventKey:'teacher-tp',
                   description:'TP akan disembunyikan terlebih dahulu. Anda masih memiliki 6,5 detik untuk Undo sebelum penghapusan diproses. TP yang sudah memiliki capaian siswa atau nilai FINAL tetap akan ditolak oleh sistem.',
                   successMessage:`TP ${tpToDelete.sequence} berhasil dihapus.`,
                   onOptimistic:()=>{
