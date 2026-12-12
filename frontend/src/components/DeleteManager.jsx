@@ -30,6 +30,7 @@ export function DeleteManagerProvider({ children }) {
     setNotifications((current) => current.map((item) => item.id === id ? { ...item, status: 'deleting' } : item));
     try {
       await operation.onCommit();
+      if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('erapor:delete-committed', { detail: { eventKey: operation.eventKey || '', itemLabel: operation.itemLabel || '' } }));
       operations.current.delete(id);
       setNotifications((current) => current.map((item) => item.id === id
         ? { ...item, status: 'success', message: operation.successMessage || 'Data berhasil dihapus.' }
@@ -81,6 +82,13 @@ export function DeleteManagerProvider({ children }) {
     const timer = setTimeout(() => commitDelete(id), UNDO_WINDOW_MS);
     timers.current.set(id, timer);
   }, [dialog, commitDelete]);
+
+  useEffect(() => {
+    if (!dialog) return undefined;
+    const handleKeyDown = (event) => { if (event.key === 'Escape') setDialog(null); };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [dialog]);
 
   const undoDelete = useCallback(async (id) => {
     const operation = operations.current.get(id);
@@ -164,7 +172,7 @@ export function DeleteManagerProvider({ children }) {
                   <p className="truncate text-xs font-bold text-ink">
                     {item.status === 'undoable' ? 'Penghapusan dijadwalkan' :
                      item.status === 'deleting' ? 'Sedang menghapus…' :
-                     item.status === 'success' ? 'Berhasil dihapus' : 'Penghapusan dibatalkan'}
+                     item.status === 'success' ? 'Berhasil dihapus' : item.status === 'error' ? 'Penghapusan gagal' : 'Penghapusan dibatalkan'}
                   </p>
                   <p className="mt-0.5 truncate text-[10px] text-muted">
                     {item.status === 'undoable' ? item.label + ' · Masih bisa dikembalikan' :
