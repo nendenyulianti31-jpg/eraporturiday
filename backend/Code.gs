@@ -2918,8 +2918,17 @@ function finalizeTeacherGrade_(data, user) {
         !assessment || assessment.asatScore === '' || assessment.asasScore === '' || grade.finalScore === '' || grade.finalScore === null || grade.finalScore === undefined) {
       throw apiError_('VALIDATION_ERROR', 'Lengkapi nilai formatif, sumatif, ASAT, dan ASAS sebelum finalisasi.');
     }
+    // Data yang tersimpan di Spreadsheet tetap divalidasi ulang saat finalisasi.
+    // Nilai kosong/non-numerik di baris lama tidak boleh berubah menjadi NaN lalu FINAL.
+    const storedFormative = asFiniteNumber_(grade.formativeAverage, 'Rata-rata formatif tersimpan', 0, 100);
+    const storedSummative = asFiniteNumber_(grade.summativeAverage, 'Rata-rata sumatif tersimpan', 0, 100);
+    const storedAsat = asFiniteNumber_(assessment.asatScore, 'Nilai ASAT tersimpan', 0, 100);
+    const storedAsas = asFiniteNumber_(assessment.asasScore, 'Nilai ASAS tersimpan', 0, 100);
     const weights = getScoreWeights_();
-    const finalScore = calculateFinalScore_(Number(grade.formativeAverage), Number(grade.summativeAverage), Number(assessment.asatScore), Number(assessment.asasScore), weights);
+    const finalScore = calculateFinalScore_(storedFormative, storedSummative, storedAsat, storedAsas, weights);
+    if (finalScore === null || !Number.isFinite(finalScore)) {
+      throw apiError_('DATA_INCONSISTENT', 'Komponen nilai tidak dapat dihitung dengan benar. Periksa data nilai sebelum finalisasi.');
+    }
     const subject = findById_('Mapel', grade.subjectId);
     const achievementDescription = String(grade.descriptionSource || 'AUTO').toUpperCase() === 'AUTO'
       ? createAchievementDescription_(finalScore, subject)
