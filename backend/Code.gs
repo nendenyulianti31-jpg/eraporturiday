@@ -1583,9 +1583,7 @@ function adminUpdateEntity_(data, user) {
         return String(current[field] || '') !== String(next[field] || '');
       });
       if (assignmentScopeChanged) {
-        const assignmentGroup = getRows_('KelompokMapelPilihan').find(function (group) {
-          return String(group.groupId) === String(current.classId);
-        });
+        const assignmentGroup = findUniqueEntityById_('KelompokMapelPilihan', current.classId);
         const belongsToAssignment = function (row) {
           const samePeriodAndSubject = String(row.subjectId) === String(current.subjectId) &&
             String(row.academicYear) === String(current.academicYear) &&
@@ -1769,9 +1767,7 @@ function assertCanDeleteAssignment_(assignment) {
   const subjectId = String(assignment.subjectId);
   const academicYear = String(assignment.academicYear);
   const semester = String(assignment.semester);
-  const group = getRows_('KelompokMapelPilihan').find(function (row) {
-    return String(row.groupId) === classId;
-  });
+  const group = findUniqueEntityById_('KelompokMapelPilihan', classId);
   const memberIds = group ? getRows_('PesertaMapelPilihan').filter(function (row) {
     return String(row.groupId) === classId;
   }).map(function (row) { return String(row.studentId); }) : [];
@@ -2025,9 +2021,7 @@ function saveElectiveGroup_(data, user) {
           String(row.semester) === semester;
       }) || getRows_('CapaianTP').some(function (achievement) {
         if (addedMemberIds.indexOf(String(achievement.studentId)) === -1) return false;
-        const tp = getRows_('TujuanPembelajaran').find(function (item) {
-          return String(item.tpId) === String(achievement.tpId);
-        });
+        const tp = findUniqueEntityById_('TujuanPembelajaran', achievement.tpId);
         return Boolean(tp && String(tp.subjectId) === subjectId &&
           String(tp.academicYear) === academicYear && String(tp.semester) === semester);
       });
