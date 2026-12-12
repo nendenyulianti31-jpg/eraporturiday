@@ -1993,7 +1993,7 @@ function saveElectiveGroup_(data, user) {
     });
     const existingMembers = getRows_('PesertaMapelPilihan').filter(function (row) { return String(row.groupId) === groupId; }) .map(function (row) { return String(row.studentId || '').trim(); }).sort();
     const nextMembers = ids.slice().sort();
-    const membershipChanged = existingMembers.join('|') !== nextMembers.join('|');
+    const membershipChanged = JSON.stringify(existingMembers) !== JSON.stringify(nextMembers);
     if (current && membershipChanged) {
       const hasLearningData = getRows_('Nilai').some(function (row) {
         return existingMembers.indexOf(String(row.studentId)) !== -1 && String(row.subjectId) === subjectId &&
