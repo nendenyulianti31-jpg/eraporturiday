@@ -387,35 +387,6 @@ export default function TeacherPage() {
     if (gradeTableSaving || locked || !activeAssignment) return;
     const pending = gradeTableRows.filter((row) => row.draft.dirty && row.grade?.status !== 'FINAL');
     if (!pending.length) return;
-    const prepared = pending.map((row) => {
-      const parseColumnValues = (values, label) => values.map((value) => String(value ?? '').trim()).filter(Boolean).map((value) => {
-        const number = Number(value.replace(',', '.'));
-        if (!Number.isFinite(number) || number < 0 || number > 100) throw new Error(row.student.fullName + ': ' + label + ' harus berada pada rentang 0–100.');
-        return number;
-      });
-      return {
-        row,
-        payload: {
-          classId: activeAssignment.class.classId,
-          subjectId: activeAssignment.subject.subjectId,
-          studentId: row.student.studentId,
-          formativeScores: tpList.length ? [] : parseColumnValues(row.draft.formativeScores.slice(0, formativeColumnCount), 'Formatif'),
-          summativeScores: parseColumnValues(row.draft.summativeScores.slice(0, summativeColumnCount), 'Sumatif'),
-          asatScore: String(row.draft.asatScore ?? '').trim() === '' ? '' : Number(row.draft.asatScore),
-          asasScore: String(row.draft.asasScore ?? '').trim() === '' ? '' : Number(row.draft.asasScore),
-          descriptionSource: row.draft.descriptionSource || 'AUTO',
-          achievementDescription: row.draft.achievementDescription
-        }
-      };
-    });
-    for (const item of prepared) {
-      ['asatScore', 'asasScore'].forEach((key) => {
-        const value = item.payload[key];
-        if (value !== '' && (!Number.isFinite(value) || value < 0 || value > 100)) {
-          throw new Error(item.row.student.fullName + ': nilai ASTS dan ASAS harus berada pada rentang 0–100.');
-        }
-      });
-    }
     setGradeTableSaving(true);
     setGradeTableSaveProgress('Menyiapkan penyimpanan…');
     setError('');
@@ -423,6 +394,36 @@ export default function TeacherPage() {
     let saved = 0;
     let failed = null;
     try {
+      const prepared = pending.map((row) => {
+        const parseColumnValues = (values, label) => values.map((value) => String(value ?? '').trim()).filter(Boolean).map((value) => {
+          const number = Number(value.replace(',', '.'));
+          if (!Number.isFinite(number) || number < 0 || number > 100) throw new Error(row.student.fullName + ': ' + label + ' harus berada pada rentang 0–100.');
+          return number;
+        });
+        const asatRaw = String(row.draft.asatScore ?? '').trim();
+        const asasRaw = String(row.draft.asasScore ?? '').trim();
+        const asatScore = asatRaw === '' ? '' : Number(asatRaw.replace(',', '.'));
+        const asasScore = asasRaw === '' ? '' : Number(asasRaw.replace(',', '.'));
+        if ((asatScore !== '' && (!Number.isFinite(asatScore) || asatScore < 0 || asatScore > 100)) ||
+            (asasScore !== '' && (!Number.isFinite(asasScore) || asasScore < 0 || asasScore > 100))) {
+          throw new Error(row.student.fullName + ': nilai ASTS dan ASAS harus berada pada rentang 0–100.');
+        }
+        return {
+          row,
+          payload: {
+            classId: activeAssignment.class.classId,
+            subjectId: activeAssignment.subject.subjectId,
+            studentId: row.student.studentId,
+            formativeScores: tpList.length ? [] : parseColumnValues(row.draft.formativeScores.slice(0, formativeColumnCount), 'Formatif'),
+            summativeScores: parseColumnValues(row.draft.summativeScores.slice(0, summativeColumnCount), 'Sumatif'),
+            asatScore,
+            asasScore,
+            descriptionSource: row.draft.descriptionSource || 'AUTO',
+            achievementDescription: row.draft.achievementDescription
+          }
+        };
+      });
+
       for (let index = 0; index < prepared.length; index += 1) {
         const item = prepared[index];
         setGradeTableSaveProgress('Menyimpan ' + (index + 1) + ' dari ' + prepared.length + ' siswa…');
@@ -438,6 +439,7 @@ export default function TeacherPage() {
           break;
         }
       }
+
       await loadGrades(activeAssignment);
       if (failed) {
         setNotice(saved + ' dari ' + prepared.length + ' draft berhasil disimpan.');
@@ -452,7 +454,6 @@ export default function TeacherPage() {
       setGradeTableSaveProgress('');
     }
   }
-
   async function finalizeGradeRow() {
     if (!finalizeTarget || finalizingStudentId) return;
     const target = finalizeTarget;
