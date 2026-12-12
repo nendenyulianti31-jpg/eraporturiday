@@ -1489,6 +1489,17 @@ function adminCreateEntity_(data, user) {
   });
 }
 
+function findUniqueEntityById_(entity, id) {
+  const pk = PRIMARY_KEYS[entity];
+  const matches = getRows_(entity).filter(function (row) {
+    return String(row[pk]) === String(id);
+  });
+  if (matches.length > 1) {
+    throw apiError_('DATA_INCONSISTENT', 'ID data ' + entity + ' terduplikasi. Perbaiki data pada sheet sebelum mengubah atau menghapusnya.');
+  }
+  return matches[0] || null;
+}
+
 function adminUpdateEntity_(data, user) {
   const entity = String(data.entity || '');
   assertAdminEntity_(entity);
@@ -1502,7 +1513,7 @@ function adminUpdateEntity_(data, user) {
     if (writableFields.indexOf(field) === -1) throw apiError_('VALIDATION_ERROR', 'Kolom ' + field + ' tidak boleh diubah.');
   });
   return withWriteLock_(function () {
-    const current = findById_(entity, id);
+    const current = findUniqueEntityById_(entity, id);
     if (!current) throw apiError_('NOT_FOUND', 'Data tidak ditemukan.');
     const next = Object.assign({}, current, changes);
     if (entity === 'Mapel') {
