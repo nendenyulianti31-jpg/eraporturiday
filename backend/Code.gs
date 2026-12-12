@@ -3057,13 +3057,15 @@ function getStudentTpFormativeScores_(assignment, studentId, term) {
   if (grades.length) {
     const storedScores = parseJsonArray_(grades[0].formativeScores);
     if (storedScores.length) {
-      return activeTps.map(function (tp) {
+      const mappedScores = [];
+      activeTps.forEach(function (tp) {
         const index = Math.max(0, Number(tp.sequence) - 1);
         const value = storedScores[index];
-        return value === '' || value === null || value === undefined
+        mappedScores[index] = value === '' || value === null || value === undefined
           ? ''
           : asFiniteNumber_(value, 'Nilai Formatif ' + tp.sequence, 0, 100);
       });
+      return mappedScores;
     }
   }
 
@@ -3077,20 +3079,24 @@ function getStudentTpFormativeScores_(assignment, studentId, term) {
       String(item.academicYear) === String(term.academicYear) &&
       String(item.semester) === String(term.semester);
   });
-  return activeTps.map(function (tp) {
+  const legacyScores = [];
+  activeTps.forEach(function (tp) {
+    const sequenceIndex = Math.max(0, Number(tp.sequence) - 1);
     const matches = achievements.filter(function (item) { return String(item.tpId) === String(tp.tpId); });
     if (matches.length > 1) throw apiError_('DATA_INCONSISTENT', 'Capaian TP siswa terduplikasi. Periksa sheet CapaianTP.');
-    if (!matches.length) return '';
+    if (!matches.length) { legacyScores[sequenceIndex] = ''; return; }
     const achievement = matches[0];
     const raw = parseJsonArray_(achievement.assessmentScores);
     if (raw.length) {
       const values = raw.map(function (value) { return asFiniteNumber_(value, 'Nilai asesmen formatif TP', 0, 100); });
-      return values.reduce(function (sum, value) { return sum + value; }, 0) / values.length;
+      legacyScores[sequenceIndex] = values.reduce(function (sum, value) { return sum + value; }, 0) / values.length;
+      return;
     }
-    return achievement.score === '' || achievement.score === null || achievement.score === undefined
+    legacyScores[sequenceIndex] = achievement.score === '' || achievement.score === null || achievement.score === undefined
       ? ''
       : asFiniteNumber_(achievement.score, 'Nilai capaian TP lama', 0, 100);
   });
+  return legacyScores;
 }
 function saveTeacherGrade_(data, user) {
   const term = getActiveTerm_(data);
