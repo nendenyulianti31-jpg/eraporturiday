@@ -151,16 +151,6 @@ export default function TeacherPage() {
     () => assignments.filter((item) => String(item.class?.classId || '') === String(activeAssignment?.class?.classId || '')),
     [assignments, activeAssignment]
   );
-  const activeComponentFilledCount = useMemo(() => gradeTableRows.filter((row) => {
-    if (activeGradeComponent === 'Formatif') return row.formativeAverage !== null && row.allTpComplete;
-    if (activeGradeComponent === 'Sumatif') return row.summativeAverage !== null;
-    if (activeGradeComponent === 'ASTS') return row.asatScore !== '' && row.asatScore !== null;
-    return row.asasScore !== '' && row.asasScore !== null;
-  }).length, [gradeTableRows, activeGradeComponent]);
-  const finalizableCount = useMemo(
-    () => gradeTableRows.filter((row) => row.finalScore !== null && row.grade?.status !== 'FINAL').length,
-    [gradeTableRows]
-  );
   const selectedRow = useMemo(() => rows.find((item) => String(item.student.studentId) === String(selectedStudentId)) || null, [rows, selectedStudentId]);
   const filteredStudentRows=useMemo(()=>{const q=studentSearch.trim().toLowerCase();return rows.filter(row=>[row.student.fullName,row.student.nis,row.grade?.formativeAverage,row.grade?.summativeAverage,row.grade?.status||'Belum diisi'].some(value=>String(value??'').toLowerCase().includes(q)));},[rows,studentSearch]);
   const visibleRows=useMemo(()=>filteredStudentRows.slice((studentPage-1)*studentPageSize,studentPage*studentPageSize),[filteredStudentRows,studentPage,studentPageSize]);
@@ -363,6 +353,17 @@ export default function TeacherPage() {
     [gradeTableRows]
   );
 
+  const activeComponentFilledCount = useMemo(() => gradeTableRows.filter((row) => {
+    if (activeGradeComponent === 'Formatif') return row.formativeAverage !== null && row.allTpComplete;
+    if (activeGradeComponent === 'Sumatif') return row.summativeAverage !== null;
+    if (activeGradeComponent === 'ASTS') return row.asatScore !== '' && row.asatScore !== null;
+    return row.asasScore !== '' && row.asasScore !== null;
+  }).length, [gradeTableRows, activeGradeComponent]);
+  const finalizableCount = useMemo(
+    () => gradeTableRows.filter((row) => row.finalScore !== null && row.grade?.status !== 'FINAL').length,
+    [gradeTableRows]
+  );
+
   function updateGradeTableCell(studentId, field, index, value) {
     setGradeTableDrafts((current) => {
       const existing = current[String(studentId)] || gradeTableRows.find((row) => String(row.student.studentId) === String(studentId))?.draft || {};
@@ -382,13 +383,15 @@ export default function TeacherPage() {
     }));
   }
 
-  function requestRemoveGradeColumn(kind) {
+  function requestRemoveGradeColumn(kind, requestedIndex) {
     const isFormative = kind === 'formatif';
     if (isFormative && tpList.length) return;
     const count = isFormative ? formativeColumnCount : summativeColumnCount;
     if (count <= 1) return;
+    const columnIndex = Number.isInteger(requestedIndex) ? requestedIndex : count - 1;
+    if (columnIndex < 0 || columnIndex >= count) return;
     const snapshot = gradeTableDrafts;
-    const label = (isFormative ? 'F' : 'U') + count;
+    const label = (isFormative ? 'F' : 'U') + (columnIndex + 1);
     requestDelete({
       title: 'Hapus kolom nilai?',
       itemLabel: 'Kolom ' + label,
@@ -400,10 +403,10 @@ export default function TeacherPage() {
         setGradeTableDrafts((current) => Object.fromEntries(Object.entries(current).map(([id, draft]) => {
           const key = isFormative ? 'formativeScores' : 'summativeScores';
           const values = draft[key] || [];
-          const removedValue = values[count - 1] ?? '';
+          const removedValue = values[columnIndex] ?? '';
           return [id, {
             ...draft,
-            [key]: values.slice(0, count - 1),
+            [key]: values.filter((_, index) => index !== columnIndex),
             dirty: Boolean(draft.dirty || String(removedValue).trim() !== '')
           }];
         })));
