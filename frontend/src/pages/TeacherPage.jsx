@@ -474,30 +474,45 @@ export default function TeacherPage() {
   function downloadGradeTemplate() {
     const XLSX = window.XLSX;
     if (!XLSX) { setError('Fitur Excel belum termuat. Muat ulang halaman.'); return; }
+    const formativeHeaders = tpList.length ? [] : Array.from({ length: 10 }, (_, index) => 'F' + (index + 1));
+    const summativeHeaders = Array.from({ length: 10 }, (_, index) => 'U' + (index + 1));
+    const headers = ['nis', 'nama_siswa', ...formativeHeaders, ...summativeHeaders, 'asts', 'asas'];
     const data = [
-      ['nis','nama_siswa','formatif','sumatif','asts','asas'],
-      ...rows.filter(({grade})=>grade?.status!=='FINAL').map(({student,grade})=>[
-        student.nis||'',student.fullName,
-        (grade?.formativeScores||[]).join(', '),(grade?.summativeScores||[]).join(', '),
-        grade?.asatScore ?? '',grade?.asasScore ?? ''
-      ])
+      headers,
+      ...rows.filter(({ grade }) => grade?.status !== 'FINAL').map(({ student, grade }) => {
+        const draft = gradeTableDrafts[String(student.studentId)] || {};
+        const formative = tpList.length ? [] : (draft.formativeScores || grade?.formativeScores || []);
+        const summative = draft.summativeScores || grade?.summativeScores || [];
+        return [
+          student.nis || '', student.fullName,
+          ...formativeHeaders.map((_, index) => formative[index] ?? ''),
+          ...summativeHeaders.map((_, index) => summative[index] ?? ''),
+          draft.asatScore ?? grade?.asatScore ?? '',
+          draft.asasScore ?? grade?.asasScore ?? ''
+        ];
+      })
     ];
-    const ws=XLSX.utils.aoa_to_sheet(data);
-    ws['!cols']=[{wch:18},{wch:32},{wch:24},{wch:24},{wch:12},{wch:12}];
-    ws['!freeze']={xSplit:0,ySplit:1};
-    const guide=XLSX.utils.aoa_to_sheet([
-      ['PANDUAN IMPOR NILAI'],['Kolom','Petunjuk'],
-      ['nis','Identitas siswa. Jangan diubah. Harus sesuai NIS di aplikasi.'],
-      ['nama_siswa','Nama siswa untuk referensi; jangan diubah.'],
-      ['formatif','Tidak perlu diisi jika penugasan memiliki TP. Nilai formatif otomatis dihitung dari rata-rata asesmen pada setiap TP. Kolom ini hanya untuk penugasan lama yang belum menggunakan TP.'],
-      ['sumatif','Masukkan satu atau beberapa nilai 0–100. Jika lebih dari satu, pisahkan dengan koma.'],
-      ['asts','Nilai ASTS 0–100. Wajib diisi untuk menghitung nilai akhir.'],
-      ['asas','Nilai ASAS 0–100. Wajib diisi untuk menghitung nilai akhir.'],
-      ['Catatan','File ini hanya untuk penugasan yang sedang dipilih. Hapus baris siswa yang tidak diubah. Nilai FINAL tidak dapat ditimpa. Impor menyimpan sebagai DRAFT; finalisasi dilakukan setelah pemeriksaan di aplikasi.']
+    const ws = XLSX.utils.aoa_to_sheet(data);
+    ws['!cols'] = headers.map((header) => ({ wch: header === 'nama_siswa' ? 30 : header === 'nis' ? 16 : 11 }));
+    ws['!freeze'] = { xSplit: 2, ySplit: 1 };
+    const guide = XLSX.utils.aoa_to_sheet([
+      ['PANDUAN IMPOR NILAI'],
+      ['Kolom', 'Petunjuk'],
+      ['nis', 'Identitas siswa. Jangan diubah. Harus sesuai NIS pada aplikasi.'],
+      ['nama_siswa', 'Nama siswa sebagai referensi. Jangan diubah.'],
+      [tpList.length ? 'Formatif' : 'F1–F10', tpList.length
+        ? 'Nilai formatif diambil otomatis dari asesmen pada setiap TP. Input atau koreksi nilai formatif melalui menu Capaian Kompetensi, bukan pada file ini.'
+        : 'Masukkan nilai Formatif 1 sampai 10. Kolom yang tidak digunakan boleh dikosongkan. Setiap nilai harus 0–100.'],
+      ['U1–U10', 'Masukkan nilai Sumatif/ulangan harian. Kolom yang tidak digunakan boleh dikosongkan. Nilai kosong tidak dihitung sebagai nol.'],
+      ['asts', 'Nilai ASTS 0–100. Satu nilai untuk setiap siswa.'],
+      ['asas', 'Nilai ASAS 0–100. Satu nilai untuk setiap siswa.'],
+      ['Catatan', 'File ini khusus untuk kelas dan mata pelajaran yang sedang dipilih. Hapus baris siswa yang tidak ingin diubah. Nilai FINAL tidak dapat ditimpa. Impor disimpan sebagai DRAFT dan harus diperiksa sebelum finalisasi.']
     ]);
-    guide['!cols']=[{wch:24},{wch:105}];
-    const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Input Nilai');XLSX.utils.book_append_sheet(wb,guide,'Panduan');
-    XLSX.writeFile(wb,'Template_Impor_Nilai.xlsx');
+    guide['!cols'] = [{ wch: 24 }, { wch: 115 }];
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Input Nilai');
+    XLSX.utils.book_append_sheet(wb, guide, 'Panduan');
+    XLSX.writeFile(wb, 'Template_Impor_Nilai.xlsx');
   }
 
   async function readGradeImport(file) {
@@ -511,31 +526,56 @@ export default function TeacherPage() {
       const parsed=XLSX.utils.sheet_to_json(ws,{defval:'',raw:false,blankrows:false});
       if(!parsed.length)throw new Error('File tidak berisi baris nilai.');
       if(parsed.length>100)throw new Error('Maksimal 100 siswa per impor.');
-      const required=['nis','formatif','sumatif','asas'];
-      const headers=Object.keys(parsed[0]).map(v=>String(v).trim().toLowerCase());
-      const astsColumn=headers.includes('asts')?'asts':(headers.includes('asat')?'asat':'');
-      if(required.some(k=>!headers.includes(k))||!astsColumn)throw new Error('Header kolom tidak sesuai. Gunakan kolom ASTS pada template resmi.');
-      const seen=new Set();
-      const mapped=parsed.map((item,index)=>{
-        const nis=String(item.nis||'').trim();
-        const found=rows.find(r=>String(r.student.nis||'').trim()===nis);
-        if(!nis||!found)throw new Error(`Baris ${index+2}: NIS "${nis}" tidak ditemukan pada penugasan ini.`);
-        if(seen.has(nis))throw new Error(`Baris ${index+2}: NIS ${nis} duplikat.`);
+      const headerNames = Object.keys(parsed[0]).map((value) => String(value).trim());
+      const headerMap = Object.fromEntries(headerNames.map((value) => [value.toLowerCase(), value]));
+      const headers = Object.keys(headerMap);
+      const formativeColumns = headers.filter((value) => /^f\\d+$/.test(value)).sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)));
+      const summativeColumns = headers.filter((value) => /^u\\d+$/.test(value)).sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)));
+      const astsColumn = headers.includes('asts') ? 'asts' : (headers.includes('asat') ? 'asat' : '');
+      const hasFormative = tpList.length > 0 || formativeColumns.length > 0 || headers.includes('formatif');
+      const hasSummative = summativeColumns.length > 0 || headers.includes('sumatif');
+      if (!headers.includes('nis') || !headers.includes('asas') || !astsColumn || !hasFormative || !hasSummative) {
+        throw new Error('Header kolom tidak sesuai. Gunakan template resmi dari tombol Impor / Unduh Excel.');
+      }
+      const seen = new Set();
+      const mapped = parsed.map((item, index) => {
+        const nis = String(item[headerMap.nis] || '').trim();
+        const found = rows.find((row) => String(row.student.nis || '').trim() === nis);
+        if (!nis || !found) throw new Error(`Baris ${index + 2}: NIS "${nis}" tidak ditemukan pada penugasan ini.`);
+        if (seen.has(nis)) throw new Error(`Baris ${index + 2}: NIS ${nis} duplikat.`);
         seen.add(nis);
-        if(found.grade?.status==='FINAL')throw new Error(`Baris ${index+2}: nilai ${found.student.fullName} sudah FINAL dan tidak dapat diubah.`);
-        const fmt=String(item.formatif||'').trim(),sum=String(item.sumatif||'').trim();
-        const parseCell=(value,label)=>{
-          if(!value)return [];
-          return String(value).split(/[;,]+/).map(v=>v.trim()).filter(Boolean).map(v=>{
-            const n=Number(v.replace(',','.'));if(!Number.isFinite(n)||n<0||n>100)throw new Error(`Baris ${index+2}: nilai ${label} harus 0–100.`);return n;
+        if (found.grade?.status === 'FINAL') throw new Error(`Baris ${index + 2}: nilai ${found.student.fullName} sudah FINAL dan tidak dapat diubah.`);
+        const parseValues = (values, label) => values.map((raw) => String(raw ?? '').trim()).filter(Boolean).map((raw) => {
+          const number = Number(raw.replace(',', '.'));
+          if (!Number.isFinite(number) || number < 0 || number > 100) throw new Error(`Baris ${index + 2}: nilai ${label} harus 0–100.`);
+          return number;
+        });
+        const parseLegacy = (raw, label) => {
+          if (String(raw ?? '').trim() === '') return [];
+          return String(raw).split(/[;,]+/).map((value) => value.trim()).filter(Boolean).map((rawValue) => {
+            const number = Number(rawValue.replace(',', '.'));
+            if (!Number.isFinite(number) || number < 0 || number > 100) throw new Error(`Baris ${index + 2}: nilai ${label} harus 0–100.`);
+            return number;
           });
         };
-        const formativeScores=parseCell(fmt,'formatif'),summativeScores=parseCell(sum,'sumatif');
-        const asat=String(item[astsColumn]??'').trim()===''?'':Number(String(item[astsColumn]).replace(',','.'));
-        const asas=String(item.asas??'').trim()===''?'':Number(String(item.asas).replace(',','.'));
-        if((asat!==''&&(!Number.isFinite(asat)||asat<0||asat>100))||(asas!==''&&(!Number.isFinite(asas)||asas<0||asas>100)))throw new Error(`Baris ${index+2}: ASTS/ASAS harus 0–100 atau dikosongkan.`);
-        if((!formativeScores.length&&!tpList.length)||!summativeScores.length||asat===''||asas==='')throw new Error(`Baris ${index+2}: lengkapi asesmen formatif TP (atau nilai formatif untuk penugasan lama), sumatif, ASTS, dan ASAS.`);
-        return {studentId:found.student.studentId,studentName:found.student.fullName,nis,formativeScores,summativeScores,asatScore:asat,asasScore:asas};
+        const formativeScores = tpList.length ? [] : (formativeColumns.length
+          ? parseValues(formativeColumns.map((key) => item[headerMap[key]]), 'formatif')
+          : parseLegacy(item[headerMap.formatif], 'formatif'));
+        const summativeScores = summativeColumns.length
+          ? parseValues(summativeColumns.map((key) => item[headerMap[key]]), 'sumatif')
+          : parseLegacy(item[headerMap.sumatif], 'sumatif');
+        const asatRaw = String(item[headerMap[astsColumn]] ?? '').trim();
+        const asasRaw = String(item[headerMap.asas] ?? '').trim();
+        const asat = asatRaw === '' ? '' : Number(asatRaw.replace(',', '.'));
+        const asas = asasRaw === '' ? '' : Number(asasRaw.replace(',', '.'));
+        if ((asat !== '' && (!Number.isFinite(asat) || asat < 0 || asat > 100)) ||
+            (asas !== '' && (!Number.isFinite(asas) || asas < 0 || asas > 100))) {
+          throw new Error(`Baris ${index + 2}: ASTS/ASAS harus 0–100 atau dikosongkan.`);
+        }
+        if ((!formativeScores.length && !tpList.length) || !summativeScores.length || asat === '' || asas === '') {
+          throw new Error(`Baris ${index + 2}: lengkapi nilai formatif (atau capaian TP), sumatif, ASTS, dan ASAS.`);
+        }
+        return { studentId: found.student.studentId, studentName: found.student.fullName, nis, formativeScores, summativeScores, asatScore: asat, asasScore: asas };
       });
       setGradeImportPreview(mapped);
       setNotice(`${mapped.length} baris valid. Periksa pratinjau sebelum menyimpan.`);
