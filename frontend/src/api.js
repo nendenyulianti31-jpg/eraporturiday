@@ -213,6 +213,7 @@ Object.assign(api, {
   finalizeTeacherGrade: (gradeId, token) => apiCall('teacher.grade.finalize', { gradeId }, token),
   teacherTpList: (classId, subjectId, studentId, token) => apiCall('teacher.tp.list', { classId, subjectId, studentId }, token),
   saveTeacherTp: (payload, token) => apiCall('teacher.tp.save', payload, token),
+  deleteTeacherTp: (tpId, classId, subjectId, token) => apiCall('teacher.tp.delete', { tpId, classId, subjectId }, token),
   saveTeacherTpAssessment: (payload, token) => apiCall('teacher.tp.assess', payload, token),
   saveTeacherTpAssessmentsBulk: (items, token) => apiCall('teacher.tp.assess.bulk', { items }, token),
 
