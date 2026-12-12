@@ -310,8 +310,15 @@ export default function TeacherPage() {
       return;
     }
     const grade = selectedRow.grade;
-    const tpFormativeScores = tpList.map((tp) => tpAchievements.find((item) => String(item.tpId) === String(tp.tpId) && String(item.studentId) === String(selectedRow.student.studentId))?.score).filter((score) => score !== undefined && score !== null && score !== '').map(Number);
-    setFormativeText(tpList.length ? tpFormativeScores.join(', ') : (grade?.formativeScores || []).join(', '));
+    const savedFormativeScores = Array.isArray(grade?.formativeScores) ? grade.formativeScores : [];
+    const tpFormativeScores = tpList.map((tp) => {
+      const index = Math.max(0, Number(tp.sequence || 1) - 1);
+      const savedScore = savedFormativeScores[index];
+      if (savedScore !== undefined && savedScore !== null && savedScore !== '') return String(savedScore);
+      const legacyScore = getTpScoreForStudent(tpAchievements, tp.tpId, selectedRow.student.studentId);
+      return legacyScore === '' ? '' : String(legacyScore);
+    });
+    setFormativeText(tpList.length ? tpFormativeScores.join(', ') : savedFormativeScores.join(', '));
     setSummativeText((grade?.summativeScores || []).join(', '));
     setAsatText(grade?.asatScore === undefined || grade?.asatScore === null ? '' : String(grade.asatScore));
     setAsasText(grade?.asasScore === undefined || grade?.asasScore === null ? '' : String(grade.asasScore));
@@ -1129,6 +1136,13 @@ export default function TeacherPage() {
 
       {activeTab === 'nilai' && activeAssignment && (
         <>
+        {locked && <div role="alert" className="flex items-start gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-amber-950">
+          <LockKeyhole size={18} className="mt-0.5 shrink-0 text-amber-700" />
+          <div>
+            <p className="text-sm font-bold">Input nilai sedang dikunci oleh Admin.</p>
+            <p className="mt-1 text-xs leading-5">Kolom Formatif dan Sumatif dinonaktifkan karena semester {formatSemester(term?.semester || activeAssignment.semester)} tahun ajaran {term?.academicYear || activeAssignment.academicYear} sedang dikunci. Minta Admin membuka kunci melalui menu Admin → Kunci Semester, lalu muat ulang halaman ini.</p>
+          </div>
+        </div>}
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {[
             {label:'JUMLAH SISWA',value:rows.length},
@@ -1219,7 +1233,7 @@ export default function TeacherPage() {
               </button>
             </div>
           </div>
-          <p className="mt-2 text-[11px] leading-5 text-muted">Nilai akhir dihitung dari rata-rata Formatif, Sumatif, ASTS, dan ASAS; masing-masing berbobot 25%. Nilai Formatif yang bersumber dari TP dikelola melalui Capaian Kompetensi.</p>
+          <p className="mt-2 text-[11px] leading-5 text-muted">Nilai akhir dihitung dari rata-rata Formatif, Sumatif, ASTS, dan ASAS; masing-masing berbobot 25%. Nilai Formatif diisi langsung pada kolom di atas. TP membaca nilai Formatif dengan nomor yang sama dan menampilkannya di Capaian Kompetensi.</p>
           <Pagination page={studentPage} pageSize={studentPageSize} total={filteredStudentRows.length} onPageChange={setStudentPage} onPageSizeChange={(size)=>{setStudentPageSize(size);setStudentPage(1);}}/>
           {bulkFinalizeTarget&&<div className="fixed inset-0 z-[96] flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-sm" onMouseDown={(event)=>{if(event.target===event.currentTarget&&!bulkFinalizing)setBulkFinalizeTarget(null);}}>
             <section role="alertdialog" aria-modal="true" aria-labelledby="teacher-bulk-finalize-title" className="w-full max-w-md rounded-2xl border border-line bg-white p-5 shadow-2xl animate-[modal-enter_180ms_ease-out]">
