@@ -96,22 +96,44 @@ export function AuthProvider({ children }) {
   }, [token, user]);
 
   const returnToAdmin = useCallback(async () => {
+    // Tahan route pada layar pemuatan sampai sesi Admin terverifikasi.
+    setLoading(true);
     try {
-      const result = await api.endAdminSwitchAccess(token);
-      storeToken(result.token);
-      sessionStorage.removeItem(ADMIN_BACKUP_KEY);
-      setUser(result.user);
-      setToken(result.token);
-      return result.user;
-    } catch (switchError) {
-      const backupToken = readBackupToken();
-      if (!backupToken) throw switchError;
-      const backupResult = await api.me(backupToken);
-      storeToken(backupToken);
-      sessionStorage.removeItem(ADMIN_BACKUP_KEY);
-      setUser(backupResult.user);
-      setToken(backupToken);
-      return backupResult.user;
+      try {
+        const result = await api.endAdminSwitchAccess(token);
+        if (!result?.token) throw new Error('Server tidak mengembalikan sesi Admin yang baru.');
+
+        // Jangan mengganti sesi dan menghapus token cadangan sebelum token baru
+        // benar-benar dapat dipakai dan identitas yang dikembalikan adalah Admin.
+        const verified = await api.me(result.token);
+        if (!verified?.user?.roles?.includes('ADMIN') || verified.user.isSwitchedAccess) {
+          throw new Error('Sesi yang dikembalikan bukan sesi Admin yang valid.');
+        }
+
+        storeToken(result.token);
+        sessionStorage.removeItem(ADMIN_BACKUP_KEY);
+        setUser(verified.user);
+        setToken(result.token);
+        return verified.user;
+      } catch (switchError) {
+        // Jika endpoint pengembalian gagal atau token barunya tidak valid,
+        // verifikasi kembali token Admin asli yang disimpan sebelum Tukar Akses.
+        const backupToken = readBackupToken();
+        if (!backupToken) throw switchError;
+
+        const backupResult = await api.me(backupToken);
+        if (!backupResult?.user?.roles?.includes('ADMIN') || backupResult.user.isSwitchedAccess) {
+          throw new Error('Sesi Admin cadangan tidak valid. Silakan login ulang sebagai Admin.');
+        }
+
+        storeToken(backupToken);
+        sessionStorage.removeItem(ADMIN_BACKUP_KEY);
+        setUser(backupResult.user);
+        setToken(backupToken);
+        return backupResult.user;
+      }
+    } finally {
+      setLoading(false);
     }
   }, [token]);
 
