@@ -1079,8 +1079,14 @@ function addLog_(user, action, entity, entityId, details) {
 
 function getSettingsObject_() {
   const rows = getReferenceRows_('Pengaturan');
-  const settings = {};
-  rows.forEach(function (row) { settings[row.settingKey] = parseJsonValue_(row.settingValue); });
+  const settings = Object.create(null);
+  rows.forEach(function (row) {
+    const key = String(row.settingKey || '').trim();
+    if (!key || Object.prototype.hasOwnProperty.call(settings, key)) {
+      throw apiError_('DATA_INCONSISTENT', 'Pengaturan tidak dapat dibaca karena terdapat kunci kosong atau duplikat pada sheet Pengaturan. Periksa data sebelum melanjutkan.');
+    }
+    settings[key] = parseJsonValue_(row.settingValue);
+  });
   return settings;
 }
 
