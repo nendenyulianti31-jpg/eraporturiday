@@ -2944,6 +2944,16 @@ function finalizeTeacherGrade_(data, user) {
           String(item.academicYear) === String(assignment.academicYear) &&
           String(item.semester) === String(assignment.semester);
       });
+      const duplicateAchievementTp = activeTps.find(function (tp) {
+        return achievements.filter(function (item) {
+          return String(item.tpId) === String(tp.tpId) &&
+            String(item.teacherId) === String(assignment.teacherId) &&
+            String(item.subjectId) === String(assignment.subjectId);
+        }).length > 1;
+      });
+      if (duplicateAchievementTp) {
+        throw apiError_('DATA_INCONSISTENT', 'Ditemukan lebih dari satu capaian untuk TP ' + duplicateAchievementTp.sequence + ' pada siswa ini. Periksa sheet CapaianTP sebelum finalisasi.');
+      }
       const missing = activeTps.filter(function (tp) {
         return !achievements.some(function (item) {
           return String(item.tpId) === String(tp.tpId) &&
@@ -3389,9 +3399,20 @@ function getTeacherStudentReport_(data, user) {
 function buildStudentReport_(studentId, classId, term, owned) {
   const reportTps = getRows_('TujuanPembelajaran');
   const reportTpAchievements = getRows_('CapaianTP');
-  const grades = getRows_('Nilai').filter(function (row) {
+  const allStudentTermGrades = getRows_('Nilai').filter(function (row) {
     return String(row.studentId) === studentId && String(row.classId) === classId &&
-      String(row.academicYear) === term.academicYear && String(row.semester) === term.semester && row.status === 'FINAL';
+      String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
+  });
+  const reportGradeKeys = Object.create(null);
+  allStudentTermGrades.forEach(function (row) {
+    const key = String(row.subjectId);
+    if (reportGradeKeys[key]) {
+      throw apiError_('DATA_INCONSISTENT', 'Rapor tidak dapat dibuat karena ditemukan nilai ganda untuk siswa ini pada mata pelajaran yang sama. Periksa sheet Nilai.');
+    }
+    reportGradeKeys[key] = true;
+  });
+  const grades = allStudentTermGrades.filter(function (row) {
+    return row.status === 'FINAL';
   }).map(function (grade) {
     const subject = findByIdCached_('Mapel', grade.subjectId);
     const gradeAssignment = getReferenceRows_('Pengampu').find(function (assignment) {
@@ -3406,13 +3427,17 @@ function buildStudentReport_(studentId, classId, term, owned) {
         String(tp.semester) === term.semester && toBoolean_(tp.isActive);
     }).sort(function (a, b) { return Number(a.sequence) - Number(b.sequence); });
     const tpDescriptions = tpRows.map(function (tp) {
-      const achievement = reportTpAchievements.find(function (item) {
+      const matchingAchievements = reportTpAchievements.filter(function (item) {
         return String(item.tpId) === String(tp.tpId) && String(item.studentId) === String(studentId) &&
           String(item.assignmentId) === String(tp.assignmentId) &&
           String(item.teacherId) === String(tp.teacherId) && String(item.subjectId) === String(tp.subjectId) &&
           String(item.classId) === String(tp.classId) &&
           String(item.academicYear) === String(tp.academicYear) && String(item.semester) === String(tp.semester);
       });
+      if (matchingAchievements.length > 1) {
+        throw apiError_('DATA_INCONSISTENT', 'Rapor tidak dapat dibuat karena ditemukan capaian TP ganda untuk siswa ini. Periksa sheet CapaianTP.');
+      }
+      const achievement = matchingAchievements[0] || null;
       if (!achievement) return null;
       return 'TP ' + tp.sequence + ' (' + tp.title + '): Menunjukkan penguasaan: ' + achievement.mastery + '. Perlu bimbingan/penguatan: ' + achievement.guidance + '.';
     }).filter(Boolean);
