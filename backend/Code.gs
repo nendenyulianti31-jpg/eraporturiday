@@ -1596,17 +1596,17 @@ function adminDeleteEntity_(data, user) {
 }
 
 function normalizeEntityDefaults_(entity, record) {
-  if (entity === 'Jurusan') record.isActive = record.isActive === undefined ? true : Boolean(record.isActive);
-  if (entity === 'Kelas') record.isActive = record.isActive === undefined ? true : Boolean(record.isActive);
-  if (entity === 'Siswa') record.isActive = record.isActive === undefined ? true : Boolean(record.isActive);
+  // Normalisasi boolean secara konsisten: Boolean('false') bernilai true di JavaScript.
+  // Payload dari klien/API dapat mengirim boolean sebagai string.
+  if (['Jurusan', 'Kelas', 'Siswa', 'Mapel', 'TemplateCP'].indexOf(entity) !== -1) {
+    record.isActive = record.isActive === undefined ? true : toBoolean_(record.isActive);
+  }
   if (entity === 'Mapel') {
-    record.isActive = record.isActive === undefined ? true : Boolean(record.isActive);
     record.formativeWeight = record.formativeWeight === undefined || record.formativeWeight === '' ? 40 : Number(record.formativeWeight);
     record.summativeWeight = record.summativeWeight === undefined || record.summativeWeight === '' ? 60 : Number(record.summativeWeight);
     record.subjectType = String(record.subjectGroup || '').toUpperCase() === 'PILIHAN' ? 'PILIHAN' : 'WAJIB';
   }
   if (entity === 'Pengampu') record.semester = String(record.semester || '').toUpperCase();
-  if (entity === 'TemplateCP') record.isActive = record.isActive === undefined ? true : Boolean(record.isActive);
 }
 
 function validateEntityRecord_(entity, record, existingId) {
