@@ -3481,7 +3481,7 @@ function getTeacherStudentReport_(data, user) {
   const term = getActiveTerm_(data);
 
   requireTeacherAssignment_(user, assignmentClassId, subjectId, term, studentId);
-  const student = findById_('Siswa', studentId);
+  const student = findUniqueEntityById_('Siswa', studentId);
   if (!student || !toBoolean_(student.isActive)) {
     throw apiError_('NOT_FOUND', 'Siswa aktif tidak ditemukan.');
   }
