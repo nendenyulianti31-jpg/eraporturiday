@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../AuthContext.jsx';
 import { api } from '../api.js';
+import { DeleteManagerProvider } from './DeleteManager.jsx';
 
 const iconMap = {
   ADMIN: [
@@ -257,6 +258,7 @@ export default function AppShell() {
   );
 
   return (
+    <DeleteManagerProvider>
     <div className="min-h-screen bg-canvas">
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-[252px] flex-col border-r border-line bg-white lg:flex">{sidebar}</aside>
       {mobileOpen && <div className="fixed inset-0 z-40 bg-slate-950/30 lg:hidden" onClick={() => setMobileOpen(false)} />}
@@ -344,5 +346,6 @@ export default function AppShell() {
         </div>
       )}
     </div>
+    </DeleteManagerProvider>
   );
 }

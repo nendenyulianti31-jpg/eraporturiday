@@ -14,6 +14,7 @@ import Modal from '../components/Modal.jsx';
 import Pagination from '../components/Pagination.jsx';
 import AdvancedTableToolbar from '../components/AdvancedTableToolbar.jsx';
 import ElectiveGroupsPage from './ElectiveGroupsPage.jsx';
+import { useDeleteManager } from '../components/DeleteManager.jsx';
 
 const ENTITY_KEYS = Object.keys(ENTITY_CONFIG);
 const EMPTY_DATA = { Jurusan: [], Kelas: [], Siswa: [], Mapel: [], Pengampu: [], TemplateCP: [] };
@@ -56,6 +57,7 @@ function TableCell({ children }) {
 
 export default function AdminPage() {
   const { token, user, switchAccess } = useAuth();
+  const { requestDelete } = useDeleteManager();
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const section = searchParams.get('section') || 'overview';
@@ -76,8 +78,6 @@ export default function AdminPage() {
   const [loadError, setLoadError] = useState('');
   const [notice, setNotice] = useState(null);
   const [modal, setModal] = useState(null);
-  const [deleteConfirm, setDeleteConfirm] = useState(null);
-  const [deleteBusy, setDeleteBusy] = useState(false);
   const [busy, setBusy] = useState(false);
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
@@ -121,6 +121,12 @@ export default function AdminPage() {
       setRefreshing(false);
     }
   }, [token]);
+
+  useEffect(() => {
+    const handleCommittedDelete = (event) => { if (event.detail?.eventKey === 'admin-entity') refreshAll(false); };
+    window.addEventListener('erapor:delete-committed', handleCommittedDelete);
+    return () => window.removeEventListener('erapor:delete-committed', handleCommittedDelete);
+  }, [refreshAll]);
 
   const refreshCompleteness = useCallback(async () => {
     try {
@@ -281,32 +287,44 @@ export default function AdminPage() {
 
   function deleteEntity(entity, record) {
     const label = record.fullName || record.subjectName || record.className || record.name || record.code || 'data ini';
-    setDeleteConfirm({ entity, record, label });
-  }
-
-  async function confirmDeleteEntity() {
-    if (!deleteConfirm || deleteBusy) return;
-    const { entity, record, label } = deleteConfirm;
     const key = ENTITY_CONFIG[entity].key;
     const id = record[key];
-    const previousRecords = records[entity];
-    // Optimistic UI: hilangkan baris seketika, pulihkan jika server menolak.
-    setRecords((current) => ({
-      ...current,
-      [entity]: current[entity].filter((item) => String(item[key]) !== String(id))
-    }));
-    setDeleteBusy(true);
-    try {
-      await api.deleteEntity(entity, id, token);
-      setDeleteConfirm(null);
-      showNotice(`${label} berhasil dihapus.`);
-    } catch (error) {
-      setRecords((current) => ({ ...current, [entity]: previousRecords }));
-      setDeleteConfirm(null);
-      showNotice(error.message || 'Data tidak dapat dihapus.', 'error');
-    } finally {
-      setDeleteBusy(false);
-    }
+    const previousIndex = records[entity].findIndex((item) => String(item[key]) === String(id));
+    requestDelete({
+      title: `Hapus ${ENTITY_CONFIG[entity].title.toLowerCase()}?`,
+      itemLabel: label,
+      scope: ENTITY_CONFIG[entity].title,
+      eventKey: 'admin-entity',
+      description: 'Data akan disembunyikan dari daftar terlebih dahulu. Anda masih memiliki 6,5 detik untuk Undo sebelum penghapusan dikirim ke server.',
+      successMessage: `${label} berhasil dihapus.`,
+      onOptimistic: () => setRecords((current) => ({
+        ...current,
+        [entity]: current[entity].filter((item) => String(item[key]) !== String(id))
+      })),
+      onUndo: () => setRecords((current) => {
+        if (current[entity].some((item) => String(item[key]) === String(id))) return current;
+        const restored = [...current[entity]];
+        restored.splice(Math.min(Math.max(previousIndex, 0), restored.length), 0, record);
+        return { ...current, [entity]: restored };
+      }),
+      onCommit: () => api.deleteEntity(entity, id, token)
+    });
+  }
+
+  function requestLogoRemoval() {
+    const previousLogo = logoData;
+    if (!previousLogo) return;
+    requestDelete({
+      title: 'Hapus logo sekolah?',
+      itemLabel: 'Logo sekolah',
+      scope: 'PENGATURAN',
+      eventKey: 'admin-logo-draft',
+      description: 'Logo akan dihapus dari pratinjau pengaturan. Anda masih bisa Undo selama 6,5 detik. Perubahan baru diterapkan ke sistem setelah Anda menyimpan pengaturan sekolah.',
+      successMessage: 'Logo dihapus dari pengaturan sementara. Simpan pengaturan untuk menerapkan perubahan.',
+      onOptimistic: () => setLogoData(''),
+      onUndo: () => setLogoData(previousLogo),
+      onCommit: async () => {}
+    });
   }
 
   function openUserModal(record = null) {
@@ -661,7 +679,7 @@ export default function AdminPage() {
                     <input type="file" accept="image/png,image/jpeg,image/webp" onChange={handleLogoUpload} className="block w-full text-xs text-muted file:mr-3 file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-brand-700 hover:file:bg-brand-100" />
                     <p className="mt-2 text-[11px] leading-5 text-muted">Pilih PNG, JPG, atau WebP. Gambar otomatis diperkecil dan dioptimalkan agar ringan. Maksimal 8 MB sebelum diproses.</p>
                     <div className="mt-3 flex flex-wrap gap-2">
-                      {logoData && <button type="button" onClick={()=>setLogoData('')} className="button-secondary min-h-8 px-3 text-xs">Hapus logo</button>}
+                      {logoData && <button type="button" onClick={requestLogoRemoval} className="button-secondary min-h-8 px-3 text-xs">Hapus logo</button>}
                       {logoBusy && <span className="text-xs text-muted">Mengoptimalkan gambar…</span>}
                     </div>
                   </div>
@@ -764,24 +782,6 @@ export default function AdminPage() {
 
       </div>
 
-      {deleteConfirm && (
-        <div className="delete-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget && !deleteBusy) setDeleteConfirm(null); }}>
-          <section role="alertdialog" aria-modal="true" aria-labelledby="delete-dialog-title" aria-describedby="delete-dialog-description" className="delete-dialog">
-            <div className="delete-dialog-icon"><Trash2 size={22} /></div>
-            <button type="button" onClick={() => setDeleteConfirm(null)} disabled={deleteBusy} aria-label="Tutup" className="delete-dialog-close"><X size={18} /></button>
-            <h2 id="delete-dialog-title" className="mt-4 text-lg font-bold text-ink">Hapus data ini?</h2>
-            <p id="delete-dialog-description" className="mt-2 text-sm leading-6 text-muted">
-              Anda akan menghapus <strong className="font-semibold text-ink">{deleteConfirm.label}</strong> dari {ENTITY_CONFIG[deleteConfirm.entity].title.toLowerCase()}. Tindakan ini tidak dapat dibatalkan.
-            </p>
-            <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-              <button type="button" onClick={() => setDeleteConfirm(null)} disabled={deleteBusy} className="button-secondary w-full sm:w-auto">Batal</button>
-              <button type="button" onClick={confirmDeleteEntity} disabled={deleteBusy} className="delete-confirm-button w-full sm:w-auto">
-                {deleteBusy ? <><span className="delete-spinner" />Menghapus…</> : <><Trash2 size={16} />Ya, hapus data</>}
-              </button>
-            </div>
-          </section>
-        </div>
-      )}
 
       {modal?.kind === 'student-tools' && <div className="modal-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) setModal(null); }}><section role="dialog" aria-modal="true" aria-labelledby="student-tools-title" className="modal-panel modal-panel-enter !max-w-md"><div className="modal-header"><div><h2 id="student-tools-title" className="font-bold text-ink">Kelola data siswa dengan Excel</h2><p className="mt-1 text-sm text-muted">Pilih tindakan yang ingin dilakukan.</p></div><button type="button" onClick={() => setModal(null)} aria-label="Tutup" className="icon-button"><X size={17} /></button></div><div className="modal-content"><div className="grid gap-3"><button type="button" onClick={() => { downloadStudentTemplate(); }} className="flex items-start gap-3 rounded-xl border border-line p-4 text-left transition hover:border-brand-300 hover:bg-brand-50/40"><span className="rounded-lg bg-emerald-50 p-2.5 text-emerald-700"><ArrowDownToLine size={19} /></span><span><span className="block text-sm font-semibold text-ink">Unduh Template Excel</span><span className="mt-1 block text-xs leading-5 text-muted">Download format resmi beserta panduan pengisian data siswa.</span></span></button><button type="button" onClick={() => setModal({ kind: 'csv' })} className="flex items-start gap-3 rounded-xl border border-line p-4 text-left transition hover:border-brand-300 hover:bg-brand-50/40"><span className="rounded-lg bg-brand-50 p-2.5 text-brand-700"><Upload size={19} /></span><span><span className="block text-sm font-semibold text-ink">Impor Data dari Excel</span><span className="mt-1 block text-xs leading-5 text-muted">Unggah file Excel yang sudah diisi untuk menambahkan banyak siswa sekaligus.</span></span></button></div></div><div className="modal-footer"><button type="button" onClick={() => setModal(null)} className="button-secondary">Tutup</button></div></section></div>}
       {modal?.kind === 'entity' && <Modal title={`${modal.mode === 'create' ? 'Tambah' : 'Edit'} ${ENTITY_CONFIG[modal.entity].title.toLowerCase()}`} description="Isi data sesuai ketentuan sekolah." fields={modal.fields} record={modal.record} choices={choices} onClose={() => setModal(null)} onSubmit={submitEntity} busy={busy} />}
