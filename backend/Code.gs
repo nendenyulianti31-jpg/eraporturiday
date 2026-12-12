@@ -2313,43 +2313,57 @@ function isElectiveParticipant_(groupId, studentId) {
 }
 
 function requireTeacherAssignment_(user, classId, subjectId, term, studentId) {
-  const assignment = getReferenceRows_('Pengampu').find(function (row) {
+  const allAssignments = getReferenceRows_('Pengampu');
+  const directMatches = allAssignments.filter(function (row) {
     return String(row.teacherId) === String(user.userId) && String(row.classId) === String(classId) &&
-      String(row.subjectId) === String(subjectId) && String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
+      String(row.subjectId) === String(subjectId) && String(row.academicYear) === String(term.academicYear) &&
+      String(row.semester) === String(term.semester);
   });
-  if (assignment) {
-    const group = electiveGroupById_(assignment.classId);
-    if (!group) {
-      const classRecord = findByIdCached_('Kelas', assignment.classId);
-      if (!classRecord || !toBoolean_(classRecord.isActive)) {
-        throw apiError_('FORBIDDEN', 'Penugasan mengarah ke kelas atau kelompok yang tidak aktif.');
-      }
-    } else if (String(group.teacherId) !== String(assignment.teacherId) ||
-        String(group.subjectId) !== String(assignment.subjectId) ||
-        String(group.academicYear) !== String(assignment.academicYear) ||
-        String(group.semester) !== String(assignment.semester)) {
-      throw apiError_('FORBIDDEN', 'Data penugasan tidak sesuai dengan kelompok mapel pilihan. Hubungi administrator.');
-    }
-    if (group && studentId && !isElectiveParticipant_(group.groupId, studentId)) throw apiError_('FORBIDDEN', 'Siswa bukan peserta kelompok mapel pilihan ini.');
-    return assignment;
+  if (directMatches.length > 1) {
+    throw apiError_('DATA_INCONSISTENT', 'Ditemukan lebih dari satu penugasan guru untuk mapel, kelas, dan semester ini. Periksa sheet Pengampu.');
   }
-  if (studentId) {
-    const groupAssignment = getReferenceRows_('Pengampu').find(function (row) {
-      return String(row.teacherId) === String(user.userId) && String(row.subjectId) === String(subjectId) &&
-        String(row.academicYear) === term.academicYear && String(row.semester) === term.semester &&
-        (function () {
-          const group = electiveGroupById_(row.classId);
-          return Boolean(group && String(group.teacherId) === String(row.teacherId) &&
-            String(group.subjectId) === String(row.subjectId) &&
-            String(group.academicYear) === String(row.academicYear) &&
-            String(group.semester) === String(row.semester));
-        })() && isElectiveParticipant_(row.classId, studentId);
+  let assignment = directMatches[0] || null;
+  if (!assignment && studentId) {
+    const groupMatches = allAssignments.filter(function (row) {
+      if (String(row.teacherId) !== String(user.userId) || String(row.subjectId) !== String(subjectId) ||
+          String(row.academicYear) !== String(term.academicYear) || String(row.semester) !== String(term.semester)) return false;
+      const group = electiveGroupById_(row.classId);
+      return Boolean(group && String(group.teacherId) === String(row.teacherId) &&
+        String(group.subjectId) === String(row.subjectId) &&
+        String(group.academicYear) === String(row.academicYear) &&
+        String(group.semester) === String(row.semester) && isElectiveParticipant_(row.classId, studentId));
     });
-    if (groupAssignment) return groupAssignment;
+    if (groupMatches.length > 1) {
+      throw apiError_('DATA_INCONSISTENT', 'Siswa tercatat pada lebih dari satu penugasan kelompok mapel pilihan yang cocok. Periksa sheet Pengampu dan PesertaMapelPilihan.');
+    }
+    assignment = groupMatches[0] || null;
   }
-  throw apiError_('FORBIDDEN', 'Guru tidak ditugaskan pada mapel, kelas, atau semester tersebut.');
+  if (!assignment) {
+    throw apiError_('FORBIDDEN', 'Guru tidak ditugaskan pada mapel, kelas, atau semester tersebut.');
+  }
+  const duplicateAssignmentId = allAssignments.filter(function (row) {
+    return String(row.assignmentId) === String(assignment.assignmentId);
+  });
+  if (duplicateAssignmentId.length > 1) {
+    throw apiError_('DATA_INCONSISTENT', 'ID penugasan ditemukan lebih dari satu kali. Periksa sheet Pengampu.');
+  }
+  const group = electiveGroupById_(assignment.classId);
+  if (!group) {
+    const classRecord = findByIdCached_('Kelas', assignment.classId);
+    if (!classRecord || !toBoolean_(classRecord.isActive)) {
+      throw apiError_('FORBIDDEN', 'Penugasan mengarah ke kelas atau kelompok yang tidak aktif.');
+    }
+  } else if (String(group.teacherId) !== String(assignment.teacherId) ||
+      String(group.subjectId) !== String(assignment.subjectId) ||
+      String(group.academicYear) !== String(assignment.academicYear) ||
+      String(group.semester) !== String(assignment.semester)) {
+    throw apiError_('FORBIDDEN', 'Data penugasan tidak sesuai dengan kelompok mapel pilihan. Hubungi administrator.');
+  }
+  if (group && studentId && !isElectiveParticipant_(group.groupId, studentId)) {
+    throw apiError_('FORBIDDEN', 'Siswa bukan peserta kelompok mapel pilihan ini.');
+  }
+  return assignment;
 }
-
 /**
  * TP terikat pada satu penugasan: guru + mapel + kelas/kelompok + tahun ajaran + semester.
  * Dengan demikian TP mapel/tingkat berbeda tidak pernah tercampur.
