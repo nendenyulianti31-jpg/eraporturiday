@@ -1619,7 +1619,7 @@ function adminDeleteEntity_(data, user) {
   assertAdminEntity_(entity);
   const id = requiredString_(data.id, 'ID data', 100);
   return withWriteLock_(function () {
-    const current = findById_(entity, id);
+    const current = findUniqueEntityById_(entity, id);
     if (!current) throw apiError_('NOT_FOUND', 'Data tidak ditemukan.');
     assertCanDeleteEntity_(entity, id);
     if (entity === 'Pengampu') assertCanDeleteAssignment_(current);
