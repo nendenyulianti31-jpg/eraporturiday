@@ -314,19 +314,28 @@ export default function HomeroomPage() {
 
           <section className="no-print rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
             <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
-              <div><p className="text-[10px] font-bold uppercase tracking-[0.14em] text-brand-700">Langkah 2 · Bagian rapor</p><h2 className="mt-1 text-base font-semibold text-ink">Apa yang ingin dikelola?</h2><p className="mt-1 text-xs leading-5 text-muted">Pilih bagian terlebih dahulu, kemudian pilih siswa untuk melihat atau mengisi datanya.</p></div>
-              <span className="mt-1 text-[11px] text-muted">Bagian aktif: <strong className="text-ink">{selectedSection.label}</strong></span>
+              <div><p className="text-[10px] font-bold uppercase tracking-[0.14em] text-brand-700">Langkah 1 · Pilih kelas</p><h2 className="mt-1 text-base font-semibold text-ink">Kelas mana yang akan dikelola?</h2><p className="mt-1 text-xs leading-5 text-muted">Pilih kelas wali terlebih dahulu. Ringkasan siswa dan kelengkapan nilai akan mengikuti kelas ini.</p></div>
+              <span className="mt-1 text-[11px] text-muted">Kelas aktif: <strong className="text-ink">{selectedClass?.className || 'Belum dipilih'}</strong></span>
             </div>
-            <div className="mt-4 flex flex-col gap-3 rounded-xl border border-brand-100 bg-brand-50/50 p-3.5 sm:flex-row sm:items-end sm:justify-between sm:p-4">
-              <div className="w-full sm:max-w-[440px]">
+            <div className="mt-4 rounded-xl border border-brand-100 bg-brand-50/50 p-3.5 sm:p-4">
+              <div className="w-full sm:max-w-[520px]">
                 <Field label="Pilih kelas yang akan dikelola">
                   <select className="field-control min-h-[46px] w-full bg-white px-4 text-sm font-medium" value={classId} onChange={(event) => { setStudentId(''); setClassId(event.target.value); setBulkReports([]); setReport(null); setActiveTab('rapor'); }}>
                     {classes.map((item) => <option key={item.classId} value={item.classId}>{item.className} · {item.jurusan || 'Program keahlian'}</option>)}
                   </select>
                 </Field>
-                <p className="mt-1.5 text-[11px] leading-4 text-muted">Daftar siswa dan ringkasan nilai mengikuti kelas yang dipilih.</p>
+                <p className="mt-1.5 text-[11px] leading-4 text-muted">Daftar siswa, ringkasan nilai, dan data rapor akan dimuat sesuai kelas yang dipilih.</p>
               </div>
-              {activeTab === 'rapor' && <button type="button" onClick={prepareClassReports} disabled={!students.length || printingClass} className="button-secondary min-h-[46px] shrink-0 gap-2 bg-white px-4"><Printer size={16} />{printingClass ? 'Menyiapkan rapor…' : 'Pratinjau rapor satu kelas'}</button>}
+            </div>
+          </section>
+
+          <section className="no-print rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+              <div><p className="text-[10px] font-bold uppercase tracking-[0.14em] text-brand-700">Langkah 2 · Bagian rapor</p><h2 className="mt-1 text-base font-semibold text-ink">Apa yang ingin dikelola?</h2><p className="mt-1 text-xs leading-5 text-muted">Pilih bagian rapor yang ingin dikelola. Setelah itu, pilih siswa pada Langkah 3.</p></div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[11px] text-muted">Bagian aktif: <strong className="text-ink">{selectedSection.label}</strong></span>
+                {activeTab === 'rapor' && <button type="button" onClick={prepareClassReports} disabled={!students.length || printingClass} className="button-secondary min-h-10 shrink-0 gap-2 bg-white px-3 text-xs"><Printer size={15} />{printingClass ? 'Menyiapkan rapor…' : 'Pratinjau rapor satu kelas'}</button>}
+              </div>
             </div>
             <div className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-5">
               {TABS.map((tab) => {
