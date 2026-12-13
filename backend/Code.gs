@@ -3939,36 +3939,19 @@ function resolveMergedSourceSubjects_(definition, classRecord, subjectRows) {
 function mergeSourceAchievementDescriptions_(sourceItems) {
   const mastery = [];
   const guidance = [];
-  const manual = [];
-  function addGrouped(target, raw, subjectName) {
+  function addUnique(target, raw) {
     String(raw || '').split('\n').forEach(function (line) {
       const value = line.trim();
-      if (!value || value === '—') return;
-      const existing = target.find(function (entry) { return entry.description === value; });
-      if (existing) {
-        if (existing.subjectNames.indexOf(subjectName) === -1) existing.subjectNames.push(subjectName);
-      } else {
-        target.push({ description: value, subjectNames: [subjectName] });
-      }
+      if (value && value !== '—' && target.indexOf(value) === -1) target.push(value);
     });
   }
-  function format(entries) {
-    return entries.map(function (entry) {
-      return entry.subjectNames.join(' & ') + ': ' + entry.description;
-    }).join('\n');
-  }
   sourceItems.forEach(function (item) {
-    const subjectName = String(item.subject.subjectName || 'Mapel');
-    addGrouped(mastery, item.grade.masteryDescription, subjectName);
-    addGrouped(guidance, item.grade.guidanceDescription, subjectName);
-    const manualDescription = String(item.grade.manualAchievementDescription || '').trim();
-    if (manualDescription && manual.indexOf(subjectName + ': ' + manualDescription) === -1) {
-      manual.push(subjectName + ': ' + manualDescription);
-    }
+    addUnique(mastery, item.grade.masteryDescription);
+    addUnique(guidance, item.grade.guidanceDescription);
   });
   return [
-    mastery.length ? 'Menunjukkan Penguasaan:\n' + format(mastery) : '',
-    guidance.length ? 'Perlu Bimbingan:\n' + format(guidance) : ''
+    mastery.length ? 'Menunjukkan Penguasaan:\n' + mastery.join('\n') : '',
+    guidance.length ? 'Perlu Bimbingan:\n' + guidance.join('\n') : ''
   ].filter(Boolean).join('\n\n');
 }
 
@@ -4109,10 +4092,10 @@ function buildStudentReport_(studentId, classId, term, owned, teacherPreviewOpti
     if (tpRows.length && kkm === null) {
       throw apiError_('DATA_INCONSISTENT', 'KKM untuk mata pelajaran ' + subject.subjectName + ' belum diatur. Administrator harus mengisi KKM pada data Mapel sebelum rapor dapat dibuat.');
     }
-    const masteryDescriptions = [];
-    const guidanceDescriptions = [];
-    // Gunakan nilai Formatif pada sheet Nilai (TP N = Formatif N).
-    // CapaianTP hanya menjadi sumber kompatibilitas untuk data lama.
+    const masteryCandidates = [];
+    const guidanceCandidates = [];
+    // TP N dipetakan otomatis ke Formatif N. Rapor hanya mengambil satu TP
+    // terbaik yang memenuhi KKM dan satu TP terendah yang belum memenuhi KKM.
     const tpFormativeScores = gradeAssignment ? getStudentTpFormativeScores_(gradeAssignment, studentId, term) : null;
     tpRows.forEach(function (tp) {
       const matchingAchievements = reportTpAchievements.filter(function (item) {
@@ -4132,10 +4115,27 @@ function buildStudentReport_(studentId, classId, term, owned, teacherPreviewOpti
         : (achievement ? achievement.score : '');
       const average = formativeValue === '' || formativeValue === null || formativeValue === undefined
         ? null : asFiniteNumber_(formativeValue, 'Rata-rata asesmen formatif TP', 0, 100);
-      if (average === null) return null;
-      const description = 'Mapel ' + subject.subjectName + ' — TP ' + tp.sequence + ' (' + tp.title + '), nilai formatif ' + roundNumber_(average, 2) + ' (KKM ' + kkm + ').';
-      (average >= kkm ? masteryDescriptions : guidanceDescriptions).push(description);
+      const tpDescription = String(tp.title || '').trim().replace(/[.!?]+$/, '').trim();
+      if (average === null || !tpDescription) return;
+      const normalizedDescription = tpDescription.charAt(0).toLowerCase() + tpDescription.slice(1);
+      const candidate = {
+        score: average,
+        sequence: Number(tp.sequence) || 0,
+        description: normalizedDescription
+      };
+      if (average >= kkm) masteryCandidates.push(candidate);
+      else guidanceCandidates.push(candidate);
     });
+    masteryCandidates.sort(function (a, b) {
+      return b.score - a.score || a.sequence - b.sequence;
+    });
+    guidanceCandidates.sort(function (a, b) {
+      return a.score - b.score || a.sequence - b.sequence;
+    });
+    const masteryDescriptions = masteryCandidates.length
+      ? ['Menunjukkan penguasaan yang sangat baik dalam ' + masteryCandidates[0].description + '.'] : [];
+    const guidanceDescriptions = guidanceCandidates.length
+      ? ['Perlu bimbingan dalam ' + guidanceCandidates[0].description + '.'] : [];
 
     const assessment = getAssessmentScores_(studentId, grade.subjectId, classId, term);
     if (assessment && String(assessment.teacherId || '') !== String(grade.teacherId || '')) {
