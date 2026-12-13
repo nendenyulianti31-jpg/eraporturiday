@@ -34,7 +34,7 @@ export default function LoginPage() {
       gsap.fromTo('.login-reference-card', { y: 14, opacity: 0 }, {
         y: 0, opacity: 1, duration: .55, ease: 'power2.out',
       });
-      gsap.fromTo('.login-form-brand, .login-welcome, .login-form-control, .login-options, .login-submit, .login-panel-message', {
+      gsap.fromTo('.login-form-brand, .login-welcome, .login-form-control, .login-options, .login-submit', {
         y: 8, opacity: 0,
       }, {
         y: 0, opacity: 1, duration: .32, stagger: .055, delay: .12, ease: 'power2.out',
@@ -77,7 +77,7 @@ export default function LoginPage() {
             </div>
 
             <div className="login-welcome">
-              <h1>Halo,<br />Selamat Datang Kembali</h1>
+              <h1>Welcome Teacher&#39;s!</h1>
               <p>Selamat datang kembali di sistem e-Rapor sekolah.</p>
             </div>
 
@@ -148,7 +148,6 @@ export default function LoginPage() {
           <div className="login-visual-accent login-visual-accent-one" />
           <div className="login-visual-accent login-visual-accent-two" />
           <div className="login-visual-glow" />
-          <div className="login-panel-message"><span>Welcome</span><strong>Teacher&#39;s!</strong></div>
           <svg className="login-wave-edge" viewBox="0 0 220 1000" preserveAspectRatio="none" aria-hidden="true">
             <path d="M0 0 H220 C174 72 158 132 180 205 C204 280 133 337 151 414 C169 492 211 548 172 624 C136 694 155 759 193 824 C220 878 177 940 151 1000 H0 Z" fill="#fff" />
           </svg>
