@@ -30,15 +30,25 @@ export async function apiCall(action, data = {}, token = null) {
 
   const request = (async () => {
   let response;
+  const uploadController = action === 'admin.loginImage.upload' ? new AbortController() : null;
+  const uploadTimeout = uploadController
+    ? setTimeout(() => uploadController.abort(), 90000)
+    : null;
   try {
     response = await fetch(API_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify(payload),
-      redirect: 'follow'
+      redirect: 'follow',
+      ...(uploadController ? { signal: uploadController.signal } : {})
     });
-  } catch {
+  } catch (error) {
+    if (uploadController?.signal.aborted) {
+      throw new ApiError('Server tidak memberi jawaban dalam 90 detik. Periksa log eksekusi Apps Script sebelum mencoba unggah lagi.', 'UPLOAD_TIMEOUT');
+    }
     throw new ApiError('Tidak dapat menghubungi server. Periksa koneksi dan URL Web App Apps Script.', 'NETWORK_ERROR');
+  } finally {
+    if (uploadTimeout) clearTimeout(uploadTimeout);
   }
 
   let result;
