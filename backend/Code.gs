@@ -1172,7 +1172,7 @@ function uploadLoginImage_(data, user) {
   }
 
   const rawName = String(data.fileName || 'login-background');
-  const safeBaseName = rawName.replace(/\\.[^.]*$/, '').replace(/[^A-Za-z0-9._ -]/g, '_').slice(0, 80) || 'login-background';
+  const safeBaseName = rawName.replace(/\.[^.]*$/, '').replace(/[^A-Za-z0-9._ -]/g, '_').slice(0, 80) || 'login-background';
   const safeName = safeBaseName + '.jpg';
   const blob = Utilities.newBlob(bytes, mimeType, safeName);
   let file;
