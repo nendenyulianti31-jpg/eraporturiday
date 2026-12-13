@@ -1123,7 +1123,7 @@ export default function TeacherPage() {
           </div>
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Komponen penilaian">
-              {['Formatif','Sumatif','ASTS','ASAS'].map((component)=><button key={component} type="button" role="tab" aria-selected={activeGradeComponent===component} onClick={()=>setActiveGradeComponent(component)} className={`rounded-lg px-3.5 py-2 text-xs font-bold transition ${activeGradeComponent===component?'bg-[#14325C] text-white':'bg-canvas text-muted hover:bg-slate-100'}`}>{component}</button>)}
+              {['Formatif','Sumatif','ASTS','ASAS'].map((component)=><button key={component} type="button" role="tab" aria-selected={activeGradeComponent===component} onClick={()=>setActiveGradeComponent(component)} className={`relative isolate rounded-lg px-3.5 py-2 text-xs font-bold transition ${activeGradeComponent===component?'text-white':'bg-canvas text-muted hover:bg-slate-100'}`}>{activeGradeComponent===component&&<span aria-hidden="true" className="tab-morph-pill" />}<span className="relative z-10">{component}</span></button>)}
             </div>
           </div>
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
