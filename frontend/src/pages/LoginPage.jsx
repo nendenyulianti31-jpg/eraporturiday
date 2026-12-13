@@ -145,12 +145,10 @@ export default function LoginPage() {
           </div>
         </div>
 
-        <div className="login-illustration-panel">
-          <img
-            src="/images/login-reference-panel.svg"
-            alt="Ilustrasi bapak dan ibu guru sedang mengolah nilai dan rapor menggunakan laptop."
-            className="login-illustration"
-          />
+        <div className="login-illustration-panel" aria-hidden="true">
+          <div className="login-visual-accent login-visual-accent-one" />
+          <div className="login-visual-accent login-visual-accent-two" />
+          <div className="login-visual-glow" />
         </div>
       </section>
     </main>
