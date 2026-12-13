@@ -1053,26 +1053,9 @@ export default function TeacherPage() {
       {error && <div role="alert" className="flex items-start gap-2 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700"><AlertCircle size={17} className="mt-0.5 shrink-0" />{error}</div>}
       {notice && <div role="status" className="save-confirmation flex items-center gap-2 rounded-lg border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"><CheckCircle2 size={17} />{notice}</div>}
 
-      {locked && <div className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-amber-900"><LockKeyhole size={19} className="mt-0.5 shrink-0" /><div><p className="text-sm font-semibold">Input nilai dikunci administrator</p><p className="mt-1 text-xs leading-5">Anda masih dapat melihat nilai, tetapi tidak dapat menyimpan atau mengubah draft pada semester ini.</p></div></div>}
+      {locked && activeTab !== 'nilai' && <div className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-amber-900"><LockKeyhole size={19} className="mt-0.5 shrink-0" /><div><p className="text-sm font-semibold">Input nilai dikunci administrator</p><p className="mt-1 text-xs leading-5">Anda masih dapat melihat nilai, tetapi tidak dapat menyimpan atau mengubah draft pada semester ini.</p></div></div>}
 
-      {activeTab === 'nilai' && <section aria-label="Pilihan kelas, mata pelajaran, dan semester" className="rounded-xl border border-line bg-white p-4 shadow-card sm:p-5">
-        {loadingAssignments ? (
-          <div className="flex items-center justify-center gap-3 py-4 text-sm text-muted" role="status"><span className="h-5 w-5 animate-spin rounded-full border-2 border-brand-100 border-t-brand-600"></span>Memuat penugasan…</div>
-        ) : assignments.length ? (
-          <div className="grid gap-3 md:grid-cols-3">
-            <div><label className="form-label" htmlFor="teacher-grade-class">KELAS</label><select id="teacher-grade-class" className="field-control" value={activeAssignment?.class?.classId || ''} onChange={(event) => {
-              const nextClass = event.target.value;
-              const nextAssignment = assignments.find((item) => String(item.class?.classId) === String(nextClass) && String(item.subject?.subjectId) === String(activeAssignment?.subject?.subjectId))
-                || assignments.find((item) => String(item.class?.classId) === String(nextClass));
-              if (nextAssignment) setActiveKey(nextAssignment.assignmentId);
-            }}>{classOptions.map((item) => <option key={item.classId} value={item.classId}>{item.className}</option>)}</select></div>
-            <div><label className="form-label" htmlFor="teacher-grade-subject">MATA PELAJARAN</label><select id="teacher-grade-subject" className="field-control" value={activeAssignment?.assignmentId || ''} onChange={(event) => setActiveKey(event.target.value)} disabled={!selectedClassAssignments.length}>{selectedClassAssignments.map((item) => <option key={item.assignmentId} value={item.assignmentId}>{item.subject?.subjectName || 'Mata pelajaran'}</option>)}</select></div>
-            <div><label className="form-label" htmlFor="teacher-grade-semester">SEMESTER</label><select id="teacher-grade-semester" className="field-control" value={term?.semester || ''} disabled><option value={term?.semester || ''}>{formatSemester(term?.semester)}</option></select></div>
-          </div>
-        ) : (
-          <div className="rounded-lg bg-canvas px-4 py-6 text-center text-sm text-muted">Belum ada penugasan aktif. Hubungi administrator untuk menetapkan kelas dan mata pelajaran.</div>
-        )}
-      </section>}
+
 
       {['penugasan', 'capaian'].includes(activeTab) && <section className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
         {loadingAssignments ? (
@@ -1117,20 +1100,7 @@ export default function TeacherPage() {
 
       {activeTab === 'nilai' && activeAssignment && (
         <>
-        <div className="flex flex-col gap-3 rounded-xl border border-brand-200 bg-brand-50/70 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <p className="text-sm font-bold text-brand-900">Input Penilaian</p>
-            <p className="mt-1 text-xs leading-5 text-brand-800">CP/TP, Formatif, Sumatif, ASTS, dan ASAS dapat diisi kapan saja, dalam urutan apa pun. Setiap TP terhubung dengan nilai Formatif bernomor sama.</p>
-          </div>
-          <span className="shrink-0 rounded-lg bg-white px-3 py-2 text-xs font-semibold text-brand-800">Bebas urutan input</span>
-        </div>
-        {locked && <div role="alert" className="flex items-start gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-amber-950">
-          <LockKeyhole size={18} className="mt-0.5 shrink-0 text-amber-700" />
-          <div>
-            <p className="text-sm font-bold">Input nilai sedang dikunci oleh Admin.</p>
-            <p className="mt-1 text-xs leading-5">Kolom Formatif dan Sumatif dinonaktifkan karena semester {formatSemester(term?.semester || activeAssignment.semester)} tahun ajaran {term?.academicYear || activeAssignment.academicYear} sedang dikunci. Minta Admin membuka kunci melalui menu Admin → Kunci Semester, lalu muat ulang halaman ini.</p>
-          </div>
-        </div>}
+
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {[
             {label:'JUMLAH SISWA',value:rows.length},
@@ -1139,6 +1109,33 @@ export default function TeacherPage() {
             {label:'STATUS PENILAIAN',value:gradeTableDirtyCount || gradeTableRows.some(row=>row.grade?.status==='DRAFT')?'DRAFT':'SIAP DIPERIKSA'}
           ].map((item)=><div key={item.label} className="rounded-xl border border-line bg-white px-4 py-3 shadow-card"><p className="text-[10px] font-semibold tracking-wide text-muted">{item.label}</p><p className="mt-1 text-xl font-bold tabular-nums text-ink">{item.value}</p></div>)}
         </div>
+
+        {locked && <div role="alert" className="flex items-start gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-amber-950">
+          <LockKeyhole size={18} className="mt-0.5 shrink-0 text-amber-700" />
+          <div>
+            <p className="text-sm font-bold">Input nilai sedang dikunci oleh Admin.</p>
+            <p className="mt-1 text-xs leading-5">Kolom Formatif dan Sumatif dinonaktifkan karena semester {formatSemester(term?.semester || activeAssignment.semester)} tahun ajaran {term?.academicYear || activeAssignment.academicYear} sedang dikunci. Minta Admin membuka kunci melalui menu Admin → Kunci Semester, lalu muat ulang halaman ini.</p>
+          </div>
+        </div>}
+
+      {activeTab === 'nilai' && <section aria-label="Pilihan kelas, mata pelajaran, dan semester" className="rounded-xl border border-line bg-white p-4 shadow-card sm:p-5">
+        {loadingAssignments ? (
+          <div className="flex items-center justify-center gap-3 py-4 text-sm text-muted" role="status"><span className="h-5 w-5 animate-spin rounded-full border-2 border-brand-100 border-t-brand-600"></span>Memuat penugasan…</div>
+        ) : assignments.length ? (
+          <div className="grid gap-3 md:grid-cols-3">
+            <div><label className="form-label" htmlFor="teacher-grade-class">KELAS</label><select id="teacher-grade-class" className="field-control" value={activeAssignment?.class?.classId || ''} onChange={(event) => {
+              const nextClass = event.target.value;
+              const nextAssignment = assignments.find((item) => String(item.class?.classId) === String(nextClass) && String(item.subject?.subjectId) === String(activeAssignment?.subject?.subjectId))
+                || assignments.find((item) => String(item.class?.classId) === String(nextClass));
+              if (nextAssignment) setActiveKey(nextAssignment.assignmentId);
+            }}>{classOptions.map((item) => <option key={item.classId} value={item.classId}>{item.className}</option>)}</select></div>
+            <div><label className="form-label" htmlFor="teacher-grade-subject">MATA PELAJARAN</label><select id="teacher-grade-subject" className="field-control" value={activeAssignment?.assignmentId || ''} onChange={(event) => setActiveKey(event.target.value)} disabled={!selectedClassAssignments.length}>{selectedClassAssignments.map((item) => <option key={item.assignmentId} value={item.assignmentId}>{item.subject?.subjectName || 'Mata pelajaran'}</option>)}</select></div>
+            <div><label className="form-label" htmlFor="teacher-grade-semester">SEMESTER</label><select id="teacher-grade-semester" className="field-control" value={term?.semester || ''} disabled><option value={term?.semester || ''}>{formatSemester(term?.semester)}</option></select></div>
+          </div>
+        ) : (
+          <div className="rounded-lg bg-canvas px-4 py-6 text-center text-sm text-muted">Belum ada penugasan aktif. Hubungi administrator untuk menetapkan kelas dan mata pelajaran.</div>
+        )}
+      </section>}
 
         <section className="rounded-xl border border-line bg-white p-4 shadow-card sm:p-5">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
