@@ -4022,9 +4022,9 @@ function summarizeTpDescriptionsWithAi_(descriptions) {
       .trim();
 
     // Tolak jawaban kosong, terpotong, berupa meta-komentar, atau hanya menyalin satu TP.
-    const normalized = cleaned.toLowerCase().replace(/[^a-z0-9\\s]/g, ' ').replace(/\\s+/g, ' ').trim();
+    const normalized = cleaned.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
     const isOnlyOneInput = items.some(function (item) {
-      const normalizedItem = item.toLowerCase().replace(/[^a-z0-9\\s]/g, ' ').replace(/\\s+/g, ' ').trim();
+      const normalizedItem = item.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
       return normalized === normalizedItem;
     });
     const invalid = !cleaned ||
