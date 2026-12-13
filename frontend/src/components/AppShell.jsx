@@ -275,7 +275,7 @@ export default function AppShell() {
             <div><p className="text-sm font-semibold text-ink">{activeLabel}</p><p className="hidden text-[11px] text-muted sm:block">{schoolBranding.schoolName}</p></div>
           </div>
           <div className="flex min-w-0 items-center gap-2">
-            {activeTerm.academicYear && <div className="hidden rounded-full border border-line bg-white px-3 py-1.5 text-xs text-muted sm:block"><span className="font-semibold text-ink">{activeTerm.academicYear}</span><span className="mx-1.5 text-slate-300">·</span>{activeTerm.semester === "GANJIL" ? "Ganjil" : activeTerm.semester === "GENAP" ? "Genap" : activeTerm.semester}</div>}
+            {activeTerm.academicYear && <div className="max-w-[145px] whitespace-nowrap rounded-full border border-line bg-white px-2 py-1.5 text-[10px] text-muted sm:max-w-none sm:px-3 sm:text-xs"><span className="font-semibold text-ink">{activeTerm.academicYear}</span><span className="mx-1 text-slate-300">·</span>{activeTerm.semester === "GANJIL" ? "Ganjil" : activeTerm.semester === "GENAP" ? "Genap" : activeTerm.semester}</div>}
             <div className="flex shrink-0 items-center gap-2 rounded-full border border-line bg-white px-3 py-1.5 text-xs text-muted"><span className="h-2 w-2 rounded-full bg-emerald-500" />Terhubung</div>
           </div>
         </header>
