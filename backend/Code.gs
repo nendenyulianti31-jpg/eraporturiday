@@ -202,6 +202,9 @@ function dispatchAuthenticated_(action, data, user) {
     case 'teacher.grade.save.bulk':
       requireRole_(user, ['GURU_MAPEL']);
       return saveTeacherGradesBulk_(data, user);
+    case 'teacher.grade.import.multi':
+      requireRole_(user, ['GURU_MAPEL']);
+      return importTeacherGradesMulti_(data, user);
     case 'teacher.grade.finalize':
       requireRole_(user, ['GURU_MAPEL']);
       return finalizeTeacherGrade_(data, user);
@@ -3263,6 +3266,66 @@ function saveTeacherGradesBulk_(data, user) {
     }
   }
   return { saved: results.length, items: results, partial: false, failed: null, remaining: 0 };
+}
+
+
+/**
+ * Impor satu workbook untuk beberapa penugasan milik guru yang sedang login.
+ * Setiap grup tetap melewati saveTeacherGradesBulk_ sehingga otorisasi penugasan,
+ * kepemilikan draft, dan validasi nilai diperiksa kembali di server.
+ */
+function importTeacherGradesMulti_(data, user) {
+  const groups = Array.isArray(data.groups) ? data.groups : [];
+  if (!groups.length) throw apiError_('VALIDATION_ERROR', 'Tidak ada kelompok kelas dan mata pelajaran untuk diimpor.');
+  if (groups.length > 40) throw apiError_('VALIDATION_ERROR', 'Maksimal 40 kombinasi kelas dan mata pelajaran per file.');
+  let totalRows = 0;
+  const normalized = groups.map(function (group, index) {
+    const classId = requiredString_(group.classId, 'ID kelas pada kelompok ' + (index + 1), 100);
+    const subjectId = requiredString_(group.subjectId, 'ID mata pelajaran pada kelompok ' + (index + 1), 100);
+    const items = Array.isArray(group.items) ? group.items : [];
+    if (!items.length || items.length > 100) throw apiError_('VALIDATION_ERROR', 'Setiap kelompok harus berisi 1–100 siswa.');
+    totalRows += items.length;
+    return { classId: classId, subjectId: subjectId, items: items };
+  });
+  if (totalRows > 1000) throw apiError_('VALIDATION_ERROR', 'Maksimal 1.000 baris siswa untuk satu file impor.');
+  const seenGroups = Object.create(null);
+  normalized.forEach(function (group) {
+    const key = group.classId + '|' + group.subjectId;
+    if (seenGroups[key]) throw apiError_('VALIDATION_ERROR', 'Kombinasi kelas dan mata pelajaran terduplikasi dalam file.');
+    seenGroups[key] = true;
+    // Pastikan seluruh grup memang penugasan aktif guru pada semester berjalan.
+    requireTeacherAssignment_(user, group.classId, group.subjectId, getActiveTerm_({}));
+  });
+  let saved = 0;
+  const groupResults = [];
+  for (let groupIndex = 0; groupIndex < normalized.length; groupIndex++) {
+    const group = normalized[groupIndex];
+    const result = saveTeacherGradesBulk_({
+      classId: group.classId,
+      subjectId: group.subjectId,
+      items: group.items
+    }, user);
+    saved += Number(result.saved) || 0;
+    groupResults.push({
+      classId: group.classId,
+      subjectId: group.subjectId,
+      saved: Number(result.saved) || 0,
+      partial: Boolean(result.partial),
+      failed: result.failed || null
+    });
+    if (result.partial) {
+      return {
+        saved: saved,
+        total: totalRows,
+        partial: true,
+        failedGroup: groupIndex + 1,
+        failed: result.failed,
+        groups: groupResults,
+        remainingGroups: normalized.length - groupIndex - 1
+      };
+    }
+  }
+  return { saved: saved, total: totalRows, partial: false, groups: groupResults };
 }
 
 function finalizeTeacherGrade_(data, user) {
