@@ -63,6 +63,8 @@ function doPost(e) {
       data = createLoginChallenge_(request.data || {});
     } else if (action === 'auth.loginProof') {
       data = loginWithProof_(request.data || {});
+    } else if (action === 'settings.public') {
+      data = getPublicLoginSettings_();
     } else {
       const user = authenticate_(request.token);
       if (action === 'auth.me') {
@@ -127,6 +129,12 @@ function dispatchAuthenticated_(action, data, user) {
     case 'admin.settings.update':
       requireRole_(user, ['ADMIN']);
       return updateSchoolSettings_(data, user);
+    case 'admin.loginImage.upload':
+      requireRole_(user, ['ADMIN']);
+      return uploadLoginImage_(data, user);
+    case 'admin.loginImage.delete':
+      requireRole_(user, ['ADMIN']);
+      return deleteLoginImage_(user);
     case 'admin.users.list':
       requireRole_(user, ['ADMIN']);
       return listUsers_();
@@ -845,6 +853,8 @@ function ensureDefaultSettings_() {
     schoolLogoUrl: { value: '', type: 'STRING' },
     systemName: { value: 'e-Rapor', type: 'STRING' },
     schoolLogoDataUrl: { value: '', type: 'STRING' },
+    loginImageUrl: { value: '', type: 'STRING' },
+    loginImageFileId: { value: '', type: 'STRING' },
     formativeWeight: { value: 25, type: 'NUMBER' },
     summativeWeight: { value: 25, type: 'NUMBER' },
     asatWeight: { value: 25, type: 'NUMBER' },
@@ -1101,7 +1111,7 @@ function getPublicSettings_() {
     'activeAcademicYear', 'activeSemester', 'academicYears',
     'schoolName', 'systemName', 'schoolAddress', 'city', 'reportDate',
     'principalName', 'principalNip', 'principalIdType', 'principalId',
-    'schoolLogoUrl', 'schoolLogoDataUrl', 'parentResponse'
+    'schoolLogoUrl', 'schoolLogoDataUrl', 'loginImageUrl', 'parentResponse'
   ];
   const result = {};
   allowed.forEach(function (key) {
@@ -1119,6 +1129,111 @@ function putSetting_(key, value, type, userId) {
   if (current) writeRecord_('Pengaturan', current._rowNumber, record);
   else appendRecords_('Pengaturan', [record]);
   invalidateReferenceCache_('Pengaturan');
+}
+
+
+function getPublicLoginSettings_() {
+  const settings = getPublicSettings_();
+  return {
+    schoolName: settings.schoolName || 'SMK Tutwuri Handayani',
+    systemName: settings.systemName || 'e-Rapor',
+    schoolLogoDataUrl: settings.schoolLogoDataUrl || '',
+    loginImageUrl: settings.loginImageUrl || ''
+  };
+}
+
+function getLoginImageFolder_() {
+  const properties = PropertiesService.getScriptProperties();
+  const savedFolderId = properties.getProperty('LOGIN_IMAGE_FOLDER_ID');
+  if (savedFolderId) {
+    try {
+      const savedFolder = DriveApp.getFolderById(savedFolderId);
+      if (!savedFolder.isTrashed()) return savedFolder;
+    } catch (error) {
+      console.warn('Folder gambar login tersimpan tidak dapat dibuka; membuat folder baru.');
+    }
+  }
+  const folder = DriveApp.createFolder('e-Rapor Login Assets');
+  properties.setProperty('LOGIN_IMAGE_FOLDER_ID', folder.getId());
+  return folder;
+}
+
+function uploadLoginImage_(data, user) {
+  const dataUrl = String(data.imageDataUrl || '');
+  if (dataUrl.length > 800000) {
+    throw apiError_('PAYLOAD_TOO_LARGE', 'Gambar terlalu besar setelah dioptimalkan. Pilih gambar lain.');
+  }
+  const match = dataUrl.match(/^data:(image\\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]+={0,2})$/);
+  if (!match) throw apiError_('VALIDATION_ERROR', 'Format gambar login tidak valid. Gunakan JPG, PNG, atau WebP.');
+  const mimeType = match[1];
+  const bytes = Utilities.base64Decode(match[2]);
+  if (!bytes || !bytes.length || bytes.length > 600000) {
+    throw apiError_('PAYLOAD_TOO_LARGE', 'Ukuran gambar login maksimal 600 KB setelah optimasi.');
+  }
+
+  const rawName = String(data.fileName || 'login-background.jpg');
+  const safeName = rawName.replace(/[^A-Za-z0-9._ -]/g, '_').slice(0, 90) || 'login-background.jpg';
+  const blob = Utilities.newBlob(bytes, mimeType, safeName);
+  let file;
+  try {
+    file = getLoginImageFolder_().createFile(blob);
+    file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  } catch (error) {
+    if (file) {
+      try { file.setTrashed(true); } catch (cleanupError) { console.warn('File gambar login sementara tidak dapat dibersihkan.'); }
+    }
+    throw apiError_('DRIVE_UPLOAD_FAILED', 'Gambar gagal disimpan ke Google Drive. Periksa izin Drive dan kebijakan berbagi file sekolah.');
+  }
+
+  const newFileId = file.getId();
+  const newImageUrl = 'https://drive.google.com/uc?export=view&id=' + encodeURIComponent(newFileId);
+  let previousFileId = '';
+  try {
+    withWriteLock_(function () {
+      const current = getSettingsObject_();
+      previousFileId = String(current.loginImageFileId || '');
+      try {
+        putSetting_('loginImageFileId', newFileId, 'STRING', user.userId);
+        putSetting_('loginImageUrl', newImageUrl, 'STRING', user.userId);
+      } catch (saveError) {
+        try {
+          putSetting_('loginImageFileId', previousFileId, 'STRING', user.userId);
+          putSetting_('loginImageUrl', String(current.loginImageUrl || ''), 'STRING', user.userId);
+        } catch (rollbackError) {
+          console.error('Pemulihan pengaturan gambar login gagal: ' + rollbackError.message);
+        }
+        throw saveError;
+      }
+    });
+  } catch (error) {
+    try { file.setTrashed(true); } catch (cleanupError) { console.warn('Gambar login baru tidak dapat dibersihkan setelah penyimpanan gagal.'); }
+    throw error;
+  }
+
+  if (previousFileId && previousFileId !== newFileId) {
+    try { DriveApp.getFileById(previousFileId).setTrashed(true); }
+    catch (cleanupError) { console.warn('Gambar login lama tidak dapat dipindahkan ke Sampah: ' + cleanupError.message); }
+  }
+  try { addLog_(user, 'UPLOAD_LOGIN_IMAGE', 'Pengaturan', '', { fileId: newFileId }); }
+  catch (logError) { console.warn('Log unggah gambar login tidak dapat ditulis: ' + logError.message); }
+  return { loginImageUrl: newImageUrl };
+}
+
+function deleteLoginImage_(user) {
+  let oldFileId = '';
+  withWriteLock_(function () {
+    const current = getSettingsObject_();
+    oldFileId = String(current.loginImageFileId || '');
+    putSetting_('loginImageFileId', '', 'STRING', user.userId);
+    putSetting_('loginImageUrl', '', 'STRING', user.userId);
+  });
+  if (oldFileId) {
+    try { DriveApp.getFileById(oldFileId).setTrashed(true); }
+    catch (cleanupError) { console.warn('Gambar login lama tidak dapat dipindahkan ke Sampah: ' + cleanupError.message); }
+  }
+  try { addLog_(user, 'DELETE_LOGIN_IMAGE', 'Pengaturan', '', {}); }
+  catch (logError) { console.warn('Log penghapusan gambar login tidak dapat ditulis: ' + logError.message); }
+  return { loginImageUrl: '' };
 }
 
 function updateSchoolSettings_(data, user) {
