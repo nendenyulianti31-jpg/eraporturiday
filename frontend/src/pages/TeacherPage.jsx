@@ -1317,8 +1317,11 @@ export default function TeacherPage() {
               <details className="excel-action-menu relative shrink-0">
                 <summary className="inline-flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-lg bg-[#14325C] px-3 py-2.5 text-xs font-semibold text-white transition hover:bg-[#102849]">⇅ Excel: Unduh / Unggah <ChevronDown size={15}/></summary>
                 <div className="excel-action-popover">
-                  <button type="button" disabled={locked||loadingGrades||loadingTpData||!rows.length} onClick={(event)=>{downloadGradeTemplate();event.currentTarget.closest('details')?.removeAttribute('open');}} className="excel-action-item">↓ Unduh template Excel</button>
-                  <label className={'excel-action-item cursor-pointer '+(locked||gradeImportBusy||loadingGrades||loadingTpData||gradeTableDirtyCount>0?'pointer-events-none opacity-50':'')}>↑ Unggah file Excel<input type="file" accept=".xlsx,.xls" className="hidden" disabled={locked||gradeImportBusy||loadingGrades||loadingTpData||gradeTableDirtyCount>0} onChange={async e=>{const input=e.currentTarget;const menu=input.closest('details');const file=input.files?.[0];if(file)await readGradeImport(file);input.value='';menu?.removeAttribute('open');}}/></label>
+                  <button type="button" disabled={locked||loadingGrades||loadingTpData||!rows.length||multiGradeBusy} onClick={(event)=>{downloadGradeTemplate();event.currentTarget.closest('details')?.removeAttribute('open');}} className="excel-action-item">↓ Unduh template mapel/kelas ini</button>
+                  <label className={'excel-action-item cursor-pointer '+(locked||gradeImportBusy||loadingGrades||loadingTpData||gradeTableDirtyCount>0||multiGradePreview.length?'pointer-events-none opacity-50':'')}>↑ Unggah Excel mapel/kelas ini<input type="file" accept=".xlsx,.xls" className="hidden" disabled={locked||gradeImportBusy||loadingGrades||loadingTpData||gradeTableDirtyCount>0||multiGradePreview.length>0} onChange={async e=>{const input=e.currentTarget;const menu=input.closest('details');const file=input.files?.[0];if(file)await readGradeImport(file);input.value='';menu?.removeAttribute('open');}}/></label>
+                  <div className="my-1 border-t border-line"></div>
+                  <button type="button" disabled={locked||multiGradeBusy||!assignments.length||gradeTableDirtyCount>0} onClick={(event)=>{downloadAllAssignmentsGradeTemplate();event.currentTarget.closest('details')?.removeAttribute('open');}} className="excel-action-item">↓ Unduh template semua penugasan</button>
+                  <label className={'excel-action-item cursor-pointer '+(locked||multiGradeBusy||gradeTableDirtyCount>0||gradeImportPreview.length?'pointer-events-none opacity-50':'')}>↑ Unggah satu Excel semua penugasan<input type="file" accept=".xlsx,.xls" className="hidden" disabled={locked||multiGradeBusy||gradeTableDirtyCount>0||gradeImportPreview.length>0} onChange={async e=>{const input=e.currentTarget;const menu=input.closest('details');const file=input.files?.[0];if(file)await readMultiAssignmentGradeImport(file);input.value='';menu?.removeAttribute('open');}}/></label>
                 </div>
               </details>
             </div>
@@ -1336,6 +1339,22 @@ export default function TeacherPage() {
             </div>
           </div>
 
+          {multiGradePreview.length>0&&<div className="mt-4 overflow-hidden rounded-xl border border-blue-200">
+            <div className="flex flex-wrap items-center justify-between gap-2 bg-blue-50 px-3 py-3">
+              <div><p className="text-xs font-semibold text-blue-900">Preview semua penugasan · {multiGradePreview.length} baris valid</p><p className="mt-1 text-[10px] text-blue-800">{new Set(multiGradePreview.map((item)=>item.assignmentId)).size} kombinasi kelas dan mata pelajaran. Belum ada nilai yang disimpan.</p></div>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" className="button-secondary min-h-9 px-3 text-xs" disabled={multiGradeSaving} onClick={()=>{setMultiGradePreview([]);setMultiGradeImportName('');}}>Batalkan</button>
+                <button type="button" disabled={multiGradeSaving||locked} onClick={saveMultiAssignmentGradeImport} className="button-primary min-h-9 px-3 text-xs">{multiGradeSaving?'Mengimpor…':'Konfirmasi impor semua'}</button>
+              </div>
+            </div>
+            <div className="max-h-72 overflow-auto">
+              <table className="w-full min-w-[900px] text-left text-xs">
+                <thead className="sticky top-0 bg-canvas text-muted"><tr>{['Kelas','Mata pelajaran','NIS','Nama siswa','Formatif','Sumatif','ASTS','ASAS'].map(label=><th key={label} className="px-3 py-2 font-semibold">{label}</th>)}</tr></thead>
+                <tbody>{multiGradePreview.slice(0,150).map((item,index)=><tr key={item.assignmentId+'-'+item.studentId+'-'+index} className="border-t border-line"><td className="px-3 py-2">{item.className}</td><td className="px-3 py-2">{item.subjectName}</td><td className="px-3 py-2 tabular-nums">{item.nis}</td><td className="px-3 py-2 font-medium">{item.studentName}</td><td className="px-3 py-2">{item.formativeScores.filter(v=>v!=='').join(', ')}</td><td className="px-3 py-2">{item.summativeScores.join(', ')}</td><td className="px-3 py-2">{item.asatScore}</td><td className="px-3 py-2">{item.asasScore}</td></tr>)}</tbody>
+              </table>
+            </div>
+            {multiGradePreview.length>150&&<p className="px-3 py-2 text-[11px] text-muted">Menampilkan 150 dari {multiGradePreview.length} baris valid.</p>}
+          </div>}
           {gradeImportPreview.length>0&&<div className="mt-4 overflow-hidden rounded-xl border border-emerald-200">
             <div className="flex flex-wrap items-center justify-between gap-2 bg-emerald-50 px-3 py-3">
               <div><p className="text-xs font-semibold text-emerald-800">{gradeImportPreview.length} baris Excel valid</p><p className="mt-1 text-[10px] text-emerald-700">Periksa pratinjau berikut sebelum menyimpan sebagai draft.</p></div>
