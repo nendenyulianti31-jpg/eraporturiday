@@ -1029,27 +1029,6 @@ export default function TeacherPage() {
         {term && <div className="rounded-xl border border-line bg-white px-3.5 py-2.5 text-xs text-muted"><span className="font-semibold text-ink">{term.academicYear}</span><span className="mx-2 text-slate-300">·</span>{term.semester}</div>}
       </div>}
 
-      {['penugasan', 'capaian'].includes(activeTab) && <section aria-label="Tahapan kerja guru" className="rounded-2xl border border-brand-100 bg-brand-50/60 p-4 sm:p-5">
-        <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-          <h2 className="text-sm font-semibold text-ink">Alur kerja guru</h2>
-          <p className="text-xs text-muted">Ikuti tahapan ini agar data siap masuk ke rapor.</p>
-        </div>
-        <ol className="mt-3 grid gap-3 sm:grid-cols-3">
-          <li className="flex items-start gap-3 rounded-xl bg-white p-3">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-100 text-sm font-bold text-brand-700">1</span>
-            <span><strong className="block text-sm text-ink">Pilih penugasan</strong><span className="mt-1 block text-xs leading-5 text-muted">Tentukan mata pelajaran dan kelas yang akan dikelola.</span></span>
-          </li>
-          <li className="flex items-start gap-3 rounded-xl bg-white p-3">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-100 text-sm font-bold text-brand-700">2</span>
-            <span><strong className="block text-sm text-ink">Isi nilai & capaian</strong><span className="mt-1 block text-xs leading-5 text-muted">Isi nilai pada tabel atau melalui Excel; asesmen formatif berbasis TP dikelola di Capaian Kompetensi.</span></span>
-          </li>
-          <li className="flex items-start gap-3 rounded-xl bg-white p-3">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-100 text-sm font-bold text-brand-700">3</span>
-            <span><strong className="block text-sm text-ink">Periksa & finalisasi</strong><span className="mt-1 block text-xs leading-5 text-muted">Periksa hasil. Finalisasi jika semua data sudah benar.</span></span>
-          </li>
-        </ol>
-      </section>}
-
       {error && <div role="alert" className="flex items-start gap-2 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700"><AlertCircle size={17} className="mt-0.5 shrink-0" />{error}</div>}
       {notice && <div role="status" className="save-confirmation flex items-center gap-2 rounded-lg border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"><CheckCircle2 size={17} />{notice}</div>}
 
@@ -1250,24 +1229,24 @@ export default function TeacherPage() {
       {activeTab === 'capaian' && activeAssignment && (
         <section className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
-            <div><h2 className="text-base font-semibold text-ink">Capaian Kompetensi</h2><p className="mt-1 max-w-3xl text-xs leading-5 text-muted">Kelola tujuan pembelajaran dan lihat capaian setiap siswa. Nilai Formatif ditautkan ke TP dengan nomor yang sama. CP/TP dan nilai dapat diisi kapan saja tanpa urutan wajib.</p><div className="mt-2 flex flex-wrap gap-2 text-[11px]"><span className="rounded-lg border border-line bg-canvas px-2.5 py-1.5 text-ink"><strong>Mapel:</strong> {activeAssignment.subject?.subjectName || "—"}</span><span className="rounded-lg border border-line bg-canvas px-2.5 py-1.5 text-ink"><strong>Tingkat:</strong> {activeAssignment.class?.tingkat ? `Kelas ${activeAssignment.class.tingkat}` : activeAssignment.class?.isElective ? "Kelompok pilihan · mengikuti tingkat peserta" : "—"}</span><span className="rounded-lg border border-line bg-canvas px-2.5 py-1.5 text-ink"><strong>Kelas/kelompok:</strong> {activeAssignment.class?.className || "—"}</span></div></div>
-            <span className="rounded-full bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-700">{tpList.length} TP · {rows.length} siswa</span>
+            <div><h2 className="text-base font-semibold text-ink">Capaian Kompetensi</h2><p className="mt-1 max-w-3xl text-xs leading-5 text-muted">Kelola daftar Tujuan Pembelajaran (TP) untuk mata pelajaran ini. Setiap TP terhubung otomatis dengan nilai Formatif bernomor sama.</p><div className="mt-2 flex flex-wrap gap-2 text-[11px]"><span className="rounded-lg border border-line bg-canvas px-2.5 py-1.5 text-ink"><strong>Mapel:</strong> {activeAssignment.subject?.subjectName || "—"}</span><span className="rounded-lg border border-line bg-canvas px-2.5 py-1.5 text-ink"><strong>Tingkat:</strong> {activeAssignment.class?.tingkat ? `Kelas ${activeAssignment.class.tingkat}` : activeAssignment.class?.isElective ? "Kelompok pilihan · mengikuti tingkat peserta" : "—"}</span><span className="rounded-lg border border-line bg-canvas px-2.5 py-1.5 text-ink"><strong>Kelas/kelompok:</strong> {activeAssignment.class?.className || "—"}</span></div></div>
+            <span className="rounded-full bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-700">{tpList.length} Tujuan Pembelajaran</span>
           </div>
           {loadingGrades || loadingTpData ? <div className="mt-4 flex items-center justify-center gap-3 rounded-xl border border-line px-4 py-8 text-sm text-muted"><span className="h-5 w-5 animate-spin rounded-full border-2 border-brand-100 border-t-brand-600"></span>Memuat data Capaian Kompetensi…</div> : <>
           <div className="mt-4 rounded-xl border border-line bg-canvas p-4">
             <p className="mb-3 text-xs font-semibold text-ink">Daftar Tujuan Pembelajaran</p>
-            <div className="grid gap-3 md:grid-cols-[110px_minmax(0,1fr)_auto]">
-              <div><label className="form-label">Nomor TP / Formatif</label><input type="number" min="1" max="99" className="field-control" value={tpSequence} onChange={e=>setTpSequence(e.target.value)} disabled={locked||tpSaving||Boolean(editingTpId)}/></div>
-              <div><label className="form-label">Rumusan tujuan pembelajaran</label><input className="field-control" value={tpTitle} onChange={e=>setTpTitle(e.target.value)} placeholder="Contoh: Menerapkan struktur kontrol dalam program" disabled={locked||tpSaving}/></div>
-              <div className="flex items-end gap-2">
+            <div className="grid items-end gap-3 md:grid-cols-[120px_minmax(0,1fr)_auto]">
+              <div className="flex min-w-0 flex-col"><label className="form-label mb-1 flex min-h-9 items-end leading-4">No. TP</label><input type="number" min="1" max="99" className="field-control min-h-10" value={tpSequence} onChange={e=>setTpSequence(e.target.value)} disabled={locked||tpSaving||Boolean(editingTpId)}/></div>
+              <div className="flex min-w-0 flex-col"><label className="form-label mb-1 flex min-h-9 items-end leading-4">Rumusan tujuan pembelajaran</label><input className="field-control min-h-10" value={tpTitle} onChange={e=>setTpTitle(e.target.value)} placeholder="Contoh: Menerapkan struktur kontrol dalam program" disabled={locked||tpSaving}/></div>
+              <div className="flex min-w-0 items-end gap-2">
                 {editingTpId ? <>
-                  <button type="button" className="button-secondary" disabled={tpSaving} onClick={()=>{setEditingTpId('');setTpTitle('');setTpSequence(String(Math.max(0,...tpList.map(tp=>Number(tp.sequence)||0))+1));}}>Batal</button>
+                  <button type="button" className="button-secondary min-h-10 whitespace-nowrap" disabled={tpSaving} onClick={()=>{setEditingTpId('');setTpTitle('');setTpSequence(String(Math.max(0,...tpList.map(tp=>Number(tp.sequence)||0))+1));}}>Batal</button>
                   <button type="button" disabled={locked||tpSaving||!tpTitle.trim()||!Number(tpSequence)} onClick={async()=>{
                     setTpSaving(true);setError('');setNotice('');
                     try{await api.saveTeacherTp({tpId:editingTpId,classId:activeAssignment.class.classId,subjectId:activeAssignment.subject.subjectId,sequence:Number(tpSequence),title:tpTitle.trim()},token);setNotice('Tujuan pembelajaran berhasil diperbarui.');setEditingTpId('');setTpTitle('');await loadTpData(activeAssignment,'');}
                     catch(e){setError(e.message||'TP belum dapat diperbarui.');}finally{setTpSaving(false);}
-                  }} className="button-primary whitespace-nowrap">{tpSaving?'Menyimpan…':'Simpan perubahan'}</button>
-                </> : <button type="button" disabled={locked||tpSaving||!tpTitle.trim()||!Number(tpSequence)} onClick={addTpDefinitionToDrafts} className="button-primary whitespace-nowrap">＋ Tambah ke daftar</button>}
+                  }} className="button-primary min-h-10 whitespace-nowrap">{tpSaving?'Menyimpan…':'Simpan perubahan'}</button>
+                </> : <button type="button" disabled={locked||tpSaving||!tpTitle.trim()||!Number(tpSequence)} onClick={addTpDefinitionToDrafts} className="button-primary min-h-10 whitespace-nowrap">＋ Tambah ke daftar</button>}
               </div>
             </div>
             <p className="mt-2 text-[11px] leading-5 text-muted">{editingTpId?'Nomor TP tetap agar pasangan nilai Formatif tidak berubah.':'Nomor TP terhubung dengan nilai Formatif bernomor sama. TP dapat dibuat dengan nomor berapa pun dan tidak wajib berurutan.'}</p>
@@ -1293,27 +1272,22 @@ export default function TeacherPage() {
             </div>}
           </div>
           {tpList.length>0 && <div className="mt-4 rounded-xl border border-line p-4">
-            <div className="mb-3"><p className="text-xs font-semibold text-ink">Daftar Capaian Tujuan Pembelajaran</p><p className="mt-1 text-[11px] leading-5 text-muted">Sistem memasangkan TP dan nilai Formatif secara otomatis berdasarkan nomor yang sama. Tidak perlu memilih TP. Nilai Formatif 1 terhubung ke TP 1, Formatif 2 ke TP 2, dan seterusnya.</p></div>
-            <div className="overflow-x-auto rounded-xl border border-line">
-              <table className="w-full min-w-[760px] border-collapse text-left text-xs">
-                <thead className="bg-canvas text-[10px] uppercase tracking-wide text-muted">
-                  <tr><th className="w-10 px-3 py-3 text-center">No.</th><th className="min-w-[180px] px-3 py-3">Nama siswa / NIS</th>
-                    {tpList.map(tp=><th key={tp.tpId} className="min-w-[190px] px-3 py-3 align-top"><div className="font-semibold text-ink">Formatif {tp.sequence} · TP {tp.sequence}</div><div className="mt-1 normal-case tracking-normal text-muted">{tp.title}</div><div className="mt-2 flex gap-2 normal-case tracking-normal"><button type="button" disabled={locked||tpSaving} className="text-brand-700 hover:underline" onClick={()=>{setEditingTpId(tp.tpId);setTpSequence(String(tp.sequence));setTpTitle(tp.title);window.scrollTo({top:0,behavior:'smooth'});}}>Edit</button><button type="button" disabled={locked||tpSaving} className="text-red-700 hover:underline" onClick={()=>{const tpToDelete=tp;const previousIndex=tpList.findIndex(item=>String(item.tpId)===String(tpToDelete.tpId));requestDelete({title:'Hapus Tujuan Pembelajaran?',itemLabel:`TP ${tpToDelete.sequence} — ${tpToDelete.title}`,scope:'CAPAIAN',eventKey:'teacher-tp',description:'TP akan disembunyikan terlebih dahulu. Anda masih memiliki 6,5 detik untuk Undo sebelum penghapusan diproses. TP yang sudah memiliki capaian siswa atau nilai FINAL tetap akan ditolak oleh sistem.',successMessage:`TP ${tpToDelete.sequence} berhasil dihapus.`,onOptimistic:()=>{setTpList(current=>current.filter(item=>String(item.tpId)!==String(tpToDelete.tpId)));setEditingTpId('');setTpTitle('');setError('');setNotice('');},onUndo:()=>{setTpList(current=>{if(current.some(item=>String(item.tpId)===String(tpToDelete.tpId)))return current;const restored=[...current];restored.splice(Math.min(Math.max(previousIndex,0),restored.length),0,tpToDelete);return restored;});},onCommit:async()=>{setTpSaving(true);try{await api.deleteTeacherTp(tpToDelete.tpId,activeAssignment.class.classId,activeAssignment.subject.subjectId,token);}finally{setTpSaving(false);}}});}}>Hapus</button></div></th>)}
-                  </tr>
-                </thead>
-                <tbody>{visibleTpRows.map(({student,grade},index)=>{const final=grade?.status==='FINAL';return <tr key={student.studentId} className="border-t border-line align-top">
-                  <td className="px-3 py-3 text-center tabular-nums text-muted">{(tpPage-1)*tpPageSize+index+1}</td>
-                  <td className="px-3 py-3"><p className="font-semibold text-ink">{student.fullName}</p><p className="mt-1 text-[10px] text-muted">NIS {student.nis||'—'}</p><span className={final?'mt-2 inline-flex rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-semibold text-emerald-700':'mt-2 inline-flex rounded-full bg-slate-100 px-2 py-1 text-[10px] text-muted'}>{final?'FINAL':'DRAFT / BELUM FINAL'}</span></td>
-                  {tpList.map(tp=>{const scoreIndex=Math.max(0,Number(tp.sequence||1)-1);const score=grade?.formativeScores?.[scoreIndex]??'';const savedAchievement=tpAchievements.find(item=>String(item.tpId)===String(tp.tpId)&&String(item.studentId)===String(student.studentId));const legacyScore=savedAchievement?getTpScoreForStudent(tpAchievements,tp.tpId,student.studentId):'';const value=score!==''?score:legacyScore;const filled=value!==''&&value!==null&&value!==undefined;return <td key={tp.tpId} className="px-3 py-3"><div className={filled?'inline-flex min-w-16 justify-center rounded-lg bg-brand-50 px-3 py-2 text-xs font-semibold tabular-nums text-brand-700':'text-xs text-muted'}>{filled?Number(value).toLocaleString('id-ID',{maximumFractionDigits:2}):'Belum diisi'}</div><p className="mt-1 text-[10px] text-muted">Diambil otomatis dari Formatif {tp.sequence}</p></td>;})}
-                </tr>;})}
-                {!visibleTpRows.length&&<tr><td colSpan={tpList.length+2} className="px-4 py-8 text-center text-muted">{rows.length?'Siswa tidak ditemukan.':'Belum ada siswa pada kelas ini.'}</td></tr>}</tbody>
-              </table>
+            <div className="mb-3"><p className="text-xs font-semibold text-ink">Daftar Tujuan Pembelajaran</p><p className="mt-1 text-[11px] leading-5 text-muted">Setiap TP terhubung otomatis dengan nilai Formatif bernomor sama. Untuk mengubah nilai, buka menu Input Penilaian.</p></div>
+            <div className="divide-y divide-line overflow-hidden rounded-xl border border-line">
+              {tpList.map((tp,index)=><div key={tp.tpId} className="flex flex-wrap items-start justify-between gap-3 bg-white px-3 py-3 sm:px-4">
+                <div className="flex min-w-0 flex-1 gap-3">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-xs font-semibold text-brand-700">{index+1}</span>
+                  <div className="min-w-0"><p className="text-xs font-semibold text-ink">TP {tp.sequence} <span className="font-normal text-muted">· Formatif {tp.sequence}</span></p><p className="mt-1 text-sm leading-6 text-ink">{tp.title}</p></div>
+                </div>
+                <div className="flex shrink-0 items-center gap-3 pt-1">
+                  <button type="button" disabled={locked||tpSaving} className="text-xs font-medium text-brand-700 hover:underline" onClick={()=>{setEditingTpId(tp.tpId);setTpSequence(String(tp.sequence));setTpTitle(tp.title);window.scrollTo({top:0,behavior:'smooth'});}}>Edit</button>
+                  <button type="button" disabled={locked||tpSaving} className="text-xs font-medium text-red-700 hover:underline" onClick={()=>{const tpToDelete=tp;const previousIndex=tpList.findIndex(item=>String(item.tpId)===String(tpToDelete.tpId));requestDelete({title:'Hapus Tujuan Pembelajaran?',itemLabel:`TP ${tpToDelete.sequence} — ${tpToDelete.title}`,scope:'CAPAIAN',eventKey:'teacher-tp',description:'TP akan disembunyikan terlebih dahulu. Anda masih memiliki 6,5 detik untuk Undo sebelum penghapusan diproses. TP yang sudah memiliki capaian siswa atau nilai FINAL tetap akan ditolak oleh sistem.',successMessage:`TP ${tpToDelete.sequence} berhasil dihapus.`,onOptimistic:()=>{setTpList(current=>current.filter(item=>String(item.tpId)!==String(tpToDelete.tpId)));setEditingTpId('');setTpTitle('');setError('');setNotice('');},onUndo:()=>{setTpList(current=>{if(current.some(item=>String(item.tpId)===String(tpToDelete.tpId)))return current;const restored=[...current];restored.splice(Math.min(Math.max(previousIndex,0),restored.length),0,tpToDelete);return restored;});},onCommit:async()=>{setTpSaving(true);try{await api.deleteTeacherTp(tpToDelete.tpId,activeAssignment.class.classId,activeAssignment.subject.subjectId,token);}finally{setTpSaving(false);}}});}}>Hapus</button>
+                </div>
+              </div>)}
             </div>
-            <Pagination page={tpPage} pageSize={tpPageSize} total={filteredTpRows.length} onPageChange={setTpPage} onPageSizeChange={(size)=>{setTpPageSize(size);setTpPage(1);}} />
-            <p className="mt-3 text-[11px] leading-5 text-muted">Nilai pada setiap kolom dibaca otomatis dari Formatif dengan nomor yang sama pada menu Input Penilaian. Untuk memperbaiki nilai, buka Input Penilaian dan ubah kolom Formatif terkait.</p>
           </div>}
-          {!tpList.length&&<div className="mt-4 rounded-xl bg-canvas p-5 text-center text-sm text-muted">Belum ada TP. Susun daftar tujuan pembelajaran di bagian atas. Setelah disimpan, seluruh pasangan TP dan Formatif akan tampil otomatis di sini.</div>}
-          <p className="mt-4 text-[11px] leading-5 text-muted">Data TP dan penilaiannya tersimpan terpisah untuk setiap guru, mata pelajaran, kelas, tahun ajaran, dan semester. Ringkasan rapor menggunakan capaian TP yang telah disimpan.</p>
+          {!tpList.length&&<div className="mt-4 rounded-xl bg-canvas p-5 text-center text-sm text-muted">Belum ada Tujuan Pembelajaran. Tambahkan TP menggunakan formulir di atas.</div>}
+          <p className="mt-4 text-[11px] leading-5 text-muted">Daftar TP tersimpan terpisah untuk setiap guru, mata pelajaran, kelas, tahun ajaran, dan semester.</p>
           </>}
         </section>
       )}
