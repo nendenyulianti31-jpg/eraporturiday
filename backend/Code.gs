@@ -4132,10 +4132,22 @@ function buildStudentReport_(studentId, classId, term, owned, teacherPreviewOpti
     guidanceCandidates.sort(function (a, b) {
       return a.score - b.score || a.sequence - b.sequence;
     });
-    const masteryDescriptions = masteryCandidates.length
-      ? [(masteryCandidates[0].score <= 80
-          ? 'Menunjukkan penguasaan yang baik dalam '
-          : 'Menunjukkan penguasaan yang sangat baik dalam ') + masteryCandidates[0].description + '.'] : [];
+    const masteryDescriptions = [];
+    if (masteryCandidates.length) {
+      const highestMasteryScore = masteryCandidates[0].score;
+      const highestMasteryTpDescriptions = masteryCandidates
+        .filter(function (candidate) { return candidate.score === highestMasteryScore; })
+        .map(function (candidate) { return candidate.description; });
+      const joinedMasteryTpDescriptions = highestMasteryTpDescriptions.length === 1
+        ? highestMasteryTpDescriptions[0]
+        : highestMasteryTpDescriptions.length === 2
+          ? highestMasteryTpDescriptions[0] + ' dan ' + highestMasteryTpDescriptions[1]
+          : highestMasteryTpDescriptions.slice(0, -1).join(', ') + ', dan ' + highestMasteryTpDescriptions[highestMasteryTpDescriptions.length - 1];
+      const masteryPrefix = highestMasteryScore <= 80
+        ? 'Menunjukkan penguasaan yang baik dalam '
+        : 'Menunjukkan penguasaan yang sangat baik dalam ';
+      masteryDescriptions.push(masteryPrefix + joinedMasteryTpDescriptions + '.');
+    }
     const guidanceDescriptions = guidanceCandidates.length
       ? ['Perlu bimbingan dalam ' + guidanceCandidates[0].description + '.'] : [];
 
