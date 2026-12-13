@@ -3950,8 +3950,8 @@ function mergeSourceAchievementDescriptions_(sourceItems) {
     addUnique(guidance, item.grade.guidanceDescription);
   });
   return [
-    mastery.length ? 'Menunjukkan Penguasaan:\n' + mastery.join('\n') : '',
-    guidance.length ? 'Perlu Bimbingan:\n' + guidance.join('\n') : ''
+    mastery.length ? mastery.join('\n') : '',
+    guidance.length ? guidance.join('\n') : ''
   ].filter(Boolean).join('\n\n');
 }
 
@@ -4155,8 +4155,8 @@ function buildStudentReport_(studentId, classId, term, owned, teacherPreviewOpti
     publicGrade.guidanceDescription = guidanceDescriptions.length ? guidanceDescriptions.join('\n') : '—';
     publicGrade.manualAchievementDescription = manualDescription;
     publicGrade.achievementDescription = [
-      masteryDescriptions.length ? 'Menunjukkan Penguasaan:\n' + publicGrade.masteryDescription : '',
-      guidanceDescriptions.length ? 'Perlu Bimbingan:\n' + publicGrade.guidanceDescription : ''
+      masteryDescriptions.length ? publicGrade.masteryDescription : '',
+      guidanceDescriptions.length ? publicGrade.guidanceDescription : ''
     ].filter(Boolean).join('\n\n');
     return { grade: publicGrade, subject: subject };
   });
