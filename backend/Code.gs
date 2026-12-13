@@ -1187,10 +1187,12 @@ function uploadLoginImage_(data, user) {
     file = getLoginImageFolder_().createFile(blob);
     file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
   } catch (error) {
+    const detail = String(error && error.message ? error.message : error || 'Kesalahan Google Drive').slice(0, 220);
+    console.error('UPLOAD_LOGIN_IMAGE_DRIVE: ' + detail);
     if (file) {
       try { file.setTrashed(true); } catch (cleanupError) { console.warn('File gambar login sementara tidak dapat dibersihkan.'); }
     }
-    throw apiError_('DRIVE_UPLOAD_FAILED', 'Gambar gagal disimpan ke Google Drive. Periksa izin Drive dan kebijakan berbagi file sekolah.');
+    throw apiError_('DRIVE_UPLOAD_FAILED', 'Gambar gagal disimpan ke Google Drive. Detail: ' + detail);
   }
 
   const newFileId = file.getId();
