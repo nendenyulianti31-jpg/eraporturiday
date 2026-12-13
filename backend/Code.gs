@@ -3936,6 +3936,80 @@ function resolveMergedSourceSubjects_(definition, classRecord, subjectRows) {
   });
 }
 
+/**
+ * Merangkum beberapa deskripsi TP terpilih menggunakan Gemini.
+ * API key disimpan di Script Properties dengan nama GEMINI_API_KEY.
+ * Hanya deskripsi kompetensi yang dikirim; identitas siswa tidak pernah dikirim.
+ * Jika AI belum dikonfigurasi/gagal, gunakan gabungan teks deterministik.
+ */
+function summarizeTpDescriptionsWithAi_(descriptions) {
+  const items = (descriptions || []).map(function (value) {
+    return String(value || '').trim().replace(/[.!?]+$/, '').trim();
+  }).filter(Boolean);
+  if (items.length <= 1) return items[0] || '';
+
+  const fallback = items.length === 2
+    ? items[0] + ' serta ' + items[1]
+    : items.slice(0, -1).join('; ') + '; serta ' + items[items.length - 1];
+
+  const apiKey = PropertiesService.getScriptProperties().getProperty('GEMINI_API_KEY');
+  if (!apiKey) return fallback;
+
+  const cacheKeyBytes = Utilities.computeDigest(
+    Utilities.DigestAlgorithm.SHA_256,
+    items.join('\n'),
+    Utilities.Charset.UTF_8
+  );
+  const cacheKey = 'TP_SUMMARY_' + Utilities.base64EncodeWebSafe(cacheKeyBytes).replace(/=+$/, '').slice(0, 40);
+  const cache = CacheService.getScriptCache();
+  const cached = cache.get(cacheKey);
+  if (cached) return cached;
+
+  const prompt = [
+    'Anda adalah penyunting bahasa untuk rapor SMK berbahasa Indonesia.',
+    'Rangkum seluruh kompetensi pada daftar Tujuan Pembelajaran berikut menjadi SATU frasa/klausa yang alami, ringkas, formal, dan tidak berulang.',
+    'WAJIB: pertahankan inti setiap kompetensi; jangan menghilangkan kompetensi yang berbeda; jangan menambahkan kemampuan, konteks, atau fakta baru.',
+    'Jangan gunakan kata "atau" untuk menggantikan daftar kompetensi. Gunakan hubungan bahasa yang tepat seperti "serta", "dan", atau rumusan payung yang tetap mencakup semuanya.',
+    'Jangan menulis pengantar seperti "Menunjukkan penguasaan". Jangan menyebut nilai, KKM, predikat, nomor TP, atau siswa.',
+    'Keluarkan hanya hasil ringkasan dalam satu kalimat/frasa, tanpa tanda kutip, bullet, atau penjelasan.',
+    '',
+    'Daftar kompetensi:',
+    items.map(function (item, index) { return (index + 1) + '. ' + item; }).join('\n')
+  ].join('\n');
+
+  try {
+    const response = UrlFetchApp.fetch(
+      'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent',
+      {
+        method: 'post',
+        contentType: 'application/json',
+        headers: { 'x-goog-api-key': apiKey },
+        payload: JSON.stringify({
+          contents: [{ role: 'user', parts: [{ text: prompt }] }],
+          generationConfig: { temperature: 0.2, maxOutputTokens: 180 }
+        }),
+        muteHttpExceptions: true
+      }
+    );
+    if (response.getResponseCode() < 200 || response.getResponseCode() >= 300) {
+      console.warn('Gemini API gagal (' + response.getResponseCode() + '); gunakan ringkasan fallback.');
+      return fallback;
+    }
+    const payload = JSON.parse(response.getContentText() || '{}');
+    const generated = payload && payload.candidates && payload.candidates[0] &&
+      payload.candidates[0].content && payload.candidates[0].content.parts
+        ? payload.candidates[0].content.parts.map(function (part) { return String(part.text || ''); }).join(' ').trim()
+        : '';
+    const cleaned = generated.replace(/^["'“”]+|["'“”]+$/g, '').replace(/\s+/g, ' ').trim();
+    if (!cleaned || cleaned.length > 700 || /\b(nilai|KKM|TP\s*\d+)\b/i.test(cleaned)) return fallback;
+    cache.put(cacheKey, cleaned, 21600);
+    return cleaned;
+  } catch (error) {
+    console.warn('Gemini API tidak dapat dihubungi; gunakan ringkasan fallback: ' + error.message);
+    return fallback;
+  }
+}
+
 function mergeSourceAchievementDescriptions_(sourceItems) {
   const mastery = [];
   const guidance = [];
@@ -4138,11 +4212,7 @@ function buildStudentReport_(studentId, classId, term, owned, teacherPreviewOpti
       const highestMasteryTpDescriptions = masteryCandidates
         .filter(function (candidate) { return candidate.score === highestMasteryScore; })
         .map(function (candidate) { return candidate.description; });
-      const joinedMasteryTpDescriptions = highestMasteryTpDescriptions.length === 1
-        ? highestMasteryTpDescriptions[0]
-        : highestMasteryTpDescriptions.length === 2
-          ? highestMasteryTpDescriptions[0] + ' dan ' + highestMasteryTpDescriptions[1]
-          : highestMasteryTpDescriptions.slice(0, -1).join(', ') + ', dan ' + highestMasteryTpDescriptions[highestMasteryTpDescriptions.length - 1];
+      const joinedMasteryTpDescriptions = summarizeTpDescriptionsWithAi_(highestMasteryTpDescriptions);
       const masteryPrefix = highestMasteryScore <= 80
         ? 'Menunjukkan penguasaan yang baik dalam '
         : 'Menunjukkan penguasaan yang sangat baik dalam ';
