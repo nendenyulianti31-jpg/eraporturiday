@@ -139,6 +139,10 @@ export default function TeacherPage() {
   const [gradeImportPreview, setGradeImportPreview] = useState([]);
   const [gradeImportName, setGradeImportName] = useState('');
   const [gradeImportSaving, setGradeImportSaving] = useState(false);
+  const [multiGradePreview, setMultiGradePreview] = useState([]);
+  const [multiGradeImportName, setMultiGradeImportName] = useState('');
+  const [multiGradeBusy, setMultiGradeBusy] = useState(false);
+  const [multiGradeSaving, setMultiGradeSaving] = useState(false);
   const [gradeTableDrafts, setGradeTableDrafts] = useState({});
   const [formativeColumnCount, setFormativeColumnCount] = useState(1);
   const [summativeColumnCount, setSummativeColumnCount] = useState(2);
@@ -904,6 +908,171 @@ export default function TeacherPage() {
       await loadGrades(activeAssignment);
       setError(`Tidak dapat memastikan hasil impor: ${e.message||'terjadi kesalahan'}. Muat ulang daftar nilai sebelum mencoba kembali agar tidak membuat data ganda.`);
     } finally {setGradeImportSaving(false);}
+  }
+
+
+  function normalizeImportLabel(value) {
+    return String(value || '').trim().toLowerCase().replace(/\\s+/g, ' ');
+  }
+
+  async function downloadAllAssignmentsGradeTemplate() {
+    const XLSX = window.XLSX;
+    if (!XLSX) { setError('Fitur Excel belum termuat. Muat ulang halaman.'); return; }
+    if (!assignments.length) { setError('Tidak ada penugasan aktif untuk dibuatkan template.'); return; }
+    setMultiGradeBusy(true); setError(''); setNotice('');
+    try {
+      const headers = ['kelas', 'mata_pelajaran', 'nis', 'nama_siswa',
+        ...Array.from({ length: 10 }, (_, i) => 'F' + (i + 1)),
+        ...Array.from({ length: 10 }, (_, i) => 'U' + (i + 1)), 'asts', 'asas'];
+      const data = [headers];
+      for (const assignment of assignments) {
+        const result = await api.teacherGradeList(assignment.class.classId, assignment.subject.subjectId, token);
+        (result.students || []).filter(({ grade }) => grade?.status !== 'FINAL').forEach(({ student, grade }) => {
+          const formative = grade?.formativeScores || [];
+          const summative = grade?.summativeScores || [];
+          data.push([
+            assignment.class.className, assignment.subject.subjectName, student.nis || '', student.fullName || '',
+            ...Array.from({ length: 10 }, (_, i) => formative[i] ?? ''),
+            ...Array.from({ length: 10 }, (_, i) => summative[i] ?? ''),
+            grade?.asatScore ?? '', grade?.asasScore ?? ''
+          ]);
+        });
+      }
+      if (data.length === 1) throw new Error('Tidak ada siswa dengan nilai yang dapat diimpor pada penugasan aktif.');
+      const ws = XLSX.utils.aoa_to_sheet(data);
+      ws['!cols'] = headers.map((h) => ({ wch: h === 'nama_siswa' ? 30 : h === 'mata_pelajaran' ? 28 : h === 'kelas' ? 18 : 11 }));
+      ws['!freeze'] = { xSplit: 4, ySplit: 1 };
+      const guide = XLSX.utils.aoa_to_sheet([
+        ['PANDUAN IMPOR NILAI SEMUA PENUGASAN'],
+        ['Kolom', 'Petunjuk'],
+        ['kelas', 'Nama kelas sesuai penugasan guru. Jangan diubah.'],
+        ['mata_pelajaran', 'Nama mata pelajaran sesuai penugasan guru. Jangan diubah.'],
+        ['nis', 'NIS siswa. Jangan diubah. Harus sesuai dengan kelas dan penugasan.'],
+        ['nama_siswa', 'Nama siswa sebagai referensi.'],
+        ['F1–F10', 'Nilai Formatif sesuai nomor TP. Kolom yang tidak digunakan boleh dikosongkan.'],
+        ['U1–U10', 'Nilai Sumatif/ulangan harian. Kolom yang tidak digunakan boleh dikosongkan.'],
+        ['asts / asas', 'Nilai ASTS dan ASAS 0–100.'],
+        ['Penting', 'Jangan mengganti nama kelas atau mata pelajaran. Satu file dapat memuat semua mapel dan kelas yang diampu. File akan diperiksa dan ditampilkan dalam preview sebelum dikonfirmasi. Data FINAL tidak dapat ditimpa.']
+      ]);
+      guide['!cols'] = [{ wch: 24 }, { wch: 115 }];
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Semua Penugasan');
+      XLSX.utils.book_append_sheet(wb, guide, 'Panduan');
+      XLSX.writeFile(wb, 'Template_Impor_Semua_Penugasan.xlsx');
+      setNotice('Template seluruh penugasan berhasil diunduh.');
+    } catch (e) {
+      setError(e.message || 'Template semua penugasan belum dapat dibuat.');
+    } finally { setMultiGradeBusy(false); }
+  }
+
+  async function readMultiAssignmentGradeImport(file) {
+    setMultiGradeBusy(true); setMultiGradePreview([]); setMultiGradeImportName(file.name); setError(''); setNotice('');
+    try {
+      if (file.size > 5 * 1024 * 1024) throw new Error('Ukuran file maksimal 5 MB.');
+      const XLSX = window.XLSX;
+      if (!XLSX) throw new Error('Pembaca Excel belum termuat. Muat ulang halaman.');
+      const wb = XLSX.read(await file.arrayBuffer(), { type: 'array', cellFormula: false, cellHTML: false });
+      const ws = wb.Sheets['Semua Penugasan'] || wb.Sheets[wb.SheetNames[0]];
+      if (!ws) throw new Error('Sheet Semua Penugasan tidak ditemukan.');
+      const parsed = XLSX.utils.sheet_to_json(ws, { defval: '', raw: false, blankrows: false });
+      if (!parsed.length) throw new Error('File tidak berisi baris nilai.');
+      if (parsed.length > 1000) throw new Error('Maksimal 1.000 baris siswa per file.');
+      const firstHeaders = Object.keys(parsed[0]).map((v) => String(v).trim().toLowerCase());
+      if (!['kelas', 'mata_pelajaran', 'nis', 'nama_siswa', 'asts', 'asas'].every((h) => firstHeaders.includes(h)) ||
+          !firstHeaders.some((h) => /^f\\d+$/.test(h)) || !firstHeaders.some((h) => /^u\\d+$/.test(h))) {
+        throw new Error('Header tidak sesuai. Unduh dan gunakan template Semua Penugasan.');
+      }
+      const headerMap = Object.fromEntries(Object.keys(parsed[0]).map((v) => [String(v).trim().toLowerCase(), v]));
+      const formativeColumns = firstHeaders.filter((h) => /^f\\d+$/.test(h)).sort((a,b)=>Number(a.slice(1))-Number(b.slice(1)));
+      const summativeColumns = firstHeaders.filter((h) => /^u\\d+$/.test(h)).sort((a,b)=>Number(a.slice(1))-Number(b.slice(1)));
+      const assignmentByLabel = new Map(assignments.map((a) => [
+        normalizeImportLabel(a.class.className) + '|' + normalizeImportLabel(a.subject.subjectName), a
+      ]));
+      const rosterCache = new Map();
+      const seen = new Set();
+      const mapped = [];
+      for (let index = 0; index < parsed.length; index++) {
+        const item = parsed[index];
+        const className = String(item[headerMap.kelas] || '').trim();
+        const subjectName = String(item[headerMap.mata_pelajaran] || '').trim();
+        const nis = String(item[headerMap.nis] || '').trim();
+        const assignment = assignmentByLabel.get(normalizeImportLabel(className) + '|' + normalizeImportLabel(subjectName));
+        if (!assignment) throw new Error('Baris ' + (index + 2) + ': kelas atau mata pelajaran tidak termasuk penugasan akun guru ini.');
+        if (!nis) throw new Error('Baris ' + (index + 2) + ': NIS wajib diisi.');
+        const uniqueKey = assignment.assignmentId + '|' + nis;
+        if (seen.has(uniqueKey)) throw new Error('Baris ' + (index + 2) + ': NIS ' + nis + ' duplikat pada ' + subjectName + ' — ' + className + '.');
+        seen.add(uniqueKey);
+        if (!rosterCache.has(assignment.assignmentId)) {
+          const result = await api.teacherGradeList(assignment.class.classId, assignment.subject.subjectId, token);
+          rosterCache.set(assignment.assignmentId, result.students || []);
+        }
+        const found = rosterCache.get(assignment.assignmentId).find((row) => String(row.student.nis || '').trim() === nis);
+        if (!found) throw new Error('Baris ' + (index + 2) + ': NIS ' + nis + ' tidak ditemukan pada ' + subjectName + ' — ' + className + '.');
+        if (found.grade?.status === 'FINAL') throw new Error('Baris ' + (index + 2) + ': nilai ' + found.student.fullName + ' sudah FINAL dan tidak dapat diubah.');
+        const parseValues = (columns, label, preserveSlots) => columns.map((key) => {
+          const raw = String(item[headerMap[key]] ?? '').trim();
+          if (!raw) return preserveSlots ? '' : null;
+          const value = Number(raw.replace(',', '.'));
+          if (!Number.isFinite(value) || value < 0 || value > 100) throw new Error('Baris ' + (index + 2) + ': nilai ' + label + ' harus 0–100.');
+          return value;
+        }).filter((v) => v !== null);
+        const formativeScores = parseValues(formativeColumns, 'Formatif', true);
+        const summativeScores = parseValues(summativeColumns, 'Sumatif', false);
+        const astsRaw = String(item[headerMap.asts] ?? '').trim();
+        const asasRaw = String(item[headerMap.asas] ?? '').trim();
+        const astsScore = astsRaw ? Number(astsRaw.replace(',', '.')) : '';
+        const asasScore = asasRaw ? Number(asasRaw.replace(',', '.')) : '';
+        if ((astsScore !== '' && (!Number.isFinite(astsScore) || astsScore < 0 || astsScore > 100)) ||
+            (asasScore !== '' && (!Number.isFinite(asasScore) || asasScore < 0 || asasScore > 100))) {
+          throw new Error('Baris ' + (index + 2) + ': ASTS dan ASAS harus 0–100 atau dikosongkan.');
+        }
+        if (!formativeScores.some((v) => v !== '') || !summativeScores.length || astsScore === '' || asasScore === '') {
+          throw new Error('Baris ' + (index + 2) + ': lengkapi minimal satu Formatif, satu Sumatif, ASTS, dan ASAS.');
+        }
+        mapped.push({
+          assignmentId: assignment.assignmentId, classId: assignment.class.classId, subjectId: assignment.subject.subjectId,
+          className: assignment.class.className, subjectName: assignment.subject.subjectName,
+          studentId: found.student.studentId, studentName: found.student.fullName, nis,
+          formativeScores, summativeScores, asatScore: astsScore, asasScore: asasScore
+        });
+      }
+      setMultiGradePreview(mapped);
+      setNotice(mapped.length + ' baris valid dari ' + new Set(mapped.map((x) => x.assignmentId)).size + ' penugasan. Periksa preview sebelum impor.');
+    } catch (e) {
+      setMultiGradePreview([]);
+      setError(e.message || 'File Excel tidak dapat divalidasi.');
+    } finally { setMultiGradeBusy(false); }
+  }
+
+  async function saveMultiAssignmentGradeImport() {
+    if (multiGradeSaving || !multiGradePreview.length || locked) return;
+    setMultiGradeSaving(true); setError(''); setNotice('');
+    try {
+      const grouped = new Map();
+      multiGradePreview.forEach((item) => {
+        if (!grouped.has(item.assignmentId)) grouped.set(item.assignmentId, {
+          classId: item.classId, subjectId: item.subjectId, items: []
+        });
+        grouped.get(item.assignmentId).items.push({
+          studentId: item.studentId, formativeScores: item.formativeScores,
+          summativeScores: item.summativeScores, asatScore: item.asatScore, asasScore: item.asasScore
+        });
+      });
+      const result = await api.importTeacherGradesMulti([...grouped.values()], token);
+      await loadAssignments();
+      if (result.partial) {
+        setMultiGradePreview([]);
+        setMultiGradeImportName('');
+        setError('Impor berhenti setelah ' + result.saved + ' dari ' + result.total + ' baris tersimpan. Kelompok penugasan ke-' + result.failedGroup + ' gagal pada siswa ' + (result.failed?.studentId || '—') + ': ' + (result.failed?.message || 'validasi server gagal') + '. Periksa kembali data sebelum melanjutkan.');
+      } else {
+        setMultiGradePreview([]);
+        setMultiGradeImportName('');
+        setNotice(result.saved + ' nilai draft berhasil diimpor dari ' + grouped.size + ' penugasan. Periksa kembali tabel nilai sebelum finalisasi.');
+        if (activeAssignment) await loadGrades(activeAssignment);
+      }
+    } catch (e) {
+      setError('Impor belum dapat diselesaikan: ' + (e.message || 'kesalahan server') + '. Muat ulang daftar nilai sebelum mencoba kembali.');
+    } finally { setMultiGradeSaving(false); }
   }
 
   async function saveDraft(andFinalize = false) {
