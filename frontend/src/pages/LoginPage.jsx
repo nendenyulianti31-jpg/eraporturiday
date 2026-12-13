@@ -158,7 +158,7 @@ export default function LoginPage() {
           </div>
         </div>
 
-        <div className="login-illustration-panel" aria-hidden="true">
+        <div className={`login-illustration-panel ${branding.loginImageUrl ? 'has-image' : ''}`} aria-hidden="true">
           {branding.loginImageUrl && <img src={branding.loginImageUrl} alt="" className="login-illustration" loading="eager" decoding="async" />}
           <div className="login-visual-accent login-visual-accent-one" />
           <div className="login-visual-accent login-visual-accent-two" />
