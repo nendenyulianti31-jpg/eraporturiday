@@ -118,6 +118,8 @@ export default function AdminPage() {
   const [switchBusy, setSwitchBusy] = useState(false);
   const [logoData, setLogoData] = useState('');
   const [logoBusy, setLogoBusy] = useState(false);
+  const [loginImageUrl, setLoginImageUrl] = useState('');
+  const [loginImageBusy, setLoginImageBusy] = useState(false);
 
   const activeYear = settings?.activeAcademicYear || '2026/2027';
   const activeSemester = settings?.activeSemester || 'GANJIL';
@@ -135,6 +137,7 @@ export default function AdminPage() {
       ENTITY_KEYS.forEach((entity, index) => { nextRecords[entity] = entityResults[index]?.records || []; });
       setSettings(settingResult.settings || {});
       setLogoData(settingResult.settings?.schoolLogoDataUrl || '');
+      setLoginImageUrl(settingResult.settings?.loginImageUrl || '');
       setUsers(userResult.users || []);
       setRecords(nextRecords);
     } catch (error) {
@@ -466,6 +469,82 @@ export default function AdminPage() {
     } finally { setLogoBusy(false); }
   }
 
+
+  async function handleLoginImageUpload(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    event.target.value = '';
+    if (!/^image\\/(png|jpeg|webp)$/.test(file.type)) {
+      showNotice('Gunakan gambar PNG, JPG, atau WebP.', 'error');
+      return;
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      showNotice('Ukuran gambar maksimal 8 MB sebelum diproses.', 'error');
+      return;
+    }
+
+    setLoginImageBusy(true);
+    try {
+      const source = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error('File gambar login tidak dapat dibaca.'));
+        reader.readAsDataURL(file);
+      });
+      const image = await new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => reject(new Error('Gambar login tidak valid.'));
+        img.src = source;
+      });
+
+      let scale = Math.min(1, 2000 / Math.max(image.width, image.height));
+      let encoded = '';
+      for (let attempt = 0; attempt < 6; attempt += 1) {
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(image.width * scale));
+        canvas.height = Math.max(1, Math.round(image.height * scale));
+        const context = canvas.getContext('2d', { alpha: false });
+        if (!context) throw new Error('Browser tidak dapat memproses gambar.');
+        context.fillStyle = '#ffffff';
+        context.fillRect(0, 0, canvas.width, canvas.height);
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+
+        for (const quality of [0.9, 0.86, 0.82, 0.78, 0.74, 0.7]) {
+          encoded = canvas.toDataURL('image/jpeg', quality);
+          if (encoded.length <= 780000) break;
+        }
+        if (encoded.length <= 780000) break;
+        scale *= 0.88;
+      }
+      if (!encoded || encoded.length > 780000) {
+        throw new Error('Gambar belum dapat dioptimalkan. Coba gambar lain dengan ukuran lebih kecil.');
+      }
+
+      const result = await api.uploadLoginImage(encoded, file.name, token);
+      setLoginImageUrl(result.loginImageUrl || '');
+      showNotice('Gambar sisi kanan login berhasil diunggah dan langsung aktif.');
+    } catch (error) {
+      showNotice(error.message || 'Gambar login gagal diunggah.', 'error');
+    } finally {
+      setLoginImageBusy(false);
+    }
+  }
+
+  async function removeLoginImage() {
+    if (!loginImageUrl || !window.confirm('Hapus gambar sisi kanan halaman login? Area kanan akan kembali menggunakan latar biru.')) return;
+    setLoginImageBusy(true);
+    try {
+      await api.deleteLoginImage(token);
+      setLoginImageUrl('');
+      showNotice('Gambar sisi kanan login berhasil dihapus.');
+    } catch (error) {
+      showNotice(error.message || 'Gambar login belum dapat dihapus.', 'error');
+    } finally {
+      setLoginImageBusy(false);
+    }
+  }
+
   async function saveSettings(event) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -706,6 +785,25 @@ export default function AdminPage() {
                       {logoBusy && <span className="text-xs text-muted">Mengoptimalkan gambar…</span>}
                     </div>
                   </div>
+                </div>
+              </div>
+              <div className="sm:col-span-2">
+                <label className="form-label">Gambar sisi kanan halaman login</label>
+                <div className="rounded-xl border border-dashed border-line bg-canvas/60 p-4">
+                  <div className="mb-4 flex min-h-36 items-center justify-center overflow-hidden rounded-lg border border-line bg-white">
+                    {loginImageUrl
+                      ? <img src={loginImageUrl} alt="Pratinjau gambar sisi kanan halaman login" className="max-h-64 w-full object-cover" />
+                      : <div className="px-5 py-10 text-center"><School className="mx-auto mb-2 text-slate-300" size={28} /><p className="text-xs text-muted">Belum ada gambar. Area kanan login akan menampilkan latar biru.</p></div>}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <label className={`inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg bg-brand-50 px-4 py-2 text-xs font-semibold text-brand-700 transition hover:bg-brand-100 ${loginImageBusy ? 'pointer-events-none opacity-60' : ''}`}>
+                      <Upload size={15} />
+                      {loginImageBusy ? 'Mengunggah…' : loginImageUrl ? 'Ganti gambar' : 'Unggah gambar'}
+                      <input type="file" accept="image/png,image/jpeg,image/webp" onChange={handleLoginImageUpload} disabled={loginImageBusy} className="sr-only" />
+                    </label>
+                    {loginImageUrl && <button type="button" onClick={removeLoginImage} disabled={loginImageBusy} className="button-secondary min-h-10 px-4 text-xs">Hapus gambar</button>}
+                  </div>
+                  <p className="mt-3 text-[11px] leading-5 text-muted">Gunakan foto atau ilustrasi berkualitas tinggi. PNG, JPG, atau WebP maksimal 8 MB; gambar dioptimalkan hingga lebar 2.000 piksel dan disimpan di Google Drive. Perubahan langsung aktif pada halaman login.</p>
                 </div>
               </div>
             </div>
