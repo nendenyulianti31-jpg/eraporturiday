@@ -3019,7 +3019,7 @@ function createAchievementDescription_(score, subject) {
     const rightSpecific = right.subjectId ? 1 : 0;
     return rightSpecific - leftSpecific;
   });
-  if (!templates.length) return 'Capaian pembelajaran pada ' + subject.subjectName + ' memperoleh nilai ' + score + '.';
+  if (!templates.length) return '';
   const highestPriority = templates[0].subjectId ? 1 : 0;
   const equallySpecific = templates.filter(function (template) {
     return (template.subjectId ? 1 : 0) === highestPriority;
@@ -3967,9 +3967,8 @@ function mergeSourceAchievementDescriptions_(sourceItems) {
     }
   });
   return [
-    'Menunjukkan Penguasaan:\n' + (mastery.length ? format(mastery) : '—'),
-    'Perlu Bimbingan:\n' + (guidance.length ? format(guidance) : '—'),
-    manual.length ? 'Catatan capaian:\n' + manual.join('\n') : ''
+    mastery.length ? 'Menunjukkan Penguasaan:\n' + format(mastery) : '',
+    guidance.length ? 'Perlu Bimbingan:\n' + format(guidance) : ''
   ].filter(Boolean).join('\n\n');
 }
 
@@ -4112,6 +4111,9 @@ function buildStudentReport_(studentId, classId, term, owned, teacherPreviewOpti
     }
     const masteryDescriptions = [];
     const guidanceDescriptions = [];
+    // Gunakan nilai Formatif pada sheet Nilai (TP N = Formatif N).
+    // CapaianTP hanya menjadi sumber kompatibilitas untuk data lama.
+    const tpFormativeScores = gradeAssignment ? getStudentTpFormativeScores_(gradeAssignment, studentId, term) : null;
     tpRows.forEach(function (tp) {
       const matchingAchievements = reportTpAchievements.filter(function (item) {
         return String(item.tpId) === String(tp.tpId) && String(item.studentId) === String(studentId) &&
@@ -4124,10 +4126,12 @@ function buildStudentReport_(studentId, classId, term, owned, teacherPreviewOpti
         throw apiError_('DATA_INCONSISTENT', 'Rapor tidak dapat dibuat karena ditemukan capaian TP ganda untuk siswa ini. Periksa sheet CapaianTP.');
       }
       const achievement = matchingAchievements[0] || null;
-      if (!achievement) return null;
-      const scores = parseJsonArray_(achievement.assessmentScores);
-      const average = achievement.score === '' || achievement.score === null || achievement.score === undefined
-        ? null : asFiniteNumber_(achievement.score, 'Rata-rata asesmen formatif TP', 0, 100);
+      const sequenceIndex = Math.max(0, Number(tp.sequence) - 1);
+      const formativeValue = tpFormativeScores && tpFormativeScores[sequenceIndex] !== undefined
+        ? tpFormativeScores[sequenceIndex]
+        : (achievement ? achievement.score : '');
+      const average = formativeValue === '' || formativeValue === null || formativeValue === undefined
+        ? null : asFiniteNumber_(formativeValue, 'Rata-rata asesmen formatif TP', 0, 100);
       if (average === null) return null;
       const description = 'Mapel ' + subject.subjectName + ' — TP ' + tp.sequence + ' (' + tp.title + '), nilai formatif ' + roundNumber_(average, 2) + ' (KKM ' + kkm + ').';
       (average >= kkm ? masteryDescriptions : guidanceDescriptions).push(description);
@@ -4151,9 +4155,8 @@ function buildStudentReport_(studentId, classId, term, owned, teacherPreviewOpti
     publicGrade.guidanceDescription = guidanceDescriptions.length ? guidanceDescriptions.join('\n') : '—';
     publicGrade.manualAchievementDescription = manualDescription;
     publicGrade.achievementDescription = [
-      'Menunjukkan Penguasaan:\n' + publicGrade.masteryDescription,
-      'Perlu Bimbingan:\n' + publicGrade.guidanceDescription,
-      manualDescription ? 'Catatan capaian:\n' + manualDescription : ''
+      masteryDescriptions.length ? 'Menunjukkan Penguasaan:\n' + publicGrade.masteryDescription : '',
+      guidanceDescriptions.length ? 'Perlu Bimbingan:\n' + publicGrade.guidanceDescription : ''
     ].filter(Boolean).join('\n\n');
     return { grade: publicGrade, subject: subject };
   });
