@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { gsap } from 'gsap';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { ArrowRight, Eye, EyeOff, GraduationCap, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Eye, EyeOff, GraduationCap } from 'lucide-react';
 import { useAuth } from '../AuthContext.jsx';
 
 function landingPath(user) {
@@ -24,11 +24,12 @@ export default function LoginPage() {
   useEffect(() => {
     if (!pageRef.current || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
     const ctx = gsap.context(() => {
-      const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
-      tl.fromTo('.login-orb', { scale: .82, opacity: 0 }, { scale: 1, opacity: 1, duration: .9, stagger: .12 })
-        .fromTo('.login-brand-panel', { x: -24, opacity: 0 }, { x: 0, opacity: 1, duration: .65 }, '-=.55')
-        .fromTo('.login-form-panel', { y: 22, opacity: 0 }, { y: 0, opacity: 1, duration: .62 }, '-=.48')
-        .fromTo('.login-field', { y: 10, opacity: 0 }, { y: 0, opacity: 1, duration: .34, stagger: .08 }, '-=.3');
+      gsap.fromTo('.login-form-panel', { y: 16, opacity: 0 }, {
+        y: 0, opacity: 1, duration: .65, ease: 'power3.out',
+      });
+      gsap.fromTo('.login-field', { y: 8, opacity: 0 }, {
+        y: 0, opacity: 1, duration: .35, stagger: .08, delay: .18, ease: 'power2.out',
+      });
     }, pageRef);
     return () => ctx.revert();
   }, []);
@@ -50,31 +51,77 @@ export default function LoginPage() {
   }
 
   return (
-    <div ref={pageRef} className="login-page relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-10 sm:px-6">
-      <div className="login-orb pointer-events-none absolute -right-32 -top-36 h-[34rem] w-[34rem] rounded-full bg-white/25 blur-3xl" />
-      <div className="login-orb pointer-events-none absolute -bottom-44 -left-36 h-[34rem] w-[34rem] rounded-full bg-[#8EAAF0]/55 blur-3xl" />
-      <div className="login-orb pointer-events-none absolute right-[18%] top-[12%] h-32 w-32 rounded-full border border-white/30 bg-white/10 blur-xl" />
-      <div className="login-card relative grid w-full max-w-[1020px] overflow-hidden rounded-[30px] border border-white/70 bg-white/90 shadow-[0_32px_100px_rgba(27,65,150,.22)] backdrop-blur-xl lg:grid-cols-[1.03fr_.97fr]">
-        <section className="login-brand-panel relative hidden min-h-[650px] flex-col justify-between overflow-hidden bg-gradient-to-br from-[#2A5CE6] via-[#4777E9] to-[#8EAAF0] p-10 text-white lg:flex xl:p-12">
-          <div className="absolute inset-0 opacity-20" style={{backgroundImage:'linear-gradient(rgba(255,255,255,.24) 1px, transparent 1px),linear-gradient(90deg,rgba(255,255,255,.24) 1px,transparent 1px)',backgroundSize:'34px 34px'}} />
-          <div className="absolute -bottom-24 -right-20 h-80 w-80 rounded-full border border-white/20" />
-          <div className="relative flex items-center gap-3"><div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/25 bg-white/15 shadow-lg backdrop-blur"><GraduationCap size={25} /></div><div><p className="text-base font-bold tracking-tight">e-Rapor</p><p className="text-xs text-white/75">SMK Tutwuri Handayani</p></div></div>
-          <div className="relative max-w-md"><p className="mb-4 inline-flex rounded-full border border-white/25 bg-white/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[.22em] text-white/90">Portal akademik sekolah</p><h1 className="text-[42px] font-semibold leading-[1.12] tracking-[-.045em] xl:text-5xl">Seluruh proses akademik, lebih tertata.</h1><p className="mt-5 max-w-sm text-sm leading-7 text-white/80">Kelola penugasan, penilaian, capaian kompetensi, dan rapor dalam satu ruang kerja sekolah.</p></div>
-          <div className="relative flex items-center justify-between border-t border-white/25 pt-5 text-xs text-white/80"><span className="flex items-center gap-2"><ShieldCheck size={15}/>Akses aman sesuai peran</span><span>SMK Tutwuri Handayani</span></div>
-        </section>
-        <section className="login-form-panel flex flex-col justify-center p-7 sm:p-10 lg:p-12 xl:p-14">
-          <div className="mb-9 flex items-center gap-3 lg:hidden"><div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-[#2A5CE6] to-[#8EAAF0] text-white shadow-lg shadow-blue-200"><GraduationCap size={23}/></div><div><p className="text-sm font-bold text-ink">e-Rapor</p><p className="text-xs text-muted">SMK Tutwuri Handayani</p></div></div>
-          <div className="mb-8"><p className="text-xs font-bold uppercase tracking-[.2em] text-[#2A5CE6]">Selamat datang kembali</p><h2 className="mt-3 text-[30px] font-semibold tracking-[-.04em] text-[#17233E]">Masuk ke akun Anda</h2><p className="mt-2 text-sm leading-6 text-slate-500">Gunakan akun sekolah yang diberikan administrator.</p></div>
-          <form onSubmit={submit} className="space-y-5">
-            <div className="login-field"><label htmlFor="username" className="mb-2 block text-xs font-bold text-slate-600">Username</label><input id="username" autoComplete="username" required value={username} onChange={(event) => setUsername(event.target.value)} className="login-input" placeholder="Masukkan username" /></div>
-            <div className="login-field"><label htmlFor="password" className="mb-2 block text-xs font-bold text-slate-600">Password</label><div className="relative"><input id="password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} className="login-input pr-12" placeholder="Masukkan password" /><button type="button" onClick={() => setShowPassword((current) => !current)} aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'} className="absolute inset-y-0 right-0 flex w-12 items-center justify-center text-slate-400 transition hover:text-[#2A5CE6]">{showPassword ? <EyeOff size={17}/> : <Eye size={17}/>}</button></div></div>
-            <p className="login-field text-xs text-slate-400">Sesi akan berakhir saat tab browser ditutup.</p>
-            {error && <p role="alert" className="rounded-xl border border-red-100 bg-red-50 px-3 py-2.5 text-sm text-red-700">{error}</p>}
-            <button type="submit" disabled={busy} className="login-submit flex w-full items-center justify-center gap-2">{busy ? 'Memeriksa akun…' : 'Masuk ke aplikasi'}{!busy && <ArrowRight size={17}/>}</button>
-          </form>
-          <p className="mt-8 border-t border-slate-100 pt-5 text-center text-[11px] leading-5 text-slate-400">Gunakan akun sekolah yang terdaftar. Jangan membagikan password kepada orang lain.</p>
-        </section>
-      </div>
-    </div>
+    <main ref={pageRef} className="login-page relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-10 sm:px-6">
+      <div className="login-sky-background pointer-events-none absolute inset-0" aria-hidden="true" />
+      <div className="login-sky-blob login-sky-blob-one pointer-events-none absolute" aria-hidden="true" />
+      <div className="login-sky-blob login-sky-blob-two pointer-events-none absolute" aria-hidden="true" />
+      <div className="login-sky-blob login-sky-blob-three pointer-events-none absolute" aria-hidden="true" />
+      <div className="login-sky-haze pointer-events-none absolute inset-0" aria-hidden="true" />
+
+      <section className="login-form-panel relative z-10 w-full max-w-[430px] rounded-[26px] border border-white/75 bg-white/85 px-7 py-8 shadow-[0_24px_80px_rgba(39,91,155,.18)] backdrop-blur-2xl sm:px-10 sm:py-10">
+        <div className="mb-8 flex flex-col items-center text-center">
+          <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-[18px] bg-gradient-to-br from-[#2A5CE6] to-[#78B7ED] text-white shadow-lg shadow-blue-200/70">
+            <GraduationCap size={28} strokeWidth={1.9} />
+          </div>
+          <p className="text-[15px] font-bold tracking-tight text-[#172B4D]">e-Rapor</p>
+          <p className="mt-1 text-xs text-slate-500">SMK Tutwuri Handayani</p>
+        </div>
+
+        <div className="mb-7 text-center">
+          <h1 className="text-[26px] font-semibold tracking-[-.035em] text-[#17233E]">Selamat datang</h1>
+          <p className="mt-2 text-sm leading-6 text-slate-500">Masuk menggunakan akun sekolah Anda.</p>
+        </div>
+
+        <form onSubmit={submit} className="space-y-5">
+          <div className="login-field">
+            <label htmlFor="username" className="mb-2 block text-xs font-semibold text-slate-600">Username</label>
+            <input
+              id="username"
+              autoComplete="username"
+              required
+              value={username}
+              onChange={(event) => setUsername(event.target.value)}
+              className="login-input"
+              placeholder="Masukkan username"
+            />
+          </div>
+
+          <div className="login-field">
+            <label htmlFor="password" className="mb-2 block text-xs font-semibold text-slate-600">Password</label>
+            <div className="relative">
+              <input
+                id="password"
+                type={showPassword ? 'text' : 'password'}
+                autoComplete="current-password"
+                required
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                className="login-input pr-12"
+                placeholder="Masukkan password"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((current) => !current)}
+                aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
+                className="absolute inset-y-0 right-0 flex w-12 items-center justify-center text-slate-400 transition hover:text-[#2A5CE6]"
+              >
+                {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+              </button>
+            </div>
+          </div>
+
+          {error && <p role="alert" className="rounded-xl border border-red-100 bg-red-50 px-3 py-2.5 text-sm text-red-700">{error}</p>}
+
+          <button type="submit" disabled={busy} className="login-submit flex w-full items-center justify-center gap-2">
+            {busy ? 'Memeriksa akun…' : 'Masuk'}
+            {!busy && <ArrowRight size={17} />}
+          </button>
+        </form>
+
+        <p className="mt-7 text-center text-[11px] leading-5 text-slate-400">
+          Gunakan akun sekolah yang terdaftar. Jaga kerahasiaan password Anda.
+        </p>
+      </section>
+    </main>
   );
 }
