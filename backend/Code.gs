@@ -3902,22 +3902,26 @@ function getMergedSubjectDefinitionsForClass_(classRecord) {
   });
 }
 
+function getMergedSourceCandidates_(source, classRecord, subjectRows) {
+  const aliases = source.aliases.map(normalizeMergedSubjectKey_);
+  const candidates = subjectRows.filter(function (subject) {
+    const subjectMajorId = String(subject.jurusanId || '').trim();
+    const isSharedOrClassMajor = !subjectMajorId || subjectMajorId === String(classRecord.jurusanId || '').trim();
+    if (!isSharedOrClassMajor) return false;
+    const nameKey = normalizeMergedSubjectKey_(subject.subjectName);
+    const codeKey = normalizeMergedSubjectKey_(subject.code);
+    return aliases.indexOf(nameKey) !== -1 || aliases.indexOf(codeKey) !== -1;
+  });
+  const classSpecific = candidates.filter(function (subject) {
+    return String(subject.jurusanId || '').trim() === String(classRecord.jurusanId || '').trim() && String(subject.jurusanId || '').trim() !== '';
+  });
+  const shared = candidates.filter(function (subject) { return !String(subject.jurusanId || '').trim(); });
+  return classSpecific.length ? classSpecific : shared;
+}
+
 function resolveMergedSourceSubjects_(definition, classRecord, subjectRows) {
   return definition.sources.map(function (source) {
-    const aliases = source.aliases.map(normalizeMergedSubjectKey_);
-    const candidates = subjectRows.filter(function (subject) {
-      const subjectMajorId = String(subject.jurusanId || '').trim();
-      const isSharedOrClassMajor = !subjectMajorId || subjectMajorId === String(classRecord.jurusanId || '').trim();
-      if (!isSharedOrClassMajor) return false;
-      const nameKey = normalizeMergedSubjectKey_(subject.subjectName);
-      const codeKey = normalizeMergedSubjectKey_(subject.code);
-      return aliases.indexOf(nameKey) !== -1 || aliases.indexOf(codeKey) !== -1;
-    });
-    const classSpecific = candidates.filter(function (subject) {
-      return String(subject.jurusanId || '').trim() === String(classRecord.jurusanId || '').trim() && String(subject.jurusanId || '').trim() !== '';
-    });
-    const shared = candidates.filter(function (subject) { return !String(subject.jurusanId || '').trim(); });
-    const selected = classSpecific.length ? classSpecific : shared;
+    const selected = getMergedSourceCandidates_(source, classRecord, subjectRows);
     if (selected.length !== 1) {
       throw apiError_('DATA_INCONSISTENT',
         'Kelompok rapor ' + definition.name + ' belum dapat diproses: sumber ' + source.label +
@@ -4019,8 +4023,27 @@ function buildStudentReport_(studentId, classId, term, owned) {
 
   const subjectRows = getRows_('Mapel');
   const mergedDefinitions = getMergedSubjectDefinitionsForClass_(classRecord);
-  const resolvedMergedGroups = mergedDefinitions.map(function (definition) {
-    return { definition: definition, sources: resolveMergedSourceSubjects_(definition, classRecord, subjectRows) };
+  // Validasi kelompok gabungan hanya bila siswa memiliki nilai FINAL pada salah satu sumbernya.
+  // Dengan begitu, preview mapel lain (misalnya Informatika) tidak terblokir oleh master PIPAS
+  // ketika siswa tersebut belum memiliki nilai Kimia/Fisika yang masuk ke rapor.
+  const finalGradeSubjectIds = Object.create(null);
+  allStudentTermGrades.forEach(function (row) {
+    if (String(row.status || '').toUpperCase() === 'FINAL') {
+      finalGradeSubjectIds[String(row.subjectId || '').trim()] = true;
+    }
+  });
+  const resolvedMergedGroups = [];
+  mergedDefinitions.forEach(function (definition) {
+    const hasFinalSourceGrade = definition.sources.some(function (source) {
+      return getMergedSourceCandidates_(source, classRecord, subjectRows).some(function (subject) {
+        return Boolean(finalGradeSubjectIds[String(subject.subjectId || '').trim()]);
+      });
+    });
+    if (!hasFinalSourceGrade) return;
+    resolvedMergedGroups.push({
+      definition: definition,
+      sources: resolveMergedSourceSubjects_(definition, classRecord, subjectRows)
+    });
   });
   const mergedSourceIds = Object.create(null);
   resolvedMergedGroups.forEach(function (group) {
