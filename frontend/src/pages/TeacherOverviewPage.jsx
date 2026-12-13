@@ -47,8 +47,7 @@ export default function TeacherOverviewPage() {
   },[subjects]);
   const maxBar = Math.max(1,...stats.distribution.map(x=>x.count));
   return <div className="space-y-6">
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-      <div><p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-700">Dashboard Guru</p><h1 className="mt-1 text-2xl font-semibold tracking-tight text-ink sm:text-3xl">Ringkasan Nilai</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-muted">Pantau pekerjaan penilaian dari seluruh kelas dan mata pelajaran. Gunakan progres di bawah untuk mengetahui data yang masih perlu ditindaklanjuti.</p></div>
+    <div className="flex justify-end">
       <div className="flex items-center gap-3"><span className="rounded-xl border border-line bg-white px-3 py-2 text-xs text-muted">{term?.academicYear || 'Tahun ajaran'} · {term?.semester || 'Semester'}</span><button onClick={load} disabled={busy} className="button-secondary gap-2"><RefreshCw size={15} className={busy?'animate-spin':''}/>Perbarui</button></div>
     </div>
     {error && <div role="alert" className="rounded-xl border border-red-100 bg-red-50 p-3 text-sm text-red-700">{error}</div>}
