@@ -1061,9 +1061,14 @@ export default function TeacherPage() {
       const result = await api.importTeacherGradesMulti([...grouped.values()], token);
       await loadAssignments();
       if (result.partial) {
-        setMultiGradePreview([]);
-        setMultiGradeImportName('');
-        setError('Impor berhenti setelah ' + result.saved + ' dari ' + result.total + ' baris tersimpan. Kelompok penugasan ke-' + result.failedGroup + ' gagal pada siswa ' + (result.failed?.studentId || '—') + ': ' + (result.failed?.message || 'validasi server gagal') + '. Periksa kembali data sebelum melanjutkan.');
+        const remainingKeys = new Set();
+        [...grouped.entries()].forEach(([assignmentId, group], groupIndex) => {
+          const savedInGroup = Number(result.groups?.[groupIndex]?.saved) || 0;
+          group.items.slice(savedInGroup).forEach((item) => remainingKeys.add(assignmentId + '|' + item.studentId));
+        });
+        setMultiGradePreview(multiGradePreview.filter((item) => remainingKeys.has(item.assignmentId + '|' + item.studentId)));
+        if (activeAssignment) await loadGrades(activeAssignment);
+        setError('Impor berhenti setelah ' + result.saved + ' dari ' + result.total + ' baris tersimpan. Baris yang belum tersimpan tetap berada di preview agar dapat diperiksa. Kelompok penugasan ke-' + result.failedGroup + ' gagal pada siswa ' + (result.failed?.studentId || '—') + ': ' + (result.failed?.message || 'validasi server gagal') + '.');
       } else {
         setMultiGradePreview([]);
         setMultiGradeImportName('');
