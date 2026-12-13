@@ -1236,7 +1236,7 @@ export default function TeacherPage() {
           <div className="mt-4 rounded-xl border border-line bg-canvas p-4">
             <p className="mb-3 text-xs font-semibold text-ink">Daftar Tujuan Pembelajaran</p>
             <div className="grid items-end gap-3 md:grid-cols-[120px_minmax(0,1fr)_auto]">
-              <div className="flex min-w-0 flex-col"><label className="form-label mb-1 flex min-h-9 items-end leading-4">Nomor TP / Formatif</label><input type="number" min="1" max="99" className="field-control min-h-10" value={tpSequence} onChange={e=>setTpSequence(e.target.value)} disabled={locked||tpSaving||Boolean(editingTpId)}/></div>
+              <div className="flex min-w-0 flex-col"><label className="form-label mb-1 flex min-h-9 items-end leading-4">No. TP</label><input type="number" min="1" max="99" className="field-control min-h-10" value={tpSequence} onChange={e=>setTpSequence(e.target.value)} disabled={locked||tpSaving||Boolean(editingTpId)}/></div>
               <div className="flex min-w-0 flex-col"><label className="form-label mb-1 flex min-h-9 items-end leading-4">Rumusan tujuan pembelajaran</label><input className="field-control min-h-10" value={tpTitle} onChange={e=>setTpTitle(e.target.value)} placeholder="Contoh: Menerapkan struktur kontrol dalam program" disabled={locked||tpSaving}/></div>
               <div className="flex min-w-0 items-end gap-2">
                 {editingTpId ? <>
