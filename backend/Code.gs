@@ -4028,11 +4028,20 @@ function summarizeTpDescriptionsLocally_(descriptions) {
     if (phrase && unique.indexOf(phrase) === -1) unique.push(phrase);
   });
 
-  if (!unique.length) {
-    return items.slice(0, -1).join('; ') + '; serta ' + items[items.length - 1];
+  if (!unique.length) return '';
+
+  // Jika ada TP yang belum dikenali, pertahankan kalimat aslinya dan pisahkan
+  // sebagai kalimat utuh agar tidak merusak makna atau tata bahasanya.
+  if (unrecognized.length) {
+    return unique.map(function (phrase) {
+      return phrase.replace(/[.!?]+$/, '').trim();
+    }).filter(Boolean).join('. ');
   }
+
+  // Untuk frasa kompetensi yang dikenali, gunakan penghubung alami tanpa titik koma.
   if (unique.length === 1) return unique[0];
-  return unique.slice(0, -1).join('; ') + '; serta ' + unique[unique.length - 1];
+  if (unique.length === 2) return unique[0] + ' serta ' + unique[1];
+  return unique.slice(0, -1).join(', ') + ', serta ' + unique[unique.length - 1];
 }
 
 /**
