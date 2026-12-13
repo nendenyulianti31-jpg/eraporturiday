@@ -3948,64 +3948,106 @@ function summarizeTpDescriptionsWithAi_(descriptions) {
   }).filter(Boolean);
   if (items.length <= 1) return items[0] || '';
 
+  // Fallback tetap mempertahankan seluruh kompetensi jika layanan AI gagal.
   const fallback = items.length === 2
     ? items[0] + ' serta ' + items[1]
     : items.slice(0, -1).join('; ') + '; serta ' + items[items.length - 1];
 
   const apiKey = PropertiesService.getScriptProperties().getProperty('GEMINI_API_KEY');
-  if (!apiKey) return fallback;
+  if (!apiKey) {
+    console.warn('RINGKASAN_TP: GEMINI_API_KEY tidak ditemukan; memakai fallback. Jumlah TP: ' + items.length);
+    return fallback;
+  }
 
+  // Versi cache dinaikkan agar hasil rangkuman lama yang keliru tidak digunakan lagi.
   const cacheKeyBytes = Utilities.computeDigest(
     Utilities.DigestAlgorithm.SHA_256,
     items.join('\n'),
     Utilities.Charset.UTF_8
   );
-  const cacheKey = 'TP_SUMMARY_' + Utilities.base64EncodeWebSafe(cacheKeyBytes).replace(/=+$/, '').slice(0, 40);
+  const cacheKey = 'TP_SUMMARY_V2_' + Utilities.base64EncodeWebSafe(cacheKeyBytes).replace(/=+$/, '').slice(0, 40);
   const cache = CacheService.getScriptCache();
   const cached = cache.get(cacheKey);
-  if (cached) return cached;
+  if (cached) {
+    console.log('RINGKASAN_TP: menggunakan cache V2. Jumlah TP: ' + items.length);
+    return cached;
+  }
 
   const prompt = [
-    'Anda adalah penyunting bahasa untuk rapor SMK berbahasa Indonesia.',
-    'Rangkum seluruh kompetensi pada daftar Tujuan Pembelajaran berikut menjadi SATU frasa/klausa yang alami, ringkas, formal, dan tidak berulang.',
-    'WAJIB: pertahankan inti setiap kompetensi; jangan menghilangkan kompetensi yang berbeda; jangan menambahkan kemampuan, konteks, atau fakta baru.',
-    'Jangan gunakan kata "atau" untuk menggantikan daftar kompetensi. Gunakan hubungan bahasa yang tepat seperti "serta", "dan", atau rumusan payung yang tetap mencakup semuanya.',
-    'Jangan menulis pengantar seperti "Menunjukkan penguasaan". Jangan menyebut nilai, KKM, predikat, nomor TP, atau siswa.',
-    'Keluarkan hanya hasil ringkasan dalam satu kalimat/frasa, tanpa tanda kutip, bullet, atau penjelasan.',
+    'Peran: editor bahasa rapor SMK berbahasa Indonesia.',
+    'Tugas: gabungkan SEMUA kompetensi dalam daftar menjadi SATU kalimat capaian yang ringkas, alami, formal, dan mudah dipahami.',
+    'Instruksi wajib:',
+    '- Setiap butir kompetensi harus tetap terwakili dalam hasil. Jangan hanya mengambil butir pertama atau terakhir.',
+    '- Satukan kompetensi yang saling berkaitan menjadi rumusan yang padu; bila berbeda, hubungkan secara wajar dengan "serta" atau "dan".',
+    '- Jangan menghapus kompetensi unik, jangan menambahkan kemampuan yang tidak tertulis, dan jangan mengubah makna.',
+    '- Jangan membuat kesimpulan umum yang terlalu luas sehingga rincian kompetensi hilang.',
+    '- Jangan menulis awalan "Menunjukkan penguasaan", karena awalan itu ditambahkan oleh sistem rapor.',
+    '- Jangan menyebut siswa/murid, nilai, KKM, predikat, nomor TP, atau daftar bernomor.',
+    'Keluarkan hanya satu kalimat hasil gabungan, tanpa tanda kutip atau penjelasan.',
     '',
-    'Daftar kompetensi:',
-    items.map(function (item, index) { return (index + 1) + '. ' + item; }).join('\n')
+    'SELURUH BUTIR KOMPETENSI YANG WAJIB DIGABUNG:',
+    items.map(function (item, index) { return 'BUTIR ' + (index + 1) + ': ' + item; }).join('\n')
   ].join('\n');
 
   try {
+    const model = 'gemini-3.8-flash';
     const response = UrlFetchApp.fetch(
-      'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent',
       {
         method: 'post',
         contentType: 'application/json',
         headers: { 'x-goog-api-key': apiKey },
         payload: JSON.stringify({
           contents: [{ role: 'user', parts: [{ text: prompt }] }],
-          generationConfig: { temperature: 0.2, maxOutputTokens: 180 }
+          generationConfig: { temperature: 0.1, maxOutputTokens: 256 }
         }),
         muteHttpExceptions: true
       }
     );
-    if (response.getResponseCode() < 200 || response.getResponseCode() >= 300) {
-      console.warn('Gemini API gagal (' + response.getResponseCode() + '); gunakan ringkasan fallback.');
+    const statusCode = response.getResponseCode();
+    if (statusCode < 200 || statusCode >= 300) {
+      console.warn('RINGKASAN_TP: Gemini HTTP ' + statusCode + '. Jumlah TP: ' + items.length +
+        '. Respons: ' + response.getContentText().slice(0, 700));
       return fallback;
     }
+
     const payload = JSON.parse(response.getContentText() || '{}');
-    const generated = payload && payload.candidates && payload.candidates[0] &&
-      payload.candidates[0].content && payload.candidates[0].content.parts
-        ? payload.candidates[0].content.parts.map(function (part) { return String(part.text || ''); }).join(' ').trim()
-        : '';
-    const cleaned = generated.replace(/^["'“”]+|["'“”]+$/g, '').replace(/\s+/g, ' ').trim();
-    if (!cleaned || cleaned.length > 700 || /\b(nilai|KKM|TP\s*\d+)\b/i.test(cleaned)) return fallback;
+    const candidate = payload && payload.candidates && payload.candidates[0];
+    const parts = candidate && candidate.content && candidate.content.parts ? candidate.content.parts : [];
+    const generated = parts.map(function (part) { return String(part.text || ''); }).join(' ').trim();
+    const cleaned = generated
+      .replace(/^["'“”]+|["'“”]+$/g, '')
+      .replace(/^\s*(hasil rangkuman|ringkasan)\s*:\s*/i, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+    // Tolak jawaban kosong, terpotong, berupa meta-komentar, atau hanya menyalin satu TP.
+    const normalized = cleaned.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+    const isOnlyOneInput = items.some(function (item) {
+      const normalizedItem = item.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+      return normalized === normalizedItem;
+    });
+    const invalid = !cleaned ||
+      cleaned.length < 35 ||
+      cleaned.length > 700 ||
+      isOnlyOneInput ||
+      /\b(nilai|KKM|TP\s*\d+|siswa\/murid)\b/i.test(cleaned) ||
+      /^(maaf|berikut|saya akan|sebagai AI)\b/i.test(cleaned) ||
+      (candidate && candidate.finishReason && candidate.finishReason !== 'STOP');
+
+    if (invalid) {
+      console.warn('RINGKASAN_TP: respons Gemini tidak lolos validasi; memakai fallback. Jumlah TP: ' +
+        items.length + ', panjang respons: ' + cleaned.length +
+        ', finishReason: ' + String(candidate && candidate.finishReason || 'tidak tersedia'));
+      return fallback;
+    }
+
     cache.put(cacheKey, cleaned, 21600);
+    console.log('RINGKASAN_TP: berhasil dirangkum oleh Gemini. Jumlah TP: ' + items.length);
     return cleaned;
   } catch (error) {
-    console.warn('Gemini API tidak dapat dihubungi; gunakan ringkasan fallback: ' + error.message);
+    console.warn('RINGKASAN_TP: panggilan Gemini gagal; memakai fallback. Jumlah TP: ' +
+      items.length + '. Error: ' + error.message);
     return fallback;
   }
 }
