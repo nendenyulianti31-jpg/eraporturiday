@@ -149,7 +149,9 @@ export default function LoginPage() {
           <div className="login-visual-accent login-visual-accent-one" />
           <div className="login-visual-accent login-visual-accent-two" />
           <div className="login-visual-glow" />
-          <div className="login-wave-edge" />
+          <svg className="login-wave-edge" viewBox="0 0 220 1000" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M0 0 H220 C174 72 158 132 180 205 C204 280 133 337 151 414 C169 492 211 548 172 624 C136 694 155 759 193 824 C220 878 177 940 151 1000 H0 Z" fill="#fff" />
+          </svg>
         </div>
       </section>
     </main>
