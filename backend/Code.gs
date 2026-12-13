@@ -1143,25 +1143,24 @@ function getPublicLoginSettings_() {
 }
 
 function getLoginImageFolder_() {
+  const folderId = '1twWTvKYefpLY1ABfd0ycLKHH8gzEIpQD';
   const properties = PropertiesService.getScriptProperties();
-  const savedFolderId = properties.getProperty('LOGIN_IMAGE_FOLDER_ID');
-  if (savedFolderId) {
-    try {
-      const savedFolder = DriveApp.getFolderById(savedFolderId);
-      if (!savedFolder.isTrashed()) return savedFolder;
-    } catch (error) {
-      console.warn('Folder gambar login tersimpan tidak dapat dibuka; membuat folder baru.');
-    }
+  try {
+    const folder = DriveApp.getFolderById(folderId);
+    if (folder.isTrashed()) throw new Error('Folder penyimpanan gambar login berada di Sampah.');
+    properties.setProperty('LOGIN_IMAGE_FOLDER_ID', folderId);
+    return folder;
+  } catch (error) {
+    const detail = String(error && error.message ? error.message : error || 'Akses ditolak').slice(0, 180);
+    throw new Error('Folder Google Drive gambar login tidak dapat diakses. Pastikan akun Google yang menjalankan/deploy Apps Script memiliki akses Editor ke folder ' + folderId + '. Detail: ' + detail);
   }
-  const folder = DriveApp.createFolder('e-Rapor Login Assets');
-  properties.setProperty('LOGIN_IMAGE_FOLDER_ID', folder.getId());
-  return folder;
 }
 
-// Jalankan satu kali secara manual dari editor Apps Script untuk memberi izin Drive.
+// Jalankan satu kali secara manual dari editor Apps Script untuk menguji akses folder dan izin Drive.
 function authorizeLoginImageDriveAccess_() {
   const folder = getLoginImageFolder_();
-  Logger.log('Akses Google Drive siap untuk gambar login. Folder: ' + folder.getName());
+  const access = folder.getSharingAccess();
+  Logger.log('Akses Google Drive siap. Folder: ' + folder.getName() + ' | ID: ' + folder.getId() + ' | Akses berbagi: ' + access);
   return folder.getId();
 }
 
@@ -1184,8 +1183,10 @@ function uploadLoginImage_(data, user) {
   const blob = Utilities.newBlob(bytes, mimeType, safeName);
   let file;
   try {
+    // File mewarisi izin akses dari folder penyimpanan sekolah.
+    // Jangan memanggil setSharing() pada file satu per satu karena kebijakan Workspace
+    // dapat melarang perubahan izin file meskipun folder sudah dibagikan.
     file = getLoginImageFolder_().createFile(blob);
-    file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
   } catch (error) {
     const detail = String(error && error.message ? error.message : error || 'Kesalahan Google Drive').slice(0, 220);
     console.error('UPLOAD_LOGIN_IMAGE_DRIVE: ' + detail);
