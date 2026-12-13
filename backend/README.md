@@ -659,3 +659,15 @@ Finalisasi memakai `action: "teacher.grade.finalize"` dan `data: { "gradeId": "I
 - CSV diparse di frontend menjadi array objek, lalu dikirim ke endpoint impor batch. Server tidak menerima file CSV mentah.
 - Logo sekolah disimpan sebagai URL/teks pada pengaturan; file logo belum diunggah atau diproses oleh backend.
 - Data seed seluruhnya fiktif dan harus dipakai di spreadsheet uji, bukan data siswa nyata.
+
+## Gambar sisi kanan halaman login
+
+Fitur ini menyimpan gambar login sebagai file di Google Drive; sheet `Pengaturan` hanya menyimpan ID dan URL file.
+
+Setelah memperbarui `Code.gs` di project Apps Script:
+
+1. Pilih fungsi `authorizeLoginImageDriveAccess_` pada editor Apps Script, lalu klik **Run**.
+2. Selesaikan persetujuan akses Google Drive menggunakan akun pemilik deployment.
+3. Buka **Deploy → Manage deployments → Edit**, pilih **New version**, lalu deploy ulang Web App dengan akses yang sama seperti deployment sebelumnya.
+
+Admin dapat mengunggah, mengganti, dan menghapus gambar dari menu **Admin → Sekolah & Periode → Gambar sisi kanan halaman login**. File gambar dibagikan dengan akses **Anyone with the link (Viewer)** agar halaman login publik dapat menampilkannya. Ukuran sumber maksimal 8 MB; gambar dioptimalkan di browser sebelum dikirim ke Apps Script.
