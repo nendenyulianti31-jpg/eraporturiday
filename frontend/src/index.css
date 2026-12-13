@@ -1275,22 +1275,17 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 
 
-/* Tepi panel kiri dibuat bergelombang seperti referensi, bukan garis lurus. */
-.login-illustration-panel {
-  border-radius: 0 27px 27px 0;
-  background: linear-gradient(145deg, #dceaff 0%, #b9d5fa 58%, #8fbaf0 100%);
-}
+/* Pemisah panel memakai kontur S-curve bergelombang, bukan satu lengkungan oval. */
 .login-wave-edge {
   position: absolute;
-  z-index: 2;
-  top: -12%;
-  bottom: -12%;
-  left: -23%;
-  width: 43%;
-  border-radius: 0 49% 52% 0 / 0 48% 52% 0;
-  background: #fff;
+  z-index: 3;
+  top: 0;
+  bottom: 0;
+  left: -22%;
+  width: 46%;
+  height: 100%;
+  overflow: visible;
   pointer-events: none;
-  transform: rotate(-1deg);
 }
 @media (max-width: 980px) {
   .login-wave-edge { display: none; }
