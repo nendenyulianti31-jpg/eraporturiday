@@ -1171,8 +1171,9 @@ function uploadLoginImage_(data, user) {
     throw apiError_('PAYLOAD_TOO_LARGE', 'Ukuran gambar login maksimal 600 KB setelah optimasi.');
   }
 
-  const rawName = String(data.fileName || 'login-background.jpg');
-  const safeName = rawName.replace(/[^A-Za-z0-9._ -]/g, '_').slice(0, 90) || 'login-background.jpg';
+  const rawName = String(data.fileName || 'login-background');
+  const safeBaseName = rawName.replace(/\\.[^.]*$/, '').replace(/[^A-Za-z0-9._ -]/g, '_').slice(0, 80) || 'login-background';
+  const safeName = safeBaseName + '.jpg';
   const blob = Utilities.newBlob(bytes, mimeType, safeName);
   let file;
   try {
@@ -1224,8 +1225,18 @@ function deleteLoginImage_(user) {
   withWriteLock_(function () {
     const current = getSettingsObject_();
     oldFileId = String(current.loginImageFileId || '');
-    putSetting_('loginImageFileId', '', 'STRING', user.userId);
-    putSetting_('loginImageUrl', '', 'STRING', user.userId);
+    try {
+      putSetting_('loginImageFileId', '', 'STRING', user.userId);
+      putSetting_('loginImageUrl', '', 'STRING', user.userId);
+    } catch (saveError) {
+      try {
+        putSetting_('loginImageFileId', oldFileId, 'STRING', user.userId);
+        putSetting_('loginImageUrl', String(current.loginImageUrl || ''), 'STRING', user.userId);
+      } catch (rollbackError) {
+        console.error('Pemulihan pengaturan gambar login gagal: ' + rollbackError.message);
+      }
+      throw saveError;
+    }
   });
   if (oldFileId) {
     try { DriveApp.getFileById(oldFileId).setTrashed(true); }
