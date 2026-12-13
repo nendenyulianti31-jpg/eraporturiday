@@ -3937,141 +3937,147 @@ function resolveMergedSourceSubjects_(definition, classRecord, subjectRows) {
 }
 
 /**
- * Merangkum beberapa deskripsi TP terpilih menggunakan Gemini.
- * API key disimpan di Script Properties dengan nama GEMINI_API_KEY.
- * Hanya deskripsi kompetensi yang dikirim; identitas siswa tidak pernah dikirim.
- * Jika AI belum dikonfigurasi/gagal, gunakan gabungan teks deterministik.
+ * Bot perangkuman TP lokal untuk seluruh mata pelajaran.
+ * Tidak memakai Gemini, API key, UrlFetchApp, atau layanan eksternal.
+ * Hanya merangkum pola kompetensi yang dikenali dengan aman. Deskripsi yang
+ * tidak dikenali dipertahankan agar bot tidak mengarang atau menghilangkan makna.
  */
-function summarizeTpDescriptionsWithAi_(descriptions) {
+function summarizeTpDescriptionsLocally_(descriptions) {
   const items = (descriptions || []).map(function (value) {
-    return String(value || '').trim().replace(/[.!?]+$/, '').trim();
+    return String(value || '').trim().replace(/[.!?]+$/, '').replace(/\s+/g, ' ').trim();
   }).filter(Boolean);
   if (items.length <= 1) return items[0] || '';
 
-  // Fallback tetap mempertahankan seluruh kompetensi jika layanan AI gagal.
-  const fallback = items.length === 2
-    ? items[0] + ' serta ' + items[1]
-    : items.slice(0, -1).join('; ') + '; serta ' + items[items.length - 1];
-
-  const apiKey = PropertiesService.getScriptProperties().getProperty('GEMINI_API_KEY');
-  if (!apiKey) {
-    console.warn('RINGKASAN_TP: GEMINI_API_KEY tidak ditemukan; memakai fallback. Jumlah TP: ' + items.length);
-    return fallback;
-  }
-
-  // Versi cache dinaikkan agar hasil rangkuman lama yang keliru tidak digunakan lagi.
-  const cacheKeyBytes = Utilities.computeDigest(
-    Utilities.DigestAlgorithm.SHA_256,
-    items.join('\n'),
-    Utilities.Charset.UTF_8
-  );
-  const cacheKey = 'TP_SUMMARY_V2_' + Utilities.base64EncodeWebSafe(cacheKeyBytes).replace(/=+$/, '').slice(0, 40);
-  const cache = CacheService.getScriptCache();
-  const cached = cache.get(cacheKey);
-  if (cached) {
-    console.log('RINGKASAN_TP: menggunakan cache V2. Jumlah TP: ' + items.length);
-    return cached;
-  }
-
-  const prompt = [
-    'Peran: editor bahasa rapor SMK berbahasa Indonesia.',
-    'Tugas: gabungkan SEMUA kompetensi dalam daftar menjadi SATU kalimat capaian yang ringkas, alami, formal, dan mudah dipahami.',
-    'Instruksi wajib:',
-    '- Setiap butir kompetensi harus tetap terwakili dalam hasil. Jangan hanya mengambil butir pertama atau terakhir.',
-    '- Satukan kompetensi yang saling berkaitan menjadi rumusan yang padu; bila berbeda, hubungkan secara wajar dengan "serta" atau "dan".',
-    '- Jangan menghapus kompetensi unik, jangan menambahkan kemampuan yang tidak tertulis, dan jangan mengubah makna.',
-    '- Jangan membuat kesimpulan umum yang terlalu luas sehingga rincian kompetensi hilang.',
-    '- Jangan menulis awalan "Menunjukkan penguasaan", karena awalan itu ditambahkan oleh sistem rapor.',
-    '- Jangan menyebut siswa/murid, nilai, KKM, predikat, nomor TP, atau daftar bernomor.',
-    'Keluarkan hanya satu kalimat hasil gabungan, tanpa tanda kutip atau penjelasan.',
-    '',
-    'SELURUH BUTIR KOMPETENSI YANG WAJIB DIGABUNG:',
-    items.map(function (item, index) { return 'BUTIR ' + (index + 1) + ': ' + item; }).join('\n')
-  ].join('\n');
-
-  try {
-    const model = 'gemini-3.8-flash';
-    const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent';
-    const requestOptions = {
-      method: 'post',
-      contentType: 'application/json',
-      headers: { 'x-goog-api-key': apiKey },
-      payload: JSON.stringify({
-        contents: [{ role: 'user', parts: [{ text: prompt }] }],
-        generationConfig: {
-          temperature: 0.1,
-          maxOutputTokens: 512,
-          thinkingConfig: { thinkingLevel: 'LOW' }
-        }
-      }),
-      muteHttpExceptions: true
-    };
-
-    // Coba maksimal 3 kali untuk gangguan sementara (503/429/5xx).
-    // Jeda bertahap 2 detik lalu 4 detik; error permanen langsung dihentikan.
-    let response = null;
-    let statusCode = 0;
-    let responseText = '';
-    const retryableStatuses = [429, 500, 502, 503, 504];
-    for (let attempt = 1; attempt <= 3; attempt++) {
-      response = UrlFetchApp.fetch(url, requestOptions);
-      statusCode = response.getResponseCode();
-      responseText = response.getContentText() || '';
-      if (statusCode >= 200 && statusCode < 300) break;
-
-      const canRetry = retryableStatuses.indexOf(statusCode) !== -1;
-      if (!canRetry || attempt === 3) {
-        console.warn('RINGKASAN_TP: Gemini HTTP ' + statusCode + ' setelah ' + attempt +
-          ' percobaan. Jumlah TP: ' + items.length + '. Respons: ' + responseText.slice(0, 700));
-        return fallback;
-      }
-      const waitMs = attempt === 1 ? 2000 : 4000;
-      console.warn('RINGKASAN_TP: Gemini HTTP ' + statusCode + '; percobaan ' + attempt +
-        ' gagal. Mencoba ulang dalam ' + (waitMs / 1000) + ' detik.');
-      Utilities.sleep(waitMs);
+  const rules = [
+    {
+      key: 'dokumen',
+      test: /\b(dokumen|pengolah kata|teks digital|surat resmi)\b/i,
+      verbs: /\b(membuat|memformat|menyunting|mengedit|mencetak|mengelola|mengolah|menyusun)\b/i,
+      phrase: 'mengolah dokumen teks'
+    },
+    {
+      key: 'presentasi',
+      test: /\b(presentasi|slide|paparan)\b/i,
+      verbs: /\b(merancang|membuat|menyusun|menyajikan|mengembangkan|mengedit)\b/i,
+      phrase: 'merancang dan menyajikan materi presentasi'
+    },
+    {
+      key: 'pemrograman',
+      test: /\b(pemrograman|program|perangkat lunak|aplikasi|kode program|algoritma)\b/i,
+      verbs: /\b(merancang|membuat|menulis|mengembangkan|menguji|memperbaiki|menyunting|mengimplementasikan)\b/i,
+      phrase: 'merancang dan mengembangkan program atau aplikasi'
+    },
+    {
+      key: 'jaringan',
+      test: /\b(jaringan komputer|jaringan|server|router|topologi)\b/i,
+      verbs: /\b(merancang|membangun|mengonfigurasi|mengkonfigurasi|memasang|mengelola|memelihara|menguji)\b/i,
+      phrase: 'merancang, mengonfigurasi, dan mengelola jaringan komputer'
+    },
+    {
+      key: 'data',
+      test: /\b(data|basis data|database|informasi)\b/i,
+      verbs: /\b(mengumpulkan|memasukkan|mengolah|menganalisis|menyimpan|menyajikan|mengelola)\b/i,
+      phrase: 'mengolah dan menyajikan data atau informasi'
+    },
+    {
+      key: 'desain_visual',
+      test: /\b(desain grafis|desain visual|gambar digital|ilustrasi|grafis)\b/i,
+      verbs: /\b(merancang|membuat|menggambar|mengedit|mengolah|menyusun)\b/i,
+      phrase: 'merancang dan mengolah karya visual'
+    },
+    {
+      key: 'perangkat_keras',
+      test: /\b(perangkat keras|hardware|komponen komputer|komputer)\b/i,
+      verbs: /\b(mengidentifikasi|merakit|memasang|menguji|memperbaiki|merawat|memelihara)\b/i,
+      phrase: 'mengenali, merakit, dan merawat perangkat komputer'
     }
+  ];
 
-    const payload = JSON.parse(responseText || '{}');
-    const candidate = payload && payload.candidates && payload.candidates[0];
-    const parts = candidate && candidate.content && candidate.content.parts ? candidate.content.parts : [];
-    const generated = parts.map(function (part) { return String(part.text || ''); }).join(' ').trim();
-    const cleaned = generated
-      .replace(/^["'“”]+|["'“”]+$/g, '')
-      .replace(/^\s*(hasil rangkuman|ringkasan)\s*:\s*/i, '')
-      .replace(/\s+/g, ' ')
-      .trim();
-
-    // Tolak jawaban kosong, terpotong, berupa meta-komentar, atau hanya menyalin satu TP.
-    const normalized = cleaned.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
-    const isOnlyOneInput = items.some(function (item) {
-      const normalizedItem = item.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
-      return normalized === normalizedItem;
+  const recognized = [];
+  const unrecognized = [];
+  items.forEach(function (item) {
+    const matches = rules.filter(function (rule) {
+      return rule.test.test(item) && rule.verbs.test(item);
     });
-    const invalid = !cleaned ||
-      cleaned.length < 35 ||
-      cleaned.length > 700 ||
-      isOnlyOneInput ||
-      /\b(nilai|KKM|TP\s*\d+|siswa\/murid)\b/i.test(cleaned) ||
-      /^(maaf|berikut|saya akan|sebagai AI)\b/i.test(cleaned) ||
-      (candidate && candidate.finishReason && candidate.finishReason !== 'STOP');
-
-    if (invalid) {
-      console.warn('RINGKASAN_TP: respons Gemini tidak lolos validasi; memakai fallback. Jumlah TP: ' +
-        items.length + ', panjang respons: ' + cleaned.length +
-        ', finishReason: ' + String(candidate && candidate.finishReason || 'tidak tersedia'));
-      return fallback;
+    // Jika satu TP memuat beberapa ranah, jangan dipaksa menjadi satu kategori.
+    if (matches.length === 1) {
+      if (recognized.indexOf(matches[0].key) === -1) {
+        recognized.push(matches[0].key);
+      }
+    } else {
+      unrecognized.push(item);
     }
+  });
 
-    cache.put(cacheKey, cleaned, 21600);
-    console.log('RINGKASAN_TP: berhasil dirangkum oleh Gemini. Jumlah TP: ' + items.length);
-    return cleaned;
-  } catch (error) {
-    console.warn('RINGKASAN_TP: panggilan Gemini gagal; memakai fallback. Jumlah TP: ' +
-      items.length + '. Error: ' + error.message);
-    return fallback;
+  const phrases = recognized.map(function (key) {
+    const rule = rules.filter(function (candidate) { return candidate.key === key; })[0];
+    return rule ? rule.phrase : '';
+  }).filter(Boolean);
+
+  // Deskripsi yang belum dikenali tetap dipertahankan secara utuh.
+  unrecognized.forEach(function (item) {
+    const normalized = item.toLowerCase();
+    const duplicate = unrecognized.some(function (other) {
+      return other !== item && other.toLowerCase() === normalized;
+    });
+    if (!duplicate && phrases.indexOf(item) === -1) phrases.push(item);
+  });
+
+  const unique = [];
+  phrases.forEach(function (phrase) {
+    if (phrase && unique.indexOf(phrase) === -1) unique.push(phrase);
+  });
+
+  if (!unique.length) {
+    return items.slice(0, -1).join('; ') + '; serta ' + items[items.length - 1];
   }
+  if (unique.length === 1) return unique[0];
+  return unique.slice(0, -1).join('; ') + '; serta ' + unique[unique.length - 1];
 }
 
+/**
+ * Pengujian mandiri bot lokal. Jalankan testLocalTpSummary() dari Apps Script.
+ */
+function testLocalTpSummary() {
+  const tests = [
+    {
+      name: 'Dokumen dan presentasi',
+      descriptions: [
+        'Membuat, memformat, menyunting, dan mencetak dokumen teks secara rapi dan terstruktur sesuai kebutuhan administrasi atau akademik.',
+        'Merancang, menyusun, dan menyajikan materi presentasi yang informatif, terstruktur, dan menarik secara visual.'
+      ]
+    },
+    {
+      name: 'Beberapa TP satu ranah',
+      descriptions: [
+        'Membuat dokumen teks dengan format yang sesuai.',
+        'Menyunting dan mencetak dokumen teks secara rapi.',
+        'Mengelola dokumen untuk kebutuhan administrasi.'
+      ]
+    },
+    {
+      name: 'Ranah kompetensi berbeda',
+      descriptions: [
+        'Membuat dan menguji program aplikasi sederhana.',
+        'Mengonfigurasi jaringan komputer sesuai kebutuhan.'
+      ]
+    },
+    {
+      name: 'Mapel/kompetensi yang belum dikenali',
+      descriptions: [
+        'Menganalisis hubungan antarbesaran dalam gerak lurus.',
+        'Menyelesaikan permasalahan menggunakan konsep persamaan matematika.'
+      ]
+    }
+  ];
+
+  console.log('Memulai pengujian bot perangkuman TP lokal untuk ' + tests.length + ' kondisi.');
+  tests.forEach(function (test) {
+    const result = summarizeTpDescriptionsLocally_(test.descriptions);
+    console.log('UJI: ' + test.name);
+    console.log('HASIL: ' + result);
+  });
+}
 function mergeSourceAchievementDescriptions_(sourceItems) {
   const mastery = [];
   const guidance = [];
@@ -4274,7 +4280,7 @@ function buildStudentReport_(studentId, classId, term, owned, teacherPreviewOpti
       const highestMasteryTpDescriptions = masteryCandidates
         .filter(function (candidate) { return candidate.score === highestMasteryScore; })
         .map(function (candidate) { return candidate.description; });
-      const joinedMasteryTpDescriptions = summarizeTpDescriptionsWithAi_(highestMasteryTpDescriptions);
+      const joinedMasteryTpDescriptions = summarizeTpDescriptionsLocally_(highestMasteryTpDescriptions);
       const masteryPrefix = highestMasteryScore <= 80
         ? 'Menunjukkan penguasaan yang baik dalam '
         : 'Menunjukkan penguasaan yang sangat baik dalam ';
@@ -4667,28 +4673,4 @@ function createSeedUser_(username, fullName, roles, password, now) {
 function seedStudent_(nis, fullName, classId, now) {
   return { studentId: makeId_(), nis: nis, nisn: '', fullName: fullName, gender: 'L', birthPlace: '', birthDate: '',
     address: 'Data dummy untuk pengujian', classId: classId, enrollmentYear: '2026', isActive: true, createdAt: now, updatedAt: now };
-}
-
-
-/**
- * Uji koneksi Gemini dan rangkuman TP secara manual dari editor Apps Script.
- * Pilih testGeminiTpSummary pada dropdown fungsi, lalu klik Run.
- * Hasil hanya ditulis ke Execution log; tidak mengubah data rapor atau Google Sheets.
- */
-function testGeminiTpSummary() {
-  const apiKey = PropertiesService.getScriptProperties().getProperty('GEMINI_API_KEY');
-  if (!apiKey) {
-    throw new Error('GEMINI_API_KEY belum ditemukan di Project Settings > Script Properties.');
-  }
-
-  const sampleDescriptions = [
-    'Membuat, memformat, menyunting, dan mencetak dokumen teks secara rapi dan terstruktur sesuai kebutuhan administrasi atau akademik.',
-    'Merancang, menyusun, dan menyajikan materi presentasi yang informatif, terstruktur, dan menarik secara visual.'
-  ];
-
-  console.log('Memulai pengujian Gemini untuk ' + sampleDescriptions.length + ' deskripsi TP.');
-  const result = summarizeTpDescriptionsWithAi_(sampleDescriptions);
-  console.log('HASIL RANGKUMAN GEMINI: ' + result);
-  console.log('Jika hasil masih berupa dua deskripsi yang ditempel, periksa log peringatan Gemini atau respons API.');
-  return result;
 }
