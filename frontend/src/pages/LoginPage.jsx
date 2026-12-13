@@ -149,6 +149,7 @@ export default function LoginPage() {
           <div className="login-visual-accent login-visual-accent-one" />
           <div className="login-visual-accent login-visual-accent-two" />
           <div className="login-visual-glow" />
+          <div className="login-wave-edge" />
         </div>
       </section>
     </main>
