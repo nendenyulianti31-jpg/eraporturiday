@@ -3998,7 +3998,11 @@ function summarizeTpDescriptionsWithAi_(descriptions) {
       headers: { 'x-goog-api-key': apiKey },
       payload: JSON.stringify({
         contents: [{ role: 'user', parts: [{ text: prompt }] }],
-        generationConfig: { temperature: 0.1, maxOutputTokens: 256 }
+        generationConfig: {
+          temperature: 0.1,
+          maxOutputTokens: 512,
+          thinkingConfig: { thinkingLevel: 'MINIMAL' }
+        }
       }),
       muteHttpExceptions: true
     };
