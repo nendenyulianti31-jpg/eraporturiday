@@ -1020,13 +1020,8 @@ export default function TeacherPage() {
 
   return (
     <div className="space-y-6">
-      {activeTab !== 'nilai' && <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-700">Ruang Guru</p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-ink sm:text-3xl">Ruang Guru</h1>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">Kelola nilai dan capaian belajar siswa untuk setiap mata pelajaran dan kelas yang ditugaskan kepada Anda.</p>
-        </div>
-        {term && <div className="rounded-xl border border-line bg-white px-3.5 py-2.5 text-xs text-muted"><span className="font-semibold text-ink">{term.academicYear}</span><span className="mx-2 text-slate-300">·</span>{term.semester}</div>}
+      {activeTab !== 'nilai' && term && <div className="flex justify-start">
+        <div className="rounded-xl border border-line bg-white px-3.5 py-2.5 text-xs text-muted"><span className="font-semibold text-ink">{term.academicYear}</span><span className="mx-2 text-slate-300">·</span>{term.semester}</div>
       </div>}
 
       {error && <div role="alert" className="flex items-start gap-2 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700"><AlertCircle size={17} className="mt-0.5 shrink-0" />{error}</div>}
