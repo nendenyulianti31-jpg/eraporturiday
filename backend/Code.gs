@@ -4606,3 +4606,27 @@ function seedStudent_(nis, fullName, classId, now) {
   return { studentId: makeId_(), nis: nis, nisn: '', fullName: fullName, gender: 'L', birthPlace: '', birthDate: '',
     address: 'Data dummy untuk pengujian', classId: classId, enrollmentYear: '2026', isActive: true, createdAt: now, updatedAt: now };
 }
+
+
+/**
+ * Uji koneksi Gemini dan rangkuman TP secara manual dari editor Apps Script.
+ * Pilih testGeminiTpSummary pada dropdown fungsi, lalu klik Run.
+ * Hasil hanya ditulis ke Execution log; tidak mengubah data rapor atau Google Sheets.
+ */
+function testGeminiTpSummary() {
+  const apiKey = PropertiesService.getScriptProperties().getProperty('GEMINI_API_KEY');
+  if (!apiKey) {
+    throw new Error('GEMINI_API_KEY belum ditemukan di Project Settings > Script Properties.');
+  }
+
+  const sampleDescriptions = [
+    'Membuat, memformat, menyunting, dan mencetak dokumen teks secara rapi dan terstruktur sesuai kebutuhan administrasi atau akademik.',
+    'Merancang, menyusun, dan menyajikan materi presentasi yang informatif, terstruktur, dan menarik secara visual.'
+  ];
+
+  console.log('Memulai pengujian Gemini untuk ' + sampleDescriptions.length + ' deskripsi TP.');
+  const result = summarizeTpDescriptionsWithAi_(sampleDescriptions);
+  console.log('HASIL RANGKUMAN GEMINI: ' + result);
+  console.log('Jika hasil masih berupa dua deskripsi yang ditempel, periksa log peringatan Gemini atau respons API.');
+  return result;
+}
