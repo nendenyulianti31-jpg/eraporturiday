@@ -10,7 +10,7 @@ export class ApiError extends Error {
 
 const WRITE_ACTIONS = new Set([
   'auth.switchAccess.end',
-  'admin.settings.update', 'admin.users.create', 'admin.users.update', 'admin.users.resetPassword',
+  'admin.settings.update', 'admin.loginImage.upload', 'admin.loginImage.delete', 'admin.users.create', 'admin.users.update', 'admin.users.resetPassword',
   'admin.switchAccess.start', 'admin.crud.create', 'admin.crud.update', 'admin.crud.delete',
   'admin.students.importCsv', 'admin.semester.setLock', 'admin.elective.groups.save', 'admin.elective.groups.delete',
   'teacher.grade.save', 'teacher.grade.save.bulk', 'teacher.grade.finalize', 'teacher.tp.save', 'teacher.tp.assess', 'teacher.tp.assess.bulk',
@@ -174,6 +174,9 @@ export const api = {
     }, token);
   },
   getSettings: (token) => apiCall('settings.get', {}, token),
+  getLoginSettings: () => apiCall('settings.public', {}),
+  uploadLoginImage: (imageDataUrl, fileName, token) => apiCall('admin.loginImage.upload', { imageDataUrl, fileName }, token),
+  deleteLoginImage: (token) => apiCall('admin.loginImage.delete', {}, token),
   updateSettings: (settings, token) => apiCall('admin.settings.update', { settings }, token),
   listUsers: (token) => apiCall('admin.users.list', {}, token),
   createUser: async (payload, token) => {

@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { gsap } from 'gsap';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { ArrowRight, Eye, EyeOff, GraduationCap, LockKeyhole, UserRound } from 'lucide-react';
+import { ArrowRight, Eye, EyeOff, LockKeyhole, School, UserRound } from 'lucide-react';
 import { useAuth } from '../AuthContext.jsx';
+import { api } from '../api.js';
 
 const REMEMBERED_USERNAME_KEY = 'erapor.remembered.username';
 
@@ -26,7 +27,16 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [branding, setBranding] = useState({ schoolName: 'SMK Tutwuri Handayani', systemName: 'e-Rapor', schoolLogoDataUrl: '', loginImageUrl: '' });
   const pageRef = useRef(null);
+
+  useEffect(() => {
+    let active = true;
+    api.getLoginSettings()
+      .then((settings) => { if (active) setBranding((current) => ({ ...current, ...settings })); })
+      .catch(() => { /* Login tetap tersedia meski pengaturan branding publik belum dapat dimuat. */ });
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     if (!pageRef.current || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
@@ -69,10 +79,14 @@ export default function LoginPage() {
         <div className="login-form-panel">
           <div className="login-form-content">
             <div className="login-form-brand">
-              <GraduationCap aria-hidden="true" size={28} strokeWidth={2.4} />
-              <div>
-                <span className="login-brand-name">e-Rapor</span>
-                <span className="login-brand-school">SMK Tutwuri Handayani</span>
+              <div className="login-brand-logo">
+                {branding.schoolLogoDataUrl
+                  ? <img src={branding.schoolLogoDataUrl} alt={`Logo ${branding.schoolName || 'sekolah'}`} />
+                  : <School aria-hidden="true" size={27} strokeWidth={2.2} />}
+              </div>
+              <div className="login-brand-identity">
+                <span className="login-brand-name">{branding.systemName || 'e-Rapor'}</span>
+                <span className="login-brand-school">{branding.schoolName || 'SMK Tutwuri Handayani'}</span>
               </div>
             </div>
 
@@ -144,7 +158,8 @@ export default function LoginPage() {
           </div>
         </div>
 
-        <div className="login-illustration-panel" aria-hidden="true">
+        <div className={`login-illustration-panel ${branding.loginImageUrl ? 'has-image' : ''}`} aria-hidden="true">
+          {branding.loginImageUrl && <img src={branding.loginImageUrl} alt="" className="login-illustration" loading="eager" decoding="async" />}
           <div className="login-visual-accent login-visual-accent-one" />
           <div className="login-visual-accent login-visual-accent-two" />
           <div className="login-visual-glow" />
