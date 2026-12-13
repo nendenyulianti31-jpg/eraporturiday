@@ -15,7 +15,7 @@ const iconMap = {
   ],
   GURU_MAPEL: [
     { to: '/teacher/overview', label: 'Ringkasan', icon: LayoutDashboard },
-    { to: '/teacher?tab=nilai', label: 'Input Formatif', icon: Users },
+    { to: '/teacher?tab=nilai', label: 'Input Penilaian', icon: Users },
     { to: '/teacher?tab=capaian', label: 'Capaian Kompetensi', icon: FilePenLine },
     { to: '/teacher?tab=preview', label: 'Preview Rapor', icon: Eye }
   ],
@@ -99,7 +99,11 @@ export default function AppShell() {
     const main = mainRef.current;
     if (!main || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
     const ctx = gsap.context(() => {
-      gsap.fromTo(main, { opacity: 0, y: 9 }, { opacity: 1, y: 0, duration: .32, ease: 'power2.out', clearProps: 'transform' });
+      gsap.fromTo(main, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: .3, ease: 'power2.out', clearProps: 'opacity,transform' });
+      main.querySelectorAll('[data-motion-stagger]').forEach((group) => {
+        const items = Array.from(group.children).filter((item) => item instanceof HTMLElement);
+        if (items.length) gsap.fromTo(items, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: .34, stagger: .055, delay: .035, ease: 'power2.out', clearProps: 'opacity,transform' });
+      });
     }, main);
     return () => ctx.revert();
   }, [location.pathname, location.search]);
@@ -212,20 +216,20 @@ export default function AppShell() {
                     <span>{group.label}</span>
                     <ChevronDown size={13} className={`transition-transform ${expanded ? 'rotate-0' : '-rotate-90'}`} />
                   </button>
-                  {expanded && (
-                    <div id={groupId} className="mt-0.5 space-y-0.5 pb-1">
+                  <div id={groupId} aria-hidden={!expanded} className={"admin-nav-collapse " + (expanded ? "is-open" : "")}>
+                    <div className="admin-nav-collapse-inner mt-0.5 space-y-0.5 pb-1">
                       {group.items.map((item) => {
                         const Icon = item.icon;
                         const active = location.pathname.startsWith('/admin') && adminSection === item.id;
                         const to = item.id === 'overview' ? '/admin' : `/admin?section=${encodeURIComponent(item.id)}`;
                         return (
-                          <Link key={item.id} to={to} onClick={() => setMobileOpen(false)} aria-current={active ? 'page' : undefined} style={{ backgroundColor: active ? '#EFF4FF' : 'transparent' }} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${active ? 'text-[#214BC4]' : 'text-slate-600 hover:bg-slate-100 hover:text-ink'}`}>
+                          <Link key={item.id} to={to} viewTransition onClick={() => setMobileOpen(false)} aria-current={active ? 'page' : undefined} tabIndex={expanded ? 0 : -1} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${active ? 'bg-[#EFF4FF] text-[#214BC4]' : 'text-slate-600 hover:bg-slate-100 hover:text-ink'}`}>
                             <Icon size={17} strokeWidth={1.8} />{item.label}
                           </Link>
                         );
                       })}
                     </div>
-                  )}
+                  </div>
                 </div>
               );
             })}
@@ -237,7 +241,7 @@ export default function AppShell() {
               const [path, query] = item.to.split('?');
               const active = location.pathname === path && (query ? location.search === `?${query}` : !location.search);
               return (
-                <Link key={item.to} to={item.to} onClick={() => setMobileOpen(false)} aria-current={active ? 'page' : undefined} style={{ backgroundColor: active ? '#EFF4FF' : 'transparent' }} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${active ? 'text-[#214BC4]' : 'text-slate-600 hover:bg-slate-100 hover:text-ink'}`}>
+                <Link key={item.to} to={item.to} viewTransition onClick={() => setMobileOpen(false)} aria-current={active ? 'page' : undefined} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${active ? 'bg-[#EFF4FF] text-[#214BC4]' : 'text-slate-600 hover:bg-slate-100 hover:text-ink'}`}>
                   <Icon size={17} strokeWidth={1.8} />{item.label}
                 </Link>
               );
@@ -263,7 +267,7 @@ export default function AppShell() {
     <DeleteManagerProvider>
     <div className="min-h-screen bg-canvas">
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-[252px] flex-col border-r border-line bg-white lg:flex">{sidebar}</aside>
-      {mobileOpen && <div className="fixed inset-0 z-40 bg-slate-950/30 lg:hidden" onClick={() => setMobileOpen(false)} />}
+      <div aria-hidden="true" className={"fixed inset-0 z-40 bg-slate-950/30 transition-opacity duration-200 lg:hidden " + (mobileOpen ? "opacity-100" : "pointer-events-none opacity-0")} onClick={() => setMobileOpen(false)} />
       <aside className={`fixed inset-y-0 left-0 z-50 flex w-[min(86vw,300px)] flex-col border-r border-line bg-white shadow-menu panel-spring transition-transform lg:hidden ${mobileOpen ? 'translate-x-0' : '-translate-x-full'}`}>
         <div className="absolute right-3 top-4"><button type="button" onClick={() => setMobileOpen(false)} className="rounded-full p-2 text-muted hover:bg-canvas"><X size={18} /></button></div>
         {sidebar}
@@ -271,8 +275,8 @@ export default function AppShell() {
       <div className="lg:pl-[252px]">
         <header className="sticky top-0 z-20 flex h-[68px] items-center justify-between border-b border-line bg-white/90 px-4 backdrop-blur-xl sm:px-7">
           <div className="flex items-center gap-3">
-            <button type="button" onClick={() => setMobileOpen(true)} className="rounded-xl p-2 text-muted hover:bg-canvas lg:hidden" aria-label="Buka menu"><Menu size={19} /></button>
-            <div><p className="text-sm font-semibold text-ink">{activeLabel}</p><p className="hidden text-[11px] text-muted sm:block">{schoolBranding.schoolName}</p></div>
+            <button type="button" onClick={() => setMobileOpen((open) => !open)} className="rounded-xl p-2 text-muted hover:bg-canvas lg:hidden" aria-label={mobileOpen ? "Tutup menu" : "Buka menu"} aria-expanded={mobileOpen}><span aria-hidden="true" className={"menu-morph " + (mobileOpen ? "is-open" : "")}><i /><i /><i /></span></button>
+            <div><p className="text-sm font-semibold text-ink" style={{ viewTransitionName: "active-page-label" }}>{activeLabel}</p><p className="hidden text-[11px] text-muted sm:block">{schoolBranding.schoolName}</p></div>
           </div>
           <div className="flex min-w-0 items-center gap-2">
             {activeTerm.academicYear && <div className="max-w-[145px] whitespace-nowrap rounded-full border border-line bg-white px-2 py-1.5 text-[10px] text-muted sm:max-w-none sm:px-3 sm:text-xs"><span className="font-semibold text-ink">{activeTerm.academicYear}</span><span className="mx-1 text-slate-300">·</span>{activeTerm.semester === "GANJIL" ? "Ganjil" : activeTerm.semester === "GENAP" ? "Genap" : activeTerm.semester}</div>}
@@ -304,11 +308,10 @@ export default function AppShell() {
               : location.pathname.startsWith(item.to);
             return (
               <button key={item.id || item.to} type="button" aria-current={active ? 'page' : undefined}
-                onClick={() => { navigate(to); setMobileOpen(false); }}
+                onClick={() => { navigate(to, { viewTransition: true }); setMobileOpen(false); }}
                 className={"relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-lg px-1 py-1.5 text-[10px] font-semibold transition-colors " + (active ? "text-brand-700" : "text-slate-500 hover:bg-canvas")}>
-                <Icon size={19} strokeWidth={active ? 2.2 : 1.8} />
-                <span className="max-w-full truncate">{item.label}</span>
-                {active && <span className="absolute bottom-0 h-0.5 w-5 rounded-full bg-[#5B83EB]" />}
+                {active && <span aria-hidden="true" className="nav-bottom-shared-pill" style={{ viewTransitionName: "active-bottom-nav" }} />}
+                <span className="relative z-10 flex flex-col items-center justify-center gap-1"><Icon size={19} strokeWidth={active ? 2.2 : 1.8} /><span className="max-w-full truncate">{item.label}</span></span>
               </button>
             );
           })}

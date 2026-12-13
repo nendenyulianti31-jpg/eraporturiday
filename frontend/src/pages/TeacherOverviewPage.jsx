@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { gsap } from 'gsap';
 import { Activity, Award, BarChart3, BookOpen, RefreshCw, TrendingDown, TrendingUp, Users } from 'lucide-react';
 import { api } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
@@ -60,13 +61,13 @@ export default function TeacherOverviewPage() {
           <div className="flex items-start gap-2"><span className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full bg-emerald-600"/><p className="text-sm leading-5 text-muted"><strong className="text-ink">Final</strong><br/>Nilai sudah ditetapkan dan masuk ke rapor.</p></div>
         </div>
       </section>
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <Metric icon={Activity} label="Rata-rata nilai" value={fmt(stats.average)} hint={stats.finals.length+' nilai final'} tone="blue"/>
-        <Metric icon={Award} label="Nilai tertinggi" value={fmt(stats.highest?.grade.finalScore)} hint={stats.highest?.assignment.subject.subjectName || 'Belum ada nilai final'} tone="gold"/>
-        <Metric icon={TrendingDown} label="Nilai terendah" value={fmt(stats.lowest?.grade.finalScore)} hint={stats.lowest?.assignment.subject.subjectName || 'Belum ada nilai final'} tone="red"/>
-        <Metric icon={Users} label="Siswa terdata" value={fmt(stats.uniqueStudents.size)} hint={stats.entries.length+' entri siswa–mapel'} tone="green"/>
+      <div data-motion-stagger className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        <Metric icon={Activity} label="Rata-rata nilai" value={fmt(stats.average)} numericValue={stats.average} hint={stats.finals.length+' nilai final'} tone="blue"/>
+        <Metric icon={Award} label="Nilai tertinggi" value={fmt(stats.highest?.grade.finalScore)} numericValue={stats.highest?.grade.finalScore} hint={stats.highest?.assignment.subject.subjectName || 'Belum ada nilai final'} tone="gold"/>
+        <Metric icon={TrendingDown} label="Nilai terendah" value={fmt(stats.lowest?.grade.finalScore)} numericValue={stats.lowest?.grade.finalScore} hint={stats.lowest?.assignment.subject.subjectName || 'Belum ada nilai final'} tone="red"/>
+        <Metric icon={Users} label="Siswa terdata" value={fmt(stats.uniqueStudents.size)} numericValue={stats.uniqueStudents.size} hint={stats.entries.length+' entri siswa–mapel'} tone="green"/>
       </div>
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div data-motion-stagger className="grid gap-4 xl:grid-cols-2">
         <section className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5"><div className="mb-5 flex items-center gap-2"><BarChart3 size={18} className="text-brand-700"/><h2 className="text-base font-semibold text-ink">Distribusi nilai final</h2></div><div className="space-y-3">{stats.distribution.map(item=><div key={item.label} className="grid grid-cols-[90px_1fr_34px] items-center gap-3 text-xs"><span className="text-muted">{item.label}</span><div className="h-3 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-brand-700 transition-all" style={{width:(item.count/maxBar*100)+'%'}}/></div><span className="text-right font-semibold tabular-nums text-ink">{item.count}</span></div>)}</div><p className="mt-4 text-[11px] text-muted">Distribusi dihitung dari nilai yang sudah difinalisasi.</p></section>
         <section className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5"><div className="mb-5 flex items-center gap-2"><TrendingUp size={18} className="text-brand-700"/><h2 className="text-base font-semibold text-ink">Progres penilaian</h2></div><div className="grid grid-cols-3 gap-2">{[['Sudah final',stats.finalCount,'text-emerald-700','bg-emerald-50'],['Draft',stats.draftCount,'text-blue-700','bg-blue-50'],['Belum diisi',stats.todoCount,'text-amber-800','bg-amber-50']].map(([label,value,color,bg])=><div key={label} className={`rounded-xl ${bg} p-3`}><p className="text-xs font-medium text-muted">{label}</p><p className={`mt-1 text-2xl font-semibold tabular-nums ${color}`}>{value}</p><p className="text-xs text-muted">{pct(value,stats.entries.length)}% dari entri</p></div>)}</div><div className="mt-5 h-3 overflow-hidden rounded-full bg-slate-100"><div className="h-full bg-emerald-600" style={{width:pct(stats.finalCount,stats.entries.length)+'%'}}/></div><p className="mt-2 text-xs text-muted">{pct(stats.finalCount,stats.entries.length)}% entri siswa–mapel sudah final · {stats.entries.length} total entri.</p></section>
       </div>
@@ -74,7 +75,22 @@ export default function TeacherOverviewPage() {
     </>}
   </div>;
 }
-function Metric({icon:Icon,label,value,hint,tone}) {
+function Metric({icon:Icon,label,value,numericValue,hint,tone}) {
  const styles={blue:'bg-blue-50 text-blue-700',gold:'bg-amber-50 text-amber-700',red:'bg-red-50 text-red-700',green:'bg-emerald-50 text-emerald-700'};
- return <section className="rounded-2xl border border-line bg-white p-4 shadow-card"><div className="flex items-start justify-between gap-2"><div><p className="text-xs text-muted">{label}</p><p className="mt-2 text-2xl font-semibold tabular-nums text-ink">{value}</p></div><span className={`flex h-10 w-10 items-center justify-center rounded-xl ${styles[tone]}`}><Icon size={19}/></span></div><p className="mt-2 truncate text-[11px] text-muted">{hint}</p></section>;
+ return <section className="rounded-2xl border border-line bg-white p-4 shadow-card"><div className="flex items-start justify-between gap-2"><div><p className="text-xs text-muted">{label}</p><p className="mt-2 text-2xl font-semibold tabular-nums text-ink"><RollingNumber value={numericValue} fallback={value}/></p></div><span className={`flex h-10 w-10 items-center justify-center rounded-xl ${styles[tone]}`}><Icon size={19}/></span></div><p className="mt-2 truncate text-[11px] text-muted">{hint}</p></section>;
+}
+
+function RollingNumber({value,fallback}) {
+ const numberRef=useRef(null);
+ useEffect(()=>{
+   const node=numberRef.current;
+   if(!node)return;
+   const end=Number(value);
+   if(value===null||value===undefined||!Number.isFinite(end)){node.textContent=fallback;return;}
+   if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){node.textContent=fmt(end);return;}
+   const counter={value:0};
+   const tween=gsap.to(counter,{value:end,duration:.85,ease:'power3.out',onUpdate:()=>{node.textContent=fmt(counter.value);}});
+   return ()=>tween.kill();
+ },[value,fallback]);
+ return <span ref={numberRef}>{fallback}</span>;
 }

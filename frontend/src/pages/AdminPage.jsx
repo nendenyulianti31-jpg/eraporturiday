@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { gsap } from 'gsap';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Activity, AlertCircle, ArrowDownToLine, BookOpen, Check, CheckCircle2, ChevronRight,
@@ -38,10 +39,32 @@ function cleanRecord(record, fields) {
 
 function StatCard({ label, value, helper, icon: Icon, tone = 'blue' }) {
   const tones = { blue: 'bg-brand-50 text-brand-700', green: 'bg-emerald-50 text-emerald-700', amber: 'bg-amber-50 text-amber-700', slate: 'bg-slate-100 text-slate-600' };
+  const numberRef = useRef(null);
+  useEffect(() => {
+    const node = numberRef.current;
+    if (!node) return undefined;
+    const target = Number(value);
+    if (value === null || value === undefined || value === '' || !Number.isFinite(target)) {
+      node.textContent = String(value ?? '—');
+      return undefined;
+    }
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      node.textContent = Math.round(target).toLocaleString('id-ID');
+      return undefined;
+    }
+    const counter = { value: 0 };
+    const tween = gsap.to(counter, {
+      value: target,
+      duration: .85,
+      ease: 'power3.out',
+      onUpdate: () => { node.textContent = Math.round(counter.value).toLocaleString('id-ID'); }
+    });
+    return () => tween.kill();
+  }, [value]);
   return (
     <div className="rounded-2xl border border-line bg-white p-4 shadow-sm sm:p-5">
       <div className="flex items-start justify-between gap-3"><p className="text-xs font-medium text-muted">{label}</p><span className={`rounded-xl p-2 ${tones[tone]}`}><Icon size={17} /></span></div>
-      <p className="mt-3 text-2xl font-semibold tracking-tight text-ink">{value}</p>
+      <p className="mt-3 text-2xl font-semibold tracking-tight text-ink"><span ref={numberRef}>{value}</span></p>
       <p className="mt-1 text-xs text-muted">{helper}</p>
     </div>
   );
@@ -610,7 +633,7 @@ export default function AdminPage() {
     return (
       <div className="space-y-5" role="status" aria-label="Memuat data administrasi">
         <div><div className="skeleton-shimmer h-3 w-36 rounded" /><div className="skeleton-shimmer mt-3 h-6 w-56 rounded" /></div>
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div data-motion-stagger className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {[0, 1, 2, 3].map((item) => <div key={item} className="rounded-lg border border-line bg-white p-4"><div className="skeleton-shimmer h-3 w-2/3 rounded" /><div className="skeleton-shimmer mt-4 h-8 w-1/3 rounded" /><div className="skeleton-shimmer mt-3 h-3 w-4/5 rounded" /></div>)}
         </div>
         <div className="rounded-lg border border-line bg-white p-4"><div className="skeleton-shimmer h-4 w-40 rounded" />{[0, 1, 2, 3].map((item) => <div key={item} className="skeleton-shimmer mt-4 h-10 w-full rounded" />)}</div>
