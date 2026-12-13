@@ -579,3 +579,85 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .admin-nav-collapse { transition: none !important; }
   .menu-morph i, .tab-morph-pill { animation: none !important; transition: none !important; }
 }
+
+
+/* Login: calm sky atmosphere with slow, GPU-friendly color drift. */
+.login-page {
+  isolation: isolate;
+  background: #dceeff;
+}
+.login-sky-background {
+  z-index: -3;
+  background: linear-gradient(125deg, #b9e1ff 0%, #e8f6ff 34%, #a9d5f7 68%, #dceaff 100%);
+  background-size: 220% 220%;
+  animation: login-sky-drift 24s ease-in-out infinite alternate;
+}
+.login-sky-blob {
+  z-index: -2;
+  width: min(58vw, 680px);
+  aspect-ratio: 1;
+  border-radius: 9999px;
+  filter: blur(68px);
+  opacity: .62;
+  will-change: transform;
+}
+.login-sky-blob-one {
+  top: -28%;
+  left: -12%;
+  background: radial-gradient(circle, rgba(76,174,239,.78), rgba(113,190,242,.16) 68%, transparent 72%);
+  animation: login-cloud-float-one 27s ease-in-out infinite alternate;
+}
+.login-sky-blob-two {
+  right: -14%;
+  bottom: -34%;
+  background: radial-gradient(circle, rgba(109,151,244,.62), rgba(164,197,255,.18) 66%, transparent 72%);
+  animation: login-cloud-float-two 31s ease-in-out infinite alternate;
+}
+.login-sky-blob-three {
+  top: 22%;
+  right: 22%;
+  width: min(34vw, 390px);
+  background: radial-gradient(circle, rgba(255,255,255,.9), rgba(197,231,255,.24) 68%, transparent 74%);
+  opacity: .7;
+  animation: login-cloud-float-three 22s ease-in-out infinite alternate;
+}
+.login-sky-haze {
+  z-index: -1;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(255,255,255,.48), transparent 52%),
+    linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.22));
+}
+.login-form-panel {
+  box-shadow: 0 24px 80px rgba(39,91,155,.18), 0 2px 8px rgba(39,91,155,.05);
+}
+@keyframes login-sky-drift {
+  0% { background-position: 0% 45%; }
+  100% { background-position: 100% 55%; }
+}
+@keyframes login-cloud-float-one {
+  0% { transform: translate3d(-3%, -2%, 0) scale(.96); }
+  100% { transform: translate3d(9%, 8%, 0) scale(1.08); }
+}
+@keyframes login-cloud-float-two {
+  0% { transform: translate3d(4%, 0, 0) scale(1.02); }
+  100% { transform: translate3d(-9%, -8%, 0) scale(.92); }
+}
+@keyframes login-cloud-float-three {
+  0% { transform: translate3d(0, 4%, 0) scale(.9); }
+  100% { transform: translate3d(-12%, -7%, 0) scale(1.12); }
+}
+@media (max-width: 640px) {
+  .login-sky-blob { filter: blur(48px); opacity: .55; }
+  .login-sky-blob-one { width: 90vw; }
+  .login-sky-blob-two { width: 100vw; }
+  .login-sky-blob-three { width: 58vw; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .login-sky-background,
+  .login-sky-blob-one,
+  .login-sky-blob-two,
+  .login-sky-blob-three {
+    animation: none !important;
+  }
+  .login-form-panel { opacity: 1 !important; transform: none !important; }
+}
