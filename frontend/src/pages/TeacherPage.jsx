@@ -1029,27 +1029,6 @@ export default function TeacherPage() {
         {term && <div className="rounded-xl border border-line bg-white px-3.5 py-2.5 text-xs text-muted"><span className="font-semibold text-ink">{term.academicYear}</span><span className="mx-2 text-slate-300">·</span>{term.semester}</div>}
       </div>}
 
-      {['penugasan', 'capaian'].includes(activeTab) && <section aria-label="Tahapan kerja guru" className="rounded-2xl border border-brand-100 bg-brand-50/60 p-4 sm:p-5">
-        <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-          <h2 className="text-sm font-semibold text-ink">Alur kerja guru</h2>
-          <p className="text-xs text-muted">Ikuti tahapan ini agar data siap masuk ke rapor.</p>
-        </div>
-        <ol className="mt-3 grid gap-3 sm:grid-cols-3">
-          <li className="flex items-start gap-3 rounded-xl bg-white p-3">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-100 text-sm font-bold text-brand-700">1</span>
-            <span><strong className="block text-sm text-ink">Pilih penugasan</strong><span className="mt-1 block text-xs leading-5 text-muted">Tentukan mata pelajaran dan kelas yang akan dikelola.</span></span>
-          </li>
-          <li className="flex items-start gap-3 rounded-xl bg-white p-3">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-100 text-sm font-bold text-brand-700">2</span>
-            <span><strong className="block text-sm text-ink">Isi nilai & capaian</strong><span className="mt-1 block text-xs leading-5 text-muted">Isi nilai pada tabel atau melalui Excel; asesmen formatif berbasis TP dikelola di Capaian Kompetensi.</span></span>
-          </li>
-          <li className="flex items-start gap-3 rounded-xl bg-white p-3">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-100 text-sm font-bold text-brand-700">3</span>
-            <span><strong className="block text-sm text-ink">Periksa & finalisasi</strong><span className="mt-1 block text-xs leading-5 text-muted">Periksa hasil. Finalisasi jika semua data sudah benar.</span></span>
-          </li>
-        </ol>
-      </section>}
-
       {error && <div role="alert" className="flex items-start gap-2 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700"><AlertCircle size={17} className="mt-0.5 shrink-0" />{error}</div>}
       {notice && <div role="status" className="save-confirmation flex items-center gap-2 rounded-lg border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"><CheckCircle2 size={17} />{notice}</div>}
 
@@ -1256,18 +1235,18 @@ export default function TeacherPage() {
           {loadingGrades || loadingTpData ? <div className="mt-4 flex items-center justify-center gap-3 rounded-xl border border-line px-4 py-8 text-sm text-muted"><span className="h-5 w-5 animate-spin rounded-full border-2 border-brand-100 border-t-brand-600"></span>Memuat data Capaian Kompetensi…</div> : <>
           <div className="mt-4 rounded-xl border border-line bg-canvas p-4">
             <p className="mb-3 text-xs font-semibold text-ink">Daftar Tujuan Pembelajaran</p>
-            <div className="grid gap-3 md:grid-cols-[110px_minmax(0,1fr)_auto]">
-              <div><label className="form-label">Nomor TP / Formatif</label><input type="number" min="1" max="99" className="field-control" value={tpSequence} onChange={e=>setTpSequence(e.target.value)} disabled={locked||tpSaving||Boolean(editingTpId)}/></div>
-              <div><label className="form-label">Rumusan tujuan pembelajaran</label><input className="field-control" value={tpTitle} onChange={e=>setTpTitle(e.target.value)} placeholder="Contoh: Menerapkan struktur kontrol dalam program" disabled={locked||tpSaving}/></div>
-              <div className="flex items-end gap-2">
+            <div className="grid items-end gap-3 md:grid-cols-[120px_minmax(0,1fr)_auto]">
+              <div className="flex min-w-0 flex-col"><label className="form-label mb-1 flex min-h-9 items-end leading-4">Nomor TP / Formatif</label><input type="number" min="1" max="99" className="field-control min-h-10" value={tpSequence} onChange={e=>setTpSequence(e.target.value)} disabled={locked||tpSaving||Boolean(editingTpId)}/></div>
+              <div className="flex min-w-0 flex-col"><label className="form-label mb-1 flex min-h-9 items-end leading-4">Rumusan tujuan pembelajaran</label><input className="field-control min-h-10" value={tpTitle} onChange={e=>setTpTitle(e.target.value)} placeholder="Contoh: Menerapkan struktur kontrol dalam program" disabled={locked||tpSaving}/></div>
+              <div className="flex min-w-0 items-end gap-2">
                 {editingTpId ? <>
-                  <button type="button" className="button-secondary" disabled={tpSaving} onClick={()=>{setEditingTpId('');setTpTitle('');setTpSequence(String(Math.max(0,...tpList.map(tp=>Number(tp.sequence)||0))+1));}}>Batal</button>
+                  <button type="button" className="button-secondary min-h-10 whitespace-nowrap" disabled={tpSaving} onClick={()=>{setEditingTpId('');setTpTitle('');setTpSequence(String(Math.max(0,...tpList.map(tp=>Number(tp.sequence)||0))+1));}}>Batal</button>
                   <button type="button" disabled={locked||tpSaving||!tpTitle.trim()||!Number(tpSequence)} onClick={async()=>{
                     setTpSaving(true);setError('');setNotice('');
                     try{await api.saveTeacherTp({tpId:editingTpId,classId:activeAssignment.class.classId,subjectId:activeAssignment.subject.subjectId,sequence:Number(tpSequence),title:tpTitle.trim()},token);setNotice('Tujuan pembelajaran berhasil diperbarui.');setEditingTpId('');setTpTitle('');await loadTpData(activeAssignment,'');}
                     catch(e){setError(e.message||'TP belum dapat diperbarui.');}finally{setTpSaving(false);}
-                  }} className="button-primary whitespace-nowrap">{tpSaving?'Menyimpan…':'Simpan perubahan'}</button>
-                </> : <button type="button" disabled={locked||tpSaving||!tpTitle.trim()||!Number(tpSequence)} onClick={addTpDefinitionToDrafts} className="button-primary whitespace-nowrap">＋ Tambah ke daftar</button>}
+                  }} className="button-primary min-h-10 whitespace-nowrap">{tpSaving?'Menyimpan…':'Simpan perubahan'}</button>
+                </> : <button type="button" disabled={locked||tpSaving||!tpTitle.trim()||!Number(tpSequence)} onClick={addTpDefinitionToDrafts} className="button-primary min-h-10 whitespace-nowrap">＋ Tambah ke daftar</button>}
               </div>
             </div>
             <p className="mt-2 text-[11px] leading-5 text-muted">{editingTpId?'Nomor TP tetap agar pasangan nilai Formatif tidak berubah.':'Nomor TP terhubung dengan nilai Formatif bernomor sama. TP dapat dibuat dengan nomor berapa pun dan tidak wajib berurutan.'}</p>
