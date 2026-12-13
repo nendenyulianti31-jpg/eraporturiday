@@ -1335,3 +1335,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   object-position: center;
 }
 .login-wave-edge { z-index: 3; }
+
+
+.login-illustration-panel.has-image .login-visual-accent,
+.login-illustration-panel.has-image .login-visual-glow {
+  display: none;
+}
