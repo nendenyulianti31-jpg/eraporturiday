@@ -4133,7 +4133,7 @@ function buildStudentReport_(studentId, classId, term, owned, teacherPreviewOpti
       return a.score - b.score || a.sequence - b.sequence;
     });
     const masteryDescriptions = masteryCandidates.length
-      ? [(masteryCandidates[0].score === kkm
+      ? [(masteryCandidates[0].score <= 80
           ? 'Menunjukkan penguasaan yang baik dalam '
           : 'Menunjukkan penguasaan yang sangat baik dalam ') + masteryCandidates[0].description + '.'] : [];
     const guidanceDescriptions = guidanceCandidates.length
