@@ -1355,10 +1355,9 @@ export default function TeacherPage() {
             <div className="max-h-72 overflow-auto">
               <table className="w-full min-w-[900px] text-left text-xs">
                 <thead className="sticky top-0 bg-canvas text-muted"><tr>{['Kelas','Mata pelajaran','NIS','Nama siswa','Formatif','Sumatif','ASTS','ASAS'].map(label=><th key={label} className="px-3 py-2 font-semibold">{label}</th>)}</tr></thead>
-                <tbody>{multiGradePreview.slice(0,150).map((item,index)=><tr key={item.assignmentId+'-'+item.studentId+'-'+index} className="border-t border-line"><td className="px-3 py-2">{item.className}</td><td className="px-3 py-2">{item.subjectName}</td><td className="px-3 py-2 tabular-nums">{item.nis}</td><td className="px-3 py-2 font-medium">{item.studentName}</td><td className="px-3 py-2">{item.formativeScores.filter(v=>v!=='').join(', ')}</td><td className="px-3 py-2">{item.summativeScores.join(', ')}</td><td className="px-3 py-2">{item.asatScore}</td><td className="px-3 py-2">{item.asasScore}</td></tr>)}</tbody>
+                <tbody>{multiGradePreview.map((item,index)=><tr key={item.assignmentId+'-'+item.studentId+'-'+index} className="border-t border-line"><td className="px-3 py-2">{item.className}</td><td className="px-3 py-2">{item.subjectName}</td><td className="px-3 py-2 tabular-nums">{item.nis}</td><td className="px-3 py-2 font-medium">{item.studentName}</td><td className="px-3 py-2">{item.formativeScores.filter(v=>v!=='').join(', ')}</td><td className="px-3 py-2">{item.summativeScores.join(', ')}</td><td className="px-3 py-2">{item.asatScore}</td><td className="px-3 py-2">{item.asasScore}</td></tr>)}</tbody>
               </table>
             </div>
-            {multiGradePreview.length>150&&<p className="px-3 py-2 text-[11px] text-muted">Menampilkan 150 dari {multiGradePreview.length} baris valid.</p>}
           </div>}
           {gradeImportPreview.length>0&&<div className="mt-4 overflow-hidden rounded-xl border border-emerald-200">
             <div className="flex flex-wrap items-center justify-between gap-2 bg-emerald-50 px-3 py-3">
