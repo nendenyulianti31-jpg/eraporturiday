@@ -3991,27 +3991,43 @@ function summarizeTpDescriptionsWithAi_(descriptions) {
 
   try {
     const model = 'gemini-3.8-flash';
-    const response = UrlFetchApp.fetch(
-      'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent',
-      {
-        method: 'post',
-        contentType: 'application/json',
-        headers: { 'x-goog-api-key': apiKey },
-        payload: JSON.stringify({
-          contents: [{ role: 'user', parts: [{ text: prompt }] }],
-          generationConfig: { temperature: 0.1, maxOutputTokens: 256 }
-        }),
-        muteHttpExceptions: true
+    const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent';
+    const requestOptions = {
+      method: 'post',
+      contentType: 'application/json',
+      headers: { 'x-goog-api-key': apiKey },
+      payload: JSON.stringify({
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        generationConfig: { temperature: 0.1, maxOutputTokens: 256 }
+      }),
+      muteHttpExceptions: true
+    };
+
+    // Coba maksimal 3 kali untuk gangguan sementara (503/429/5xx).
+    // Jeda bertahap 2 detik lalu 4 detik; error permanen langsung dihentikan.
+    let response = null;
+    let statusCode = 0;
+    let responseText = '';
+    const retryableStatuses = [429, 500, 502, 503, 504];
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      response = UrlFetchApp.fetch(url, requestOptions);
+      statusCode = response.getResponseCode();
+      responseText = response.getContentText() || '';
+      if (statusCode >= 200 && statusCode < 300) break;
+
+      const canRetry = retryableStatuses.indexOf(statusCode) !== -1;
+      if (!canRetry || attempt === 3) {
+        console.warn('RINGKASAN_TP: Gemini HTTP ' + statusCode + ' setelah ' + attempt +
+          ' percobaan. Jumlah TP: ' + items.length + '. Respons: ' + responseText.slice(0, 700));
+        return fallback;
       }
-    );
-    const statusCode = response.getResponseCode();
-    if (statusCode < 200 || statusCode >= 300) {
-      console.warn('RINGKASAN_TP: Gemini HTTP ' + statusCode + '. Jumlah TP: ' + items.length +
-        '. Respons: ' + response.getContentText().slice(0, 700));
-      return fallback;
+      const waitMs = attempt === 1 ? 2000 : 4000;
+      console.warn('RINGKASAN_TP: Gemini HTTP ' + statusCode + '; percobaan ' + attempt +
+        ' gagal. Mencoba ulang dalam ' + (waitMs / 1000) + ' detik.');
+      Utilities.sleep(waitMs);
     }
 
-    const payload = JSON.parse(response.getContentText() || '{}');
+    const payload = JSON.parse(responseText || '{}');
     const candidate = payload && payload.candidates && payload.candidates[0];
     const parts = candidate && candidate.content && candidate.content.parts ? candidate.content.parts : [];
     const generated = parts.map(function (part) { return String(part.text || ''); }).join(' ').trim();
