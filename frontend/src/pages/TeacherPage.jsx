@@ -1020,10 +1020,6 @@ export default function TeacherPage() {
 
   return (
     <div className="space-y-6">
-      {activeTab !== 'nilai' && term && <div className="flex justify-start">
-        <div className="rounded-xl border border-line bg-white px-3.5 py-2.5 text-xs text-muted"><span className="font-semibold text-ink">{term.academicYear}</span><span className="mx-2 text-slate-300">·</span>{term.semester}</div>
-      </div>}
-
       {error && <div role="alert" className="flex items-start gap-2 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700"><AlertCircle size={17} className="mt-0.5 shrink-0" />{error}</div>}
       {notice && <div role="status" className="save-confirmation flex items-center gap-2 rounded-lg border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"><CheckCircle2 size={17} />{notice}</div>}
 
@@ -1182,7 +1178,6 @@ export default function TeacherPage() {
             )}
           </div>
           <div className="mt-3 flex flex-col gap-3 border-t border-line pt-3 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-xs text-muted">Periksa nilai sebelum menyimpan perubahan.</p>
             <div className="flex flex-wrap items-center justify-end gap-2">
               <span className="mr-1 text-[11px] text-muted">{gradeTableDirtyCount} baris belum disimpan</span>
               <button type="button" className="button-secondary min-h-10 px-4 text-xs" onClick={saveGradeTableDrafts} disabled={locked||gradeTableSaving||bulkFinalizing||loadingGrades||loadingTpData||gradeImportPreview.length>0||gradeTableDirtyCount===0}>
@@ -1193,7 +1188,6 @@ export default function TeacherPage() {
               </button>
             </div>
           </div>
-          <p className="mt-2 text-[11px] leading-5 text-muted">Nilai akhir dihitung dari rata-rata Formatif, Sumatif, ASTS, dan ASAS; masing-masing berbobot 25%. Semua komponen dapat diisi dalam urutan apa pun. TP membaca nilai Formatif bernomor sama ketika nilai tersebut tersedia.</p>
           <Pagination page={studentPage} pageSize={studentPageSize} total={filteredStudentRows.length} onPageChange={setStudentPage} onPageSizeChange={(size)=>{setStudentPageSize(size);setStudentPage(1);}}/>
           {bulkFinalizeTarget&&<div className="fixed inset-0 z-[96] flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-sm" onMouseDown={(event)=>{if(event.target===event.currentTarget&&!bulkFinalizing)setBulkFinalizeTarget(null);}}>
             <section role="alertdialog" aria-modal="true" aria-labelledby="teacher-bulk-finalize-title" className="w-full max-w-md rounded-2xl border border-line bg-white p-5 shadow-2xl animate-[modal-enter_180ms_ease-out]">
@@ -1299,7 +1293,6 @@ export default function TeacherPage() {
           {previewLoading ? <div className="rounded-xl bg-canvas px-4 py-10 text-center text-sm text-muted">Sedang menyiapkan rapor…</div> : previewReports.length ? <ReportPrint reports={previewReports} /> : <div className="rounded-xl bg-canvas px-4 py-10 text-center text-sm text-muted">Pilih siswa atau tampilkan seluruh rapor kelas untuk melihat pratinjau.</div>}
         </> : <div className="rounded-xl bg-canvas px-4 py-10 text-center text-sm text-muted">Belum ada penugasan aktif untuk menampilkan rapor.</div>}
       </section>}
-      {assignments.length > 0 && <p className="text-[11px] leading-5 text-muted">Nilai akhir dihitung oleh server dengan rata-rata empat komponen, masing-masing 25%. Pemeriksaan akses kelas dan mapel tetap dilakukan oleh Apps Script pada setiap permintaan.</p>}
     </div>
   );
 }
