@@ -1163,7 +1163,7 @@ function uploadLoginImage_(data, user) {
   if (dataUrl.length > 800000) {
     throw apiError_('PAYLOAD_TOO_LARGE', 'Gambar terlalu besar setelah dioptimalkan. Pilih gambar lain.');
   }
-  const match = dataUrl.match(/^data:(image\\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]+={0,2})$/);
+  const match = dataUrl.match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]+={0,2})$/);
   if (!match) throw apiError_('VALIDATION_ERROR', 'Format gambar login tidak valid. Gunakan JPG, PNG, atau WebP.');
   const mimeType = match[1];
   const bytes = Utilities.base64Decode(match[2]);
