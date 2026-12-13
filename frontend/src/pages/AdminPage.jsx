@@ -474,7 +474,7 @@ export default function AdminPage() {
     const file = event.target.files?.[0];
     if (!file) return;
     event.target.value = '';
-    if (!/^image\\/(png|jpeg|webp)$/.test(file.type)) {
+    if (!/^image\/(png|jpeg|webp)$/.test(file.type)) {
       showNotice('Gunakan gambar PNG, JPG, atau WebP.', 'error');
       return;
     }
