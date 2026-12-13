@@ -1158,6 +1158,13 @@ function getLoginImageFolder_() {
   return folder;
 }
 
+// Jalankan satu kali secara manual dari editor Apps Script untuk memberi izin Drive.
+function authorizeLoginImageDriveAccess_() {
+  const folder = getLoginImageFolder_();
+  Logger.log('Akses Google Drive siap untuk gambar login. Folder: ' + folder.getName());
+  return folder.getId();
+}
+
 function uploadLoginImage_(data, user) {
   const dataUrl = String(data.imageDataUrl || '');
   if (dataUrl.length > 800000) {
