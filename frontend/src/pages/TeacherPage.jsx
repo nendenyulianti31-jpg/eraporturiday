@@ -404,32 +404,7 @@ export default function TeacherPage() {
     () => gradeTableRows.filter((row) => row.finalScore !== null && row.grade?.status !== 'FINAL').length,
     [gradeTableRows]
   );
-  const teacherPreviewRows = useMemo(() => {
-    const subjectId = String(activeAssignment?.subject?.subjectId || '');
-    return previewReports.map((report) => {
-      const studentId = String(report.student?.studentId || '');
-      const savedRow = rows.find((item) => String(item.student?.studentId || '') === studentId);
-      const savedGrade = savedRow?.grade || null;
-      const reportItem = (report.grades || []).find((item) =>
-        String(item.subject?.subjectId || '') === subjectId
-      );
-      const reportGrade = reportItem?.grade || null;
-      const reportScore = reportGrade?.finalScore;
-      const savedScore = savedGrade?.finalScore;
-      const finalScore = reportScore !== '' && reportScore !== null && reportScore !== undefined
-        ? reportScore
-        : savedScore !== '' && savedScore !== null && savedScore !== undefined ? savedScore : '';
-      const achievementDescription = String(
-        reportGrade?.achievementDescription || savedGrade?.achievementDescription || ''
-      ).trim();
-      return {
-        student: report.student || savedRow?.student || {},
-        status: String(savedGrade?.status || reportGrade?.status || '').toUpperCase(),
-        finalScore,
-        achievementDescription
-      };
-    });
-  }, [previewReports, rows, activeAssignment]);
+
 
   function addTpDefinitionToDrafts() {
     if (locked || tpSaving || editingTpId || !activeAssignment) return;
@@ -1347,32 +1322,15 @@ export default function TeacherPage() {
       )}
       
       {activeTab === 'preview' && <section className="space-y-4 rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
-        <div><h2 className="text-base font-semibold text-ink">Pratinjau rapor lengkap</h2><p className="mt-1 text-xs leading-5 text-muted">Tampilan ini mengikuti rapor Wali Kelas: seluruh mata pelajaran yang sudah FINAL, capaian kompetensi, kokurikuler, ekstrakurikuler, kehadiran, dan catatan wali kelas. Guru hanya dapat melihat siswa pada kelas atau kelompok penugasan sendiri.</p></div>
+        <div><h2 className="text-base font-semibold text-ink">Pratinjau rapor mata pelajaran</h2><p className="mt-1 text-xs leading-5 text-muted">Rapor menampilkan hanya mata pelajaran sesuai penugasan guru yang dipilih. Nilai DRAFT dan capaian yang sudah tersimpan tetap ditampilkan untuk pemeriksaan; statusnya diberi penanda DRAFT.</p></div>
         {assignments.length ? <>
           <div className="no-print grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
             <div><label className="form-label" htmlFor="teacher-preview-assignment">Pilih kelas / penugasan</label><select id="teacher-preview-assignment" className="field-control" value={activeKey} onChange={(event) => { setPreviewReports([]); setSelectedStudentId(''); setActiveKey(event.target.value); }}><option value="">Pilih penugasan</option>{assignments.map((assignment) => <option key={assignment.assignmentId} value={assignment.assignmentId}>{assignment.class?.className || 'Kelas'} · {assignment.subject?.subjectName || 'Mapel'}</option>)}</select></div>
             <div><label className="form-label" htmlFor="teacher-preview-student">Pilih siswa</label><select id="teacher-preview-student" className="field-control" value={selectedStudentId} onChange={(event) => { setSelectedStudentId(event.target.value); setPreviewReports([]); }} disabled={!rows.length}><option value="">Pilih siswa dari kelas</option>{rows.map(({student}) => <option key={student.studentId} value={student.studentId}>{student.fullName} · {student.nis || '—'}</option>)}</select></div>
             <button type="button" onClick={prepareAllTeacherReports} disabled={!rows.length || previewLoading} className="button-secondary gap-2">{previewLoading ? 'Menyiapkan rapor…' : 'Pratinjau semua siswa'}</button>
           </div>
-          <div className="no-print rounded-xl bg-canvas px-3.5 py-3 text-xs leading-5 text-muted">{activeAssignment ? <><strong className="text-ink">{activeAssignment.class?.className}</strong> · {activeAssignment.subject?.subjectName} · {loadingGrades ? 'Memuat daftar siswa…' : `${rows.length} siswa pada cakupan penugasan.`}</> : 'Pilih penugasan untuk menampilkan siswa.'} Nilai draft dan nilai yang belum difinalisasi tidak ditampilkan di rapor.</div>
-          {!previewLoading && previewReports.length > 0 && <section className="no-print rounded-xl border border-line bg-white p-4">
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <div><h3 className="text-sm font-semibold text-ink">Verifikasi input mapel: {activeAssignment?.subject?.subjectName || '—'}</h3><p className="mt-1 text-xs leading-5 text-muted">Data berikut dibaca dari penyimpanan aplikasi. Nilai draft dapat diperiksa di sini, tetapi hanya nilai FINAL yang masuk ke rapor cetak.</p></div>
-              <span className="rounded-full bg-brand-50 px-3 py-1.5 text-[10px] font-semibold text-brand-700">{teacherPreviewRows.length} siswa diperiksa</span>
-            </div>
-            <div className="mt-3 overflow-x-auto rounded-lg border border-line">
-              <table className="w-full min-w-[760px] border-collapse text-left text-xs">
-                <thead className="bg-canvas text-[10px] uppercase tracking-wide text-muted"><tr><th className="px-3 py-3">Siswa</th><th className="px-3 py-3">Status tersimpan</th><th className="px-3 py-3 text-center">Nilai akhir</th><th className="px-3 py-3">Capaian kompetensi tersimpan</th></tr></thead>
-                <tbody>{teacherPreviewRows.map((item, index) => <tr key={item.student?.studentId || 'teacher-preview-' + index} className="border-t border-line align-top">
-                  <td className="px-3 py-3"><p className="font-semibold text-ink">{item.student?.fullName || '—'}</p><p className="mt-1 text-[10px] text-muted">NIS {item.student?.nis || '—'}</p></td>
-                  <td className="px-3 py-3"><span className={item.status === 'FINAL' ? 'inline-flex rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold text-emerald-700' : item.status === 'DRAFT' ? 'inline-flex rounded-full bg-amber-50 px-2.5 py-1 text-[10px] font-semibold text-amber-800' : 'inline-flex rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-semibold text-muted'}>{item.status || 'BELUM DISIMPAN'}</span></td>
-                  <td className="px-3 py-3 text-center"><span className="font-semibold tabular-nums text-ink">{item.finalScore === '' ? 'Belum lengkap' : Number(item.finalScore).toLocaleString('id-ID', { maximumFractionDigits: 2 })}</span></td>
-                  <td className="max-w-[520px] whitespace-pre-line px-3 py-3 leading-5 text-ink">{item.achievementDescription || 'Belum ada capaian kompetensi tersimpan.'}</td>
-                </tr>)}</tbody>
-              </table>
-            </div>
-          </section>}
-          {previewLoading ? <div className="rounded-xl bg-canvas px-4 py-10 text-center text-sm text-muted">Sedang menyiapkan rapor lengkap…</div> : previewReports.length ? <ReportPrint reports={previewReports} /> : <div className="rounded-xl bg-canvas px-4 py-10 text-center text-sm text-muted">Pilih siswa atau tampilkan seluruh rapor kelas untuk melihat pratinjau.</div>}
+          <div className="no-print rounded-xl bg-canvas px-3.5 py-3 text-xs leading-5 text-muted">{activeAssignment ? <><strong className="text-ink">{activeAssignment.class?.className}</strong> · {activeAssignment.subject?.subjectName} · {loadingGrades ? 'Memuat daftar siswa…' : `${rows.length} siswa pada cakupan penugasan.`}</> : 'Pilih penugasan untuk menampilkan siswa.'} Preview ini hanya untuk mapel penugasan terpilih, termasuk nilai DRAFT yang sudah tersimpan.</div>
+          {previewLoading ? <div className="rounded-xl bg-canvas px-4 py-10 text-center text-sm text-muted">Sedang menyiapkan rapor…</div> : previewReports.length ? <ReportPrint reports={previewReports} /> : <div className="rounded-xl bg-canvas px-4 py-10 text-center text-sm text-muted">Pilih siswa atau tampilkan seluruh rapor kelas untuk melihat pratinjau.</div>}
         </> : <div className="rounded-xl bg-canvas px-4 py-10 text-center text-sm text-muted">Belum ada penugasan aktif untuk menampilkan rapor.</div>}
       </section>}
       {assignments.length > 0 && <p className="text-[11px] leading-5 text-muted">Nilai akhir dihitung oleh server dengan rata-rata empat komponen, masing-masing 25%. Pemeriksaan akses kelas dan mapel tetap dilakukan oleh Apps Script pada setiap permintaan.</p>}

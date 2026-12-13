@@ -3842,7 +3842,11 @@ function getTeacherStudentReport_(data, user) {
   if (!electiveGroup && String(assignmentClassId) !== classId) {
     throw apiError_('FORBIDDEN', 'Siswa bukan bagian dari kelas penugasan guru ini.');
   }
-  return buildStudentReport_(studentId, classId, term, { student: student, classRecord: classRecord });
+  return buildStudentReport_(studentId, classId, term, { student: student, classRecord: classRecord }, {
+    subjectId: subjectId,
+    teacherId: user.userId,
+    assignmentClassId: assignmentClassId
+  });
 }
 
 function normalizeMergedSubjectKey_(value) {
@@ -4005,14 +4009,37 @@ function buildMergedReportItem_(definition, sourceSubjects, sourceItems, student
   return { grade: grade, subject: subject };
 }
 
-function buildStudentReport_(studentId, classId, term, owned) {
+function buildStudentReport_(studentId, classId, term, owned, teacherPreviewOptions) {
   const reportTps = getRows_('TujuanPembelajaran');
   const reportTpAchievements = getRows_('CapaianTP');
   const classRecord = owned.classRecord;
+  const teacherPreviewSubjectId = teacherPreviewOptions ? String(teacherPreviewOptions.subjectId || '') : '';
   const allStudentTermGrades = getRows_('Nilai').filter(function (row) {
     return String(row.studentId) === studentId && String(row.classId) === classId &&
-      String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
+      String(row.academicYear) === term.academicYear && String(row.semester) === term.semester &&
+      (!teacherPreviewSubjectId || String(row.subjectId) === teacherPreviewSubjectId);
   });
+  // Guru tetap dapat melihat baris mapelnya saat belum ada nilai yang disimpan,
+  // termasuk capaian TP yang sudah diisi lebih dahulu.
+  if (teacherPreviewSubjectId && !allStudentTermGrades.length) {
+    allStudentTermGrades.push({
+      gradeId: 'PREVIEW_' + studentId + '_' + teacherPreviewSubjectId,
+      studentId: studentId,
+      subjectId: teacherPreviewSubjectId,
+      classId: classId,
+      teacherId: String(teacherPreviewOptions.teacherId || ''),
+      academicYear: term.academicYear,
+      semester: term.semester,
+      formativeScores: '[]',
+      summativeScores: '[]',
+      formativeAverage: '',
+      summativeAverage: '',
+      finalScore: '',
+      achievementDescription: '',
+      descriptionSource: 'AUTO',
+      status: 'NOT_STARTED'
+    });
+  }
   const reportGradeKeys = Object.create(null);
   allStudentTermGrades.forEach(function (row) {
     const key = String(row.subjectId || '').trim();
@@ -4022,7 +4049,8 @@ function buildStudentReport_(studentId, classId, term, owned) {
   });
 
   const subjectRows = getRows_('Mapel');
-  const mergedDefinitions = getMergedSubjectDefinitionsForClass_(classRecord);
+  // Preview Guru hanya menampilkan mapel penugasannya, bukan kelompok mapel gabungan.
+  const mergedDefinitions = teacherPreviewSubjectId ? [] : getMergedSubjectDefinitionsForClass_(classRecord);
   // Validasi kelompok gabungan hanya bila siswa memiliki nilai FINAL pada salah satu sumbernya.
   // Dengan begitu, preview mapel lain (misalnya Informatika) tidak terblokir oleh master PIPAS
   // ketika siswa tersebut belum memiliki nilai Kimia/Fisika yang masuk ke rapor.
@@ -4057,7 +4085,9 @@ function buildStudentReport_(studentId, classId, term, owned) {
   });
 
   const sourceReportItems = allStudentTermGrades.filter(function (row) {
-    return String(row.status || '').toUpperCase() === 'FINAL';
+    return teacherPreviewSubjectId
+      ? String(row.subjectId || '') === teacherPreviewSubjectId
+      : String(row.status || '').toUpperCase() === 'FINAL';
   }).map(function (grade) {
     const subject = findUniqueEntityById_('Mapel', grade.subjectId);
     const gradeAssignments = getReferenceRows_('Pengampu').filter(function (assignment) {
@@ -4132,10 +4162,14 @@ function buildStudentReport_(studentId, classId, term, owned) {
   sourceReportItems.forEach(function (item) {
     reportItemsBySubjectId[String(item.subject.subjectId)] = item;
   });
-  const grades = sourceReportItems.filter(function (item) {
-    return !mergedSourceIds[String(item.subject.subjectId)];
-  });
-  resolvedMergedGroups.forEach(function (group) {
+  const grades = teacherPreviewSubjectId
+    ? sourceReportItems.filter(function (item) {
+        return String(item.subject.subjectId || '') === teacherPreviewSubjectId;
+      })
+    : sourceReportItems.filter(function (item) {
+        return !mergedSourceIds[String(item.subject.subjectId)];
+      });
+  if (!teacherPreviewSubjectId) resolvedMergedGroups.forEach(function (group) {
     const sourceItems = group.sources.map(function (subject) {
       return reportItemsBySubjectId[String(subject.subjectId)];
     }).filter(Boolean);
@@ -4201,6 +4235,7 @@ function buildStudentReport_(studentId, classId, term, owned) {
     student: owned.student,
     class: Object.assign({}, owned.classRecord, { jurusanName: major ? major.name : '' }),
     grades: grades,
+    teacherPreview: Boolean(teacherPreviewSubjectId),
     attendance: attendance,
     extracurriculars: extracurriculars,
     p5: p5Records,

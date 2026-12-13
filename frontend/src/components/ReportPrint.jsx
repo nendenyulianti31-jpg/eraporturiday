@@ -95,7 +95,12 @@ function ReportFirstPage({ report }) {
                 <tr key={item.grade?.gradeId || (group.key + '-grade-' + index)}>
                   <td className="report-center">{group.items.length > 1 ? index + 1 : ''}</td>
                   <td>{item.subject?.subjectName || '—'}</td>
-                  <td className="report-center report-score">{item.grade?.finalScore ?? '—'}</td>
+                  <td className="report-center report-score">
+                    {item.grade?.finalScore !== '' && item.grade?.finalScore !== null && item.grade?.finalScore !== undefined
+                      ? Number(item.grade.finalScore).toLocaleString('id-ID', { maximumFractionDigits: 2 })
+                      : String(item.grade?.status || '').toUpperCase() === 'NOT_STARTED' ? 'Belum diinput' : 'Belum lengkap'}
+                    {String(item.grade?.status || '').toUpperCase() !== 'FINAL' && <span className="no-print mt-1 block text-[9px] font-bold tracking-wide text-amber-700">{String(item.grade?.status || '').toUpperCase() === 'DRAFT' ? 'DRAFT' : 'BELUM DIINPUT'}</span>}
+                  </td>
                   <td className="report-competency">{competencyParagraphs(item.grade?.achievementDescription)}</td>
                 </tr>
               ))}
@@ -175,11 +180,16 @@ function ReportSignatures({ report }) {
 
 export default function ReportPrint({ reports = [], onPrint }) {
   if (!reports.length) return null;
+  const isTeacherPreview = reports.some((report) => report.teacherPreview);
+  const hasUnfinalizedTeacherGrade = isTeacherPreview && reports.some((report) =>
+    (report.grades || []).some((item) => String(item.grade?.status || '').toUpperCase() !== 'FINAL')
+  );
   return (
     <section className="rounded-2xl border border-line bg-white p-3 shadow-card sm:p-5">
       <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div><h2 className="text-sm font-semibold text-ink">Pratinjau rapor</h2><p className="mt-1 text-xs text-muted">{reports.length} siswa · F4 potret · Word atau cetak PDF</p></div>
-        <div className="flex flex-wrap gap-2"><button type="button" onClick={() => downloadReportDocx(reports)} className="button-primary gap-2"><Download size={16} />Unduh Word (.docx)</button><button type="button" onClick={onPrint || (() => window.print())} className="button-secondary gap-2"><Printer size={16} />Cetak / Simpan PDF</button></div>
+        <div><h2 className="text-sm font-semibold text-ink">Pratinjau rapor</h2><p className="mt-1 text-xs text-muted">{reports.length} siswa · F4 potret · {isTeacherPreview ? 'sesuai mapel penugasan' : 'seluruh mapel'}</p></div>
+        <div className="flex flex-wrap gap-2"><button type="button" disabled={hasUnfinalizedTeacherGrade} onClick={() => downloadReportDocx(reports)} className="button-primary gap-2 disabled:cursor-not-allowed disabled:opacity-50"><Download size={16} />Unduh Word (.docx)</button><button type="button" disabled={hasUnfinalizedTeacherGrade} onClick={onPrint || (() => window.print())} className="button-secondary gap-2 disabled:cursor-not-allowed disabled:opacity-50"><Printer size={16} />Cetak / Simpan PDF</button></div>
+        {hasUnfinalizedTeacherGrade && <p className="w-full text-xs leading-5 text-amber-800">Nilai DRAFT tetap terlihat di pratinjau. Unduh Word dan cetak PDF aktif setelah seluruh nilai pada pratinjau berstatus FINAL.</p>}
       </div>
       <div className="print-area space-y-5">
         {reports.map((report, index) => (
