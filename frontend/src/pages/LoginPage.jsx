@@ -1,8 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { gsap } from 'gsap';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { ArrowRight, GraduationCap } from 'lucide-react';
+import { ArrowRight, Eye, EyeOff, GraduationCap, LockKeyhole, UserRound } from 'lucide-react';
 import { useAuth } from '../AuthContext.jsx';
+
+const REMEMBERED_USERNAME_KEY = 'erapor.remembered.username';
+
+function getRememberedUsername() {
+  try { return window.localStorage.getItem(REMEMBERED_USERNAME_KEY) || ''; } catch { return ''; }
+}
 
 function landingPath(user) {
   if (user?.roles?.includes('ADMIN')) return '/admin';
@@ -14,9 +20,10 @@ function landingPath(user) {
 export default function LoginPage() {
   const { user, login } = useAuth();
   const navigate = useNavigate();
-  const [username, setUsername] = useState('');
+  const [username, setUsername] = useState(getRememberedUsername);
   const [password, setPassword] = useState('');
-  const [rememberMe, setRememberMe] = useState(false);
+  const [rememberUsername, setRememberUsername] = useState(() => Boolean(getRememberedUsername()));
+  const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const pageRef = useRef(null);
@@ -43,10 +50,14 @@ export default function LoginPage() {
     setError('');
     setBusy(true);
     try {
-      const signedInUser = await login(username, password);
+      try {
+        if (rememberUsername) window.localStorage.setItem(REMEMBERED_USERNAME_KEY, username.trim());
+        else window.localStorage.removeItem(REMEMBERED_USERNAME_KEY);
+      } catch { /* Login tetap dapat berjalan saat penyimpanan browser dibatasi. */ }
+      const signedInUser = await login(username.trim(), password);
       navigate(landingPath(signedInUser), { replace: true });
     } catch (requestError) {
-      setError(requestError.message || 'Tidak dapat masuk. Periksa username dan password.');
+      setError(requestError.message || 'Tidak dapat masuk. Periksa username dan password Anda.');
     } finally {
       setBusy(false);
     }
@@ -54,23 +65,27 @@ export default function LoginPage() {
 
   return (
     <main ref={pageRef} className="login-page">
-      <section className="login-reference-card">
+      <section className="login-reference-card" aria-label="Masuk ke e-Rapor SMK Tutwuri Handayani">
         <div className="login-form-panel">
           <div className="login-form-content">
             <div className="login-form-brand">
-              <GraduationCap aria-hidden="true" size={15} strokeWidth={2.5} />
-              <span>e-Rapor</span>
+              <GraduationCap aria-hidden="true" size={28} strokeWidth={2.4} />
+              <div>
+                <span className="login-brand-name">e-Rapor</span>
+                <span className="login-brand-school">SMK Tutwuri Handayani</span>
+              </div>
             </div>
 
             <div className="login-welcome">
-              <h1>Holla,<br />Welcome Back</h1>
-              <p>Hey, welcome back to your special place</p>
+              <h1>Halo,<br />Selamat Datang Kembali</h1>
+              <p>Selamat datang kembali di sistem e-Rapor sekolah.</p>
             </div>
 
             <form onSubmit={submit} className="login-form">
               <div className="login-input-stack">
                 <div className="login-form-control">
                   <label className="sr-only" htmlFor="username">Username</label>
+                  <UserRound className="login-input-icon" size={20} aria-hidden="true" />
                   <input
                     id="username"
                     autoComplete="username"
@@ -84,16 +99,25 @@ export default function LoginPage() {
 
                 <div className="login-form-control">
                   <label className="sr-only" htmlFor="password">Password</label>
+                  <LockKeyhole className="login-input-icon" size={20} aria-hidden="true" />
                   <input
                     id="password"
-                    type="password"
+                    type={showPassword ? 'text' : 'password'}
                     autoComplete="current-password"
                     required
                     value={password}
                     onChange={(event) => setPassword(event.target.value)}
-                    className="login-input"
+                    className="login-input login-password-input"
                     placeholder="Password"
                   />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((visible) => !visible)}
+                    className="login-password-toggle"
+                    aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
+                  >
+                    {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                  </button>
                 </div>
               </div>
 
@@ -101,30 +125,30 @@ export default function LoginPage() {
                 <label className="login-remember">
                   <input
                     type="checkbox"
-                    checked={rememberMe}
-                    onChange={(event) => setRememberMe(event.target.checked)}
+                    checked={rememberUsername}
+                    onChange={(event) => setRememberUsername(event.target.checked)}
                   />
-                  <span>Remember me</span>
+                  <span>Ingat username</span>
                 </label>
-                <span className="login-help-text">Akses akun sekolah</span>
+                <span className="login-help-text">Akses khusus warga sekolah</span>
               </div>
 
               {error && <p role="alert" className="login-error">{error}</p>}
 
               <button type="submit" disabled={busy} className="login-submit">
-                {busy ? 'Memeriksa…' : 'Sign In'}
-                {!busy && <ArrowRight size={16} aria-hidden="true" />}
+                {busy ? 'Memeriksa akun…' : 'Masuk'}
+                {!busy && <ArrowRight size={18} aria-hidden="true" />}
               </button>
             </form>
 
-            <p className="login-footer">SMK Tutwuri Handayani · e-Rapor</p>
+            <p className="login-footer">Belum memiliki akun? <strong>Hubungi Admin sekolah.</strong></p>
           </div>
         </div>
 
         <div className="login-illustration-panel">
           <img
-            src="/images/login-teachers.svg"
-            alt="Bapak dan ibu guru sedang mengerjakan rapor sekolah melalui laptop"
+            src="/images/login-reference-panel.svg"
+            alt="Ilustrasi bapak dan ibu guru sedang mengolah nilai dan rapor menggunakan laptop."
             className="login-illustration"
           />
         </div>
