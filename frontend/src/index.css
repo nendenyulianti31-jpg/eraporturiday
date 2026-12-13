@@ -917,7 +917,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 .login-reference-card {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: 45% 55%;
   width: min(90vw, 1382px);
   height: min(80vh, 820px);
   min-height: 680px;
