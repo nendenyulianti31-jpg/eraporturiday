@@ -830,8 +830,8 @@ export default function TeacherPage() {
       const headerNames = Object.keys(parsed[0]).map((value) => String(value).trim());
       const headerMap = Object.fromEntries(headerNames.map((value) => [value.toLowerCase(), value]));
       const headers = Object.keys(headerMap);
-      const formativeColumns = headers.filter((value) => /^f\\d+$/.test(value)).sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)));
-      const summativeColumns = headers.filter((value) => /^u\\d+$/.test(value)).sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)));
+      const formativeColumns = headers.filter((value) => /^f\d+$/.test(value)).sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)));
+      const summativeColumns = headers.filter((value) => /^u\d+$/.test(value)).sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)));
       const astsColumn = headers.includes('asts') ? 'asts' : (headers.includes('asat') ? 'asat' : '');
       const hasFormative = formativeColumns.length > 0 || headers.includes('formatif');
       const hasSummative = summativeColumns.length > 0 || headers.includes('sumatif');
@@ -912,7 +912,7 @@ export default function TeacherPage() {
 
 
   function normalizeImportLabel(value) {
-    return String(value || '').trim().toLowerCase().replace(/\\s+/g, ' ');
+    return String(value || '').trim().toLowerCase().replace(/\s+/g, ' ');
   }
 
   async function downloadAllAssignmentsGradeTemplate() {
@@ -979,12 +979,12 @@ export default function TeacherPage() {
       if (parsed.length > 1000) throw new Error('Maksimal 1.000 baris siswa per file.');
       const firstHeaders = Object.keys(parsed[0]).map((v) => String(v).trim().toLowerCase());
       if (!['kelas', 'mata_pelajaran', 'nis', 'nama_siswa', 'asts', 'asas'].every((h) => firstHeaders.includes(h)) ||
-          !firstHeaders.some((h) => /^f\\d+$/.test(h)) || !firstHeaders.some((h) => /^u\\d+$/.test(h))) {
+          !firstHeaders.some((h) => /^f\d+$/.test(h)) || !firstHeaders.some((h) => /^u\d+$/.test(h))) {
         throw new Error('Header tidak sesuai. Unduh dan gunakan template Semua Penugasan.');
       }
       const headerMap = Object.fromEntries(Object.keys(parsed[0]).map((v) => [String(v).trim().toLowerCase(), v]));
-      const formativeColumns = firstHeaders.filter((h) => /^f\\d+$/.test(h)).sort((a,b)=>Number(a.slice(1))-Number(b.slice(1)));
-      const summativeColumns = firstHeaders.filter((h) => /^u\\d+$/.test(h)).sort((a,b)=>Number(a.slice(1))-Number(b.slice(1)));
+      const formativeColumns = firstHeaders.filter((h) => /^f\d+$/.test(h)).sort((a,b)=>Number(a.slice(1))-Number(b.slice(1)));
+      const summativeColumns = firstHeaders.filter((h) => /^u\d+$/.test(h)).sort((a,b)=>Number(a.slice(1))-Number(b.slice(1)));
       const assignmentByLabel = new Map(assignments.map((a) => [
         normalizeImportLabel(a.class.className) + '|' + normalizeImportLabel(a.subject.subjectName), a
       ]));
