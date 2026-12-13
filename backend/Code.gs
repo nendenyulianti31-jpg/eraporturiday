@@ -4001,7 +4001,7 @@ function summarizeTpDescriptionsWithAi_(descriptions) {
         generationConfig: {
           temperature: 0.1,
           maxOutputTokens: 512,
-          thinkingConfig: { thinkingLevel: 'MINIMAL' }
+          thinkingConfig: { thinkingLevel: 'LOW' }
         }
       }),
       muteHttpExceptions: true
