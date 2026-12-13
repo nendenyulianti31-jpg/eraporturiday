@@ -267,7 +267,7 @@ export default function TeacherPage() {
   }, [token]);
 
   useEffect(() => {
-    if (['nilai', 'capaian'].includes(activeTab) && activeAssignment) loadTpData(activeAssignment, '');
+    if (['nilai', 'capaian', 'preview'].includes(activeTab) && activeAssignment) loadTpData(activeAssignment, '');
   }, [activeTab, activeAssignment, loadTpData]);
 
   useEffect(() => {
@@ -404,6 +404,32 @@ export default function TeacherPage() {
     () => gradeTableRows.filter((row) => row.finalScore !== null && row.grade?.status !== 'FINAL').length,
     [gradeTableRows]
   );
+  const teacherPreviewRows = useMemo(() => {
+    const subjectId = String(activeAssignment?.subject?.subjectId || '');
+    return previewReports.map((report) => {
+      const studentId = String(report.student?.studentId || '');
+      const savedRow = rows.find((item) => String(item.student?.studentId || '') === studentId);
+      const savedGrade = savedRow?.grade || null;
+      const reportItem = (report.grades || []).find((item) =>
+        String(item.subject?.subjectId || '') === subjectId
+      );
+      const reportGrade = reportItem?.grade || null;
+      const reportScore = reportGrade?.finalScore;
+      const savedScore = savedGrade?.finalScore;
+      const finalScore = reportScore !== '' && reportScore !== null && reportScore !== undefined
+        ? reportScore
+        : savedScore !== '' && savedScore !== null && savedScore !== undefined ? savedScore : '';
+      const achievementDescription = String(
+        reportGrade?.achievementDescription || savedGrade?.achievementDescription || ''
+      ).trim();
+      return {
+        student: report.student || savedRow?.student || {},
+        status: String(savedGrade?.status || reportGrade?.status || '').toUpperCase(),
+        finalScore,
+        achievementDescription
+      };
+    });
+  }, [previewReports, rows, activeAssignment]);
 
   function addTpDefinitionToDrafts() {
     if (locked || tpSaving || editingTpId || !activeAssignment) return;
@@ -1259,7 +1285,7 @@ export default function TeacherPage() {
           <div className="mt-4 rounded-xl border border-line bg-canvas p-4">
             <p className="mb-3 text-xs font-semibold text-ink">Daftar Tujuan Pembelajaran</p>
             <div className="grid gap-3 md:grid-cols-[110px_minmax(0,1fr)_auto]">
-              <div><label className="form-label">Nomor TP / Formatif</label><input type="number" min="1" max="99" className="field-control" value={tpSequence} onChange={e=>setTpSequence(e.target.value)} disabled={locked||tpSaving||Boolean(editingTpId)}/><p className="mt-1 text-[10px] leading-4 text-muted">{editingTpId?'Nomor TP tetap agar pasangan nilai Formatif tidak berubah.':'Nomor TP terhubung dengan nilai Formatif bernomor sama. TP dapat dibuat dengan nomor berapa pun dan tidak wajib berurutan.'}</p></div>
+              <div><label className="form-label">Nomor TP / Formatif</label><input type="number" min="1" max="99" className="field-control" value={tpSequence} onChange={e=>setTpSequence(e.target.value)} disabled={locked||tpSaving||Boolean(editingTpId)}/></div>
               <div><label className="form-label">Rumusan tujuan pembelajaran</label><input className="field-control" value={tpTitle} onChange={e=>setTpTitle(e.target.value)} placeholder="Contoh: Menerapkan struktur kontrol dalam program" disabled={locked||tpSaving}/></div>
               <div className="flex items-end gap-2">
                 {editingTpId ? <>
@@ -1272,6 +1298,7 @@ export default function TeacherPage() {
                 </> : <button type="button" disabled={locked||tpSaving||!tpTitle.trim()||!Number(tpSequence)} onClick={addTpDefinitionToDrafts} className="button-primary whitespace-nowrap">＋ Tambah ke daftar</button>}
               </div>
             </div>
+            <p className="mt-2 text-[11px] leading-5 text-muted">{editingTpId?'Nomor TP tetap agar pasangan nilai Formatif tidak berubah.':'Nomor TP terhubung dengan nilai Formatif bernomor sama. TP dapat dibuat dengan nomor berapa pun dan tidak wajib berurutan.'}</p>
             {tpDefinitionDrafts.length>0&&<div className="mt-4 overflow-hidden rounded-lg border border-line bg-white">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-3 py-2.5">
                 <div><p className="text-xs font-semibold text-ink">Daftar TP yang belum disimpan</p><p className="mt-0.5 text-[11px] text-muted">Isi beberapa TP terlebih dahulu, lalu simpan sekaligus.</p></div>
@@ -1328,6 +1355,23 @@ export default function TeacherPage() {
             <button type="button" onClick={prepareAllTeacherReports} disabled={!rows.length || previewLoading} className="button-secondary gap-2">{previewLoading ? 'Menyiapkan rapor…' : 'Pratinjau semua siswa'}</button>
           </div>
           <div className="no-print rounded-xl bg-canvas px-3.5 py-3 text-xs leading-5 text-muted">{activeAssignment ? <><strong className="text-ink">{activeAssignment.class?.className}</strong> · {activeAssignment.subject?.subjectName} · {loadingGrades ? 'Memuat daftar siswa…' : `${rows.length} siswa pada cakupan penugasan.`}</> : 'Pilih penugasan untuk menampilkan siswa.'} Nilai draft dan nilai yang belum difinalisasi tidak ditampilkan di rapor.</div>
+          {!previewLoading && previewReports.length > 0 && <section className="no-print rounded-xl border border-line bg-white p-4">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div><h3 className="text-sm font-semibold text-ink">Verifikasi input mapel: {activeAssignment?.subject?.subjectName || '—'}</h3><p className="mt-1 text-xs leading-5 text-muted">Data berikut dibaca dari penyimpanan aplikasi. Nilai draft dapat diperiksa di sini, tetapi hanya nilai FINAL yang masuk ke rapor cetak.</p></div>
+              <span className="rounded-full bg-brand-50 px-3 py-1.5 text-[10px] font-semibold text-brand-700">{teacherPreviewRows.length} siswa diperiksa</span>
+            </div>
+            <div className="mt-3 overflow-x-auto rounded-lg border border-line">
+              <table className="w-full min-w-[760px] border-collapse text-left text-xs">
+                <thead className="bg-canvas text-[10px] uppercase tracking-wide text-muted"><tr><th className="px-3 py-3">Siswa</th><th className="px-3 py-3">Status tersimpan</th><th className="px-3 py-3 text-center">Nilai akhir</th><th className="px-3 py-3">Capaian kompetensi tersimpan</th></tr></thead>
+                <tbody>{teacherPreviewRows.map((item, index) => <tr key={item.student?.studentId || 'teacher-preview-' + index} className="border-t border-line align-top">
+                  <td className="px-3 py-3"><p className="font-semibold text-ink">{item.student?.fullName || '—'}</p><p className="mt-1 text-[10px] text-muted">NIS {item.student?.nis || '—'}</p></td>
+                  <td className="px-3 py-3"><span className={item.status === 'FINAL' ? 'inline-flex rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold text-emerald-700' : item.status === 'DRAFT' ? 'inline-flex rounded-full bg-amber-50 px-2.5 py-1 text-[10px] font-semibold text-amber-800' : 'inline-flex rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-semibold text-muted'}>{item.status || 'BELUM DISIMPAN'}</span></td>
+                  <td className="px-3 py-3 text-center"><span className="font-semibold tabular-nums text-ink">{item.finalScore === '' ? 'Belum lengkap' : Number(item.finalScore).toLocaleString('id-ID', { maximumFractionDigits: 2 })}</span></td>
+                  <td className="max-w-[520px] whitespace-pre-line px-3 py-3 leading-5 text-ink">{item.achievementDescription || 'Belum ada capaian kompetensi tersimpan.'}</td>
+                </tr>)}</tbody>
+              </table>
+            </div>
+          </section>}
           {previewLoading ? <div className="rounded-xl bg-canvas px-4 py-10 text-center text-sm text-muted">Sedang menyiapkan rapor lengkap…</div> : previewReports.length ? <ReportPrint reports={previewReports} /> : <div className="rounded-xl bg-canvas px-4 py-10 text-center text-sm text-muted">Pilih siswa atau tampilkan seluruh rapor kelas untuk melihat pratinjau.</div>}
         </> : <div className="rounded-xl bg-canvas px-4 py-10 text-center text-sm text-muted">Belum ada penugasan aktif untuk menampilkan rapor.</div>}
       </section>}
