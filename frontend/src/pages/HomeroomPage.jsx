@@ -282,7 +282,7 @@ export default function HomeroomPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 xl:flex-row xl:items-end xl:justify-between">
         <div><p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-700">Ruang Wali Kelas</p><h1 className="mt-1 text-2xl font-semibold tracking-tight text-ink sm:text-3xl">Data rapor dan perkembangan siswa</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-muted">Pantau kelengkapan nilai, catat ketidakhadiran dan kegiatan siswa, lalu siapkan rapor per siswa atau seluruh kelas.</p></div>
-        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-white px-3.5 py-2.5 text-xs text-muted"><span className="font-semibold text-ink">{term?.academicYear || 'Tahun ajaran belum diatur'}</span><span className="text-slate-300">·</span>{term?.semester || '—'}</div>
+        
       </div>
 
       <form onSubmit={saveProfile} className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
