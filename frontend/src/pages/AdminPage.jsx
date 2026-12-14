@@ -123,6 +123,11 @@ export default function AdminPage() {
   const [loginImageBusy, setLoginImageBusy] = useState(false);
   const [loginImageError, setLoginImageError] = useState('');
 
+  useEffect(() => {
+    if (!loginImagePreview || !loginImagePreview.startsWith('blob:')) return undefined;
+    return () => URL.revokeObjectURL(loginImagePreview);
+  }, [loginImagePreview]);
+
   const activeYear = settings?.activeAcademicYear || '2026/2027';
   const activeSemester = settings?.activeSemester || 'GANJIL';
 
@@ -494,6 +499,8 @@ export default function AdminPage() {
     }
 
     setLoginImageBusy(true);
+    const previewUrl = URL.createObjectURL(file);
+    setLoginImagePreview(previewUrl);
     try {
       const source = await new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -502,10 +509,7 @@ export default function AdminPage() {
         reader.readAsDataURL(file);
       });
 
-      // Tampilkan pratinjau lokal seketika; gambar aktif lama tidak dihapus
-      // sebelum server mengonfirmasi penyimpanan gambar baru.
-      setLoginImagePreview(source);
-
+      // FileReader dipakai untuk mengirim data; preview blob sudah tampil tanpa menunggu konversi.
       const image = await new Promise((resolve, reject) => {
         const img = new Image();
         img.onload = () => resolve(img);
@@ -543,7 +547,7 @@ export default function AdminPage() {
       setLoginImageUrl(result.loginImageUrl);
       // Pertahankan preview lokal agar gambar tetap terlihat meskipun Drive
       // membatasi akses langsung browser ke DOMAIN_WITH_LINK.
-      setLoginImagePreview(source);
+      setLoginImagePreview(previewUrl);
       setLoginImageError('');
       showNotice('Gambar sisi kanan login berhasil disimpan dan sekarang aktif.');
     } catch (error) {
