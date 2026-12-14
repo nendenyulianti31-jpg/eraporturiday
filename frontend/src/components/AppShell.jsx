@@ -3,7 +3,7 @@ import { gsap } from 'gsap';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowLeftRight, BookOpen, ChevronDown, GraduationCap, LayoutDashboard, LogOut, Menu, School,
-  Settings2, Users, UserRoundCheck, X, LockKeyhole, ShieldCheck, ContactRound, ClipboardList, FileText, FilePenLine, Eye, Lock
+  Settings2, Users, UserRoundCheck, X, LockKeyhole, ShieldCheck, ContactRound, ClipboardList, FileText, FilePenLine, Eye, Lock, Printer
 } from 'lucide-react';
 import { useAuth } from '../AuthContext.jsx';
 import { api } from '../api.js';
@@ -20,7 +20,8 @@ const iconMap = {
     { to: '/teacher?tab=preview', label: 'Preview Rapor', icon: Eye }
   ],
   WALI_KELAS: [
-    { to: '/homeroom', label: 'Ruang Wali Kelas', icon: UserRoundCheck }
+    { to: '/homeroom', label: 'Ruang Wali Kelas', icon: UserRoundCheck },
+    { to: '/homeroom/print', label: 'Cetak Rapor', icon: Printer }
   ]
 };
 
