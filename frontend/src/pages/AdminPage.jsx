@@ -541,7 +541,9 @@ export default function AdminPage() {
         throw new Error('Server belum mengembalikan alamat gambar. Periksa deployment Apps Script.');
       }
       setLoginImageUrl(result.loginImageUrl);
-      setLoginImagePreview('');
+      // Pertahankan preview lokal agar gambar tetap terlihat meskipun Drive
+      // membatasi akses langsung browser ke DOMAIN_WITH_LINK.
+      setLoginImagePreview(source);
       setLoginImageError('');
       showNotice('Gambar sisi kanan login berhasil disimpan dan sekarang aktif.');
     } catch (error) {
