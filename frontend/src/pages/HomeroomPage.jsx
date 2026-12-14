@@ -18,21 +18,40 @@ function emptyExtra() {
 }
 
 function emptyP5() {
-  return { p5Id: '', theme: '', dimension: '', achievementLevel: 'Baik', strength: '', guidance: '' };
+  return { p5Id: '', theme: '', mainDimension: '', growthDimension: '', achievementLevel: 'Baik', specialNote: '' };
 }
 
-function formatP5Description(form) {
-  return [
-    form.strength.trim() ? `Menunjukkan penguasaan: ${form.strength.trim()}` : '',
-    form.guidance.trim() ? `Perlu bimbingan/penguatan: ${form.guidance.trim()}` : ''
-  ].filter(Boolean).join('\n');
+function generateKokurikulerDescription(form, studentName) {
+  const name = String(studentName || 'Ananda').trim();
+  const theme = String(form.theme || 'kegiatan kokurikuler').trim();
+  const level = String(form.achievementLevel || 'Baik').trim();
+  const main = String(form.mainDimension || 'dimensi yang menjadi fokus').trim();
+  const growth = String(form.growthDimension || 'dimensi pengembangan').trim();
+  const note = String(form.specialNote || '').trim();
+  const opening = level === 'Sangat Baik' ? 'menunjukkan capaian yang sangat baik' : level === 'Baik' ? 'menunjukkan capaian yang baik' : level === 'Cukup' ? 'menunjukkan capaian yang cukup dan terus berkembang' : 'sedang mengembangkan capaian dan masih memerlukan pendampingan';
+  const first = `Ananda ${name} ${opening} dalam kegiatan ${theme}, terutama pada dimensi ${main}.`;
+  const second = note ? ` ${note.replace(/[.!?]+$/, '')}.` : '';
+  const last = `Ke depan, Ananda perlu terus mengasah dimensi ${growth} melalui latihan dan keterlibatan aktif.`;
+  return `${first}${second} ${last}`.replace(/\s+/g, ' ').trim();
 }
 
-function parseP5Description(value = '') {
-  const text = String(value || '');
-  const strength = text.match(/Menunjukkan penguasaan:\s*([\s\S]*?)(?=\nPerlu bimbingan\/penguatan:|$)/i)?.[1]?.trim() || text;
-  const guidance = text.match(/Perlu bimbingan\/penguatan:\s*([\s\S]*)$/i)?.[1]?.trim() || '';
-  return { strength, guidance };
+function parseP5Dimension(value = '') {
+  try {
+    const parsed = JSON.parse(String(value || ''));
+    if (parsed && typeof parsed === 'object') return { mainDimension: parsed.mainDimension || '', growthDimension: parsed.growthDimension || '' };
+  } catch { /* format lama berupa satu daftar dimensi */ }
+  const legacy = String(value || '').split(',').map((item) => item.trim()).filter(Boolean);
+  return { mainDimension: legacy[0] || '', growthDimension: legacy[1] || '' };
+}
+
+function generateHomeroomNote(studentName, average, alphaDays) {
+  const name = String(studentName || 'Ananda').trim();
+  const score = Number(average);
+  const alpha = Number(alphaDays || 0);
+  if (alpha >= 3) return `${name}, tingkatkan kedisiplinan kehadiran di sekolah agar tidak tertinggal materi praktik maupun teori. Biasakan hadir tepat waktu dan tunjukkan tanggung jawab sebagai calon tenaga kerja yang andal.`;
+  if (score >= 85) return `${name}, pertahankan prestasi akademik dan kedisiplinan yang sudah sangat baik. Terus kembangkan tanggung jawab serta jadilah teladan positif bagi teman-teman.`;
+  if (score >= 75 && score <= 84) return `${name}, usaha belajar Ananda sudah baik. Tingkatkan ketekunan dan fokus dalam pembelajaran serta praktik agar semakin siap menghadapi dunia kerja.`;
+  return `${name}, jangan mudah menyerah dalam belajar. Lebih aktiflah bertanya, rajin mengulang materi, dan terus latih keterampilan agar berkembang serta siap menghadapi dunia kerja.`;
 }
 
 function StatCard({ label, value, helper, icon: Icon }) {
@@ -167,7 +186,9 @@ export default function HomeroomPage() {
       izinDays: Number(report.attendance?.izinDays || 0),
       alphaDays: Number(report.attendance?.alphaDays || 0)
     });
-    setNote(report.homeroomNote || '');
+    const scored = (report.grades || []).map((item) => Number(item.finalScore)).filter((value) => Number.isFinite(value));
+    const average = scored.length ? scored.reduce((sum, value) => sum + value, 0) / scored.length : 0;
+    setNote(report.homeroomNote || generateHomeroomNote(report.student?.fullName, average, report.attendance?.alphaDays));
     setExtraForm(emptyExtra());
     setP5Form(emptyP5());
   }, [report]);
@@ -220,7 +241,7 @@ export default function HomeroomPage() {
     if (!p5Form.p5Id && (report?.p5 || []).length >= 2) { setError('Maksimal dua tema/topik kokurikuler per siswa setiap semester.'); return; }
     setSaving(true); setError(''); setNotice('');
     try {
-      await api.homeroomP5Save({ p5Id: p5Form.p5Id, theme: p5Form.theme, dimension: p5Form.dimension, achievementLevel: p5Form.achievementLevel, description: formatP5Description(p5Form), studentId, classId, ...term }, token);
+      await api.homeroomP5Save({ p5Id: p5Form.p5Id, theme: p5Form.theme, mainDimension: p5Form.mainDimension, growthDimension: p5Form.growthDimension, achievementLevel: p5Form.achievementLevel, specialNote: p5Form.specialNote, studentName: selectedStudent.fullName, studentId, classId, ...term }, token);
       setNotice('Data kokurikuler berhasil disimpan.');
       await reloadReport();
     } catch (saveError) { setError(saveError.message || 'Data kokurikuler belum dapat disimpan.'); }
@@ -264,7 +285,7 @@ export default function HomeroomPage() {
   }
 
   function startEditP5(item) {
-    setP5Form({ p5Id: item.p5Id, theme: item.theme || '', dimension: item.dimension || '', achievementLevel: item.achievementLevel || 'Baik', ...parseP5Description(item.description || '') });
+    setP5Form({ p5Id: item.p5Id, theme: item.theme || '', ...parseP5Dimension(item.dimension), achievementLevel: item.achievementLevel || 'Baik', specialNote: '' });
     setActiveTab('p5');
   }
 
@@ -372,9 +393,9 @@ export default function HomeroomPage() {
 
                       {activeTab === 'ekskul' && <div className="space-y-4"><div><h3 className="text-sm font-semibold text-ink">Kegiatan ekstrakurikuler</h3><p className="mt-1 text-xs text-muted">Tambahkan kegiatan, predikat, dan keterangan peserta didik.</p></div>{(report.extracurriculars || []).length > 0 && <div className="space-y-2">{report.extracurriculars.map((item) => <div key={item.extracurricularId} className="flex flex-col gap-2 rounded-xl border border-line p-3 sm:flex-row sm:items-center sm:justify-between"><div className="min-w-0"><p className="text-sm font-semibold text-ink">{item.activityName}</p><p className="mt-1 text-xs text-muted">{item.achievement || 'Tanpa predikat'} · {item.description || 'Tanpa keterangan'}</p></div><button type="button" onClick={() => startEditExtra(item)} className="button-secondary min-h-8 px-3 py-1.5 text-xs">Ubah</button></div>)}</div>}<form onSubmit={saveExtra} className="space-y-3 rounded-xl bg-canvas p-3.5"><div className="flex items-center justify-between"><h4 className="text-xs font-semibold text-ink">{extraForm.extracurricularId ? 'Ubah kegiatan' : 'Tambah kegiatan'}</h4>{extraForm.extracurricularId && <button type="button" onClick={() => setExtraForm(emptyExtra())} className="text-[11px] font-semibold text-brand-700">Batal ubah</button>}</div><Field label="Nama kegiatan"><input className="field-control" required maxLength="150" value={extraForm.activityName} onChange={(event) => setExtraForm((current) => ({ ...current, activityName: event.target.value }))} placeholder="Contoh: Pramuka" /></Field><Field label="Predikat / pencapaian"><input className="field-control" value={extraForm.achievement} onChange={(event) => setExtraForm((current) => ({ ...current, achievement: event.target.value }))} placeholder="Contoh: Baik" /></Field><Field label="Keterangan"><textarea className="field-control min-h-20" value={extraForm.description} onChange={(event) => setExtraForm((current) => ({ ...current, description: event.target.value }))} placeholder="Keterangan kegiatan dan perkembangan siswa…" /></Field><button type="submit" disabled={saving} className="button-primary gap-2"><Save size={15} />{saving ? 'Menyimpan…' : 'Simpan kegiatan'}</button></form></div>}
 
-                      {activeTab === 'p5' && <div className="space-y-4"><div><h3 className="text-sm font-semibold text-ink">Kokurikuler</h3><p className="mt-1 text-xs text-muted">Isi maksimal dua tema/topik per siswa per semester. Pilih dimensi profil lulusan dan tulis hasil pengamatan yang dikaitkan dengan aktivitas nyata.</p></div>{(report.p5 || []).length > 0 && <div className="space-y-2">{report.p5.map((item) => <div key={item.p5Id} className="flex flex-col gap-2 rounded-xl border border-line p-3 sm:flex-row sm:items-center sm:justify-between"><div className="min-w-0"><p className="text-sm font-semibold text-ink">{item.theme}</p><p className="mt-1 text-xs text-muted">{item.dimension} · {item.achievementLevel}</p><p className="mt-1 text-xs leading-5 text-muted">{item.description || 'Tanpa deskripsi'}</p></div><button type="button" onClick={() => startEditP5(item)} className="button-secondary min-h-8 px-3 py-1.5 text-xs">Ubah</button></div>)}</div>}<form onSubmit={saveP5} className="space-y-3 rounded-xl bg-canvas p-3.5"><div className="flex items-center justify-between"><h4 className="text-xs font-semibold text-ink">{p5Form.p5Id ? 'Ubah tema/topik kokurikuler' : 'Tambah tema/topik kokurikuler'}</h4>{p5Form.p5Id && <button type="button" onClick={() => setP5Form(emptyP5())} className="text-[11px] font-semibold text-brand-700">Batal ubah</button>}</div><Field label="Tema / topik kegiatan"><input className="field-control" required maxLength="150" value={p5Form.theme} onChange={(event) => setP5Form((current) => ({ ...current, theme: event.target.value }))} placeholder="Contoh: Gerakan 7 Kebiasaan Anak Indonesia Hebat / Bangun Pagi dan Tidur Cepat" /></Field><fieldset><legend className="form-label">Dimensi profil lulusan</legend><p className="mb-2 text-[11px] text-muted">Boleh memilih lebih dari satu dimensi.</p><div className="grid gap-2 sm:grid-cols-2">{['Keimanan dan ketakwaan terhadap Tuhan Yang Maha Esa','Kewargaan','Penalaran kritis','Kreativitas','Kolaborasi','Kemandirian','Kesehatan','Komunikasi'].map((dimension) => <label key={dimension} className="flex items-start gap-2 rounded-lg border border-line bg-white px-3 py-2 text-xs text-ink"><input type="checkbox" checked={String(p5Form.dimension || '').split(',').map((value) => value.trim()).includes(dimension)} onChange={(event) => setP5Form((current) => { const selected = String(current.dimension || '').split(',').map((value) => value.trim()).filter(Boolean); const next = event.target.checked ? [...selected.filter((value) => value !== dimension), dimension] : selected.filter((value) => value !== dimension); return { ...current, dimension: next.join(', ') }; })} className="mt-0.5 accent-brand-700" /><span>{dimension}</span></label>)}</div></fieldset><Field label="Tingkat capaian"><select className="field-control" value={p5Form.achievementLevel} onChange={(event) => setP5Form((current) => ({ ...current, achievementLevel: event.target.value }))}><option>Sangat Baik</option><option>Baik</option><option>Cukup</option></select></Field><Field label="Menunjukkan penguasaan"><textarea className="field-control min-h-20" required maxLength="1000" value={p5Form.strength} onChange={(event) => setP5Form((current) => ({ ...current, strength: event.target.value }))} placeholder="Tuliskan kemampuan, sikap, atau dimensi yang sudah dikuasai berdasarkan kegiatan nyata." /></Field><Field label="Perlu bimbingan / penguatan"><textarea className="field-control min-h-20" required maxLength="1000" value={p5Form.guidance} onChange={(event) => setP5Form((current) => ({ ...current, guidance: event.target.value }))} placeholder="Tuliskan aspek yang masih perlu dibimbing atau ditingkatkan." /></Field><p className="text-[11px] leading-5 text-muted">Kedua bagian akan digabung otomatis pada ringkasan Kokurikuler di rapor.</p><button type="submit" disabled={saving || (!p5Form.p5Id && (report.p5 || []).length >= 2)} className="button-primary gap-2"><Save size={15} />{saving ? 'Menyimpan…' : 'Simpan kokurikuler'}</button></form></div>}
+                      {activeTab === 'p5' && <div className="space-y-4"><div><h3 className="text-sm font-semibold text-ink">Kokurikuler</h3><p className="mt-1 text-xs text-muted">Isi maksimal dua tema/topik per siswa per semester. Pilih dimensi profil lulusan dan tulis hasil pengamatan yang dikaitkan dengan aktivitas nyata.</p></div>{(report.p5 || []).length > 0 && <div className="space-y-2">{report.p5.map((item) => <div key={item.p5Id} className="flex flex-col gap-2 rounded-xl border border-line p-3 sm:flex-row sm:items-center sm:justify-between"><div className="min-w-0"><p className="text-sm font-semibold text-ink">{item.theme}</p><p className="mt-1 text-xs text-muted">{item.dimension} · {item.achievementLevel}</p><p className="mt-1 text-xs leading-5 text-muted">{item.description || 'Tanpa deskripsi'}</p></div><button type="button" onClick={() => startEditP5(item)} className="button-secondary min-h-8 px-3 py-1.5 text-xs">Ubah</button></div>)}</div>}<form onSubmit={saveP5} className="space-y-3 rounded-xl bg-canvas p-3.5"><div className="flex items-center justify-between"><h4 className="text-xs font-semibold text-ink">{p5Form.p5Id ? 'Ubah tema/topik kokurikuler' : 'Tambah tema/topik kokurikuler'}</h4>{p5Form.p5Id && <button type="button" onClick={() => setP5Form(emptyP5())} className="text-[11px] font-semibold text-brand-700">Batal ubah</button>}</div><Field label="Tema / topik kegiatan"><input className="field-control" required maxLength="150" value={p5Form.theme} onChange={(event) => setP5Form((current) => ({ ...current, theme: event.target.value }))} placeholder="Contoh: Gerakan 7 Kebiasaan Anak Indonesia Hebat / Bangun Pagi dan Tidur Cepat" /></Field><Field label="Dimensi fokus utama"><select className="field-control" required value={p5Form.mainDimension} onChange={(event) => setP5Form((current) => ({ ...current, mainDimension: event.target.value }))}><option value="">Pilih dimensi utama</option>{['Keimanan dan ketakwaan terhadap Tuhan Yang Maha Esa','Kewargaan','Penalaran kritis','Kreativitas','Kolaborasi','Kemandirian','Kesehatan','Komunikasi'].map((item) => <option key={item}>{item}</option>)}</select></Field><Field label="Dimensi pengembangan"><select className="field-control" required value={p5Form.growthDimension} onChange={(event) => setP5Form((current) => ({ ...current, growthDimension: event.target.value }))}><option value="">Pilih dimensi yang perlu dikuatkan</option>{['Keimanan dan ketakwaan terhadap Tuhan Yang Maha Esa','Kewargaan','Penalaran kritis','Kreativitas','Kolaborasi','Kemandirian','Kesehatan','Komunikasi'].map((item) => <option key={item}>{item}</option>)}</select></Field><Field label="Predikat kokurikuler"><select className="field-control" value={p5Form.achievementLevel} onChange={(event) => setP5Form((current) => ({ ...current, achievementLevel: event.target.value }))}><option>Sangat Baik</option><option>Baik</option><option>Cukup</option><option>Kurang</option></select></Field><Field label="Catatan khusus kokurikuler (opsional)"><textarea className="field-control min-h-20" maxLength="300" value={p5Form.specialNote} onChange={(event) => setP5Form((current) => ({ ...current, specialNote: event.target.value }))} placeholder="Tambahkan pengamatan khusus bila diperlukan." /></Field><div className="rounded-xl border border-brand-100 bg-brand-50/50 p-3"><p className="text-[11px] font-semibold text-brand-800">Pratinjau deskripsi otomatis</p><p className="mt-1 text-xs leading-5 text-ink">{generateKokurikulerDescription(p5Form, selectedStudent.fullName)}</p></div><button type="submit" disabled={saving || (!p5Form.p5Id && (report.p5 || []).length >= 2)} className="button-primary gap-2"><Save size={15} />{saving ? 'Menyimpan…' : 'Simpan kokurikuler'}</button></form></div>}
 
-                      {activeTab === 'catatan' && <form onSubmit={saveNote} className="space-y-4"><div><h3 className="text-sm font-semibold text-ink">Catatan wali kelas</h3><p className="mt-1 text-xs text-muted">Catatan perkembangan, apresiasi, dan arahan untuk peserta didik.</p></div><Field label="Catatan"><textarea className="field-control min-h-40" required maxLength="2000" value={note} onChange={(event) => setNote(event.target.value)} placeholder="Tuliskan catatan wali kelas untuk rapor siswa…" /></Field><div className="text-right text-[11px] text-muted">{note.length}/2000 karakter</div><button type="submit" disabled={saving} className="button-primary gap-2"><Save size={15} />{saving ? 'Menyimpan…' : 'Simpan catatan'}</button></form>}
+                      {activeTab === 'catatan' && <form onSubmit={saveNote} className="space-y-4"><div><h3 className="text-sm font-semibold text-ink">Catatan wali kelas</h3><p className="mt-1 text-xs text-muted">Catatan perkembangan, apresiasi, dan arahan untuk peserta didik.</p></div><div className="rounded-xl border border-brand-100 bg-brand-50/50 p-3"><p className="text-[11px] font-semibold text-brand-800">Narasi otomatis berdasarkan nilai dan kehadiran</p><p className="mt-1 text-xs leading-5 text-muted">Narasi dibuat mengikuti prioritas alpa dan rentang rata-rata nilai. Bapak/Ibu tetap dapat menyuntingnya.</p></div><Field label="Catatan wali kelas"><textarea className="field-control min-h-32" required maxLength="2000" value={note} onChange={(event) => setNote(event.target.value)} placeholder="Narasi otomatis akan tampil di sini dan dapat disunting…" /></Field><div className="text-right text-[11px] text-muted">{note.length}/2000 karakter</div><button type="submit" disabled={saving} className="button-primary gap-2"><Save size={15} />{saving ? 'Menyimpan…' : 'Simpan catatan'}</button></form>}
                     </div>
                   )}
                 </>
