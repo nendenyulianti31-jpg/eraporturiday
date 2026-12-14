@@ -3836,6 +3836,54 @@ function saveExtracurricular_(data, user) {
   });
 }
 
+function generateKokurikulerNarrative_(data) {
+  const student = String(data.studentName || 'Ananda').trim();
+  const theme = requiredString_(data.theme, 'Tema kegiatan', 150);
+  const main = requiredString_(data.mainDimension, 'Dimensi fokus utama', 150);
+  const growth = requiredString_(data.growthDimension, 'Dimensi pengembangan', 150);
+  const level = requiredString_(data.achievementLevel, 'Predikat kokurikuler', 50);
+  if (['Sangat Baik', 'Baik', 'Cukup', 'Kurang'].indexOf(level) === -1) {
+    throw apiError_('VALIDATION_ERROR', 'Predikat kokurikuler tidak valid.');
+  }
+  const opening = level === 'Sangat Baik' ? 'menunjukkan capaian yang sangat baik' :
+    level === 'Baik' ? 'menunjukkan capaian yang baik' :
+    level === 'Cukup' ? 'menunjukkan capaian yang cukup dan terus berkembang' :
+    'sedang mengembangkan capaian dan masih memerlukan pendampingan';
+  const first = 'Ananda ' + student + ' ' + opening + ' dalam kegiatan ' + theme + ', terutama pada dimensi ' + main + '.';
+  const special = String(data.specialNote || '').trim().replace(/[.!?]+$/, '');
+  const middle = special ? ' ' + special + '.' : '';
+  const last = 'Ke depan, Ananda perlu terus mengasah dimensi ' + growth + ' melalui latihan dan keterlibatan aktif.';
+  return (first + middle + ' ' + last).replace(/\\s+/g, ' ').trim();
+}
+
+function generateHomeroomNarrative_(studentId, classId, term) {
+  const student = findUniqueEntityById_('Siswa', studentId);
+  const grades = getRows_('Nilai').filter(function (row) {
+    return String(row.studentId) === studentId && String(row.classId) === classId &&
+      String(row.academicYear) === term.academicYear && String(row.semester) === term.semester &&
+      String(row.status || '').toUpperCase() === 'FINAL';
+  }).map(function (row) { return Number(row.finalScore); }).filter(function (score) {
+    return Number.isFinite(score) && score >= 0 && score <= 100;
+  });
+  const average = grades.length ? grades.reduce(function (sum, score) { return sum + score; }, 0) / grades.length : 0;
+  const attendanceRows = getRows_('Absensi').filter(function (row) {
+    return String(row.studentId) === studentId && String(row.classId) === classId &&
+      String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
+  });
+  const alpha = attendanceRows.length ? Number(attendanceRows[0].alphaDays || 0) : 0;
+  const name = String(student && student.fullName || 'Ananda').trim();
+  if (alpha >= 3) {
+    return 'Ananda ' + name + ', tingkatkan kedisiplinan kehadiran di sekolah agar tidak tertinggal materi praktik maupun teori. Biasakan hadir tepat waktu dan tunjukkan tanggung jawab sebagai calon tenaga kerja yang andal.';
+  }
+  if (average >= 85) {
+    return 'Ananda ' + name + ', pertahankan prestasi akademik dan kedisiplinan yang sudah sangat baik. Terus kembangkan tanggung jawab serta jadilah teladan positif bagi teman-teman.';
+  }
+  if (average >= 75 && average <= 84) {
+    return 'Ananda ' + name + ', usaha belajar sudah baik. Tingkatkan ketekunan dan fokus dalam pembelajaran serta praktik agar semakin siap menghadapi dunia kerja.';
+  }
+  return 'Ananda ' + name + ', jangan mudah menyerah dalam belajar. Lebih aktiflah bertanya, rajin mengulang materi, dan terus latih keterampilan agar berkembang serta siap menghadapi dunia kerja.';
+}
+
 function saveP5_(data, user) {
   const studentId = requiredString_(data.studentId, 'ID siswa', 100);
   const classId = requiredString_(data.classId, 'ID kelas', 100);
@@ -3843,8 +3891,13 @@ function saveP5_(data, user) {
   requireHomeroomStudent_(user, studentId, classId);
   const record = {
     p5Id: makeId_(), studentId: studentId, classId: classId, academicYear: term.academicYear, semester: term.semester,
-    theme: requiredString_(data.theme, 'Tema projek', 150), dimension: requiredString_(data.dimension, 'Dimensi', 150),
-    achievementLevel: requiredString_(data.achievementLevel, 'Tingkat capaian', 50), description: String(data.description || ''),
+    theme: requiredString_(data.theme, 'Tema kegiatan', 150),
+    dimension: JSON.stringify({
+      mainDimension: requiredString_(data.mainDimension, 'Dimensi fokus utama', 150),
+      growthDimension: requiredString_(data.growthDimension, 'Dimensi pengembangan', 150)
+    }),
+    achievementLevel: requiredString_(data.achievementLevel, 'Predikat kokurikuler', 50),
+    description: generateKokurikulerNarrative_(data),
     createdAt: nowIso_(), updatedAt: nowIso_(), createdBy: user.userId
   };
   return withWriteLock_(function () {
@@ -3877,7 +3930,7 @@ function saveHomeroomNote_(data, user) {
   const classId = requiredString_(data.classId, 'ID kelas', 100);
   const term = getActiveTerm_(data);
   requireHomeroomStudent_(user, studentId, classId);
-  const note = requiredString_(data.note, 'Catatan wali kelas', 2000);
+  const note = generateHomeroomNarrative_(studentId, classId, term);
   const record = {
     noteId: makeId_(), studentId: studentId, classId: classId, academicYear: term.academicYear,
     semester: term.semester, homeroomTeacherId: user.userId, note: note, createdAt: nowIso_(), updatedAt: nowIso_()
