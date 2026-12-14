@@ -137,6 +137,7 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
   const { token, user } = useAuth();
   const config = SECTIONS[section] || SECTIONS.absensi;
   const requestRef = useRef(0);
+  const tableRequestRef = useRef(0);
   const [classes, setClasses] = useState([]);
   const [classId, setClassId] = useState('');
   const [students, setStudents] = useState([]);
@@ -145,6 +146,8 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
   const [completeness, setCompleteness] = useState(null);
   const [report, setReport] = useState(null);
   const [search, setSearch] = useState('');
+  const [tableReports, setTableReports] = useState({});
+  const [loadingTableReports, setLoadingTableReports] = useState(false);
   const [loadingInitial, setLoadingInitial] = useState(true);
   const [loadingStudents, setLoadingStudents] = useState(false);
   const [loadingReport, setLoadingReport] = useState(false);
@@ -163,6 +166,10 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
 
   const selectedClass = useMemo(() => classes.find((item) => String(item.classId) === String(classId)) || null, [classes, classId]);
   const selectedStudent = useMemo(() => students.find((item) => String(item.studentId) === String(studentId)) || null, [students, studentId]);
+  const filteredStudents = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    return students.filter((student) => !query || [student.fullName, student.nis].some((value) => String(value || '').toLowerCase().includes(query)));
+  }, [students, search]);
   const completenessRow = useMemo(() => (completeness?.classes || []).find((item) => String(item.classId) === String(classId)) || null, [completeness, classId]);
   const finalScores = useMemo(() => (report?.grades || []).map((item) => Number(item.finalScore)).filter((score) => Number.isFinite(score) && score >= 0 && score <= 100), [report]);
   const reportAverage = finalScores.length ? Math.round(finalScores.reduce((sum, score) => sum + score, 0) / finalScores.length * 100) / 100 : null;
@@ -220,7 +227,7 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
       setStudents(nextStudents);
       setCompleteness(completenessResult);
       setStudentId((current) => current && nextStudents.some((item) => String(item.studentId) === String(current))
-        ? current : String(nextStudents[0]?.studentId || ''));
+        ? current : '');
     }).catch((loadError) => {
       if (!active || requestId !== requestRef.current) return;
       setStudents([]);
@@ -242,6 +249,7 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
     try {
       const result = await api.homeroomReport({ studentId, classId, ...term }, token);
       setReport(result);
+      setTableReports((current) => ({ ...current, [String(studentId)]: result }));
     } catch (loadError) {
       setReport(null);
       setError(loadError.message || 'Data siswa belum dapat dimuat.');
@@ -251,6 +259,44 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
   }, [classId, studentId, term, token]);
 
   useEffect(() => { loadReport(); }, [loadReport]);
+
+  useEffect(() => {
+    if (!classId || !term?.academicYear || !term?.semester || !students.length) {
+      setTableReports({});
+      setLoadingTableReports(false);
+      return undefined;
+    }
+    let active = true;
+    const requestId = ++tableRequestRef.current;
+    setTableReports({});
+    setLoadingTableReports(true);
+    (async () => {
+      for (let index = 0; index < students.length; index += 4) {
+        const batch = students.slice(index, index + 4);
+        const results = await Promise.all(batch.map(async (student) => {
+          try {
+            const result = await api.homeroomReport({ studentId: student.studentId, classId, ...term }, token);
+            return { id: String(student.studentId), report: result };
+          } catch (loadError) {
+            return { id: String(student.studentId), error: loadError };
+          }
+        }));
+        if (!active || requestId !== tableRequestRef.current) return;
+        const loaded = results.filter((item) => item.report);
+        if (loaded.length) {
+          setTableReports((current) => ({
+            ...current,
+            ...Object.fromEntries(loaded.map((item) => [item.id, item.report]))
+          }));
+        }
+      }
+    })().catch((loadError) => {
+      if (active && requestId === tableRequestRef.current) setError(loadError.message || 'Data tabel siswa belum dapat dimuat.');
+    }).finally(() => {
+      if (active && requestId === tableRequestRef.current) setLoadingTableReports(false);
+    });
+    return () => { active = false; };
+  }, [classId, students, term, token]);
 
   useEffect(() => {
     if (!report) return;
@@ -297,6 +343,7 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
     if (!classId || !studentId || !term) return;
     const result = await api.homeroomReport({ studentId, classId, ...term }, token);
     setReport(result);
+    setTableReports((current) => ({ ...current, [String(studentId)]: result }));
   }
 
   async function saveAttendance(event) {
@@ -452,18 +499,135 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
             </Field>
             <div className="flex items-center gap-2 rounded-xl bg-canvas px-3.5 py-3 text-xs"><span className="text-muted">Jumlah siswa</span><strong className="text-base tabular-nums text-ink">{students.length}</strong></div>
           </div>
-          {completenessRow && <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-            <SummaryCard label="Jumlah siswa" value={completenessRow.studentCount} helper="Siswa aktif" icon={Users}/>
-            <SummaryCard label="Mata pelajaran" value={completenessRow.subjectCount} helper="Penugasan semester ini" icon={GraduationCap}/>
-            <SummaryCard label="Nilai final" value={`${completenessRow.finalized}/${completenessRow.expected}`} helper={`${completenessRow.completionPercent}% lengkap`} icon={CheckCircle2} tone="green"/>
-            <SummaryCard label="Belum final" value={completenessRow.missing + completenessRow.drafts} helper={`${completenessRow.drafts} draft · ${completenessRow.missing} kosong`} icon={ClipboardList} tone="amber"/>
-          </div>}
         </section>
 
         {locked && <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-900">Semester sedang dikunci oleh Admin. Data dapat dilihat, tetapi tidak dapat disimpan atau diubah.</div>}
 
-        <div className="grid gap-4 xl:grid-cols-[minmax(260px,.72fr)_minmax(0,1.28fr)]">
-          <StudentSelector students={students} selectedId={studentId} onSelect={setStudentId} search={search} onSearch={setSearch} loading={loadingStudents}/>
+        <div className="space-y-4">
+        {section === 'p5' && (
+          <section className="rounded-2xl border border-brand-100 bg-white p-4 shadow-card sm:p-5">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[0.13em] text-brand-700">Tema bersama</p>
+                <h2 className="mt-1 text-sm font-semibold text-ink">Tema kokurikuler untuk seluruh siswa</h2>
+                <p className="mt-1 text-[11px] leading-5 text-muted">Tema yang sama berlaku bagi semua peserta didik pada kelas dan semester aktif.</p>
+              </div>
+              <span className="rounded-full bg-brand-50 px-3 py-1.5 text-[10px] font-semibold text-brand-700">Proses 40% · Produk 35% · Refleksi 25%</span>
+            </div>
+            <div className="mt-3 grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+              <Field label="Tema kokurikuler">
+                <input className="field-control" value={p5Theme} maxLength={150} placeholder="Contoh: Gaya Hidup Berkelanjutan" onChange={(event) => setP5Theme(event.target.value)} disabled={locked || themeLoading}/>
+              </Field>
+              <button type="button" className="button-secondary min-h-10 gap-2" disabled={saving || locked || themeLoading || !p5Theme.trim() || p5Theme.trim() === p5ThemeSaved} onClick={saveTheme}>{themeLoading ? 'Memuat…' : saving ? 'Menyimpan…' : 'Terapkan untuk semua siswa'}</button>
+            </div>
+            <p className="mt-2 text-[10px] text-muted">{p5ThemeSaved ? 'Tema tersimpan untuk kelas: ' + p5ThemeSaved : 'Tema belum disimpan untuk kelas ini.'}</p>
+          </section>
+        )}
+
+        <section className="min-w-0 rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h2 className="text-sm font-semibold text-ink">Tabel {config.title.toLowerCase()}</h2>
+              <p className="mt-1 text-[11px] text-muted">{students.length} siswa · pilih tombol Kelola pada baris untuk mengubah data.</p>
+            </div>
+            <div className="relative w-full sm:max-w-xs">
+              <Search size={15} className="pointer-events-none absolute left-3 top-3.5 text-slate-400"/>
+              <input type="search" className="field-control pl-9" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Cari nama siswa atau NIS…" aria-label="Cari nama siswa atau NIS"/>
+            </div>
+          </div>
+          <div className="mt-4 overflow-x-auto">
+            <table className="w-full min-w-[760px] border-collapse text-left text-xs">
+              <thead className="bg-slate-50 text-muted">
+                <tr>
+                  <th className="whitespace-nowrap px-3 py-3 font-semibold">No.</th>
+                  <th className="whitespace-nowrap px-3 py-3 font-semibold">Nama siswa</th>
+                  <th className="whitespace-nowrap px-3 py-3 font-semibold">NIS</th>
+                  {section === 'absensi' && <>
+                    <th className="whitespace-nowrap px-3 py-3 text-center font-semibold">Sakit</th>
+                    <th className="whitespace-nowrap px-3 py-3 text-center font-semibold">Izin</th>
+                    <th className="whitespace-nowrap px-3 py-3 text-center font-semibold">Tanpa keterangan</th>
+                    <th className="whitespace-nowrap px-3 py-3 text-center font-semibold">Total</th>
+                  </>}
+                  {section === 'p5' && <>
+                    <th className="whitespace-nowrap px-3 py-3 text-center font-semibold">Proses (40%)</th>
+                    <th className="whitespace-nowrap px-3 py-3 text-center font-semibold">Produk/Karya (35%)</th>
+                    <th className="whitespace-nowrap px-3 py-3 text-center font-semibold">Refleksi (25%)</th>
+                    <th className="whitespace-nowrap px-3 py-3 text-center font-semibold">Nilai akhir</th>
+                    <th className="whitespace-nowrap px-3 py-3 font-semibold">Predikat</th>
+                    <th className="min-w-[260px] px-3 py-3 font-semibold">Deskripsi kokurikuler</th>
+                  </>}
+                  {section === 'ekskul' && <>
+                    <th className="min-w-[160px] px-3 py-3 font-semibold">Nama kegiatan</th>
+                    <th className="min-w-[150px] px-3 py-3 font-semibold">Predikat / pencapaian</th>
+                    <th className="min-w-[240px] px-3 py-3 font-semibold">Keterangan</th>
+                  </>}
+                  {section === 'catatan' && <>
+                    <th className="whitespace-nowrap px-3 py-3 text-center font-semibold">Rerata nilai rapor</th>
+                    <th className="whitespace-nowrap px-3 py-3 text-center font-semibold">Tanpa keterangan</th>
+                    <th className="whitespace-nowrap px-3 py-3 font-semibold">Predikat kokurikuler</th>
+                    <th className="min-w-[320px] px-3 py-3 font-semibold">Catatan wali kelas otomatis</th>
+                  </>}
+                  <th className="whitespace-nowrap px-3 py-3 text-right font-semibold">Aksi</th>
+                </tr>
+              </thead>
+              <tbody>
+                {loadingStudents || (loadingTableReports && !Object.keys(tableReports).length) ? (
+                  <tr><td colSpan={section === 'p5' ? 10 : section === 'absensi' ? 8 : section === 'ekskul' ? 7 : 7} className="px-3 py-10 text-center text-muted">Memuat tabel siswa…</td></tr>
+                ) : filteredStudents.length ? filteredStudents.map((student, index) => {
+                  const rowReport = tableReports[String(student.studentId)];
+                  const rowAttendance = rowReport?.attendance || {};
+                  const p5Item = rowReport?.p5?.[0] || null;
+                  const p5Values = p5Item ? parseP5Dimension(p5Item.dimension) : {};
+                  const extras = rowReport?.extracurriculars || [];
+                  const rowScores = (rowReport?.grades || []).map((item) => Number(item.finalScore)).filter((score) => Number.isFinite(score) && score >= 0 && score <= 100);
+                  const rowAverage = rowScores.length ? rowScores.reduce((sum, score) => sum + score, 0) / rowScores.length : null;
+                  const rowAlpha = Number(rowAttendance.alphaDays || 0);
+                  const rowPredicate = p5Item?.achievementLevel || 'Belum dinilai';
+                  const rowNote = rowReport ? (rowReport.homeroomNote || generateHomeroomNote(student.fullName, rowAverage, rowAlpha, rowPredicate)) : 'Memuat catatan…';
+                  const displayNumber = (value) => value === '' || value === null || value === undefined || !Number.isFinite(Number(value)) ? '—' : Number(value).toLocaleString('id-ID', { maximumFractionDigits: 2 });
+                  return (
+                    <tr key={student.studentId} className={"border-t border-line align-top transition-colors " + (String(student.studentId) === String(studentId) ? "bg-brand-50/60" : "hover:bg-slate-50")}>
+                      <td className="px-3 py-3 tabular-nums text-muted">{index + 1}</td>
+                      <td className="px-3 py-3 font-semibold text-ink">{student.fullName}</td>
+                      <td className="px-3 py-3 tabular-nums text-muted">{student.nis || '—'}</td>
+                      {section === 'absensi' && <>
+                        <td className="px-3 py-3 text-center tabular-nums">{displayNumber(rowAttendance.sakitDays)}</td>
+                        <td className="px-3 py-3 text-center tabular-nums">{displayNumber(rowAttendance.izinDays)}</td>
+                        <td className="px-3 py-3 text-center tabular-nums">{displayNumber(rowAttendance.alphaDays)}</td>
+                        <td className="px-3 py-3 text-center font-semibold tabular-nums">{Number(rowAttendance.sakitDays || 0) + Number(rowAttendance.izinDays || 0) + Number(rowAttendance.alphaDays || 0)}</td>
+                      </>}
+                      {section === 'p5' && <>
+                        <td className="px-3 py-3 text-center tabular-nums">{displayNumber(p5Values.processScore)}</td>
+                        <td className="px-3 py-3 text-center tabular-nums">{displayNumber(p5Values.productScore)}</td>
+                        <td className="px-3 py-3 text-center tabular-nums">{displayNumber(p5Values.reflectionScore)}</td>
+                        <td className="px-3 py-3 text-center font-semibold tabular-nums text-ink">{displayNumber(p5Values.finalScore)}</td>
+                        <td className="px-3 py-3">{p5Item?.achievementLevel || '—'}</td>
+                        <td className="max-w-[360px] whitespace-normal px-3 py-3 text-[11px] leading-5 text-muted">{p5Item?.description || '—'}</td>
+                      </>}
+                      {section === 'ekskul' && <>
+                        <td className="px-3 py-3">{extras.length ? extras.map((item) => item.activityName).filter(Boolean).join(', ') : '—'}</td>
+                        <td className="px-3 py-3">{extras.length ? extras.map((item) => item.achievement || '—').join(', ') : '—'}</td>
+                        <td className="max-w-[360px] whitespace-normal px-3 py-3 text-[11px] leading-5 text-muted">{extras.length ? extras.map((item) => item.description || '—').join(' · ') : '—'}</td>
+                      </>}
+                      {section === 'catatan' && <>
+                        <td className="px-3 py-3 text-center font-semibold tabular-nums">{displayNumber(rowAverage)}</td>
+                        <td className="px-3 py-3 text-center tabular-nums">{displayNumber(rowAlpha)}</td>
+                        <td className="px-3 py-3">{rowPredicate}</td>
+                        <td className="max-w-[460px] whitespace-normal px-3 py-3 text-[11px] leading-5 text-muted">{rowNote}</td>
+                      </>}
+                      <td className="px-3 py-3 text-right">
+                        <button type="button" onClick={() => setStudentId(String(student.studentId))} className="button-secondary min-h-8 whitespace-nowrap px-3 text-[11px]">{String(student.studentId) === String(studentId) ? 'Terpilih' : 'Kelola'}</button>
+                      </td>
+                    </tr>
+                  );
+                }) : (
+                  <tr><td colSpan={section === 'p5' ? 10 : section === 'absensi' ? 8 : section === 'ekskul' ? 7 : 7} className="px-3 py-10 text-center text-muted">{search ? 'Siswa tidak ditemukan.' : 'Belum ada siswa pada kelas ini.'}</td></tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
           <section className="min-w-0 rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
             {!selectedStudent ? (
               <div className="flex min-h-72 flex-col items-center justify-center rounded-xl border border-dashed border-line bg-canvas/60 px-5 text-center"><Users size={26} className="text-slate-400"/><h2 className="mt-3 text-sm font-semibold text-ink">Pilih siswa</h2><p className="mt-1 max-w-sm text-xs leading-5 text-muted">Pilih nama siswa pada daftar di sebelah kiri untuk mengisi {config.title.toLowerCase()}.</p></div>
@@ -490,30 +654,23 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
 
                     {section === 'p5' && (
                       <div className="space-y-4">
-                        <section className="rounded-xl border border-brand-100 bg-brand-50/50 p-4">
-                          <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[0.13em] text-brand-700">Tema bersama</p><h3 className="mt-1 text-sm font-semibold text-ink">Tema kokurikuler untuk seluruh siswa</h3><p className="mt-1 text-[11px] leading-5 text-muted">Satu tema yang sama berlaku untuk semua peserta didik pada kelas dan semester ini.</p></div><span className="rounded-full bg-white px-2.5 py-1 text-[10px] font-semibold text-brand-700">40% · 35% · 25%</span></div>
-                          <div className="mt-3 grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
-                            <Field label="Tema kokurikuler">
-                              <input className="field-control bg-white" value={p5Theme} maxLength={150} placeholder="Contoh: Gaya Hidup Berkelanjutan" onChange={(event) => setP5Theme(event.target.value)} disabled={locked || themeLoading}/>
-                            </Field>
-                            <button type="button" className="button-secondary min-h-10 gap-2" disabled={saving || locked || themeLoading || !p5Theme.trim() || p5Theme.trim() === p5ThemeSaved} onClick={saveTheme}>{themeLoading ? 'Memuat…' : saving ? 'Menyimpan…' : 'Terapkan untuk semua'}</button>
-                          </div>
-                          <p className="mt-2 text-[10px] text-muted">{p5ThemeSaved ? 'Tema yang tersimpan: ' + p5ThemeSaved : 'Tema belum disimpan untuk kelas ini.'}</p>
-                        </section>
-
                         {(report.p5 || []).length > 0 && (
-                          <section className="space-y-2">
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                              <h3 className="text-xs font-semibold text-ink">Riwayat kokurikuler siswa</h3>
-                              {(report.p5 || []).length < 2 && p5Form.p5Id && <button type="button" className="button-secondary min-h-8 px-3 text-[11px]" onClick={() => setP5Form(emptyP5())}>＋ Tambah tema/topik kedua</button>}
+                          <section className="overflow-hidden rounded-xl border border-line">
+                            <div className="border-b border-line px-3 py-3"><h3 className="text-xs font-semibold text-ink">Riwayat nilai dan deskripsi kokurikuler siswa</h3></div>
+                            <div className="overflow-x-auto">
+                              <table className="w-full min-w-[850px] text-left text-[11px]">
+                                <thead className="bg-slate-50 text-muted"><tr>
+                                  <th className="px-3 py-2.5 font-semibold">Tema</th><th className="px-3 py-2.5 text-center font-semibold">Proses</th><th className="px-3 py-2.5 text-center font-semibold">Produk/Karya</th><th className="px-3 py-2.5 text-center font-semibold">Refleksi</th><th className="px-3 py-2.5 text-center font-semibold">Nilai akhir</th><th className="px-3 py-2.5 font-semibold">Predikat</th><th className="px-3 py-2.5 font-semibold">Deskripsi</th><th className="px-3 py-2.5 text-right font-semibold">Aksi</th>
+                                </tr></thead>
+                                <tbody>{(report.p5 || []).map((item) => {
+                                  const values = parseP5Dimension(item.dimension);
+                                  const cell = (value) => value === '' || value === null || value === undefined ? '—' : Number(value).toLocaleString('id-ID', { maximumFractionDigits: 2 });
+                                  return <tr key={item.p5Id} className="border-t border-line align-top">
+                                    <td className="px-3 py-3 font-semibold text-ink">{item.theme || p5Theme || '—'}</td><td className="px-3 py-3 text-center tabular-nums">{cell(values.processScore)}</td><td className="px-3 py-3 text-center tabular-nums">{cell(values.productScore)}</td><td className="px-3 py-3 text-center tabular-nums">{cell(values.reflectionScore)}</td><td className="px-3 py-3 text-center font-semibold tabular-nums">{cell(values.finalScore)}</td><td className="px-3 py-3">{item.achievementLevel || '—'}</td><td className="max-w-[280px] whitespace-normal px-3 py-3 leading-5 text-muted">{item.description || '—'}</td><td className="px-3 py-3 text-right"><button type="button" className="button-secondary min-h-8 px-3 text-[11px]" onClick={() => startEditP5(item)}>Ubah</button></td>
+                                  </tr>;
+                                })}</tbody>
+                              </table>
                             </div>
-                            {(report.p5 || []).map((item, index) => {
-                              const values = parseP5Dimension(item.dimension);
-                              return <div key={item.p5Id} className="flex flex-col gap-2 rounded-xl border border-line p-3 sm:flex-row sm:items-center sm:justify-between">
-                                <div className="min-w-0"><p className="text-xs font-semibold text-ink">{item.theme || p5Theme || 'Tema kokurikuler'}</p><p className="mt-1 text-[11px] text-muted">Nilai akhir {values.finalScore === '' ? '—' : fmt(values.finalScore)} · {item.achievementLevel || 'Tanpa predikat'}</p><p className="mt-1 text-[11px] leading-5 text-muted">{item.description || 'Belum ada deskripsi.'}</p></div>
-                                <button type="button" className="button-secondary min-h-8 px-3 text-xs" onClick={() => startEditP5(item)}>Ubah</button>
-                              </div>;
-                            })}
                           </section>
                         )}
 
@@ -538,14 +695,20 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
                     {section === 'ekskul' && (
                       <div className="space-y-4">
                         <div><h3 className="text-sm font-semibold text-ink">Kegiatan ekstrakurikuler</h3><p className="mt-1 text-xs text-muted">Kelola kegiatan, predikat/pencapaian, dan keterangan peserta didik.</p></div>
-                        {(report.extracurriculars || []).length > 0 && <div className="space-y-2">
-                          {report.extracurriculars.map((item) => (
-                            <div key={item.extracurricularId} className="flex flex-col gap-2 rounded-xl border border-line p-3 sm:flex-row sm:items-center sm:justify-between">
-                              <div className="min-w-0"><p className="text-sm font-semibold text-ink">{item.activityName}</p><p className="mt-1 text-xs text-muted">{item.achievement || 'Tanpa predikat'} · {item.description || 'Tanpa keterangan'}</p></div>
-                              <button type="button" onClick={() => startEditExtra(item)} className="button-secondary min-h-8 px-3 py-1.5 text-xs">Ubah</button>
+                        {(report.extracurriculars || []).length > 0 && (
+                          <section className="overflow-hidden rounded-xl border border-line">
+                            <div className="border-b border-line px-3 py-3"><h3 className="text-xs font-semibold text-ink">Riwayat ekstrakurikuler siswa</h3></div>
+                            <div className="overflow-x-auto">
+                              <table className="w-full min-w-[620px] text-left text-[11px]">
+                                <thead className="bg-slate-50 text-muted"><tr><th className="px-3 py-2.5 font-semibold">Nama kegiatan</th><th className="px-3 py-2.5 font-semibold">Predikat / pencapaian</th><th className="px-3 py-2.5 font-semibold">Keterangan</th><th className="px-3 py-2.5 text-right font-semibold">Aksi</th></tr></thead>
+                                <tbody>{(report.extracurriculars || []).map((item) => <tr key={item.extracurricularId} className="border-t border-line align-top">
+                                  <td className="px-3 py-3 font-semibold text-ink">{item.activityName || '—'}</td><td className="px-3 py-3">{item.achievement || '—'}</td><td className="max-w-[320px] whitespace-normal px-3 py-3 leading-5 text-muted">{item.description || '—'}</td><td className="px-3 py-3 text-right"><button type="button" onClick={() => startEditExtra(item)} className="button-secondary min-h-8 px-3 text-[11px]">Ubah</button></td>
+                                </tr>)}</tbody>
+                              </table>
                             </div>
-                          ))}
-                        </div>}
+                          </section>
+                        )}
+
                         <form onSubmit={saveExtra} className="space-y-3 rounded-xl bg-canvas p-4">
                           <div className="flex items-center justify-between"><h4 className="text-xs font-semibold text-ink">{extraForm.extracurricularId ? 'Ubah kegiatan' : 'Tambah kegiatan'}</h4>{extraForm.extracurricularId && <button type="button" onClick={() => setExtraForm(emptyExtra())} className="text-[11px] font-semibold text-brand-700">Batal ubah</button>}</div>
                           <Field label="Nama kegiatan"><input className="field-control" required maxLength="150" value={extraForm.activityName} onChange={(event) => setExtraForm((current) => ({ ...current, activityName: event.target.value }))} placeholder="Contoh: Pramuka"/></Field>
@@ -559,12 +722,6 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
                     {section === 'catatan' && (
                       <div className="space-y-4">
                         <div><h3 className="text-sm font-semibold text-ink">Ringkasan perkembangan siswa</h3><p className="mt-1 text-xs text-muted">Data berikut diambil otomatis dari nilai rapor, absensi, dan predikat kokurikuler.</p></div>
-                        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                          <SummaryCard label="Nama siswa" value={selectedStudent.fullName} helper={'NIS ' + (selectedStudent.nis || '—')} icon={Users}/>
-                          <SummaryCard label="Rerata nilai rapor" value={reportAverage === null ? '—' : fmt(reportAverage)} helper={finalScores.length + ' mata pelajaran FINAL'} icon={GraduationCap} tone="blue"/>
-                          <SummaryCard label="Tanpa keterangan" value={alphaDays} helper="Jumlah hari alpa" icon={CalendarDays} tone={alphaDays >= 3 ? 'red' : 'amber'}/>
-                          <SummaryCard label="Predikat kokurikuler" value={kokurikulerPredicate} helper="Diambil dari Deskripsi Kokurikuler" icon={Award} tone="violet"/>
-                        </div>
                         <form onSubmit={saveNote} className="space-y-3 rounded-xl border border-brand-100 bg-brand-50/40 p-4">
                           <div><h3 className="text-sm font-semibold text-ink">Catatan wali kelas otomatis</h3><p className="mt-1 text-[11px] leading-5 text-muted">Prioritas otomatis: alpa 3 hari atau lebih, lalu rerata nilai ≥85, 75–84, dan di bawah 75. Catatan dapat disesuaikan sebelum disimpan.</p></div>
                           <Field label="Catatan wali kelas"><textarea className="field-control min-h-32 bg-white" required maxLength="2000" value={note} onChange={(event) => setNote(event.target.value)}/></Field>
