@@ -503,7 +503,10 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
 
                         {(report.p5 || []).length > 0 && (
                           <section className="space-y-2">
-                            <h3 className="text-xs font-semibold text-ink">Riwayat kokurikuler siswa</h3>
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <h3 className="text-xs font-semibold text-ink">Riwayat kokurikuler siswa</h3>
+                              {(report.p5 || []).length < 2 && p5Form.p5Id && <button type="button" className="button-secondary min-h-8 px-3 text-[11px]" onClick={() => setP5Form(emptyP5())}>＋ Tambah tema/topik kedua</button>}
+                            </div>
                             {(report.p5 || []).map((item, index) => {
                               const values = parseP5Dimension(item.dimension);
                               return <div key={item.p5Id} className="flex flex-col gap-2 rounded-xl border border-line p-3 sm:flex-row sm:items-center sm:justify-between">
