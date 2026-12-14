@@ -127,7 +127,25 @@ export default function AppShell() {
       return next;
     });
   }
-  const navItems = useMemo(() => (user?.roles || []).flatMap((role) => iconMap[role] || []).sort((a, b) => Number(b.to === '/teacher/overview') - Number(a.to === '/teacher/overview')), [user]);
+  const navItems = useMemo(() => {
+    // Urutan menu tetap konsisten untuk akun dengan lebih dari satu peran.
+    // Semua menu Guru ditampilkan terlebih dahulu, lalu menu Wali Kelas.
+    const order = [
+      '/teacher/overview',
+      '/teacher?tab=nilai',
+      '/teacher?tab=capaian',
+      '/teacher?tab=preview',
+      '/homeroom',
+      '/homeroom/print'
+    ];
+    return (user?.roles || [])
+      .flatMap((role) => iconMap[role] || [])
+      .sort((a, b) => {
+        const aIndex = order.indexOf(a.to);
+        const bIndex = order.indexOf(b.to);
+        return (aIndex < 0 ? order.length : aIndex) - (bIndex < 0 ? order.length : bIndex);
+      });
+  }, [user]);
   const activeLabel = (isAdmin ? activeAdminItem?.label : navItems.find((item) => { const [path, query] = item.to.split('?'); return location.pathname === path && (query ? location.search === `?${query}` : !location.search); })?.label) || 'Dashboard';
   const mobileLinks = isAdmin
     ? [
