@@ -18,7 +18,7 @@ import ElectiveGroupsPage from './ElectiveGroupsPage.jsx';
 import { useDeleteManager } from '../components/DeleteManager.jsx';
 
 const ENTITY_KEYS = Object.keys(ENTITY_CONFIG);
-const EMPTY_DATA = { Jurusan: [], Kelas: [], Siswa: [], Mapel: [], Pengampu: [], TemplateCP: [] };
+const EMPTY_DATA = { Jurusan: [], Kelas: [], Siswa: [], Mapel: [], Pengampu: [] };
 
 function isActive(value) {
   return value === undefined || value === null || value === true || String(value).toLowerCase() === 'true' || String(value) === '1';

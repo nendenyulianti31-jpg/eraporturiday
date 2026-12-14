@@ -73,18 +73,6 @@ export const ENTITY_CONFIG = {
       { name: 'subjectId', label: 'Mata pelajaran', type: 'select', source: 'subjects', required: true, filterBy: 'classId', matchBy: 'jurusanId' }
     ]
   },
-  TemplateCP: {
-    title: 'Template capaian pembelajaran', description: 'Atur deskripsi otomatis berdasarkan rentang nilai.', key: 'templateId',
-    columns: ['subjectId', 'subjectGroup', 'minScore', 'maxScore', 'description', 'isActive'],
-    fields: [
-      { name: 'subjectId', label: 'Mapel spesifik (opsional)', type: 'select', source: 'subjects', allowEmpty: true },
-      { name: 'subjectGroup', label: 'Kelompok mapel', type: 'select', options: [{ value: 'ALL', label: 'Semua kelompok' }, { value: 'UMUM', label: 'Umum' }, { value: 'KEJURUAN', label: 'Kejuruan' }, { value: 'PILIHAN', label: 'Mata Pelajaran Pilihan' }, { value: 'MUATAN_LOKAL', label: 'Muatan Lokal' }, { value: 'DASAR_PROGRAM_KEAHLIAN', label: 'Dasar Program Keahlian (data lama)' }, { value: 'KONSENTRASI_KEAHLIAN', label: 'Konsentrasi Keahlian (data lama)' }] },
-      { name: 'minScore', label: 'Nilai minimum', type: 'number', min: 0, max: 100, required: true },
-      { name: 'maxScore', label: 'Nilai maksimum', type: 'number', min: 0, max: 100, required: true },
-      { name: 'description', label: 'Deskripsi capaian', type: 'textarea', required: true },
-      { name: 'isActive', label: 'Status aktif', type: 'checkbox', defaultValue: true }
-    ]
-  }
 };
 
 export const USER_FIELDS = [
