@@ -35,6 +35,7 @@ export default function TeacherOverviewPage() {
     const finals = entries.filter(x=>x.grade?.status==='FINAL' && Number.isFinite(Number(x.grade.finalScore)));
     const scores = finals.map(x=>Number(x.grade.finalScore));
     const uniqueStudents = new Set(entries.map(x=>x.student?.studentId).filter(Boolean));
+    const uniqueClasses = new Set(entries.map(x=>x.assignment.class?.classId).filter(Boolean));
     const finalCount = entries.filter(x=>x.grade?.status==='FINAL').length;
     const draftCount = entries.filter(x=>x.grade?.status==='DRAFT').length;
     const todoCount = entries.length-finalCount-draftCount;
@@ -44,7 +45,7 @@ export default function TeacherOverviewPage() {
     const distribution = [{label:'A · 90–100',min:90,max:100},{label:'B · 80–89',min:80,max:89.999},{label:'C · 70–79',min:70,max:79.999},{label:'D · 60–69',min:60,max:69.999},{label:'E · <60',min:0,max:59.999}].map(b=>({...b,count:scores.filter(s=>s>=b.min&&s<=b.max).length}));
     const bySubject = new Map();
     entries.forEach(x=>{const key=x.assignment.subject.subjectId; if(!bySubject.has(key))bySubject.set(key,{name:x.assignment.subject.subjectName,classes:new Set(),scores:[],final:0,draft:0,total:0}); const s=bySubject.get(key); s.classes.add(x.assignment.class.classId); s.total++; if(x.grade?.status==='FINAL'){s.final++; if(Number.isFinite(Number(x.grade.finalScore)))s.scores.push(Number(x.grade.finalScore));} else if(x.grade?.status==='DRAFT')s.draft++;});
-    return {entries,finals,uniqueStudents,finalCount,draftCount,todoCount,average,highest,lowest,distribution,bySubject:[...bySubject.values()].map(x=>({...x,classes:x.classes.size,average:x.scores.length?x.scores.reduce((a,b)=>a+b,0)/x.scores.length:null,highest:x.scores.length?Math.max(...x.scores):null,lowest:x.scores.length?Math.min(...x.scores):null,progress:pct(x.final,x.total)})).sort((a,b)=>a.name.localeCompare(b.name))};
+    return {entries,finals,uniqueStudents,uniqueClasses,assignmentCount:assignments.length,finalCount,draftCount,todoCount,average,highest,lowest,distribution,bySubject:[...bySubject.values()].map(x=>({...x,classes:x.classes.size,average:x.scores.length?x.scores.reduce((a,b)=>a+b,0)/x.scores.length:null,highest:x.scores.length?Math.max(...x.scores):null,lowest:x.scores.length?Math.min(...x.scores):null,progress:pct(x.final,x.total)})).sort((a,b)=>a.name.localeCompare(b.name))};
   },[subjects]);
   const maxBar = Math.max(1,...stats.distribution.map(x=>x.count));
   return <div className="space-y-6">
@@ -72,6 +73,22 @@ export default function TeacherOverviewPage() {
         <section className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5"><div className="mb-5 flex items-center gap-2"><TrendingUp size={18} className="text-brand-700"/><h2 className="text-base font-semibold text-ink">Progres penilaian</h2></div><div className="grid grid-cols-3 gap-2">{[['Sudah final',stats.finalCount,'text-emerald-700','bg-emerald-50'],['Draft',stats.draftCount,'text-blue-700','bg-blue-50'],['Belum diisi',stats.todoCount,'text-amber-800','bg-amber-50']].map(([label,value,color,bg])=><div key={label} className={`rounded-xl ${bg} p-3`}><p className="text-xs font-medium text-muted">{label}</p><p className={`mt-1 text-2xl font-semibold tabular-nums ${color}`}>{value}</p><p className="text-xs text-muted">{pct(value,stats.entries.length)}% dari entri</p></div>)}</div><div className="mt-5 h-3 overflow-hidden rounded-full bg-slate-100"><div className="h-full bg-emerald-600" style={{width:pct(stats.finalCount,stats.entries.length)+'%'}}/></div><p className="mt-2 text-xs text-muted">{pct(stats.finalCount,stats.entries.length)}% entri siswa–mapel sudah final · {stats.entries.length} total entri.</p></section>
       </div>
       <section className="overflow-hidden rounded-2xl border border-line bg-white shadow-card"><div className="flex items-center gap-2 border-b border-line p-4 sm:px-5"><BookOpen size={18} className="text-brand-700"/><h2 className="text-base font-semibold text-ink">Ringkasan per mata pelajaran</h2></div><div className="overflow-x-auto"><table className="w-full min-w-[760px] text-left text-xs"><thead className="bg-slate-50 text-muted"><tr>{['Mata pelajaran','Jumlah kelas','Rata-rata','Tertinggi','Terendah','Progres'].map(x=><th key={x} className="px-4 py-3 font-semibold">{x}</th>)}</tr></thead><tbody>{stats.bySubject.map(s=><tr key={s.name} className="border-t border-line"><td className="px-4 py-3 font-semibold text-ink">{s.name}</td><td className="px-4 py-3 tabular-nums">{s.classes}</td><td className="px-4 py-3 tabular-nums">{fmt(s.average)}</td><td className="px-4 py-3 tabular-nums">{fmt(s.highest)}</td><td className="px-4 py-3 tabular-nums">{fmt(s.lowest)}</td><td className="px-4 py-3"><div className="flex items-center gap-2"><div className="h-2 w-24 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-brand-700" style={{width:s.progress+'%'}}/></div><span className="tabular-nums">{s.progress}%</span></div></td></tr>)}{!stats.bySubject.length&&<tr><td colSpan="6" className="px-4 py-8 text-center text-muted">Belum ada penugasan aktif.</td></tr>}</tbody></table></div></section>
+      <section className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
+        <div className="mb-4">
+          <h2 className="text-base font-semibold text-ink">Statistik keseluruhan penugasan</h2>
+          <p className="mt-1 text-xs leading-5 text-muted">Rekap gabungan seluruh kelas dan mata pelajaran yang ditugaskan kepada akun guru ini. Bagian Ringkasan di atas tetap dipertahankan.</p>
+        </div>
+        <div data-motion-stagger className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+          <Metric icon={Users} label="Jumlah kelas" value={fmt(stats.uniqueClasses.size)} numericValue={stats.uniqueClasses.size} hint="Seluruh kelas penugasan" tone="blue"/>
+          <Metric icon={BookOpen} label="Mata pelajaran" value={fmt(stats.bySubject.length)} numericValue={stats.bySubject.length} hint="Mapel berbeda" tone="gold"/>
+          <Metric icon={Activity} label="Jumlah penugasan" value={fmt(stats.assignmentCount)} numericValue={stats.assignmentCount} hint="Kelas–mata pelajaran" tone="green"/>
+          <Metric icon={Users} label="Peserta didik" value={fmt(stats.uniqueStudents.size)} numericValue={stats.uniqueStudents.size} hint="Siswa unik pada seluruh penugasan" tone="blue"/>
+          <Metric icon={BookOpen} label="Total entri penilaian" value={fmt(stats.entries.length)} numericValue={stats.entries.length} hint="Seluruh entri siswa–mapel" tone="blue"/>
+          <Metric icon={Award} label="Nilai sudah final" value={fmt(stats.finalCount)} numericValue={stats.finalCount} hint={pct(stats.finalCount,stats.entries.length)+'% dari seluruh entri'} tone="green"/>
+          <Metric icon={TrendingUp} label="Nilai masih draft" value={fmt(stats.draftCount)} numericValue={stats.draftCount} hint={pct(stats.draftCount,stats.entries.length)+'% dari seluruh entri'} tone="gold"/>
+          <Metric icon={TrendingDown} label="Belum diisi" value={fmt(stats.todoCount)} numericValue={stats.todoCount} hint={pct(stats.todoCount,stats.entries.length)+'% dari seluruh entri'} tone="red"/>
+        </div>
+      </section>
     </>}
   </div>;
 }
