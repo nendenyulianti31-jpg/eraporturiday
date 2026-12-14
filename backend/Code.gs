@@ -3854,7 +3854,8 @@ function generateKokurikulerNarrative_(data) {
   const special = String(data.specialNote || '').trim().replace(/[.!?]+$/, '');
   const middle = special ? ' ' + special + '.' : '';
   const last = 'Ke depan, Ananda perlu terus mengasah dimensi ' + growth + ' melalui latihan dan keterlibatan aktif.';
-  return (first + middle + ' ' + last).replace(/\\s+/g, ' ').trim();
+  const narrative = (first + middle + ' ' + last).replace(/\\s+/g, ' ').trim();
+  return narrative.split(/\\s+/).slice(0, 50).join(' ').replace(/[ ,;:.]+$/, '.') ;
 }
 
 function generateHomeroomNarrative_(studentId, classId, term) {
