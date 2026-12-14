@@ -23,7 +23,8 @@ const iconMap = {
     { to: '/homeroom/attendance', label: 'Absensi', icon: CalendarDays },
     { to: '/homeroom/kokurikuler', label: 'Deskripsi Kokurikuler', icon: GraduationCap },
     { to: '/homeroom/extracurricular', label: 'Ekstrakurikuler', icon: Award },
-    { to: '/homeroom/notes', label: 'Catatan Wali Kelas', icon: ClipboardList }
+    { to: '/homeroom/notes', label: 'Catatan Wali Kelas', icon: ClipboardList },
+    { to: '/homeroom/print', label: 'Cetak Rapor', icon: Printer }
   ]
 };
 
@@ -139,7 +140,8 @@ export default function AppShell() {
       '/homeroom/attendance',
       '/homeroom/kokurikuler',
       '/homeroom/extracurricular',
-      '/homeroom/notes'
+      '/homeroom/notes',
+      '/homeroom/print'
     ];
     const byPath = new Map();
     (user?.roles || []).flatMap((role) => iconMap[role] || []).forEach((item) => {
