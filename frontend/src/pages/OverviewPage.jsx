@@ -4,7 +4,6 @@ import {
   Activity, Award, BarChart3, BookOpen, CalendarDays, CheckCircle2, ClipboardList,
   GraduationCap, Printer, RefreshCw, TrendingDown, TrendingUp, Users
 } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
 
@@ -213,7 +212,6 @@ function buildTeacherStats(subjects, assignments) {
 
 export default function OverviewPage() {
   const { token, user } = useAuth();
-  const navigate = useNavigate();
   const pageRef = useRef(null);
   const roles = user?.roles || [];
   const isTeacher = roles.includes('GURU_MAPEL');
@@ -296,7 +294,6 @@ export default function OverviewPage() {
     : Number(homeroom?.completionPercent || 0);
   const kokurikulerPredicates = homeroomData?.kokurikulerPredicates || {};
   const attendance = homeroomData?.attendance || { sakitDays: 0, izinDays: 0, alphaDays: 0, studentsAlphaThreePlus: 0 };
-  const displayDate = new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date());
 
   useEffect(() => {
     const node = pageRef.current;
@@ -319,22 +316,6 @@ export default function OverviewPage() {
 
   return (
     <div ref={pageRef} className="space-y-5 sm:space-y-6">
-      <header data-dashboard-enter className="flex flex-col gap-4 rounded-2xl bg-gradient-to-br from-[#173c70] via-[#214d88] to-[#2a5ce6] p-5 text-white shadow-lg sm:flex-row sm:items-end sm:justify-between sm:p-7">
-        <div>
-          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-blue-100">Dashboard akademik</p>
-          <h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">Ringkasan</h1>
-          <p className="mt-2 text-xs leading-5 text-blue-100 sm:text-sm">Pantau penilaian, kelengkapan rapor, kehadiran, dan perkembangan kokurikuler dari satu tempat.</p>
-          <div className="mt-4 flex flex-wrap items-center gap-2 text-[11px]">
-            <span className="rounded-full border border-white/20 bg-white/10 px-3 py-1.5">{periodLabel}</span>
-            <span className="rounded-full border border-white/20 bg-white/10 px-3 py-1.5">{displayDate}</span>
-            {isTeacher && isHomeroom && <span className="rounded-full border border-white/20 bg-white/10 px-3 py-1.5">Guru & Wali Kelas</span>}
-          </div>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {isHomeroom && <button type="button" onClick={() => navigate('/homeroom/print')} className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-3.5 text-xs font-semibold text-white transition hover:bg-white/20"><Printer size={15}/>Cetak Rapor</button>}
-          <button type="button" onClick={() => load(true)} disabled={refreshing} className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-white px-3.5 text-xs font-bold text-brand-800 shadow-sm transition hover:bg-blue-50 disabled:opacity-60"><RefreshCw size={15} className={refreshing ? 'animate-spin' : ''}/>Perbarui data</button>
-        </div>
-      </header>
 
       {errors.map((message, index) => <div key={index} role="alert" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-900">{message}</div>)}
 
