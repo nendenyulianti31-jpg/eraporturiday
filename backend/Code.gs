@@ -3837,7 +3837,8 @@ function saveExtracurricular_(data, user) {
 }
 
 function generateKokurikulerNarrative_(data) {
-  const student = String(data.studentName || 'Ananda').trim();
+  const studentRecord = findUniqueEntityById_('Siswa', data.studentId);
+  const student = String(studentRecord && studentRecord.fullName || 'Peserta didik').trim();
   const theme = requiredString_(data.theme, 'Tema kegiatan', 150);
   const main = requiredString_(data.mainDimension, 'Dimensi fokus utama', 150);
   const growth = requiredString_(data.growthDimension, 'Dimensi pengembangan', 150);
@@ -3930,7 +3931,8 @@ function saveHomeroomNote_(data, user) {
   const classId = requiredString_(data.classId, 'ID kelas', 100);
   const term = getActiveTerm_(data);
   requireHomeroomStudent_(user, studentId, classId);
-  const note = generateHomeroomNarrative_(studentId, classId, term);
+  const note = String(data.note || '').trim() || generateHomeroomNarrative_(studentId, classId, term);
+  if (note.length > 2000) throw apiError_('VALIDATION_ERROR', 'Catatan wali kelas maksimal 2.000 karakter.');
   const record = {
     noteId: makeId_(), studentId: studentId, classId: classId, academicYear: term.academicYear,
     semester: term.semester, homeroomTeacherId: user.userId, note: note, createdAt: nowIso_(), updatedAt: nowIso_()
