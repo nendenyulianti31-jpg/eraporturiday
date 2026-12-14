@@ -216,6 +216,15 @@ function dispatchAuthenticated_(action, data, user) {
     case 'homeroom.classes':
       requireRole_(user, ['WALI_KELAS']);
       return getHomeroomClasses_(user);
+    case 'homeroom.dashboard':
+      requireRole_(user, ['WALI_KELAS']);
+      return getHomeroomDashboard_(data, user);
+    case 'homeroom.p5.theme.get':
+      requireRole_(user, ['WALI_KELAS']);
+      return getHomeroomP5Theme_(data, user);
+    case 'homeroom.p5.theme.save':
+      requireRole_(user, ['WALI_KELAS']);
+      return saveHomeroomP5Theme_(data, user);
     case 'homeroom.students':
       requireRole_(user, ['WALI_KELAS']);
       return getHomeroomStudents_(data, user);
@@ -3730,6 +3739,191 @@ function getGradeCompleteness_(data, homeroomUser) {
   return { term: term, locked: isSemesterLocked_(term.academicYear, term.semester), classes: result };
 }
 
+function getHomeroomDashboard_(data, user) {
+  const term = getActiveTerm_(data || {});
+  const allowedClasses = getHomeroomClassRecords_(user);
+  const classIds = Object.create(null);
+  allowedClasses.forEach(function (item) { classIds[String(item.classId || '').trim()] = true; });
+
+  const completeness = getGradeCompleteness_(term, user);
+  const students = getRows_('Siswa').filter(function (row) {
+    return classIds[String(row.classId || '').trim()] && toBoolean_(row.isActive);
+  });
+  const studentById = Object.create(null);
+  students.forEach(function (student) { studentById[String(student.studentId || '').trim()] = student; });
+  const grades = getRows_('Nilai').filter(function (row) {
+    return String(row.academicYear) === term.academicYear &&
+      String(row.semester) === term.semester &&
+      Boolean(studentById[String(row.studentId || '').trim()]);
+  });
+  const finalGrades = grades.filter(function (row) {
+    return String(row.status || '').toUpperCase() === 'FINAL' &&
+      Number.isFinite(Number(row.finalScore)) && Number(row.finalScore) >= 0 && Number(row.finalScore) <= 100;
+  });
+  const finalScores = finalGrades.map(function (row) { return Number(row.finalScore); });
+  const attendanceRows = getRows_('Absensi').filter(function (row) {
+    return String(row.academicYear) === term.academicYear && String(row.semester) === term.semester &&
+      Boolean(studentById[String(row.studentId || '').trim()]);
+  });
+  const extracurricularRows = getRows_('Ekskul').filter(function (row) {
+    return String(row.academicYear) === term.academicYear && String(row.semester) === term.semester &&
+      Boolean(studentById[String(row.studentId || '').trim()]);
+  });
+  const p5Rows = getRows_('P5').filter(function (row) {
+    return String(row.academicYear) === term.academicYear && String(row.semester) === term.semester &&
+      Boolean(studentById[String(row.studentId || '').trim()]);
+  });
+
+  const distribution = [
+    { label: 'A · 90–100', min: 90, max: 100, count: 0 },
+    { label: 'B · 80–89', min: 80, max: 89.999, count: 0 },
+    { label: 'C · 70–79', min: 70, max: 79.999, count: 0 },
+    { label: 'D · 60–69', min: 60, max: 69.999, count: 0 },
+    { label: 'E · <60', min: 0, max: 59.999, count: 0 }
+  ];
+  finalScores.forEach(function (score) {
+    const band = distribution.find(function (item) { return score >= item.min && score <= item.max; });
+    if (band) band.count += 1;
+  });
+
+  const attendance = attendanceRows.reduce(function (totals, row) {
+    totals.sakitDays += Number(row.sakitDays || 0);
+    totals.izinDays += Number(row.izinDays || 0);
+    totals.alphaDays += Number(row.alphaDays || 0);
+    if (Number(row.alphaDays || 0) > 0) totals.studentsWithAlpha += 1;
+    if (Number(row.alphaDays || 0) >= 3) totals.studentsAlphaThreePlus += 1;
+    return totals;
+  }, { sakitDays: 0, izinDays: 0, alphaDays: 0, studentsWithAlpha: 0, studentsAlphaThreePlus: 0 });
+
+  const predicates = { 'Sangat Baik': 0, 'Baik': 0, 'Cukup': 0, 'Kurang': 0 };
+  const kokurikulerScores = [];
+  const kokurikulerStudents = Object.create(null);
+  p5Rows.forEach(function (row) {
+    const level = String(row.achievementLevel || '').trim();
+    if (Object.prototype.hasOwnProperty.call(predicates, level)) predicates[level] += 1;
+    kokurikulerStudents[String(row.studentId)] = true;
+    try {
+      const dimension = JSON.parse(String(row.dimension || '{}'));
+      const score = Number(dimension.finalScore);
+      if (Number.isFinite(score) && score >= 0 && score <= 100) kokurikulerScores.push(score);
+    } catch (error) { /* Data kokurikuler lama belum menyimpan komponen nilai. */ }
+  });
+  const extracurricularStudents = Object.create(null);
+  extracurricularRows.forEach(function (row) { extracurricularStudents[String(row.studentId)] = true; });
+
+  const classSummaries = (completeness.classes || []).map(function (item) {
+    const classGrades = finalGrades.filter(function (grade) {
+      const student = studentById[String(grade.studentId || '').trim()];
+      return student && String(student.classId || '') === String(item.classId || '');
+    });
+    const classScores = classGrades.map(function (grade) { return Number(grade.finalScore); });
+    const classAttendance = attendanceRows.filter(function (row) {
+      return String(row.classId || '') === String(item.classId || '');
+    });
+    const classP5 = p5Rows.filter(function (row) { return String(row.classId || '') === String(item.classId || ''); });
+    const classExtras = extracurricularRows.filter(function (row) { return String(row.classId || '') === String(item.classId || ''); });
+    return Object.assign({}, item, {
+      average: classScores.length ? roundNumber_(classScores.reduce(function (sum, score) { return sum + score; }, 0) / classScores.length, 2) : null,
+      highest: classScores.length ? Math.max.apply(null, classScores) : null,
+      lowest: classScores.length ? Math.min.apply(null, classScores) : null,
+      alphaDays: classAttendance.reduce(function (sum, row) { return sum + Number(row.alphaDays || 0); }, 0),
+      kokurikulerCount: classP5.length,
+      extracurricularCount: classExtras.length
+    });
+  });
+
+  const expected = (completeness.classes || []).reduce(function (sum, row) { return sum + Number(row.expected || 0); }, 0);
+  const finalized = (completeness.classes || []).reduce(function (sum, row) { return sum + Number(row.finalized || 0); }, 0);
+  const drafts = (completeness.classes || []).reduce(function (sum, row) { return sum + Number(row.drafts || 0); }, 0);
+  const missing = (completeness.classes || []).reduce(function (sum, row) { return sum + Number(row.missing || 0); }, 0);
+  const average = finalScores.length ? roundNumber_(finalScores.reduce(function (sum, score) { return sum + score; }, 0) / finalScores.length, 2) : null;
+  const subjectAssignmentCount = (completeness.classes || []).reduce(function (sum, row) { return sum + Number(row.subjectCount || 0); }, 0);
+
+  return {
+    term: term,
+    summary: {
+      classCount: allowedClasses.length,
+      studentCount: students.length,
+      subjectAssignmentCount: subjectAssignmentCount,
+      totalGradeEntries: expected,
+      finalized: finalized,
+      drafts: drafts,
+      missing: missing,
+      completionPercent: expected ? roundNumber_(finalized * 100 / expected, 1) : 0,
+      finalGradeCount: finalScores.length,
+      averageFinalScore: average,
+      highestFinalScore: finalScores.length ? Math.max.apply(null, finalScores) : null,
+      lowestFinalScore: finalScores.length ? Math.min.apply(null, finalScores) : null,
+      kokurikulerCount: p5Rows.length,
+      kokurikulerStudentCount: Object.keys(kokurikulerStudents).length,
+      kokurikulerAverage: kokurikulerScores.length ? roundNumber_(kokurikulerScores.reduce(function (sum, score) { return sum + score; }, 0) / kokurikulerScores.length, 2) : null,
+      extracurricularCount: extracurricularRows.length,
+      extracurricularStudentCount: Object.keys(extracurricularStudents).length
+    },
+    distribution: distribution,
+    attendance: attendance,
+    kokurikulerPredicates: predicates,
+    classes: classSummaries,
+    locked: completeness.locked
+  };
+}
+
+function homeroomP5ThemeSettingKey_(classId, term) {
+  return 'homeroomP5Theme_' + String(classId || '') + '_' + String(term.academicYear || '') + '_' + String(term.semester || '');
+}
+
+function getHomeroomP5Theme_(data, user) {
+  const classId = requiredString_(data.classId, 'ID kelas', 100);
+  const term = getActiveTerm_(data);
+  const classRecord = getHomeroomClassRecords_(user).find(function (item) {
+    return String(item.classId || '') === classId;
+  });
+  if (!classRecord) throw apiError_('FORBIDDEN', 'Kelas bukan tanggung jawab wali kelas ini.');
+  const settings = getSettingsObject_();
+  const saved = String(settings[homeroomP5ThemeSettingKey_(classId, term)] || '').trim();
+  const legacy = getRows_('P5').find(function (row) {
+    return String(row.classId) === classId && String(row.academicYear) === term.academicYear &&
+      String(row.semester) === term.semester && String(row.theme || '').trim();
+  });
+  return { theme: saved || String(legacy ? legacy.theme : ''), configured: Boolean(saved), term: term };
+}
+
+function saveHomeroomP5Theme_(data, user) {
+  const classId = requiredString_(data.classId, 'ID kelas', 100);
+  const term = getActiveTerm_(data);
+  const theme = requiredString_(data.theme, 'Tema kokurikuler untuk kelas', 150);
+  const classRecord = getHomeroomClassRecords_(user).find(function (item) {
+    return String(item.classId || '') === classId;
+  });
+  if (!classRecord) throw apiError_('FORBIDDEN', 'Kelas bukan tanggung jawab wali kelas ini.');
+  return withWriteLock_(function () {
+    assertSemesterOpen_(term.academicYear, term.semester);
+    const currentClass = getHomeroomClassRecords_(user).find(function (item) {
+      return String(item.classId || '') === classId;
+    });
+    if (!currentClass) throw apiError_('FORBIDDEN', 'Kelas bukan tanggung jawab wali kelas ini.');
+    const key = homeroomP5ThemeSettingKey_(classId, term);
+    const previous = findByField_('Pengaturan', 'settingKey', key, true);
+    try {
+      putSetting_(key, theme, 'STRING', user.userId);
+      addLog_(user, 'UPDATE_KOKURIKULER_THEME', 'Pengaturan', key, { classId: classId, academicYear: term.academicYear, semester: term.semester });
+    } catch (writeError) {
+      try {
+        if (previous) writeRecord_('Pengaturan', previous._rowNumber, previous);
+        else {
+          const inserted = findByField_('Pengaturan', 'settingKey', key, true);
+          if (inserted) deleteRecord_('Pengaturan', inserted._rowNumber);
+        }
+        invalidateReferenceCache_('Pengaturan');
+      } catch (rollbackError) {
+        throw apiError_('SAVE_INCONSISTENT', 'Tema kokurikuler gagal disimpan dan pemulihan tidak tuntas. Periksa sheet Pengaturan.');
+      }
+      throw apiError_('AUDIT_LOG_FAILED', 'Tema kokurikuler dibatalkan karena audit log gagal. Data sebelumnya telah dipulihkan.');
+    }
+    return { theme: theme, configured: true };
+  });
+}
+
 function rollbackSingleRecordAfterAuditFailure_(sheetName, primaryKey, saved, previous, auditError, label) {
   try {
     if (previous) {
@@ -3838,24 +4032,39 @@ function saveExtracurricular_(data, user) {
 
 function generateKokurikulerNarrative_(data) {
   const studentRecord = findUniqueEntityById_('Siswa', data.studentId);
-  const student = String(studentRecord && studentRecord.fullName || 'Peserta didik').trim();
+  const student = String(studentRecord && studentRecord.fullName || data.studentName || 'Peserta didik').trim();
   const theme = requiredString_(data.theme, 'Tema kegiatan', 150);
-  const main = requiredString_(data.mainDimension, 'Dimensi fokus utama', 150);
-  const growth = requiredString_(data.growthDimension, 'Dimensi pengembangan', 150);
   const level = requiredString_(data.achievementLevel, 'Predikat kokurikuler', 50);
   if (['Sangat Baik', 'Baik', 'Cukup', 'Kurang'].indexOf(level) === -1) {
     throw apiError_('VALIDATION_ERROR', 'Predikat kokurikuler tidak valid.');
   }
+
+  const hasScores = data.processScore !== undefined && data.productScore !== undefined && data.reflectionScore !== undefined;
+  if (hasScores) {
+    const processScore = asFiniteNumber_(data.processScore, 'Nilai Proses', 0, 100);
+    const productScore = asFiniteNumber_(data.productScore, 'Nilai Produk/Karya', 0, 100);
+    const reflectionScore = asFiniteNumber_(data.reflectionScore, 'Nilai Refleksi', 0, 100);
+    const finalScore = roundNumber_(processScore * 0.4 + productScore * 0.35 + reflectionScore * 0.25, 2);
+    const narrative = 'Ananda ' + student + ' menunjukkan capaian ' + level.toLowerCase() +
+      ' pada tema ' + theme + '. Nilai akhir ' + finalScore +
+      ' diperoleh dari nilai proses ' + processScore + ', produk/karya ' + productScore +
+      ', dan refleksi ' + reflectionScore + '.';
+    const special = String(data.specialNote || '').trim().replace(/[.!?]+$/, '');
+    return (narrative + (special ? ' ' + special + '.' : '')).split(/\s+/).slice(0, 50).join(' ').replace(/[ ,;:.]+$/, '.') ;
+  }
+
+  // Dukungan untuk catatan kokurikuler lama yang masih memakai dimensi fokus/pengembangan.
+  const main = String(data.mainDimension || '').trim();
+  const growth = String(data.growthDimension || '').trim();
   const opening = level === 'Sangat Baik' ? 'menunjukkan capaian yang sangat baik' :
     level === 'Baik' ? 'menunjukkan capaian yang baik' :
     level === 'Cukup' ? 'menunjukkan capaian yang cukup dan terus berkembang' :
     'sedang mengembangkan capaian dan masih memerlukan pendampingan';
-  const first = 'Ananda ' + student + ' ' + opening + ' dalam kegiatan ' + theme + ', terutama pada dimensi ' + main + '.';
+  const first = 'Ananda ' + student + ' ' + opening + ' dalam kegiatan ' + theme +
+    (main ? ', terutama pada dimensi ' + main : '') + '.';
+  const middle = growth ? ' Ke depan, Ananda perlu terus mengasah dimensi ' + growth + ' melalui latihan dan keterlibatan aktif.' : '';
   const special = String(data.specialNote || '').trim().replace(/[.!?]+$/, '');
-  const middle = special ? ' ' + special + '.' : '';
-  const last = 'Ke depan, Ananda perlu terus mengasah dimensi ' + growth + ' melalui latihan dan keterlibatan aktif.';
-  const narrative = (first + middle + ' ' + last).replace(/\\s+/g, ' ').trim();
-  return narrative.split(/\\s+/).slice(0, 50).join(' ').replace(/[ ,;:.]+$/, '.') ;
+  return (first + middle + (special ? ' ' + special + '.' : '')).split(/\s+/).slice(0, 50).join(' ').replace(/[ ,;:.]+$/, '.') ;
 }
 
 function generateHomeroomNarrative_(studentId, classId, term) {
@@ -3867,63 +4076,119 @@ function generateHomeroomNarrative_(studentId, classId, term) {
   }).map(function (row) { return Number(row.finalScore); }).filter(function (score) {
     return Number.isFinite(score) && score >= 0 && score <= 100;
   });
-  const average = grades.length ? grades.reduce(function (sum, score) { return sum + score; }, 0) / grades.length : 0;
+  const average = grades.length ? grades.reduce(function (sum, score) { return sum + score; }, 0) / grades.length : null;
   const attendanceRows = getRows_('Absensi').filter(function (row) {
     return String(row.studentId) === studentId && String(row.classId) === classId &&
       String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
   });
   const alpha = attendanceRows.length ? Number(attendanceRows[0].alphaDays || 0) : 0;
+  const p5Rows = getRows_('P5').filter(function (row) {
+    return String(row.studentId) === studentId && String(row.classId) === classId &&
+      String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
+  });
+  const predicate = p5Rows.length ? String(p5Rows[0].achievementLevel || '').trim() : '';
+  const kokurikulerText = predicate ? ' Predikat kokurikuler: ' + predicate + '.' : '';
   const name = String(student && student.fullName || 'Ananda').trim();
   if (alpha >= 3) {
-    return 'Ananda ' + name + ', tingkatkan kedisiplinan kehadiran di sekolah agar tidak tertinggal materi praktik maupun teori. Biasakan hadir tepat waktu dan tunjukkan tanggung jawab sebagai calon tenaga kerja yang andal.';
+    return 'Ananda ' + name + ', tingkatkan kedisiplinan kehadiran di sekolah agar tidak tertinggal materi praktik maupun teori. Biasakan hadir tepat waktu dan tunjukkan tanggung jawab sebagai calon tenaga kerja yang andal.' + kokurikulerText;
+  }
+  if (average === null) {
+    return 'Ananda ' + name + ', terus ikuti kegiatan pembelajaran dengan tekun. Kelengkapan nilai rapor masih perlu diperiksa agar perkembangan belajar dapat dinilai secara menyeluruh.' + kokurikulerText;
   }
   if (average >= 85) {
-    return 'Ananda ' + name + ', pertahankan prestasi akademik dan kedisiplinan yang sudah sangat baik. Terus kembangkan tanggung jawab serta jadilah teladan positif bagi teman-teman.';
+    return 'Ananda ' + name + ', pertahankan prestasi akademik dan kedisiplinan yang sudah sangat baik. Terus kembangkan tanggung jawab serta jadilah teladan positif bagi teman-teman.' + kokurikulerText;
   }
   if (average >= 75 && average <= 84) {
-    return 'Ananda ' + name + ', usaha belajar sudah baik. Tingkatkan ketekunan dan fokus dalam pembelajaran serta praktik agar semakin siap menghadapi dunia kerja.';
+    return 'Ananda ' + name + ', usaha belajar sudah baik. Tingkatkan ketekunan dan fokus dalam pembelajaran serta praktik agar semakin siap menghadapi dunia kerja.' + kokurikulerText;
   }
-  return 'Ananda ' + name + ', jangan mudah menyerah dalam belajar. Lebih aktiflah bertanya, rajin mengulang materi, dan terus latih keterampilan agar berkembang serta siap menghadapi dunia kerja.';
+  return 'Ananda ' + name + ', jangan mudah menyerah dalam belajar. Lebih aktiflah bertanya, rajin mengulang materi, dan terus latih keterampilan agar berkembang serta siap menghadapi dunia kerja.' + kokurikulerText;
 }
 
 function saveP5_(data, user) {
   const studentId = requiredString_(data.studentId, 'ID siswa', 100);
   const classId = requiredString_(data.classId, 'ID kelas', 100);
   const term = getActiveTerm_(data);
-  requireHomeroomStudent_(user, studentId, classId);
-  const record = {
-    p5Id: makeId_(), studentId: studentId, classId: classId, academicYear: term.academicYear, semester: term.semester,
-    theme: requiredString_(data.theme, 'Tema kegiatan', 150),
-    dimension: JSON.stringify({
-      mainDimension: requiredString_(data.mainDimension, 'Dimensi fokus utama', 150),
-      growthDimension: requiredString_(data.growthDimension, 'Dimensi pengembangan', 150)
-    }),
-    achievementLevel: requiredString_(data.achievementLevel, 'Predikat kokurikuler', 50),
-    description: generateKokurikulerNarrative_(data),
-    createdAt: nowIso_(), updatedAt: nowIso_(), createdBy: user.userId
-  };
+  const owned = requireHomeroomStudent_(user, studentId, classId);
+  const processScore = asFiniteNumber_(data.processScore, 'Nilai Proses', 0, 100);
+  const productScore = asFiniteNumber_(data.productScore, 'Nilai Produk/Karya', 0, 100);
+  const reflectionScore = asFiniteNumber_(data.reflectionScore, 'Nilai Refleksi', 0, 100);
+  const finalScore = roundNumber_(processScore * 0.4 + productScore * 0.35 + reflectionScore * 0.25, 2);
+  const mainDimension = String(data.mainDimension || '').trim();
+  const growthDimension = String(data.growthDimension || '').trim();
+  const level = requiredString_(data.achievementLevel, 'Predikat kokurikuler', 50);
+  if (['Sangat Baik', 'Baik', 'Cukup', 'Kurang'].indexOf(level) === -1) {
+    throw apiError_('VALIDATION_ERROR', 'Predikat kokurikuler tidak valid.');
+  }
+
   return withWriteLock_(function () {
     assertSemesterOpen_(term.academicYear, term.semester);
-    // Hak akses diperiksa ulang di dalam lock untuk mencegah perubahan kelas/penugasan saat menunggu.
-    requireHomeroomStudent_(user, studentId, classId);
+    const currentOwner = requireHomeroomStudent_(user, studentId, classId);
+    const settings = getSettingsObject_();
+    const sharedTheme = String(settings[homeroomP5ThemeSettingKey_(classId, term)] || '').trim();
+    const theme = sharedTheme || requiredString_(data.theme, 'Tema kegiatan', 150);
+    const dimension = JSON.stringify({
+      mainDimension: mainDimension,
+      growthDimension: growthDimension,
+      processScore: processScore,
+      productScore: productScore,
+      reflectionScore: reflectionScore,
+      finalScore: finalScore
+    });
+    const record = {
+      p5Id: data.p5Id ? requiredString_(data.p5Id, 'ID kokurikuler', 100) : makeId_(),
+      studentId: studentId,
+      classId: classId,
+      academicYear: term.academicYear,
+      semester: term.semester,
+      theme: theme,
+      dimension: dimension,
+      achievementLevel: level,
+      description: generateKokurikulerNarrative_({
+        studentId: studentId,
+        studentName: currentOwner.student.fullName,
+        theme: theme,
+        achievementLevel: level,
+        processScore: processScore,
+        productScore: productScore,
+        reflectionScore: reflectionScore,
+        specialNote: data.specialNote || ''
+      }),
+      createdAt: nowIso_(),
+      updatedAt: nowIso_(),
+      createdBy: user.userId
+    };
     let previous = null;
     if (data.p5Id) {
       const current = findUniqueEntityById_('P5', data.p5Id);
       previous = current;
-      if (!current || String(current.studentId) !== String(studentId) || String(current.classId) !== String(classId) || String(current.academicYear) !== String(term.academicYear) || String(current.semester) !== String(term.semester)) throw apiError_('FORBIDDEN', 'Data P5 tidak dapat diubah.');
+      if (!current || String(current.studentId) !== String(studentId) || String(current.classId) !== String(classId) ||
+          String(current.academicYear) !== String(term.academicYear) || String(current.semester) !== String(term.semester)) {
+        throw apiError_('FORBIDDEN', 'Data kokurikuler tidak dapat diubah.');
+      }
       record.p5Id = current.p5Id;
       record.createdAt = current.createdAt;
       record.createdBy = current.createdBy;
       writeRecord_('P5', current._rowNumber, record);
     } else {
+      const existing = getRows_('P5').filter(function (row) {
+        return String(row.studentId) === studentId && String(row.classId) === classId &&
+          String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
+      });
+      if (existing.length >= 2) throw apiError_('VALIDATION_ERROR', 'Maksimal dua catatan kokurikuler per siswa setiap semester.');
       appendRecords_('P5', [record]);
     }
     try {
-      addLog_(user, 'SAVE_P5', 'P5', record.p5Id, { studentId: studentId });
+      addLog_(user, 'SAVE_P5', 'P5', record.p5Id, {
+        studentId: studentId,
+        finalScore: finalScore,
+        processScore: processScore,
+        productScore: productScore,
+        reflectionScore: reflectionScore
+      });
     } catch (auditError) {
-      rollbackSingleRecordAfterAuditFailure_('P5', 'p5Id', record, previous, auditError, 'Penyimpanan P5');
+      rollbackSingleRecordAfterAuditFailure_('P5', 'p5Id', record, previous, auditError, 'Penyimpanan kokurikuler');
     }
-    return { p5: record };
+    return { p5: record, finalScore: finalScore };
   });
 }
 
@@ -4574,8 +4839,11 @@ function buildStudentReport_(studentId, classId, term, owned, teacherPreviewOpti
   const extracurriculars = getRows_('Ekskul').filter(function (row) {
     return String(row.studentId) === studentId && String(row.classId) === classId && String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
   });
+  const savedP5Theme = String(getSettingsObject_()[homeroomP5ThemeSettingKey_(classId, term)] || '').trim();
   const p5Records = getRows_('P5').filter(function (row) {
     return String(row.studentId) === studentId && String(row.classId) === classId && String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
+  }).map(function (row) {
+    return savedP5Theme ? Object.assign({}, row, { theme: savedP5Theme }) : row;
   });
   const matchingNotes = getRows_('CatatanWali').filter(function (row) {
     return String(row.studentId) === studentId && String(row.classId) === classId &&

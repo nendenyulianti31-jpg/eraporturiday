@@ -9,12 +9,18 @@ const REPORT_GROUPS = [
   { key: 'MUATAN_LOKAL', label: 'D. Muatan Lokal' }
 ];
 
-function formatKokurikulerDimensions(value = '') {
+function parseKokurikulerDetails(value = '') {
   try {
     const parsed = JSON.parse(String(value || ''));
-    if (parsed && typeof parsed === 'object') return [parsed.mainDimension, parsed.growthDimension].filter(Boolean).join(' · ');
+    if (parsed && typeof parsed === 'object') return {
+      dimensions: [parsed.mainDimension, parsed.growthDimension].filter(Boolean).join(' · '),
+      processScore: parsed.processScore ?? '',
+      productScore: parsed.productScore ?? '',
+      reflectionScore: parsed.reflectionScore ?? '',
+      finalScore: parsed.finalScore ?? ''
+    };
   } catch { /* format lama berupa teks biasa */ }
-  return String(value || '');
+  return { dimensions: String(value || ''), processScore: '', productScore: '', reflectionScore: '', finalScore: '' };
 }
 
 function reportGroupKey(subject = {}) {
@@ -119,12 +125,26 @@ function ReportFirstPage({ report }) {
 
       <section className="report-kokurikuler">
         <h2>Kokurikuler</h2>
-        {p5.length ? p5.map((item, index) => (
-          <div className="report-kokurikuler-item" key={item.p5Id || `kokurikuler-${index}`}>
-            <h3>Tema/Topik {index + 1} : {item.theme || '—'}{formatKokurikulerDimensions(item.dimension) ? ` / ${formatKokurikulerDimensions(item.dimension)}` : ''}</h3>
-            <p>{item.achievementLevel ? <strong>{item.achievementLevel}. </strong> : null}{item.description || 'Menunjukkan penguasaan: —. Perlu bimbingan/penguatan: —.'}</p>
-          </div>
-        )) : <p className="report-empty">Belum ada data kokurikuler pada semester ini.</p>}
+        {p5.length ? p5.map((item, index) => {
+          const details = parseKokurikulerDetails(item.dimension);
+          return (
+            <div className="report-kokurikuler-item" key={item.p5Id || `kokurikuler-${index}`}>
+              <h3>Tema/Topik {index + 1} : {item.theme || '—'}{details.dimensions ? ` / ${details.dimensions}` : ''}</h3>
+              {(details.processScore !== '' || details.productScore !== '' || details.reflectionScore !== '') && (
+                <table className="report-table" style={{ margin: '5px 0 7px', fontSize: '8.5pt' }}>
+                  <thead><tr><th>Proses (40%)</th><th>Produk/Karya (35%)</th><th>Refleksi (25%)</th><th>Nilai Akhir</th></tr></thead>
+                  <tbody><tr>
+                    <td className="report-center">{details.processScore === '' ? '—' : details.processScore}</td>
+                    <td className="report-center">{details.productScore === '' ? '—' : details.productScore}</td>
+                    <td className="report-center">{details.reflectionScore === '' ? '—' : details.reflectionScore}</td>
+                    <td className="report-center"><strong>{details.finalScore === '' ? '—' : details.finalScore}</strong></td>
+                  </tr></tbody>
+                </table>
+              )}
+              <p>{item.achievementLevel ? <strong>{item.achievementLevel}. </strong> : null}{item.description || 'Belum ada deskripsi kokurikuler.'}</p>
+            </div>
+          );
+        }) : <p className="report-empty">Belum ada data kokurikuler pada semester ini.</p>}
       </section>
 
       <section className="report-extra-section">
