@@ -572,7 +572,7 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
               </thead>
               <tbody>
                 {loadingStudents || (loadingTableReports && !Object.keys(tableReports).length) ? (
-                  <tr><td colSpan={section === 'p5' ? 10 : section === 'absensi' ? 8 : section === 'ekskul' ? 7 : 7} className="px-3 py-10 text-center text-muted">Memuat tabel siswa…</td></tr>
+                  <tr><td colSpan={section === 'p5' ? 10 : section === 'absensi' ? 8 : section === 'ekskul' ? 7 : 8} className="px-3 py-10 text-center text-muted">Memuat tabel siswa…</td></tr>
                 ) : filteredStudents.length ? filteredStudents.map((student, index) => {
                   const rowReport = tableReports[String(student.studentId)];
                   const rowAttendance = rowReport?.attendance || {};
@@ -621,7 +621,7 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
                     </tr>
                   );
                 }) : (
-                  <tr><td colSpan={section === 'p5' ? 10 : section === 'absensi' ? 8 : section === 'ekskul' ? 7 : 7} className="px-3 py-10 text-center text-muted">{search ? 'Siswa tidak ditemukan.' : 'Belum ada siswa pada kelas ini.'}</td></tr>
+                  <tr><td colSpan={section === 'p5' ? 10 : section === 'absensi' ? 8 : section === 'ekskul' ? 7 : 8} className="px-3 py-10 text-center text-muted">{search ? 'Siswa tidak ditemukan.' : 'Belum ada siswa pada kelas ini.'}</td></tr>
                 )}
               </tbody>
             </table>
