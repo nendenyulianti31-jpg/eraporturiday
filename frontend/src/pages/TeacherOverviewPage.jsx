@@ -74,19 +74,18 @@ export default function TeacherOverviewPage() {
       </div>
       <section className="overflow-hidden rounded-2xl border border-line bg-white shadow-card"><div className="flex items-center gap-2 border-b border-line p-4 sm:px-5"><BookOpen size={18} className="text-brand-700"/><h2 className="text-base font-semibold text-ink">Ringkasan per mata pelajaran</h2></div><div className="overflow-x-auto"><table className="w-full min-w-[760px] text-left text-xs"><thead className="bg-slate-50 text-muted"><tr>{['Mata pelajaran','Jumlah kelas','Rata-rata','Tertinggi','Terendah','Progres'].map(x=><th key={x} className="px-4 py-3 font-semibold">{x}</th>)}</tr></thead><tbody>{stats.bySubject.map(s=><tr key={s.name} className="border-t border-line"><td className="px-4 py-3 font-semibold text-ink">{s.name}</td><td className="px-4 py-3 tabular-nums">{s.classes}</td><td className="px-4 py-3 tabular-nums">{fmt(s.average)}</td><td className="px-4 py-3 tabular-nums">{fmt(s.highest)}</td><td className="px-4 py-3 tabular-nums">{fmt(s.lowest)}</td><td className="px-4 py-3"><div className="flex items-center gap-2"><div className="h-2 w-24 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-brand-700" style={{width:s.progress+'%'}}/></div><span className="tabular-nums">{s.progress}%</span></div></td></tr>)}{!stats.bySubject.length&&<tr><td colSpan="6" className="px-4 py-8 text-center text-muted">Belum ada penugasan aktif.</td></tr>}</tbody></table></div></section>
       <section className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
-        <div className="mb-4">
-          <h2 className="text-base font-semibold text-ink">Statistik keseluruhan penugasan</h2>
-          <p className="mt-1 text-xs leading-5 text-muted">Rekap gabungan seluruh kelas dan mata pelajaran yang ditugaskan kepada akun guru ini. Bagian Ringkasan di atas tetap dipertahankan.</p>
+        <div className="mb-4 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-brand-700">Statistik tambahan</p>
+            <h2 className="mt-1 text-base font-semibold text-ink">Cakupan penugasan</h2>
+            <p className="mt-1 text-xs leading-5 text-muted">Ringkasan jumlah kelas, mata pelajaran, dan kombinasi penugasan pada akun Guru ini.</p>
+          </div>
+          <span className="text-[11px] text-muted">Di luar statistik nilai di atas</span>
         </div>
-        <div data-motion-stagger className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-          <Metric icon={Users} label="Jumlah kelas" value={fmt(stats.uniqueClasses.size)} numericValue={stats.uniqueClasses.size} hint="Seluruh kelas penugasan" tone="blue"/>
-          <Metric icon={BookOpen} label="Mata pelajaran" value={fmt(stats.bySubject.length)} numericValue={stats.bySubject.length} hint="Mapel berbeda" tone="gold"/>
-          <Metric icon={Activity} label="Jumlah penugasan" value={fmt(stats.assignmentCount)} numericValue={stats.assignmentCount} hint="Kelas–mata pelajaran" tone="green"/>
-          <Metric icon={Users} label="Peserta didik" value={fmt(stats.uniqueStudents.size)} numericValue={stats.uniqueStudents.size} hint="Siswa unik pada seluruh penugasan" tone="blue"/>
-          <Metric icon={BookOpen} label="Total entri penilaian" value={fmt(stats.entries.length)} numericValue={stats.entries.length} hint="Seluruh entri siswa–mapel" tone="blue"/>
-          <Metric icon={Award} label="Nilai sudah final" value={fmt(stats.finalCount)} numericValue={stats.finalCount} hint={pct(stats.finalCount,stats.entries.length)+'% dari seluruh entri'} tone="green"/>
-          <Metric icon={TrendingUp} label="Nilai masih draft" value={fmt(stats.draftCount)} numericValue={stats.draftCount} hint={pct(stats.draftCount,stats.entries.length)+'% dari seluruh entri'} tone="gold"/>
-          <Metric icon={TrendingDown} label="Belum diisi" value={fmt(stats.todoCount)} numericValue={stats.todoCount} hint={pct(stats.todoCount,stats.entries.length)+'% dari seluruh entri'} tone="red"/>
+        <div data-motion-stagger className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <Metric icon={Users} label="Kelas yang diampu" value={fmt(stats.uniqueClasses.size)} numericValue={stats.uniqueClasses.size} hint="Kelas berbeda pada seluruh penugasan" tone="blue"/>
+          <Metric icon={BookOpen} label="Mata pelajaran aktif" value={fmt(stats.bySubject.length)} numericValue={stats.bySubject.length} hint="Mata pelajaran berbeda" tone="gold"/>
+          <Metric icon={Activity} label="Total penugasan" value={fmt(stats.assignmentCount)} numericValue={stats.assignmentCount} hint="Kombinasi kelas dan mata pelajaran" tone="green"/>
         </div>
       </section>
     </>}
