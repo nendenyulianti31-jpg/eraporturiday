@@ -6,6 +6,11 @@ import { useAuth } from '../AuthContext.jsx';
 import { api } from '../api.js';
 
 const REMEMBERED_USERNAME_KEY = 'erapor.remembered.username';
+const LOGIN_IMAGE_URL_CACHE_KEY = 'erapor.login.image.url';
+
+function getCachedLoginImageUrl() {
+  try { return window.localStorage.getItem(LOGIN_IMAGE_URL_CACHE_KEY) || ''; } catch { return ''; }
+}
 
 function getRememberedUsername() {
   try { return window.localStorage.getItem(REMEMBERED_USERNAME_KEY) || ''; } catch { return ''; }
@@ -27,7 +32,7 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [branding, setBranding] = useState({ schoolName: 'SMK Tutwuri Handayani', systemName: 'e-Rapor', schoolLogoDataUrl: '', loginImageUrl: '' });
+  const [branding, setBranding] = useState(() => ({ schoolName: 'SMK Tutwuri Handayani', systemName: 'e-Rapor', schoolLogoDataUrl: '', loginImageUrl: getCachedLoginImageUrl() }));
   const pageRef = useRef(null);
 
   useEffect(() => {
@@ -36,6 +41,11 @@ export default function LoginPage() {
       .then((settings) => {
         if (!active) return;
         const imageUrl = String(settings?.loginImageUrl || '');
+        // Tampilkan URL terakhir sejak render pertama; simpan URL terbaru untuk kunjungan berikutnya.
+        try {
+          if (imageUrl) window.localStorage.setItem(LOGIN_IMAGE_URL_CACHE_KEY, imageUrl);
+          else window.localStorage.removeItem(LOGIN_IMAGE_URL_CACHE_KEY);
+        } catch { /* Cache hanya optimasi; login tetap berjalan tanpa localStorage. */ }
         if (imageUrl) {
           // Mulai unduh gambar segera setelah URL branding diterima, dengan prioritas tinggi.
           const image = new window.Image();
