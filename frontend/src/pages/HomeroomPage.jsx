@@ -22,7 +22,7 @@ function emptyP5() {
 }
 
 function generateKokurikulerDescription(form, studentName) {
-  const name = String(studentName || 'Ananda').trim();
+  const name = `Ananda ${String(studentName || '').trim()}`.trim();
   const theme = String(form.theme || 'kegiatan kokurikuler').trim();
   const level = String(form.achievementLevel || 'Baik').trim();
   const main = String(form.mainDimension || 'dimensi yang menjadi fokus').trim();
@@ -50,7 +50,7 @@ function generateHomeroomNote(studentName, average, alphaDays) {
   const alpha = Number(alphaDays || 0);
   if (alpha >= 3) return `${name}, tingkatkan kedisiplinan kehadiran di sekolah agar tidak tertinggal materi praktik maupun teori. Biasakan hadir tepat waktu dan tunjukkan tanggung jawab sebagai calon tenaga kerja yang andal.`;
   if (score >= 85) return `${name}, pertahankan prestasi akademik dan kedisiplinan yang sudah sangat baik. Terus kembangkan tanggung jawab serta jadilah teladan positif bagi teman-teman.`;
-  if (score >= 75 && score <= 84) return `${name}, usaha belajar Ananda sudah baik. Tingkatkan ketekunan dan fokus dalam pembelajaran serta praktik agar semakin siap menghadapi dunia kerja.`;
+  if (score >= 75 && score <= 84) return `${name}, usaha belajar sudah baik. Tingkatkan ketekunan dan fokus dalam pembelajaran serta praktik agar semakin siap menghadapi dunia kerja.`;
   return `${name}, jangan mudah menyerah dalam belajar. Lebih aktiflah bertanya, rajin mengulang materi, dan terus latih keterampilan agar berkembang serta siap menghadapi dunia kerja.`;
 }
 
