@@ -33,7 +33,18 @@ export default function LoginPage() {
   useEffect(() => {
     let active = true;
     api.getLoginSettings()
-      .then((settings) => { if (active) setBranding((current) => ({ ...current, ...settings })); })
+      .then((settings) => {
+        if (!active) return;
+        const imageUrl = String(settings?.loginImageUrl || '');
+        if (imageUrl) {
+          // Mulai unduh gambar segera setelah URL branding diterima, dengan prioritas tinggi.
+          const image = new window.Image();
+          image.fetchPriority = 'high';
+          image.decoding = 'async';
+          image.src = imageUrl;
+        }
+        setBranding((current) => ({ ...current, ...settings }));
+      })
       .catch(() => { /* Login tetap tersedia meski pengaturan branding publik belum dapat dimuat. */ });
     return () => { active = false; };
   }, []);
@@ -159,7 +170,7 @@ export default function LoginPage() {
         </div>
 
         <div className={`login-illustration-panel ${branding.loginImageUrl ? 'has-image' : ''}`} aria-hidden="true">
-          {branding.loginImageUrl && <img src={branding.loginImageUrl} alt="" className="login-illustration" loading="eager" decoding="async" />}
+          {branding.loginImageUrl && <img src={branding.loginImageUrl} alt="" className="login-illustration" loading="eager" fetchPriority="high" decoding="async" />}
           <div className="login-visual-accent login-visual-accent-one" />
           <div className="login-visual-accent login-visual-accent-two" />
           <div className="login-visual-glow" />
