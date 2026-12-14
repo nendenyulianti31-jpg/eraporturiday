@@ -7,6 +7,7 @@ const AdminPage = lazy(() => import('./pages/AdminPage.jsx'));
 const TeacherPage = lazy(() => import('./pages/TeacherPage.jsx'));
 const TeacherOverviewPage = lazy(() => import('./pages/TeacherOverviewPage.jsx'));
 const HomeroomPage = lazy(() => import('./pages/HomeroomPage.jsx'));
+const HomeroomPrintPage = lazy(() => import('./pages/HomeroomPrintPage.jsx'));
 
 function LoadingScreen() {
   return (
@@ -60,6 +61,7 @@ export default function App() {
       </Route>
       <Route element={<ProtectedLayout roles={['WALI_KELAS']} />}>
         <Route path="/homeroom" element={<HomeroomPage />} />
+        <Route path="/homeroom/print" element={<HomeroomPrintPage />} />
       </Route>
       <Route path="*" element={<HomeRedirect />} />
     </Routes>
