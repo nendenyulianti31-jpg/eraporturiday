@@ -9,6 +9,14 @@ const REPORT_GROUPS = [
   { key: 'MUATAN_LOKAL', label: 'D. Muatan Lokal' }
 ];
 
+function formatKokurikulerDimensions(value = '') {
+  try {
+    const parsed = JSON.parse(String(value || ''));
+    if (parsed && typeof parsed === 'object') return [parsed.mainDimension, parsed.growthDimension].filter(Boolean).join(' · ');
+  } catch { /* format lama berupa teks biasa */ }
+  return String(value || '');
+}
+
 function reportGroupKey(subject = {}) {
   const group = String(subject.subjectGroup || '').toUpperCase();
   if (group === 'PILIHAN' || String(subject.subjectType || '').toUpperCase() === 'PILIHAN') return 'PILIHAN';
@@ -113,7 +121,7 @@ function ReportFirstPage({ report }) {
         <h2>Kokurikuler</h2>
         {p5.length ? p5.map((item, index) => (
           <div className="report-kokurikuler-item" key={item.p5Id || `kokurikuler-${index}`}>
-            <h3>Tema/Topik {index + 1} : {item.theme || '—'}{item.dimension ? ` / ${item.dimension}` : ''}</h3>
+            <h3>Tema/Topik {index + 1} : {item.theme || '—'}{formatKokurikulerDimensions(item.dimension) ? ` / ${formatKokurikulerDimensions(item.dimension)}` : ''}</h3>
             <p>{item.achievementLevel ? <strong>{item.achievementLevel}. </strong> : null}{item.description || 'Menunjukkan penguasaan: —. Perlu bimbingan/penguatan: —.'}</p>
           </div>
         )) : <p className="report-empty">Belum ada data kokurikuler pada semester ini.</p>}
