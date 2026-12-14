@@ -1117,6 +1117,21 @@ function getPublicSettings_() {
   allowed.forEach(function (key) {
     if (Object.prototype.hasOwnProperty.call(all, key)) result[key] = all[key];
   });
+
+  // Login banner ditampilkan melalui data URL yang dibaca server-side.
+  // Ini menghindari ketergantungan pada izin berbagi Drive DOMAIN_WITH_LINK
+  // yang tidak dapat diakses browser pengunjung tanpa login Google.
+  const loginImageFileId = String(all.loginImageFileId || '');
+  if (loginImageFileId) {
+    try {
+      const blob = DriveApp.getFileById(loginImageFileId).getBlob();
+      const contentType = blob.getContentType() || 'image/jpeg';
+      const supportedType = /^image\/(jpeg|png|webp)$/i.test(contentType) ? contentType : 'image/jpeg';
+      result.loginImageUrl = 'data:' + supportedType + ';base64,' + Utilities.base64Encode(blob.getBytes());
+    } catch (error) {
+      console.warn('Gambar login tersimpan tetapi tidak dapat dibaca: ' + error.message);
+    }
+  }
   return result;
 }
 
@@ -1227,7 +1242,7 @@ function uploadLoginImage_(data, user) {
   }
   try { addLog_(user, 'UPLOAD_LOGIN_IMAGE', 'Pengaturan', '', { fileId: newFileId }); }
   catch (logError) { console.warn('Log unggah gambar login tidak dapat ditulis: ' + logError.message); }
-  return { loginImageUrl: newImageUrl };
+  return { loginImageUrl: dataUrl };
 }
 
 function deleteLoginImage_(user) {
