@@ -3,7 +3,7 @@ import { gsap } from 'gsap';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowLeftRight, BookOpen, ChevronDown, GraduationCap, LayoutDashboard, LogOut, Menu, School,
-  Settings2, Users, UserRoundCheck, X, LockKeyhole, ShieldCheck, ContactRound, ClipboardList, FileText, FilePenLine, Eye, Lock, Printer
+  Settings2, Users, UserRoundCheck, X, LockKeyhole, ShieldCheck, ContactRound, ClipboardList, FileText, FilePenLine, Eye, Lock, Printer, CalendarDays, Award
 } from 'lucide-react';
 import { useAuth } from '../AuthContext.jsx';
 import { api } from '../api.js';
@@ -14,14 +14,16 @@ const iconMap = {
     { to: '/admin', label: 'Administrasi', icon: LayoutDashboard }
   ],
   GURU_MAPEL: [
-    { to: '/teacher/overview', label: 'Ringkasan', icon: LayoutDashboard },
+    { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
     { to: '/teacher?tab=nilai', label: 'Input Penilaian', icon: Users },
-    { to: '/teacher?tab=capaian', label: 'Capaian Kompetensi', icon: FilePenLine },
-    { to: '/teacher?tab=preview', label: 'Preview Rapor', icon: Eye }
+    { to: '/teacher?tab=capaian', label: 'Capaian Kompetensi', icon: FilePenLine }
   ],
   WALI_KELAS: [
-    { to: '/homeroom', label: 'Ruang Wali Kelas', icon: UserRoundCheck },
-    { to: '/homeroom/print', label: 'Cetak Rapor', icon: Printer }
+    { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
+    { to: '/homeroom/attendance', label: 'Absensi', icon: CalendarDays },
+    { to: '/homeroom/kokurikuler', label: 'Deskripsi Kokurikuler', icon: GraduationCap },
+    { to: '/homeroom/extracurricular', label: 'Ekstrakurikuler', icon: Award },
+    { to: '/homeroom/notes', label: 'Catatan Wali Kelas', icon: ClipboardList }
   ]
 };
 
@@ -131,20 +133,23 @@ export default function AppShell() {
     // Urutan menu tetap konsisten untuk akun dengan lebih dari satu peran.
     // Semua menu Guru ditampilkan terlebih dahulu, lalu menu Wali Kelas.
     const order = [
-      '/teacher/overview',
+      '/dashboard',
       '/teacher?tab=nilai',
       '/teacher?tab=capaian',
-      '/teacher?tab=preview',
-      '/homeroom',
-      '/homeroom/print'
+      '/homeroom/attendance',
+      '/homeroom/kokurikuler',
+      '/homeroom/extracurricular',
+      '/homeroom/notes'
     ];
-    return (user?.roles || [])
-      .flatMap((role) => iconMap[role] || [])
-      .sort((a, b) => {
-        const aIndex = order.indexOf(a.to);
-        const bIndex = order.indexOf(b.to);
-        return (aIndex < 0 ? order.length : aIndex) - (bIndex < 0 ? order.length : bIndex);
-      });
+    const byPath = new Map();
+    (user?.roles || []).flatMap((role) => iconMap[role] || []).forEach((item) => {
+      if (!byPath.has(item.to)) byPath.set(item.to, item);
+    });
+    return [...byPath.values()].sort((a, b) => {
+      const aIndex = order.indexOf(a.to);
+      const bIndex = order.indexOf(b.to);
+      return (aIndex < 0 ? order.length : aIndex) - (bIndex < 0 ? order.length : bIndex);
+    });
   }, [user]);
   const activeLabel = (isAdmin ? activeAdminItem?.label : navItems.find((item) => { const [path, query] = item.to.split('?'); return location.pathname === path && (query ? location.search === `?${query}` : !location.search); })?.label) || 'Dashboard';
   const mobileLinks = isAdmin
