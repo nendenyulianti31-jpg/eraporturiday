@@ -5,8 +5,8 @@ import AppShell from './components/AppShell.jsx';
 const LoginPage = lazy(() => import('./pages/LoginPage.jsx'));
 const AdminPage = lazy(() => import('./pages/AdminPage.jsx'));
 const TeacherPage = lazy(() => import('./pages/TeacherPage.jsx'));
-const TeacherOverviewPage = lazy(() => import('./pages/TeacherOverviewPage.jsx'));
-const HomeroomPage = lazy(() => import('./pages/HomeroomPage.jsx'));
+const OverviewPage = lazy(() => import('./pages/OverviewPage.jsx'));
+const HomeroomModulePage = lazy(() => import('./pages/HomeroomModulePage.jsx'));
 const HomeroomPrintPage = lazy(() => import('./pages/HomeroomPrintPage.jsx'));
 
 function LoadingScreen() {
@@ -35,8 +35,7 @@ function ProtectedLayout({ roles }) {
 
 function defaultPath(user) {
   if (user?.roles?.includes('ADMIN')) return '/admin';
-  if (user?.roles?.includes('GURU_MAPEL')) return '/teacher/overview';
-  if (user?.roles?.includes('WALI_KELAS')) return '/homeroom';
+  if (user?.roles?.includes('GURU_MAPEL') || user?.roles?.includes('WALI_KELAS')) return '/dashboard';
   return '/login';
 }
 
@@ -55,12 +54,19 @@ export default function App() {
       <Route element={<ProtectedLayout roles={['ADMIN']} />}>
         <Route path="/admin" element={<AdminPage />} />
       </Route>
+      <Route element={<ProtectedLayout roles={['GURU_MAPEL', 'WALI_KELAS']} />}>
+        <Route path="/dashboard" element={<OverviewPage />} />
+      </Route>
       <Route element={<ProtectedLayout roles={['GURU_MAPEL']} />}>
         <Route path="/teacher" element={<TeacherPage />} />
-        <Route path="/teacher/overview" element={<TeacherOverviewPage />} />
+        <Route path="/teacher/overview" element={<Navigate to="/dashboard" replace />} />
       </Route>
       <Route element={<ProtectedLayout roles={['WALI_KELAS']} />}>
-        <Route path="/homeroom" element={<HomeroomPage />} />
+        <Route path="/homeroom" element={<Navigate to="/homeroom/attendance" replace />} />
+        <Route path="/homeroom/attendance" element={<HomeroomModulePage section="absensi" />} />
+        <Route path="/homeroom/kokurikuler" element={<HomeroomModulePage section="p5" />} />
+        <Route path="/homeroom/extracurricular" element={<HomeroomModulePage section="ekskul" />} />
+        <Route path="/homeroom/notes" element={<HomeroomModulePage section="catatan" />} />
         <Route path="/homeroom/print" element={<HomeroomPrintPage />} />
       </Route>
       <Route path="*" element={<HomeRedirect />} />
