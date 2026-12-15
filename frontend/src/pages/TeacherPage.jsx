@@ -58,9 +58,19 @@ function calculatePreview(formativeText, summativeText, astsText, asasText) {
   } catch { return null; }
 }
 
+function isBlankScorePlaceholder(value) {
+  if (value === null || value === undefined) return true;
+  const text = String(value).trim();
+  return text === '' || ['—', '–', '-', '−'].includes(text);
+}
+
+function normalizeEditableScore(value) {
+  return isBlankScorePlaceholder(value) ? '' : String(value).trim();
+}
+
 function formatNumericCell(value) {
-  if (value === '' || value === null || value === undefined) return '';
-  const number = Number(value);
+  if (isBlankScorePlaceholder(value)) return '';
+  const number = Number(String(value).trim().replace(',', '.'));
   return Number.isFinite(number) ? number : '';
 }
 
@@ -82,8 +92,9 @@ function getTpScoreForStudent(tpAchievements, tpId, studentId) {
 }
 
 function getFormativeScoreSlots(savedScores, tpList, tpAchievements, studentId) {
+  // Placeholder lama dari data impor/tampilan (—) dianggap kosong agar kolom tetap dapat diketik.
   const scores = (Array.isArray(savedScores) ? savedScores : [])
-    .map((value) => value === null || value === undefined ? '' : String(value));
+    .map(normalizeEditableScore);
   const maxTpSequence = Math.max(0, ...(tpList || []).map((tp) => Number(tp.sequence) || 0));
   while (scores.length < maxTpSequence) scores.push('');
   (tpList || []).forEach((tp) => {
@@ -374,7 +385,8 @@ export default function TeacherPage() {
     };
     const maxTpSequence = Math.max(0, ...tpList.map((tp) => Number(tp.sequence) || 0));
     const formativeScores = (draft.formativeScores || defaultFormativeScores)
-      .slice(0, Math.max(1, formativeColumnCount, maxTpSequence));
+      .slice(0, Math.max(1, formativeColumnCount, maxTpSequence))
+      .map(normalizeEditableScore);
     const summativeScores = Array.from(
       { length: summativeColumnCount },
       (_, index) => draft.summativeScores?.[index] ?? ''
@@ -1194,7 +1206,7 @@ export default function TeacherPage() {
                   </tr></thead>
                   <tbody>
                     {visibleRows.map(({student},rowIndex)=>{const row=gradeTableRows.find(item=>String(item.student.studentId)===String(student.studentId));if(!row)return null;const {grade,draft}=row;const isFinal=String(grade?.status||'').toUpperCase()==='FINAL';const disabled=locked||gradeTableSaving||bulkFinalizing||loadingGrades||loadingTpData||gradeImportPreview.length>0||isFinal;const fields=activeGradeComponent==='Formatif'?'formativeScores':activeGradeComponent==='Sumatif'?'summativeScores':null;const cells=activeGradeComponent==='Formatif'?row.formativeScores:activeGradeComponent==='Sumatif'?row.summativeScores:[activeGradeComponent==='ASTS'?row.asatScore:row.asasScore];const avg=activeGradeComponent==='Formatif'?row.formativeAverage:activeGradeComponent==='Sumatif'?row.summativeAverage:cells[0];const disabledReason=locked?'Semester dikunci oleh Admin':isFinal?'Nilai sudah FINAL dan tidak dapat diubah':loadingTpData?'Memuat daftar TP':'';return <tr key={student.studentId} className="border-t border-line hover:bg-slate-50">
-                      <td className="px-3 py-2.5 text-center tabular-nums text-muted">{(studentPage-1)*studentPageSize+rowIndex+1}</td><td className="px-3 py-2.5 tabular-nums text-muted">{student.nis||'—'}</td><td className="px-3 py-2.5"><span className="font-semibold text-ink">{student.fullName}</span>{isFinal&&<span className="mt-1 block text-[10px] font-semibold text-emerald-700">FINAL · terkunci</span>}{draft.dirty&&<span className="mt-1 block text-[10px] font-semibold text-amber-700">Ada perubahan</span>}</td>
+                      <td className="px-3 py-2.5 text-center tabular-nums text-muted">{(studentPage-1)*studentPageSize+rowIndex+1}</td><td className="px-3 py-2.5 tabular-nums text-muted">{student.nis||'—'}</td><td className="px-3 py-2.5"><span className="font-semibold text-ink">{student.fullName}</span>{locked&&<span className="mt-1 block text-[10px] font-semibold text-amber-700">SEMESTER DIKUNCI · minta Admin membuka kunci</span>}{!locked&&isFinal&&<span className="mt-1 block text-[10px] font-semibold text-emerald-700">FINAL · terkunci</span>}{!locked&&!isFinal&&<span className="mt-1 block text-[10px] font-medium text-brand-700">Dapat diisi</span>}{draft.dirty&&<span className="mt-1 block text-[10px] font-semibold text-amber-700">Ada perubahan</span>}</td>
                       {cells.map((value,index)=><td key={index} className="px-2 py-2 text-center"><input type="text" inputMode="decimal" autoComplete="off" maxLength={6} placeholder={activeGradeComponent==='Formatif'?'Isi nilai':''} title={disabledReason||'Masukkan nilai 0–100'} className="grade-input min-h-10 w-[78px] cursor-text rounded-md border-2 border-brand-100 bg-brand-50/40 px-2 text-center text-xs font-semibold tabular-nums text-ink outline-none transition-colors placeholder:font-medium placeholder:text-brand-500 hover:border-brand-300 hover:bg-white focus:border-brand-600 focus:bg-white focus:ring-2 focus:ring-brand-50 disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-50 disabled:text-slate-400" value={activeGradeComponent==='Formatif'?draft.formativeScores[index]??'':activeGradeComponent==='Sumatif'?draft.summativeScores[index]??'':activeGradeComponent==='ASTS'?draft.asatScore??'':draft.asasScore??''} disabled={disabled||bulkFinalizing} onFocus={event=>event.currentTarget.select()} onChange={event=>fields?updateGradeTableCell(student.studentId,fields,index,event.target.value):updateGradeTableComponent(student.studentId,activeGradeComponent==='ASTS'?'asatScore':'asasScore',event.target.value)} aria-label={activeGradeComponent+' '+student.fullName+' '+(index+1)}/></td>)}
                       <td className="px-2 py-2 text-center font-bold tabular-nums text-brand-700">{avg===null||avg===undefined||avg===''?'—':Number(avg).toLocaleString('id-ID',{maximumFractionDigits:2})}</td>
                     </tr>})}
