@@ -3887,7 +3887,7 @@ function homeroomP5ThemeListFromValue_(value) {
   }
   const seen = Object.create(null);
   return candidates.map(function (item) {
-    return String(item === null || item === undefined ? '' : item).trim().replace(/\\s+/g, ' ');
+    return String(item === null || item === undefined ? '' : item).trim().replace(/\s+/g, ' ');
   }).filter(function (item) {
     if (!item || item.length > 150) return false;
     const key = item.toLowerCase();
