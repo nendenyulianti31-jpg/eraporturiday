@@ -611,10 +611,16 @@ export default function TeacherPage() {
           const values = draft[key] || [];
           const removedValue = values[columnIndex] ?? '';
           const hasShiftedValues = values.slice(columnIndex + 1).some((value) => String(value ?? '').trim() !== '');
+          const rowChanged = Boolean(String(removedValue).trim() !== '' || hasShiftedValues);
+          const componentKey = isFormative ? 'formatif' : 'sumatif';
           return [id, {
             ...draft,
             [key]: values.filter((_, index) => index !== columnIndex),
-            dirty: Boolean(draft.dirty || String(removedValue).trim() !== '' || hasShiftedValues)
+            dirty: Boolean(draft.dirty || rowChanged),
+            dirtyComponents: {
+              ...(draft.dirtyComponents || {}),
+              [componentKey]: Boolean(draft.dirtyComponents?.[componentKey] || rowChanged)
+            }
           }];
         })));
       },
@@ -1218,7 +1224,7 @@ export default function TeacherPage() {
             <div><h3 className="text-sm font-bold text-ink">Nilai {activeGradeComponent}</h3><p className="mt-1 text-[11px] text-muted">{activeGradeComponent==='Formatif'?'Klik kolom F1, F2, dan seterusnya untuk mengetik nilai secara langsung. Rata-rata dihitung otomatis.':activeGradeComponent==='Sumatif'?'Klik kolom U1, U2, dan seterusnya untuk mengetik nilai. Rata-rata dihitung otomatis.':'Klik kolom untuk memasukkan satu nilai '+activeGradeComponent+' pada setiap siswa.'}</p></div>
             <div className="flex items-center gap-2">
               {activeGradeComponent==='Formatif'&&<button type="button" className="button-secondary min-h-9 px-3 text-xs" disabled={locked||gradeTableSaving||bulkFinalizing||formativeColumnCount>=10||gradeImportPreview.length>0} onClick={()=>setFormativeColumnCount(v=>Math.min(10,v+1))}>＋ Tambah kolom</button>}
-              {activeGradeComponent==='Sumatif'&&<button type="button" className="button-secondary min-h-9 px-3 text-xs" disabled={locked||gradeTableSaving||bulkFinalizing||summativeColumnCount>=10||gradeImportPreview.length>0} onClick={()=>setSummativeColumnCount(v=>Math.min(10,v+1))}>＋ Tambah kolom</button>}
+              {activeGradeComponent==='Sumatif'&&<button type="button" className="button-secondary min-h-9 px-3 text-xs" disabled={gradeTableSaving||bulkFinalizing||summativeColumnCount>=10||gradeImportPreview.length>0} onClick={()=>setSummativeColumnCount(v=>Math.min(10,v+1))}>＋ Tambah kolom</button>}
             </div>
           </div>
 
