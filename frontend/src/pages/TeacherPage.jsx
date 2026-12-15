@@ -1027,6 +1027,31 @@ export default function TeacherPage() {
 
 
 
+      {activeTab === 'nilai' && loadingAssignments && !activeAssignment && (
+        <section className="flex min-h-64 flex-col items-center justify-center rounded-2xl border border-line bg-white px-5 py-12 text-center shadow-card" role="status" aria-live="polite">
+          <span className="h-8 w-8 animate-spin rounded-full border-[3px] border-brand-100 border-t-brand-600" aria-hidden="true"/>
+          <p className="mt-4 text-sm font-semibold text-ink">Memuat Input Penilaian</p>
+          <p className="mt-1 max-w-sm text-xs leading-5 text-muted">Sedang mengambil daftar kelas, mata pelajaran, dan penugasan Anda.</p>
+        </section>
+      )}
+
+      {activeTab === 'nilai' && !loadingAssignments && !activeAssignment && assignments.length === 0 && !error && (
+        <section className="rounded-2xl border border-line bg-white px-5 py-12 text-center shadow-card">
+          <Users size={28} className="mx-auto text-slate-400"/>
+          <h2 className="mt-3 text-sm font-semibold text-ink">Belum ada penugasan aktif</h2>
+          <p className="mx-auto mt-1 max-w-md text-xs leading-5 text-muted">Daftar nilai belum dapat ditampilkan karena akun Anda belum ditetapkan pada kelas dan mata pelajaran. Silakan hubungi Admin untuk memeriksa menu Penugasan.</p>
+        </section>
+      )}
+
+      {activeTab === 'nilai' && !loadingAssignments && assignments.length > 0 && !activeAssignment && (
+        <section className="rounded-2xl border border-amber-200 bg-amber-50 px-5 py-8 text-center">
+          <AlertCircle size={24} className="mx-auto text-amber-700"/>
+          <h2 className="mt-2 text-sm font-semibold text-amber-900">Penugasan belum terpilih</h2>
+          <p className="mt-1 text-xs leading-5 text-amber-800">Penugasan tersedia, tetapi belum ada yang aktif dipilih. Muat ulang halaman untuk menyiapkan penugasan pertama.</p>
+          <button type="button" className="button-secondary mt-3 min-h-9 px-3 text-xs" onClick={() => loadAssignments()}>Muat ulang penugasan</button>
+        </section>
+      )}
+
       {['penugasan', 'capaian'].includes(activeTab) && <section className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
         {loadingAssignments ? (
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" role="status" aria-label="Memuat penugasan">
