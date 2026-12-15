@@ -260,6 +260,61 @@ export default function AdminPage() {
     setModal({ kind: 'entity', entity, mode: 'create', fields, record: {} });
   }
 
+  async function openHomeroomProfile(record) {
+    const teacher = users.find((item) => String(item.userId) === String(record.homeroomTeacherId));
+    if (!teacher) {
+      showNotice('Akun wali kelas pada kelas ini tidak ditemukan. Periksa kembali penetapan wali kelas.', 'error');
+      return;
+    }
+    if (!teacher.roles?.includes('WALI_KELAS')) {
+      showNotice('Akun yang dipilih belum memiliki hak akses Wali Kelas.', 'error');
+      return;
+    }
+    setModal({
+      kind: 'homeroom-profile',
+      userId: teacher.userId,
+      fullName: teacher.fullName,
+      username: teacher.username,
+      idType: 'NIP',
+      idNumber: '',
+      loading: true,
+      error: ''
+    });
+    try {
+      const result = await api.getAdminHomeroomProfile(teacher.userId, token);
+      setModal((current) => current?.kind === 'homeroom-profile' && current.userId === teacher.userId
+        ? { ...current, ...(result.profile || {}), loading: false, error: '' }
+        : current);
+    } catch (error) {
+      setModal((current) => current?.kind === 'homeroom-profile' && current.userId === teacher.userId
+        ? { ...current, loading: false, error: error.message || 'Identitas wali kelas belum dapat dimuat.' }
+        : current);
+    }
+  }
+
+  async function submitHomeroomProfile(event) {
+    event.preventDefault();
+    if (modal?.kind !== 'homeroom-profile' || modal.loading || busy) return;
+    const target = modal;
+    setBusy(true);
+    try {
+      const result = await api.saveAdminHomeroomProfile({
+        userId: target.userId,
+        idType: target.idType,
+        idNumber: target.idNumber
+      }, token);
+      setModal(null);
+      showNotice('Identitas rapor untuk ' + target.fullName + ' berhasil disimpan.');
+      return result;
+    } catch (error) {
+      setModal((current) => current?.kind === 'homeroom-profile' && current.userId === target.userId
+        ? { ...current, error: error.message || 'Identitas wali kelas belum dapat disimpan.' }
+        : current);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function openEdit(entity, record) {
     const config = ENTITY_CONFIG[entity];
     const editableRecord = entity === 'Mapel' ? {
@@ -926,7 +981,7 @@ export default function AdminPage() {
               {section === 'Siswa' ? <><button type="button" onClick={() => openCreate('Siswa')} className="button-secondary inline-flex items-center justify-center gap-2"><Plus size={15} />Tambah Siswa Manual</button><button type="button" onClick={() => setModal({ kind: 'student-tools' })} className="button-primary inline-flex items-center justify-center gap-2"><FileSpreadsheet size={15} />Impor / Unduh Excel</button></> : <button type="button" onClick={() => openCreate(section)} className="button-primary inline-flex items-center justify-center gap-2"><Plus size={16} />Tambah data</button>}
             </div></div>
           <div className="border-b border-line px-4 py-3 sm:px-5"><AdvancedTableToolbar search={search} onSearch={(v)=>{setSearch(v);setPage(1);}} columns={entityFilterColumns} filterKey={filterKey} onFilterKey={(v)=>{setFilterKey(v);setPage(1);}} filterValue={filterValue} onFilterValue={(v)=>{setFilterValue(v);setPage(1);}} sortKey={sortKey} onSortKey={(v)=>{setSortKey(v);setPage(1);}} sortDirection={sortDirection} onSortDirection={(v)=>{setSortDirection(v);setPage(1);}} onReset={()=>{setSearch('');setFilterKey('');setFilterValue('');setSortKey('');setSortDirection('asc');setPage(1);}} /></div>
-          <div className="overflow-x-auto"><table className="min-w-[680px] w-full text-left"><thead className="bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-400"><tr>{ENTITY_CONFIG[section].columns.map((column) => <th key={column} className="px-4 py-3">{columnLabel(column)}</th>)}<th className="px-5 py-3 text-right">Aksi</th></tr></thead><tbody key={page} className="divide-y divide-line pagination-page">{entityPageRows.map((record) => <tr key={record[ENTITY_CONFIG[section].key]} className="hover:bg-slate-50/70">{ENTITY_CONFIG[section].columns.map((column) => <TableCell key={column}>{renderColumn(section, column, record, lookups)}</TableCell>)}<td className="px-5 py-3"><div className="flex justify-end gap-1"><button type="button" onClick={() => openEdit(section, record)} title="Edit" className="icon-button"><Pencil size={15} /></button><button type="button" onClick={() => deleteEntity(section, record)} title="Hapus" className="icon-button text-slate-400 hover:bg-red-50 hover:text-red-600"><Trash2 size={15} /></button></div></td></tr>)}</tbody></table></div>
+          <div className="overflow-x-auto"><table className="min-w-[680px] w-full text-left"><thead className="bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-400"><tr>{ENTITY_CONFIG[section].columns.map((column) => <th key={column} className="px-4 py-3">{columnLabel(column)}</th>)}<th className="px-5 py-3 text-right">Aksi</th></tr></thead><tbody key={page} className="divide-y divide-line pagination-page">{entityPageRows.map((record) => <tr key={record[ENTITY_CONFIG[section].key]} className="hover:bg-slate-50/70">{ENTITY_CONFIG[section].columns.map((column) => <TableCell key={column}>{renderColumn(section, column, record, lookups)}</TableCell>)}<td className="px-5 py-3"><div className="flex justify-end gap-1">{section === 'Kelas' && record.homeroomTeacherId && <button type="button" onClick={() => openHomeroomProfile(record)} title={'Kelola NIP/NUPTK wali kelas ' + (lookups.teachers[record.homeroomTeacherId] || '')} className="icon-button text-brand-700 hover:bg-brand-50"><UserRound size={15}/></button>}<button type="button" onClick={() => openEdit(section, record)} title="Edit" className="icon-button"><Pencil size={15} /></button><button type="button" onClick={() => deleteEntity(section, record)} title="Hapus" className="icon-button text-slate-400 hover:bg-red-50 hover:text-red-600"><Trash2 size={15} /></button></div></td></tr>)}</tbody></table></div>
           <div key={page} className="pagination-page"><Pagination page={page} pageSize={pageSize} total={filteredEntityRows.length} onPageChange={setPage} onPageSizeChange={(size) => { setPageSize(size); setPage(1); }} /></div>
           {records[section].length === 0 && <EmptyState title="Belum ada data" description="Tambahkan data pertama menggunakan tombol tambah data." />}
           {records[section].length > 0 && filteredEntityRows.length === 0 && <EmptyState title="Data tidak ditemukan" description="Coba kata kunci lain." />}
@@ -946,6 +1001,47 @@ export default function AdminPage() {
 
 
       {modal?.kind === 'student-tools' && <div className="modal-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) setModal(null); }}><section role="dialog" aria-modal="true" aria-labelledby="student-tools-title" className="modal-panel modal-panel-enter !max-w-md"><div className="modal-header"><div><h2 id="student-tools-title" className="font-bold text-ink">Kelola data siswa dengan Excel</h2><p className="mt-1 text-sm text-muted">Pilih tindakan yang ingin dilakukan.</p></div><button type="button" onClick={() => setModal(null)} aria-label="Tutup" className="icon-button"><X size={17} /></button></div><div className="modal-content"><div className="grid gap-3"><button type="button" onClick={() => { downloadStudentTemplate(); }} className="flex items-start gap-3 rounded-xl border border-line p-4 text-left transition hover:border-brand-300 hover:bg-brand-50/40"><span className="rounded-lg bg-emerald-50 p-2.5 text-emerald-700"><ArrowDownToLine size={19} /></span><span><span className="block text-sm font-semibold text-ink">Unduh Template Excel</span><span className="mt-1 block text-xs leading-5 text-muted">Download format resmi beserta panduan pengisian data siswa.</span></span></button><button type="button" onClick={() => setModal({ kind: 'csv' })} className="flex items-start gap-3 rounded-xl border border-line p-4 text-left transition hover:border-brand-300 hover:bg-brand-50/40"><span className="rounded-lg bg-brand-50 p-2.5 text-brand-700"><Upload size={19} /></span><span><span className="block text-sm font-semibold text-ink">Impor Data dari Excel</span><span className="mt-1 block text-xs leading-5 text-muted">Unggah file Excel yang sudah diisi untuk menambahkan banyak siswa sekaligus.</span></span></button></div></div><div className="modal-footer"><button type="button" onClick={() => setModal(null)} className="button-secondary">Tutup</button></div></section></div>}
+      {modal?.kind === 'homeroom-profile' && (
+        <div className="modal-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) setModal(null); }}>
+          <section role="dialog" aria-modal="true" aria-labelledby="homeroom-profile-title" className="modal-panel modal-panel-enter !max-w-lg">
+            <div className="modal-header">
+              <div className="min-w-0">
+                <h2 id="homeroom-profile-title" className="font-bold text-ink">Identitas Wali Kelas</h2>
+                <p className="mt-1 truncate text-xs text-muted">{modal.fullName} · @{modal.username}</p>
+              </div>
+              <button type="button" onClick={() => setModal(null)} disabled={busy} aria-label="Tutup" className="icon-button"><X size={17}/></button>
+            </div>
+            <form onSubmit={submitHomeroomProfile}>
+              <div className="modal-content space-y-3">
+                <p className="text-xs leading-5 text-muted">Identitas ini digunakan pada bagian tanda tangan rapor untuk guru yang ditetapkan sebagai wali kelas.</p>
+                {modal.error && <p role="alert" className="rounded-lg border border-red-100 bg-red-50 px-3 py-2 text-xs leading-5 text-red-700">{modal.error}</p>}
+                {modal.loading ? (
+                  <div role="status" className="flex min-h-24 items-center justify-center gap-2 text-sm text-muted"><span className="h-4 w-4 animate-spin rounded-full border-2 border-brand-100 border-t-brand-600"/>Memuat identitas yang sudah tersimpan…</div>
+                ) : (
+                  <>
+                    <label className="block">
+                      <span className="form-label">Jenis identitas</span>
+                      <select className="field-control" value={modal.idType || 'NIP'} disabled={busy} onChange={(event) => setModal((current) => ({ ...current, idType: event.target.value }))}>
+                        <option value="NIP">NIP</option>
+                        <option value="NUPTK">NUPTK</option>
+                      </select>
+                    </label>
+                    <label className="block">
+                      <span className="form-label">{modal.idType || 'NIP'}</span>
+                      <input className="field-control" value={modal.idNumber || ''} maxLength={30} disabled={busy} placeholder="Masukkan nomor identitas" onChange={(event) => setModal((current) => ({ ...current, idNumber: event.target.value }))}/>
+                    </label>
+                    <p className="rounded-lg bg-brand-50 px-3 py-2 text-[11px] leading-5 text-brand-800">Data lama tetap digunakan. Simpan akan memperbarui profil guru yang sama dan otomatis berlaku pada semua kelas yang menggunakan akun wali kelas ini.</p>
+                  </>
+                )}
+              </div>
+              <div className="modal-footer">
+                <button type="button" onClick={() => setModal(null)} disabled={busy} className="button-secondary">Batal</button>
+                <button type="submit" disabled={busy || modal.loading} className="button-primary gap-2"><Check size={15}/>{busy ? 'Menyimpan…' : 'Simpan identitas'}</button>
+              </div>
+            </form>
+          </section>
+        </div>
+      )}
       {modal?.kind === 'entity' && <Modal title={`${modal.mode === 'create' ? 'Tambah' : 'Edit'} ${ENTITY_CONFIG[modal.entity].title.toLowerCase()}`} description="Isi data sesuai ketentuan sekolah." fields={modal.fields} record={modal.record} choices={choices} onClose={() => setModal(null)} onSubmit={submitEntity} busy={busy} />}
       {modal?.kind === 'user' && <Modal title={modal.mode === 'create' ? 'Tambah akun pengguna' : 'Edit akun pengguna'} description="Akun dapat merangkap Guru Mata Pelajaran dan Wali Kelas." fields={modal.fields} record={modal.record} onClose={() => setModal(null)} onSubmit={submitUser} busy={busy} />}
       {modal?.kind === 'csv' && <div className="modal-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget && !csvBusy) { setModal(null); setCsvResult(''); } }}><section role="dialog" aria-modal="true" aria-labelledby="csv-modal-title" className="modal-panel modal-panel-enter !max-w-sm"><div className="modal-header"><div><h2 id="csv-modal-title" className="font-bold text-ink">Impor siswa dari Excel</h2><p className="mt-1 text-xs text-muted">Pilih file berisi data siswa.</p></div><button type="button" onClick={() => { setModal(null); setCsvResult(''); }} disabled={csvBusy} aria-label="Tutup" className="icon-button"><X size={17} /></button></div><div className="modal-content !py-3"><label className="flex min-h-28 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-slate-300 bg-canvas px-3 py-4 text-center transition hover:border-brand-400 hover:bg-brand-50/40"><Upload className="text-brand-600" size={21} /><span className="text-sm font-semibold text-ink">Pilih file Excel / CSV</span><span className="text-xs text-muted">Maksimal 1.000 siswa · Kolom kelas wajib diisi</span><input type="file" accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" onChange={handleCsv} disabled={csvBusy} className="sr-only" /></label>{csvBusy && <p role="status" className="mt-2 text-center text-sm text-muted">Mengimpor data siswa…</p>}{csvResult && <p role="status" className="mt-2 rounded-lg bg-brand-50 px-3 py-2 text-sm text-brand-700">{csvResult}</p>}</div><div className="modal-footer !py-2"><button type="button" onClick={() => { setModal(null); setCsvResult(''); }} disabled={csvBusy} className="button-secondary">Tutup</button></div></section></div>}
