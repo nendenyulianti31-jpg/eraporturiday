@@ -29,6 +29,8 @@ const SECTIONS = {
   }
 };
 
+const EXTRACURRICULAR_PREDICATES = ['Sangat Baik', 'Baik', 'Cukup', 'Kurang'];
+
 const DIMENSIONS = [
   'Keimanan dan ketakwaan terhadap Tuhan Yang Maha Esa',
   'Kewargaan',
@@ -507,7 +509,7 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
                         <td className="px-3 py-3 text-center tabular-nums text-muted">{rowIndex === 0 ? studentIndex + 1 : ''}</td>
                         <td className="px-3 py-3 font-semibold text-ink">{rowIndex === 0 ? student.fullName : <span className="text-muted">↳ {student.fullName}</span>}<span className="mt-1 block text-[10px] font-normal text-muted">NIS {student.nis || '—'}</span></td>
                         <td className="px-2 py-2"><input className="field-control min-h-10 text-xs" value={draft.activityName} maxLength={150} placeholder="Nama kegiatan" disabled={locked || saving} onChange={(event) => setExtraDrafts((current) => ({ ...current, [rowKey]: { ...(current[rowKey] || {}), activityName: event.target.value } }))}/></td>
-                        <td className="px-2 py-2"><input className="field-control min-h-10 text-xs" value={draft.achievement} placeholder="Predikat / pencapaian" disabled={locked || saving} onChange={(event) => setExtraDrafts((current) => ({ ...current, [rowKey]: { ...(current[rowKey] || {}), achievement: event.target.value } }))}/></td>
+                        <td className="px-2 py-2"><select className="field-control min-h-10 text-xs" value={draft.achievement} disabled={locked || saving} aria-label={'Predikat ekstrakurikuler ' + student.fullName} onChange={(event) => setExtraDrafts((current) => ({ ...current, [rowKey]: { ...(current[rowKey] || {}), achievement: event.target.value } }))}><option value="">Pilih predikat</option>{draft.achievement && !EXTRACURRICULAR_PREDICATES.includes(draft.achievement) && <option value={draft.achievement}>Data lama: {draft.achievement}</option>}{EXTRACURRICULAR_PREDICATES.map((predicate) => <option key={predicate} value={predicate}>{predicate}</option>)}</select></td>
                         <td className="px-2 py-2"><textarea className="field-control min-h-10 text-xs" rows={2} value={draft.description} placeholder="Keterangan kegiatan" disabled={locked || saving} onChange={(event) => setExtraDrafts((current) => ({ ...current, [rowKey]: { ...(current[rowKey] || {}), description: event.target.value } }))}/></td>
                         <td className="px-3 py-3 text-right"><button type="button" className="button-primary min-h-9 whitespace-nowrap px-3 text-[11px]" disabled={locked || saving || !draft.activityName.trim()} onClick={() => saveRow('extra:' + rowKey, async () => {
                           await api.homeroomExtracurricularSave({ extracurricularId: isNew ? '' : item.extracurricularId, studentId: id, classId, ...term, activityName: draft.activityName.trim(), achievement: draft.achievement, description: draft.description }, token);
