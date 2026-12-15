@@ -147,6 +147,12 @@ function dispatchAuthenticated_(action, data, user) {
     case 'admin.users.resetPassword':
       requireRole_(user, ['ADMIN']);
       return resetUserPassword_(data, user);
+    case 'admin.homeroom.profile.get':
+      requireRole_(user, ['ADMIN']);
+      return getAdminHomeroomProfile_(data);
+    case 'admin.homeroom.profile.update':
+      requireRole_(user, ['ADMIN']);
+      return updateAdminHomeroomProfile_(data, user);
     case 'admin.switchAccess.start':
       requireRole_(user, ['ADMIN']);
       return startAdminSwitchAccess_(data, user);
@@ -4293,15 +4299,38 @@ function homeroomProfileSettingKey_(userId, field) {
   return 'homeroomProfile_' + String(userId) + '_' + field;
 }
 
-function getHomeroomProfile_(user) {
+function getHomeroomProfileForUser_(profileUser) {
   const settings = getSettingsObject_();
   return {
-    idType: String(settings[homeroomProfileSettingKey_(user.userId, 'idType')] || 'NIP'),
-    idNumber: String(settings[homeroomProfileSettingKey_(user.userId, 'idNumber')] || '')
+    idType: String(settings[homeroomProfileSettingKey_(profileUser.userId, 'idType')] || 'NIP'),
+    idNumber: String(settings[homeroomProfileSettingKey_(profileUser.userId, 'idNumber')] || '')
   };
 }
 
-function updateHomeroomProfile_(data, user) {
+function getHomeroomProfile_(user) {
+  return getHomeroomProfileForUser_(user);
+}
+
+function requireHomeroomProfileTargetUser_(data) {
+  const targetUserId = requiredString_(data.userId, 'ID wali kelas', 100);
+  const targetUser = findUniqueUserByField_('userId', targetUserId, false);
+  if (!targetUser) throw apiError_('NOT_FOUND', 'Akun guru atau wali kelas tidak ditemukan.');
+  const roles = parseJsonArray_(targetUser.roles);
+  if (roles.indexOf('WALI_KELAS') === -1) {
+    throw apiError_('FORBIDDEN', 'Identitas rapor hanya dapat dikelola untuk akun yang memiliki peran Wali Kelas.');
+  }
+  return targetUser;
+}
+
+function getAdminHomeroomProfile_(data) {
+  const targetUser = requireHomeroomProfileTargetUser_(data);
+  return {
+    user: publicUser_(targetUser),
+    profile: getHomeroomProfileForUser_(targetUser)
+  };
+}
+
+function saveHomeroomProfileForUser_(data, profileUser, actor, auditAction) {
   const idType = String(data.idType || '').trim().toUpperCase();
   const idNumber = String(data.idNumber || '').trim();
   if (['NIP', 'NUPTK'].indexOf(idType) === -1) {
@@ -4311,16 +4340,21 @@ function updateHomeroomProfile_(data, user) {
     throw apiError_('VALIDATION_ERROR', 'Nomor NIP/NUPTK tidak valid. Gunakan angka dan pemisah yang sesuai.');
   }
   return withWriteLock_(function () {
-    const typeKey = homeroomProfileSettingKey_(user.userId, 'idType');
-    const numberKey = homeroomProfileSettingKey_(user.userId, 'idNumber');
+    // Key tetap memakai userId guru yang sama seperti penyimpanan lama.
+    // Memindahkan pengelolaan ke Admin tidak memindahkan atau menghapus nilai yang sudah ada.
+    const typeKey = homeroomProfileSettingKey_(profileUser.userId, 'idType');
+    const numberKey = homeroomProfileSettingKey_(profileUser.userId, 'idNumber');
     const previous = [
       findByField_('Pengaturan', 'settingKey', typeKey, true),
       findByField_('Pengaturan', 'settingKey', numberKey, true)
     ];
     try {
-      putSetting_(typeKey, idType, 'STRING', user.userId);
-      putSetting_(numberKey, idNumber, 'STRING', user.userId);
-      addLog_(user, 'UPDATE_PROFILE', 'Users', user.userId, { fields: ['idType', 'idNumber'] });
+      putSetting_(typeKey, idType, 'STRING', actor.userId);
+      putSetting_(numberKey, idNumber, 'STRING', actor.userId);
+      addLog_(actor, auditAction || 'UPDATE_PROFILE', 'Users', profileUser.userId, {
+        targetUserId: profileUser.userId,
+        fields: ['idType', 'idNumber']
+      });
     } catch (writeError) {
       const rollbackErrors = [];
       [numberKey, typeKey].forEach(function (key, index) {
@@ -4345,6 +4379,18 @@ function updateHomeroomProfile_(data, user) {
     }
     return { profile: { idType: idType, idNumber: idNumber } };
   });
+}
+
+function updateHomeroomProfile_(data, user) {
+  return saveHomeroomProfileForUser_(data, user, user, 'UPDATE_PROFILE');
+}
+
+function updateAdminHomeroomProfile_(data, actor) {
+  const targetUser = requireHomeroomProfileTargetUser_(data);
+  return {
+    user: publicUser_(targetUser),
+    ...saveHomeroomProfileForUser_(data, targetUser, actor, 'ADMIN_UPDATE_HOMEROOM_PROFILE')
+  };
 }
 
 function getStudentReport_(data, user) {

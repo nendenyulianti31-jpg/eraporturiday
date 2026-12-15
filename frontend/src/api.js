@@ -201,6 +201,8 @@ export const api = {
     }, token);
   },
   updateUser: (payload, token) => apiCall('admin.users.update', payload, token),
+  getAdminHomeroomProfile: (userId, token) => apiCall('admin.homeroom.profile.get', { userId }, token),
+  saveAdminHomeroomProfile: (payload, token) => apiCall('admin.homeroom.profile.update', payload, token),
   resetPassword: (userId, token) => apiCall('admin.users.resetPassword', { userId }, token),
   startAdminSwitchAccess: (targetUserId, pin, token) => apiCall('admin.switchAccess.start', { targetUserId, pin }, token),
   endAdminSwitchAccess: (token) => apiCall('auth.switchAccess.end', {}, token),
