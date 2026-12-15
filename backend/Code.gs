@@ -3873,17 +3873,24 @@ function homeroomP5ThemeSettingKey_(classId, term) {
 }
 
 function homeroomP5ThemeListFromValue_(value) {
-  const raw = String(value === null || value === undefined ? '' : value).trim();
-  if (!raw) return [];
+  const raw = typeof value === 'string' ? value.trim() : '';
+  if (!raw && (!value || typeof value !== 'object')) return [];
   let candidates = [];
-  try {
-    const parsed = JSON.parse(raw);
-    if (Array.isArray(parsed)) candidates = parsed;
-    else if (parsed && Array.isArray(parsed.themes)) candidates = parsed.themes;
-    else if (parsed && parsed.theme) candidates = [parsed.theme];
-    else candidates = [raw];
-  } catch (error) {
-    candidates = [raw];
+  if (Array.isArray(value)) {
+    candidates = value;
+  } else if (value && typeof value === 'object') {
+    if (Array.isArray(value.themes)) candidates = value.themes;
+    else if (value.theme) candidates = [value.theme];
+  } else {
+    try {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) candidates = parsed;
+      else if (parsed && Array.isArray(parsed.themes)) candidates = parsed.themes;
+      else if (parsed && parsed.theme) candidates = [parsed.theme];
+      else candidates = [raw];
+    } catch (error) {
+      candidates = [raw];
+    }
   }
   const seen = Object.create(null);
   return candidates.map(function (item) {
@@ -3905,14 +3912,14 @@ function getHomeroomP5Theme_(data, user) {
   });
   if (!classRecord) throw apiError_('FORBIDDEN', 'Kelas bukan tanggung jawab wali kelas ini.');
   const settings = getSettingsObject_();
-  const savedRaw = String(settings[homeroomP5ThemeSettingKey_(classId, term)] || '').trim();
-  const savedThemes = homeroomP5ThemeListFromValue_(savedRaw);
+  const savedValue = settings[homeroomP5ThemeSettingKey_(classId, term)] || '';
+  const savedThemes = homeroomP5ThemeListFromValue_(savedValue);
   const historicalThemes = getRows_('P5').filter(function (row) {
     return String(row.classId) === classId && String(row.academicYear) === term.academicYear &&
       String(row.semester) === term.semester && String(row.theme || '').trim();
   }).map(function (row) { return String(row.theme || '').trim(); });
   const themes = homeroomP5ThemeListFromValue_(JSON.stringify(savedThemes.concat(historicalThemes)));
-  return { theme: themes[0] || '', themes: themes, configured: Boolean(savedRaw), term: term };
+  return { theme: themes[0] || '', themes: themes, configured: Boolean(savedValue), term: term };
 }
 
 function saveHomeroomP5Theme_(data, user) {
