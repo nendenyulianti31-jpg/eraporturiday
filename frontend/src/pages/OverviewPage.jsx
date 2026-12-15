@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { gsap } from 'gsap';
 import {
   Activity, Award, BarChart3, BookOpen, CalendarDays, CheckCircle2, ClipboardList,
-  GraduationCap, Printer, RefreshCw, Save, TrendingDown, TrendingUp, Users
+  GraduationCap, Printer, RefreshCw, TrendingDown, TrendingUp, Users
 } from 'lucide-react';
 import { api } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
@@ -219,11 +219,6 @@ export default function OverviewPage() {
   const [teacherAssignments, setTeacherAssignments] = useState([]);
   const [teacherSubjects, setTeacherSubjects] = useState([]);
   const [homeroomData, setHomeroomData] = useState(null);
-  const [homeroomProfile, setHomeroomProfile] = useState({ idType: 'NIP', idNumber: '' });
-  const [profileLoading, setProfileLoading] = useState(false);
-  const [profileSaving, setProfileSaving] = useState(false);
-  const [profileError, setProfileError] = useState('');
-  const [profileNotice, setProfileNotice] = useState('');
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [errors, setErrors] = useState([]);
@@ -271,42 +266,6 @@ export default function OverviewPage() {
   }, [token, isTeacher, isHomeroom]);
 
   useEffect(() => { load(); }, [load]);
-
-  useEffect(() => {
-    if (!isHomeroom) {
-      setHomeroomProfile({ idType: 'NIP', idNumber: '' });
-      return undefined;
-    }
-    let active = true;
-    setProfileLoading(true);
-    setProfileError('');
-    api.homeroomProfile(token).then((result) => {
-      if (!active) return;
-      setHomeroomProfile({ idType: result.idType || 'NIP', idNumber: result.idNumber || '' });
-    }).catch((loadError) => {
-      if (active) setProfileError(loadError.message || 'Identitas wali kelas belum dapat dimuat.');
-    }).finally(() => {
-      if (active) setProfileLoading(false);
-    });
-    return () => { active = false; };
-  }, [isHomeroom, token]);
-
-  async function saveHomeroomProfile(event) {
-    event.preventDefault();
-    if (profileSaving || profileLoading) return;
-    setProfileSaving(true);
-    setProfileError('');
-    setProfileNotice('');
-    try {
-      const result = await api.homeroomProfileSave(homeroomProfile, token);
-      setHomeroomProfile(result.profile || homeroomProfile);
-      setProfileNotice('Identitas wali kelas berhasil disimpan.');
-    } catch (saveError) {
-      setProfileError(saveError.message || 'Identitas wali kelas belum dapat disimpan.');
-    } finally {
-      setProfileSaving(false);
-    }
-  }
 
   const teacherStats = useMemo(
     () => buildTeacherStats(teacherSubjects, teacherAssignments),
@@ -357,35 +316,6 @@ export default function OverviewPage() {
 
   return (
     <div ref={pageRef} className="space-y-5 sm:space-y-6">
-
-      {isHomeroom && (
-        <section data-dashboard-enter className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <h2 className="text-sm font-semibold text-ink">Identitas wali kelas untuk tanda tangan rapor</h2>
-              <p className="mt-1 text-[11px] leading-5 text-muted">Nama mengikuti akun, sedangkan nomor identitas digunakan pada cetak rapor.</p>
-            </div>
-            <span className="rounded-full bg-brand-50 px-3 py-1.5 text-[10px] font-semibold text-brand-700">Profil akun</span>
-          </div>
-          {profileError && <p role="alert" className="mt-3 rounded-lg border border-red-100 bg-red-50 px-3 py-2 text-[11px] text-red-700">{profileError}</p>}
-          {profileNotice && <p role="status" className="mt-3 rounded-lg border border-emerald-100 bg-emerald-50 px-3 py-2 text-[11px] text-emerald-800">{profileNotice}</p>}
-          <form onSubmit={saveHomeroomProfile} className="mt-3 grid gap-3 sm:grid-cols-[150px_minmax(0,1fr)_auto] sm:items-end">
-            <label className="block min-w-0">
-              <span className="form-label">Jenis identitas</span>
-              <select className="field-control" value={homeroomProfile.idType} disabled={profileLoading || profileSaving} onChange={(event) => setHomeroomProfile((current) => ({ ...current, idType: event.target.value }))}>
-                <option value="NIP">NIP</option><option value="NUPTK">NUPTK</option>
-              </select>
-            </label>
-            <label className="block min-w-0">
-              <span className="form-label">{homeroomProfile.idType}</span>
-              <input className="field-control" value={homeroomProfile.idNumber} disabled={profileLoading || profileSaving} onChange={(event) => setHomeroomProfile((current) => ({ ...current, idNumber: event.target.value }))} maxLength={30} placeholder="Masukkan nomor identitas"/>
-            </label>
-            <button type="submit" disabled={profileLoading || profileSaving} className="button-primary min-h-10 gap-2">
-              <Save size={14}/>{profileLoading ? 'Memuat…' : profileSaving ? 'Menyimpan…' : 'Simpan identitas'}
-            </button>
-          </form>
-        </section>
-      )}
 
       {errors.map((message, index) => <div key={index} role="alert" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-900">{message}</div>)}
 
