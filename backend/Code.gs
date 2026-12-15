@@ -3274,7 +3274,9 @@ function saveTeacherGrade_(data, user) {
   const descriptionSource = String(data.descriptionSource || 'AUTO').toUpperCase();
   if (['AUTO', 'MANUAL'].indexOf(descriptionSource) === -1) throw apiError_('VALIDATION_ERROR', 'Sumber deskripsi harus AUTO atau MANUAL.');
   return withWriteLock_(function () {
-    assertSemesterOpen_(term.academicYear, term.semester);
+    // Penguncian semester hanya menutup Formatif. Sumatif, ASTS, dan ASAS
+    // tetap dapat disimpan selama nilai siswa belum FINAL.
+    const semesterLocked = isSemesterLocked_(term.academicYear, term.semester);
     const assignment = requireTeacherAssignment_(user, classId, subjectId, term, studentId);
     const student = findUniqueEntityById_('Siswa', studentId);
     const electiveGroup = electiveGroupById_(assignment.classId);
@@ -3294,9 +3296,20 @@ function saveTeacherGrade_(data, user) {
     if (current && current.status === 'FINAL') throw apiError_('GRADE_FINAL', 'Nilai sudah difinalisasi dan tidak dapat diubah.');
     if (current && String(current.teacherId) !== String(user.userId)) throw apiError_('FORBIDDEN', 'Draft nilai ini dibuat oleh guru lain.');
 
-    // The teacher-entered Formatif scores are the source of truth; TP only maps to them.
-    const effectiveFormativeScores = Array.isArray(formativeScores) ? formativeScores : [];
-    const formativeAverage = averageScores_(effectiveFormativeScores, 'Nilai formatif');
+    // Saat semester terkunci, Formatif sepenuhnya read-only.
+    // Abaikan payload Formatif dari browser dan pertahankan snapshot yang tersimpan.
+    // Ini mencegah Sumatif/ASTS/ASAS menimpa atau mengosongkan nilai Formatif.
+    const effectiveFormativeScores = semesterLocked
+      ? (current ? parseJsonArray_(current.formativeScores) : [])
+      : (Array.isArray(formativeScores) ? formativeScores : []);
+    const preservedFormativeAverage = semesterLocked && current &&
+      current.formativeAverage !== '' && current.formativeAverage !== null &&
+      current.formativeAverage !== undefined && Number.isFinite(Number(current.formativeAverage))
+      ? asFiniteNumber_(current.formativeAverage, 'Rata-rata formatif tersimpan', 0, 100)
+      : null;
+    const formativeAverage = semesterLocked
+      ? preservedFormativeAverage
+      : averageScores_(effectiveFormativeScores, 'Nilai formatif');
     const summativeAverage = averageScores_(summativeScores, 'Nilai sumatif');
     const manualDescription = descriptionSource === 'MANUAL'
       ? requiredString_(data.achievementDescription, 'Deskripsi capaian', 1000)
@@ -3316,7 +3329,9 @@ function saveTeacherGrade_(data, user) {
       gradeId: current ? current.gradeId : makeId_(), studentId: studentId, subjectId: subjectId,
       classId: String(student.classId), teacherId: user.userId, academicYear: term.academicYear, semester: term.semester,
       formativeScores: JSON.stringify(effectiveFormativeScores), summativeScores: JSON.stringify(summativeScores),
-      formativeAverage: formativeAverage === null ? '' : formativeAverage,
+      formativeAverage: formativeAverage === null
+        ? (semesterLocked && current ? current.formativeAverage : '')
+        : formativeAverage,
       summativeAverage: summativeAverage === null ? '' : summativeAverage,
       finalScore: finalScore === null ? '' : finalScore,
       achievementDescription: description, descriptionSource: descriptionSource,
