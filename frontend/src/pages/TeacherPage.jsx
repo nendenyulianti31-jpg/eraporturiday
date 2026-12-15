@@ -1121,13 +1121,15 @@ export default function TeacherPage() {
               </details>
             </div>
           </div>
+          {locked && <div role="alert" className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-[11px] leading-5 text-amber-900">Semester sedang dikunci oleh Admin. Kolom nilai hanya dapat dibaca sampai semester dibuka kembali.</div>}
+          {!locked && rows.length > 0 && rows.every(({ grade }) => grade?.status === 'FINAL') && <div role="status" className="mt-3 rounded-lg border border-emerald-100 bg-emerald-50 px-3 py-2.5 text-[11px] leading-5 text-emerald-800">Semua nilai pada penugasan ini sudah FINAL. Nilai final tidak dapat diubah.</div>}
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Komponen penilaian">
               {['Formatif','Sumatif','ASTS','ASAS'].map((component)=><button key={component} type="button" role="tab" aria-selected={activeGradeComponent===component} onClick={()=>setActiveGradeComponent(component)} className={`relative isolate rounded-lg px-3.5 py-2 text-xs font-bold transition ${activeGradeComponent===component?'text-white':'bg-canvas text-muted hover:bg-slate-100'}`}>{activeGradeComponent===component&&<span aria-hidden="true" className="tab-morph-pill" />}<span className="relative z-10">{component}</span></button>)}
             </div>
           </div>
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-            <div><h3 className="text-sm font-bold text-ink">Nilai {activeGradeComponent}</h3><p className="mt-1 text-[11px] text-muted">{activeGradeComponent==='Formatif'?'Rata-rata seluruh nilai formatif dihitung otomatis.':activeGradeComponent==='Sumatif'?'Rata-rata seluruh nilai sumatif dihitung otomatis.':'Masukkan satu nilai '+activeGradeComponent+' untuk setiap siswa.'}</p></div>
+            <div><h3 className="text-sm font-bold text-ink">Nilai {activeGradeComponent}</h3><p className="mt-1 text-[11px] text-muted">{activeGradeComponent==='Formatif'?'Klik kolom F1, F2, dan seterusnya untuk mengetik nilai secara langsung. Rata-rata dihitung otomatis.':activeGradeComponent==='Sumatif'?'Klik kolom U1, U2, dan seterusnya untuk mengetik nilai. Rata-rata dihitung otomatis.':'Klik kolom untuk memasukkan satu nilai '+activeGradeComponent+' pada setiap siswa.'}</p></div>
             <div className="flex items-center gap-2">
               {activeGradeComponent==='Formatif'&&<button type="button" className="button-secondary min-h-9 px-3 text-xs" disabled={locked||gradeTableSaving||bulkFinalizing||formativeColumnCount>=10||gradeImportPreview.length>0} onClick={()=>setFormativeColumnCount(v=>Math.min(10,v+1))}>＋ Tambah kolom</button>}
               {activeGradeComponent==='Sumatif'&&<button type="button" className="button-secondary min-h-9 px-3 text-xs" disabled={locked||gradeTableSaving||bulkFinalizing||summativeColumnCount>=10||gradeImportPreview.length>0} onClick={()=>setSummativeColumnCount(v=>Math.min(10,v+1))}>＋ Tambah kolom</button>}
