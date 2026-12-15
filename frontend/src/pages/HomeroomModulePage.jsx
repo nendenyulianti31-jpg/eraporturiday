@@ -141,8 +141,6 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
   const [themeInput, setThemeInput] = useState('');
   const [themeLoading, setThemeLoading] = useState(false);
   const [savingThemes, setSavingThemes] = useState(false);
-  const [profile, setProfile] = useState({ idType: 'NIP', idNumber: '' });
-  const [savingProfile, setSavingProfile] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
@@ -158,10 +156,9 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
     setLoadingInitial(true);
     setError('');
     try {
-      const [classResult, settingResult, profileResult] = await Promise.all([
+      const [classResult, settingResult] = await Promise.all([
         api.homeroomClasses(token),
-        api.getSettings(token),
-        api.homeroomProfile(token)
+        api.getSettings(token)
       ]);
       const nextClasses = classResult.classes || [];
       setClasses(nextClasses);
@@ -169,7 +166,6 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
         academicYear: settingResult.settings?.activeAcademicYear || '',
         semester: settingResult.settings?.activeSemester || 'GANJIL'
       });
-      setProfile({ idType: profileResult.idType || 'NIP', idNumber: profileResult.idNumber || '' });
       setClassId((current) => current && nextClasses.some((item) => String(item.classId) === String(current))
         ? current : String(nextClasses[0]?.classId || ''));
     } catch (loadError) {
@@ -331,22 +327,6 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
     setThemeInput('');
     setError('');
     setNotice('Tema ditambahkan ke daftar. Tekan Simpan daftar tema untuk menerapkannya pada seluruh siswa.');
-  }
-
-  async function saveProfile(event) {
-    event.preventDefault();
-    setSavingProfile(true);
-    setError('');
-    setNotice('');
-    try {
-      const result = await api.homeroomProfileSave(profile, token);
-      setProfile(result.profile || profile);
-      setNotice('Identitas wali kelas berhasil disimpan.');
-    } catch (saveError) {
-      setError(saveError.message || 'Identitas wali kelas belum dapat disimpan.');
-    } finally {
-      setSavingProfile(false);
-    }
   }
 
   const termLabel = term
@@ -559,19 +539,6 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
           </section>
         )}
 
-        {section === 'catatan' && (
-          <form onSubmit={saveProfile} className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-              <div><h2 className="text-sm font-semibold text-ink">Identitas wali kelas untuk tanda tangan rapor</h2><p className="mt-1 text-[11px] text-muted">Nama mengikuti akun, sedangkan nomor identitas digunakan pada cetak rapor.</p></div>
-              <span className="rounded-full bg-brand-50 px-3 py-1.5 text-[10px] font-semibold text-brand-700">Profil akun</span>
-            </div>
-            <div className="mt-3 grid gap-3 sm:grid-cols-[150px_minmax(0,1fr)_auto] sm:items-end">
-              <Field label="Jenis identitas"><select className="field-control" value={profile.idType} onChange={(event) => setProfile((current) => ({ ...current, idType: event.target.value }))}><option value="NIP">NIP</option><option value="NUPTK">NUPTK</option></select></Field>
-              <Field label={profile.idType}><input className="field-control" value={profile.idNumber} onChange={(event) => setProfile((current) => ({ ...current, idNumber: event.target.value }))} maxLength={30} placeholder="Masukkan nomor identitas"/></Field>
-              <button type="submit" disabled={savingProfile} className="button-primary min-h-10 gap-2"><Save size={14}/>{savingProfile ? 'Menyimpan…' : 'Simpan identitas'}</button>
-            </div>
-          </form>
-        )}
       </>}
     </div>
   );
