@@ -3872,6 +3872,31 @@ function homeroomP5ThemeSettingKey_(classId, term) {
   return 'homeroomP5Theme_' + String(classId || '') + '_' + String(term.academicYear || '') + '_' + String(term.semester || '');
 }
 
+function homeroomP5ThemeListFromValue_(value) {
+  const raw = String(value === null || value === undefined ? '' : value).trim();
+  if (!raw) return [];
+  let candidates = [];
+  try {
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) candidates = parsed;
+    else if (parsed && Array.isArray(parsed.themes)) candidates = parsed.themes;
+    else if (parsed && parsed.theme) candidates = [parsed.theme];
+    else candidates = [raw];
+  } catch (error) {
+    candidates = [raw];
+  }
+  const seen = Object.create(null);
+  return candidates.map(function (item) {
+    return String(item === null || item === undefined ? '' : item).trim().replace(/\\s+/g, ' ');
+  }).filter(function (item) {
+    if (!item || item.length > 150) return false;
+    const key = item.toLowerCase();
+    if (seen[key]) return false;
+    seen[key] = true;
+    return true;
+  }).slice(0, 10);
+}
+
 function getHomeroomP5Theme_(data, user) {
   const classId = requiredString_(data.classId, 'ID kelas', 100);
   const term = getActiveTerm_(data);
@@ -3880,18 +3905,25 @@ function getHomeroomP5Theme_(data, user) {
   });
   if (!classRecord) throw apiError_('FORBIDDEN', 'Kelas bukan tanggung jawab wali kelas ini.');
   const settings = getSettingsObject_();
-  const saved = String(settings[homeroomP5ThemeSettingKey_(classId, term)] || '').trim();
-  const legacy = getRows_('P5').find(function (row) {
+  const savedRaw = String(settings[homeroomP5ThemeSettingKey_(classId, term)] || '').trim();
+  const savedThemes = homeroomP5ThemeListFromValue_(savedRaw);
+  const historicalThemes = getRows_('P5').filter(function (row) {
     return String(row.classId) === classId && String(row.academicYear) === term.academicYear &&
       String(row.semester) === term.semester && String(row.theme || '').trim();
-  });
-  return { theme: saved || String(legacy ? legacy.theme : ''), configured: Boolean(saved), term: term };
+  }).map(function (row) { return String(row.theme || '').trim(); });
+  const themes = homeroomP5ThemeListFromValue_(JSON.stringify(savedThemes.concat(historicalThemes)));
+  return { theme: themes[0] || '', themes: themes, configured: Boolean(savedRaw), term: term };
 }
 
 function saveHomeroomP5Theme_(data, user) {
   const classId = requiredString_(data.classId, 'ID kelas', 100);
   const term = getActiveTerm_(data);
-  const theme = requiredString_(data.theme, 'Tema kokurikuler untuk kelas', 150);
+  const rawThemes = Array.isArray(data.themes) ? data.themes : (data.theme ? [data.theme] : []);
+  const themes = homeroomP5ThemeListFromValue_(JSON.stringify(rawThemes));
+  if (!themes.length) throw apiError_('VALIDATION_ERROR', 'Tambahkan setidaknya satu tema kokurikuler.');
+  if (rawThemes.length > 10 || themes.length !== rawThemes.filter(function (item) { return String(item || '').trim(); }).length) {
+    throw apiError_('VALIDATION_ERROR', 'Daftar tema maksimal 10 tema dan tidak boleh kosong atau duplikat.');
+  }
   const classRecord = getHomeroomClassRecords_(user).find(function (item) {
     return String(item.classId || '') === classId;
   });
@@ -3904,9 +3936,10 @@ function saveHomeroomP5Theme_(data, user) {
     if (!currentClass) throw apiError_('FORBIDDEN', 'Kelas bukan tanggung jawab wali kelas ini.');
     const key = homeroomP5ThemeSettingKey_(classId, term);
     const previous = findByField_('Pengaturan', 'settingKey', key, true);
+    const serializedThemes = JSON.stringify({ version: 2, themes: themes });
     try {
-      putSetting_(key, theme, 'STRING', user.userId);
-      addLog_(user, 'UPDATE_KOKURIKULER_THEME', 'Pengaturan', key, { classId: classId, academicYear: term.academicYear, semester: term.semester });
+      putSetting_(key, serializedThemes, 'STRING', user.userId);
+      addLog_(user, 'UPDATE_KOKURIKULER_THEME', 'Pengaturan', key, { classId: classId, academicYear: term.academicYear, semester: term.semester, themeCount: themes.length });
     } catch (writeError) {
       try {
         if (previous) writeRecord_('Pengaturan', previous._rowNumber, previous);
@@ -3920,7 +3953,7 @@ function saveHomeroomP5Theme_(data, user) {
       }
       throw apiError_('AUDIT_LOG_FAILED', 'Tema kokurikuler dibatalkan karena audit log gagal. Data sebelumnya telah dipulihkan.');
     }
-    return { theme: theme, configured: true };
+    return { theme: themes[0] || '', themes: themes, configured: true };
   });
 }
 
@@ -4086,8 +4119,13 @@ function generateHomeroomNarrative_(studentId, classId, term) {
     return String(row.studentId) === studentId && String(row.classId) === classId &&
       String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
   });
-  const predicate = p5Rows.length ? String(p5Rows[0].achievementLevel || '').trim() : '';
-  const kokurikulerText = predicate ? ' Predikat kokurikuler: ' + predicate + '.' : '';
+  const predicates = Object.create(null);
+  p5Rows.forEach(function (row) {
+    const value = String(row.achievementLevel || '').trim();
+    if (value) predicates[value] = true;
+  });
+  const predicateList = Object.keys(predicates);
+  const kokurikulerText = predicateList.length ? ' Predikat kokurikuler: ' + predicateList.join(', ') + '.' : '';
   const name = String(student && student.fullName || 'Ananda').trim();
   if (alpha >= 3) {
     return 'Ananda ' + name + ', tingkatkan kedisiplinan kehadiran di sekolah agar tidak tertinggal materi praktik maupun teori. Biasakan hadir tepat waktu dan tunjukkan tanggung jawab sebagai calon tenaga kerja yang andal.' + kokurikulerText;
@@ -4124,8 +4162,13 @@ function saveP5_(data, user) {
     assertSemesterOpen_(term.academicYear, term.semester);
     const currentOwner = requireHomeroomStudent_(user, studentId, classId);
     const settings = getSettingsObject_();
-    const sharedTheme = String(settings[homeroomP5ThemeSettingKey_(classId, term)] || '').trim();
-    const theme = sharedTheme || requiredString_(data.theme, 'Tema kegiatan', 150);
+    const sharedThemeValue = settings[homeroomP5ThemeSettingKey_(classId, term)] || '';
+    const sharedThemes = homeroomP5ThemeListFromValue_(sharedThemeValue);
+    const requestedTheme = requiredString_(data.theme, 'Tema kegiatan', 150);
+    if (sharedThemes.length && sharedThemes.map(function (item) { return item.toLowerCase(); }).indexOf(requestedTheme.toLowerCase()) === -1) {
+      throw apiError_('VALIDATION_ERROR', 'Tema tidak ditemukan dalam daftar tema kelas. Simpan daftar tema terlebih dahulu.');
+    }
+    const theme = requestedTheme;
     const dimension = JSON.stringify({
       mainDimension: mainDimension,
       growthDimension: growthDimension,
@@ -4158,23 +4201,31 @@ function saveP5_(data, user) {
       createdBy: user.userId
     };
     let previous = null;
+    let current = null;
     if (data.p5Id) {
-      const current = findUniqueEntityById_('P5', data.p5Id);
-      previous = current;
+      current = findUniqueEntityById_('P5', data.p5Id);
       if (!current || String(current.studentId) !== String(studentId) || String(current.classId) !== String(classId) ||
           String(current.academicYear) !== String(term.academicYear) || String(current.semester) !== String(term.semester)) {
         throw apiError_('FORBIDDEN', 'Data kokurikuler tidak dapat diubah.');
       }
+    } else {
+      const sameTheme = getRows_('P5').filter(function (row) {
+        return String(row.studentId) === studentId && String(row.classId) === classId &&
+          String(row.academicYear) === term.academicYear && String(row.semester) === term.semester &&
+          String(row.theme || '').trim().toLowerCase() === theme.toLowerCase();
+      });
+      if (sameTheme.length > 1) {
+        throw apiError_('DATA_INCONSISTENT', 'Ditemukan data kokurikuler ganda untuk tema ' + theme + '. Periksa sheet P5.');
+      }
+      current = sameTheme[0] || null;
+    }
+    if (current) {
+      previous = current;
       record.p5Id = current.p5Id;
       record.createdAt = current.createdAt;
       record.createdBy = current.createdBy;
       writeRecord_('P5', current._rowNumber, record);
     } else {
-      const existing = getRows_('P5').filter(function (row) {
-        return String(row.studentId) === studentId && String(row.classId) === classId &&
-          String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
-      });
-      if (existing.length >= 2) throw apiError_('VALIDATION_ERROR', 'Maksimal dua catatan kokurikuler per siswa setiap semester.');
       appendRecords_('P5', [record]);
     }
     try {
@@ -4839,11 +4890,11 @@ function buildStudentReport_(studentId, classId, term, owned, teacherPreviewOpti
   const extracurriculars = getRows_('Ekskul').filter(function (row) {
     return String(row.studentId) === studentId && String(row.classId) === classId && String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
   });
-  const savedP5Theme = String(getSettingsObject_()[homeroomP5ThemeSettingKey_(classId, term)] || '').trim();
+  const savedP5Themes = homeroomP5ThemeListFromValue_(getSettingsObject_()[homeroomP5ThemeSettingKey_(classId, term)] || '');
   const p5Records = getRows_('P5').filter(function (row) {
     return String(row.studentId) === studentId && String(row.classId) === classId && String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
   }).map(function (row) {
-    return savedP5Theme ? Object.assign({}, row, { theme: savedP5Theme }) : row;
+    return String(row.theme || '').trim() ? row : Object.assign({}, row, { theme: savedP5Themes[0] || '' });
   });
   const matchingNotes = getRows_('CatatanWali').filter(function (row) {
     return String(row.studentId) === studentId && String(row.classId) === classId &&
