@@ -62,7 +62,7 @@ function isBlankScorePlaceholder(value) {
   if (value === null || value === undefined) return true;
   const text = String(value).trim();
   // Semua variasi tanda hubung yang mungkin masuk dari impor lama dianggap kosong.
-  return text === '' || /^[\\-‐‑‒–—―−﹣－]+$/u.test(text);
+  return text === '' || /^[-‐‑‒–—―−﹣－]+$/u.test(text);
 }
 
 function normalizeEditableScore(value) {
