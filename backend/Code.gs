@@ -4042,6 +4042,8 @@ function saveExtracurricular_(data, user) {
   const term = getActiveTerm_(data);
   requireHomeroomStudent_(user, studentId, classId);
   const activityName = requiredString_(data.activityName, 'Nama ekstrakurikuler', 150);
+  const achievement = String(data.achievement || '').trim();
+  const allowedPredicates = ['Sangat Baik', 'Baik', 'Cukup', 'Kurang'];
   const now = nowIso_();
   return withWriteLock_(function () {
     assertSemesterOpen_(term.academicYear, term.semester);
@@ -4053,11 +4055,17 @@ function saveExtracurricular_(data, user) {
       const current = findUniqueEntityById_('Ekskul', data.extracurricularId);
       previous = current;
       if (!current || String(current.studentId) !== String(studentId) || String(current.classId) !== String(classId) || String(current.academicYear) !== String(term.academicYear) || String(current.semester) !== String(term.semester)) throw apiError_('FORBIDDEN', 'Data ekstrakurikuler tidak dapat diubah.');
-      record = Object.assign({}, current, { activityName: activityName, achievement: String(data.achievement || ''), description: String(data.description || ''), updatedAt: now });
+      if (allowedPredicates.indexOf(achievement) === -1 && achievement !== String(current.achievement || '').trim()) {
+        throw apiError_('VALIDATION_ERROR', 'Pilih predikat ekstrakurikuler: Sangat Baik, Baik, Cukup, atau Kurang.');
+      }
+      record = Object.assign({}, current, { activityName: activityName, achievement: achievement, description: String(data.description || ''), updatedAt: now });
       writeRecord_('Ekskul', current._rowNumber, record);
     } else {
+      if (allowedPredicates.indexOf(achievement) === -1) {
+        throw apiError_('VALIDATION_ERROR', 'Pilih salah satu predikat ekstrakurikuler: Sangat Baik, Baik, Cukup, atau Kurang.');
+      }
       record = { extracurricularId: makeId_(), studentId: studentId, classId: classId, academicYear: term.academicYear,
-        semester: term.semester, activityName: activityName, achievement: String(data.achievement || ''), description: String(data.description || ''),
+        semester: term.semester, activityName: activityName, achievement: achievement, description: String(data.description || ''),
         createdAt: now, updatedAt: now, createdBy: user.userId };
       appendRecords_('Ekskul', [record]);
     }
