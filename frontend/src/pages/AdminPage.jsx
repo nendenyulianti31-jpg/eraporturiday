@@ -1006,7 +1006,7 @@ export default function AdminPage() {
                   <label className="form-label mb-0" htmlFor="switch-token-0">Kode verifikasi Admin</label>
                   <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">6 digit</span>
                 </div>
-                <div className={\`mt-2 flex flex-wrap gap-2.5 sm:gap-3 \${switchErrorShake ? 'token-error-shake' : switchToken.every(Boolean) ? 'token-ready-pop' : ''}\`} onPaste={handleSwitchTokenPaste}>
+                <div className={`mt-2 flex flex-wrap gap-2.5 sm:gap-3 ${switchErrorShake ? 'token-error-shake' : switchToken.every(Boolean) ? 'token-ready-pop' : ''}`} onPaste={handleSwitchTokenPaste}>
                   {switchToken.map((digit, index) => (
                     <input
                       key={index}
@@ -1015,18 +1015,18 @@ export default function AdminPage() {
                       type="password"
                       inputMode="numeric"
                       pattern="[0-9]"
-                      maxLength={1}
+                      maxLength={6}
                       autoComplete={index === 0 ? 'one-time-code' : 'off'}
-                      aria-label={\`Digit \${index + 1} dari 6\`}
+                      aria-label={`Digit ${index + 1} dari 6`}
                       value={digit}
                       disabled={switchBusy}
                       onChange={(event) => updateSwitchTokenDigit(index, event.target.value)}
                       onKeyDown={(event) => handleSwitchTokenKeyDown(event, index)}
-                      className={\`token-digit h-14 w-11 rounded-xl border-2 bg-white text-center text-xl font-bold tabular-nums text-ink outline-none transition-all sm:h-16 sm:w-[54px] \${switchTokenError ? 'border-red-400 bg-red-50 text-red-700' : digit ? 'border-brand-300 bg-brand-50/50' : 'border-slate-200 hover:border-brand-200'}\`}
+                      className={`token-digit h-14 w-11 rounded-xl border-2 bg-white text-center text-xl font-bold tabular-nums text-ink outline-none transition-all sm:h-16 sm:w-[54px] ${switchTokenError ? 'border-red-400 bg-red-50 text-red-700' : digit ? 'border-brand-300 bg-brand-50/50' : 'border-slate-200 hover:border-brand-200'}`}
                     />
                   ))}
                 </div>
-                <p className={\`mt-2 min-h-5 text-[11px] leading-5 \${switchTokenError ? 'font-semibold text-red-600' : 'text-muted'}\`} role={switchTokenError ? 'alert' : 'status'}>
+                <p className={`mt-2 min-h-5 text-[11px] leading-5 ${switchTokenError ? 'font-semibold text-red-600' : 'text-muted'}`} role={switchTokenError ? 'alert' : 'status'}>
                   {switchTokenError || 'Masukkan 6 angka kode verifikasi. Anda dapat menempelkan seluruh kode sekaligus.'}
                 </p>
                 <p className="text-[11px] text-muted">Kode diverifikasi di Google Apps Script dan tidak disimpan di browser atau Google Sheets. Lima percobaan salah mengunci fitur selama 15 menit.</p>
