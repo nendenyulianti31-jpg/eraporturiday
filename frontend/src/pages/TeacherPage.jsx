@@ -1099,7 +1099,7 @@ export default function TeacherPage() {
 
 
 
-      {activeTab === 'nilai' && loadingAssignments && !activeAssignment && <TableSkeleton rows={8} columns={6}/ >}
+      {activeTab === 'nilai' && loadingAssignments && !activeAssignment && <TableSkeleton rows={8} columns={6}/>}
 
       {activeTab === 'nilai' && !loadingAssignments && !activeAssignment && assignments.length === 0 && !error && (
         <EmptyState
