@@ -819,6 +819,7 @@ export default function AdminPage() {
 
       {notice?.type === 'error' && <ErrorState title="Perubahan belum berhasil" message={notice.message} description="Periksa data yang diisi dan pesan validasi, lalu perbaiki sebelum mencoba kembali."/>}
       {notice && notice.type !== 'error' && <SuccessMessage message={notice.message} onDismiss={() => setNotice(null)}/>}
+      {loadError && settings && <ErrorState title="Pembaruan data belum berhasil" message={loadError} description="Data administrasi sebelumnya tetap ditampilkan. Periksa koneksi atau layanan Apps Script, kemudian muat ulang." onRetry={() => refreshAll(false)}/>}
 
       <div className="space-y-5">
           {section === 'overview' && (
