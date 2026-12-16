@@ -16,6 +16,7 @@ import Pagination from '../components/Pagination.jsx';
 import AdvancedTableToolbar from '../components/AdvancedTableToolbar.jsx';
 import ElectiveGroupsPage from './ElectiveGroupsPage.jsx';
 import { useDeleteManager } from '../components/DeleteManager.jsx';
+import { ErrorState, SuccessMessage } from '../components/FeedbackStates.jsx';
 
 const ENTITY_KEYS = Object.keys(ENTITY_CONFIG);
 const EMPTY_DATA = { Jurusan: [], Kelas: [], Siswa: [], Mapel: [], Pengampu: [] };
@@ -806,17 +807,19 @@ export default function AdminPage() {
   }
 
   if (loadError && !settings) {
-    return <div className="mx-auto max-w-xl rounded-2xl border border-red-100 bg-white p-6 text-center shadow-sm"><AlertCircle size={24} className="mx-auto text-red-500" /><h2 className="mt-3 font-semibold text-ink">Data belum dapat dimuat</h2><p className="mt-2 text-sm text-muted">{loadError}</p><button type="button" onClick={() => refreshAll()} className="button-primary mt-5">Coba lagi</button></div>;
+    return <div className="mx-auto max-w-xl"><ErrorState title="Data administrasi belum dapat dimuat" message={loadError} description="Periksa koneksi dan akses Administrator. Data yang sudah tampil tidak dihapus ketika pembaruan gagal." onRetry={() => refreshAll(false)}/></div>;
   }
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div><p className="text-xs font-medium text-brand-600">Panel administrator</p><h1 className="mt-1 text-2xl font-semibold tracking-tight text-ink">{titleForSection}</h1><p className="mt-1 text-sm text-muted">Kelola administrasi akademik SMK Tutwuri Handayani.</p></div>
-        <button type="button" onClick={() => refreshAll()} disabled={refreshing} className="button-secondary inline-flex items-center justify-center gap-2 self-start sm:self-auto"><RefreshCw size={15} className={refreshing ? 'animate-spin' : ''} />Perbarui data</button>
+        <button type="button" onClick={() => refreshAll()} disabled={refreshing} title={refreshing ? 'Pembaruan sedang berlangsung' : 'Muat ulang data administrasi'} className="button-secondary inline-flex items-center justify-center gap-2 self-start sm:self-auto"><RefreshCw size={15} className={refreshing ? 'animate-spin' : ''} />Perbarui data</button>
       </div>
 
-      {notice && <div role="status" className={`flex items-start gap-2 rounded-xl border px-3.5 py-3 text-sm ${notice.type === 'error' ? 'border-red-100 bg-red-50 text-red-700' : 'border-emerald-100 bg-emerald-50 text-emerald-800'}`}><CheckCircle2 size={17} className="mt-0.5 shrink-0" />{notice.message}<button type="button" onClick={() => setNotice(null)} className="ml-auto"><X size={15} /></button></div>}
+      {notice?.type === 'error' && <ErrorState title="Perubahan belum berhasil" message={notice.message} description="Periksa data yang diisi dan pesan validasi, lalu perbaiki sebelum mencoba kembali."/>}
+      {notice && notice.type !== 'error' && <SuccessMessage message={notice.message} onDismiss={() => setNotice(null)}/>}
+      {loadError && settings && <ErrorState title="Pembaruan data belum berhasil" message={loadError} description="Data administrasi sebelumnya tetap ditampilkan. Periksa koneksi atau layanan Apps Script, kemudian muat ulang." onRetry={() => refreshAll(false)}/>}
 
       <div className="space-y-5">
           {section === 'overview' && (
@@ -917,7 +920,7 @@ export default function AdminPage() {
               {['Formatif','Sumatif','ASTS','ASAS'].map((label) => <div key={label} className="rounded-xl bg-canvas px-3 py-3 text-center"><p className="text-xs font-medium text-muted">{label}</p><p className="mt-1 text-xl font-semibold tabular-nums text-ink">25%</p></div>)}
             </div>
           </div>
-          <div className="flex justify-end"><button type="submit" disabled={busy} className="button-primary">{busy ? 'Menyimpan…' : 'Simpan pengaturan'}</button></div>
+          <div className="flex justify-end"><button type="submit" disabled={busy} title={busy ? 'Pengaturan sedang disimpan.' : 'Simpan perubahan pengaturan sekolah'} className="button-primary">{busy ? 'Menyimpan…' : 'Simpan pengaturan'}</button></div>
         </form>
       )}
 
@@ -992,7 +995,7 @@ export default function AdminPage() {
         <section className="max-w-3xl rounded-2xl border border-line bg-white p-5 shadow-sm sm:p-6">
           <div className="flex items-start gap-3"><div className={`rounded-2xl p-3 ${completeness?.locked ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700'}`}>{completeness?.locked ? <Lock size={20} /> : <Unlock size={20} />}</div><div><h2 className="text-sm font-semibold text-ink">Status input nilai</h2><p className="mt-1 text-xs leading-5 text-muted">Kunci semester menghentikan penyimpanan nilai baru dan perubahan nilai oleh guru mapel. Status ini diperiksa oleh backend.</p></div></div>
           <div className="mt-6 grid gap-3 rounded-2xl bg-canvas p-4 sm:grid-cols-2"><div><p className="text-[10px] font-bold uppercase tracking-wider text-muted">Tahun ajaran</p><p className="mt-1 text-lg font-semibold text-ink">{activeYear}</p></div><div><p className="text-[10px] font-bold uppercase tracking-wider text-muted">Semester</p><p className="mt-1 text-lg font-semibold text-ink">{activeSemester === 'GANJIL' ? 'Ganjil' : 'Genap'}</p></div></div>
-          <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><p className="text-sm font-semibold text-ink">{completeness?.locked ? 'Semester sedang dikunci' : 'Input nilai masih terbuka'}</p><p className="mt-1 text-xs text-muted">{completeness?.locked ? 'Guru tidak dapat mengubah atau memfinalisasi nilai.' : 'Guru dapat menyimpan draft dan finalisasi nilai.'}</p></div><button type="button" disabled={busy || !completeness} onClick={toggleSemesterLock} className={completeness?.locked ? 'button-secondary inline-flex items-center justify-center gap-2' : 'button-primary inline-flex items-center justify-center gap-2'}>{completeness?.locked ? <Unlock size={16} /> : <Lock size={16} />}{busy ? 'Memproses…' : completeness?.locked ? 'Buka kunci semester' : 'Kunci semester'}</button></div>
+          <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><p className="text-sm font-semibold text-ink">{completeness?.locked ? 'Semester sedang dikunci' : 'Input nilai masih terbuka'}</p><p className="mt-1 text-xs text-muted">{completeness?.locked ? 'Guru tidak dapat mengubah atau memfinalisasi nilai.' : 'Guru dapat menyimpan draft dan finalisasi nilai.'}</p></div><button type="button" disabled={busy || !completeness} title={!completeness ? 'Status kelengkapan semester belum tersedia.' : busy ? 'Perubahan status semester sedang diproses.' : completeness?.locked ? 'Buka kunci input nilai untuk semester aktif.' : 'Kunci input nilai untuk semester aktif.'} onClick={toggleSemesterLock} className={completeness?.locked ? 'button-secondary inline-flex items-center justify-center gap-2' : 'button-primary inline-flex items-center justify-center gap-2'}>{completeness?.locked ? <Unlock size={16} /> : <Lock size={16} />}{busy ? 'Memproses…' : completeness?.locked ? 'Buka kunci semester' : 'Kunci semester'}</button></div>
           <div className="mt-5 rounded-xl border border-amber-100 bg-amber-50/70 p-3 text-xs leading-5 text-amber-800"><ShieldCheck size={15} className="mr-1 inline-block" />Penguncian diterapkan oleh server pada endpoint penilaian. Perubahan status tercatat pada log aktivitas.</div>
         </section>
       )}

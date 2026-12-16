@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { api } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
+import { EmptyState, ErrorState, SuccessMessage, TableSkeleton } from '../components/FeedbackStates.jsx';
 
 const SECTIONS = {
   absensi: {
@@ -121,6 +122,8 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
   const config = SECTIONS[section] || SECTIONS.absensi;
   const requestRef = useRef(0);
   const tableRequestRef = useRef(0);
+  const studentsScopeRef = useRef('');
+  const tableReportsScopeRef = useRef('');
   const [classes, setClasses] = useState([]);
   const [classId, setClassId] = useState('');
   const [students, setStudents] = useState([]);
@@ -187,8 +190,15 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
       return undefined;
     }
     let active = true;
+    const nextScope = [classId, term.academicYear, term.semester].join('|');
+    if (studentsScopeRef.current !== nextScope) {
+      studentsScopeRef.current = nextScope;
+      tableReportsScopeRef.current = nextScope;
+      setStudents([]);
+      setCompleteness(null);
+      setTableReports({});
+    }
     setLoadingStudents(true);
-    setTableReports({});
     setAttendanceDrafts({});
     setP5Drafts({});
     setExtraDrafts({});
@@ -203,8 +213,11 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
       setCompleteness(completenessResult);
     }).catch((loadError) => {
       if (!active || requestId !== requestRef.current) return;
-      setStudents([]);
-      setCompleteness(null);
+      // Pertahankan daftar siswa/kelengkapan yang pernah tampil jika hanya koneksi yang terputus.
+      if (!['OFFLINE', 'NETWORK_ERROR'].includes(loadError.code)) {
+        setStudents([]);
+        setCompleteness(null);
+      }
       setError(loadError.message || 'Daftar siswa belum dapat dimuat.');
     }).finally(() => {
       if (active && requestId === requestRef.current) setLoadingStudents(false);
@@ -220,7 +233,11 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
     }
     let active = true;
     const requestId = ++tableRequestRef.current;
-    setTableReports({});
+    const nextScope = [classId, term.academicYear, term.semester].join('|');
+    if (tableReportsScopeRef.current !== nextScope) {
+      tableReportsScopeRef.current = nextScope;
+      setTableReports({});
+    }
     setLoadingTableReports(true);
     (async () => {
       for (let index = 0; index < students.length; index += 4) {
@@ -333,11 +350,7 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
     ? term.academicYear + ' · ' + (String(term.semester).toUpperCase() === 'GENAP' ? 'Genap' : 'Ganjil')
     : 'Periode aktif';
 
-  if (loadingInitial) return (
-    <div className="flex min-h-56 items-center justify-center gap-3 rounded-2xl border border-line bg-white p-8 text-sm text-muted" role="status">
-      <span className="h-5 w-5 animate-spin rounded-full border-2 border-brand-100 border-t-brand-600"/>Memuat {config.title.toLowerCase()}…
-    </div>
-  );
+  if (loadingInitial) return <div className="space-y-4"><div className="rounded-2xl border border-line bg-white p-5"><div className="skeleton-shimmer h-3 w-32 rounded"/><div className="skeleton-shimmer mt-3 h-6 w-48 rounded"/><div className="skeleton-shimmer mt-2 h-3 w-64 max-w-full rounded"/></div><TableSkeleton rows={7} columns={section === 'p5' ? 8 : 6}/></div>;
 
   return (
     <div className="space-y-5">
@@ -350,15 +363,11 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
         <span className="rounded-full border border-line bg-white px-3 py-2 text-[11px] text-muted">{termLabel}</span>
       </div>
 
-      {error && <div role="alert" className="flex items-start gap-2 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700"><AlertCircle size={17} className="mt-0.5 shrink-0"/>{error}</div>}
-      {notice && <div role="status" className="flex items-start gap-2 rounded-xl border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"><CheckCircle2 size={17} className="mt-0.5 shrink-0"/>{notice}</div>}
+      {error && <ErrorState title="Data atau perubahan belum berhasil" message={error} description="Periksa koneksi dan isian. Data tabel yang sudah pernah tampil tetap dipertahankan saat jaringan terputus."/>}
+      {notice && <SuccessMessage message={notice}/>}
 
       {classes.length === 0 ? (
-        <section className="rounded-2xl border border-line bg-white px-5 py-12 text-center">
-          <Users size={28} className="mx-auto text-slate-400"/>
-          <h2 className="mt-3 text-base font-semibold text-ink">Belum ada kelas tanggung jawab</h2>
-          <p className="mx-auto mt-1 max-w-md text-sm leading-6 text-muted">Administrator perlu menetapkan akun Anda sebagai wali kelas pada data kelas yang aktif.</p>
-        </section>
+        <EmptyState icon={Users} title="Belum ada kelas tanggung jawab" description="Langkah berikutnya: hubungi Admin agar akun Anda ditetapkan sebagai Wali Kelas pada menu Kelas & Wali."/>
       ) : <>
         <section className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
           <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto] md:items-end">
@@ -374,11 +383,9 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
         {locked && <div role="alert" className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-900"><LockKeyhole size={15}/>Semester sedang dikunci oleh Admin. Tabel tetap dapat dilihat, tetapi penyuntingan dan penyimpanan dinonaktifkan.</div>}
 
         {loadingStudents || loadingTableReports ? (
-          <section className="flex min-h-40 items-center justify-center gap-3 rounded-2xl border border-line bg-white p-8 text-sm text-muted" role="status">
-            <span className="h-5 w-5 animate-spin rounded-full border-2 border-brand-100 border-t-brand-600"/>Memuat data seluruh siswa…
-          </section>
+          <TableSkeleton rows={8} columns={section === 'p5' ? 9 : section === 'catatan' ? 7 : 6}/>
         ) : students.length === 0 ? (
-          <section className="rounded-2xl border border-line bg-white p-10 text-center text-sm text-muted">Belum ada siswa aktif pada kelas ini.</section>
+          <EmptyState icon={Users} title="Belum ada siswa aktif pada kelas ini" description="Langkah berikutnya: periksa menu Siswa di Admin dan pastikan peserta didik pada kelas ini berstatus aktif."/>
         ) : section === 'absensi' ? (
           <section className="overflow-hidden rounded-2xl border border-line bg-white shadow-card">
             <div className="flex flex-col gap-2 border-b border-line p-4 sm:flex-row sm:items-center sm:justify-between">
@@ -401,7 +408,7 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
                       <td className="px-3 py-2.5 tabular-nums text-muted">{student.nis || '—'}</td>
                       {['sakitDays', 'izinDays', 'alphaDays'].map((field) => <td key={field} className="px-2 py-2 text-center"><input type="number" min="0" max="366" step="1" inputMode="numeric" aria-label={field + ' ' + student.fullName} value={draft[field]} disabled={locked || saving} onChange={(event) => setAttendanceDrafts((current) => ({ ...current, [id]: { ...(current[id] || {}), [field]: event.target.value } }))} className="min-h-10 w-[78px] rounded-md border border-[#dce3ef] bg-white px-2 text-center text-xs font-semibold tabular-nums text-ink outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-50 disabled:bg-slate-50"/></td>)}
                       <td className="px-3 py-2.5 text-center font-semibold tabular-nums text-ink">{total}</td>
-                      <td className="px-3 py-2.5 text-right"><button type="button" disabled={locked || saving} onClick={() => saveRow('attendance:' + id, async () => {
+                      <td className="px-3 py-2.5 text-right"><button type="button" disabled={locked || saving} title={locked ? 'Semester sedang dikunci oleh Admin. Minta Admin membuka kunci sebelum mengubah absensi.' : saving ? 'Absensi sedang disimpan.' : 'Simpan absensi siswa ini'} onClick={() => saveRow('attendance:' + id, async () => {
                         await api.homeroomAttendanceSave({ studentId: id, classId, ...term, sakitDays: Number(draft.sakitDays), izinDays: Number(draft.izinDays), alphaDays: Number(draft.alphaDays) }, token);
                       }, 'Absensi ' + student.fullName + ' berhasil disimpan.', id, () => setAttendanceDrafts((current) => { const next = { ...current }; delete next[id]; return next; }))} className="button-primary min-h-9 px-3 text-[11px]"><Save size={13} className="mr-1 inline"/>{saving ? 'Menyimpan…' : 'Simpan'}</button></td>
                     </tr>;
@@ -457,7 +464,7 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
                         <td className="px-3 py-3 text-center font-bold tabular-nums text-brand-700">{finalScore === null ? '—' : numberLabel(finalScore)}</td>
                         <td className="px-3 py-2"><select className="field-control min-h-10 min-w-[120px] text-[11px]" value={draft.achievementLevel} disabled={locked || saving} onChange={(event) => setP5Drafts((current) => ({ ...current, [rowKey]: { ...(current[rowKey] || {}), achievementLevel: event.target.value } }))}><option>Sangat Baik</option><option>Baik</option><option>Cukup</option><option>Kurang</option></select></td>
                         <td className="max-w-[360px] whitespace-normal px-3 py-3 leading-5 text-muted">{description}</td>
-                        <td className="px-3 py-3 text-right"><button type="button" className="button-primary min-h-9 whitespace-nowrap px-3 text-[11px]" disabled={locked || saving || finalScore === null} onClick={() => saveRow('p5:' + rowKey, async () => {
+                        <td className="px-3 py-3 text-right"><button type="button" className="button-primary min-h-9 whitespace-nowrap px-3 text-[11px]" disabled={locked || saving || finalScore === null} title={locked ? 'Semester sedang dikunci oleh Admin.' : finalScore === null ? 'Lengkapi nilai Proses, Produk/Karya, dan Refleksi terlebih dahulu.' : saving ? 'Penilaian sedang disimpan.' : 'Simpan penilaian tema ini'} onClick={() => saveRow('p5:' + rowKey, async () => {
                           await api.homeroomP5Save({ p5Id: existing?.p5Id || '', studentId: id, studentName: student.fullName, classId, ...term, theme, processScore: Number(draft.processScore), productScore: Number(draft.productScore), reflectionScore: Number(draft.reflectionScore), finalScore, achievementLevel: draft.achievementLevel }, token);
                         }, 'Kokurikuler ' + theme + ' untuk ' + student.fullName + ' berhasil disimpan.', id, () => setP5Drafts((current) => { const next = { ...current }; delete next[rowKey]; return next; }))}><Save size={13} className="mr-1 inline"/>{saving ? 'Menyimpan…' : 'Simpan'}</button></td>
                       </tr>;
@@ -491,7 +498,7 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
                         <td className="px-2 py-2"><input className="field-control min-h-10 text-xs" value={draft.activityName} maxLength={150} placeholder="Nama kegiatan" disabled={locked || saving} onChange={(event) => setExtraDrafts((current) => ({ ...current, [rowKey]: { ...(current[rowKey] || {}), activityName: event.target.value } }))}/></td>
                         <td className="px-2 py-2"><select className="field-control min-h-10 text-xs" value={draft.achievement} disabled={locked || saving} aria-label={'Predikat ekstrakurikuler ' + student.fullName} onChange={(event) => setExtraDrafts((current) => ({ ...current, [rowKey]: { ...(current[rowKey] || {}), achievement: event.target.value } }))}><option value="">Pilih predikat</option>{draft.achievement && !EXTRACURRICULAR_PREDICATES.includes(draft.achievement) && <option value={draft.achievement}>Data lama: {draft.achievement}</option>}{EXTRACURRICULAR_PREDICATES.map((predicate) => <option key={predicate} value={predicate}>{predicate}</option>)}</select></td>
                         <td className="px-2 py-2"><textarea className="field-control min-h-10 text-xs" rows={2} value={draft.description} placeholder="Keterangan kegiatan" disabled={locked || saving} onChange={(event) => setExtraDrafts((current) => ({ ...current, [rowKey]: { ...(current[rowKey] || {}), description: event.target.value } }))}/></td>
-                        <td className="px-3 py-3 text-right"><button type="button" className="button-primary min-h-9 whitespace-nowrap px-3 text-[11px]" disabled={locked || saving || !draft.activityName.trim() || (isNew && !EXTRACURRICULAR_PREDICATES.includes(draft.achievement))} onClick={() => saveRow('extra:' + rowKey, async () => {
+                        <td className="px-3 py-3 text-right"><button type="button" className="button-primary min-h-9 whitespace-nowrap px-3 text-[11px]" disabled={locked || saving || !draft.activityName.trim() || (isNew && !EXTRACURRICULAR_PREDICATES.includes(draft.achievement))} title={locked ? 'Semester sedang dikunci oleh Admin.' : !draft.activityName.trim() ? 'Isi nama kegiatan terlebih dahulu.' : (isNew && !EXTRACURRICULAR_PREDICATES.includes(draft.achievement)) ? 'Pilih predikat ekstrakurikuler terlebih dahulu.' : 'Simpan kegiatan ekstrakurikuler'} onClick={() => saveRow('extra:' + rowKey, async () => {
                           await api.homeroomExtracurricularSave({ extracurricularId: isNew ? '' : item.extracurricularId, studentId: id, classId, ...term, activityName: draft.activityName.trim(), achievement: draft.achievement, description: draft.description }, token);
                         }, (isNew ? 'Kegiatan baru' : 'Kegiatan') + ' ekstrakurikuler ' + student.fullName + ' berhasil disimpan.', id, () => setExtraDrafts((current) => { const next = { ...current }; delete next[rowKey]; return next; }))}><Save size={13} className="mr-1 inline"/>{saving ? 'Menyimpan…' : isNew ? 'Tambah' : 'Simpan'}</button></td>
                       </tr>;
@@ -528,7 +535,7 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
                       <td className="px-3 py-3 text-center tabular-nums">{numberLabel(alpha)}</td>
                       <td className="px-3 py-3">{predicates.length ? predicates.join(', ') : 'Belum dinilai'}</td>
                       <td className="px-2 py-2"><textarea className="field-control min-h-24 text-[11px] leading-5" rows={3} maxLength={2000} value={draft} disabled={locked || saving} onChange={(event) => setNoteDrafts((current) => ({ ...current, [id]: event.target.value }))}/><span className="mt-1 block text-right text-[9px] text-muted">{draft.length}/2000</span></td>
-                      <td className="px-3 py-3 text-right"><button type="button" className="button-primary min-h-9 whitespace-nowrap px-3 text-[11px]" disabled={locked || saving || !draft.trim()} onClick={() => saveRow('note:' + id, async () => {
+                      <td className="px-3 py-3 text-right"><button type="button" className="button-primary min-h-9 whitespace-nowrap px-3 text-[11px]" disabled={locked || saving || !draft.trim()} title={locked ? 'Semester sedang dikunci oleh Admin.' : !draft.trim() ? 'Tulis catatan wali kelas sebelum menyimpan.' : 'Simpan catatan wali kelas'} onClick={() => saveRow('note:' + id, async () => {
                         await api.homeroomNoteSave({ studentId: id, classId, ...term, note: draft }, token);
                       }, 'Catatan wali kelas ' + student.fullName + ' berhasil disimpan.', id, () => setNoteDrafts((current) => { const next = { ...current }; delete next[id]; return next; }))}><Save size={13} className="mr-1 inline"/>{saving ? 'Menyimpan…' : 'Simpan'}</button></td>
                     </tr>;

@@ -3,7 +3,7 @@ import { gsap } from 'gsap';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowLeftRight, BookOpen, ChevronDown, GraduationCap, LayoutDashboard, LogOut, Menu, School,
-  Settings2, Users, UserRoundCheck, X, LockKeyhole, ShieldCheck, ContactRound, ClipboardList, FileText, FilePenLine, Eye, Lock, Printer, CalendarDays, Award, PanelLeftClose, PanelLeftOpen
+  Settings2, Users, UserRoundCheck, X, LockKeyhole, ShieldCheck, ContactRound, ClipboardList, FileText, FilePenLine, Eye, Lock, Printer, CalendarDays, Award, PanelLeftClose, PanelLeftOpen, WifiOff, Wifi
 } from 'lucide-react';
 import { useAuth } from '../AuthContext.jsx';
 import { api } from '../api.js';
@@ -62,6 +62,7 @@ export default function AppShell() {
   const [schoolBranding, setSchoolBranding] = useState({ systemName: 'e-Rapor', schoolName: 'SMK Tutwuri Handayani', logo: '' });
   const [activeTerm, setActiveTerm] = useState({ academicYear: '', semester: '' });
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [networkOnline, setNetworkOnline] = useState(() => typeof navigator === 'undefined' ? true : navigator.onLine);
   const [desktopSidebarCollapsed, setDesktopSidebarCollapsed] = useState(() => {
     try { return window.localStorage.getItem('erapor.sidebar.collapsed') === '1'; } catch { return false; }
   });
@@ -73,6 +74,19 @@ export default function AppShell() {
   const location = useLocation();
   const navigate = useNavigate();
   const mainRef = useRef(null);
+  useEffect(() => {
+    const syncOnline = () => setNetworkOnline(true);
+    const syncOffline = () => setNetworkOnline(false);
+    const syncAppNetwork = (event) => setNetworkOnline(Boolean(event.detail?.online));
+    window.addEventListener('online', syncOnline);
+    window.addEventListener('offline', syncOffline);
+    window.addEventListener('erapor:network-status', syncAppNetwork);
+    return () => {
+      window.removeEventListener('online', syncOnline);
+      window.removeEventListener('offline', syncOffline);
+      window.removeEventListener('erapor:network-status', syncAppNetwork);
+    };
+  }, []);
   useEffect(() => {
     try { window.localStorage.setItem('erapor.sidebar.collapsed', desktopSidebarCollapsed ? '1' : '0'); } catch { /* storage may be unavailable */ }
   }, [desktopSidebarCollapsed]);
@@ -356,9 +370,21 @@ export default function AppShell() {
           </div>
           <div className="flex min-w-0 items-center gap-2">
             {activeTerm.academicYear && <div className="max-w-[145px] whitespace-nowrap rounded-full border border-line bg-white px-2 py-1.5 text-[10px] text-muted sm:max-w-none sm:px-3 sm:text-xs"><span className="font-semibold text-ink">{activeTerm.academicYear}</span><span className="mx-1 text-slate-300">·</span>{activeTerm.semester === "GANJIL" ? "Ganjil" : activeTerm.semester === "GENAP" ? "Genap" : activeTerm.semester}</div>}
-            <div className="flex shrink-0 items-center gap-2 rounded-full border border-line bg-white px-3 py-1.5 text-xs text-muted"><span className="h-2 w-2 rounded-full bg-emerald-500" />Terhubung</div>
+            <div className={`flex shrink-0 items-center gap-2 rounded-full border px-3 py-1.5 text-xs ${networkOnline ? 'border-line bg-white text-muted' : 'border-amber-200 bg-amber-50 text-amber-800'}`}>
+              {networkOnline ? <Wifi size={13} className="text-emerald-600"/> : <WifiOff size={13} className="text-amber-700"/>}
+              {networkOnline ? 'Terhubung' : 'Offline'}
+            </div>
           </div>
         </header>
+        {!networkOnline && (
+          <div role="status" aria-live="polite" className="sticky top-[68px] z-10 flex items-start gap-2 border-b border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900 sm:px-7">
+            <WifiOff size={16} className="mt-0.5 shrink-0"/>
+            <div className="min-w-0">
+              <p className="font-semibold">Koneksi ke server e-Rapor terputus</p>
+              <p className="mt-0.5 leading-5">Data yang sudah tampil tetap tersedia. Data yang sudah tampil tetap tersedia. Periksa koneksi internet atau layanan server, lalu sambungkan kembali sebelum menyimpan perubahan.</p>
+            </div>
+          </div>
+        )}
         {user?.isSwitchedAccess && (
           <div className="border-b border-amber-200 bg-amber-50 px-4 py-3 sm:px-7">
             <div className="mx-auto flex max-w-[1500px] flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">

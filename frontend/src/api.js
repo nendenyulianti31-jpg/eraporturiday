@@ -18,9 +18,24 @@ const WRITE_ACTIONS = new Set([
 ]);
 const inFlightWrites = new Map();
 
+function publishNetworkStatus(online, reason = '') {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new CustomEvent('erapor:network-status', {
+    detail: { online, reason }
+  }));
+}
+
 export async function apiCall(action, data = {}, token = null) {
   if (!API_URL) {
     throw new ApiError('URL API belum diatur. Isi VITE_API_URL pada .env.local.', 'CONFIG_ERROR');
+  }
+
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    publishNetworkStatus(false, 'browser-offline');
+    throw new ApiError(
+      'Perangkat sedang offline. Data yang sudah tampil tetap tersedia. Sambungkan internet untuk memuat atau menyimpan perubahan.',
+      'OFFLINE'
+    );
   }
 
   const payload = { action, data };
@@ -46,10 +61,16 @@ export async function apiCall(action, data = {}, token = null) {
     if (uploadController?.signal.aborted) {
       throw new ApiError('Server tidak memberi jawaban dalam 90 detik. Periksa log eksekusi Apps Script sebelum mencoba unggah lagi.', 'UPLOAD_TIMEOUT');
     }
-    throw new ApiError('Tidak dapat menghubungi server. Periksa koneksi dan URL Web App Apps Script.', 'NETWORK_ERROR');
+    publishNetworkStatus(false, 'request-failed');
+    throw new ApiError(
+      'Tidak dapat menghubungi server. Periksa koneksi internet Anda. Data yang sudah tampil tetap tersedia dan belum berubah.',
+      'NETWORK_ERROR'
+    );
   } finally {
     if (uploadTimeout) clearTimeout(uploadTimeout);
   }
+
+  publishNetworkStatus(true, 'request-succeeded');
 
   let result;
   try {
