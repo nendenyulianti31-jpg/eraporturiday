@@ -34,7 +34,7 @@ function StudentItem({ student, index, selected, onPreview, loading }) {
           <span className="mt-0.5 block text-[11px] text-muted">NIS {student.nis || '—'}</span>
         </span>
       </button>
-      <button type="button" disabled={loading} onClick={onPreview} className="button-secondary min-h-9 shrink-0 px-3 text-xs">
+      <button type="button" disabled={loading} title={loading ? 'Pratinjau siswa sedang disiapkan.' : 'Buat pratinjau rapor siswa ini'} onClick={onPreview} className="button-secondary min-h-9 shrink-0 px-3 text-xs">
         {loading ? 'Memuat…' : 'Preview'}
       </button>
     </div>
@@ -203,10 +203,10 @@ export default function HomeroomPrintPage() {
           <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">Pilih kelas dan peserta didik untuk melihat pratinjau rapor. Rapor dapat dicetak satu per satu atau sekaligus untuk seluruh kelas.</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={loadInitial} disabled={loadingInitial} className="button-secondary gap-2">
+          <button type="button" onClick={loadInitial} disabled={loadingInitial} title={loadingInitial ? 'Data kelas sedang dimuat.' : 'Muat ulang data kelas dan siswa'} className="button-secondary gap-2">
             <RefreshCw size={15} className={loadingInitial ? 'animate-spin' : ''}/>Perbarui
           </button>
-          <button type="button" onClick={prepareClassReports} disabled={!students.length || loadingStudents || preparingClass} className="button-primary gap-2">
+          <button type="button" onClick={prepareClassReports} disabled={!students.length || loadingStudents || preparingClass} title={!students.length ? 'Belum ada siswa untuk dipratinjau.' : loadingStudents ? 'Daftar siswa sedang dimuat.' : preparingClass ? 'Pratinjau sedang disiapkan.' : 'Siapkan pratinjau rapor seluruh kelas'} className="button-primary gap-2">
             <Printer size={15}/>{preparingClass ? 'Menyiapkan rapor…' : 'Pratinjau seluruh kelas'}
           </button>
         </div>
