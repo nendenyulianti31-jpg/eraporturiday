@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { gsap } from 'gsap';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
-  ArrowLeftRight, BookOpen, ChevronDown, GraduationCap, LayoutDashboard, LogOut, Menu, School,
+  ArrowLeftRight, BookOpen, ChevronDown, GraduationCap, LayoutDashboard, LogOut, Menu, School, Search, Command, CornerDownLeft,
   Settings2, Users, UserRoundCheck, X, LockKeyhole, ShieldCheck, ContactRound, ClipboardList, FileText, FilePenLine, Eye, Lock, Printer, CalendarDays, Award, PanelLeftClose, PanelLeftOpen, WifiOff, Wifi
 } from 'lucide-react';
 import { useAuth } from '../AuthContext.jsx';
@@ -66,6 +66,10 @@ export default function AppShell() {
   const [desktopSidebarCollapsed, setDesktopSidebarCollapsed] = useState(() => {
     try { return window.localStorage.getItem('erapor.sidebar.collapsed') === '1'; } catch { return false; }
   });
+  const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
+  const [commandQuery, setCommandQuery] = useState('');
+  const [commandActiveIndex, setCommandActiveIndex] = useState(0);
+  const commandInputRef = useRef(null);
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -74,6 +78,35 @@ export default function AppShell() {
   const location = useLocation();
   const navigate = useNavigate();
   const mainRef = useRef(null);
+  useEffect(() => {
+    const onGlobalKeyDown = (event) => {
+      const isShortcut = (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k';
+      if (isShortcut) {
+        event.preventDefault();
+        setCommandPaletteOpen(true);
+        setCommandQuery('');
+        setCommandActiveIndex(0);
+      }
+      if (event.key === 'Escape') setCommandPaletteOpen(false);
+    };
+    window.addEventListener('keydown', onGlobalKeyDown);
+    return () => window.removeEventListener('keydown', onGlobalKeyDown);
+  }, []);
+
+  useEffect(() => {
+    if (!commandPaletteOpen) return;
+    const frame = window.requestAnimationFrame(() => commandInputRef.current?.focus());
+    return () => window.cancelAnimationFrame(frame);
+  }, [commandPaletteOpen]);
+
+  useEffect(() => {
+    setCommandActiveIndex(0);
+  }, [commandQuery]);
+
+  useEffect(() => {
+    if (commandActiveIndex >= filteredCommandItems.length) setCommandActiveIndex(0);
+  }, [commandActiveIndex, filteredCommandItems.length]);
+
   useEffect(() => {
     const syncOnline = () => setNetworkOnline(true);
     const syncOffline = () => setNetworkOnline(false);
@@ -183,6 +216,35 @@ export default function AppShell() {
       .map((group) => ({ label: group.label, items: navItems.filter(group.match) }))
       .filter((group) => group.items.length > 0);
   }, [navItems]);
+  const commandItems = useMemo(() => {
+    if (isAdmin) {
+      return adminMenuGroups.flatMap((group) => group.items.map((item) => ({
+        key: item.id,
+        label: item.label,
+        description: group.label,
+        group: group.label,
+        icon: item.icon,
+        to: item.id === 'overview' ? '/admin' : '/admin?section=' + encodeURIComponent(item.id)
+      })));
+    }
+    return staffNavGroups.flatMap((group) => group.items.map((item) => ({
+      key: item.to,
+      label: item.label,
+      description: group.label,
+      group: group.label,
+      icon: item.icon,
+      to: item.to
+    })));
+  }, [isAdmin, staffNavGroups]);
+
+  const filteredCommandItems = useMemo(() => {
+    const query = commandQuery.trim().toLocaleLowerCase('id-ID');
+    if (!query) return commandItems;
+    return commandItems.filter((item) =>
+      (item.label + ' ' + item.description + ' ' + item.group).toLocaleLowerCase('id-ID').includes(query)
+    );
+  }, [commandItems, commandQuery]);
+
   const activeLabel = (isAdmin ? activeAdminItem?.label : navItems.find((item) => { const [path, query] = item.to.split('?'); return location.pathname === path && (query ? location.search === `?${query}` : !location.search); })?.label) || 'Dashboard';
   const mobileLinks = isAdmin
     ? [
@@ -265,6 +327,23 @@ export default function AppShell() {
             {collapsed ? <PanelLeftOpen size={17}/> : <PanelLeftClose size={17}/>}
           </button>
         )}
+      </div>
+
+      <div className={"border-b border-line pb-4 " + (collapsed ? "px-2 pt-3" : "px-4 pt-4")}>
+        {!collapsed && <div className="mb-2 px-1"><span className="sidebar-section-label">Quick Actions</span></div>}
+        <button
+          type="button"
+          onClick={() => { setCommandPaletteOpen(true); setCommandQuery(''); setCommandActiveIndex(0); }}
+          title="Cari menu dan aksi (Ctrl + K)"
+          aria-label="Buka Command Palette"
+          className={"group flex min-h-11 w-full items-center rounded-xl border border-line bg-[#F8F9FC] text-sm text-slate-500 shadow-sm transition-all hover:border-brand-200 hover:bg-white hover:text-ink focus-visible:border-brand-300 " + (collapsed ? "mx-auto h-11 w-11 justify-center px-0" : "gap-3 px-3")}
+        >
+          <Search size={17} className="shrink-0 text-slate-400 transition-colors group-hover:text-brand-600"/>
+          {!collapsed && <>
+            <span className="min-w-0 flex-1 truncate text-left">Cari menu atau aksi…</span>
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-md border border-line bg-white px-1.5 py-0.5 text-[10px] font-semibold text-slate-400 shadow-sm"><Command size={10}/> K</span>
+          </>}
+        </button>
       </div>
 
       <div className={"sidebar-scroll-area min-h-0 flex-1 overflow-y-auto overscroll-contain py-4 " + (collapsed ? "px-2" : "px-3")}>
@@ -448,6 +527,7 @@ export default function AppShell() {
 
   return (
     <DeleteManagerProvider>
+    <>
     <div className="min-h-screen bg-canvas">
       <aside className={`fixed inset-y-0 left-0 z-30 hidden flex-col border-r border-line bg-white transition-[width] duration-200 ease-out lg:flex ${desktopSidebarCollapsed ? 'w-[76px]' : 'w-[252px]'}`}>
         {renderSidebar(desktopSidebarCollapsed, false)}
@@ -551,6 +631,93 @@ export default function AppShell() {
         </div>
       )}
     </div>
+    {commandPaletteOpen && (
+      <div
+        className="command-palette-backdrop"
+        onMouseDown={(event) => { if (event.target === event.currentTarget) setCommandPaletteOpen(false); }}
+      >
+        <section
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="command-palette-title"
+          className="command-palette-panel"
+        >
+          <div className="command-palette-search">
+            <Search size={20} className="shrink-0 text-brand-600"/>
+            <input
+              ref={commandInputRef}
+              type="search"
+              value={commandQuery}
+              onChange={(event) => setCommandQuery(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'ArrowDown') {
+                  event.preventDefault();
+                  setCommandActiveIndex((current) => Math.min(filteredCommandItems.length - 1, current + 1));
+                } else if (event.key === 'ArrowUp') {
+                  event.preventDefault();
+                  setCommandActiveIndex((current) => Math.max(0, current - 1));
+                } else if (event.key === 'Enter' && filteredCommandItems[commandActiveIndex]) {
+                  event.preventDefault();
+                  navigate(filteredCommandItems[commandActiveIndex].to);
+                  setCommandPaletteOpen(false);
+                } else if (event.key === 'Escape') {
+                  event.preventDefault();
+                  setCommandPaletteOpen(false);
+                }
+              }}
+              placeholder="Cari halaman, menu, atau fitur…"
+              aria-label="Cari menu dan fitur"
+              aria-controls="command-palette-results"
+              aria-activedescendant={filteredCommandItems[commandActiveIndex] ? 'command-result-' + commandActiveIndex : undefined}
+            />
+            <kbd className="command-palette-esc">ESC</kbd>
+          </div>
+          <div className="command-palette-meta">
+            <h2 id="command-palette-title">{commandQuery ? 'Hasil pencarian' : 'Menu dan Aksi Cepat'}</h2>
+            <span>{filteredCommandItems.length} menu</span>
+          </div>
+          <div id="command-palette-results" className="command-palette-results">
+            {filteredCommandItems.length ? filteredCommandItems.map((item, index) => {
+              const Icon = item.icon;
+              return (
+                <button
+                  id={'command-result-' + index}
+                  type="button"
+                  key={item.key}
+                  role="option"
+                  aria-selected={commandActiveIndex === index}
+                  onMouseEnter={() => setCommandActiveIndex(index)}
+                  onClick={() => {
+                    navigate(item.to);
+                    setCommandPaletteOpen(false);
+                  }}
+                  className={'command-palette-result ' + (commandActiveIndex === index ? 'is-active' : '')}
+                >
+                  <span className="command-result-icon"><Icon size={17}/></span>
+                  <span className="min-w-0 flex-1 text-left">
+                    <span className="block truncate text-sm font-semibold">{item.label}</span>
+                    <span className="mt-0.5 block truncate text-[11px] text-muted">{item.description}</span>
+                  </span>
+                  {commandActiveIndex === index && <CornerDownLeft size={15} className="text-brand-600"/>}
+                </button>
+              );
+            }) : (
+              <div className="px-5 py-12 text-center">
+                <Search size={24} className="mx-auto text-slate-300"/>
+                <p className="mt-3 text-sm font-semibold text-ink">Menu tidak ditemukan</p>
+                <p className="mt-1 text-xs text-muted">Coba kata kunci lain, misalnya “nilai”, “absensi”, atau “rapor”.</p>
+              </div>
+            )}
+          </div>
+          <footer className="command-palette-footer">
+            <span><kbd>↑</kbd><kbd>↓</kbd> untuk memilih</span>
+            <span><kbd>ENTER</kbd> untuk membuka</span>
+            <span><kbd>ESC</kbd> untuk menutup</span>
+          </footer>
+        </section>
+      </div>
+    )}
+    </>
     </DeleteManagerProvider>
   );
 }
