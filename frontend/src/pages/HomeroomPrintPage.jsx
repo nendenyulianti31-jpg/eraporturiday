@@ -3,6 +3,7 @@ import { AlertCircle, CheckCircle2, FileCheck2, Printer, RefreshCw, Search, User
 import { api } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
 import ReportPrint from '../components/ReportPrint.jsx';
+import { EmptyState, ErrorState, SuccessMessage, TableSkeleton } from '../components/FeedbackStates.jsx';
 
 function StatCard({ label, value, helper, icon: Icon, tone = 'blue' }) {
   const tones = {
@@ -129,8 +130,10 @@ export default function HomeroomPrintPage() {
       setCompleteness(completenessResult);
     }).catch((loadError) => {
       if (!active || requestId !== classRequestRef.current) return;
-      setStudents([]);
-      setCompleteness(null);
+      if (!['OFFLINE', 'NETWORK_ERROR'].includes(loadError.code)) {
+        setStudents([]);
+        setCompleteness(null);
+      }
       setError(loadError.message || 'Daftar siswa atau kelengkapan rapor belum dapat dimuat.');
     }).finally(() => {
       if (active && requestId === classRequestRef.current) setLoadingStudents(false);
@@ -153,7 +156,7 @@ export default function HomeroomPrintPage() {
       setReports([result]);
       setNotice(`Pratinjau rapor ${student.fullName} siap. Periksa seluruh data sebelum dicetak.`);
     } catch (loadError) {
-      setReports([]);
+      if (!['OFFLINE', 'NETWORK_ERROR'].includes(loadError.code)) setReports([]);
       setError(loadError.message || 'Pratinjau rapor siswa belum dapat dimuat.');
     } finally {
       setLoadingStudentId('');
@@ -165,7 +168,6 @@ export default function HomeroomPrintPage() {
     setPreparingClass(true);
     setError('');
     setNotice('');
-    setReports([]);
     setSelectedStudentId('');
     try {
       const preparedReports = [];
@@ -181,7 +183,7 @@ export default function HomeroomPrintPage() {
       setReports(preparedReports);
       setNotice(`Pratinjau seluruh kelas siap: ${preparedReports.length} rapor. Pastikan data setiap siswa sudah benar sebelum mencetak.`);
     } catch (loadError) {
-      setReports([]);
+      if (!['OFFLINE', 'NETWORK_ERROR'].includes(loadError.code)) setReports([]);
       setError(loadError.message || 'Rapor seluruh kelas belum dapat disiapkan.');
     } finally {
       setPreparingClass(false);
@@ -189,10 +191,7 @@ export default function HomeroomPrintPage() {
   }
 
   if (loadingInitial) {
-    return <div className="flex min-h-56 items-center justify-center gap-3 rounded-2xl border border-line bg-white p-8 text-sm text-muted">
-      <span className="h-5 w-5 animate-spin rounded-full border-2 border-brand-100 border-t-brand-600" />
-      Memuat data cetak rapor…
-    </div>;
+    return <div className="space-y-4"><div className="rounded-2xl border border-line bg-white p-5"><div className="skeleton-shimmer h-3 w-28 rounded"/><div className="skeleton-shimmer mt-3 h-6 w-44 rounded"/><div className="skeleton-shimmer mt-2 h-3 w-72 max-w-full rounded"/></div><TableSkeleton rows={7} columns={5}/></div>;
   }
 
   return (
@@ -213,15 +212,11 @@ export default function HomeroomPrintPage() {
         </div>
       </div>
 
-      {error && <div role="alert" className="flex items-start gap-2 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700"><AlertCircle size={17} className="mt-0.5 shrink-0"/>{error}</div>}
-      {notice && <div role="status" className="flex items-start gap-2 rounded-xl border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"><CheckCircle2 size={17} className="mt-0.5 shrink-0"/>{notice}</div>}
+      {error && <ErrorState title="Pratinjau rapor belum berhasil" message={error} description="Periksa sambungan internet dan kelengkapan rapor. Pratinjau yang sudah berhasil dibuat tetap tersedia saat jaringan terputus."/>}
+      {notice && <SuccessMessage message={notice}/>}
 
       {classes.length === 0 ? (
-        <section className="rounded-2xl border border-line bg-white px-5 py-12 text-center">
-          <Users size={28} className="mx-auto text-slate-400"/>
-          <h2 className="mt-3 text-base font-semibold text-ink">Belum ada kelas tanggung jawab</h2>
-          <p className="mx-auto mt-1 max-w-md text-sm leading-6 text-muted">Administrator perlu menetapkan akun Anda sebagai wali kelas pada data kelas yang aktif.</p>
-        </section>
+        <EmptyState icon={Users} title="Belum ada kelas tanggung jawab" description="Langkah berikutnya: minta Admin menetapkan kelas pada akun Anda di menu Kelas & Wali."/>
       ) : <>
         <section className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
@@ -246,9 +241,9 @@ export default function HomeroomPrintPage() {
           <section className="min-w-0 rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
             <div className="flex items-center justify-between gap-2"><h2 className="text-sm font-semibold text-ink">Daftar siswa</h2><span className="rounded-full bg-canvas px-2.5 py-1 text-[10px] font-semibold text-muted">{students.length} siswa</span></div>
             <div className="relative mt-3"><Search size={15} className="pointer-events-none absolute left-3 top-3.5 text-slate-400"/><input type="search" className="field-control pl-9" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Cari nama siswa atau NIS…" aria-label="Cari nama siswa atau NIS"/></div>
-            {loadingStudents ? <div className="flex items-center justify-center gap-3 py-10 text-sm text-muted"><span className="h-5 w-5 animate-spin rounded-full border-2 border-brand-100 border-t-brand-600"/>Memuat daftar siswa…</div>
-              : students.length === 0 ? <p className="py-10 text-center text-sm text-muted">Belum ada siswa pada kelas ini.</p>
-              : filteredStudents.length === 0 ? <p className="py-10 text-center text-sm text-muted">Siswa tidak ditemukan.</p>
+            {loadingStudents ? <TableSkeleton rows={7} columns={3}/>
+              : students.length === 0 ? <EmptyState icon={Users} title="Belum ada siswa aktif" description="Periksa data siswa pada kelas ini di menu Admin → Siswa."/>
+              : filteredStudents.length === 0 ? <EmptyState icon={Search} title="Siswa tidak ditemukan" description="Ubah kata kunci pencarian nama atau NIS."/>
               : <div className="mt-2 max-h-[620px] space-y-1 overflow-y-auto">{filteredStudents.map((student, index) => <StudentItem key={student.studentId} student={student} index={index} selected={String(selectedStudentId) === String(student.studentId)} loading={loadingStudentId === String(student.studentId)} onPreview={() => prepareStudentReport(student)}/>)}</div>}
           </section>
 
