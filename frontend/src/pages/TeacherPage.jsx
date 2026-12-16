@@ -6,6 +6,7 @@ import { useAuth } from '../AuthContext.jsx';
 import Pagination from '../components/Pagination.jsx';
 import ReportPrint from '../components/ReportPrint.jsx';
 import { useDeleteManager } from '../components/DeleteManager.jsx';
+import { EmptyState, ErrorState, SuccessMessage, TableSkeleton, DisabledHint } from '../components/FeedbackStates.jsx';
 
 function formatGroup(value) {
   return ({
@@ -237,8 +238,11 @@ export default function TeacherPage() {
       setSelectedStudentId((current) => current && (result.students || []).some((item) => String(item.student.studentId) === String(current)) ? current : '');
     } catch (loadError) {
       if (requestId !== gradesRequestRef.current) return;
-      setRows([]);
-      setSelectedStudentId('');
+      // Pertahankan nilai yang sudah pernah tampil jika koneksi putus.
+      if (!['OFFLINE', 'NETWORK_ERROR'].includes(loadError.code)) {
+        setRows([]);
+        setSelectedStudentId('');
+      }
       setError(loadError.message || 'Daftar nilai belum dapat dimuat.');
     } finally {
       if (requestId === gradesRequestRef.current) setLoadingGrades(false);
@@ -1088,27 +1092,23 @@ export default function TeacherPage() {
 
   return (
     <div className="space-y-6">
-      {error && <div role="alert" className="flex items-start gap-2 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700"><AlertCircle size={17} className="mt-0.5 shrink-0" />{error}</div>}
-      {notice && <div role="status" className="save-confirmation flex items-center gap-2 rounded-lg border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"><CheckCircle2 size={17} />{notice}</div>}
+      {error && <ErrorState title="Tindakan belum berhasil" message={error} description="Periksa kembali nilai atau data yang diminta. Isian yang belum berhasil disimpan tetap tersedia di tabel agar dapat diperbaiki."/>}
+      {notice && <SuccessMessage message={notice}/>}
 
       {locked && activeTab !== 'nilai' && <div className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-amber-900"><LockKeyhole size={19} className="mt-0.5 shrink-0" /><div><p className="text-sm font-semibold">Formatif dan Capaian Kompetensi dikunci oleh Admin</p><p className="mt-1 text-xs leading-5">Pada Input Penilaian, Sumatif, ASTS, dan ASAS tetap dapat diisi serta disimpan. Nilai yang sudah FINAL tetap tidak dapat diubah.</p></div></div>}
 
 
 
-      {activeTab === 'nilai' && loadingAssignments && !activeAssignment && (
-        <section className="flex min-h-64 flex-col items-center justify-center rounded-2xl border border-line bg-white px-5 py-12 text-center shadow-card" role="status" aria-live="polite">
-          <span className="h-8 w-8 animate-spin rounded-full border-[3px] border-brand-100 border-t-brand-600" aria-hidden="true"/>
-          <p className="mt-4 text-sm font-semibold text-ink">Memuat Input Penilaian</p>
-          <p className="mt-1 max-w-sm text-xs leading-5 text-muted">Sedang mengambil daftar kelas, mata pelajaran, dan penugasan Anda.</p>
-        </section>
-      )}
+      {activeTab === 'nilai' && loadingAssignments && !activeAssignment && <TableSkeleton rows={8} columns={6}/ >}
 
       {activeTab === 'nilai' && !loadingAssignments && !activeAssignment && assignments.length === 0 && !error && (
-        <section className="rounded-2xl border border-line bg-white px-5 py-12 text-center shadow-card">
-          <Users size={28} className="mx-auto text-slate-400"/>
-          <h2 className="mt-3 text-sm font-semibold text-ink">Belum ada penugasan aktif</h2>
-          <p className="mx-auto mt-1 max-w-md text-xs leading-5 text-muted">Daftar nilai belum dapat ditampilkan karena akun Anda belum ditetapkan pada kelas dan mata pelajaran. Silakan hubungi Admin untuk memeriksa menu Penugasan.</p>
-        </section>
+        <EmptyState
+          icon={Users}
+          title="Belum ada penugasan aktif"
+          description="Langkah berikutnya: hubungi Admin agar akun Anda ditetapkan pada kelas dan mata pelajaran melalui menu Penugasan."
+          actionLabel="Perbarui penugasan"
+          onAction={loadAssignments}
+        />
       )}
 
       {activeTab === 'nilai' && !loadingAssignments && assignments.length > 0 && !activeAssignment && (
@@ -1247,7 +1247,7 @@ export default function TeacherPage() {
           </div>}
 
           <div className="mt-3 overflow-hidden rounded-lg border border-line">
-            {loadingGrades || loadingTpData ? <div className="flex items-center justify-center gap-3 px-4 py-12 text-sm text-muted" role="status"><span className="h-5 w-5 animate-spin rounded-full border-2 border-brand-100 border-t-brand-600"></span>Memuat tabel penilaian…</div> : !rows.length ? <div className="px-4 py-12 text-center text-sm text-muted">Belum ada siswa aktif pada kelas atau kelompok penugasan ini.</div> : (
+            {loadingGrades || loadingTpData ? <div className="p-3"><TableSkeleton rows={7} columns={activeGradeComponent === 'Formatif' ? 7 : 6}/></div> : !rows.length ? <div className="p-4"><EmptyState icon={Users} title="Belum ada siswa aktif" description="Pastikan siswa pada kelas atau kelompok penugasan ini sudah terdaftar dan berstatus aktif. Periksa menu Siswa bersama Admin."/></div> : (
               <div className="max-h-[68vh] overflow-auto">
                 <table className="w-full min-w-[650px] border-collapse text-left text-xs">
                   <thead className="sticky top-0 z-10 bg-canvas text-[10px] text-muted"><tr>
@@ -1275,12 +1275,18 @@ export default function TeacherPage() {
           <div className="mt-3 flex flex-col gap-3 border-t border-line pt-3 sm:flex-row sm:items-center sm:justify-end">
             <div className="flex flex-wrap items-center justify-end gap-2">
               <span className="mr-1 text-[11px] text-muted">{gradeTableDirtyCount} baris belum disimpan</span>
-              <button type="button" className="button-secondary min-h-10 px-4 text-xs" onClick={saveGradeTableDrafts} disabled={gradeTableSaving||bulkFinalizing||loadingGrades||loadingTpData||gradeImportPreview.length>0||gradeTableSavableDirtyCount===0}>
-                <Save size={14} className="mr-1.5"/>{gradeTableSaving && !bulkFinalizing ? (gradeTableSaveProgress || 'Menyimpan…') : 'Simpan Draft'}
-              </button>
-              <button type="button" className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-[#14325C] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#102849] disabled:cursor-not-allowed disabled:opacity-50" onClick={openBulkFinalize} disabled={locked||gradeTableSaving||bulkFinalizing||loadingGrades||loadingTpData||gradeImportPreview.length>0||finalizableCount===0}>
-                <ShieldCheck size={14}/>{bulkFinalizing ? (gradeTableSaveProgress || 'Memproses…') : 'Simpan Penilaian'}
-              </button>
+              <DisabledHint disabled={gradeTableSavableDirtyCount===0||gradeTableSaving||bulkFinalizing||loadingGrades||loadingTpData||gradeImportPreview.length>0}
+                message={gradeTableSavableDirtyCount===0 ? (locked && gradeTableDirtyCount>0 ? 'Perubahan Formatif menunggu semester dibuka. Isi Sumatif, ASTS, atau ASAS untuk menyimpan komponen tersebut.' : 'Belum ada perubahan. Isi atau ubah nilai terlebih dahulu.') : 'Penyimpanan sedang berlangsung.'}>
+                <button type="button" className="button-secondary min-h-10 px-4 text-xs" onClick={saveGradeTableDrafts} disabled={gradeTableSaving||bulkFinalizing||loadingGrades||loadingTpData||gradeImportPreview.length>0||gradeTableSavableDirtyCount===0} title={gradeTableSavableDirtyCount===0 ? 'Belum ada perubahan yang dapat disimpan' : 'Simpan nilai sebagai draft'}>
+                  <Save size={14} className="mr-1.5"/>{gradeTableSaving && !bulkFinalizing ? (gradeTableSaveProgress || 'Menyimpan…') : 'Simpan Draft'}
+                </button>
+              </DisabledHint>
+              <DisabledHint disabled={locked||finalizableCount===0||gradeTableSaving||bulkFinalizing||loadingGrades||loadingTpData||gradeImportPreview.length>0}
+                message={locked ? 'Finalisasi baru tidak tersedia saat semester dikunci.' : finalizableCount===0 ? 'Lengkapi nilai dan capaian TP terlebih dahulu untuk finalisasi.' : 'Proses penyimpanan sedang berlangsung.'}>
+                <button type="button" className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-[#14325C] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#102849] disabled:cursor-not-allowed disabled:opacity-50" onClick={openBulkFinalize} disabled={locked||gradeTableSaving||bulkFinalizing||loadingGrades||loadingTpData||gradeImportPreview.length>0||finalizableCount===0}>
+                  <ShieldCheck size={14}/>{bulkFinalizing ? (gradeTableSaveProgress || 'Memproses…') : 'Simpan Penilaian'}
+                </button>
+              </DisabledHint>
             </div>
           </div>
           <Pagination page={studentPage} pageSize={studentPageSize} total={filteredStudentRows.length} onPageChange={setStudentPage} onPageSizeChange={(size)=>{setStudentPageSize(size);setStudentPage(1);}}/>
