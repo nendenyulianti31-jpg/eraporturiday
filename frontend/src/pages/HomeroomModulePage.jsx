@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { api } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
+import { EmptyState, ErrorState, SuccessMessage, TableSkeleton, DisabledHint } from '../components/FeedbackStates.jsx';
 
 const SECTIONS = {
   absensi: {
@@ -121,6 +122,8 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
   const config = SECTIONS[section] || SECTIONS.absensi;
   const requestRef = useRef(0);
   const tableRequestRef = useRef(0);
+  const studentsScopeRef = useRef('');
+  const tableReportsScopeRef = useRef('');
   const [classes, setClasses] = useState([]);
   const [classId, setClassId] = useState('');
   const [students, setStudents] = useState([]);
@@ -187,8 +190,15 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
       return undefined;
     }
     let active = true;
+    const nextScope = [classId, term.academicYear, term.semester].join('|');
+    if (studentsScopeRef.current !== nextScope) {
+      studentsScopeRef.current = nextScope;
+      tableReportsScopeRef.current = nextScope;
+      setStudents([]);
+      setCompleteness(null);
+      setTableReports({});
+    }
     setLoadingStudents(true);
-    setTableReports({});
     setAttendanceDrafts({});
     setP5Drafts({});
     setExtraDrafts({});
@@ -203,8 +213,11 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
       setCompleteness(completenessResult);
     }).catch((loadError) => {
       if (!active || requestId !== requestRef.current) return;
-      setStudents([]);
-      setCompleteness(null);
+      // Pertahankan daftar siswa/kelengkapan yang pernah tampil jika hanya koneksi yang terputus.
+      if (!['OFFLINE', 'NETWORK_ERROR'].includes(loadError.code)) {
+        setStudents([]);
+        setCompleteness(null);
+      }
       setError(loadError.message || 'Daftar siswa belum dapat dimuat.');
     }).finally(() => {
       if (active && requestId === requestRef.current) setLoadingStudents(false);
@@ -220,7 +233,11 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
     }
     let active = true;
     const requestId = ++tableRequestRef.current;
-    setTableReports({});
+    const nextScope = [classId, term.academicYear, term.semester].join('|');
+    if (tableReportsScopeRef.current !== nextScope) {
+      tableReportsScopeRef.current = nextScope;
+      setTableReports({});
+    }
     setLoadingTableReports(true);
     (async () => {
       for (let index = 0; index < students.length; index += 4) {
@@ -333,11 +350,7 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
     ? term.academicYear + ' · ' + (String(term.semester).toUpperCase() === 'GENAP' ? 'Genap' : 'Ganjil')
     : 'Periode aktif';
 
-  if (loadingInitial) return (
-    <div className="flex min-h-56 items-center justify-center gap-3 rounded-2xl border border-line bg-white p-8 text-sm text-muted" role="status">
-      <span className="h-5 w-5 animate-spin rounded-full border-2 border-brand-100 border-t-brand-600"/>Memuat {config.title.toLowerCase()}…
-    </div>
-  );
+  if (loadingInitial) return <div className="space-y-4"><div className="rounded-2xl border border-line bg-white p-5"><div className="skeleton-shimmer h-3 w-32 rounded"/><div className="skeleton-shimmer mt-3 h-6 w-48 rounded"/><div className="skeleton-shimmer mt-2 h-3 w-64 max-w-full rounded"/></div><TableSkeleton rows={7} columns={section === 'p5' ? 8 : 6}/></div>;
 
   return (
     <div className="space-y-5">
@@ -350,15 +363,11 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
         <span className="rounded-full border border-line bg-white px-3 py-2 text-[11px] text-muted">{termLabel}</span>
       </div>
 
-      {error && <div role="alert" className="flex items-start gap-2 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700"><AlertCircle size={17} className="mt-0.5 shrink-0"/>{error}</div>}
-      {notice && <div role="status" className="flex items-start gap-2 rounded-xl border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"><CheckCircle2 size={17} className="mt-0.5 shrink-0"/>{notice}</div>}
+      {error && <ErrorState title="Data atau perubahan belum berhasil" message={error} description="Periksa koneksi dan isian. Data tabel yang sudah pernah tampil tetap dipertahankan saat jaringan terputus."/>}
+      {notice && <SuccessMessage message={notice}/>}
 
       {classes.length === 0 ? (
-        <section className="rounded-2xl border border-line bg-white px-5 py-12 text-center">
-          <Users size={28} className="mx-auto text-slate-400"/>
-          <h2 className="mt-3 text-base font-semibold text-ink">Belum ada kelas tanggung jawab</h2>
-          <p className="mx-auto mt-1 max-w-md text-sm leading-6 text-muted">Administrator perlu menetapkan akun Anda sebagai wali kelas pada data kelas yang aktif.</p>
-        </section>
+        <EmptyState icon={Users} title="Belum ada kelas tanggung jawab" description="Langkah berikutnya: hubungi Admin agar akun Anda ditetapkan sebagai Wali Kelas pada menu Kelas & Wali."/>
       ) : <>
         <section className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
           <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto] md:items-end">
@@ -374,11 +383,9 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
         {locked && <div role="alert" className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-900"><LockKeyhole size={15}/>Semester sedang dikunci oleh Admin. Tabel tetap dapat dilihat, tetapi penyuntingan dan penyimpanan dinonaktifkan.</div>}
 
         {loadingStudents || loadingTableReports ? (
-          <section className="flex min-h-40 items-center justify-center gap-3 rounded-2xl border border-line bg-white p-8 text-sm text-muted" role="status">
-            <span className="h-5 w-5 animate-spin rounded-full border-2 border-brand-100 border-t-brand-600"/>Memuat data seluruh siswa…
-          </section>
+          <TableSkeleton rows={8} columns={section === 'p5' ? 9 : section === 'catatan' ? 7 : 6}/>
         ) : students.length === 0 ? (
-          <section className="rounded-2xl border border-line bg-white p-10 text-center text-sm text-muted">Belum ada siswa aktif pada kelas ini.</section>
+          <EmptyState icon={Users} title="Belum ada siswa aktif pada kelas ini" description="Langkah berikutnya: periksa menu Siswa di Admin dan pastikan peserta didik pada kelas ini berstatus aktif."/>
         ) : section === 'absensi' ? (
           <section className="overflow-hidden rounded-2xl border border-line bg-white shadow-card">
             <div className="flex flex-col gap-2 border-b border-line p-4 sm:flex-row sm:items-center sm:justify-between">
