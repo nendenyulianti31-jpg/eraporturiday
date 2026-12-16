@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { api } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
+import { DashboardSkeleton, EmptyState, ErrorState } from '../components/FeedbackStates.jsx';
 
 const fmt = (value) => value === null || value === undefined || value === '' || !Number.isFinite(Number(value))
   ? '—'
@@ -254,13 +255,8 @@ export default function OverviewPage() {
     const results = await Promise.allSettled(tasks);
     const messages = results.filter((item) => item.status === 'rejected').map((item) => item.reason?.message || 'Sebagian data ringkasan belum dapat dimuat.');
     setErrors(messages);
-    if (messages.length) {
-      if (isTeacher && results[0]?.status === 'rejected') {
-        setTeacherAssignments([]);
-        setTeacherSubjects([]);
-      }
-      if (isHomeroom && results[isTeacher ? 1 : 0]?.status === 'rejected') setHomeroomData(null);
-    }
+    // Jangan menghapus ringkasan yang sudah pernah tampil ketika refresh gagal/offline.
+    // Data lama tetap terlihat sampai data terbaru berhasil dimuat.
     setLoading(false);
     setRefreshing(false);
   }, [token, isTeacher, isHomeroom]);
@@ -320,16 +316,20 @@ export default function OverviewPage() {
       {errors.map((message, index) => <div key={index} role="alert" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-900">{message}</div>)}
 
       {loading ? (
-        <section className="rounded-2xl border border-line bg-white p-10 text-center text-sm text-muted">
-          <span className="mx-auto mb-3 block h-7 w-7 animate-spin rounded-full border-2 border-brand-100 border-t-brand-600"/>
-          Mengolah statistik dari data aktif…
-        </section>
+        <DashboardSkeleton/>
+      ) : !hasAnyData && errors.length > 0 ? (
+        <ErrorState
+          title="Ringkasan belum dapat dimuat"
+          message={errors.join(' ')}
+          description="Periksa sambungan internet dan penetapan akses akun. Data yang sudah pernah tampil tidak dihapus saat pembaruan gagal."
+          onRetry={() => load(false)}
+        />
       ) : !hasAnyData ? (
-        <section className="rounded-2xl border border-line bg-white p-10 text-center">
-          <BarChart3 size={28} className="mx-auto text-slate-400"/>
-          <h2 className="mt-3 text-base font-semibold text-ink">Belum ada data ringkasan</h2>
-          <p className="mt-1 text-xs text-muted">Pastikan akun memiliki penugasan Guru atau penetapan kelas Wali Kelas pada semester aktif.</p>
-        </section>
+        <EmptyState
+          icon={BarChart3}
+          title="Belum ada data ringkasan"
+          description="Langkah berikutnya: minta Admin memeriksa penugasan Guru Mata Pelajaran atau penetapan Wali Kelas pada kelas aktif."
+        />
       ) : (
         <>
           {isTeacher && (
