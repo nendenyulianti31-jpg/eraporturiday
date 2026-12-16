@@ -3,7 +3,7 @@ import { gsap } from 'gsap';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowLeftRight, BookOpen, ChevronDown, GraduationCap, LayoutDashboard, LogOut, Menu, School,
-  Settings2, Users, UserRoundCheck, X, LockKeyhole, ShieldCheck, ContactRound, ClipboardList, FileText, FilePenLine, Eye, Lock, Printer, CalendarDays, Award
+  Settings2, Users, UserRoundCheck, X, LockKeyhole, ShieldCheck, ContactRound, ClipboardList, FileText, FilePenLine, Eye, Lock, Printer, CalendarDays, Award, PanelLeftClose, PanelLeftOpen
 } from 'lucide-react';
 import { useAuth } from '../AuthContext.jsx';
 import { api } from '../api.js';
@@ -62,6 +62,9 @@ export default function AppShell() {
   const [schoolBranding, setSchoolBranding] = useState({ systemName: 'e-Rapor', schoolName: 'SMK Tutwuri Handayani', logo: '' });
   const [activeTerm, setActiveTerm] = useState({ academicYear: '', semester: '' });
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [desktopSidebarCollapsed, setDesktopSidebarCollapsed] = useState(() => {
+    try { return window.localStorage.getItem('erapor.sidebar.collapsed') === '1'; } catch { return false; }
+  });
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -70,6 +73,9 @@ export default function AppShell() {
   const location = useLocation();
   const navigate = useNavigate();
   const mainRef = useRef(null);
+  useEffect(() => {
+    try { window.localStorage.setItem('erapor.sidebar.collapsed', desktopSidebarCollapsed ? '1' : '0'); } catch { /* storage may be unavailable */ }
+  }, [desktopSidebarCollapsed]);
   useEffect(() => {
     let active = true;
     const applyBranding = (settings = {}) => {
@@ -213,78 +219,113 @@ export default function AppShell() {
     }
   }
 
-  const sidebar = (
+  const renderSidebar = (collapsed = false) => (
     <>
-      <div className="flex items-center gap-3 px-5 pb-7 pt-6">
+      <div className={`relative flex items-center ${collapsed ? 'justify-center px-2 pb-5 pt-6' : 'gap-3 px-5 pb-7 pt-6'}`}>
         <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-brand-600 text-white shadow-sm">{schoolBranding.logo ? <img src={schoolBranding.logo} alt="Logo sekolah" className="h-full w-full bg-white object-contain p-1" /> : <GraduationCap size={22} />}</div>
-        <div className="min-w-0">
+        {!collapsed && <div className="min-w-0">
           <p className="truncate text-sm font-semibold tracking-tight text-ink">{schoolBranding.systemName}</p>
           <p className="truncate text-[11px] text-muted">{schoolBranding.schoolName}</p>
-        </div>
+        </div>}
       </div>
-      <div className="sidebar-scroll-area min-h-0 flex-1 overflow-y-auto overscroll-contain px-3">
-        <p className="px-3 pb-2 text-[10px] font-bold uppercase tracking-[0.15em] text-slate-400">Menu utama</p>
+      <div className={`sidebar-scroll-area min-h-0 flex-1 overflow-y-auto overscroll-contain ${collapsed ? 'px-2' : 'px-3'}`}>
+        {!collapsed && <p className="px-3 pb-2 text-[10px] font-bold uppercase tracking-[0.15em] text-slate-400">Menu utama</p>}
         {isAdmin ? (
-          <nav className="space-y-1.5" aria-label="Menu utama administrator">
-            {adminMenuGroups.map((group) => {
-              const expanded = expandedAdminGroups.has(group.label);
-              const groupActive = group.items.some((item) => item.id === adminSection);
-              const groupId = `admin-menu-${group.label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
-              return (
-                <div key={group.label}>
-                  <button
-                    type="button"
-                    aria-expanded={expanded}
-                    aria-controls={groupId}
-                    onClick={() => toggleAdminGroup(group.label)}
-                    className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-[10px] font-bold uppercase tracking-[0.14em] transition ${groupActive ? 'text-brand-700' : 'text-slate-400 hover:bg-slate-50 hover:text-slate-600'}`}
-                  >
-                    <span>{group.label}</span>
-                    <ChevronDown size={13} className={`transition-transform ${expanded ? 'rotate-0' : '-rotate-90'}`} />
-                  </button>
-                  <div id={groupId} aria-hidden={!expanded} className={"admin-nav-collapse " + (expanded ? "is-open" : "")}>
-                    <div className="admin-nav-collapse-inner mt-0.5 space-y-0.5 pb-1">
-                      {group.items.map((item) => {
-                        const Icon = item.icon;
-                        const active = location.pathname.startsWith('/admin') && adminSection === item.id;
-                        const to = item.id === 'overview' ? '/admin' : `/admin?section=${encodeURIComponent(item.id)}`;
-                        return (
-                          <Link key={item.id} to={to} viewTransition onClick={() => setMobileOpen(false)} aria-current={active ? 'page' : undefined} tabIndex={expanded ? 0 : -1} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${active ? 'bg-[#EFF4FF] text-[#214BC4]' : 'text-slate-600 hover:bg-slate-100 hover:text-ink'}`}>
-                            <Icon size={17} strokeWidth={1.8} />{item.label}
-                          </Link>
-                        );
-                      })}
+          collapsed ? (
+            <nav className="space-y-1" aria-label="Menu administrator">
+              {adminMenuGroups.flatMap((group) => group.items).map((item) => {
+                const Icon = item.icon;
+                const active = location.pathname.startsWith('/admin') && adminSection === item.id;
+                const to = item.id === 'overview' ? '/admin' : `/admin?section=${encodeURIComponent(item.id)}`;
+                return (
+                  <Link key={item.id} to={to} viewTransition onClick={() => setMobileOpen(false)}
+                    title={item.label} aria-label={item.label} aria-current={active ? 'page' : undefined}
+                    className={`mx-auto flex h-11 w-11 items-center justify-center rounded-xl transition-colors ${active ? 'bg-[#EFF4FF] text-[#214BC4]' : 'text-slate-600 hover:bg-slate-100 hover:text-ink'}`}>
+                    <Icon size={19} strokeWidth={1.8}/>
+                  </Link>
+                );
+              })}
+            </nav>
+          ) : (
+            <nav className="space-y-1.5" aria-label="Menu utama administrator">
+              {adminMenuGroups.map((group) => {
+                const expanded = expandedAdminGroups.has(group.label);
+                const groupActive = group.items.some((item) => item.id === adminSection);
+                const groupId = `admin-menu-${group.label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+                return (
+                  <div key={group.label}>
+                    <button
+                      type="button"
+                      aria-expanded={expanded}
+                      aria-controls={groupId}
+                      onClick={() => toggleAdminGroup(group.label)}
+                      className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-[10px] font-bold uppercase tracking-[0.14em] transition ${groupActive ? 'text-brand-700' : 'text-slate-400 hover:bg-slate-50 hover:text-slate-600'}`}
+                    >
+                      <span>{group.label}</span>
+                      <ChevronDown size={13} className={`transition-transform ${expanded ? 'rotate-0' : '-rotate-90'}`} />
+                    </button>
+                    <div id={groupId} aria-hidden={!expanded} className={"admin-nav-collapse " + (expanded ? "is-open" : "")}>
+                      <div className="admin-nav-collapse-inner mt-0.5 space-y-0.5 pb-1">
+                        {group.items.map((item) => {
+                          const Icon = item.icon;
+                          const active = location.pathname.startsWith('/admin') && adminSection === item.id;
+                          const to = item.id === 'overview' ? '/admin' : `/admin?section=${encodeURIComponent(item.id)}`;
+                          return (
+                            <Link key={item.id} to={to} viewTransition onClick={() => setMobileOpen(false)} aria-current={active ? 'page' : undefined} tabIndex={expanded ? 0 : -1} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${active ? 'bg-[#EFF4FF] text-[#214BC4]' : 'text-slate-600 hover:bg-slate-100 hover:text-ink'}`}>
+                              <Icon size={17} strokeWidth={1.8}/>{item.label}
+                            </Link>
+                          );
+                        })}
+                      </div>
                     </div>
                   </div>
-                </div>
-              );
-            })}
-          </nav>
+                );
+              })}
+            </nav>
+          )
         ) : (
-          <nav className="space-y-1">
+          <nav className="space-y-1" aria-label="Menu utama">
             {navItems.map((item) => {
               const Icon = item.icon;
               const [path, query] = item.to.split('?');
               const active = location.pathname === path && (query ? location.search === `?${query}` : !location.search);
               return (
-                <Link key={item.to} to={item.to} viewTransition onClick={() => setMobileOpen(false)} aria-current={active ? 'page' : undefined} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${active ? 'bg-[#EFF4FF] text-[#214BC4]' : 'text-slate-600 hover:bg-slate-100 hover:text-ink'}`}>
-                  <Icon size={17} strokeWidth={1.8} />{item.label}
+                <Link key={item.to} to={item.to} viewTransition onClick={() => setMobileOpen(false)}
+                  title={collapsed ? item.label : undefined} aria-label={collapsed ? item.label : undefined}
+                  aria-current={active ? 'page' : undefined}
+                  className={`flex items-center ${collapsed ? 'mx-auto h-11 w-11 justify-center' : 'gap-3 px-3 py-2.5'} rounded-xl text-sm font-medium transition-colors ${active ? 'bg-[#EFF4FF] text-[#214BC4]' : 'text-slate-600 hover:bg-slate-100 hover:text-ink'}`}>
+                  <Icon size={17} strokeWidth={1.8}/>{!collapsed && item.label}
                 </Link>
               );
             })}
           </nav>
         )}
       </div>
-      <div className="mt-auto border-t border-line p-3">
-        <div className="mb-3 flex items-center gap-3 rounded-xl bg-canvas p-3">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-sm font-semibold text-brand-700">{user?.fullName?.charAt(0)?.toUpperCase() || 'U'}</div>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-xs font-semibold text-ink">{user?.fullName}</p>
-            <p className="truncate text-[11px] text-muted">{roleLabel(user?.roles)}</p>
+      <div className={`mt-auto border-t border-line ${collapsed ? 'p-2' : 'p-3'}`}>
+        {collapsed ? (
+          <div className="flex flex-col items-center gap-2">
+            <div title={`${user?.fullName || 'Pengguna'} · ${roleLabel(user?.roles)}`} aria-label={`${user?.fullName || 'Pengguna'} · ${roleLabel(user?.roles)}`}
+              className="flex h-10 w-10 items-center justify-center rounded-full bg-canvas text-sm font-semibold text-brand-700">
+              {user?.fullName?.charAt(0)?.toUpperCase() || 'U'}
+            </div>
+            <button type="button" onClick={() => setLogoutConfirmOpen(true)} title="Keluar" aria-label="Keluar"
+              className="flex h-11 w-11 items-center justify-center rounded-xl text-slate-600 transition hover:bg-red-50 hover:text-red-700">
+              <LogOut size={18}/>
+            </button>
           </div>
-          <ChevronDown size={14} className="text-slate-400" />
-        </div>
-        <button type="button" onClick={() => setLogoutConfirmOpen(true)} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-slate-600 transition hover:bg-red-50 hover:text-red-700"><LogOut size={17} />Keluar</button>
+        ) : (
+          <>
+            <div className="mb-3 flex items-center gap-3 rounded-xl bg-canvas p-3">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-sm font-semibold text-brand-700">{user?.fullName?.charAt(0)?.toUpperCase() || 'U'}</div>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-xs font-semibold text-ink">{user?.fullName}</p>
+                <p className="truncate text-[11px] text-muted">{roleLabel(user?.roles)}</p>
+              </div>
+              <ChevronDown size={14} className="text-slate-400"/>
+            </div>
+            <button type="button" onClick={() => setLogoutConfirmOpen(true)} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-slate-600 transition hover:bg-red-50 hover:text-red-700"><LogOut size={17}/>Keluar</button>
+          </>
+        )}
       </div>
     </>
   );
@@ -292,13 +333,22 @@ export default function AppShell() {
   return (
     <DeleteManagerProvider>
     <div className="min-h-screen bg-canvas">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[252px] flex-col border-r border-line bg-white lg:flex">{sidebar}</aside>
+      <aside className={`fixed inset-y-0 left-0 z-30 hidden flex-col border-r border-line bg-white transition-[width] duration-200 ease-out lg:flex ${desktopSidebarCollapsed ? 'w-[76px]' : 'w-[252px]'}`}>
+        {renderSidebar(desktopSidebarCollapsed)}
+        <button type="button" onClick={() => setDesktopSidebarCollapsed((current) => !current)}
+          title={desktopSidebarCollapsed ? 'Perluas sidebar' : 'Ciutkan sidebar'}
+          aria-label={desktopSidebarCollapsed ? 'Perluas sidebar' : 'Ciutkan sidebar'}
+          aria-pressed={desktopSidebarCollapsed}
+          className="absolute -right-3 top-7 z-40 flex h-7 w-7 items-center justify-center rounded-full border border-line bg-white text-slate-500 shadow-sm transition hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700">
+          {desktopSidebarCollapsed ? <PanelLeftOpen size={15}/> : <PanelLeftClose size={15}/>}
+        </button>
+      </aside>
       <div aria-hidden="true" className={"fixed inset-0 z-40 bg-slate-950/30 transition-opacity duration-200 lg:hidden " + (mobileOpen ? "opacity-100" : "pointer-events-none opacity-0")} onClick={() => setMobileOpen(false)} />
       <aside className={`fixed inset-y-0 left-0 z-50 flex w-[min(86vw,300px)] flex-col border-r border-line bg-white shadow-menu panel-spring transition-transform lg:hidden ${mobileOpen ? 'translate-x-0' : '-translate-x-full'}`}>
         <div className="absolute right-3 top-4"><button type="button" onClick={() => setMobileOpen(false)} className="rounded-full p-2 text-muted hover:bg-canvas"><X size={18} /></button></div>
-        {sidebar}
+        {renderSidebar(false)}
       </aside>
-      <div className="lg:pl-[252px]">
+      <div className={`transition-[padding] duration-200 ease-out ${desktopSidebarCollapsed ? 'lg:pl-[76px]' : 'lg:pl-[252px]'}`}>
         <header className="sticky top-0 z-20 flex h-[68px] items-center justify-between border-b border-line bg-white/90 px-4 backdrop-blur-xl sm:px-7">
           <div className="flex items-center gap-3">
             <button type="button" onClick={() => setMobileOpen((open) => !open)} className="rounded-xl p-2 text-muted hover:bg-canvas lg:hidden" aria-label={mobileOpen ? "Tutup menu" : "Buka menu"} aria-expanded={mobileOpen}><span aria-hidden="true" className={"menu-morph " + (mobileOpen ? "is-open" : "")}><i /><i /><i /></span></button>
