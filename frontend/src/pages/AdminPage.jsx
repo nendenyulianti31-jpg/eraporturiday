@@ -3,7 +3,7 @@ import { gsap } from 'gsap';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Activity, AlertCircle, ArrowDownToLine, BookOpen, Check, CheckCircle2, ChevronRight,
-  CircleHelp, ClipboardList, Copy, FileText, GraduationCap, LayoutDashboard, Lock,
+  CircleHelp, ClipboardList, Copy, FileText, GraduationCap, LayoutDashboard, Lock, LoaderCircle,
   Plus, RefreshCw, School, Search, Settings2, ShieldCheck, Unlock, Upload, Users,
   UserRound, X, Trash2, Pencil, KeyRound, FileSpreadsheet
 } from 'lucide-react';
@@ -115,7 +115,10 @@ export default function AdminPage() {
   const [csvBusy, setCsvBusy] = useState(false);
   const [csvResult, setCsvResult] = useState('');
   const [switchTargetId, setSwitchTargetId] = useState('');
-  const [switchPin, setSwitchPin] = useState('');
+  const [switchToken, setSwitchToken] = useState(['', '', '', '', '', '']);
+  const [switchTokenError, setSwitchTokenError] = useState('');
+  const [switchErrorShake, setSwitchErrorShake] = useState(false);
+  const switchTokenInputRefs = useRef([]);
   const [switchBusy, setSwitchBusy] = useState(false);
   const [logoData, setLogoData] = useState('');
   const [logoBusy, setLogoBusy] = useState(false);
@@ -444,31 +447,82 @@ export default function AdminPage() {
     }
   }
 
+  function updateSwitchTokenDigit(index, rawValue) {
+    const digits = String(rawValue || '').replace(/\D/g, '');
+    setSwitchToken((current) => {
+      const next = [...current];
+      if (digits.length > 1) {
+        digits.slice(0, 6 - index).split('').forEach((digit, offset) => { next[index + offset] = digit; });
+      } else {
+        next[index] = digits.slice(0, 1);
+      }
+      return next;
+    });
+    setSwitchTokenError('');
+    if (digits.length > 1) {
+      const nextIndex = Math.min(5, index + digits.length);
+      window.setTimeout(() => switchTokenInputRefs.current[nextIndex]?.focus(), 0);
+    } else if (digits && index < 5) {
+      switchTokenInputRefs.current[index + 1]?.focus();
+    }
+  }
+
+  function handleSwitchTokenPaste(event) {
+    const digits = event.clipboardData?.getData('text')?.replace(/\D/g, '').slice(0, 6) || '';
+    if (!digits) return;
+    event.preventDefault();
+    setSwitchToken(digits.split('').concat(Array(6 - digits.length).fill('')));
+    setSwitchTokenError('');
+    switchTokenInputRefs.current[Math.min(5, digits.length)]?.focus();
+  }
+
+  function handleSwitchTokenKeyDown(event, index) {
+    if (event.key === 'Backspace' && !switchToken[index] && index > 0) {
+      switchTokenInputRefs.current[index - 1]?.focus();
+    } else if (event.key === 'ArrowLeft' && index > 0) {
+      event.preventDefault();
+      switchTokenInputRefs.current[index - 1]?.focus();
+    } else if (event.key === 'ArrowRight' && index < 5) {
+      event.preventDefault();
+      switchTokenInputRefs.current[index + 1]?.focus();
+    }
+  }
+
   async function handleSwitchAccess(event) {
     event.preventDefault();
-    if (!switchTargetId || !/^\d{8,12}$/.test(switchPin)) {
-      showNotice('Pilih akun tujuan dan masukkan PIN angka 8 sampai 12 digit.', 'error');
+    const verificationCode = switchToken.join('');
+    if (!switchTargetId || !/^\d{6}$/.test(verificationCode)) {
+      setSwitchTokenError('Pilih akun tujuan dan masukkan seluruh 6 digit kode verifikasi.');
+      setSwitchErrorShake(true);
+      window.setTimeout(() => setSwitchErrorShake(false), 460);
       return;
     }
     const target = users.find((item) => item.userId === switchTargetId);
     if (!target || !isActive(target.isActive) || target.roles?.includes('ADMIN')) {
-      showNotice('Akun tujuan tidak tersedia untuk Tukar Akses.', 'error');
+      setSwitchTokenError('Akun tujuan tidak tersedia untuk Tukar Akses.');
       return;
     }
     setSwitchBusy(true);
     setNotice(null);
+    setSwitchTokenError('');
     try {
-      await switchAccess(switchTargetId, switchPin);
-      setSwitchPin('');
+      await switchAccess(switchTargetId, verificationCode);
+      setSwitchToken(['', '', '', '', '', '']);
       // AuthContext updates the active user; ProtectedLayout performs the single
       // role-based redirect. Avoid a competing navigate() during the same render.
     } catch (error) {
-      showNotice(error.message || 'Tukar Akses belum dapat dilakukan.', 'error');
+      const message = error.message || 'Tukar Akses belum dapat dilakukan.';
+      setSwitchTokenError(message);
+      setSwitchToken(['', '', '', '', '', '']);
+      setSwitchErrorShake(true);
+      window.setTimeout(() => {
+        setSwitchErrorShake(false);
+        switchTokenInputRefs.current[0]?.focus();
+      }, 460);
     } finally {
       setSwitchBusy(false);
     }
   }
-
   async function handleResetPassword(targetUser) {
     if (!window.confirm(`Reset password untuk ${targetUser.fullName}? Password sementara akan langsung ditampilkan. Password lama tidak berlaku lagi.`)) return;
     try {
@@ -926,18 +980,20 @@ export default function AdminPage() {
 
       {section === 'switch' && (
         <section className="max-w-3xl space-y-5">
-          <div className="rounded-2xl border border-line bg-white p-5 shadow-sm sm:p-6">
-            <div className="flex items-start gap-3">
-              <div className="rounded-xl bg-brand-50 p-3 text-brand-700"><KeyRound size={20} /></div>
-              <div>
-                <h2 className="text-sm font-semibold text-ink">Tukar Akses Pengguna</h2>
-                <p className="mt-1 text-xs leading-5 text-muted">Buka tampilan sebagai Guru Mapel atau Wali Kelas untuk membantu pemeriksaan. PIN Admin wajib diverifikasi oleh Apps Script sebelum akses dialihkan.</p>
+          <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm">
+            <div className="border-b border-line bg-gradient-to-r from-brand-50/90 via-white to-white p-5 sm:p-6">
+              <div className="flex items-start gap-3">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-brand-100 text-brand-700 shadow-sm"><KeyRound size={21}/></div>
+                <div>
+                  <h2 className="text-sm font-semibold text-ink">Tukar Akses Pengguna</h2>
+                  <p className="mt-1 text-xs leading-5 text-muted">Buka tampilan sebagai Guru Mapel atau Wali Kelas untuk membantu pemeriksaan. Kode verifikasi Admin diperiksa langsung oleh Apps Script.</p>
+                </div>
               </div>
             </div>
-            <form onSubmit={handleSwitchAccess} className="mt-6 space-y-4">
+            <form onSubmit={handleSwitchAccess} className="space-y-5 p-5 sm:p-6">
               <div>
                 <label className="form-label" htmlFor="switch-target">Pilih akun tujuan</label>
-                <select id="switch-target" required value={switchTargetId} onChange={(event) => setSwitchTargetId(event.target.value)} className="field-control">
+                <select id="switch-target" required value={switchTargetId} onChange={(event) => { setSwitchTargetId(event.target.value); setSwitchTokenError(''); }} className="field-control">
                   <option value="">Pilih guru atau wali kelas</option>
                   {users.filter((item) => isActive(item.isActive) && !item.roles?.includes('ADMIN') && item.roles?.some((role) => ['GURU_MAPEL', 'WALI_KELAS'].includes(role))).map((item) => (
                     <option key={item.userId} value={item.userId}>{item.fullName} · @{item.username} · {item.roles.map((role) => role === 'GURU_MAPEL' ? 'Guru Mapel' : role === 'WALI_KELAS' ? 'Wali Kelas' : role).join(' + ')}</option>
@@ -946,26 +1002,50 @@ export default function AdminPage() {
                 <p className="mt-1 text-[11px] text-muted">Hanya akun aktif yang memiliki role Guru Mapel dan/atau Wali Kelas.</p>
               </div>
               <div>
-                <label className="form-label" htmlFor="switch-pin">PIN autentikasi Admin</label>
-                <input id="switch-pin" type="password" inputMode="numeric" pattern="[0-9]{8,12}" minLength={8} maxLength={12} autoComplete="off" required value={switchPin} onChange={(event) => setSwitchPin(event.target.value.replace(/\D/g, '').slice(0, 12))} className="field-control max-w-sm" placeholder="Masukkan PIN 8–12 digit" />
-                <p className="mt-1 text-[11px] text-muted">PIN diverifikasi di Google Apps Script. Lima percobaan salah mengunci fitur selama 15 menit.</p>
+                <div className="flex flex-wrap items-end justify-between gap-2">
+                  <label className="form-label mb-0" htmlFor="switch-token-0">Kode verifikasi Admin</label>
+                  <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">6 digit</span>
+                </div>
+                <div className={`mt-2 flex flex-wrap gap-2.5 sm:gap-3 ${switchErrorShake ? 'token-error-shake' : switchToken.every(Boolean) ? 'token-ready-pop' : ''}`} onPaste={handleSwitchTokenPaste}>
+                  {switchToken.map((digit, index) => (
+                    <input
+                      key={index}
+                      ref={(element) => { switchTokenInputRefs.current[index] = element; }}
+                      id={index === 0 ? 'switch-token-0' : undefined}
+                      type="password"
+                      inputMode="numeric"
+                      pattern="[0-9]"
+                      maxLength={6}
+                      autoComplete={index === 0 ? 'one-time-code' : 'off'}
+                      aria-label={`Digit ${index + 1} dari 6`}
+                      value={digit}
+                      disabled={switchBusy}
+                      onChange={(event) => updateSwitchTokenDigit(index, event.target.value)}
+                      onKeyDown={(event) => handleSwitchTokenKeyDown(event, index)}
+                      className={`token-digit h-14 w-11 rounded-xl border-2 bg-white text-center text-xl font-bold tabular-nums text-ink outline-none transition-all sm:h-16 sm:w-[54px] ${switchTokenError ? 'border-red-400 bg-red-50 text-red-700' : digit ? 'border-brand-300 bg-brand-50/50' : 'border-slate-200 hover:border-brand-200'}`}
+                    />
+                  ))}
+                </div>
+                <p className={`mt-2 min-h-5 text-[11px] leading-5 ${switchTokenError ? 'font-semibold text-red-600' : 'text-muted'}`} role={switchTokenError ? 'alert' : 'status'}>
+                  {switchTokenError || 'Masukkan 6 angka kode verifikasi. Anda dapat menempelkan seluruh kode sekaligus.'}
+                </p>
+                <p className="text-[11px] text-muted">Kode diverifikasi di Google Apps Script dan tidak disimpan di browser atau Google Sheets. Lima percobaan salah mengunci fitur selama 15 menit.</p>
               </div>
               <div className="rounded-xl border border-amber-100 bg-amber-50/70 p-3 text-xs leading-5 text-amber-900">
                 Akses sementara berlaku maksimal 1 jam. Aktivitas dicatat atas Admin yang memulai Tukar Akses dan akun yang sedang digunakan. Klik "Kembali ke Admin" untuk mengakhiri lebih awal.
               </div>
               <div className="flex justify-end">
-                <button type="submit" disabled={switchBusy || !switchTargetId || !/^\d{8,12}$/.test(switchPin)} className="button-primary gap-2">
-                  <Users size={16} />{switchBusy ? 'Memverifikasi PIN…' : 'Verifikasi PIN & Tukar Akses'}
+                <button type="submit" disabled={switchBusy || !switchTargetId || !switchToken.every(Boolean)} className="button-primary min-w-56 gap-2">
+                  {switchBusy ? <><LoaderCircle size={16} className="animate-spin"/>Memverifikasi kode…</> : <><ShieldCheck size={16}/>Verifikasi & Tukar Akses</>}
                 </button>
               </div>
             </form>
           </div>
           <div className="rounded-xl border border-line bg-white p-4 text-xs leading-5 text-muted">
-            PIN tidak disimpan di browser atau Google Sheets. Apps Script menyimpan hash dan salt PIN pada Script Properties. Untuk pertama kali, administrator teknis harus mengonfigurasi PIN melalui editor Apps Script.
+            Hanya hash dan salt kode verifikasi yang disimpan pada Script Properties. Kode enam digit perlu dikonfigurasi oleh administrator teknis melalui editor Apps Script.
           </div>
         </section>
       )}
-
       {section === 'users' && (
         <section className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm">
           <div className="flex flex-col gap-3 border-b border-line p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5"><div><h2 className="text-sm font-semibold text-ink">Pengguna & guru</h2><p className="mt-1 text-xs text-muted">Akun guru dikelola di sini. Satu akun dapat memiliki lebih dari satu peran.</p></div><button type="button" onClick={() => openUserModal()} className="button-primary inline-flex items-center justify-center gap-2"><Plus size={16} />Tambah pengguna</button></div>
@@ -993,9 +1073,9 @@ export default function AdminPage() {
 
       {section === 'lock' && (
         <section className="max-w-3xl rounded-2xl border border-line bg-white p-5 shadow-sm sm:p-6">
-          <div className="flex items-start gap-3"><div className={`rounded-2xl p-3 ${completeness?.locked ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700'}`}>{completeness?.locked ? <Lock size={20} /> : <Unlock size={20} />}</div><div><h2 className="text-sm font-semibold text-ink">Status input nilai</h2><p className="mt-1 text-xs leading-5 text-muted">Kunci semester menghentikan penyimpanan nilai baru dan perubahan nilai oleh guru mapel. Status ini diperiksa oleh backend.</p></div></div>
+          <div className="flex items-start gap-3"><div className={`rounded-2xl p-3 ${completeness?.locked ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700'}`}>{completeness?.locked ? <Lock size={20} /> : <Unlock size={20} />}</div><div><h2 className="text-sm font-semibold text-ink">Status input nilai</h2><p className="mt-1 text-xs leading-5 text-muted">Status ini diperiksa oleh server. Saat semester dikunci, Formatif dan Capaian Kompetensi dibatasi; Sumatif, ASTS, dan ASAS tetap mengikuti aturan pengisian yang berlaku.</p></div></div>
           <div className="mt-6 grid gap-3 rounded-2xl bg-canvas p-4 sm:grid-cols-2"><div><p className="text-[10px] font-bold uppercase tracking-wider text-muted">Tahun ajaran</p><p className="mt-1 text-lg font-semibold text-ink">{activeYear}</p></div><div><p className="text-[10px] font-bold uppercase tracking-wider text-muted">Semester</p><p className="mt-1 text-lg font-semibold text-ink">{activeSemester === 'GANJIL' ? 'Ganjil' : 'Genap'}</p></div></div>
-          <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><p className="text-sm font-semibold text-ink">{completeness?.locked ? 'Semester sedang dikunci' : 'Input nilai masih terbuka'}</p><p className="mt-1 text-xs text-muted">{completeness?.locked ? 'Guru tidak dapat mengubah atau memfinalisasi nilai.' : 'Guru dapat menyimpan draft dan finalisasi nilai.'}</p></div><button type="button" disabled={busy || !completeness} title={!completeness ? 'Status kelengkapan semester belum tersedia.' : busy ? 'Perubahan status semester sedang diproses.' : completeness?.locked ? 'Buka kunci input nilai untuk semester aktif.' : 'Kunci input nilai untuk semester aktif.'} onClick={toggleSemesterLock} className={completeness?.locked ? 'button-secondary inline-flex items-center justify-center gap-2' : 'button-primary inline-flex items-center justify-center gap-2'}>{completeness?.locked ? <Unlock size={16} /> : <Lock size={16} />}{busy ? 'Memproses…' : completeness?.locked ? 'Buka kunci semester' : 'Kunci semester'}</button></div>
+          <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><p className="text-sm font-semibold text-ink">{completeness?.locked ? 'Semester sedang dikunci' : 'Input nilai masih terbuka'}</p><p className="mt-1 text-xs text-muted">{completeness?.locked ? 'Formatif dan Capaian Kompetensi terkunci. Sumatif, ASTS, dan ASAS tetap dapat diisi; finalisasi baru mengikuti aturan periode.' : 'Guru dapat menyimpan draft dan finalisasi nilai.'}</p></div><button type="button" disabled={busy || !completeness} title={!completeness ? 'Status kelengkapan semester belum tersedia.' : busy ? 'Perubahan status semester sedang diproses.' : completeness?.locked ? 'Buka kunci input nilai untuk semester aktif.' : 'Kunci input nilai untuk semester aktif.'} onClick={toggleSemesterLock} className={completeness?.locked ? 'button-secondary inline-flex items-center justify-center gap-2' : 'button-primary inline-flex items-center justify-center gap-2'}>{completeness?.locked ? <Lock size={16} /> : <Unlock size={16} />}{busy ? 'Memproses…' : completeness?.locked ? 'Buka kunci semester' : 'Kunci semester'}</button></div>
           <div className="mt-5 rounded-xl border border-amber-100 bg-amber-50/70 p-3 text-xs leading-5 text-amber-800"><ShieldCheck size={15} className="mr-1 inline-block" />Penguncian diterapkan oleh server pada endpoint penilaian. Perubahan status tercatat pada log aktivitas.</div>
         </section>
       )}

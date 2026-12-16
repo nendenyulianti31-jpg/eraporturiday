@@ -83,11 +83,11 @@ export function AuthProvider({ children }) {
     return result.user;
   }, []);
 
-  const switchAccess = useCallback(async (targetUserId, pin) => {
+  const switchAccess = useCallback(async (targetUserId, verificationCode) => {
     if (!user?.roles?.includes('ADMIN') || user?.isSwitchedAccess) {
       throw new Error('Hanya sesi Admin asli yang dapat memulai Tukar Akses.');
     }
-    const result = await api.startAdminSwitchAccess(targetUserId, pin, token);
+    const result = await api.startAdminSwitchAccess(targetUserId, verificationCode, token);
     storeAdminBackup(token);
     storeToken(result.token);
     setUser(result.user);
