@@ -16,6 +16,7 @@ import Pagination from '../components/Pagination.jsx';
 import AdvancedTableToolbar from '../components/AdvancedTableToolbar.jsx';
 import ElectiveGroupsPage from './ElectiveGroupsPage.jsx';
 import { useDeleteManager } from '../components/DeleteManager.jsx';
+import { ErrorState, SuccessMessage } from '../components/FeedbackStates.jsx';
 
 const ENTITY_KEYS = Object.keys(ENTITY_CONFIG);
 const EMPTY_DATA = { Jurusan: [], Kelas: [], Siswa: [], Mapel: [], Pengampu: [] };
@@ -806,17 +807,18 @@ export default function AdminPage() {
   }
 
   if (loadError && !settings) {
-    return <div className="mx-auto max-w-xl rounded-2xl border border-red-100 bg-white p-6 text-center shadow-sm"><AlertCircle size={24} className="mx-auto text-red-500" /><h2 className="mt-3 font-semibold text-ink">Data belum dapat dimuat</h2><p className="mt-2 text-sm text-muted">{loadError}</p><button type="button" onClick={() => refreshAll()} className="button-primary mt-5">Coba lagi</button></div>;
+    return <div className="mx-auto max-w-xl"><ErrorState title="Data administrasi belum dapat dimuat" message={loadError} description="Periksa koneksi dan akses Administrator. Data yang sudah tampil tidak dihapus ketika pembaruan gagal." onRetry={() => refreshAll(false)}/></div>;
   }
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div><p className="text-xs font-medium text-brand-600">Panel administrator</p><h1 className="mt-1 text-2xl font-semibold tracking-tight text-ink">{titleForSection}</h1><p className="mt-1 text-sm text-muted">Kelola administrasi akademik SMK Tutwuri Handayani.</p></div>
-        <button type="button" onClick={() => refreshAll()} disabled={refreshing} className="button-secondary inline-flex items-center justify-center gap-2 self-start sm:self-auto"><RefreshCw size={15} className={refreshing ? 'animate-spin' : ''} />Perbarui data</button>
+        <button type="button" onClick={() => refreshAll()} disabled={refreshing} title={refreshing ? 'Pembaruan sedang berlangsung' : 'Muat ulang data administrasi'} className="button-secondary inline-flex items-center justify-center gap-2 self-start sm:self-auto"><RefreshCw size={15} className={refreshing ? 'animate-spin' : ''} />Perbarui data</button>
       </div>
 
-      {notice && <div role="status" className={`flex items-start gap-2 rounded-xl border px-3.5 py-3 text-sm ${notice.type === 'error' ? 'border-red-100 bg-red-50 text-red-700' : 'border-emerald-100 bg-emerald-50 text-emerald-800'}`}><CheckCircle2 size={17} className="mt-0.5 shrink-0" />{notice.message}<button type="button" onClick={() => setNotice(null)} className="ml-auto"><X size={15} /></button></div>}
+      {notice?.type === 'error' && <ErrorState title="Perubahan belum berhasil" message={notice.message} description="Periksa data yang diisi dan pesan validasi, lalu perbaiki sebelum mencoba kembali."/>}
+      {notice && notice.type !== 'error' && <SuccessMessage message={notice.message} onDismiss={() => setNotice(null)}/ >}
 
       <div className="space-y-5">
           {section === 'overview' && (
