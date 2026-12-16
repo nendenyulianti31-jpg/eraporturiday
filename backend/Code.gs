@@ -597,7 +597,7 @@ function publicUser_(user) {
 function configureAdminSwitchTokenFromProperties() {
   const properties = PropertiesService.getScriptProperties();
   const accessToken = String(properties.getProperty('ADMIN_SWITCH_TOKEN_SETUP') || '');
-  if (!/^\\d{6}$/.test(accessToken)) {
+  if (!/^\d{6}$/.test(accessToken)) {
     throw new Error('ADMIN_SWITCH_TOKEN_SETUP wajib berisi kode angka tepat 6 digit.');
   }
   const salt = randomHex_(16);
@@ -642,7 +642,7 @@ function verifyAdminSwitchPin_(pin, adminUserId) {
 
   const verifyStartedAt = Date.now();
   const suppliedToken = String(pin || '');
-  const validFormat = /^\\d{6}$/.test(suppliedToken);
+  const validFormat = /^\d{6}$/.test(suppliedToken);
   const actualHash = validFormat ? hashPassword_(suppliedToken, salt, iterations) : '';
   const tokenVerifyMs = Date.now() - verifyStartedAt;
   console.log('[SWITCH_TOKEN_TIMING] verify=' + tokenVerifyMs + 'ms iterations=' + iterations);
