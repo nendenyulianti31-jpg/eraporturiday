@@ -589,32 +589,37 @@ function publicUser_(user) {
 }
 
 /**
- * Konfigurasi PIN Tukar Akses.
- * Isi Script Property ADMIN_SWITCH_PIN_SETUP dengan PIN angka 8-12 digit,
+ * Konfigurasi kode verifikasi Tukar Akses.
+ * Isi Script Property ADMIN_SWITCH_TOKEN_SETUP dengan kode angka 6 digit,
  * jalankan fungsi ini sekali dari editor, lalu property plaintext dihapus.
  * Hanya hash + salt + parameter yang tersimpan setelah fungsi selesai.
  */
-function configureAdminSwitchPinFromProperties() {
+function configureAdminSwitchTokenFromProperties() {
   const properties = PropertiesService.getScriptProperties();
-  const pin = String(properties.getProperty('ADMIN_SWITCH_PIN_SETUP') || '');
-  if (!/^\d{8,12}$/.test(pin)) {
-    throw new Error('ADMIN_SWITCH_PIN_SETUP wajib berisi PIN angka 8 sampai 12 digit.');
+  const accessToken = String(properties.getProperty('ADMIN_SWITCH_TOKEN_SETUP') || '');
+  if (!/^\\d{6}$/.test(accessToken)) {
+    throw new Error('ADMIN_SWITCH_TOKEN_SETUP wajib berisi kode angka tepat 6 digit.');
   }
   const salt = randomHex_(16);
-  // PIN adalah faktor autentikasi tambahan dengan format numerik 8-12 digit,
-  // rate limit server-side (5 gagal / 15 menit), dan tidak pernah disimpan plaintext.
-  // PIN memakai verifikasi ringan; password akun memakai PBKDF2 120.000 iterasi yang dihitung di browser saat login.
+  // Kode verifikasi 6 digit diverifikasi server-side, dibatasi 5 percobaan salah / 15 menit,
+  // dan tidak pernah disimpan dalam bentuk plaintext.
   const iterations = 10000;
-  const hash = hashPassword_(pin, salt, iterations);
+  const hash = hashPassword_(accessToken, salt, iterations);
   properties.setProperties({
     ADMIN_SWITCH_PIN_SALT: salt,
     ADMIN_SWITCH_PIN_HASH: hash,
     ADMIN_SWITCH_PIN_ITERATIONS: String(iterations)
   });
+  properties.deleteProperty('ADMIN_SWITCH_TOKEN_SETUP');
   properties.deleteProperty('ADMIN_SWITCH_PIN_SETUP');
   properties.deleteProperty('ADMIN_SWITCH_PIN_FAILURES');
-  console.log('PIN Tukar Akses berhasil disimpan sebagai hash + salt. PIN plaintext telah dihapus.');
+  console.log('Kode verifikasi Tukar Akses berhasil disimpan sebagai hash + salt. Kode plaintext telah dihapus.');
   return { configured: true };
+}
+
+// Alias untuk kompatibilitas jika fungsi konfigurasi lama masih tersimpan di daftar Run.
+function configureAdminSwitchPinFromProperties() {
+  return configureAdminSwitchTokenFromProperties();
 }
 
 function verifyAdminSwitchPin_(pin, adminUserId) {
@@ -623,7 +628,7 @@ function verifyAdminSwitchPin_(pin, adminUserId) {
   const expectedHash = String(properties.getProperty('ADMIN_SWITCH_PIN_HASH') || '');
   const iterations = Number(properties.getProperty('ADMIN_SWITCH_PIN_ITERATIONS') || 0);
   if (!salt || !expectedHash || !Number.isInteger(iterations) || iterations < 10000 || iterations > 1000000) {
-    throw apiError_('PIN_NOT_CONFIGURED', 'PIN Tukar Akses belum dikonfigurasi di Apps Script.');
+    throw apiError_('TOKEN_NOT_CONFIGURED', 'Kode verifikasi Tukar Akses belum dikonfigurasi di Apps Script.');
   }
 
   const now = Date.now();
@@ -632,15 +637,15 @@ function verifyAdminSwitchPin_(pin, adminUserId) {
   try { state = JSON.parse(properties.getProperty(failureKey) || '{}'); } catch (error) { state = {}; }
   if (Number(state.lockUntil || 0) > now) {
     const waitSeconds = Math.ceil((Number(state.lockUntil) - now) / 1000);
-    throw apiError_('PIN_LOCKED', 'Terlalu banyak PIN salah. Coba kembali dalam ' + waitSeconds + ' detik.');
+    throw apiError_('TOKEN_LOCKED', 'Terlalu banyak kode verifikasi yang salah. Coba kembali dalam ' + waitSeconds + ' detik.');
   }
 
   const verifyStartedAt = Date.now();
-  const suppliedPin = String(pin || '');
-  const validFormat = /^\d{8,12}$/.test(suppliedPin);
-  const actualHash = validFormat ? hashPassword_(suppliedPin, salt, iterations) : '';
-  const pinVerifyMs = Date.now() - verifyStartedAt;
-  console.log('[SWITCH_PIN_TIMING] verify=' + pinVerifyMs + 'ms iterations=' + iterations);
+  const suppliedToken = String(pin || '');
+  const validFormat = /^\\d{6}$/.test(suppliedToken);
+  const actualHash = validFormat ? hashPassword_(suppliedToken, salt, iterations) : '';
+  const tokenVerifyMs = Date.now() - verifyStartedAt;
+  console.log('[SWITCH_TOKEN_TIMING] verify=' + tokenVerifyMs + 'ms iterations=' + iterations);
   if (!validFormat || !constantTimeEquals_(actualHash, expectedHash)) {
     const failedAttempts = Number(state.failedAttempts || 0) + 1;
     const nextState = failedAttempts >= 5
@@ -648,9 +653,9 @@ function verifyAdminSwitchPin_(pin, adminUserId) {
       : { failedAttempts: failedAttempts, lockUntil: 0 };
     properties.setProperty(failureKey, JSON.stringify(nextState));
     if (failedAttempts >= 5) {
-      throw apiError_('PIN_LOCKED', 'PIN salah 5 kali. Tukar Akses dikunci selama 15 menit.');
+      throw apiError_('TOKEN_LOCKED', 'Kode verifikasi salah 5 kali. Tukar Akses dikunci selama 15 menit.');
     }
-    throw apiError_('INVALID_PIN', 'PIN autentikasi salah.');
+    throw apiError_('INVALID_TOKEN', 'Kode verifikasi tidak sesuai. Periksa kembali 6 angka yang dimasukkan.');
   }
   properties.deleteProperty(failureKey);
 }
