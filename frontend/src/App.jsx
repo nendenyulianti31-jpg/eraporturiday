@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from './AuthContext.jsx';
 import AppShell from './components/AppShell.jsx';
+import { DashboardSkeleton } from './components/FeedbackStates.jsx';
 const LoginPage = lazy(() => import('./pages/LoginPage.jsx'));
 const AdminPage = lazy(() => import('./pages/AdminPage.jsx'));
 const TeacherPage = lazy(() => import('./pages/TeacherPage.jsx'));
@@ -47,7 +48,7 @@ function HomeRedirect() {
 
 export default function App() {
   return (
-    <Suspense fallback={<LoadingScreen />}>
+    <Suspense fallback={<div className="min-h-screen bg-canvas p-4 sm:p-6 lg:p-8"><DashboardSkeleton/></div>}>
     <Routes>
       <Route path="/" element={<HomeRedirect />} />
       <Route path="/login" element={<LoginPage />} />
