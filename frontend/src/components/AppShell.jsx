@@ -380,8 +380,8 @@ export default function AppShell() {
           <div role="status" aria-live="polite" className="sticky top-[68px] z-10 flex items-start gap-2 border-b border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900 sm:px-7">
             <WifiOff size={16} className="mt-0.5 shrink-0"/>
             <div className="min-w-0">
-              <p className="font-semibold">Koneksi internet terputus</p>
-              <p className="mt-0.5 leading-5">Data yang sudah tampil tetap tersedia. Perubahan baru belum dapat dikirim ke server; sambungkan kembali internet sebelum menyimpan.</p>
+              <p className="font-semibold">Koneksi ke server e-Rapor terputus</p>
+              <p className="mt-0.5 leading-5">Data yang sudah tampil tetap tersedia. Data yang sudah tampil tetap tersedia. Periksa koneksi internet atau layanan server, lalu sambungkan kembali sebelum menyimpan perubahan.</p>
             </div>
           </div>
         )}
