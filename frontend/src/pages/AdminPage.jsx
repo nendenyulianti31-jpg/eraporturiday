@@ -818,7 +818,7 @@ export default function AdminPage() {
       </div>
 
       {notice?.type === 'error' && <ErrorState title="Perubahan belum berhasil" message={notice.message} description="Periksa data yang diisi dan pesan validasi, lalu perbaiki sebelum mencoba kembali."/>}
-      {notice && notice.type !== 'error' && <SuccessMessage message={notice.message} onDismiss={() => setNotice(null)}/ >}
+      {notice && notice.type !== 'error' && <SuccessMessage message={notice.message} onDismiss={() => setNotice(null)}/>}
 
       <div className="space-y-5">
           {section === 'overview' && (
