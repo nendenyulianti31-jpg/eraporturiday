@@ -104,10 +104,6 @@ export default function AppShell() {
   }, [commandQuery]);
 
   useEffect(() => {
-    if (commandActiveIndex >= filteredCommandItems.length) setCommandActiveIndex(0);
-  }, [commandActiveIndex, filteredCommandItems.length]);
-
-  useEffect(() => {
     const syncOnline = () => setNetworkOnline(true);
     const syncOffline = () => setNetworkOnline(false);
     const syncAppNetwork = (event) => setNetworkOnline(Boolean(event.detail?.online));
@@ -244,6 +240,10 @@ export default function AppShell() {
       (item.label + ' ' + item.description + ' ' + item.group).toLocaleLowerCase('id-ID').includes(query)
     );
   }, [commandItems, commandQuery]);
+
+  useEffect(() => {
+    if (commandActiveIndex >= filteredCommandItems.length) setCommandActiveIndex(0);
+  }, [commandActiveIndex, filteredCommandItems.length]);
 
   const activeLabel = (isAdmin ? activeAdminItem?.label : navItems.find((item) => { const [path, query] = item.to.split('?'); return location.pathname === path && (query ? location.search === `?${query}` : !location.search); })?.label) || 'Dashboard';
   const mobileLinks = isAdmin
