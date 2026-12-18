@@ -3685,9 +3685,9 @@ function getHomeroomPKLList_(data, user) {
   const assessmentByStudent = Object.create(null);
   assessments.forEach(function (row) {
     const id = String(row.studentId || '').trim();
-    if (!seenStudents[id]) {
-      throw apiError_('DATA_INCONSISTENT', 'Ditemukan data PKL untuk siswa yang tidak lagi aktif di kelas ini. Periksa sheet PenilaianPKL.');
-    }
+    // Catatan lama siswa yang sudah pindah/tidak aktif tidak ditampilkan pada kelas ini,
+    // tetapi tetap dipertahankan di sheet sebagai arsip dan tidak dihapus otomatis.
+    if (!seenStudents[id]) return;
     if (assessmentByStudent[id]) {
       throw apiError_('DATA_INCONSISTENT', 'Ditemukan data PKL ganda untuk seorang siswa. Periksa sheet PenilaianPKL sebelum mengubah nilai.');
     }
