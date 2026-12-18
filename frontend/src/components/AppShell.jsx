@@ -3,7 +3,7 @@ import { gsap } from 'gsap';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowLeftRight, BookOpen, ChevronDown, GraduationCap, LayoutDashboard, LogOut, Menu, School, Search, Command, CornerDownLeft,
-  Settings2, Users, UserRoundCheck, X, LockKeyhole, ShieldCheck, ContactRound, ClipboardList, FileText, FilePenLine, Eye, Lock, Printer, CalendarDays, Award, PanelLeftClose, PanelLeftOpen, WifiOff, Wifi
+  Settings2, Users, UserRoundCheck, X, LockKeyhole, ShieldCheck, ContactRound, ClipboardList, FileText, FilePenLine, Eye, Lock, Printer, CalendarDays, Award, PanelLeftClose, PanelLeftOpen, WifiOff, Wifi, BriefcaseBusiness
 } from 'lucide-react';
 import { useAuth } from '../AuthContext.jsx';
 import { api } from '../api.js';
@@ -24,6 +24,7 @@ const iconMap = {
     { to: '/homeroom/kokurikuler', label: 'Deskripsi Kokurikuler', icon: GraduationCap },
     { to: '/homeroom/extracurricular', label: 'Ekstrakurikuler', icon: Award },
     { to: '/homeroom/notes', label: 'Catatan Wali Kelas', icon: ClipboardList },
+    { to: '/homeroom/pkl', label: 'Penilaian PKL', icon: BriefcaseBusiness },
     { to: '/homeroom/print', label: 'Cetak Rapor', icon: Printer }
   ]
 };
@@ -190,6 +191,7 @@ export default function AppShell() {
       '/homeroom/kokurikuler',
       '/homeroom/extracurricular',
       '/homeroom/notes',
+      '/homeroom/pkl',
       '/homeroom/print'
     ];
     const byPath = new Map();
@@ -307,25 +309,40 @@ export default function AppShell() {
 
   const renderSidebar = (collapsed = false, mobileDrawer = false) => (
     <>
-      <div className={"relative flex items-center border-b border-line " + (collapsed ? "flex-col gap-3 px-2 pb-4 pt-5" : "gap-3 px-4 pb-5 pt-5")}>
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-brand-600 text-white shadow-sm">
-          {schoolBranding.logo ? <img src={schoolBranding.logo} alt="Logo sekolah" className="h-full w-full bg-white object-contain p-1" /> : <GraduationCap size={22} />}
-        </div>
-        {!collapsed && <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold tracking-tight text-ink">{schoolBranding.systemName}</p>
-          <p className="truncate text-[11px] text-muted">{schoolBranding.schoolName}</p>
-        </div>}
-        {!mobileDrawer && (
+      <div className={"relative flex items-center border-b border-line transition-all duration-300 " + (collapsed ? "justify-center px-2 pb-4 pt-5" : "gap-3 px-4 pb-5 pt-5")}>
+        {collapsed && !mobileDrawer ? (
           <button
             type="button"
-            onClick={() => setDesktopSidebarCollapsed((current) => !current)}
-            title={collapsed ? "Perluas sidebar" : "Ciutkan sidebar"}
-            aria-label={collapsed ? "Perluas sidebar" : "Ciutkan sidebar"}
-            aria-pressed={collapsed}
-            className={"flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-500 transition hover:bg-canvas hover:text-brand-700 " + (collapsed ? "" : "ml-auto")}
+            onClick={() => setDesktopSidebarCollapsed(false)}
+            title="Perluas sidebar"
+            aria-label="Perluas sidebar"
+            aria-pressed="true"
+            className="sidebar-collapsed-brand-toggle flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-line bg-canvas text-slate-600 shadow-sm transition-all duration-300 hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700"
           >
-            {collapsed ? <PanelLeftOpen size={17}/> : <PanelLeftClose size={17}/>}
+            <PanelLeftOpen size={19} strokeWidth={1.8}/>
           </button>
+        ) : (
+          <>
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-brand-600 text-white shadow-sm">
+              {schoolBranding.logo ? <img src={schoolBranding.logo} alt="Logo sekolah" className="h-full w-full bg-white object-contain p-1" /> : <GraduationCap size={22} />}
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-semibold tracking-tight text-ink">{schoolBranding.systemName}</p>
+              <p className="truncate text-[11px] text-muted">{schoolBranding.schoolName}</p>
+            </div>
+            {!mobileDrawer && (
+              <button
+                type="button"
+                onClick={() => setDesktopSidebarCollapsed(true)}
+                title="Ciutkan sidebar"
+                aria-label="Ciutkan sidebar"
+                aria-pressed="false"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-500 transition hover:bg-canvas hover:text-brand-700"
+              >
+                <PanelLeftClose size={17}/>
+              </button>
+            )}
+          </>
         )}
       </div>
 
