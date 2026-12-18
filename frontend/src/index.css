@@ -682,6 +682,64 @@ button:focus-visible, a:focus-visible { outline-color: rgba(42,92,230,.42); }
   .pkl-page-row { animation: none !important; }
   .pagination-control, .pagination-page { transition: none !important; }
 }
+@keyframes pkl-modal-backdrop-enter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes pkl-modal-panel-enter {
+  from { opacity: 0; transform: translateY(16px) scale(.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.pkl-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: auto;
+  padding: 18px;
+  background: rgb(15 23 42 / 44%);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  animation: pkl-modal-backdrop-enter 160ms ease-out both;
+}
+.pkl-assessment-modal {
+  display: flex;
+  width: min(980px, 100%);
+  max-height: min(920px, calc(100dvh - 36px));
+  min-height: 0;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid #E2E8F0;
+  border-radius: 20px;
+  background: #F7F8FC;
+  box-shadow: 0 26px 90px rgb(15 23 42 / 25%), 0 4px 18px rgb(15 23 42 / 10%);
+  animation: pkl-modal-panel-enter 220ms cubic-bezier(.2,.8,.2,1) both;
+}
+.pkl-assessment-modal > header,
+.pkl-assessment-modal > footer { flex-shrink: 0; }
+.pkl-assessment-modal-body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+@media (max-width: 640px) {
+  .pkl-modal-backdrop { align-items: flex-end; padding: 8px; }
+  .pkl-assessment-modal {
+    width: 100%;
+    max-height: calc(100dvh - 16px);
+    border-radius: 18px;
+  }
+  .pkl-assessment-modal > header > div:last-child {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+  }
+  .pkl-assessment-modal > header > div:last-child button { justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pkl-modal-backdrop, .pkl-assessment-modal { animation: none !important; }
+}
 .sidebar-section-label {
   @apply inline-flex max-w-full items-center rounded-full border border-line bg-white px-2 py-1 text-[9px] font-bold uppercase tracking-[0.12em] text-slate-500;
   line-height: 1.15;
