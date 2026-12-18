@@ -276,7 +276,7 @@ export default function HomeroomPKLPage() {
                       <th rowSpan={3} className="border-r border-line px-3 py-3 text-left">Nama Siswa</th>
                       <th colSpan={8} className="border-r border-line bg-brand-50/60 px-3 py-2 text-center font-bold">Penilaian Industri</th>
                       <th colSpan={4} className="border-r border-line bg-slate-100 px-3 py-2 text-center font-bold">Penilaian Sekolah</th>
-                      <th colSpan={2} rowSpan={2} className="border-r border-line bg-amber-50 px-3 py-2 text-center font-bold">NA PKL</th>
+                      <th colSpan={2} className="border-r border-line bg-amber-50 px-3 py-2 text-center font-bold">NA PKL</th>
                       <th rowSpan={3} className="px-3 py-2 text-center">Aksi</th>
                     </tr>
                     <tr className="border-b border-line">
@@ -284,11 +284,11 @@ export default function HomeroomPKLPage() {
                       <th colSpan={4} className="border-r border-line px-2 py-2 text-center font-semibold">Aspek Non-Teknis</th>
                       <th colSpan={2} className="border-r border-line px-2 py-2 text-center font-semibold">Pra PKL</th>
                       <th colSpan={2} className="border-r border-line px-2 py-2 text-center font-semibold">Pasca PKL</th>
+                      <th rowSpan={2} className="min-w-[110px] border-r border-line bg-amber-50 px-2 py-2 text-center font-semibold">Nilai Akhir</th>
+                      <th rowSpan={2} className="min-w-[340px] border-r border-line bg-amber-50 px-2 py-2 text-center font-semibold">Predikat</th>
                     </tr>
                     <tr className="border-b border-line bg-slate-50">
                       {PKL_FIELDS.map((field, index) => <th key={field.key} className={`min-w-[96px] max-w-[112px] px-2 py-2 text-center font-semibold leading-4 ${index === 3 || index === 7 || index === 9 || index === 11 ? 'border-r border-line' : ''}`}>{field.label}</th>)}
-                      <th className="min-w-[110px] border-r border-line bg-amber-50 px-2 py-2 text-center font-semibold">Nilai Akhir</th>
-                      <th className="min-w-[340px] border-r border-line bg-amber-50 px-2 py-2 text-center font-semibold">Predikat</th>
                     </tr>
                   </thead>
                   <tbody>
