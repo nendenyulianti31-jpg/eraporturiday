@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { BriefcaseBusiness, CheckCircle2, LockKeyhole, Save, Search, Users } from 'lucide-react';
+import { BriefcaseBusiness, CheckCircle2, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, LockKeyhole, Save, Search, Users } from 'lucide-react';
 import { api } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
 import { EmptyState, ErrorState, SuccessMessage, TableSkeleton, DisabledHint } from '../components/FeedbackStates.jsx';
@@ -81,6 +81,8 @@ export default function HomeroomPKLPage() {
   const [rows, setRows] = useState([]);
   const [drafts, setDrafts] = useState({});
   const [search, setSearch] = useState('');
+  const [pageSize, setPageSize] = useState(10);
+  const [currentPage, setCurrentPage] = useState(1);
   const [locked, setLocked] = useState(false);
   const [loadingInitial, setLoadingInitial] = useState(true);
   const [loadingRows, setLoadingRows] = useState(false);
@@ -101,6 +103,19 @@ export default function HomeroomPKLPage() {
       [student?.fullName, student?.nis].some((value) => String(value || '').toLocaleLowerCase('id-ID').includes(query))
     );
   }, [rows, search]);
+  const totalPages = Math.max(1, Math.ceil(filteredRows.length / pageSize));
+  const safeCurrentPage = Math.min(currentPage, totalPages);
+  const pageRows = useMemo(() => {
+    const start = (safeCurrentPage - 1) * pageSize;
+    return filteredRows.slice(start, start + pageSize);
+  }, [filteredRows, pageSize, safeCurrentPage]);
+  const firstVisibleRow = filteredRows.length ? (safeCurrentPage - 1) * pageSize + 1 : 0;
+  const lastVisibleRow = Math.min(safeCurrentPage * pageSize, filteredRows.length);
+  const pageNumbers = useMemo(() => {
+    const end = Math.min(totalPages, Math.max(5, safeCurrentPage + 2));
+    const start = Math.max(1, Math.min(safeCurrentPage - 2, end - 4));
+    return Array.from({ length: end - start + 1 }, (_, index) => start + index);
+  }, [safeCurrentPage, totalPages]);
   const completedCount = useMemo(() => rows.filter(({ pkl }) => Boolean(pkl && pkl.nilaiAkhir !== '' && pkl.nilaiAkhir !== null && pkl.nilaiAkhir !== undefined)).length, [rows]);
   const dirtyCount = useMemo(() => Object.values(drafts).filter((draft) => draft?.dirty).length, [drafts]);
 
@@ -125,6 +140,14 @@ export default function HomeroomPKLPage() {
       setLoadingInitial(false);
     }
   }, [token]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [classId, search, pageSize]);
+
+  useEffect(() => {
+    if (currentPage > totalPages) setCurrentPage(totalPages);
+  }, [currentPage, totalPages]);
 
   useEffect(() => { loadInitial(); }, [loadInitial]);
 
@@ -296,15 +319,16 @@ export default function HomeroomPKLPage() {
                       {PKL_FIELDS.map((field, index) => <th key={field.key} className={`min-w-[96px] max-w-[112px] px-2 py-2 text-center font-semibold leading-4 ${index === 3 || index === 7 || index === 9 || index === 11 ? 'border-r border-line' : ''}`}>{field.label}</th>)}
                     </tr>
                   </thead>
-                  <tbody>
-                    {filteredRows.map((row, rowIndex) => {
+                  <tbody key={safeCurrentPage + '-' + filteredRows.length}>
+                    {pageRows.map((row, rowIndex) => {
                       const studentId = String(row.student.studentId);
                       const draft = drafts[studentId] || EMPTY_SCORES;
                       const calculated = calculatePKL(draft);
                       const isSaving = Boolean(savingRows[studentId]);
                       return (
-                        <tr key={studentId} className="border-b border-line align-top transition-colors hover:bg-slate-50/70">
-                          <td className="border-r border-line px-3 py-3 text-center tabular-nums text-muted">{rowIndex + 1}</td>
+                        <tr key={studentId} className="pkl-page-row border-b border-line align-top transition-colors hover:bg-slate-50/70"
+                          style={{ '--pkl-row-delay': (Math.min(rowIndex, 9) * 32) + 'ms' }}>
+                          <td className="border-r border-line px-3 py-3 text-center tabular-nums text-muted">{(safeCurrentPage - 1) * pageSize + rowIndex + 1}</td>
                           <td className="border-r border-line px-3 py-3 tabular-nums text-muted">{row.student.nis || '—'}</td>
                           <td className="border-r border-line px-3 py-3">
                             <div className="min-w-[170px] font-semibold text-ink">{row.student.fullName}</div>
@@ -347,9 +371,40 @@ export default function HomeroomPKLPage() {
                 </table>
               </div>
             )}
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line bg-slate-50 px-4 py-3 text-[11px] text-muted">
-              <span>{filteredRows.length} dari {rows.length} siswa · {completedCount} penilaian tersimpan</span>
-              <span>{dirtyCount} baris memiliki perubahan yang belum disimpan</span>
+            <div className="flex flex-col gap-3 border-t border-line bg-slate-50 px-4 py-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted">
+                <span>Menampilkan <strong className="font-semibold text-ink">{firstVisibleRow}–{lastVisibleRow}</strong> dari <strong className="font-semibold text-ink">{filteredRows.length}</strong> siswa · {completedCount} penilaian tersimpan</span>
+                <span>{dirtyCount} baris memiliki perubahan yang belum disimpan</span>
+              </div>
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <label className="flex items-center gap-2 text-[11px] text-muted">
+                  Baris per halaman
+                  <select
+                    value={pageSize}
+                    onChange={(event) => setPageSize(Number(event.target.value))}
+                    className="min-h-9 rounded-lg border border-line bg-white px-2.5 text-xs font-semibold text-ink outline-none transition focus:border-brand-400 focus:ring-2 focus:ring-brand-50"
+                    aria-label="Jumlah siswa per halaman"
+                  >
+                    {[10, 25, 50].map((size) => <option key={size} value={size}>{size}</option>)}
+                  </select>
+                </label>
+                <nav className="flex flex-wrap items-center gap-1.5" aria-label="Navigasi halaman penilaian PKL">
+                  <button type="button" onClick={() => setCurrentPage(1)} disabled={safeCurrentPage === 1} title="Halaman pertama" aria-label="Halaman pertama" className="pagination-control"><ChevronsLeft size={15}/></button>
+                  <button type="button" onClick={() => setCurrentPage((page) => Math.max(1, page - 1))} disabled={safeCurrentPage === 1} title="Halaman sebelumnya" aria-label="Halaman sebelumnya" className="pagination-control"><ChevronLeft size={15}/></button>
+                  {pageNumbers.map((page) => (
+                    <button
+                      key={page}
+                      type="button"
+                      onClick={() => setCurrentPage(page)}
+                      aria-current={safeCurrentPage === page ? 'page' : undefined}
+                      className={`pagination-page ${safeCurrentPage === page ? 'is-active' : ''}`}
+                    >{page}</button>
+                  ))}
+                  <button type="button" onClick={() => setCurrentPage((page) => Math.min(totalPages, page + 1))} disabled={safeCurrentPage === totalPages} title="Halaman berikutnya" aria-label="Halaman berikutnya" className="pagination-control"><ChevronRight size={15}/></button>
+                  <button type="button" onClick={() => setCurrentPage(totalPages)} disabled={safeCurrentPage === totalPages} title="Halaman terakhir" aria-label="Halaman terakhir" className="pagination-control"><ChevronsRight size={15}/></button>
+                  <span className="ml-1 whitespace-nowrap text-[10px] text-muted">Halaman {safeCurrentPage} / {totalPages}</span>
+                </nav>
+              </div>
             </div>
           </section>
         </>
