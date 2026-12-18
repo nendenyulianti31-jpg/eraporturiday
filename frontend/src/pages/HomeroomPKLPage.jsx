@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { BriefcaseBusiness, CheckCircle2, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, LockKeyhole, Save, Search, Users } from 'lucide-react';
+import { BriefcaseBusiness, CheckCircle2, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Eye, LockKeyhole, Save, Search, Users, X } from 'lucide-react';
 import { api } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
 import { EmptyState, ErrorState, SuccessMessage, TableSkeleton, DisabledHint } from '../components/FeedbackStates.jsx';
@@ -73,6 +73,29 @@ function formatScore(value) {
   return Number(value).toLocaleString('id-ID', { maximumFractionDigits: 2 });
 }
 
+function calculateGroupAverage(values, groupName) {
+  const fields = PKL_GROUPS.filter((group) => group.group === groupName).flatMap((group) => group.fields);
+  const numbers = fields.map((field) => {
+    const raw = values?.[field.key];
+    if (raw === '' || raw === null || raw === undefined) return null;
+    const value = Number(String(raw).replace(',', '.'));
+    return Number.isFinite(value) && value >= 0 && value <= 100 ? value : null;
+  });
+  const entered = numbers.filter((value) => value !== null);
+  return {
+    average: entered.length
+      ? Math.round((entered.reduce((sum, value) => sum + value, 0) / entered.length) * 100) / 100
+      : null,
+    entered: entered.length,
+    total: fields.length
+  };
+}
+
+function getShortPredicate(calculated) {
+  if (!calculated) return 'Belum lengkap';
+  return calculated.nilaiAkhir >= 78 ? 'Tuntas / Sangat Baik' : 'Perlu Pendampingan';
+}
+
 export default function HomeroomPKLPage() {
   const { token } = useAuth();
   const [classes, setClasses] = useState([]);
@@ -89,6 +112,7 @@ export default function HomeroomPKLPage() {
   const [savingRows, setSavingRows] = useState({});
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [activeStudentId, setActiveStudentId] = useState('');
 
   const selectedClass = useMemo(
     () => classes.find((item) => String(item.classId) === String(classId)) || null,
@@ -117,6 +141,14 @@ export default function HomeroomPKLPage() {
     return Array.from({ length: end - start + 1 }, (_, index) => start + index);
   }, [safeCurrentPage, totalPages]);
   const completedCount = useMemo(() => rows.filter(({ pkl }) => Boolean(pkl && pkl.nilaiAkhir !== '' && pkl.nilaiAkhir !== null && pkl.nilaiAkhir !== undefined)).length, [rows]);
+  const activeStudentIndex = filteredRows.findIndex((row) => String(row.student.studentId) === String(activeStudentId));
+  const activeStudentRow = activeStudentIndex >= 0 ? filteredRows[activeStudentIndex] : null;
+  const activeStudentDraft = activeStudentRow
+    ? drafts[String(activeStudentRow.student.studentId)] || EMPTY_SCORES
+    : EMPTY_SCORES;
+  const activeStudentCalculation = activeStudentRow ? calculatePKL(activeStudentDraft) : null;
+  const activeIndustryAverage = activeStudentRow ? calculateGroupAverage(activeStudentDraft, 'industri') : null;
+  const activeSchoolAverage = activeStudentRow ? calculateGroupAverage(activeStudentDraft, 'sekolah') : null;
   const dirtyCount = useMemo(() => Object.values(drafts).filter((draft) => draft?.dirty).length, [drafts]);
 
   const loadInitial = useCallback(async () => {
@@ -284,7 +316,7 @@ export default function HomeroomPKLPage() {
               <div><h2 className="text-sm font-semibold text-ink">Tabel Penilaian Praktik Kerja Lapangan</h2><p className="mt-1 text-xs text-muted">Lengkapi seluruh aspek untuk memperoleh NA PKL dan predikat.</p></div>
               <label className="relative block w-full sm:max-w-xs">
                 <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/>
-                <input className="field-control pl-9" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Cari nama siswa atau NIS…"/>
+                <input className="field-control pl-9" value={search} onChange={(event) => { setActiveStudentId(''); setSearch(event.target.value); }} placeholder="Cari nama siswa atau NIS…"/>
               </label>
             </div>
 
@@ -296,27 +328,16 @@ export default function HomeroomPKLPage() {
               <div className="p-4"><EmptyState icon={Search} title="Siswa tidak ditemukan" description="Ubah kata kunci pencarian nama atau NIS."/></div>
             ) : (
               <div className="overflow-x-auto">
-                <table className="min-w-[2100px] w-full border-collapse text-xs">
-                  <thead className="sticky top-0 z-[1] bg-slate-50 text-slate-700">
+                <table className="w-full min-w-[760px] border-collapse text-xs">
+                  <thead className="bg-slate-50 text-slate-600">
                     <tr className="border-b border-line">
-                      <th rowSpan={3} className="border-r border-line px-3 py-3 text-center">No.</th>
-                      <th rowSpan={3} className="border-r border-line px-3 py-3 text-left">NIS</th>
-                      <th rowSpan={3} className="border-r border-line px-3 py-3 text-left">Nama Siswa</th>
-                      <th colSpan={8} className="border-r border-line bg-brand-50/60 px-3 py-2 text-center font-bold">Penilaian Industri</th>
-                      <th colSpan={4} className="border-r border-line bg-slate-100 px-3 py-2 text-center font-bold">Penilaian Sekolah</th>
-                      <th colSpan={2} className="border-r border-line bg-amber-50 px-3 py-2 text-center font-bold">NA PKL</th>
-                      <th rowSpan={3} className="px-3 py-2 text-center">Aksi</th>
-                    </tr>
-                    <tr className="border-b border-line">
-                      <th colSpan={4} className="border-r border-line px-2 py-2 text-center font-semibold">Aspek Teknis</th>
-                      <th colSpan={4} className="border-r border-line px-2 py-2 text-center font-semibold">Aspek Non-Teknis</th>
-                      <th colSpan={2} className="border-r border-line px-2 py-2 text-center font-semibold">Pra PKL</th>
-                      <th colSpan={2} className="border-r border-line px-2 py-2 text-center font-semibold">Pasca PKL</th>
-                      <th rowSpan={2} className="min-w-[110px] border-r border-line bg-amber-50 px-2 py-2 text-center font-semibold">Nilai Akhir</th>
-                      <th rowSpan={2} className="min-w-[340px] border-r border-line bg-amber-50 px-2 py-2 text-center font-semibold">Predikat</th>
-                    </tr>
-                    <tr className="border-b border-line bg-slate-50">
-                      {PKL_FIELDS.map((field, index) => <th key={field.key} className={`min-w-[96px] max-w-[112px] px-2 py-2 text-center font-semibold leading-4 ${index === 3 || index === 7 || index === 9 || index === 11 ? 'border-r border-line' : ''}`}>{field.label}</th>)}
+                      <th className="w-12 px-3 py-3 text-center font-semibold">No.</th>
+                      <th className="min-w-[220px] px-3 py-3 text-left font-semibold">Nama Siswa</th>
+                      <th className="w-36 px-3 py-3 text-center font-semibold">Rerata Industri</th>
+                      <th className="w-36 px-3 py-3 text-center font-semibold">Rerata Sekolah</th>
+                      <th className="w-28 bg-amber-50/70 px-3 py-3 text-center font-semibold">NA PKL</th>
+                      <th className="min-w-[175px] px-3 py-3 text-left font-semibold">Predikat</th>
+                      <th className="w-28 px-3 py-3 text-center font-semibold">Aksi</th>
                     </tr>
                   </thead>
                   <tbody key={safeCurrentPage + '-' + filteredRows.length}>
@@ -324,45 +345,53 @@ export default function HomeroomPKLPage() {
                       const studentId = String(row.student.studentId);
                       const draft = drafts[studentId] || EMPTY_SCORES;
                       const calculated = calculatePKL(draft);
+                      const industry = calculateGroupAverage(draft, 'industri');
+                      const school = calculateGroupAverage(draft, 'sekolah');
                       const isSaving = Boolean(savingRows[studentId]);
+                      const isDirty = Boolean(draft.dirty);
                       return (
-                        <tr key={studentId} className="pkl-page-row border-b border-line align-top transition-colors hover:bg-slate-50/70"
-                          style={{ '--pkl-row-delay': (Math.min(rowIndex, 9) * 32) + 'ms' }}>
-                          <td className="border-r border-line px-3 py-3 text-center tabular-nums text-muted">{(safeCurrentPage - 1) * pageSize + rowIndex + 1}</td>
-                          <td className="border-r border-line px-3 py-3 tabular-nums text-muted">{row.student.nis || '—'}</td>
-                          <td className="border-r border-line px-3 py-3">
-                            <div className="min-w-[170px] font-semibold text-ink">{row.student.fullName}</div>
-                            {row.pkl?.nilaiAkhir !== undefined && row.pkl?.nilaiAkhir !== null && <span className="mt-1 inline-flex rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-semibold text-emerald-700">Tersimpan</span>}
-                            {draft.dirty && <span className="mt-1 inline-flex rounded-full bg-amber-50 px-2 py-1 text-[10px] font-semibold text-amber-800">Belum disimpan</span>}
-                          </td>
-                          {PKL_FIELDS.map((field, index) => (
-                            <td key={field.key} className={`px-1.5 py-2 text-center ${index === 3 || index === 7 || index === 9 || index === 11 ? 'border-r border-line' : ''}`}>
-                              <input
-                                type="number" min="0" max="100" step="0.01" inputMode="decimal"
-                                value={draft[field.key] ?? ''}
-                                disabled={locked || isSaving}
-                                onChange={(event) => updateScore(studentId, field.key, event.target.value)}
-                                aria-label={field.label + ' · ' + row.student.fullName}
-                                title={locked ? 'Semester Ganjil dikunci oleh Admin.' : 'Isi nilai ' + field.label + ' antara 0 sampai 100.'}
-                                className="min-h-10 w-[82px] rounded-lg border border-slate-200 bg-white px-2 text-center text-xs font-semibold tabular-nums text-ink outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-50 disabled:cursor-not-allowed disabled:bg-slate-50"
-                              />
-                            </td>
-                          ))}
-                          <td className="border-r border-line bg-amber-50/50 px-2 py-3 text-center font-bold tabular-nums text-ink">{calculated ? formatScore(calculated.nilaiAkhir) : '—'}</td>
-                          <td className="border-r border-line px-3 py-3">
-                            <div className={`min-w-[310px] rounded-lg px-2.5 py-2 text-[11px] leading-5 ${calculated ? calculated.nilaiAkhir >= 78 ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-900' : 'bg-slate-50 text-muted'}`}>
-                              {calculated ? calculated.predikat : 'Lengkapi 12 aspek untuk menampilkan predikat.'}
+                        <tr
+                          key={studentId}
+                          className="pkl-page-row border-b border-line align-middle transition-colors hover:bg-slate-50/70 last:border-0"
+                          style={{ '--pkl-row-delay': (Math.min(rowIndex, 9) * 32) + 'ms' }}
+                        >
+                          <td className="px-3 py-3 text-center tabular-nums text-muted">{(safeCurrentPage - 1) * pageSize + rowIndex + 1}</td>
+                          <td className="px-3 py-3">
+                            <div className="font-semibold text-ink">{row.student.fullName}</div>
+                            <div className="mt-1 flex flex-wrap items-center gap-2 text-[10px] text-muted">
+                              <span className="tabular-nums">NIS {row.student.nis || '—'}</span>
+                              {row.pkl?.nilaiAkhir !== undefined && row.pkl?.nilaiAkhir !== null && (
+                                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-700"><CheckCircle2 size={10}/>Tersimpan</span>
+                              )}
+                              {isDirty && <span className="rounded-full bg-amber-50 px-2 py-0.5 font-semibold text-amber-800">Draft berubah</span>}
                             </div>
                           </td>
+                          <td className="px-3 py-3 text-center">
+                            <div className="font-semibold tabular-nums text-ink">{formatScore(industry.average)}</div>
+                            <div className="mt-0.5 text-[10px] text-muted">{industry.entered}/{industry.total} aspek</div>
+                          </td>
+                          <td className="px-3 py-3 text-center">
+                            <div className="font-semibold tabular-nums text-ink">{formatScore(school.average)}</div>
+                            <div className="mt-0.5 text-[10px] text-muted">{school.entered}/{school.total} aspek</div>
+                          </td>
+                          <td className="bg-amber-50/40 px-3 py-3 text-center">
+                            <span className="font-bold tabular-nums text-ink">{calculated ? formatScore(calculated.nilaiAkhir) : '—'}</span>
+                          </td>
                           <td className="px-3 py-3">
-                            <DisabledHint
-                              disabled={locked || !draft.dirty || !calculated || isSaving}
-                              message={locked ? 'Semester Ganjil dikunci oleh Admin.' : !draft.dirty ? 'Belum ada perubahan pada baris ini.' : !calculated ? 'Lengkapi seluruh 12 aspek dengan nilai 0–100.' : 'Penyimpanan sedang berlangsung.'}
+                            <span className={`inline-flex max-w-full rounded-full px-2.5 py-1 text-[10px] font-semibold leading-4 ${calculated ? calculated.nilaiAkhir >= 78 ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-900' : 'bg-slate-100 text-slate-500'}`}>
+                              {getShortPredicate(calculated)}
+                            </span>
+                          </td>
+                          <td className="px-3 py-3 text-center">
+                            <button
+                              type="button"
+                              onClick={() => { setError(''); setNotice(''); setActiveStudentId(studentId); }}
+                              className="button-secondary inline-flex min-h-9 items-center gap-1.5 px-3 text-[11px]"
+                              title={locked ? 'Lihat rincian nilai PKL siswa' : isDirty ? 'Lanjutkan draft penilaian siswa' : 'Isi atau edit 12 aspek penilaian'}
                             >
-                              <button type="button" onClick={() => saveStudent(row)} disabled={locked || !draft.dirty || !calculated || isSaving} className="button-primary min-h-9 gap-1.5 px-3 text-[11px]">
-                                <Save size={13}/>{isSaving ? 'Menyimpan…' : 'Simpan'}
-                              </button>
-                            </DisabledHint>
+                              <Eye size={13}/>{isDirty ? 'Lanjutkan' : row.pkl ? 'Edit' : 'Isi'}
+                            </button>
+                            {isSaving && <span className="mt-1 block text-[10px] text-muted">Menyimpan…</span>}
                           </td>
                         </tr>
                       );
@@ -370,7 +399,6 @@ export default function HomeroomPKLPage() {
                   </tbody>
                 </table>
               </div>
-            )}
             <div className="flex flex-col gap-3 border-t border-line bg-slate-50 px-4 py-3">
               <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted">
                 <span>Menampilkan <strong className="font-semibold text-ink">{firstVisibleRow}–{lastVisibleRow}</strong> dari <strong className="font-semibold text-ink">{filteredRows.length}</strong> siswa · {completedCount} penilaian tersimpan</span>
@@ -408,6 +436,183 @@ export default function HomeroomPKLPage() {
             </div>
           </section>
         </>
+      )}
+
+      {activeStudentRow && (
+        <div
+          className="pkl-modal-backdrop"
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setActiveStudentId('');
+          }}
+        >
+          <section
+            className="pkl-assessment-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="pkl-modal-title"
+          >
+            <header className="flex flex-col gap-3 border-b border-line bg-white px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+              <div className="min-w-0">
+                <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-brand-700">Penilaian PKL · {selectedClass?.className || 'Kelas XII'}</p>
+                <h2 id="pkl-modal-title" className="mt-1 truncate text-lg font-semibold text-ink">{activeStudentRow.student.fullName}</h2>
+                <p className="mt-0.5 text-xs text-muted">NIS {activeStudentRow.student.nis || '—'} · Siswa {activeStudentIndex + 1} dari {filteredRows.length}</p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setActiveStudentId(String(filteredRows[activeStudentIndex - 1].student.studentId))}
+                  disabled={activeStudentIndex <= 0}
+                  className="button-secondary min-h-9 gap-1.5 px-3 text-xs"
+                  title="Siswa sebelumnya"
+                ><ChevronLeft size={14}/>Sebelumnya</button>
+                <button
+                  type="button"
+                  onClick={() => setActiveStudentId(String(filteredRows[activeStudentIndex + 1].student.studentId))}
+                  disabled={activeStudentIndex >= filteredRows.length - 1}
+                  className="button-secondary min-h-9 gap-1.5 px-3 text-xs"
+                  title="Siswa berikutnya"
+                >Berikutnya<ChevronRight size={14}/></button>
+                <button type="button" onClick={() => setActiveStudentId('')} className="ml-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-line text-slate-500 transition hover:bg-slate-50 hover:text-ink" aria-label="Tutup penilaian PKL"><X size={17}/></button>
+              </div>
+            </header>
+
+            <div className="pkl-assessment-modal-body space-y-5 px-4 py-5 sm:px-6">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <div className="rounded-xl border border-line bg-canvas px-3 py-2.5">
+                  <p className="text-[10px] text-muted">Rerata Industri</p>
+                  <p className="mt-1 text-lg font-bold tabular-nums text-ink">{formatScore(activeIndustryAverage.average)}</p>
+                  <p className="text-[10px] text-muted">{activeIndustryAverage.entered}/{activeIndustryAverage.total} aspek terisi</p>
+                </div>
+                <div className="rounded-xl border border-line bg-canvas px-3 py-2.5">
+                  <p className="text-[10px] text-muted">Rerata Sekolah</p>
+                  <p className="mt-1 text-lg font-bold tabular-nums text-ink">{formatScore(activeSchoolAverage.average)}</p>
+                  <p className="text-[10px] text-muted">{activeSchoolAverage.entered}/{activeSchoolAverage.total} aspek terisi</p>
+                </div>
+                <div className="rounded-xl border border-amber-100 bg-amber-50/60 px-3 py-2.5">
+                  <p className="text-[10px] text-muted">Nilai Akhir PKL</p>
+                  <p className="mt-1 text-lg font-bold tabular-nums text-ink">{activeStudentCalculation ? formatScore(activeStudentCalculation.nilaiAkhir) : '—'}</p>
+                  <p className="text-[10px] text-muted">Rerata 12 aspek</p>
+                </div>
+                <div className="rounded-xl border border-line bg-canvas px-3 py-2.5">
+                  <p className="text-[10px] text-muted">Kelengkapan</p>
+                  <p className="mt-1 text-lg font-bold tabular-nums text-ink">{PKL_FIELDS.filter((field) => activeStudentDraft[field.key] !== '' && activeStudentDraft[field.key] !== null && activeStudentDraft[field.key] !== undefined).length}/12</p>
+                  <p className="text-[10px] text-muted">aspek terisi</p>
+                </div>
+              </div>
+
+              {locked && <div role="status" className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs leading-5 text-amber-900"><LockKeyhole size={15} className="mt-0.5 shrink-0"/>Semester Ganjil dikunci. Rincian nilai hanya dapat dilihat.</div>}
+              {error && <div role="alert" className="rounded-xl border border-red-100 bg-red-50 px-3 py-2.5 text-xs leading-5 text-red-700">{error}</div>}
+              {notice && <SuccessMessage message={notice}/>}
+
+              <section className="space-y-3">
+                <div>
+                  <h3 className="text-sm font-semibold text-ink">A. Penilaian Industri</h3>
+                  <p className="mt-0.5 text-xs text-muted">Delapan aspek penilaian dari tempat praktik kerja lapangan.</p>
+                </div>
+                <div className="grid gap-3 xl:grid-cols-2">
+                  {PKL_GROUPS.filter((group) => group.group === 'industri').map((group) => (
+                    <div key={group.label} className="rounded-xl border border-line bg-white p-3 sm:p-4">
+                      <h4 className="text-xs font-semibold text-ink">{group.label}</h4>
+                      <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        {group.fields.map((field) => (
+                          <label key={field.key} className="block min-w-0">
+                            <span className="mb-1.5 block text-[11px] font-medium leading-4 text-slate-600">{field.label}</span>
+                            <input
+                              type="number"
+                              min="0"
+                              max="100"
+                              step="0.01"
+                              inputMode="decimal"
+                              value={activeStudentDraft[field.key] ?? ''}
+                              disabled={locked || Boolean(savingRows[String(activeStudentRow.student.studentId)])}
+                              onChange={(event) => updateScore(String(activeStudentRow.student.studentId), field.key, event.target.value)}
+                              placeholder="0–100"
+                              aria-label={field.label + ' · ' + activeStudentRow.student.fullName}
+                              className="field-control min-h-11 text-sm tabular-nums"
+                            />
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+
+              <section className="space-y-3">
+                <div>
+                  <h3 className="text-sm font-semibold text-ink">B. Penilaian Sekolah</h3>
+                  <p className="mt-0.5 text-xs text-muted">Penilaian pembekalan, bimbingan, laporan, dan presentasi.</p>
+                </div>
+                <div className="grid gap-3 xl:grid-cols-2">
+                  {PKL_GROUPS.filter((group) => group.group === 'sekolah').map((group) => (
+                    <div key={group.label} className="rounded-xl border border-line bg-white p-3 sm:p-4">
+                      <h4 className="text-xs font-semibold text-ink">{group.label}</h4>
+                      <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        {group.fields.map((field) => (
+                          <label key={field.key} className="block min-w-0">
+                            <span className="mb-1.5 block text-[11px] font-medium leading-4 text-slate-600">{field.label}</span>
+                            <input
+                              type="number"
+                              min="0"
+                              max="100"
+                              step="0.01"
+                              inputMode="decimal"
+                              value={activeStudentDraft[field.key] ?? ''}
+                              disabled={locked || Boolean(savingRows[String(activeStudentRow.student.studentId)])}
+                              onChange={(event) => updateScore(String(activeStudentRow.student.studentId), field.key, event.target.value)}
+                              placeholder="0–100"
+                              aria-label={field.label + ' · ' + activeStudentRow.student.fullName}
+                              className="field-control min-h-11 text-sm tabular-nums"
+                            />
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+
+              <section className="rounded-xl border border-line bg-slate-50 p-3 sm:p-4">
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                  <div>
+                    <h3 className="text-xs font-semibold text-ink">Predikat otomatis</h3>
+                    <p className="mt-1 text-[11px] leading-5 text-muted">Batas ketuntasan 78. Predikat baru ditetapkan setelah seluruh 12 aspek terisi.</p>
+                  </div>
+                  <span className={`inline-flex w-fit rounded-full px-3 py-1.5 text-[11px] font-semibold ${activeStudentCalculation ? activeStudentCalculation.nilaiAkhir >= 78 ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-900' : 'bg-slate-200 text-slate-600'}`}>
+                    {getShortPredicate(activeStudentCalculation)}
+                  </span>
+                </div>
+                <p className="mt-3 text-xs leading-6 text-ink">
+                  {activeStudentCalculation ? activeStudentCalculation.predikat : 'Lengkapi seluruh 12 aspek untuk melihat kalimat predikat yang akan dimasukkan ke rapor.'}
+                </p>
+              </section>
+            </div>
+
+            <footer className="flex flex-col gap-3 border-t border-line bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+              <div className="text-[11px] text-muted">
+                {activeStudentDraft.dirty ? 'Ada perubahan yang belum disimpan.' : activeStudentRow.pkl ? 'Penilaian terakhir sudah tersimpan.' : 'Belum ada penilaian tersimpan.'}
+              </div>
+              <div className="flex items-center justify-end gap-2">
+                <button type="button" onClick={() => setActiveStudentId('')} className="button-secondary min-h-10 px-4 text-xs">Tutup</button>
+                <DisabledHint
+                  disabled={locked || !activeStudentDraft.dirty || !activeStudentCalculation || Boolean(savingRows[String(activeStudentRow.student.studentId)])}
+                  message={locked ? 'Semester Ganjil dikunci oleh Admin.' : !activeStudentDraft.dirty ? 'Belum ada perubahan pada penilaian ini.' : !activeStudentCalculation ? 'Lengkapi seluruh 12 aspek dengan nilai 0–100.' : 'Penyimpanan sedang berlangsung.'}
+                >
+                  <button
+                    type="button"
+                    onClick={() => saveStudent(activeStudentRow)}
+                    disabled={locked || !activeStudentDraft.dirty || !activeStudentCalculation || Boolean(savingRows[String(activeStudentRow.student.studentId)])}
+                    className="button-primary min-h-10 gap-2 px-4 text-xs"
+                  >
+                    <Save size={14}/>
+                    {savingRows[String(activeStudentRow.student.studentId)] ? 'Menyimpan…' : 'Simpan Penilaian'}
+                  </button>
+                </DisabledHint>
+              </div>
+            </footer>
+          </section>
+        </div>
       )}
     </div>
   );
