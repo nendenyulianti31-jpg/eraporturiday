@@ -215,6 +215,23 @@ export default function HomeroomPKLPage() {
     }
   }, [classId, effectiveAcademicYear, token]);
 
+  useEffect(() => {
+    if (!activeStudentId) return undefined;
+    const handleDialogKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setActiveStudentId('');
+      }
+    };
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', handleDialogKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', handleDialogKeyDown);
+    };
+  }, [activeStudentId]);
+
   useEffect(() => { loadRows(); }, [loadRows]);
 
   function updateScore(studentId, field, value) {
@@ -525,6 +542,7 @@ export default function HomeroomPKLPage() {
                               step="0.01"
                               inputMode="decimal"
                               value={activeStudentDraft[field.key] ?? ''}
+                              autoFocus={field.key === PKL_FIELDS[0].key}
                               disabled={locked || Boolean(savingRows[String(activeStudentRow.student.studentId)])}
                               onChange={(event) => updateScore(String(activeStudentRow.student.studentId), field.key, event.target.value)}
                               placeholder="0–100"
