@@ -37,7 +37,14 @@ const SCHEMAS = Object.freeze({
   CatatanWali: ['noteId', 'studentId', 'classId', 'academicYear', 'semester', 'homeroomTeacherId', 'note', 'createdAt', 'updatedAt'],
   Log: ['logId', 'actorUserId', 'action', 'entity', 'entityId', 'detailsJson', 'createdAt'],
   KelompokMapelPilihan: ['groupId', 'groupName', 'subjectId', 'teacherId', 'academicYear', 'semester', 'isActive', 'createdAt', 'updatedAt', 'createdBy'],
-  PesertaMapelPilihan: ['participantId', 'groupId', 'studentId', 'createdAt', 'createdBy']
+  PesertaMapelPilihan: ['participantId', 'groupId', 'studentId', 'createdAt', 'createdBy'],
+  PenilaianPKL: [
+    'pklId', 'studentId', 'classId', 'academicYear', 'semester',
+    'penguasaanTeori', 'penguasaanPraktik', 'kualitasPekerjaan', 'maintenanceRepair',
+    'disiplin', 'kreatifMotivasi', 'tanggungJawab', 'keselamatanKerja',
+    'pembekalanPFM', 'bimbinganLaporan', 'laporan', 'presentasi',
+    'nilaiAkhir', 'predikat', 'createdAt', 'updatedAt', 'createdBy', 'updatedBy'
+  ]
 });
 
 const PRIMARY_KEYS = Object.freeze({
@@ -45,7 +52,8 @@ const PRIMARY_KEYS = Object.freeze({
   Siswa: 'studentId', Mapel: 'subjectId', Pengampu: 'assignmentId', Nilai: 'gradeId', NilaiAsesmen: 'assessmentId',
   TemplateCP: 'templateId', TujuanPembelajaran: 'tpId', CapaianTP: 'achievementId', Absensi: 'attendanceId', Ekskul: 'extracurricularId',
   P5: 'p5Id', CatatanWali: 'noteId', Log: 'logId',
-  KelompokMapelPilihan: 'groupId', PesertaMapelPilihan: 'participantId'
+  KelompokMapelPilihan: 'groupId', PesertaMapelPilihan: 'participantId',
+  PenilaianPKL: 'pklId'
 });
 
 const ADMIN_CRUD_ENTITIES = Object.freeze(['Jurusan', 'Kelas', 'Siswa', 'Mapel', 'Pengampu', 'TemplateCP']);
@@ -234,6 +242,12 @@ function dispatchAuthenticated_(action, data, user) {
     case 'homeroom.students':
       requireRole_(user, ['WALI_KELAS']);
       return getHomeroomStudents_(data, user);
+    case 'homeroom.pkl.list':
+      requireRole_(user, ['WALI_KELAS']);
+      return getHomeroomPKLList_(data, user);
+    case 'homeroom.pkl.save':
+      requireRole_(user, ['WALI_KELAS']);
+      return saveHomeroomPKL_(data, user);
     case 'homeroom.completeness':
       requireRole_(user, ['WALI_KELAS']);
       return getGradeCompleteness_(data, user);
@@ -3624,6 +3638,157 @@ function getHomeroomStudents_(data, user) {
   return { students: students };
 }
 
+function requireHomeroomPKLClass_(user, classId, academicYear) {
+  const classRecord = getHomeroomClassRecords_(user).find(function (row) {
+    return String(row.classId || '').trim() === String(classId || '').trim();
+  });
+  if (!classRecord) throw apiError_('FORBIDDEN', 'Kelas bukan tanggung jawab wali kelas ini.');
+  if (String(classRecord.tingkat || '').toUpperCase() !== 'XII') {
+    throw apiError_('FORBIDDEN', 'Penilaian PKL hanya tersedia untuk kelas XII.');
+  }
+  if (String(classRecord.academicYear || '').trim() && String(classRecord.academicYear).trim() !== String(academicYear || '').trim()) {
+    throw apiError_('FORBIDDEN', 'Tahun ajaran penilaian PKL tidak sesuai dengan tahun ajaran kelas.');
+  }
+  return classRecord;
+}
+
+function pklPredicate_(nilaiAkhir) {
+  if (Number(nilaiAkhir) >= 78) {
+    return 'Tuntas / Sangat Baik — Mampu menerapkan etika kerja dan K3LH secara konsisten, menyelesaikan pekerjaan teknis sesuai POS industri, serta beradaptasi dengan alur kerja baru.';
+  }
+  return 'Perlu Pendampingan — Sudah menunjukkan sikap kerja dan kehadiran yang baik; perlu pendampingan lanjutan pada ketepatan prosedur teknis lanjutan dan dokumentasi kerja';
+}
+
+function getHomeroomPKLList_(data, user) {
+  const classId = requiredString_(data.classId, 'ID kelas', 100);
+  const term = getActiveTerm_({ academicYear: data.academicYear, semester: 'GANJIL' });
+  if (String(data.semester || 'GANJIL').toUpperCase() !== 'GANJIL') {
+    throw apiError_('VALIDATION_ERROR', 'Penilaian PKL hanya menggunakan rapor semester Ganjil.');
+  }
+  const classRecord = requireHomeroomPKLClass_(user, classId, term.academicYear);
+  const students = getRows_('Siswa').filter(function (row) {
+    return String(row.classId || '').trim() === classId && toBoolean_(row.isActive);
+  });
+  const seenStudents = Object.create(null);
+  students.forEach(function (student) {
+    const id = String(student.studentId || '').trim();
+    if (!id || seenStudents[id]) {
+      throw apiError_('DATA_INCONSISTENT', 'Data siswa kelas XII memiliki ID kosong atau ganda. Periksa sheet Siswa.');
+    }
+    seenStudents[id] = true;
+  });
+  const assessments = getRows_('PenilaianPKL').filter(function (row) {
+    return String(row.classId || '').trim() === classId &&
+      String(row.academicYear || '').trim() === term.academicYear &&
+      String(row.semester || '').trim() === 'GANJIL';
+  });
+  const assessmentByStudent = Object.create(null);
+  assessments.forEach(function (row) {
+    const id = String(row.studentId || '').trim();
+    // Catatan lama siswa yang sudah pindah/tidak aktif tidak ditampilkan pada kelas ini,
+    // tetapi tetap dipertahankan di sheet sebagai arsip dan tidak dihapus otomatis.
+    if (!seenStudents[id]) return;
+    if (assessmentByStudent[id]) {
+      throw apiError_('DATA_INCONSISTENT', 'Ditemukan data PKL ganda untuk seorang siswa. Periksa sheet PenilaianPKL sebelum mengubah nilai.');
+    }
+    const copy = Object.assign({}, row);
+    delete copy._rowNumber;
+    assessmentByStudent[id] = copy;
+  });
+  return {
+    class: {
+      classId: classRecord.classId,
+      className: classRecord.className,
+      tingkat: classRecord.tingkat,
+      jurusanId: classRecord.jurusanId
+    },
+    term: term,
+    locked: isSemesterLocked_(term.academicYear, 'GANJIL'),
+    students: students.map(function (student) {
+      return {
+        student: student,
+        pkl: assessmentByStudent[String(student.studentId || '').trim()] || null
+      };
+    })
+  };
+}
+
+function saveHomeroomPKL_(data, user) {
+  const studentId = requiredString_(data.studentId, 'ID siswa', 100);
+  const classId = requiredString_(data.classId, 'ID kelas', 100);
+  const term = getActiveTerm_({ academicYear: data.academicYear, semester: 'GANJIL' });
+  if (String(data.semester || 'GANJIL').toUpperCase() !== 'GANJIL') {
+    throw apiError_('VALIDATION_ERROR', 'Penilaian PKL hanya dapat disimpan untuk semester Ganjil.');
+  }
+  const owned = requireHomeroomStudent_(user, studentId, classId);
+  requireHomeroomPKLClass_(user, classId, term.academicYear);
+  const fields = [
+    ['penguasaanTeori', 'Penguasaan Teori'],
+    ['penguasaanPraktik', 'Penguasaan Praktik'],
+    ['kualitasPekerjaan', 'Kualitas Pekerjaan'],
+    ['maintenanceRepair', 'Maintenance & Repair'],
+    ['disiplin', 'Disiplin'],
+    ['kreatifMotivasi', 'Kreatif & Motivasi'],
+    ['tanggungJawab', 'Tanggung Jawab'],
+    ['keselamatanKerja', 'Keselamatan Kerja'],
+    ['pembekalanPFM', 'Pembekalan / PFM'],
+    ['bimbinganLaporan', 'Bimbingan Laporan'],
+    ['laporan', 'Laporan'],
+    ['presentasi', 'Presentasi']
+  ];
+  const scores = {};
+  fields.forEach(function (field) {
+    scores[field[0]] = asFiniteNumber_(data[field[0]], 'Nilai ' + field[1], 0, 100);
+  });
+  const scoreValues = fields.map(function (field) { return scores[field[0]]; });
+  const nilaiAkhir = roundNumber_(scoreValues.reduce(function (sum, value) { return sum + value; }, 0) / scoreValues.length, 2);
+  const record = Object.assign({
+    pklId: makeId_(),
+    studentId: studentId,
+    classId: classId,
+    academicYear: term.academicYear,
+    semester: 'GANJIL',
+    nilaiAkhir: nilaiAkhir,
+    predikat: pklPredicate_(nilaiAkhir),
+    createdAt: nowIso_(),
+    updatedAt: nowIso_(),
+    createdBy: user.userId,
+    updatedBy: user.userId
+  }, scores);
+
+  return withWriteLock_(function () {
+    assertSemesterOpen_(term.academicYear, 'GANJIL');
+    const currentOwner = requireHomeroomStudent_(user, studentId, classId);
+    requireHomeroomPKLClass_(user, classId, term.academicYear);
+    const existingRows = getRows_('PenilaianPKL').filter(function (row) {
+      return String(row.studentId || '').trim() === studentId &&
+        String(row.classId || '').trim() === classId &&
+        String(row.academicYear || '').trim() === term.academicYear &&
+        String(row.semester || '').trim() === 'GANJIL';
+    });
+    if (existingRows.length > 1) {
+      throw apiError_('DATA_INCONSISTENT', 'Data PKL siswa ini tercatat lebih dari satu kali. Periksa sheet PenilaianPKL.');
+    }
+    const previous = existingRows[0] || null;
+    if (previous) record.createdBy = previous.createdBy || user.userId;
+    const saved = upsertStudentRecord_('PenilaianPKL', 'pklId',
+      ['studentId', 'classId', 'academicYear', 'semester'], record);
+    try {
+      addLog_(user, 'SAVE_PKL_ASSESSMENT', 'PenilaianPKL', saved.pklId, {
+        studentId: studentId,
+        classId: classId,
+        academicYear: term.academicYear,
+        nilaiAkhir: nilaiAkhir
+      });
+    } catch (auditError) {
+      rollbackSingleRecordAfterAuditFailure_('PenilaianPKL', 'pklId', saved, previous, auditError, 'Penyimpanan penilaian PKL');
+    }
+    const clean = Object.assign({}, saved);
+    delete clean._rowNumber;
+    return { pkl: clean, student: currentOwner.student };
+  });
+}
+
 function getGradeCompleteness_(data, homeroomUser) {
   const term = getActiveTerm_(data);
   const allowedClasses = homeroomUser ? getHomeroomClassRecords_(homeroomUser) : getReferenceRows_('Kelas').filter(function (row) { return toBoolean_(row.isActive); });
@@ -4985,6 +5150,27 @@ function buildStudentReport_(studentId, classId, term, owned, teacherPreviewOpti
     throw apiError_('DATA_INCONSISTENT', 'Rapor tidak dapat dibuat karena ditemukan catatan wali kelas ganda untuk siswa ini. Periksa sheet CatatanWali.');
   }
   const note = matchingNotes[0] || null;
+  let pklReport = null;
+  const pklApplicable = !teacherPreviewSubjectId &&
+    String(classRecord.tingkat || '').toUpperCase() === 'XII' &&
+    String(term.semester || '').toUpperCase() === 'GANJIL';
+  if (pklApplicable) {
+    const pklRows = getRows_('PenilaianPKL').filter(function (row) {
+      return String(row.studentId || '').trim() === studentId &&
+        String(row.classId || '').trim() === classId &&
+        String(row.academicYear || '').trim() === String(term.academicYear).trim() &&
+        String(row.semester || '').trim() === 'GANJIL';
+    });
+    if (pklRows.length > 1) {
+      throw apiError_('DATA_INCONSISTENT', 'Rapor tidak dapat dibuat karena ditemukan lebih dari satu penilaian PKL untuk siswa ini. Periksa sheet PenilaianPKL.');
+    }
+    if (pklRows.length) {
+      pklReport = Object.assign({}, pklRows[0], { applicable: true });
+      delete pklReport._rowNumber;
+    } else {
+      pklReport = { applicable: true, nilaiAkhir: '', predikat: '' };
+    }
+  }
   const major = findUniqueEntityById_('Jurusan', owned.classRecord.jurusanId);
   const reportSettings = getSettingsObject_();
   const homeroomUser = owned.classRecord.homeroomTeacherId ? findUniqueUserByField_('userId', owned.classRecord.homeroomTeacherId) : null;
@@ -5010,6 +5196,7 @@ function buildStudentReport_(studentId, classId, term, owned, teacherPreviewOpti
     attendance: attendance,
     extracurriculars: extracurriculars,
     p5: p5Records,
+    pkl: pklReport,
     homeroomNote: note ? note.note : '',
     homeroomTeacher: homeroomUser ? Object.assign({}, publicUser_(homeroomUser), homeroomProfile, { nip: homeroomProfile.idNumber }) : { fullName: '', idType: 'NIP', idNumber: '', nip: '' }
   };

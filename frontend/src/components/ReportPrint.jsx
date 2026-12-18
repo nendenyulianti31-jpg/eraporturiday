@@ -31,12 +31,33 @@ function reportGroupKey(subject = {}) {
   return 'KEJURUAN';
 }
 
-function groupReportGrades(grades = []) {
-  return REPORT_GROUPS.map((group) => ({
-    ...group,
-    items: grades.filter((item) => reportGroupKey(item.subject || {}) === group.key)
-      .sort((a, b) => String(a.subject?.subjectName || '').localeCompare(String(b.subject?.subjectName || ''), 'id'))
-  })).filter((group) => group.items.length);
+function groupReportGrades(grades = [], pkl = null) {
+  return REPORT_GROUPS.map((group) => {
+    const items = grades.filter((item) => reportGroupKey(item.subject || {}) === group.key)
+      .sort((a, b) => String(a.subject?.subjectName || '').localeCompare(String(b.subject?.subjectName || ''), 'id'));
+    if (group.key === 'KEJURUAN' && pkl?.applicable) {
+      const hasScore = pkl.nilaiAkhir !== '' && pkl.nilaiAkhir !== null && pkl.nilaiAkhir !== undefined;
+      const pklItem = {
+        isPKL: true,
+        subject: { subjectName: 'Praktik Kerja Lapangan (PKL)', code: 'PKL', subjectGroup: 'KEJURUAN' },
+        grade: {
+          gradeId: pkl.pklId || 'PKL-' + (pkl.studentId || 'student'),
+          finalScore: hasScore ? Number(pkl.nilaiAkhir) : '',
+          status: hasScore ? 'FINAL' : 'NOT_STARTED',
+          achievementDescription: pkl.predikat || 'Penilaian PKL belum diinput.'
+        }
+      };
+      const normalize = (value) => String(value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+      const pkkIndex = items.findIndex((item) => {
+        const name = normalize(item.subject?.subjectName);
+        const code = normalize(item.subject?.code);
+        return name.includes('PRODUKKREATIF') || name.includes('KEWIRAUSAHAAN') ||
+          name === 'KIK' || code === 'KIK' || code === 'PKK';
+      });
+      items.splice(pkkIndex < 0 ? items.length : pkkIndex + 1, 0, pklItem);
+    }
+    return { ...group, items };
+  }).filter((group) => group.items.length);
 }
 
 function formatDate(value) {
@@ -75,7 +96,7 @@ function ReportFirstPage({ report }) {
   if (!report) return null;
   const {
     school = {}, student = {}, class: classInfo = {}, term = {},
-    grades = [], attendance = {}, extracurriculars = [], p5 = [],
+    grades = [], attendance = {}, extracurriculars = [], p5 = [], pkl = null,
     homeroomNote = ''
   } = report;
   const schoolTitle = school.schoolName || 'SMK Tutwuri Handayani';
@@ -102,7 +123,7 @@ function ReportFirstPage({ report }) {
         <colgroup><col style={{ width: '7.35%' }} /><col style={{ width: '27.94%' }} /><col style={{ width: '14.71%' }} /><col style={{ width: '50%' }} /></colgroup>
         <thead><tr><th className="report-center">No.</th><th>Mata Pelajaran</th><th className="report-center">Nilai Akhir</th><th>Capaian Kompetensi</th></tr></thead>
         <tbody>
-          {groupReportGrades(grades).length ? groupReportGrades(grades).map((group) => (
+          {groupReportGrades(grades, pkl).length ? groupReportGrades(grades, pkl).map((group) => (
             <React.Fragment key={group.key}>
               <tr className="report-grade-group"><th colSpan="4">{group.label}</th></tr>
               {group.items.map((item, index) => (

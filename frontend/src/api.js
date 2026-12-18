@@ -14,7 +14,7 @@ const WRITE_ACTIONS = new Set([
   'admin.switchAccess.start', 'admin.crud.create', 'admin.crud.update', 'admin.crud.delete',
   'admin.students.importCsv', 'admin.semester.setLock', 'admin.elective.groups.save', 'admin.elective.groups.delete',
   'teacher.grade.save', 'teacher.grade.save.bulk', 'teacher.grade.finalize', 'teacher.tp.save', 'teacher.tp.assess', 'teacher.tp.assess.bulk',
-  'homeroom.profile.update', 'homeroom.attendance.save', 'homeroom.extracurricular.save', 'homeroom.p5.save', 'homeroom.note.save'
+  'homeroom.profile.update', 'homeroom.pkl.save', 'homeroom.attendance.save', 'homeroom.extracurricular.save', 'homeroom.p5.save', 'homeroom.note.save'
 ]);
 const inFlightWrites = new Map();
 
@@ -259,6 +259,8 @@ Object.assign(api, {
   homeroomClasses: (token) => apiCall('homeroom.classes', {}, token),
   homeroomDashboard: (term, token) => apiCall('homeroom.dashboard', term || {}, token),
   homeroomStudents: (classId, token) => apiCall('homeroom.students', { classId }, token),
+  homeroomPKLList: (payload, token) => apiCall('homeroom.pkl.list', payload, token),
+  homeroomPKLSave: (payload, token) => apiCall('homeroom.pkl.save', payload, token),
   homeroomP5ThemeGet: (classId, term, token) => apiCall('homeroom.p5.theme.get', { classId, ...(term || {}) }, token),
   homeroomP5ThemeSave: (payload, token) => apiCall('homeroom.p5.theme.save', payload, token),
   homeroomCompleteness: (term, token) => apiCall('homeroom.completeness', term, token),

@@ -68,12 +68,33 @@ function reportGroupKey(subject = {}) {
   return 'KEJURUAN';
 }
 
-function groupReportGrades(grades = []) {
-  return REPORT_GROUPS.map((group) => ({
-    ...group,
-    items: (grades || []).filter((item) => reportGroupKey(item.subject || {}) === group.key)
-      .sort((a, b) => String(a.subject?.subjectName || '').localeCompare(String(b.subject?.subjectName || ''), 'id')),
-  })).filter((group) => group.items.length);
+function groupReportGrades(grades = [], pkl = null) {
+  return REPORT_GROUPS.map((group) => {
+    const items = (grades || []).filter((item) => reportGroupKey(item.subject || {}) === group.key)
+      .sort((a, b) => String(a.subject?.subjectName || '').localeCompare(String(b.subject?.subjectName || ''), 'id'));
+    if (group.key === 'KEJURUAN' && pkl?.applicable) {
+      const hasScore = pkl.nilaiAkhir !== '' && pkl.nilaiAkhir !== null && pkl.nilaiAkhir !== undefined;
+      const pklItem = {
+        isPKL: true,
+        subject: { subjectName: 'Praktik Kerja Lapangan (PKL)', code: 'PKL', subjectGroup: 'KEJURUAN' },
+        grade: {
+          gradeId: pkl.pklId || 'PKL-' + (pkl.studentId || 'student'),
+          finalScore: hasScore ? Number(pkl.nilaiAkhir) : '',
+          status: hasScore ? 'FINAL' : 'NOT_STARTED',
+          achievementDescription: pkl.predikat || 'Penilaian PKL belum diinput.'
+        }
+      };
+      const normalize = (value) => String(value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+      const pkkIndex = items.findIndex((item) => {
+        const name = normalize(item.subject?.subjectName);
+        const code = normalize(item.subject?.code);
+        return name.includes('PRODUKKREATIF') || name.includes('KEWIRAUSAHAAN') ||
+          name === 'KIK' || code === 'KIK' || code === 'PKK';
+      });
+      items.splice(pkkIndex < 0 ? items.length : pkkIndex + 1, 0, pklItem);
+    }
+    return { ...group, items };
+  }).filter((group) => group.items.length);
 }
 const formatReportDate = (value) => {
   if (!value) return '...........................';
@@ -102,7 +123,7 @@ async function loadLogoBytes(source) {
 }
 
 function reportTables(report, logoBytes) {
-  const { school = {}, student = {}, class: classInfo = {}, term = {}, grades = [], attendance = {}, extracurriculars = [], p5 = [], homeroomNote = '', homeroomTeacher = {} } = report || {};
+  const { school = {}, student = {}, class: classInfo = {}, term = {}, grades = [], attendance = {}, extracurriculars = [], p5 = [], pkl = null, homeroomNote = '', homeroomTeacher = {} } = report || {};
   const identityWidths = [1350, 220, 4626, 1440, 220, 1782];
   const identityRows = [
     [['Nama', true], [':', false], [dash(student.fullName), true], ['Kelas', true], [':', false], [dash(classInfo.className), true]],
@@ -119,7 +140,7 @@ function reportTables(report, logoBytes) {
     cell(para('Nilai Akhir', { bold: true, align: AlignmentType.CENTER }), gradeWidths[2]),
     cell(para('Capaian Kompetensi', { bold: true, align: AlignmentType.CENTER }), gradeWidths[3]),
   ]];
-  const reportGroups = groupReportGrades(grades);
+  const reportGroups = groupReportGrades(grades, pkl);
   if (!reportGroups.length) {
     gradeRows.push([cell(para('Belum ada nilai final yang tersedia.', { align: AlignmentType.CENTER }), TABLE_WIDTH, { columnSpan: 4 })]);
   } else {
@@ -128,7 +149,9 @@ function reportTables(report, logoBytes) {
       group.items.forEach((item, index) => gradeRows.push([
         cell(para(group.items.length > 1 ? String(index + 1) : '', { align: AlignmentType.CENTER }), gradeWidths[0]),
         cell(para(item.subject?.subjectName || '—', { size: 9.5 }), gradeWidths[1]),
-        cell(para(item.grade?.finalScore ?? '—', { align: AlignmentType.CENTER, bold: true }), gradeWidths[2]),
+        cell(para(item.grade?.finalScore !== '' && item.grade?.finalScore !== null && item.grade?.finalScore !== undefined
+          ? Number(item.grade.finalScore).toLocaleString('id-ID', { maximumFractionDigits: 2 })
+          : String(item.grade?.status || '').toUpperCase() === 'NOT_STARTED' ? 'Belum diinput' : 'Belum lengkap', { align: AlignmentType.CENTER, bold: true }), gradeWidths[2]),
         cell(competencyText(item).split(/\n+/).filter(Boolean).map((part) => para(part, { size: 9.5 })), gradeWidths[3]),
       ]));
     });
