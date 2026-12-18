@@ -621,14 +621,18 @@ button:focus-visible, a:focus-visible { outline-color: rgba(42,92,230,.42); }
   .command-palette-backdrop, .command-palette-panel { animation: none !important; }
   .command-palette-result { transition: none !important; }
 }
-@keyframes sidebar-logo-to-toggle {
-  0% { opacity: 0; transform: scale(.78) rotate(-10deg); }
-  65% { opacity: 1; transform: scale(1.06) rotate(2deg); }
-  100% { opacity: 1; transform: scale(1) rotate(0); }
+/* Logo tetap tampil pada sidebar ciut; bingkai muncul saat hover/fokus dan logo dapat diklik. */
+.sidebar-collapsed-logo-toggle:hover,
+.sidebar-collapsed-logo-toggle:focus-visible {
+  border-color: var(--color-brand-200, #bfdbfe);
+  background: #f8fafc;
+  box-shadow: 0 2px 8px rgb(15 23 42 / 8%);
 }
-.sidebar-collapsed-brand-toggle { animation: sidebar-logo-to-toggle 260ms cubic-bezier(.2,.8,.2,1) both; }
+.sidebar-collapsed-logo-toggle:active {
+  transform: scale(.97);
+}
 @media (prefers-reduced-motion: reduce) {
-  .sidebar-collapsed-brand-toggle { animation: none !important; }
+  .sidebar-collapsed-logo-toggle { transition: none !important; }
 }
 .sidebar-section-label {
   @apply inline-flex max-w-full items-center rounded-full border border-line bg-white px-2 py-1 text-[9px] font-bold uppercase tracking-[0.12em] text-slate-500;
