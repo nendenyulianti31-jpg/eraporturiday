@@ -317,9 +317,15 @@ export default function AppShell() {
             title="Perluas sidebar"
             aria-label="Perluas sidebar"
             aria-pressed="true"
-            className="sidebar-collapsed-brand-toggle flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-line bg-canvas text-slate-600 shadow-sm transition-all duration-300 hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700"
+            className="sidebar-collapsed-logo-toggle group flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-transparent bg-transparent p-1 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2"
           >
-            <PanelLeftOpen size={19} strokeWidth={1.8}/>
+            <span className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl bg-brand-600 text-white transition-all duration-200 group-hover:scale-[0.96] group-hover:rounded-lg">
+              {schoolBranding.logo ? (
+                <img src={schoolBranding.logo} alt="Logo sekolah" className="h-full w-full bg-white object-contain p-1" />
+              ) : (
+                <GraduationCap size={22}/>
+              )}
+            </span>
           </button>
         ) : (
           <>
