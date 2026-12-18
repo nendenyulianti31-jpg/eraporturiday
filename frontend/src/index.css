@@ -707,8 +707,13 @@ button:focus-visible, a:focus-visible { outline-color: rgba(42,92,230,.42); }
 .pkl-assessment-modal {
   display: flex;
   width: min(980px, 100%);
-  max-height: min(920px, calc(100dvh - 36px));
+  /* Tinggi eksplisit memberi flex body batas ruang yang pasti untuk digulir. */
+  height: min(920px, calc(100vh - 36px));
+  height: min(920px, calc(100dvh - 36px));
+  max-height: calc(100vh - 36px);
+  max-height: calc(100dvh - 36px);
   min-height: 0;
+  flex: 0 1 auto;
   flex-direction: column;
   overflow: hidden;
   border: 1px solid #E2E8F0;
@@ -718,18 +723,47 @@ button:focus-visible, a:focus-visible { outline-color: rgba(42,92,230,.42); }
   animation: pkl-modal-panel-enter 220ms cubic-bezier(.2,.8,.2,1) both;
 }
 .pkl-assessment-modal > header,
-.pkl-assessment-modal > footer { flex-shrink: 0; }
+.pkl-assessment-modal > footer {
+  position: relative;
+  z-index: 1;
+  flex: 0 0 auto;
+}
 .pkl-assessment-modal-body {
+  display: block;
+  flex: 1 1 0%;
+  height: 0;
   min-height: 0;
+  max-height: 100%;
+  overflow-x: hidden;
   overflow-y: auto;
-  overscroll-behavior: contain;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: #CBD5E1 transparent;
+}
+.pkl-assessment-modal-body::-webkit-scrollbar { width: 9px; }
+.pkl-assessment-modal-body::-webkit-scrollbar-track { background: transparent; }
+.pkl-assessment-modal-body::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: #CBD5E1;
+  background-clip: padding-box;
+}
+.pkl-assessment-modal-body::-webkit-scrollbar-thumb:hover {
+  background: #94A3B8;
+  background-clip: padding-box;
 }
 @media (max-width: 640px) {
   .pkl-modal-backdrop { align-items: flex-end; padding: 8px; }
   .pkl-assessment-modal {
     width: 100%;
+    height: calc(100vh - 16px);
+    height: calc(100dvh - 16px);
+    max-height: calc(100vh - 16px);
     max-height: calc(100dvh - 16px);
-    border-radius: 18px;
+    border-radius: 18px 18px 14px 14px;
   }
   .pkl-assessment-modal > header > div:last-child {
     display: grid;
