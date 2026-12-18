@@ -135,6 +135,9 @@ export default function HomeroomPKLPage() {
       setLocked(false);
       return;
     }
+    setRows([]);
+    setDrafts({});
+    setLocked(false);
     setLoadingRows(true);
     setError('');
     try {
