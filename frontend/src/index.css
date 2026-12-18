@@ -693,28 +693,26 @@ button:focus-visible, a:focus-visible { outline-color: rgba(42,92,230,.42); }
 .pkl-modal-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 90;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: auto;
-  padding: 18px;
-  background: rgb(15 23 42 / 44%);
-  -webkit-backdrop-filter: blur(4px);
-  backdrop-filter: blur(4px);
+  z-index: 120;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  padding: 16px;
+  background: rgb(15 23 42 / 48%);
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
   animation: pkl-modal-backdrop-enter 160ms ease-out both;
 }
 .pkl-assessment-modal {
-  display: flex;
-  width: min(980px, 100%);
-  /* Tinggi eksplisit memberi flex body batas ruang yang pasti untuk digulir. */
-  height: min(920px, calc(100vh - 36px));
-  height: min(920px, calc(100dvh - 36px));
-  max-height: calc(100vh - 36px);
-  max-height: calc(100dvh - 36px);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  width: min(980px, calc(100vw - 32px));
+  height: min(900px, calc(100vh - 32px));
+  height: min(900px, calc(100dvh - 32px));
+  min-width: 0;
   min-height: 0;
-  flex: 0 1 auto;
-  flex-direction: column;
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
   overflow: hidden;
   border: 1px solid #E2E8F0;
   border-radius: 20px;
@@ -725,15 +723,25 @@ button:focus-visible, a:focus-visible { outline-color: rgba(42,92,230,.42); }
 .pkl-assessment-modal > header,
 .pkl-assessment-modal > footer {
   position: relative;
-  z-index: 1;
-  flex: 0 0 auto;
+  z-index: 2;
+  min-width: 0;
+  background: #FFFFFF;
+}
+.pkl-assessment-modal > header {
+  border-radius: 19px 19px 0 0;
+}
+.pkl-assessment-modal > footer {
+  border-top: 1px solid #E2E8F0;
+  border-radius: 0 0 19px 19px;
+  box-shadow: 0 -5px 18px rgb(15 23 42 / 4%);
 }
 .pkl-assessment-modal-body {
   display: block;
-  flex: 1 1 0%;
-  height: 0;
+  width: 100%;
+  min-width: 0;
   min-height: 0;
-  max-height: 100%;
+  height: auto;
+  max-height: none;
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior-y: contain;
@@ -756,20 +764,83 @@ button:focus-visible, a:focus-visible { outline-color: rgba(42,92,230,.42); }
   background-clip: padding-box;
 }
 @media (max-width: 640px) {
-  .pkl-modal-backdrop { align-items: flex-end; padding: 8px; }
+  .pkl-modal-backdrop {
+    place-items: center;
+    padding-top: max(8px, env(safe-area-inset-top));
+    padding-right: 8px;
+    padding-bottom: max(8px, env(safe-area-inset-bottom));
+    padding-left: 8px;
+  }
   .pkl-assessment-modal {
     width: 100%;
     height: calc(100vh - 16px);
-    height: calc(100dvh - 16px);
+    height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 16px);
     max-height: calc(100vh - 16px);
-    max-height: calc(100dvh - 16px);
-    border-radius: 18px 18px 14px 14px;
+    max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 16px);
+    border-radius: 18px;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  .pkl-assessment-modal > header {
+    gap: 8px;
+    padding: 12px 12px 10px;
+    border-radius: 17px 17px 0 0;
+  }
+  .pkl-assessment-modal > header > div:first-child {
+    padding-right: 2px;
+  }
+  .pkl-assessment-modal > header h2 {
+    font-size: 16px;
+    line-height: 1.3;
   }
   .pkl-assessment-modal > header > div:last-child {
     display: grid;
-    grid-template-columns: 1fr 1fr auto;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 40px;
+    gap: 6px;
+    width: 100%;
   }
-  .pkl-assessment-modal > header > div:last-child button { justify-content: center; }
+  .pkl-assessment-modal > header > div:last-child button {
+    min-width: 0;
+    min-height: 36px;
+    justify-content: center;
+    padding-left: 8px;
+    padding-right: 8px;
+    font-size: 11px;
+  }
+  .pkl-assessment-modal-body {
+    padding: 12px !important;
+    overscroll-behavior: contain;
+  }
+  .pkl-assessment-modal > footer {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 9px 12px calc(9px + env(safe-area-inset-bottom));
+    border-radius: 0 0 17px 17px;
+  }
+  .pkl-assessment-modal > footer > div:first-child {
+    font-size: 10px;
+    line-height: 1.35;
+  }
+  .pkl-assessment-modal > footer > div:last-child {
+    display: grid;
+    grid-template-columns: minmax(84px, .7fr) minmax(0, 1.5fr);
+    gap: 8px;
+    width: 100%;
+  }
+  .pkl-assessment-modal > footer > div:last-child > button,
+  .pkl-assessment-modal > footer > div:last-child > span,
+  .pkl-assessment-modal > footer > div:last-child > div {
+    min-width: 0;
+    width: 100%;
+  }
+  .pkl-assessment-modal > footer > div:last-child button {
+    min-height: 44px;
+    justify-content: center;
+    padding-left: 8px;
+    padding-right: 8px;
+    white-space: nowrap;
+    font-size: 11px;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .pkl-modal-backdrop, .pkl-assessment-modal { animation: none !important; }

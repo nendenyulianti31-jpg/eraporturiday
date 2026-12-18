@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { BriefcaseBusiness, CheckCircle2, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Eye, LockKeyhole, Save, Search, Users, X } from 'lucide-react';
 import { api } from '../api.js';
@@ -456,7 +457,7 @@ export default function HomeroomPKLPage() {
         </>
       )}
 
-      {activeStudentRow && (
+      {activeStudentRow && createPortal(
         <div
           className="pkl-modal-backdrop"
           role="presentation"
@@ -631,7 +632,8 @@ export default function HomeroomPKLPage() {
               </div>
             </footer>
           </section>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );
