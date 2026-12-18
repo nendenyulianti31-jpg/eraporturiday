@@ -634,6 +634,54 @@ button:focus-visible, a:focus-visible { outline-color: rgba(42,92,230,.42); }
 @media (prefers-reduced-motion: reduce) {
   .sidebar-collapsed-logo-toggle { transition: none !important; }
 }
+@keyframes pkl-row-enter {
+  from { opacity: 0; transform: translateY(9px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.pkl-page-row {
+  animation: pkl-row-enter 260ms cubic-bezier(.2,.75,.25,1) both;
+  animation-delay: var(--pkl-row-delay, 0ms);
+}
+.pagination-control,
+.pagination-page {
+  display: inline-flex;
+  min-width: 34px;
+  height: 34px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #E2E8F0;
+  border-radius: 9px;
+  background: #FFFFFF;
+  color: #64748B;
+  font-size: 11px;
+  font-weight: 600;
+  transition: transform 150ms ease, border-color 150ms ease, background 150ms ease, color 150ms ease, box-shadow 150ms ease;
+}
+.pagination-control:hover:not(:disabled),
+.pagination-page:hover:not(.is-active) {
+  transform: translateY(-1px);
+  border-color: #C9D8FB;
+  background: #F7F9FF;
+  color: #214BC4;
+}
+.pagination-page.is-active {
+  border-color: #214BC4;
+  background: #214BC4;
+  color: #FFFFFF;
+  box-shadow: 0 3px 8px rgb(33 75 196 / 18%);
+}
+.pagination-control:disabled {
+  cursor: not-allowed;
+  opacity: .38;
+}
+.pagination-control:active:not(:disabled),
+.pagination-page:active {
+  transform: scale(.94);
+}
+@media (prefers-reduced-motion: reduce) {
+  .pkl-page-row { animation: none !important; }
+  .pagination-control, .pagination-page { transition: none !important; }
+}
 .sidebar-section-label {
   @apply inline-flex max-w-full items-center rounded-full border border-line bg-white px-2 py-1 text-[9px] font-bold uppercase tracking-[0.12em] text-slate-500;
   line-height: 1.15;
