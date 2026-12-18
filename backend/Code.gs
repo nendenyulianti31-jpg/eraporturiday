@@ -3638,6 +3638,16 @@ function getHomeroomStudents_(data, user) {
   return { students: students };
 }
 
+function requirePKLSheetReady_() {
+  const spreadsheet = getSpreadsheet_();
+  if (!spreadsheet.getSheetByName('PenilaianPKL')) {
+    throw apiError_(
+      'PKL_SHEET_NOT_READY',
+      'Sheet PenilaianPKL belum dibuat. Buka editor Apps Script, jalankan setupApp() satu kali, lalu deploy Web App dengan versi baru.'
+    );
+  }
+}
+
 function requireHomeroomPKLClass_(user, classId, academicYear) {
   const classRecord = getHomeroomClassRecords_(user).find(function (row) {
     return String(row.classId || '').trim() === String(classId || '').trim();
@@ -3660,6 +3670,7 @@ function pklPredicate_(nilaiAkhir) {
 }
 
 function getHomeroomPKLList_(data, user) {
+  requirePKLSheetReady_();
   const classId = requiredString_(data.classId, 'ID kelas', 100);
   const term = getActiveTerm_({ academicYear: data.academicYear, semester: 'GANJIL' });
   if (String(data.semester || 'GANJIL').toUpperCase() !== 'GANJIL') {
@@ -3714,6 +3725,7 @@ function getHomeroomPKLList_(data, user) {
 }
 
 function saveHomeroomPKL_(data, user) {
+  requirePKLSheetReady_();
   const studentId = requiredString_(data.studentId, 'ID siswa', 100);
   const classId = requiredString_(data.classId, 'ID kelas', 100);
   const term = getActiveTerm_({ academicYear: data.academicYear, semester: 'GANJIL' });
