@@ -5150,6 +5150,27 @@ function buildStudentReport_(studentId, classId, term, owned, teacherPreviewOpti
     throw apiError_('DATA_INCONSISTENT', 'Rapor tidak dapat dibuat karena ditemukan catatan wali kelas ganda untuk siswa ini. Periksa sheet CatatanWali.');
   }
   const note = matchingNotes[0] || null;
+  let pklReport = null;
+  const pklApplicable = !teacherPreviewSubjectId &&
+    String(classRecord.tingkat || '').toUpperCase() === 'XII' &&
+    String(term.semester || '').toUpperCase() === 'GANJIL';
+  if (pklApplicable) {
+    const pklRows = getRows_('PenilaianPKL').filter(function (row) {
+      return String(row.studentId || '').trim() === studentId &&
+        String(row.classId || '').trim() === classId &&
+        String(row.academicYear || '').trim() === String(term.academicYear).trim() &&
+        String(row.semester || '').trim() === 'GANJIL';
+    });
+    if (pklRows.length > 1) {
+      throw apiError_('DATA_INCONSISTENT', 'Rapor tidak dapat dibuat karena ditemukan lebih dari satu penilaian PKL untuk siswa ini. Periksa sheet PenilaianPKL.');
+    }
+    if (pklRows.length) {
+      pklReport = Object.assign({}, pklRows[0], { applicable: true });
+      delete pklReport._rowNumber;
+    } else {
+      pklReport = { applicable: true, nilaiAkhir: '', predikat: '' };
+    }
+  }
   const major = findUniqueEntityById_('Jurusan', owned.classRecord.jurusanId);
   const reportSettings = getSettingsObject_();
   const homeroomUser = owned.classRecord.homeroomTeacherId ? findUniqueUserByField_('userId', owned.classRecord.homeroomTeacherId) : null;
@@ -5175,6 +5196,7 @@ function buildStudentReport_(studentId, classId, term, owned, teacherPreviewOpti
     attendance: attendance,
     extracurriculars: extracurriculars,
     p5: p5Records,
+    pkl: pklReport,
     homeroomNote: note ? note.note : '',
     homeroomTeacher: homeroomUser ? Object.assign({}, publicUser_(homeroomUser), homeroomProfile, { nip: homeroomProfile.idNumber }) : { fullName: '', idType: 'NIP', idNumber: '', nip: '' }
   };
