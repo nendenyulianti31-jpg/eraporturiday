@@ -317,14 +317,17 @@ export default function AppShell() {
             title="Perluas sidebar"
             aria-label="Perluas sidebar"
             aria-pressed="true"
-            className="sidebar-collapsed-logo-toggle group flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-transparent bg-transparent p-1 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2"
+            className="sidebar-collapsed-logo-toggle group relative flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-transparent bg-transparent p-1 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2"
           >
-            <span className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl bg-brand-600 text-white transition-all duration-200 group-hover:scale-[0.96] group-hover:rounded-lg">
+            <span className="relative flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl bg-brand-600 text-white shadow-sm transition-all duration-200 group-hover:scale-[0.96] group-hover:rounded-lg">
               {schoolBranding.logo ? (
-                <img src={schoolBranding.logo} alt="Logo sekolah" className="h-full w-full bg-white object-contain p-1" />
+                <img src={schoolBranding.logo} alt="Logo sekolah" className="h-full w-full bg-white object-contain p-1 transition-opacity duration-150 group-hover:opacity-35" />
               ) : (
                 <GraduationCap size={22}/>
               )}
+              <span aria-hidden="true" className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-xl bg-[#14325C]/75 text-white opacity-0 transition-all duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">
+                <PanelLeftOpen size={19} strokeWidth={2}/>
+              </span>
             </span>
           </button>
         ) : (
