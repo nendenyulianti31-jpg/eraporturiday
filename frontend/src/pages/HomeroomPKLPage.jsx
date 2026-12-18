@@ -230,7 +230,7 @@ export default function HomeroomPKLPage() {
         <span className="rounded-full border border-line bg-white px-3 py-2 text-[11px] text-muted">{termLabel}</span>
       </div>
 
-      {error && <ErrorState title="Penilaian PKL belum berhasil" message={error} description="Periksa nilai 0–100 pada setiap aspek dan pastikan koneksi ke server tersedia."/>}
+      {error && <ErrorState title="Penilaian PKL belum berhasil dimuat" message={error} description="Daftar siswa belum berhasil dibaca. Periksa deployment Apps Script dan sheet PenilaianPKL, lalu coba muat ulang." onRetry={loadRows} retryLabel="Muat ulang daftar siswa"/>}
       {notice && <SuccessMessage message={notice}/>}
 
       {classes.length === 0 ? (
@@ -246,11 +246,11 @@ export default function HomeroomPKLPage() {
             </label>
             <div className="rounded-xl bg-canvas px-4 py-3">
               <p className="text-[11px] text-muted">Jumlah siswa</p>
-              <p className="mt-1 text-xl font-bold tabular-nums text-ink">{rows.length}</p>
+              <p className="mt-1 text-xl font-bold tabular-nums text-ink">{loadingRows || error ? '—' : rows.length}</p>
             </div>
             <div className="rounded-xl bg-canvas px-4 py-3">
               <p className="text-[11px] text-muted">Penilaian tersimpan</p>
-              <p className="mt-1 text-xl font-bold tabular-nums text-ink">{completedCount} <span className="text-xs font-medium text-muted">/ {rows.length}</span></p>
+              <p className="mt-1 text-xl font-bold tabular-nums text-ink">{loadingRows || error ? '—' : completedCount} <span className="text-xs font-medium text-muted">/ {loadingRows || error ? '—' : rows.length}</span></p>
             </div>
           </section>
 
@@ -265,8 +265,10 @@ export default function HomeroomPKLPage() {
               </label>
             </div>
 
-            {loadingRows ? <div className="p-3"><TableSkeleton rows={8} columns={12}/></div> : rows.length === 0 ? (
-              <div className="p-4"><EmptyState icon={Users} title="Belum ada siswa aktif pada kelas ini" description="Periksa data siswa kelas XII pada menu Admin → Siswa."/></div>
+            {loadingRows ? <div className="p-3"><TableSkeleton rows={8} columns={12}/></div> : error ? (
+              <div className="px-4 py-10 text-center text-xs text-muted">Tabel belum ditampilkan karena data gagal dimuat. Gunakan tombol “Muat ulang daftar siswa” pada pesan kendala di atas.</div>
+            ) : rows.length === 0 ? (
+              <div className="p-4"><EmptyState icon={Users} title="Belum ada siswa aktif pada kelas ini" description="Data berhasil dibaca, tetapi belum ada siswa aktif pada kelas ini. Periksa data siswa kelas XII pada menu Admin → Siswa."/></div>
             ) : filteredRows.length === 0 ? (
               <div className="p-4"><EmptyState icon={Search} title="Siswa tidak ditemukan" description="Ubah kata kunci pencarian nama atau NIS."/></div>
             ) : (
