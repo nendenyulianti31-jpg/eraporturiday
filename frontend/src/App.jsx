@@ -8,6 +8,7 @@ const TeacherPage = lazy(() => import('./pages/TeacherPage.jsx'));
 const OverviewPage = lazy(() => import('./pages/OverviewPage.jsx'));
 const HomeroomModulePage = lazy(() => import('./pages/HomeroomModulePage.jsx'));
 const HomeroomPrintPage = lazy(() => import('./pages/HomeroomPrintPage.jsx'));
+const HomeroomPKLPage = lazy(() => import('./pages/HomeroomPKLPage.jsx'));
 
 function LoadingScreen() {
   return (
@@ -67,6 +68,7 @@ export default function App() {
         <Route path="/homeroom/kokurikuler" element={<HomeroomModulePage section="p5" />} />
         <Route path="/homeroom/extracurricular" element={<HomeroomModulePage section="ekskul" />} />
         <Route path="/homeroom/notes" element={<HomeroomModulePage section="catatan" />} />
+        <Route path="/homeroom/pkl" element={<HomeroomPKLPage />} />
         <Route path="/homeroom/print" element={<HomeroomPrintPage />} />
       </Route>
       <Route path="*" element={<HomeRedirect />} />
