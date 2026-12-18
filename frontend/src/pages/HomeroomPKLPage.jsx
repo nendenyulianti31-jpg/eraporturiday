@@ -416,6 +416,7 @@ export default function HomeroomPKLPage() {
                   </tbody>
                 </table>
               </div>
+            )}
             <div className="flex flex-col gap-3 border-t border-line bg-slate-50 px-4 py-3">
               <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted">
                 <span>Menampilkan <strong className="font-semibold text-ink">{firstVisibleRow}–{lastVisibleRow}</strong> dari <strong className="font-semibold text-ink">{filteredRows.length}</strong> siswa · {completedCount} penilaian tersimpan</span>
