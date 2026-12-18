@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { BriefcaseBusiness, CheckCircle2, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Eye, LockKeyhole, Save, Search, Users, X } from 'lucide-react';
 import { api } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
-import { EmptyState, ErrorState, SuccessMessage, TableSkeleton, DisabledHint } from '../components/FeedbackStates.jsx';
+import { EmptyState, ErrorState, SuccessMessage, TableSkeleton } from '../components/FeedbackStates.jsx';
 
 const PKL_GROUPS = [
   {
@@ -609,26 +609,27 @@ export default function HomeroomPKLPage() {
               </section>
             </div>
 
-            <footer className="flex flex-col gap-3 border-t border-line bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-              <div className="text-[11px] text-muted">
+            <footer className="pkl-modal-footer flex items-center justify-between gap-4 border-t border-line bg-white px-4 py-3 sm:px-6">
+              <div className="min-w-0 flex-1 truncate text-[11px] leading-5 text-muted" aria-live="polite">
                 {activeStudentDraft.dirty ? 'Ada perubahan yang belum disimpan.' : activeStudentRow.pkl ? 'Penilaian terakhir sudah tersimpan.' : 'Belum ada penilaian tersimpan.'}
               </div>
-              <div className="flex items-center justify-end gap-2">
+              <div className="flex shrink-0 items-center justify-end gap-2">
                 <button type="button" onClick={() => setActiveStudentId('')} className="button-secondary min-h-10 px-4 text-xs">Tutup</button>
-                <DisabledHint
-                  disabled={locked || !activeStudentDraft.dirty || !activeStudentCalculation || Boolean(savingRows[String(activeStudentRow.student.studentId)])}
-                  message={locked ? 'Semester Ganjil dikunci oleh Admin.' : !activeStudentDraft.dirty ? 'Belum ada perubahan pada penilaian ini.' : !activeStudentCalculation ? 'Lengkapi seluruh 12 aspek dengan nilai 0–100.' : 'Penyimpanan sedang berlangsung.'}
+                <div
+                  className="inline-flex"
+                  title={locked ? 'Semester Ganjil dikunci oleh Admin.' : !activeStudentDraft.dirty ? 'Belum ada perubahan pada penilaian ini.' : !activeStudentCalculation ? 'Lengkapi seluruh 12 aspek dengan nilai 0–100.' : savingRows[String(activeStudentRow.student.studentId)] ? 'Penyimpanan sedang berlangsung.' : undefined}
                 >
                   <button
                     type="button"
                     onClick={() => saveStudent(activeStudentRow)}
                     disabled={locked || !activeStudentDraft.dirty || !activeStudentCalculation || Boolean(savingRows[String(activeStudentRow.student.studentId)])}
-                    className="button-primary min-h-10 gap-2 px-4 text-xs"
+                    className="button-primary min-h-10 gap-2 whitespace-nowrap px-4 text-xs"
+                    aria-label={savingRows[String(activeStudentRow.student.studentId)] ? 'Menyimpan penilaian PKL' : 'Simpan Penilaian'}
                   >
                     <Save size={14}/>
                     {savingRows[String(activeStudentRow.student.studentId)] ? 'Menyimpan…' : 'Simpan Penilaian'}
                   </button>
-                </DisabledHint>
+                </div>
               </div>
             </footer>
           </section>
