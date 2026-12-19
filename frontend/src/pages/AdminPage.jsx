@@ -21,6 +21,14 @@ import { ErrorState, SuccessMessage } from '../components/FeedbackStates.jsx';
 const ENTITY_KEYS = Object.keys(ENTITY_CONFIG);
 const EMPTY_DATA = { Jurusan: [], Kelas: [], Siswa: [], Mapel: [], Pengampu: [] };
 
+const ENTITY_TABLE_WIDTHS = {
+  Jurusan: [18, 48, 12, 22],
+  Kelas: [13, 15, 8, 12, 20, 9, 23],
+  Siswa: [12, 20, 8, 14, 12, 9, 25],
+  Mapel: [12, 18, 7, 17, 9, 18, 8, 11],
+  Pengampu: [22, 19, 12, 13, 10, 24]
+};
+
 function isActive(value) {
   return value === undefined || value === null || value === true || String(value).toLowerCase() === 'true' || String(value) === '1';
 }
@@ -1064,14 +1072,23 @@ export default function AdminPage() {
               {section === 'Siswa' ? <><button type="button" onClick={() => openCreate('Siswa')} className="button-secondary inline-flex items-center justify-center gap-2"><Plus size={15} />Tambah Siswa Manual</button><button type="button" onClick={() => setModal({ kind: 'student-tools' })} className="button-primary inline-flex items-center justify-center gap-2"><FileSpreadsheet size={15} />Impor / Unduh Excel</button></> : <button type="button" onClick={() => openCreate(section)} className="button-primary inline-flex items-center justify-center gap-2"><Plus size={16} />Tambah data</button>}
             </div></div>
           <div className="border-b border-line px-4 py-3 sm:px-5"><AdvancedTableToolbar search={search} onSearch={(v)=>{setSearch(v);setPage(1);}} columns={entityFilterColumns} filterKey={filterKey} onFilterKey={(v)=>{setFilterKey(v);setPage(1);}} filterValue={filterValue} onFilterValue={(v)=>{setFilterValue(v);setPage(1);}} sortKey={sortKey} onSortKey={(v)=>{setSortKey(v);setPage(1);}} sortDirection={sortDirection} onSortDirection={(v)=>{setSortDirection(v);setPage(1);}} onReset={()=>{setSearch('');setFilterKey('');setFilterValue('');setSortKey('');setSortDirection('asc');setPage(1);}} /></div>
-          <div className="w-full min-w-0 overflow-hidden">
-            <table className="w-full table-fixed text-left">
+          <div className="admin-entity-table-wrap">
+            <table
+              className="admin-entity-table text-left"
+              style={{ width: '100%', minWidth: 0, maxWidth: '100%', tableLayout: 'fixed' }}
+            >
+              <colgroup>
+                {ENTITY_CONFIG[section].columns.map((column, index) => (
+                  <col key={column} style={{ width: `${ENTITY_TABLE_WIDTHS[section]?.[index] || 12}%` }} />
+                ))}
+                <col style={{ width: `${ENTITY_TABLE_WIDTHS[section]?.[ENTITY_CONFIG[section].columns.length] || 20}%` }} />
+              </colgroup>
               <thead className="bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-400">
                 <tr>
                   {ENTITY_CONFIG[section].columns.map((column) => (
-                    <th key={column} className="break-words px-2 py-3 text-[10px] leading-4 sm:px-3">{columnLabel(column)}</th>
+                    <th key={column} className="px-2 py-3 text-[10px] leading-4 sm:px-3">{columnLabel(column)}</th>
                   ))}
-                  <th className="w-20 whitespace-nowrap px-2 py-3 text-center">Aksi</th>
+                  <th className="px-2 py-3 text-center">Aksi</th>
                 </tr>
               </thead>
               <tbody key={page} className="divide-y divide-line pagination-page">
@@ -1080,7 +1097,7 @@ export default function AdminPage() {
                     {ENTITY_CONFIG[section].columns.map((column) => (
                       <TableCell key={column}>{renderColumn(section, column, record, lookups)}</TableCell>
                     ))}
-                    <td className="w-20 px-1 py-3 align-middle">
+                    <td className="px-1 py-3 align-middle">
                       <div className="flex justify-end gap-1">
                         {section === 'Kelas' && record.homeroomTeacherId && <button type="button" onClick={() => openHomeroomProfile(record)} title={'Kelola NIP/NUPTK wali kelas ' + (lookups.teachers[record.homeroomTeacherId] || '')} aria-label="Kelola NIP/NUPTK wali kelas" className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-brand-100 px-2 text-[11px] font-semibold text-brand-700 transition hover:bg-brand-50"><UserRound size={14}/>NIP/NUPTK</button>}
                         <button type="button" onClick={() => openEdit(section, record)} title="Edit" className="icon-button"><Pencil size={15} /></button>
