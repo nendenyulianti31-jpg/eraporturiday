@@ -345,16 +345,16 @@ export default function HomeroomPKLPage() {
             ) : filteredRows.length === 0 ? (
               <div className="p-4"><EmptyState icon={Search} title="Siswa tidak ditemukan" description="Ubah kata kunci pencarian nama atau NIS."/></div>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[760px] border-collapse text-xs">
+              <div className="table-responsive">
+                <table className="pkl-summary-table w-full min-w-[760px] table-fixed border-collapse text-xs">
                   <thead className="bg-slate-50 text-slate-600">
                     <tr className="border-b border-line">
                       <th className="w-12 px-3 py-3 text-center font-semibold">No.</th>
-                      <th className="min-w-[220px] px-3 py-3 text-left font-semibold">Nama Siswa</th>
+                      <th className="px-3 py-3 text-left font-semibold">Nama Siswa</th>
                       <th className="w-36 px-3 py-3 text-center font-semibold">Rerata Industri</th>
                       <th className="w-36 px-3 py-3 text-center font-semibold">Rerata Sekolah</th>
                       <th className="w-28 bg-amber-50/70 px-3 py-3 text-center font-semibold">NA PKL</th>
-                      <th className="min-w-[175px] px-3 py-3 text-left font-semibold">Predikat</th>
+                      <th className="px-3 py-3 text-left font-semibold">Predikat</th>
                       <th className="w-28 px-3 py-3 text-center font-semibold">Aksi</th>
                     </tr>
                   </thead>

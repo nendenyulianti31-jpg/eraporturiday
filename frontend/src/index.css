@@ -888,8 +888,53 @@ button:focus-visible, a:focus-visible { outline-color: rgba(42,92,230,.42); }
 
 /* Final visual-system consistency: sky-blue accents, quiet neutrals, accessible tables */
 body { font-size: 16px; line-height: 1.6; color: #263244; }
-.table-scroll, .overflow-x-auto { scrollbar-color: #C7CDD8 transparent; }
-table thead th { position: sticky; top: 0; z-index: 2; background: #F8FAFD; }
+
+/* Shared responsive table contract: horizontal scroll stays inside the table, never the page. */
+.table-responsive,
+.grade-entry-table-wrap {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-color: #C7CDD8 transparent;
+}
+.table-responsive > table,
+.grade-entry-table-wrap > table {
+  max-width: 100%;
+}
+.table-responsive th,
+.table-responsive td {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.admin-assignment-table,
+.admin-entity-table,
+.admin-user-table,
+.admin-completeness-table,
+.pkl-summary-table {
+  width: 100%;
+  table-layout: fixed;
+}
+.admin-assignment-table th,
+.admin-assignment-table td,
+.admin-entity-table th,
+.admin-entity-table td,
+.admin-user-table th,
+.admin-user-table td,
+.admin-completeness-table th,
+.admin-completeness-table td,
+.pkl-summary-table th,
+.pkl-summary-table td {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.grade-entry-table-wrap { overflow-y: auto; }
+.grade-entry-table thead th { position: sticky; top: 0; z-index: 10; }
 table tbody tr { transition: background-color 140ms ease; }
 table tbody tr:hover { background-color: #F7F9FC; }
 input, select, textarea { color-scheme: light; }
@@ -897,7 +942,15 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   outline: 3px solid rgba(42,92,230,.32); outline-offset: 2px;
 }
 @media (max-width: 640px) {
-  .table-scroll, .overflow-x-auto { max-width: 100%; overscroll-behavior-x: contain; }
+  .table-scroll, .overflow-x-auto, .table-responsive, .grade-entry-table-wrap {
+    max-width: 100%;
+    min-width: 0;
+    overscroll-behavior-x: contain;
+  }
+  /* Tables with several editable columns scroll locally on phones only. */
+  .admin-assignment-table { min-width: 720px; }
+  .admin-entity-table { min-width: 680px; }
+  .admin-user-table, .admin-completeness-table { min-width: 620px; }
 }
 
 
