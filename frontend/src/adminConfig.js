@@ -78,6 +78,10 @@ export const ENTITY_CONFIG = {
 export const USER_FIELDS = [
   { name: 'username', label: 'Username', required: true },
   { name: 'fullName', label: 'Nama lengkap', required: true },
+  { name: 'gender', label: 'Jenis kelamin', type: 'select', allowEmpty: true, options: [
+    { value: 'L', label: 'Laki-laki' },
+    { value: 'P', label: 'Perempuan' }
+  ] },
   { name: 'roles', label: 'Hak akses', type: 'multicheck', options: [
     { value: 'ADMIN', label: 'Admin' },
     { value: 'GURU_MAPEL', label: 'Guru mata pelajaran' },
