@@ -900,6 +900,7 @@ export default function AdminPage() {
             <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm">
               <div className="flex flex-col gap-2 border-b border-line px-5 py-4 sm:flex-row sm:items-center sm:justify-between"><div><h2 className="text-sm font-semibold text-ink">Kelengkapan nilai per kelas</h2><p className="mt-1 text-xs text-muted">Tahun ajaran {activeYear} · Semester {activeSemester.toLowerCase()}</p></div><button type="button" onClick={refreshCompleteness} className="text-xs font-semibold text-brand-600 hover:text-brand-700">Muat ulang</button></div>
               {!completeness?.classes?.length ? <EmptyState title="Belum ada data penugasan" description="Tambahkan kelas, siswa, mata pelajaran, dan penugasan guru untuk melihat kelengkapan nilai." /> : (
+                <>
                 <div className="w-full overflow-x-auto">
                   <table className="w-full min-w-max table-auto text-left">
                     <thead className="bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-400">
@@ -931,6 +932,7 @@ export default function AdminPage() {
                   onPageChange={setCompletenessPage}
                   onPageSizeChange={(size) => { setCompletenessPageSize(size); setCompletenessPage(1); }}
                 />
+                </>
               )}
             </div>
             <div className="rounded-2xl border border-line bg-white p-5 shadow-sm">
