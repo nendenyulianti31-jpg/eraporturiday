@@ -1288,13 +1288,13 @@ export default function TeacherPage() {
             <div className="flex flex-wrap items-center justify-end gap-2">
               <span className="mr-1 text-[11px] text-muted">{gradeTableDirtyCount} baris belum disimpan</span>
               <DisabledHint disabled={gradeTableSavableDirtyCount===0||gradeTableSaving||bulkFinalizing||loadingGrades||gradeImportPreview.length>0}
-                message={gradeTableSavableDirtyCount===0 ? (locked && gradeTableDirtyCount>0 ? 'Perubahan Formatif menunggu semester dibuka. Isi Sumatif, ASTS, atau ASAS untuk menyimpan komponen tersebut.' : 'Belum ada perubahan. Isi atau ubah nilai terlebih dahulu.') : 'Penyimpanan sedang berlangsung.'}>
+                message={gradeTableSavableDirtyCount===0 ? (locked && gradeTableDirtyCount>0 ? 'Perubahan Formatif menunggu semester dibuka. Isi Sumatif, ASTS, atau ASAS untuk menyimpan komponen tersebut.' : '') : 'Penyimpanan sedang berlangsung.'}>
                 <button type="button" className="button-secondary min-h-10 px-4 text-xs" onClick={saveGradeTableDrafts} disabled={gradeTableSaving||bulkFinalizing||loadingGrades||gradeImportPreview.length>0||gradeTableSavableDirtyCount===0} title={gradeTableSavableDirtyCount===0 ? 'Belum ada perubahan yang dapat disimpan' : 'Simpan nilai sebagai draft'}>
                   <Save size={14} className="mr-1.5"/>{gradeTableSaving && !bulkFinalizing ? (gradeTableSaveProgress || 'Menyimpan…') : 'Simpan Draft'}
                 </button>
               </DisabledHint>
               <DisabledHint disabled={locked||finalizableCount===0||gradeTableSaving||bulkFinalizing||loadingGrades||loadingTpData||gradeImportPreview.length>0}
-                message={locked ? 'Finalisasi baru tidak tersedia saat semester dikunci.' : finalizableCount===0 ? 'Lengkapi nilai dan capaian TP terlebih dahulu untuk finalisasi.' : 'Proses penyimpanan sedang berlangsung.'}>
+                message={locked ? 'Finalisasi baru tidak tersedia saat semester dikunci.' : finalizableCount===0 ? '' : 'Proses penyimpanan sedang berlangsung.'}>
                 <button type="button" className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-[#14325C] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#102849] disabled:cursor-not-allowed disabled:opacity-50" onClick={openBulkFinalize} disabled={locked||gradeTableSaving||bulkFinalizing||loadingGrades||loadingTpData||gradeImportPreview.length>0||finalizableCount===0}>
                   <ShieldCheck size={14}/>{bulkFinalizing ? (gradeTableSaveProgress || 'Memproses…') : 'Simpan Penilaian'}
                 </button>
