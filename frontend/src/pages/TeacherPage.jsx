@@ -396,9 +396,14 @@ export default function TeacherPage() {
       achievementDescription: grade?.achievementDescription || '',
       dirty: false
     };
-    const formativeScores = (draft.formativeScores || defaultFormativeScores)
-      .slice(0, visibleFormativeColumnCount)
-      .map(normalizeEditableScore);
+    // Buat sel Formatif kosong sesuai jumlah kolom yang terlihat.
+    // Tanpa TP dan tanpa nilai tersimpan, array sumber bisa kosong; tetap wajib
+    // menghasilkan minimal F1 agar guru dapat mengetik nilai lebih dahulu.
+    const sourceFormativeScores = draft.formativeScores || defaultFormativeScores;
+    const formativeScores = Array.from(
+      { length: visibleFormativeColumnCount },
+      (_, index) => normalizeEditableScore(sourceFormativeScores[index] ?? '')
+    );
     const summativeScores = Array.from(
       { length: summativeColumnCount },
       (_, index) => draft.summativeScores?.[index] ?? ''
