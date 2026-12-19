@@ -20,7 +20,7 @@ const APP = Object.freeze({
 /** Kolom sheet adalah kontrak database. Urutan kolom tidak boleh diubah tanpa migrasi. */
 const SCHEMAS = Object.freeze({
   Pengaturan: ['settingKey', 'settingValue', 'settingType', 'updatedAt', 'updatedBy'],
-  Users: ['userId', 'username', 'fullName', 'roles', 'passwordSalt', 'passwordHash', 'passwordAlgorithm', 'isActive', 'mustChangePassword', 'createdAt', 'updatedAt'],
+  Users: ['userId', 'username', 'fullName', 'roles', 'passwordSalt', 'passwordHash', 'passwordAlgorithm', 'isActive', 'mustChangePassword', 'createdAt', 'updatedAt', 'gender'],
   Jurusan: ['jurusanId', 'code', 'name', 'isActive', 'createdAt', 'updatedAt'],
   Kelas: ['classId', 'className', 'jurusanId', 'tingkat', 'academicYear', 'homeroomTeacherId', 'isActive', 'createdAt', 'updatedAt'],
   Siswa: ['studentId', 'nis', 'nisn', 'fullName', 'gender', 'birthPlace', 'birthDate', 'address', 'classId', 'enrollmentYear', 'isActive', 'createdAt', 'updatedAt'],
@@ -588,11 +588,20 @@ function requireRole_(user, allowedRoles) {
   if (!permitted) throw apiError_('FORBIDDEN', 'Akun tidak memiliki hak untuk menjalankan aksi ini.');
 }
 
+function normalizeProfileGender_(value) {
+  const normalized = String(value === null || value === undefined ? '' : value).trim().toUpperCase();
+  if (!normalized) return '';
+  if (['L', 'LAKI-LAKI', 'LAKI LAKI', 'MALE', 'M'].indexOf(normalized) !== -1) return 'L';
+  if (['P', 'PEREMPUAN', 'FEMALE', 'F'].indexOf(normalized) !== -1) return 'P';
+  throw apiError_('VALIDATION_ERROR', 'Jenis kelamin harus Laki-laki atau Perempuan.');
+}
+
 function publicUser_(user) {
   return {
     userId: user.userId,
     username: user.username,
     fullName: user.fullName,
+    gender: normalizeProfileGender_(user.gender),
     roles: parseJsonArray_(user.roles),
     isActive: toBoolean_(user.isActive),
     mustChangePassword: toBoolean_(user.mustChangePassword),
@@ -1535,7 +1544,8 @@ function createUser_(data, actor) {
     const now = nowIso_();
     const record = Object.assign({
       userId: makeId_(), username: username, fullName: fullName, roles: JSON.stringify(roles),
-      isActive: true, mustChangePassword: toBoolean_(data.mustChangePassword), createdAt: now, updatedAt: now
+      isActive: true, mustChangePassword: toBoolean_(data.mustChangePassword), createdAt: now, updatedAt: now,
+      gender: normalizeProfileGender_(data.gender)
     }, credentials);
     appendRecords_('Users', [record]);
     CacheService.getScriptCache().remove('users:rows:v1');
@@ -1563,6 +1573,7 @@ function updateUser_(data, actor) {
       if (!/^[a-z0-9._-]{3,60}$/.test(next.username)) throw apiError_('VALIDATION_ERROR', 'Username harus 3-60 karakter: huruf kecil, angka, titik, garis bawah, atau tanda hubung.');
     }
     if (data.fullName !== undefined) next.fullName = requiredString_(data.fullName, 'Nama lengkap', 150);
+    if (data.gender !== undefined) next.gender = normalizeProfileGender_(data.gender);
     if (data.roles !== undefined) next.roles = JSON.stringify(normalizeRoles_(data.roles));
     if (data.isActive !== undefined) next.isActive = data.isActive === true || String(data.isActive).toLowerCase() === 'true';
     const currentRoles = parseJsonArray_(current.roles);
@@ -1604,7 +1615,7 @@ function updateUser_(data, actor) {
     writeRecord_('Users', current._rowNumber, next);
     invalidateReferenceCache_('Users');
     try {
-      addLog_(actor, 'UPDATE', 'Users', userId, { fields: ['username', 'fullName', 'roles', 'isActive'].filter(function (field) { return data[field] !== undefined; }) });
+      addLog_(actor, 'UPDATE', 'Users', userId, { fields: ['username', 'fullName', 'gender', 'roles', 'isActive'].filter(function (field) { return data[field] !== undefined; }) });
     } catch (auditError) {
       invalidateReferenceCache_('Users');
       rollbackSingleRecordAfterAuditFailure_('Users', 'userId', next, current, auditError, 'Perubahan akun');
