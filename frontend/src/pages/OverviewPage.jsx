@@ -466,7 +466,7 @@ export default function OverviewPage() {
                                   );
                                 })}
                               </div>
-                            ) : <p className="text-[11px] text-muted">Belum ada mata pelajaran yang ditugaskan pada kelas ini.</p>}
+                            ) : <p className="text-[11px] text-muted">{Number(item.subjectCount || 0) > 0 ? 'Daftar mata pelajaran belum diterima dari backend. Perbarui deployment Apps Script agar nama mapel tampil.' : 'Belum ada mata pelajaran yang ditugaskan pada kelas ini.'}</p>}
                           </div>
                         </div>
                       ))}
