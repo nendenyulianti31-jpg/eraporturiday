@@ -76,7 +76,7 @@ function EmptyState({ title, description }) {
 }
 
 function TableCell({ children }) {
-  return <td className="whitespace-nowrap px-4 py-3 text-sm text-slate-600">{children ?? '—'}</td>;
+  return <td className="whitespace-normal break-words px-4 py-3 text-sm leading-5 text-slate-600">{children ?? '—'}</td>;
 }
 
 export default function AdminPage() {
@@ -1064,39 +1064,23 @@ export default function AdminPage() {
               {section === 'Siswa' ? <><button type="button" onClick={() => openCreate('Siswa')} className="button-secondary inline-flex items-center justify-center gap-2"><Plus size={15} />Tambah Siswa Manual</button><button type="button" onClick={() => setModal({ kind: 'student-tools' })} className="button-primary inline-flex items-center justify-center gap-2"><FileSpreadsheet size={15} />Impor / Unduh Excel</button></> : <button type="button" onClick={() => openCreate(section)} className="button-primary inline-flex items-center justify-center gap-2"><Plus size={16} />Tambah data</button>}
             </div></div>
           <div className="border-b border-line px-4 py-3 sm:px-5"><AdvancedTableToolbar search={search} onSearch={(v)=>{setSearch(v);setPage(1);}} columns={entityFilterColumns} filterKey={filterKey} onFilterKey={(v)=>{setFilterKey(v);setPage(1);}} filterValue={filterValue} onFilterValue={(v)=>{setFilterValue(v);setPage(1);}} sortKey={sortKey} onSortKey={(v)=>{setSortKey(v);setPage(1);}} sortDirection={sortDirection} onSortDirection={(v)=>{setSortDirection(v);setPage(1);}} onReset={()=>{setSearch('');setFilterKey('');setFilterValue('');setSortKey('');setSortDirection('asc');setPage(1);}} /></div>
-          <div className="w-full overflow-x-auto overflow-y-hidden">
-            <table className={section === 'Pengampu' ? 'w-full min-w-[820px] table-fixed text-left' : 'min-w-[680px] w-full text-left'}>
-              {section === 'Pengampu' && (
-                <colgroup>
-                  <col style={{ width: '20%' }}/>
-                  <col style={{ width: '24%' }}/>
-                  <col style={{ width: '15%' }}/>
-                  <col style={{ width: '15%' }}/>
-                  <col style={{ width: '12%' }}/>
-                  <col style={{ width: '14%' }}/>
-                </colgroup>
-              )}
+          <div className="w-full min-w-0">
+            <table className="w-full min-w-0 table-auto text-left">
               <thead className="bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-400">
                 <tr>
                   {ENTITY_CONFIG[section].columns.map((column) => (
-                    <th key={column} className={section === 'Pengampu' ? 'px-3 py-3 whitespace-normal ' + (column === 'semester' || column === 'academicYear' ? 'text-center' : 'text-left') : 'px-4 py-3'}>{columnLabel(column)}</th>
+                    <th key={column} className="whitespace-normal px-4 py-3">{columnLabel(column)}</th>
                   ))}
-                  <th className="px-5 py-3 text-right">Aksi</th>
+                  <th className="whitespace-nowrap px-4 py-3 text-right">Aksi</th>
                 </tr>
               </thead>
               <tbody key={page} className="divide-y divide-line pagination-page">
                 {entityPageRows.map((record) => (
                   <tr key={record[ENTITY_CONFIG[section].key]} className="hover:bg-slate-50/70">
                     {ENTITY_CONFIG[section].columns.map((column) => (
-                      section === 'Pengampu' ? (
-                        <td key={column} className={'min-w-0 px-3 py-3 align-middle text-[13px] leading-5 text-slate-600 whitespace-normal break-words ' + (column === 'academicYear' || column === 'semester' ? 'text-center tabular-nums' : '')}>
-                          {renderColumn(section, column, record, lookups)}
-                        </td>
-                      ) : (
-                        <TableCell key={column}>{renderColumn(section, column, record, lookups)}</TableCell>
-                      )
+                      <TableCell key={column}>{renderColumn(section, column, record, lookups)}</TableCell>
                     ))}
-                    <td className="px-4 py-3 align-middle">
+                    <td className="whitespace-nowrap px-4 py-3 align-middle">
                       <div className="flex justify-end gap-1">
                         {section === 'Kelas' && record.homeroomTeacherId && <button type="button" onClick={() => openHomeroomProfile(record)} title={'Kelola NIP/NUPTK wali kelas ' + (lookups.teachers[record.homeroomTeacherId] || '')} aria-label="Kelola NIP/NUPTK wali kelas" className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-brand-100 px-2 text-[11px] font-semibold text-brand-700 transition hover:bg-brand-50"><UserRound size={14}/>NIP/NUPTK</button>}
                         <button type="button" onClick={() => openEdit(section, record)} title="Edit" className="icon-button"><Pencil size={15} /></button>
