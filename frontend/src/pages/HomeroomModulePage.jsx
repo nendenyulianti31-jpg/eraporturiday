@@ -392,8 +392,8 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
               <div><h2 className="text-sm font-semibold text-ink">Tabel absensi siswa</h2><p className="mt-1 text-[11px] text-muted">Ubah angka langsung pada baris siswa, kemudian tekan Simpan pada baris yang sama.</p></div>
               <div className="relative w-full sm:max-w-xs"><Search size={15} className="pointer-events-none absolute left-3 top-3.5 text-slate-400"/><input className="field-control pl-9" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Cari nama siswa atau NIS…"/></div>
             </div>
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[850px] border-collapse text-left text-xs">
+            <div className="table-responsive">
+              <table className="w-full min-w-[820px] table-fixed border-collapse text-left text-xs">
                 <thead className="bg-slate-50 text-muted"><tr><th className="px-3 py-3 text-center font-semibold">No.</th><th className="px-3 py-3 font-semibold">Nama siswa</th><th className="px-3 py-3 font-semibold">NIS</th><th className="px-3 py-3 text-center font-semibold">Sakit</th><th className="px-3 py-3 text-center font-semibold">Izin</th><th className="px-3 py-3 text-center font-semibold">Tanpa keterangan</th><th className="px-3 py-3 text-center font-semibold">Total</th><th className="px-3 py-3 text-right font-semibold">Aksi</th></tr></thead>
                 <tbody>
                   {filteredStudents.map((student, index) => {
@@ -442,9 +442,9 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
                 <div><h2 className="text-sm font-semibold text-ink">Tabel nilai dan deskripsi kokurikuler</h2><p className="mt-1 text-[11px] text-muted">Satu baris untuk setiap pasangan siswa dan tema. Nilai akhir dihitung otomatis.</p></div>
                 <div className="relative w-full sm:max-w-xs"><Search size={15} className="pointer-events-none absolute left-3 top-3.5 text-slate-400"/><input className="field-control pl-9" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Cari nama siswa atau NIS…"/></div>
               </div>
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[1360px] border-collapse text-left text-[11px]">
-                  <thead className="bg-slate-50 text-muted"><tr><th className="px-3 py-3 text-center font-semibold">No.</th><th className="px-3 py-3 font-semibold">Nama siswa</th><th className="min-w-[180px] px-3 py-3 font-semibold">Tema</th><th className="px-3 py-3 text-center font-semibold">Proses (40%)</th><th className="px-3 py-3 text-center font-semibold">Produk/Karya (35%)</th><th className="px-3 py-3 text-center font-semibold">Refleksi (25%)</th><th className="px-3 py-3 text-center font-semibold">Nilai akhir</th><th className="px-3 py-3 font-semibold">Predikat</th><th className="min-w-[260px] px-3 py-3 font-semibold">Deskripsi kokurikuler</th><th className="px-3 py-3 text-right font-semibold">Aksi</th></tr></thead>
+              <div className="table-responsive">
+                <table className="w-full min-w-[1080px] table-fixed border-collapse text-left text-[11px]">
+                  <thead className="bg-slate-50 text-muted"><tr><th className="px-3 py-3 text-center font-semibold">No.</th><th className="px-3 py-3 font-semibold">Nama siswa</th><th className="min-w-0 px-3 py-3 font-semibold">Tema</th><th className="px-3 py-3 text-center font-semibold">Proses (40%)</th><th className="px-3 py-3 text-center font-semibold">Produk/Karya (35%)</th><th className="px-3 py-3 text-center font-semibold">Refleksi (25%)</th><th className="px-3 py-3 text-center font-semibold">Nilai akhir</th><th className="px-3 py-3 font-semibold">Predikat</th><th className="min-w-0 px-3 py-3 font-semibold">Deskripsi kokurikuler</th><th className="px-3 py-3 text-right font-semibold">Aksi</th></tr></thead>
                   <tbody>
                     {filteredStudents.flatMap((student, studentIndex) => p5Themes.map((theme, themeIndex) => {
                       const id = String(student.studentId);
@@ -480,9 +480,9 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
               <div><h2 className="text-sm font-semibold text-ink">Tabel ekstrakurikuler siswa</h2><p className="mt-1 text-[11px] text-muted">Setiap kegiatan memiliki baris tersendiri. Baris kosong tersedia untuk menambahkan kegiatan baru.</p></div>
               <div className="relative w-full sm:max-w-xs"><Search size={15} className="pointer-events-none absolute left-3 top-3.5 text-slate-400"/><input className="field-control pl-9" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Cari nama siswa atau NIS…"/></div>
             </div>
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[1120px] border-collapse text-left text-xs">
-                <thead className="bg-slate-50 text-muted"><tr><th className="px-3 py-3 text-center font-semibold">No.</th><th className="px-3 py-3 font-semibold">Nama siswa</th><th className="min-w-[180px] px-3 py-3 font-semibold">Nama kegiatan</th><th className="min-w-[180px] px-3 py-3 font-semibold">Predikat / pencapaian</th><th className="min-w-[300px] px-3 py-3 font-semibold">Keterangan</th><th className="px-3 py-3 text-right font-semibold">Aksi</th></tr></thead>
+            <div className="table-responsive">
+              <table className="w-full min-w-[960px] table-fixed border-collapse text-left text-xs">
+                <thead className="bg-slate-50 text-muted"><tr><th className="px-3 py-3 text-center font-semibold">No.</th><th className="px-3 py-3 font-semibold">Nama siswa</th><th className="min-w-0 px-3 py-3 font-semibold">Nama kegiatan</th><th className="min-w-0 px-3 py-3 font-semibold">Predikat / pencapaian</th><th className="min-w-0 px-3 py-3 font-semibold">Keterangan</th><th className="px-3 py-3 text-right font-semibold">Aksi</th></tr></thead>
                 <tbody>
                   {filteredStudents.flatMap((student, studentIndex) => {
                     const id = String(student.studentId);
@@ -514,9 +514,9 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
               <div><h2 className="text-sm font-semibold text-ink">Tabel catatan wali kelas</h2><p className="mt-1 text-[11px] text-muted">Catatan otomatis berdasarkan rerata nilai FINAL, alpa, dan predikat semua tema kokurikuler. Dapat disunting langsung.</p></div>
               <div className="relative w-full sm:max-w-xs"><Search size={15} className="pointer-events-none absolute left-3 top-3.5 text-slate-400"/><input className="field-control pl-9" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Cari nama siswa atau NIS…"/></div>
             </div>
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[1250px] border-collapse text-left text-[11px]">
-                <thead className="bg-slate-50 text-muted"><tr><th className="px-3 py-3 text-center font-semibold">No.</th><th className="px-3 py-3 font-semibold">Nama siswa</th><th className="px-3 py-3 text-center font-semibold">Rerata nilai rapor</th><th className="px-3 py-3 text-center font-semibold">Tanpa keterangan</th><th className="px-3 py-3 font-semibold">Predikat kokurikuler</th><th className="min-w-[430px] px-3 py-3 font-semibold">Catatan wali kelas otomatis</th><th className="px-3 py-3 text-right font-semibold">Aksi</th></tr></thead>
+            <div className="table-responsive">
+              <table className="w-full min-w-[1040px] table-fixed border-collapse text-left text-[11px]">
+                <thead className="bg-slate-50 text-muted"><tr><th className="px-3 py-3 text-center font-semibold">No.</th><th className="px-3 py-3 font-semibold">Nama siswa</th><th className="px-3 py-3 text-center font-semibold">Rerata nilai rapor</th><th className="px-3 py-3 text-center font-semibold">Tanpa keterangan</th><th className="px-3 py-3 font-semibold">Predikat kokurikuler</th><th className="min-w-0 px-3 py-3 font-semibold">Catatan wali kelas otomatis</th><th className="px-3 py-3 text-right font-semibold">Aksi</th></tr></thead>
                 <tbody>
                   {filteredStudents.map((student, index) => {
                     const id = String(student.studentId);
@@ -534,7 +534,7 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
                       <td className="px-3 py-3 text-center font-semibold tabular-nums">{average === null ? '—' : numberLabel(average)}</td>
                       <td className="px-3 py-3 text-center tabular-nums">{numberLabel(alpha)}</td>
                       <td className="px-3 py-3">{predicates.length ? predicates.join(', ') : 'Belum dinilai'}</td>
-                      <td className="px-2 py-2"><textarea className="field-control min-h-24 text-[11px] leading-5" rows={3} maxLength={2000} value={draft} disabled={locked || saving} onChange={(event) => setNoteDrafts((current) => ({ ...current, [id]: event.target.value }))}/><span className="mt-1 block text-right text-[9px] text-muted">{draft.length}/2000</span></td>
+                      <td className="px-2 py-2"><textarea className="field-control min-h-24 w-full min-w-0 text-[11px] leading-5" rows={3} maxLength={2000} value={draft} disabled={locked || saving} onChange={(event) => setNoteDrafts((current) => ({ ...current, [id]: event.target.value }))}/><span className="mt-1 block text-right text-[9px] text-muted">{draft.length}/2000</span></td>
                       <td className="px-3 py-3 text-right"><button type="button" className="button-primary min-h-9 whitespace-nowrap px-3 text-[11px]" disabled={locked || saving || !draft.trim()} title={locked ? 'Semester sedang dikunci oleh Admin.' : !draft.trim() ? 'Tulis catatan wali kelas sebelum menyimpan.' : 'Simpan catatan wali kelas'} onClick={() => saveRow('note:' + id, async () => {
                         await api.homeroomNoteSave({ studentId: id, classId, ...term, note: draft }, token);
                       }, 'Catatan wali kelas ' + student.fullName + ' berhasil disimpan.', id, () => setNoteDrafts((current) => { const next = { ...current }; delete next[id]; return next; }))}><Save size={13} className="mr-1 inline"/>{saving ? 'Menyimpan…' : 'Simpan'}</button></td>
