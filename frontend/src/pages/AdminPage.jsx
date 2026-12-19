@@ -76,7 +76,7 @@ function EmptyState({ title, description }) {
 }
 
 function TableCell({ children }) {
-  return <td className="whitespace-normal break-words px-4 py-3 align-middle text-sm text-slate-600">{children ?? '—'}</td>;
+  return <td className="whitespace-nowrap px-4 py-3 align-middle text-sm text-slate-600">{children ?? '—'}</td>;
 }
 
 export default function AdminPage() {
@@ -106,6 +106,8 @@ export default function AdminPage() {
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
+  const [completenessPage, setCompletenessPage] = useState(1);
+  const [completenessPageSize, setCompletenessPageSize] = useState(10);
   const [filterKey, setFilterKey] = useState('');
   const [filterValue, setFilterValue] = useState('');
   const [sortKey, setSortKey] = useState('');
@@ -242,11 +244,21 @@ export default function AdminPage() {
   },[users,search,filterKey,filterValue,sortKey,sortDirection]);
   const entityPageRows = useMemo(() => filteredEntityRows.slice((page-1)*pageSize,page*pageSize),[filteredEntityRows,page,pageSize]);
   const userPageRows = useMemo(() => filteredUsers.slice((page-1)*pageSize,page*pageSize),[filteredUsers,page,pageSize]);
+  const completenessPageRows = useMemo(
+    () => (completeness?.classes || []).slice((completenessPage - 1) * completenessPageSize, completenessPage * completenessPageSize),
+    [completeness?.classes, completenessPage, completenessPageSize]
+  );
   useEffect(() => {
     const total = ENTITY_KEYS.includes(section) ? filteredEntityRows.length : section === 'users' ? filteredUsers.length : 0;
     const maxPage = Math.max(1, Math.ceil(total / pageSize));
     if (page > maxPage) setPage(maxPage);
   }, [section, filteredEntityRows.length, filteredUsers.length, page, pageSize]);
+
+  useEffect(() => {
+    const total = completeness?.classes?.length || 0;
+    const maxPage = Math.max(1, Math.ceil(total / completenessPageSize));
+    if (completenessPage > maxPage) setCompletenessPage(maxPage);
+  }, [completeness?.classes?.length, completenessPage, completenessPageSize]);
 
 
   function showNotice(message, type = 'success') {
@@ -888,7 +900,37 @@ export default function AdminPage() {
             <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm">
               <div className="flex flex-col gap-2 border-b border-line px-5 py-4 sm:flex-row sm:items-center sm:justify-between"><div><h2 className="text-sm font-semibold text-ink">Kelengkapan nilai per kelas</h2><p className="mt-1 text-xs text-muted">Tahun ajaran {activeYear} · Semester {activeSemester.toLowerCase()}</p></div><button type="button" onClick={refreshCompleteness} className="text-xs font-semibold text-brand-600 hover:text-brand-700">Muat ulang</button></div>
               {!completeness?.classes?.length ? <EmptyState title="Belum ada data penugasan" description="Tambahkan kelas, siswa, mata pelajaran, dan penugasan guru untuk melihat kelengkapan nilai." /> : (
-                <div className="w-full min-w-0 overflow-hidden"><table className="w-full table-auto text-left"><thead className="bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-400"><tr><th className="px-5 py-3">Kelas</th><th className="px-4 py-3">Siswa</th><th className="px-4 py-3">Mapel</th><th className="px-4 py-3">Final</th><th className="px-5 py-3">Kelengkapan</th></tr></thead><tbody className="divide-y divide-line">{completeness.classes.map((item) => <tr key={item.classId}><td className="px-5 py-3"><p className="text-sm font-semibold text-ink">{item.className}</p><p className="text-xs text-muted">{item.jurusan || 'Jurusan belum ditentukan'}</p></td><TableCell>{item.studentCount}</TableCell><TableCell>{item.subjectCount}</TableCell><TableCell><span className="font-semibold text-ink">{item.finalized}</span><span className="text-xs text-muted"> / {item.expected}</span></TableCell><td className="px-5 py-3"><div className="flex items-center gap-3"><div className="h-1.5 w-24 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-brand-500" style={{ width: `${item.completionPercent}%` }} /></div><span className="text-xs font-semibold tabular-nums text-ink">{item.completionPercent}%</span></div><p className="mt-1 text-[10px] text-muted">{item.missing} belum diisi · {item.drafts} draft</p></td></tr>)}</tbody></table></div>
+                <div className="w-full overflow-x-auto">
+                  <table className="w-full min-w-max table-auto text-left">
+                    <thead className="bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                      <tr>
+                        <th className="whitespace-nowrap px-5 py-3">Kelas</th>
+                        <th className="whitespace-nowrap px-4 py-3">Siswa</th>
+                        <th className="whitespace-nowrap px-4 py-3">Mapel</th>
+                        <th className="whitespace-nowrap px-4 py-3">Final</th>
+                        <th className="whitespace-nowrap px-5 py-3">Kelengkapan</th>
+                      </tr>
+                    </thead>
+                    <tbody key={completenessPage} className="divide-y divide-line pagination-page">
+                      {completenessPageRows.map((item) => (
+                        <tr key={item.classId}>
+                          <td className="whitespace-nowrap px-5 py-3"><p className="text-sm font-semibold text-ink">{item.className}</p><p className="text-xs text-muted">{item.jurusan || 'Jurusan belum ditentukan'}</p></td>
+                          <TableCell>{item.studentCount}</TableCell>
+                          <TableCell>{item.subjectCount}</TableCell>
+                          <TableCell><span className="font-semibold text-ink">{item.finalized}</span><span className="text-xs text-muted"> / {item.expected}</span></TableCell>
+                          <td className="whitespace-nowrap px-5 py-3"><div className="flex items-center gap-3"><div className="h-1.5 w-24 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-brand-500" style={{ width: `${item.completionPercent}%` }} /></div><span className="text-xs font-semibold tabular-nums text-ink">{item.completionPercent}%</span></div><p className="mt-1 text-[10px] text-muted">{item.missing} belum diisi · {item.drafts} draft</p></td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <Pagination
+                  page={completenessPage}
+                  pageSize={completenessPageSize}
+                  total={completeness.classes.length}
+                  onPageChange={setCompletenessPage}
+                  onPageSizeChange={(size) => { setCompletenessPageSize(size); setCompletenessPage(1); }}
+                />
               )}
             </div>
             <div className="rounded-2xl border border-line bg-white p-5 shadow-sm">
@@ -1050,7 +1092,7 @@ export default function AdminPage() {
         <section className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm">
           <div className="flex flex-col gap-3 border-b border-line p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5"><div><h2 className="text-sm font-semibold text-ink">Pengguna & guru</h2><p className="mt-1 text-xs text-muted">Akun guru dikelola di sini. Satu akun dapat memiliki lebih dari satu peran.</p></div><button type="button" onClick={() => openUserModal()} className="button-primary inline-flex items-center justify-center gap-2"><Plus size={16} />Tambah pengguna</button></div>
           <div className="border-b border-line px-4 py-3 sm:px-5"><AdvancedTableToolbar search={search} onSearch={(v)=>{setSearch(v);setPage(1);}} columns={userFilterColumns} filterKey={filterKey} onFilterKey={(v)=>{setFilterKey(v);setPage(1);}} filterValue={filterValue} onFilterValue={(v)=>{setFilterValue(v);setPage(1);}} sortKey={sortKey} onSortKey={(v)=>{setSortKey(v);setPage(1);}} sortDirection={sortDirection} onSortDirection={(v)=>{setSortDirection(v);setPage(1);}} onReset={()=>{setSearch('');setFilterKey('');setFilterValue('');setSortKey('');setSortDirection('asc');setPage(1);}} /></div>
-          <div className="w-full min-w-0 overflow-hidden"><table className="w-full table-auto text-left"><thead className="bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-400"><tr><th className="px-5 py-3">Pengguna</th><th className="px-4 py-3">Hak akses</th><th className="px-4 py-3">Status</th><th className="px-5 py-3 text-right">Aksi</th></tr></thead><tbody key={page} className="divide-y divide-line pagination-page">{userPageRows.map((item) => <tr key={item.userId} className="hover:bg-slate-50/70"><td className="px-5 py-3"><p className="text-sm font-semibold text-ink">{item.fullName}</p><p className="text-xs text-muted">@{item.username}</p></td><td className="px-4 py-3"><div className="flex flex-wrap gap-1">{item.roles?.map((role) => <span key={role} className="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-semibold text-slate-600">{{ ADMIN: 'Admin', GURU_MAPEL: 'Guru Mapel', WALI_KELAS: 'Wali Kelas' }[role] || role}</span>)}</div></td><TableCell><span className={`rounded-full px-2 py-1 text-[10px] font-semibold ${isActive(item.isActive) ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>{displayBoolean(item.isActive)}</span></TableCell><td className="px-5 py-3"><div className="flex justify-end gap-1"><button type="button" title="Edit akun" onClick={() => openUserModal(item)} className="icon-button"><Pencil size={15} /></button><button type="button" title="Reset password" onClick={() => handleResetPassword(item)} className="icon-button"><KeyRound size={15} /></button></div></td></tr>)}</tbody></table></div>
+          <div className="w-full overflow-x-auto"><table className="w-full min-w-max table-auto text-left"><thead className="bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-400"><tr><th className="px-5 py-3">Pengguna</th><th className="px-4 py-3">Hak akses</th><th className="px-4 py-3">Status</th><th className="px-5 py-3 text-right">Aksi</th></tr></thead><tbody key={page} className="divide-y divide-line pagination-page">{userPageRows.map((item) => <tr key={item.userId} className="hover:bg-slate-50/70"><td className="px-5 py-3"><p className="text-sm font-semibold text-ink">{item.fullName}</p><p className="text-xs text-muted">@{item.username}</p></td><td className="px-4 py-3"><div className="flex flex-wrap gap-1">{item.roles?.map((role) => <span key={role} className="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-semibold text-slate-600">{{ ADMIN: 'Admin', GURU_MAPEL: 'Guru Mapel', WALI_KELAS: 'Wali Kelas' }[role] || role}</span>)}</div></td><TableCell><span className={`rounded-full px-2 py-1 text-[10px] font-semibold ${isActive(item.isActive) ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>{displayBoolean(item.isActive)}</span></TableCell><td className="px-5 py-3"><div className="flex justify-end gap-1"><button type="button" title="Edit akun" onClick={() => openUserModal(item)} className="icon-button"><Pencil size={15} /></button><button type="button" title="Reset password" onClick={() => handleResetPassword(item)} className="icon-button"><KeyRound size={15} /></button></div></td></tr>)}</tbody></table></div>
           <Pagination page={page} pageSize={pageSize} total={filteredUsers.length} onPageChange={setPage} onPageSizeChange={(size) => { setPageSize(size); setPage(1); }} />
           {filteredUsers.length === 0 && <EmptyState title="Belum ada pengguna" description="Tambahkan akun Admin, Guru Mata Pelajaran, atau Wali Kelas." />}
         </section>
@@ -1064,12 +1106,12 @@ export default function AdminPage() {
               {section === 'Siswa' ? <><button type="button" onClick={() => openCreate('Siswa')} className="button-secondary inline-flex items-center justify-center gap-2"><Plus size={15} />Tambah Siswa Manual</button><button type="button" onClick={() => setModal({ kind: 'student-tools' })} className="button-primary inline-flex items-center justify-center gap-2"><FileSpreadsheet size={15} />Impor / Unduh Excel</button></> : <button type="button" onClick={() => openCreate(section)} className="button-primary inline-flex items-center justify-center gap-2"><Plus size={16} />Tambah data</button>}
             </div></div>
           <div className="border-b border-line px-4 py-3 sm:px-5"><AdvancedTableToolbar search={search} onSearch={(v)=>{setSearch(v);setPage(1);}} columns={entityFilterColumns} filterKey={filterKey} onFilterKey={(v)=>{setFilterKey(v);setPage(1);}} filterValue={filterValue} onFilterValue={(v)=>{setFilterValue(v);setPage(1);}} sortKey={sortKey} onSortKey={(v)=>{setSortKey(v);setPage(1);}} sortDirection={sortDirection} onSortDirection={(v)=>{setSortDirection(v);setPage(1);}} onReset={()=>{setSearch('');setFilterKey('');setFilterValue('');setSortKey('');setSortDirection('asc');setPage(1);}} /></div>
-          <div className="w-full min-w-0 overflow-hidden">
-            <table className="w-full table-auto text-left">
+          <div className="w-full overflow-x-auto">
+            <table className="w-full min-w-max table-auto text-left">
               <thead className="bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-400">
                 <tr>
                   {ENTITY_CONFIG[section].columns.map((column) => (
-                    <th key={column} className="whitespace-normal px-4 py-3">{columnLabel(column)}</th>
+                    <th key={column} className="whitespace-nowrap px-4 py-3">{columnLabel(column)}</th>
                   ))}
                   <th className="whitespace-nowrap px-4 py-3 text-right">Aksi</th>
                 </tr>
