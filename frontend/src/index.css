@@ -886,6 +886,41 @@ button:focus-visible, a:focus-visible { outline-color: rgba(42,92,230,.42); }
 .sidebar-scroll-area::-webkit-scrollbar-thumb:hover { background: #AAB3C2; background-clip: padding-box; }
 
 
+/* Admin data tables: fixed to the card width; cell content must never create horizontal overflow. */
+.admin-entity-table-wrap {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+}
+.admin-entity-table {
+  display: table;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  table-layout: fixed !important;
+  border-collapse: collapse;
+}
+.admin-entity-table th,
+.admin-entity-table td {
+  min-width: 0 !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  vertical-align: middle;
+}
+.admin-entity-table th {
+  overflow-wrap: break-word;
+}
+.admin-entity-table td > * {
+  max-width: 100%;
+}
+.admin-entity-table td:last-child,
+.admin-entity-table th:last-child {
+  overflow-wrap: normal;
+}
+
 /* Final visual-system consistency: sky-blue accents, quiet neutrals, accessible tables */
 body { font-size: 16px; line-height: 1.6; color: #263244; }
 .table-scroll, .overflow-x-auto { scrollbar-color: #C7CDD8 transparent; }
