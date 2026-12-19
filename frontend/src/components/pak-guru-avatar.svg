@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200" role="img" aria-label="Foto Profil Pak Guru">
+  <defs>
+    <clipPath id="pak-guru-clip">
+      <circle cx="100" cy="100" r="79.5" />
+    </clipPath>
+  </defs>
+  <circle cx="100" cy="100" r="91" fill="none" stroke="#1D3E5E" stroke-width="10" />
+  <circle cx="100" cy="100" r="83" fill="none" stroke="#EBB23E" stroke-width="6.5" />
+  <g clip-path="url(#pak-guru-clip)">
+    <circle cx="100" cy="100" r="79.5" fill="#FCF1D8" />
+    <circle cx="100" cy="100" r="63" fill="#FFF9EC" opacity="0.9" />
+    <g fill="#EAD7B2" opacity="0.8">
+      <circle cx="49" cy="60" r="2.6" />
+      <circle cx="131" cy="43" r="2" />
+      <g transform="translate(40 83) rotate(-14)">
+        <rect x="-9" y="-12" width="18" height="24" rx="2" />
+        <rect x="-6" y="-8" width="10" height="4" rx="0.8" fill="#FCF1D8" />
+      </g>
+      <g transform="translate(48 119) rotate(-18)">
+        <path d="M-12 -8 L0 -4 L0 8 L-12 4 Z" fill="none" stroke="#EAD7B2" stroke-width="2" />
+        <path d="M12 -8 L0 -4 L0 8 L12 4 Z" fill="none" stroke="#EAD7B2" stroke-width="2" />
+      </g>
+      <g transform="translate(150 63) rotate(18)">
+        <path d="M-12 -8 L0 -4 L0 8 L-12 4 Z" fill="none" stroke="#EAD7B2" stroke-width="2" />
+        <path d="M12 -8 L0 -4 L0 8 L12 4 Z" fill="none" stroke="#EAD7B2" stroke-width="2" />
+      </g>
+      <g transform="translate(159 95) rotate(-16)">
+        <polygon points="-10,-2 2,-8 12,-2 0,4" />
+        <polygon points="-10,-2 0,4 0,9 -10,3" fill="#DFC79A" />
+        <polygon points="12,-2 0,4 0,9 12,3" fill="#FCF1D8" stroke="#EAD7B2" stroke-width="1" />
+      </g>
+    </g>
+    <path d="M34 190 C36 150, 48 132, 72 124 L128 124 C152 132, 164 150, 166 190 Z" fill="#C5A576" stroke="#765A38" stroke-width="1.6" />
+    <path d="M53 136 C47 154, 44 172, 44 188" fill="none" stroke="#8C6D46" stroke-width="1.4" />
+    <path d="M147 136 C153 154, 156 172, 156 188" fill="none" stroke="#8C6D46" stroke-width="1.4" />
+    <path d="M55 130 L74 123 L76 127 L57 134 Z" fill="#B59465" stroke="#765A38" stroke-width="1.1" />
+    <circle cx="71" cy="127" r="1.4" fill="#8C6D46" />
+    <path d="M145 130 L126 123 L124 127 L143 134 Z" fill="#B59465" stroke="#765A38" stroke-width="1.1" />
+    <circle cx="129" cy="127" r="1.4" fill="#8C6D46" />
+    <rect x="96.5" y="128" width="7" height="60" fill="#B99869" stroke="#765A38" stroke-width="1" />
+    <circle cx="100" cy="142" r="2.2" fill="#C5A576" stroke="#765A38" stroke-width="1" />
+    <circle cx="100" cy="161" r="2.2" fill="#C5A576" stroke="#765A38" stroke-width="1" />
+    <path d="M60 158 L89 158 L89 182 L60 182 Z" fill="#BA9A6C" stroke="#765A38" stroke-width="1.2" />
+    <path d="M59 158 L90 158 L90 164 L74.5 168 L59 164 Z" fill="#C5A576" stroke="#765A38" stroke-width="1.2" stroke-linejoin="round" />
+    <circle cx="74.5" cy="163" r="1.8" fill="#B08E60" stroke="#765A38" stroke-width="0.9" />
+    <path d="M111 158 L140 158 L140 182 L111 182 Z" fill="#BA9A6C" stroke="#765A38" stroke-width="1.2" />
+    <path d="M110 158 L141 158 L141 164 L125.5 168 L110 164 Z" fill="#C5A576" stroke="#765A38" stroke-width="1.2" stroke-linejoin="round" />
+    <circle cx="125.5" cy="163" r="1.8" fill="#B08E60" stroke="#765A38" stroke-width="0.9" />
+    <rect x="61" y="144" width="28" height="8.8" rx="1.6" fill="#2B2623" stroke="#E8DCCB" stroke-width="0.9" />
+    <text x="75" y="150.1" font-family="Arial, Helvetica, sans-serif" font-size="4.3" font-weight="700" fill="#FFFFFF" text-anchor="middle">PAK GURU</text>
+    <g transform="translate(125.5 148)">
+      <path d="M-6.5 -1 C-6.5 -5, -3.5 -6.5, 0 -6.5 C3.5 -6.5, 6.5 -5, 6.5 -1 C6.5 3.5, 4 6, 0 6.5 C-4 6, -6.5 3.5, -6.5 -1 Z" fill="#E3BC54" stroke="#8C6D1F" stroke-width="1" />
+      <path d="M-4 1 Q0 -5 4 1" fill="none" stroke="#8C6D1F" stroke-width="1" />
+      <circle cx="0" cy="-2.2" r="1.6" fill="#FFF2C2" stroke="#8C6D1F" stroke-width="0.7" />
+      <rect x="-3" y="1.5" width="6" height="2.2" rx="0.5" fill="#FFF2C2" stroke="#8C6D1F" stroke-width="0.7" />
+    </g>
+    <rect x="88" y="104" width="24" height="21" rx="5" fill="#D5A680" />
+    <polygon points="86,120 114,120 100,136" fill="#EAC09C" />
+    <path d="M84 114 L100 132 L85 137 L74 121 Z" fill="#C5A576" stroke="#765A38" stroke-width="1.3" stroke-linejoin="round" />
+    <path d="M116 114 L100 132 L115 137 L126 121 Z" fill="#C5A576" stroke="#765A38" stroke-width="1.3" stroke-linejoin="round" />
+    <ellipse cx="73" cy="80" rx="5.5" ry="7.5" fill="#EAC09C" stroke="#9C6D4E" stroke-width="1.2" />
+    <ellipse cx="127" cy="80" rx="5.5" ry="7.5" fill="#EAC09C" stroke="#9C6D4E" stroke-width="1.2" />
+    <path d="M74 72 C71 39, 129 39, 126 72 Z" fill="#262426" />
+    <path d="M75 68 C75 49, 125 49, 125 68 C125 91, 114 110, 100 110 C86 110, 75 91, 75 68 Z" fill="#EAC09C" stroke="#9C6D4E" stroke-width="1.2" />
+    <path d="M73 74 C70 46, 84 37, 102 37 C118 37, 129 48, 127 74 C124 62, 120 55, 112 56 C103 55, 92 52, 85 57 C79 60, 76 66, 73 74 Z" fill="#262426" />
+    <path d="M84 46 Q102 41 116 48" fill="none" stroke="#4D494D" stroke-width="2" stroke-linecap="round" />
+    <path d="M81 67 Q88 64 95 67" fill="none" stroke="#262426" stroke-width="2.5" stroke-linecap="round" />
+    <path d="M105 67 Q112 64 119 67" fill="none" stroke="#262426" stroke-width="2.5" stroke-linecap="round" />
+    <ellipse cx="88" cy="76.5" rx="4" ry="3" fill="#FFFFFF" />
+    <circle cx="88" cy="76.5" r="2.6" fill="#262426" />
+    <circle cx="89" cy="75.5" r="0.9" fill="#FFFFFF" />
+    <ellipse cx="112" cy="76.5" rx="4" ry="3" fill="#FFFFFF" />
+    <circle cx="112" cy="76.5" r="2.6" fill="#262426" />
+    <circle cx="113" cy="75.5" r="0.9" fill="#FFFFFF" />
+    <rect x="78.5" y="70" width="19" height="13" rx="4" fill="#FFFFFF" fill-opacity="0.12" stroke="#3B2F2C" stroke-width="2.1" />
+    <rect x="102.5" y="70" width="19" height="13" rx="4" fill="#FFFFFF" fill-opacity="0.12" stroke="#3B2F2C" stroke-width="2.1" />
+    <path d="M97.5 75 Q100 73.2 102.5 75" fill="none" stroke="#3B2F2C" stroke-width="2.1" />
+    <line x1="74" y1="73" x2="78.5" y2="74" stroke="#3B2F2C" stroke-width="1.9" />
+    <line x1="121.5" y1="74" x2="126" y2="73" stroke="#3B2F2C" stroke-width="1.9" />
+    <path d="M98.5 82 L96.8 86.5 Q100 88.5 103.2 86.5" fill="none" stroke="#BA8562" stroke-width="1.4" stroke-linecap="round" />
+    <path d="M87.5 92 Q94 87.8 100 90.5 Q106 87.8 112.5 92 Q106 93 100 92 Q94 93 87.5 92 Z" fill="#262426" />
+    <path d="M90 95 Q100 103 110 95 Q100 97 90 95 Z" fill="#FFFFFF" stroke="#9C4A42" stroke-width="1.3" stroke-linejoin="round" />
+  </g>
+</svg>
