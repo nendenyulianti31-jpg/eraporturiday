@@ -1237,8 +1237,8 @@ export default function TeacherPage() {
                 <button type="button" disabled={gradeImportSaving||locked} onClick={saveGradeImport} className="button-primary min-h-9 px-3 text-xs">{gradeImportSaving?'Menyimpan…':'Simpan hasil Excel'}</button>
               </div>
             </div>
-            <div className="max-h-60 overflow-auto">
-              <table className="w-full min-w-[680px] text-left text-xs">
+            <div className="table-responsive max-h-60 overflow-auto">
+              <table className="w-full min-w-[620px] table-fixed text-left text-xs">
                 <thead className="sticky top-0 bg-canvas text-muted"><tr>{['NIS','Nama siswa','Formatif / TP','Sumatif','ASTS','ASAS'].map(label=><th key={label} className="px-3 py-2 font-semibold">{label}</th>)}</tr></thead>
                 <tbody>{gradeImportPreview.slice(0,100).map(item=><tr key={item.studentId} className="border-t border-line"><td className="px-3 py-2 tabular-nums">{item.nis}</td><td className="px-3 py-2 font-medium">{item.studentName}</td><td className="px-3 py-2">{item.formativeScores.length?item.formativeScores.join(', '):(tpList.length?'Otomatis dari TP':'—')}</td><td className="px-3 py-2">{item.summativeScores.join(', ')}</td><td className="px-3 py-2">{item.asatScore}</td><td className="px-3 py-2">{item.asasScore}</td></tr>)}</tbody>
               </table>
@@ -1248,8 +1248,8 @@ export default function TeacherPage() {
 
           <div className="mt-3 overflow-hidden rounded-lg border border-line">
             {loadingGrades || loadingTpData ? <div className="p-3"><TableSkeleton rows={7} columns={activeGradeComponent === 'Formatif' ? 7 : 6}/></div> : !rows.length ? <div className="p-4"><EmptyState icon={Users} title="Belum ada siswa aktif" description="Pastikan siswa pada kelas atau kelompok penugasan ini sudah terdaftar dan berstatus aktif. Periksa menu Siswa bersama Admin."/></div> : (
-              <div className="max-h-[68vh] overflow-auto">
-                <table className="w-full min-w-[650px] border-collapse text-left text-xs">
+              <div className="grade-entry-table-wrap max-h-[68vh] overflow-auto">
+                <table className="grade-entry-table w-full min-w-[650px] border-collapse text-left text-xs">
                   <thead className="sticky top-0 z-10 bg-canvas text-[10px] text-muted"><tr>
                     <th className="w-12 border-b border-line px-3 py-3 text-center">No.</th><th className="w-24 border-b border-line px-3 py-3">NIS</th><th className="min-w-[190px] border-b border-line px-3 py-3">Nama Siswa</th>
                     {(activeGradeComponent==='Formatif'?Array.from({length:Math.max(formativeColumnCount,...tpList.map(tp=>Number(tp.sequence)||0),1)},(_,i)=>'F'+(i+1)):activeGradeComponent==='Sumatif'?Array.from({length:summativeColumnCount},(_,i)=>'U'+(i+1)):[activeGradeComponent]).map((label,index)=>{
