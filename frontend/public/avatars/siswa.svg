@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200" role="img" aria-label="Foto Profil Siswa SMK">
+  <defs>
+    <clipPath id="siswa-smk-clip">
+      <circle cx="100" cy="100" r="80" />
+    </clipPath>
+    <linearGradient id="siswa-smk-ring" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1E88E5" />
+      <stop offset="55%" stop-color="#6E8EA3" />
+      <stop offset="100%" stop-color="#E9A079" />
+    </linearGradient>
+  </defs>
+  <circle cx="100" cy="100" r="91" fill="none" stroke="url(#siswa-smk-ring)" stroke-width="10" />
+  <circle cx="100" cy="100" r="82.5" fill="none" stroke="#78909C" stroke-width="2.2" />
+  <g clip-path="url(#siswa-smk-clip)">
+    <circle cx="100" cy="100" r="80" fill="#F1F7FC" />
+    <circle cx="155" cy="126" r="38" fill="#FAD7BE" opacity="0.5" />
+    <g fill="none" stroke="#90A4AE" opacity="0.55">
+      <circle cx="48" cy="70" r="10.5" stroke-width="3.2" stroke-dasharray="4.1 4.15" />
+      <circle cx="48" cy="70" r="7.5" stroke-width="2.4" />
+      <circle cx="62" cy="56" r="5" stroke-width="2" stroke-dasharray="2.4 2.5" />
+      <circle cx="62" cy="56" r="3.4" stroke-width="1.3" />
+      <circle cx="147" cy="60" r="9.5" stroke-width="3" stroke-dasharray="3.7 3.76" />
+      <circle cx="147" cy="60" r="6.8" stroke-width="2.2" />
+      <circle cx="38" cy="99" r="5.5" stroke-width="2.2" stroke-dasharray="2.6 2.7" />
+      <circle cx="38" cy="99" r="3.8" stroke-width="1.4" />
+    </g>
+    <g transform="translate(154 85) rotate(42)" fill="none" stroke="#90A4AE" stroke-width="1.4" opacity="0.65">
+      <rect x="-2.5" y="-8" width="5" height="14" rx="0.8" />
+      <polygon points="-2.5,6 2.5,6 0,10" />
+    </g>
+    <g transform="translate(150 118) rotate(16)">
+      <path d="M-11 -6 L0 -3 L0 7 L-11 4 Z" fill="#FFF8F0" stroke="#E9A079" stroke-width="1.4" stroke-linejoin="round" />
+      <path d="M11 -6 L0 -3 L0 7 L11 4 Z" fill="#FFF8F0" stroke="#E9A079" stroke-width="1.4" stroke-linejoin="round" />
+      <line x1="-8" y1="-2" x2="-3" y2="-0.5" stroke="#E9A079" stroke-width="1" />
+      <line x1="3" y1="-0.5" x2="8" y2="-2" stroke="#E9A079" stroke-width="1" />
+    </g>
+    <path d="M36 82 L36 88 M33 85 L39 85" stroke="#90A4AE" stroke-width="1.3" stroke-linecap="round" opacity="0.6" />
+    <path d="M162 103 L162 109 M159 106 L165 106" stroke="#90A4AE" stroke-width="1.3" stroke-linecap="round" opacity="0.6" />
+    <path d="M36 190 C39 151, 52 130, 80 122 L120 122 C148 130, 161 151, 164 190 Z" fill="#FFFFFF" stroke="#546E7A" stroke-width="1.6" />
+    <path d="M62 140 C58 158, 56 172, 56 186" fill="none" stroke="#B0BEC5" stroke-width="1.5" />
+    <path d="M138 140 C142 158, 144 172, 144 186" fill="none" stroke="#B0BEC5" stroke-width="1.5" />
+    <path d="M78 124 Q82 156 80 184" fill="none" stroke="#E6EEF5" stroke-width="6" />
+    <path d="M122 124 Q118 156 120 184" fill="none" stroke="#E6EEF5" stroke-width="6" />
+    <g transform="translate(51 152) rotate(26)">
+      <rect x="-10" y="-4.8" width="20" height="9.6" rx="1.2" fill="#FFFFFF" stroke="#37474F" stroke-width="1.1" />
+      <text x="0" y="2.2" font-family="Arial, Helvetica, sans-serif" font-size="6.1" font-weight="700" fill="#263238" text-anchor="middle">SMK</text>
+    </g>
+    <g transform="translate(148 153) rotate(-18)">
+      <path d="M-8 -8 L8 -8 L8 2 C8 8, 0 11, 0 11 C0 11, -8 8, -8 2 Z" fill="#5FA8D3" stroke="#2C5E8A" stroke-width="1.2" />
+      <circle cx="0" cy="-1" r="3" fill="#FFFFFF" opacity="0.9" />
+    </g>
+    <rect x="111" y="142" width="24" height="28" rx="1.5" fill="#FFFFFF" stroke="#607D8B" stroke-width="1.2" />
+    <g transform="translate(123 156)">
+      <rect x="-6.5" y="-8.5" width="13" height="17" rx="1.6" fill="#6D382B" stroke="#D9A84E" stroke-width="1.1" />
+      <circle cx="0" cy="-2" r="3.4" fill="#FFF8E1" />
+      <path d="M0 -4.8 L0.9 -2.5 L3.2 -2.5 L1.3 -1 L2 1.2 L0 -0.2 L-2 1.2 L-1.3 -1 L-3.2 -2.5 L-0.9 -2.5 Z" fill="#D9822B" />
+      <rect x="-5" y="4" width="10" height="3.2" rx="0.6" fill="#2B221E" />
+      <text x="0" y="6.8" font-family="Arial, Helvetica, sans-serif" font-size="2.8" font-weight="700" fill="#FFFFFF" text-anchor="middle">OSIS</text>
+    </g>
+    <rect x="89" y="102" width="22" height="22" rx="5" fill="#E3B18A" />
+    <polygon points="88,118 112,118 100,130" fill="#F5C7A4" />
+    <polygon points="94,126 106,126 103.5,136 96.5,136" fill="#607D8B" stroke="#37474F" stroke-width="1.2" stroke-linejoin="round" />
+    <polygon points="96.5,136 103.5,136 108.5,184 91.5,184" fill="#78909C" stroke="#37474F" stroke-width="1.2" stroke-linejoin="round" />
+    <path d="M84 117 L100 132 L85 137 L77 123 Z" fill="#FFFFFF" stroke="#546E7A" stroke-width="1.3" stroke-linejoin="round" />
+    <path d="M116 117 L100 132 L115 137 L123 123 Z" fill="#FFFFFF" stroke="#546E7A" stroke-width="1.3" stroke-linejoin="round" />
+    <ellipse cx="74" cy="80" rx="5.5" ry="7.2" fill="#F5C7A4" stroke="#9C6D4E" stroke-width="1.1" />
+    <ellipse cx="126" cy="80" rx="5.5" ry="7.2" fill="#F5C7A4" stroke="#9C6D4E" stroke-width="1.1" />
+    <path d="M75 72 C73 41, 127 41, 125 72 Z" fill="#282A2E" />
+    <path d="M76 68 C76 49, 124 49, 124 68 C124 91, 113 109, 100 109 C87 109, 76 91, 76 68 Z" fill="#F5C7A4" stroke="#9C6D4E" stroke-width="1.1" />
+    <path d="M74 75 C72 59, 75 49, 82 44 L78 40 C86 38, 96 36, 108 38 C118 40, 128 49, 126 75 C124 62, 118 56, 111 58 C108 55, 104 54, 100 57 C95 54, 88 55, 84 61 C80 61, 76 67, 74 75 Z" fill="#282A2E" />
+    <path d="M88 46 Q102 41 115 48" fill="none" stroke="#4F545C" stroke-width="1.8" stroke-linecap="round" />
+    <path d="M82 67 Q88 64 94 67" fill="none" stroke="#282A2E" stroke-width="2.4" stroke-linecap="round" />
+    <path d="M106 67 Q112 64 118 67" fill="none" stroke="#282A2E" stroke-width="2.4" stroke-linecap="round" />
+    <ellipse cx="89" cy="76.5" rx="4.2" ry="3.6" fill="#FFFFFF" />
+    <circle cx="89" cy="76.5" r="2.8" fill="#2C2523" />
+    <circle cx="90.1" cy="75.4" r="1.1" fill="#FFFFFF" />
+    <ellipse cx="111" cy="76.5" rx="4.2" ry="3.6" fill="#FFFFFF" />
+    <circle cx="111" cy="76.5" r="2.8" fill="#2C2523" />
+    <circle cx="112.1" cy="75.4" r="1.1" fill="#FFFFFF" />
+    <path d="M98.5 83 L97.5 86.5 Q100 88 102.5 86.5" fill="none" stroke="#C78A68" stroke-width="1.3" stroke-linecap="round" />
+    <ellipse cx="83" cy="86" rx="4.5" ry="2.2" fill="#F19A8C" opacity="0.32" />
+    <ellipse cx="117" cy="86" rx="4.5" ry="2.2" fill="#F19A8C" opacity="0.32" />
+    <path d="M90 92.5 Q100 103 110 92.5 Z" fill="#B54B43" stroke="#8C332D" stroke-width="1.1" stroke-linejoin="round" />
+    <path d="M92.2 93.3 Q100 95.3 107.8 93.3 L106.5 96.2 Q100 97.2 93.5 96.2 Z" fill="#FFFFFF" />
+  </g>
+</svg>
