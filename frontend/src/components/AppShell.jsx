@@ -8,6 +8,10 @@ import {
 import { useAuth } from '../AuthContext.jsx';
 import { api } from '../api.js';
 import { DeleteManagerProvider } from './DeleteManager.jsx';
+import BuGuruAvatar from './bu-guru-avatar.svg';
+import PakGuruAvatar from './pak-guru-avatar.svg';
+import SiswaAvatar from './siswa-avatar.svg';
+import SiswiAvatar from './siswi-avatar.svg';
 
 const iconMap = {
   ADMIN: [
@@ -57,13 +61,13 @@ function ProfileAvatar({ gender, roles = [], className = 'h-9 w-9' }) {
   const isStudent = normalizedRoles.some((role) => ['SISWA', 'SISWI', 'MURID', 'STUDENT'].includes(role));
 
   if (isFemale || isMale) {
-    const avatarPath = isStudent
-      ? (isFemale ? '/avatars/siswi.svg' : '/avatars/siswa.svg')
-      : (isFemale ? '/avatars/bu-guru.svg' : '/avatars/pak-guru.svg');
+    const avatarImage = isStudent
+      ? (isFemale ? SiswiAvatar : SiswaAvatar)
+      : (isFemale ? BuGuruAvatar : PakGuruAvatar);
     const label = isStudent
       ? (isFemale ? 'Foto Profil Siswi SMK' : 'Foto Profil Siswa SMK')
       : (isFemale ? 'Foto Profil Bu Guru' : 'Foto Profil Pak Guru');
-    return <img src={avatarPath} className={className + ' object-contain'} alt={label} draggable="false" />;
+    return <img src={avatarImage} className={className + ' object-contain'} alt={label} draggable="false" />;
   }
 
   return (
