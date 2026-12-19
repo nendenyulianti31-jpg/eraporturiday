@@ -906,6 +906,11 @@ body { font-size: 16px; line-height: 1.6; color: #263244; }
 .grade-entry-table-wrap > table {
   max-width: 100%;
 }
+.table-responsive th,
+.table-responsive td {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .admin-assignment-table,
 .admin-entity-table,
 .admin-user-table,
