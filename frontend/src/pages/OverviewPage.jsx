@@ -430,17 +430,44 @@ export default function OverviewPage() {
               </div>
 
               <div data-dashboard-enter className="grid gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(280px,.65fr)]">
-                <Panel title="Kelengkapan per kelas" icon={Users} subtitle="Bandingkan progres finalisasi nilai pada setiap kelas tanggung jawab.">
+                <Panel title="Kelengkapan per kelas" icon={Users} subtitle="Progres nilai dan daftar mata pelajaran pada setiap kelas tanggung jawab.">
                   {homeroomData.classes?.length ? (
                     <div className="space-y-4">
                       {homeroomData.classes.map((item) => (
                         <div key={item.classId}>
                           <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-                            <div><p className="text-xs font-bold text-ink">{item.className}</p><p className="text-[10px] text-muted">{item.jurusan} · {item.studentCount} siswa · {item.subjectCount} mapel</p></div>
+                            <div><p className="text-xs font-bold text-ink">{item.className}</p><p className="text-[10px] text-muted">{item.jurusan} · {item.studentCount} siswa · {item.subjects?.length ?? item.subjectCount} mapel</p></div>
                             <strong className="text-xs tabular-nums text-brand-700">{fmt(item.completionPercent)}%</strong>
                           </div>
                           <div className="h-2.5 overflow-hidden rounded-full bg-slate-100"><div data-chart-fill className="h-full origin-left rounded-full bg-gradient-to-r from-brand-700 to-cyan-500" style={{ width: `${Math.max(0, Math.min(100, Number(item.completionPercent || 0)))}%` }}/></div>
                           <div className="mt-1 flex justify-between text-[10px] text-muted"><span>{item.finalized}/{item.expected} final</span><span>{item.missing} belum diisi · {item.drafts} draft</span></div>
+                          <div className="mt-3">
+                            <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wide text-muted">Mata pelajaran</p>
+                            {item.subjects?.length ? (
+                              <div className="grid gap-1.5 sm:grid-cols-2">
+                                {item.subjects.map((subject) => {
+                                  const expected = Number(subject.expected || 0);
+                                  const entered = Number(subject.entered ?? (Number(subject.finalized || 0) + Number(subject.drafts || 0)));
+                                  const finalized = Number(subject.finalized || 0);
+                                  const drafts = Number(subject.drafts || 0);
+                                  const missing = Number(subject.missing ?? Math.max(0, expected - entered));
+                                  const complete = expected > 0 && finalized >= expected;
+                                  const hasInput = entered > 0;
+                                  return (
+                                    <div key={subject.subjectId} className="flex min-w-0 items-center justify-between gap-2 rounded-lg border border-line bg-white px-2.5 py-2">
+                                      <div className="min-w-0">
+                                        <p className="break-words text-[11px] font-semibold leading-4 text-ink">{subject.subjectName}</p>
+                                        <p className="mt-0.5 text-[10px] leading-4 text-muted">Final {finalized} · Draft {drafts} · Belum {missing}</p>
+                                      </div>
+                                      <span className={`shrink-0 rounded-full px-2 py-1 text-[9px] font-semibold ${complete ? 'bg-emerald-50 text-emerald-700' : hasInput ? 'bg-blue-50 text-blue-700' : 'bg-slate-100 text-slate-600'}`}>
+                                        {complete ? 'Lengkap' : hasInput ? 'Ada input' : 'Belum diinput'}
+                                      </span>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            ) : <p className="text-[11px] text-muted">Belum ada mata pelajaran yang ditugaskan pada kelas ini.</p>}
+                          </div>
                         </div>
                       ))}
                     </div>
