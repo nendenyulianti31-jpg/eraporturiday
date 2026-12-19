@@ -3913,7 +3913,20 @@ function getGradeCompleteness_(data, homeroomUser) {
     let expected = 0;
     let finalized = 0;
     let drafts = 0;
+    const subjectProgressById = Object.create(null);
     classAssignments.forEach(function (assignment) {
+      const subjectId = String(assignment.subjectId || '').trim();
+      if (!subjectProgressById[subjectId]) {
+        const subjectRecord = findByIdCached_('Mapel', subjectId);
+        subjectProgressById[subjectId] = {
+          subjectId: subjectId,
+          subjectName: subjectRecord ? String(subjectRecord.subjectName || '').trim() : 'Mata pelajaran',
+          expected: 0,
+          finalized: 0,
+          drafts: 0
+        };
+      }
+      const subjectProgress = subjectProgressById[subjectId];
       const group = groupById[String(assignment.classId || '').trim()];
       classStudents.forEach(function (student) {
         if (group && !participants.some(function (participant) {
@@ -3921,20 +3934,41 @@ function getGradeCompleteness_(data, homeroomUser) {
             String(participant.studentId || '').trim() === String(student.studentId || '').trim();
         })) return;
         expected += 1;
+        subjectProgress.expected += 1;
         const gradeKey = JSON.stringify([
           String(classRecord.classId || '').trim(),
           String(student.studentId || '').trim(),
-          String(assignment.subjectId || '').trim()
+          subjectId
         ]);
         const grade = gradeByKey[gradeKey];
-        if (grade && grade.status === 'FINAL') finalized += 1;
-        else if (grade && grade.status === 'DRAFT') drafts += 1;
+        if (grade && grade.status === 'FINAL') {
+          finalized += 1;
+          subjectProgress.finalized += 1;
+        } else if (grade && grade.status === 'DRAFT') {
+          drafts += 1;
+          subjectProgress.drafts += 1;
+        }
       });
+    });
+    const subjects = Object.keys(subjectProgressById).map(function (subjectId) {
+      const item = subjectProgressById[subjectId];
+      const entered = item.finalized + item.drafts;
+      return {
+        subjectId: item.subjectId,
+        subjectName: item.subjectName || 'Mata pelajaran',
+        expected: item.expected,
+        finalized: item.finalized,
+        drafts: item.drafts,
+        missing: item.expected - entered,
+        entered: entered
+      };
+    }).sort(function (a, b) {
+      return a.subjectName.localeCompare(b.subjectName, 'id');
     });
     const major = findByIdCached_('Jurusan', classRecord.jurusanId);
     return {
       classId: classRecord.classId, className: classRecord.className, jurusan: major ? major.name : '',
-      studentCount: classStudents.length, subjectCount: classAssignments.length, expected: expected,
+      studentCount: classStudents.length, subjectCount: classAssignments.length, subjects: subjects, expected: expected,
       finalized: finalized, drafts: drafts, missing: expected - finalized - drafts,
       completionPercent: expected ? roundNumber_(finalized * 100 / expected, 1) : 0
     };
