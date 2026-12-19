@@ -49,6 +49,51 @@ const adminMenuGroups = [
   { label: 'Pengendalian', items: [{ id: 'lock', label: 'Kunci Semester', icon: Lock }] }
 ];
 
+function ProfileAvatar({ gender, className = 'h-9 w-9' }) {
+  const normalizedGender = String(gender || '').trim().toUpperCase();
+  const isFemale = ['P', 'PEREMPUAN', 'F', 'FEMALE'].includes(normalizedGender);
+  const isMale = ['L', 'LAKI-LAKI', 'MALE', 'M'].includes(normalizedGender);
+  const label = isFemale ? 'Avatar perempuan' : isMale ? 'Avatar laki-laki' : 'Avatar profil';
+  return (
+    <svg viewBox="0 0 64 64" className={className} role="img" aria-label={label} xmlns="http://www.w3.org/2000/svg">
+      <circle cx="32" cy="32" r="32" fill={isFemale ? '#FCE7F3' : isMale ? '#DBEAFE' : '#E8EDF3'} />
+      {!isFemale && !isMale ? (
+        <>
+          <path d="M10 61c1.8-12.7 10-19 22-19s20.2 6.3 22 19" fill="#94A3B8"/>
+          <path d="M23 28c0-9.2 3.8-15 9-15s9 5.8 9 15v7c0 7.2-4.1 12-9 12s-9-4.8-9-12z" fill="#F1C7A8"/>
+          <path d="M21 29c-1-10 3.2-18 11-18s12 8 11 18c-2.7-1-4.6-3.1-5.8-6.1-4.4 4.2-9.5 5.8-16.2 6.1z" fill="#64748B"/>
+          <path d="M28 36c1.1 1 2.3 1.5 4 1.5s2.9-.5 4-1.5" fill="none" stroke="#A45F4F" strokeWidth="1.5" strokeLinecap="round"/>
+          <circle cx="28.5" cy="30.5" r="1.2" fill="#334155"/><circle cx="35.5" cy="30.5" r="1.2" fill="#334155"/>
+        </>
+      ) : (
+        <>
+          {isFemale ? (
+            <>
+              <path d="M17 30c0-13 5.7-21 15-21s15 8 15 21v18c-2.1 7.2-7.7 10-15 10s-12.9-2.8-15-10z" fill="#56384A"/>
+              <path d="M10 62c1.8-13.1 10-19.5 22-19.5S52.2 48.9 54 62" fill="#BE7A9D"/>
+            </>
+          ) : (
+            <>
+              <path d="M17 28c0-12 5.7-19 15-19s15 7 15 19v5H17z" fill="#334155"/>
+              <path d="M10 62c1.8-13.1 10-19.5 22-19.5S52.2 48.9 54 62" fill="#4777B8"/>
+            </>
+          )}
+          <path d="M23 27c0-8.8 3.7-14 9-14s9 5.2 9 14v8.5c0 7.4-4.1 12-9 12s-9-4.6-9-12z" fill="#F2C7A5"/>
+          {isFemale ? (
+            <path d="M22.5 27c1.6-8.2 4.8-12.1 9.5-12.1s7.9 3.9 9.5 12.1c-4.5-1.8-7.6-5.4-9.1-8.2-2.2 4.2-5.3 6.7-9.9 8.2z" fill="#56384A"/>
+          ) : (
+            <path d="M22.5 27c.5-9.4 4-13.9 9.5-13.9s9 4.5 9.5 13.9c-3.8-2-6.8-4.7-9-8.2-2.1 3.5-5.1 6.2-10 8.2z" fill="#334155"/>
+          )}
+          <path d="M28 37c1.1 1 2.3 1.5 4 1.5s2.9-.5 4-1.5" fill="none" stroke="#A45F4F" strokeWidth="1.5" strokeLinecap="round"/>
+          <circle cx="28.5" cy="30.5" r="1.2" fill="#334155"/><circle cx="35.5" cy="30.5" r="1.2" fill="#334155"/>
+          <path d="M25 27.5c1-.7 2.1-1 3.2-.7M35.8 26.8c1.1-.3 2.2 0 3.2.7" fill="none" stroke={isFemale ? '#56384A' : '#334155'} strokeWidth="1.2" strokeLinecap="round"/>
+        </>
+      )}
+      <path d="M21 61c2.2-8.4 6.3-12.5 11-12.5S40.8 52.6 43 61" fill="none" stroke="rgba(255,255,255,.48)" strokeWidth="1.4"/>
+    </svg>
+  );
+}
+
 function roleLabel(roles = []) {
   if (roles.includes('ADMIN')) return 'Administrator';
   if (roles.includes('GURU_MAPEL') && roles.includes('WALI_KELAS')) return 'Guru & Wali Kelas';
@@ -525,8 +570,8 @@ export default function AppShell() {
         {collapsed ? (
           <div className="flex flex-col items-center gap-2">
             <div title={(user?.fullName || "Pengguna") + " · " + roleLabel(user?.roles)} aria-label={(user?.fullName || "Pengguna") + " · " + roleLabel(user?.roles)}
-              className="flex h-10 w-10 items-center justify-center rounded-full bg-canvas text-sm font-semibold text-brand-700">
-              {user?.fullName?.charAt(0)?.toUpperCase() || "U"}
+              className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-canvas">
+              <ProfileAvatar gender={user?.gender} className="h-10 w-10"/>
             </div>
             <button type="button" onClick={() => setLogoutConfirmOpen(true)} title="Keluar" aria-label="Keluar"
               className="flex h-11 w-11 items-center justify-center rounded-xl text-slate-600 transition hover:bg-red-50 hover:text-red-700">
@@ -536,7 +581,7 @@ export default function AppShell() {
         ) : (
           <>
             <div className="mb-3 flex items-center gap-3 rounded-xl bg-canvas p-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-sm font-semibold text-brand-700">{user?.fullName?.charAt(0)?.toUpperCase() || "U"}</div>
+              <div className="h-9 w-9 shrink-0 overflow-hidden rounded-full bg-white"><ProfileAvatar gender={user?.gender} className="h-9 w-9"/></div>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-xs font-semibold text-ink">{user?.fullName}</p>
                 <p className="truncate text-[11px] text-muted">{roleLabel(user?.roles)}</p>
