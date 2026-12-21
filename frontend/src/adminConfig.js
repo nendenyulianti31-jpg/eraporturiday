@@ -106,13 +106,10 @@ export const USER_ROLE_GROUPS = [
     ]
   },
   {
-    label: 'Peserta Didik & Eksternal',
-    description: 'Akses terbatas sesuai identitas dan hubungan pengguna dengan sekolah.',
+    label: 'Peserta Didik',
+    description: 'Akses peserta didik aktif sesuai identitas dan kelasnya.',
     roles: [
-      { value: 'SISWA', label: 'Siswa Aktif', description: 'Jadwal, absensi, nilai, tagihan, dan jurnal harian PKL.' },
-      { value: 'ALUMNI', label: 'Alumni', description: 'Portal lowongan BKK dan kuesioner Tracer Study (BMW).' },
-      { value: 'ORANG_TUA', label: 'Orang Tua / Wali Murid', description: 'Kehadiran anak, informasi perkembangan, tagihan, dan unduhan e-Rapor.' },
-      { value: 'PEMBIMBING_INDUSTRI', label: 'Pembimbing Industri / DUDI', description: 'Validasi jurnal/logbook dan nilai akhir PKL siswa bimbingan.' }
+      { value: 'SISWA', label: 'Siswa Aktif', description: 'Jadwal, absensi, nilai, tagihan, dan jurnal harian PKL.' }
     ]
   }
 ];
@@ -136,10 +133,7 @@ export const USER_FIELDS = [
     { value: 'GURU_MAPEL', label: 'Guru mata pelajaran / Produktif' },
     { value: 'WALI_KELAS', label: 'Wali kelas' },
     { value: 'GURU_BK', label: 'Guru BK' },
-    { value: 'SISWA', label: 'Siswa' },
-    { value: 'ALUMNI', label: 'Alumni' },
-    { value: 'ORANG_TUA', label: 'Orang tua' },
-    { value: 'PEMBIMBING_INDUSTRI', label: 'Pembimbing Industri' }
+    { value: 'SISWA', label: 'Siswa' }
   ], required: true },
   { name: 'isActive', label: 'Akun aktif', type: 'checkbox', defaultValue: true }
 ];
