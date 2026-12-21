@@ -1824,6 +1824,16 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     padding-right: 2px;
   }
 
+  .mobile-bottom-nav .mobile-bottom-link:nth-of-type(n+5) {
+    display: none !important;
+  }
+
+  .mobile-header-title > p:first-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   .mobile-bottom-nav button > span:last-child {
     max-width: 64px;
     overflow: hidden;
@@ -1899,6 +1909,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 
   .mobile-card-table td[data-label="No."] {
     display: none !important;
+  }
+
+  .mobile-card-table td[data-label="Informasi"] {
+    grid-column: 1 / -1;
   }
 
   .mobile-card-table td[data-label="Nama siswa"],
