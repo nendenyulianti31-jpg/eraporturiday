@@ -398,9 +398,11 @@ export default function WakaHumastriPage() {
       clean.name = clean.name.trim();
       clean.contactPerson = clean.contactPerson.trim();
     } else if (modal.kind === 'monitoring') {
-      if (!clean.student?.trim() || !clean.company?.trim() || !clean.date) throw new Error('Lengkapi siswa, tempat PKL, dan tanggal monitoring.');
+      if (!clean.student?.trim() || !clean.company?.trim() || !clean.date || !clean.technicalCompetency?.trim()) throw new Error('Lengkapi siswa, tempat PKL, tanggal, dan kompetensi teknis yang dipantau.');
+      if (clean.finalScore !== '' && clean.finalScore != null && (Number(clean.finalScore) < 0 || Number(clean.finalScore) > 100)) throw new Error('Nilai akhir PKL harus berada pada rentang 0 sampai 100.');
       clean.student = clean.student.trim();
       clean.company = clean.company.trim();
+      clean.finalScore = Number(clean.finalScore || 0);
     } else if (modal.kind === 'job') {
       if (!clean.title?.trim() || !clean.company?.trim() || !clean.deadline || Number(clean.vacancies) < 1) throw new Error('Lengkapi posisi, perusahaan, batas lamaran, dan kebutuhan tenaga kerja.');
       clean.vacancies = Number(clean.vacancies);
