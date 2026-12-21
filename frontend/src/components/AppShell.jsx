@@ -59,14 +59,17 @@ const iconMap = {
     { to: '/kepala-sekolah?module=persetujuan', label: 'Persetujuan Dokumen', icon: FileCheck2 },
     { to: '/kepala-sekolah?module=monitoring', label: 'Monitoring Sekolah', icon: BarChart3 }
   ],
-  WAKA_HUMASTRI_KAPROG: [
+  WAKASEK_HUBIN: [
     { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
     { to: '/waka-humastri?module=kerjasama', label: 'Kerja Sama Induk (MoU / PKS)', icon: Handshake },
     { to: '/waka-humastri?module=administrasi-pkl', label: 'Pedoman, Kalender & Surat PKL', icon: CalendarDays },
     { to: '/waka-humastri?module=sinkronisasi', label: 'Sinkronisasi & Guru Tamu', icon: Users },
     { to: '/waka-humastri?module=mitra', label: 'Direktori Mitra DUDI', icon: Building2 },
     { to: '/waka-humastri?module=bkk', label: 'BKK & Tracer Study', icon: BarChart3 },
-    { to: '/waka-humastri?module=jobfair', label: 'Job Fair & Rekrutmen Bersama', icon: Users },
+    { to: '/waka-humastri?module=jobfair', label: 'Job Fair & Rekrutmen Bersama', icon: Users }
+  ],
+  KAPROG: [
+    { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
     { to: '/waka-humastri?module=usulan-mitra', label: 'Usulan Mitra & PKS Jurusan', icon: Handshake },
     { to: '/waka-humastri?module=pkl', label: 'Penempatan PKL Jurusan', icon: BriefcaseBusiness },
     { to: '/waka-humastri?module=monitoring', label: 'Monitoring Jurnal & Nilai PKL', icon: ClipboardList },
@@ -123,7 +126,7 @@ const adminMenuGroups = [
     { id: 'previewKepalaSekolah', label: 'Preview Kepala Sekolah', icon: GraduationCap },
     { id: 'previewWakaKurikulum', label: 'Preview Waka Kurikulum', icon: BookOpen },
     { id: 'previewWakaKesiswaan', label: 'Preview Waka Kesiswaan', icon: ShieldCheck },
-    { id: 'previewWakaHumastri', label: 'Preview Waka Humastri / Kaprog', icon: Handshake }
+    { id: 'previewWakaHumastri', label: 'Preview Wakasek Hubin / Kaprog', icon: Handshake }
   ] }
 ];
 
