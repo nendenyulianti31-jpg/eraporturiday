@@ -16,6 +16,7 @@ const BendaharaPage = lazy(() => import('./pages/BendaharaPage.jsx'));
 const KepalaSekolahPage = lazy(() => import('./pages/KepalaSekolahPage.jsx'));
 const WakaKurikulumPage = lazy(() => import('./pages/WakaKurikulumPage.jsx'));
 const WakaKesiswaanPage = lazy(() => import('./pages/WakaKesiswaanPage.jsx'));
+const WakaHumastriPage = lazy(() => import('./pages/WakaHumastriPage.jsx'));
 
 function LoadingScreen() {
   return (
@@ -76,6 +77,9 @@ export default function App() {
       </Route>
       <Route element={<ProtectedLayout roles={['WAKA_KESISWAAN', 'ADMIN']} />}>
         <Route path="/waka-kesiswaan" element={<WakaKesiswaanPage />} />
+      </Route>
+      <Route element={<ProtectedLayout roles={['WAKA_HUMASTRI_KAPROG', 'ADMIN']} />}>
+        <Route path="/waka-humastri" element={<WakaHumastriPage />} />
       </Route>
       <Route element={<ProtectedLayout roles={['ADMIN']} />}>
         <Route path="/admin" element={<AdminPage />} />
