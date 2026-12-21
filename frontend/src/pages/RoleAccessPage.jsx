@@ -16,13 +16,7 @@ export default function RoleAccessPage() {
 
   const roles = Array.isArray(user.roles) ? user.roles : [];
   if (roles.includes('ADMIN')) return <Navigate to="/admin" replace />;
-  if (roles.includes('STAF_TU')) return <Navigate to="/tu" replace />;
-  if (roles.includes('BENDAHARA')) return <Navigate to="/bendahara" replace />;
-  if (roles.includes('KEPALA_SEKOLAH')) return <Navigate to="/kepala-sekolah" replace />;
-  if (roles.includes('WAKA_KURIKULUM')) return <Navigate to="/waka-kurikulum" replace />;
-  if (roles.includes('WAKA_KESISWAAN')) return <Navigate to="/waka-kesiswaan" replace />;
-  if (roles.includes('GURU_MAPEL')) return <Navigate to="/teacher/overview" replace />;
-  if (roles.includes('WALI_KELAS')) return <Navigate to="/homeroom" replace />;
+  if (roles.length) return <Navigate to="/dashboard" replace />;
 
   const assignedRoles = USER_ROLE_GROUPS
     .map((group) => ({ ...group, roles: group.roles.filter((role) => roles.includes(role.value)) }))
