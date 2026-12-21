@@ -21,7 +21,8 @@ const iconMap = {
   GURU_MAPEL: [
     { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
     { to: '/teacher?tab=nilai', label: 'Input Penilaian', icon: Users },
-    { to: '/teacher?tab=capaian', label: 'Capaian Kompetensi', icon: FilePenLine }
+    { to: '/teacher?tab=capaian', label: 'Capaian Kompetensi', icon: FilePenLine },
+    { to: '/teacher/attendance-journal', label: 'Presensi & Jurnal Mengajar', icon: CalendarDays }
   ],
   WALI_KELAS: [
     { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
@@ -222,6 +223,7 @@ export default function AppShell() {
       '/dashboard',
       '/teacher?tab=nilai',
       '/teacher?tab=capaian',
+      '/teacher/attendance-journal',
       '/homeroom/attendance',
       '/homeroom/kokurikuler',
       '/homeroom/extracurricular',
