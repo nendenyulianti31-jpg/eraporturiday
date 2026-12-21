@@ -40,6 +40,13 @@ const iconMap = {
     { to: '/bendahara?module=kuitansi', label: 'Kuitansi', icon: Receipt },
     { to: '/bendahara?module=laporan', label: 'Laporan Keuangan', icon: BarChart3 }
   ],
+  WAKA_KURIKULUM: [
+    { to: '/waka-kurikulum', label: 'Ringkasan Kurikulum', icon: LayoutDashboard },
+    { to: '/waka-kurikulum?module=jadwal', label: 'Jadwal KBM & Bengkel', icon: CalendarDays },
+    { to: '/waka-kurikulum?module=beban', label: 'Pembagian Jam Mengajar', icon: Users },
+    { to: '/waka-kurikulum?module=erapor', label: 'Monitoring e-Rapor', icon: BookOpen },
+    { to: '/waka-kurikulum?module=kalender', label: 'Kalender Akademik', icon: CalendarDays }
+  ],
   KEPALA_SEKOLAH: [
     { to: '/kepala-sekolah', label: 'Ringkasan Eksekutif', icon: LayoutDashboard },
     { to: '/kepala-sekolah?module=persetujuan', label: 'Persetujuan Dokumen', icon: FileCheck2 },
@@ -78,7 +85,8 @@ const adminMenuGroups = [
   { label: 'Uji Coba', items: [
     { id: 'previewTU', label: 'Preview Staf TU', icon: BriefcaseBusiness },
     { id: 'previewBendahara', label: 'Preview Bendahara', icon: Wallet },
-    { id: 'previewKepalaSekolah', label: 'Preview Kepala Sekolah', icon: GraduationCap }
+    { id: 'previewKepalaSekolah', label: 'Preview Kepala Sekolah', icon: GraduationCap },
+    { id: 'previewWakaKurikulum', label: 'Preview Waka Kurikulum', icon: BookOpen }
   ] }
 ];
 
@@ -229,7 +237,7 @@ export default function AppShell() {
   const [returnAccessError, setReturnAccessError] = useState('');
   const roles = Array.isArray(user?.roles) ? user.roles : [];
   const isAdmin = roles.includes('ADMIN');
-  const adminSection = location.pathname === '/tu' ? 'previewTU' : (location.pathname === '/bendahara' ? 'previewBendahara' : (location.pathname === '/kepala-sekolah' ? 'previewKepalaSekolah' : (new URLSearchParams(location.search).get('section') || 'overview')));
+  const adminSection = location.pathname === '/tu' ? 'previewTU' : (location.pathname === '/bendahara' ? 'previewBendahara' : (location.pathname === '/kepala-sekolah' ? 'previewKepalaSekolah' : (location.pathname === '/waka-kurikulum' ? 'previewWakaKurikulum' : (new URLSearchParams(location.search).get('section') || 'overview'))));
   const activeAdminItem = adminMenuGroups.flatMap((group) => group.items).find((item) => item.id === adminSection);
   const activeAdminGroup = adminMenuGroups.find((group) => group.items.some((item) => item.id === adminSection))?.label || 'Ringkasan';
   // Semua kelompok menu terbuka saat pertama kali masuk. Setiap kelompok
@@ -254,6 +262,7 @@ export default function AppShell() {
       '/tu', '/tu?module=master', '/tu?module=mutasi', '/tu?module=surat', '/tu?module=inventaris', '/tu?module=ppdb',
       '/bendahara', '/bendahara?module=tarif', '/bendahara?module=tagihan', '/bendahara?module=verifikasi', '/bendahara?module=kuitansi', '/bendahara?module=laporan',
       '/kepala-sekolah', '/kepala-sekolah?module=persetujuan', '/kepala-sekolah?module=monitoring',
+      '/waka-kurikulum', '/waka-kurikulum?module=jadwal', '/waka-kurikulum?module=beban', '/waka-kurikulum?module=erapor', '/waka-kurikulum?module=kalender',
       '/homeroom/attendance',
       '/homeroom/kokurikuler',
       '/homeroom/extracurricular',
@@ -278,7 +287,8 @@ export default function AppShell() {
       { label: 'Pengelolaan Rapor', match: (item) => item.to.startsWith('/homeroom/') },
       { label: 'Tata Usaha', match: (item) => item.to.startsWith('/tu') },
       { label: 'Keuangan', match: (item) => item.to.startsWith('/bendahara') },
-      { label: 'Pimpinan Sekolah', match: (item) => item.to.startsWith('/kepala-sekolah') }
+      { label: 'Pimpinan Sekolah', match: (item) => item.to.startsWith('/kepala-sekolah') },
+      { label: 'Kurikulum', match: (item) => item.to.startsWith('/waka-kurikulum') }
     ];
     return groups
       .map((group) => ({ label: group.label, items: navItems.filter(group.match) }))
@@ -292,7 +302,7 @@ export default function AppShell() {
         description: group.label,
         group: group.label,
         icon: item.icon,
-        to: item.id === 'previewTU' ? '/tu' : (item.id === 'previewBendahara' ? '/bendahara' : (item.id === 'previewKepalaSekolah' ? '/kepala-sekolah' : (item.id === 'overview' ? '/admin' : '/admin?section=' + encodeURIComponent(item.id))))
+        to: item.id === 'previewTU' ? '/tu' : (item.id === 'previewBendahara' ? '/bendahara' : (item.id === 'previewKepalaSekolah' ? '/kepala-sekolah' : (item.id === 'previewWakaKurikulum' ? '/waka-kurikulum' : (item.id === 'overview' ? '/admin' : '/admin?section=' + encodeURIComponent(item.id)))))
       })));
     }
     return staffNavGroups.flatMap((group) => group.items.map((item) => ({
@@ -328,7 +338,8 @@ export default function AppShell() {
         { id: 'users', label: 'Pengguna', icon: Users },
         { id: 'previewTU', label: 'Preview TU', icon: BriefcaseBusiness },
         { id: 'previewBendahara', label: 'Preview Bendahara', icon: Wallet },
-        { id: 'previewKepalaSekolah', label: 'Preview Kepala Sekolah', icon: GraduationCap }
+        { id: 'previewKepalaSekolah', label: 'Preview Kepala Sekolah', icon: GraduationCap },
+        { id: 'previewWakaKurikulum', label: 'Preview Waka Kurikulum', icon: BookOpen }
       ]
     : navItems);
 
@@ -455,8 +466,8 @@ export default function AppShell() {
                   <div className="space-y-1">
                     {group.items.map((item) => {
                       const Icon = item.icon;
-                      const active = (location.pathname.startsWith("/admin") && adminSection === item.id) || (location.pathname === "/tu" && item.id === "previewTU") || (location.pathname === "/bendahara" && item.id === "previewBendahara") || (location.pathname === "/kepala-sekolah" && item.id === "previewKepalaSekolah");
-                      const to = item.id === "previewTU" ? "/tu" : (item.id === "previewBendahara" ? "/bendahara" : (item.id === "previewKepalaSekolah" ? "/kepala-sekolah" : (item.id === "overview" ? "/admin" : "/admin?section=" + encodeURIComponent(item.id))));
+                      const active = (location.pathname.startsWith("/admin") && adminSection === item.id) || (location.pathname === "/tu" && item.id === "previewTU") || (location.pathname === "/bendahara" && item.id === "previewBendahara") || (location.pathname === "/kepala-sekolah" && item.id === "previewKepalaSekolah") || (location.pathname === "/waka-kurikulum" && item.id === "previewWakaKurikulum");
+                      const to = item.id === "previewTU" ? "/tu" : (item.id === "previewBendahara" ? "/bendahara" : (item.id === "previewKepalaSekolah" ? "/kepala-sekolah" : (item.id === "previewWakaKurikulum" ? "/waka-kurikulum" : (item.id === "overview" ? "/admin" : "/admin?section=" + encodeURIComponent(item.id)))));
                       return (
                         <Link
                           key={item.id}
@@ -509,8 +520,8 @@ export default function AppShell() {
                       <div className="admin-nav-collapse-inner space-y-1 pb-1">
                         {group.items.map((item) => {
                           const Icon = item.icon;
-                          const active = (location.pathname.startsWith("/admin") && adminSection === item.id) || (location.pathname === "/tu" && item.id === "previewTU") || (location.pathname === "/bendahara" && item.id === "previewBendahara") || (location.pathname === "/kepala-sekolah" && item.id === "previewKepalaSekolah");
-                          const to = item.id === "previewTU" ? "/tu" : (item.id === "previewBendahara" ? "/bendahara" : (item.id === "previewKepalaSekolah" ? "/kepala-sekolah" : (item.id === "overview" ? "/admin" : "/admin?section=" + encodeURIComponent(item.id))));
+                          const active = (location.pathname.startsWith("/admin") && adminSection === item.id) || (location.pathname === "/tu" && item.id === "previewTU") || (location.pathname === "/bendahara" && item.id === "previewBendahara") || (location.pathname === "/kepala-sekolah" && item.id === "previewKepalaSekolah") || (location.pathname === "/waka-kurikulum" && item.id === "previewWakaKurikulum");
+                          const to = item.id === "previewTU" ? "/tu" : (item.id === "previewBendahara" ? "/bendahara" : (item.id === "previewKepalaSekolah" ? "/kepala-sekolah" : (item.id === "previewWakaKurikulum" ? "/waka-kurikulum" : (item.id === "overview" ? "/admin" : "/admin?section=" + encodeURIComponent(item.id)))));
                           return (
                             <Link
                               key={item.id}
@@ -679,9 +690,9 @@ export default function AppShell() {
         <div className="mx-auto flex min-h-[60px] max-w-2xl items-stretch justify-around gap-1 px-2 pt-1.5">
           {mobileLinks.map((item) => {
             const Icon = item.icon;
-            const to = isAdmin ? (item.id === 'previewTU' ? '/tu' : (item.id === 'previewBendahara' ? '/bendahara' : (item.id === 'previewKepalaSekolah' ? '/kepala-sekolah' : (item.id === 'overview' ? '/admin' : '/admin?section=' + encodeURIComponent(item.id))))) : item.to;
+            const to = isAdmin ? (item.id === 'previewTU' ? '/tu' : (item.id === 'previewBendahara' ? '/bendahara' : (item.id === 'previewKepalaSekolah' ? '/kepala-sekolah' : (item.id === 'previewWakaKurikulum' ? '/waka-kurikulum' : (item.id === 'overview' ? '/admin' : '/admin?section=' + encodeURIComponent(item.id)))))) : item.to;
             const active = isAdmin
-              ? (location.pathname.startsWith('/admin') && adminSection === item.id) || (location.pathname === '/tu' && item.id === 'previewTU') || (location.pathname === '/bendahara' && item.id === 'previewBendahara') || (location.pathname === '/kepala-sekolah' && item.id === 'previewKepalaSekolah')
+              ? (location.pathname.startsWith('/admin') && adminSection === item.id) || (location.pathname === '/tu' && item.id === 'previewTU') || (location.pathname === '/bendahara' && item.id === 'previewBendahara') || (location.pathname === '/kepala-sekolah' && item.id === 'previewKepalaSekolah') || (location.pathname === '/waka-kurikulum' && item.id === 'previewWakaKurikulum')
               : location.pathname.startsWith(item.to);
             return (
               <button key={item.id || item.to} type="button" aria-current={active ? 'page' : undefined}
