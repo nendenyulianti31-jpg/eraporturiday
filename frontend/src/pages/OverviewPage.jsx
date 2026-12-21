@@ -242,33 +242,7 @@ const ROLE_SUMMARY_STATS = {
       { label: 'Jurnal PKL', value: '—', hint: 'Menunggu data PKL', icon: Activity, tone: 'green' }
     ]
   },
-  ALUMNI: {
-    label: 'Statistik Alumni',
-    stats: [
-      { label: 'Lowongan tersedia', value: '—', hint: 'Menunggu integrasi BKK', icon: BriefcaseBusiness, tone: 'blue' },
-      { label: 'Tracer Study', value: '—', hint: 'Menunggu data alumni', icon: ClipboardList, tone: 'violet' },
-      { label: 'Alumni bekerja', value: '—', hint: 'Menunggu hasil tracer', icon: Activity, tone: 'green' },
-      { label: 'Pembaruan profil', value: '—', hint: 'Menunggu data akun', icon: Users, tone: 'amber' }
-    ]
-  },
-  ORANG_TUA: {
-    label: 'Statistik Orang Tua / Wali',
-    stats: [
-      { label: 'Kehadiran anak', value: '—', hint: 'Menunggu relasi akun anak', icon: CalendarDays, tone: 'blue' },
-      { label: 'Perkembangan belajar', value: '—', hint: 'Menunggu data rapor', icon: BookOpen, tone: 'violet' },
-      { label: 'Tagihan aktif', value: '—', hint: 'Menunggu integrasi keuangan', icon: Wallet, tone: 'amber' },
-      { label: 'Informasi terbaru', value: '—', hint: 'Menunggu data sekolah', icon: Activity, tone: 'green' }
-    ]
-  },
-  PEMBIMBING_INDUSTRI: {
-    label: 'Statistik Pembimbing Industri',
-    stats: [
-      { label: 'Siswa bimbingan', value: '—', hint: 'Menunggu penempatan PKL', icon: Users, tone: 'blue' },
-      { label: 'Jurnal menunggu validasi', value: '—', hint: 'Menunggu data logbook', icon: ClipboardList, tone: 'amber' },
-      { label: 'Jurnal tervalidasi', value: '—', hint: 'Menunggu data logbook', icon: CheckCircle2, tone: 'green' },
-      { label: 'Penilaian PKL', value: '—', hint: 'Menunggu data penilaian', icon: Award, tone: 'violet' }
-    ]
-  }
+
 };
 
 function buildTeacherStats(subjects, assignments) {
