@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../AuthContext.jsx';
 import { api } from '../api.js';
-import { ADMIN_NAV, ENTITY_CONFIG, USER_FIELDS } from '../adminConfig.js';
+import { ADMIN_NAV, ENTITY_CONFIG, USER_FIELDS, USER_ROLE_GROUPS, USER_ROLE_LABELS } from '../adminConfig.js';
 import { displayBoolean, parseCsv, prettyGroup } from '../utils.js';
 import Modal from '../components/Modal.jsx';
 import Pagination from '../components/Pagination.jsx';
@@ -247,7 +247,7 @@ export default function AdminPage() {
       const vals = {
         fullName: item.fullName,
         username: item.username,
-        roles: roles.join(' '),
+        roles: roles.map((role) => USER_ROLE_LABELS[role] || role).join(' '),
         isActive: displayBoolean(item.isActive)
       };
       const matchesRole = userRoleFilter === 'ALL' || roles.includes(userRoleFilter);
@@ -1128,19 +1128,21 @@ export default function AdminPage() {
           <div className="space-y-3 border-b border-line px-4 py-3 sm:px-5">
             <div className="flex flex-wrap items-center gap-2" aria-label="Filter peran pengguna">
               <span className="mr-1 text-[11px] font-semibold text-muted">Peran:</span>
-              {[
-                { value: 'ALL', label: 'Semua', count: userStats.total },
-                { value: 'GURU_MAPEL', label: 'Guru Mapel', count: users.filter((item) => (item.roles || []).includes('GURU_MAPEL')).length },
-                { value: 'WALI_KELAS', label: 'Wali Kelas', count: users.filter((item) => (item.roles || []).includes('WALI_KELAS')).length },
-                { value: 'ADMIN', label: 'Admin', count: users.filter((item) => (item.roles || []).includes('ADMIN')).length }
-              ].map((item) => (
-                <button key={item.value} type="button" onClick={() => { setUserRoleFilter(item.value); setPage(1); }}
-                  aria-pressed={userRoleFilter === item.value}
-                  className={'inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition ' +
-                    (userRoleFilter === item.value ? 'bg-brand-600 text-white shadow-sm' : 'bg-canvas text-slate-600 hover:bg-slate-100')}>
-                  {item.label}<span className={userRoleFilter === item.value ? 'rounded-md bg-white/20 px-1.5 py-0.5 text-[10px]' : 'rounded-md bg-white px-1.5 py-0.5 text-[10px]'}>{item.count}</span>
-                </button>
-              ))}
+              <label className="flex min-w-0 flex-1 flex-col gap-1 sm:max-w-xl">
+                <span className="text-[10px] font-semibold uppercase tracking-wide text-muted">Filter berdasarkan role</span>
+                <select value={userRoleFilter} onChange={(event) => { setUserRoleFilter(event.target.value); setPage(1); }} className="field-control min-h-10">
+                  <option value="ALL">Semua role ({userStats.total})</option>
+                  {USER_ROLE_GROUPS.map((group) => (
+                    <optgroup key={group.label} label={group.label}>
+                      {group.roles.map((role) => (
+                        <option key={role.value} value={role.value}>
+                          {role.label} ({users.filter((item) => (item.roles || []).includes(role.value)).length})
+                        </option>
+                      ))}
+                    </optgroup>
+                  ))}
+                </select>
+              </label>
             </div>
             <div className="flex flex-wrap items-center gap-2" aria-label="Filter status pengguna">
               <span className="mr-1 text-[11px] font-semibold text-muted">Status:</span>
@@ -1159,7 +1161,7 @@ export default function AdminPage() {
             </div>
           </div>
           <div className="border-b border-line px-4 py-3 sm:px-5"><AdvancedTableToolbar search={search} onSearch={(v)=>{setSearch(v);setPage(1);}} columns={userFilterColumns} filterKey={filterKey} onFilterKey={(v)=>{setFilterKey(v);setPage(1);}} filterValue={filterValue} onFilterValue={(v)=>{setFilterValue(v);setPage(1);}} sortKey={sortKey} onSortKey={(v)=>{setSortKey(v);setPage(1);}} sortDirection={sortDirection} onSortDirection={(v)=>{setSortDirection(v);setPage(1);}} onReset={()=>{setSearch('');setFilterKey('');setFilterValue('');setSortKey('');setSortDirection('asc');setUserRoleFilter('ALL');setUserStatusFilter('ALL');setPage(1);}} /></div>
-          <div className="w-full"><table className="mobile-card-table mobile-card-table-admin-users w-full table-auto text-left"><thead className="bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-400"><tr><th className="px-5 py-3">Pengguna</th><th className="px-4 py-3">Hak akses</th><th className="px-4 py-3">Status</th><th className="px-5 py-3 text-right">Aksi</th></tr></thead><tbody key={page} className="divide-y divide-line pagination-content-enter">{userPageRows.map((item) => <tr key={item.userId} className="hover:bg-slate-50/70"><td data-label="Pengguna" className="px-5 py-3"><p className="text-sm font-semibold text-ink">{item.fullName}</p><p className="text-xs text-muted">@{item.username}</p></td><td data-label="Hak akses" className="px-4 py-3"><div className="flex flex-wrap gap-1">{item.roles?.map((role) => <span key={role} className="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-semibold text-slate-600">{{ ADMIN: 'Admin', GURU_MAPEL: 'Guru Mapel', WALI_KELAS: 'Wali Kelas' }[role] || role}</span>)}</div></td><TableCell dataLabel="Status"><span className={`rounded-full px-2 py-1 text-[10px] font-semibold ${isActive(item.isActive) ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>{displayBoolean(item.isActive)}</span></TableCell><td data-label="Aksi" className="px-5 py-3"><div className="flex justify-end gap-1"><button type="button" title="Edit akun" onClick={() => openUserModal(item)} className="icon-button"><Pencil size={15} /></button><button type="button" title="Reset password" onClick={() => handleResetPassword(item)} className="icon-button"><KeyRound size={15} /></button></div></td></tr>)}</tbody></table></div>
+          <div className="w-full"><table className="mobile-card-table mobile-card-table-admin-users w-full table-auto text-left"><thead className="bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-400"><tr><th className="px-5 py-3">Pengguna</th><th className="px-4 py-3">Hak akses</th><th className="px-4 py-3">Status</th><th className="px-5 py-3 text-right">Aksi</th></tr></thead><tbody key={page} className="divide-y divide-line pagination-content-enter">{userPageRows.map((item) => <tr key={item.userId} className="hover:bg-slate-50/70"><td data-label="Pengguna" className="px-5 py-3"><p className="text-sm font-semibold text-ink">{item.fullName}</p><p className="text-xs text-muted">@{item.username}</p></td><td data-label="Hak akses" className="px-4 py-3"><div className="flex flex-wrap gap-1">{item.roles?.map((role) => <span key={role} className="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-semibold text-slate-600">{USER_ROLE_LABELS[role] || role}</span>)}</div></td><TableCell dataLabel="Status"><span className={`rounded-full px-2 py-1 text-[10px] font-semibold ${isActive(item.isActive) ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>{displayBoolean(item.isActive)}</span></TableCell><td data-label="Aksi" className="px-5 py-3"><div className="flex justify-end gap-1"><button type="button" title="Edit akun" onClick={() => openUserModal(item)} className="icon-button"><Pencil size={15} /></button><button type="button" title="Reset password" onClick={() => handleResetPassword(item)} className="icon-button"><KeyRound size={15} /></button></div></td></tr>)}</tbody></table></div>
           <Pagination page={page} pageSize={pageSize} total={filteredUsers.length} onPageChange={setPage} onPageSizeChange={(size) => { setPageSize(size); setPage(1); }} />
           {filteredUsers.length === 0 && <EmptyState title="Belum ada pengguna" description="Tambahkan akun Admin, Guru Mata Pelajaran, atau Wali Kelas." />}
         </section>
