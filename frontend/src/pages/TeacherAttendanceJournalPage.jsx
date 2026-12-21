@@ -80,7 +80,7 @@ export default function TeacherAttendanceJournalPage() {
         if (!active) return;
         const nextStudents = result.students || [];
         setStudents(nextStudents);
-        setAttendance(Object.fromEntries(nextStudents.map((item) => [item.student.studentId, 'H'])));
+        setAttendance(Object.fromEntries(nextStudents.map((item) => [item.student.studentId, ''])));
       })
       .catch((err) => { if (active) setError(err.message || 'Daftar siswa belum dapat dimuat.'); })
       .finally(() => { if (active) setRosterLoading(false); });
@@ -94,7 +94,7 @@ export default function TeacherAttendanceJournalPage() {
   }, [students, query]);
 
   const totals = useMemo(() => STATUS_OPTIONS.reduce((result, option) => {
-    result[option.value] = students.filter(({ student }) => (attendance[student.studentId] || 'H') === option.value).length;
+    result[option.value] = students.filter(({ student }) => attendance[student.studentId] === option.value).length;
     return result;
   }, {}), [students, attendance]);
 
@@ -152,7 +152,7 @@ export default function TeacherAttendanceJournalPage() {
           </label>
           <label className="min-w-0">
             <span className="mb-1 block text-[11px] font-semibold text-slate-500">Tanggal</span>
-            <input type="date" value={date} onChange={(event) => setDate(event.target.value)} className="form-input min-h-11 w-full text-sm"/>
+            <input type="date" value={date} onChange={(event) => { setDate(event.target.value); setAttendance(Object.fromEntries(students.map(({ student }) => [student.studentId, '']))); }} className="form-input min-h-11 w-full text-sm"/>
           </label>
           <div className="grid grid-cols-2 gap-2">
             <div className="min-w-0">
@@ -198,7 +198,8 @@ export default function TeacherAttendanceJournalPage() {
               </div>
             </div>
             <div className="mt-3 flex flex-wrap gap-1.5">
-              {STATUS_OPTIONS.map((option) => (
+              <span className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-2.5 py-1.5 text-[11px]"><span className="font-semibold text-slate-600">Belum</span><strong className="tabular-nums text-ink">{Math.max(0, students.length - Object.values(totals).reduce((sum, value) => sum + value, 0))}</strong></span>
+            {STATUS_OPTIONS.map((option) => (
                 <span key={option.value} className="inline-flex items-center gap-1.5 rounded-lg bg-canvas px-2.5 py-1.5 text-[11px]">
                   <span className="font-semibold text-slate-600">{option.label}</span>
                   <strong className="tabular-nums text-ink">{totals[option.value] || 0}</strong>
@@ -213,7 +214,7 @@ export default function TeacherAttendanceJournalPage() {
           ) : (
             <div className="divide-y divide-line">
               {filteredStudents.map(({ student }, index) => {
-                const current = attendance[student.studentId] || 'H';
+                const current = attendance[student.studentId] || '';
                 return (
                   <div key={student.studentId} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2.5 px-3 py-3 transition-colors hover:bg-slate-50/70 sm:px-4">
                     <div className="flex min-w-0 items-center gap-2.5">
