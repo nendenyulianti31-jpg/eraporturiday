@@ -2074,3 +2074,181 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .mobile-network-label { display: none; }
   .mobile-bottom-nav button > span:last-child { max-width: 56px; font-size: 9px; }
 }
+
+
+/* Login page: dedicated phone layout only. Tablet and desktop styles remain unchanged. */
+@media (max-width: 640px) {
+  .login-page {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 100vh;
+    min-height: 100svh;
+    align-items: center;
+    justify-content: center;
+    overflow-x: clip;
+    overflow-y: auto;
+    padding: max(16px, env(safe-area-inset-top)) 12px max(20px, env(safe-area-inset-bottom));
+  }
+
+  .login-reference-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+    max-width: 480px;
+    height: auto;
+    min-height: 0;
+    border-radius: 18px;
+  }
+
+  .login-form-panel {
+    width: 100%;
+    min-width: 0;
+    justify-content: center;
+    padding: 30px 20px 28px;
+  }
+
+  .login-form-content {
+    width: 100%;
+    min-width: 0;
+    max-width: 440px;
+    margin-inline: auto;
+    transform: none;
+  }
+
+  .login-form-brand {
+    min-width: 0;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 26px;
+  }
+
+  .login-form-brand > .login-brand-logo {
+    width: 40px;
+    height: 40px;
+    flex: 0 0 40px;
+  }
+
+  .login-form-brand > .login-brand-identity {
+    min-width: 0;
+    max-width: calc(100% - 50px);
+    overflow-wrap: anywhere;
+  }
+
+  .login-brand-name,
+  .login-brand-school {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  .login-welcome {
+    margin: 0 0 24px;
+  }
+
+  .login-welcome h1 {
+    font-size: clamp(27px, 8vw, 34px);
+    line-height: 1.12;
+    overflow-wrap: anywhere;
+  }
+
+  .login-welcome p {
+    margin-top: 10px;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  .login-form,
+  .login-input-stack,
+  .login-form-control {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .login-input-stack {
+    gap: 10px;
+  }
+
+  .login-input {
+    width: 100%;
+    height: 54px;
+    min-height: 54px;
+    padding-left: 52px;
+    padding-right: 48px;
+    font-size: 16px;
+  }
+
+  .login-input-icon {
+    left: 15px;
+  }
+
+  .login-password-toggle {
+    width: 48px;
+    height: 54px;
+  }
+
+  .login-options {
+    display: flex;
+    min-height: 0;
+    align-items: flex-start;
+    justify-content: flex-start;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 16px;
+    font-size: 11px;
+  }
+
+  .login-remember {
+    min-height: 44px;
+    gap: 9px;
+    white-space: normal;
+  }
+
+  .login-remember input {
+    width: 20px;
+    height: 20px;
+    flex: 0 0 20px;
+  }
+
+  .login-help-text {
+    max-width: 100%;
+    font-size: 11px;
+    line-height: 1.5;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .login-submit {
+    width: 100%;
+    min-height: 54px;
+    margin-top: 22px;
+    font-size: 15px;
+  }
+
+  .login-error {
+    margin: 12px 0 0;
+    overflow-wrap: anywhere;
+  }
+
+  /* The photo area is intentionally hidden on phones; keep the form primary. */
+  .login-illustration-panel {
+    display: none !important;
+  }
+}
+
+@media (max-width: 360px) {
+  .login-page {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+
+  .login-form-panel {
+    padding: 26px 16px 24px;
+  }
+
+  .login-form-brand {
+    margin-bottom: 22px;
+  }
+
+  .login-welcome h1 {
+    font-size: 27px;
+  }
+}
