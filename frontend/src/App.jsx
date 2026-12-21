@@ -84,7 +84,7 @@ export default function App() {
       <Route element={<ProtectedLayout roles={['ADMIN']} />}>
         <Route path="/admin" element={<AdminPage />} />
       </Route>
-      <Route element={<ProtectedLayout roles={['STAF_TU', 'BENDAHARA', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'KAPROG', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'SISWA', 'ALUMNI', 'ORANG_TUA', 'PEMBIMBING_INDUSTRI']} />}>
+      <Route element={<ProtectedLayout roles={['STAF_TU', 'BENDAHARA', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'KAPROG', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'SISWA']} />}>
         <Route path="/dashboard" element={<OverviewPage />} />
       </Route>
       <Route element={<ProtectedLayout roles={['GURU_MAPEL']} />}>
