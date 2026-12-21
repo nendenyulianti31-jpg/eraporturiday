@@ -210,7 +210,8 @@ export default function AppShell() {
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const [returnAccessError, setReturnAccessError] = useState('');
-  const isAdmin = user?.roles?.includes('ADMIN');
+  const roles = Array.isArray(user?.roles) ? user.roles : [];
+  const isAdmin = roles.includes('ADMIN');
   const adminSection = location.pathname === '/tu' ? 'previewTU' : (new URLSearchParams(location.search).get('section') || 'overview');
   const activeAdminItem = adminMenuGroups.flatMap((group) => group.items).find((item) => item.id === adminSection);
   const activeAdminGroup = adminMenuGroups.find((group) => group.items.some((item) => item.id === adminSection))?.label || 'Ringkasan';
@@ -242,7 +243,7 @@ export default function AppShell() {
       '/homeroom/print'
     ];
     const byPath = new Map();
-    (user?.roles || []).flatMap((role) => iconMap[role] || []).forEach((item) => {
+    roles.flatMap((role) => iconMap[role] || []).forEach((item) => {
       if (!byPath.has(item.to)) byPath.set(item.to, item);
     });
     return [...byPath.values()].sort((a, b) => {
@@ -250,7 +251,7 @@ export default function AppShell() {
       const bIndex = order.indexOf(b.to);
       return (aIndex < 0 ? order.length : aIndex) - (bIndex < 0 ? order.length : bIndex);
     });
-  }, [user]);
+  }, [roles]);
   const staffNavGroups = useMemo(() => {
     const groups = [
       { label: 'Ringkasan', match: (item) => item.to === '/dashboard' },
@@ -575,9 +576,9 @@ export default function AppShell() {
       <div className={"mt-auto border-t border-line " + (collapsed ? "p-2" : "p-3")}>
         {collapsed ? (
           <div className="flex flex-col items-center gap-2">
-            <div title={(user?.fullName || "Pengguna") + " · " + roleLabel(user?.roles)} aria-label={(user?.fullName || "Pengguna") + " · " + roleLabel(user?.roles)}
+            <div title={(user?.fullName || "Pengguna") + " · " + roleLabel(roles)} aria-label={(user?.fullName || "Pengguna") + " · " + roleLabel(user?.roles)}
               className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-canvas">
-              <ProfileAvatar gender={user?.gender} roles={user?.roles} className="h-10 w-10"/>
+              <ProfileAvatar gender={user?.gender} roles={roles} className="h-10 w-10"/>
             </div>
             <button type="button" onClick={() => setLogoutConfirmOpen(true)} title="Keluar" aria-label="Keluar"
               className="flex h-11 w-11 items-center justify-center rounded-xl text-slate-600 transition hover:bg-red-50 hover:text-red-700">
