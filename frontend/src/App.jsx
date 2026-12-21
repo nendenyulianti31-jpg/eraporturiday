@@ -14,6 +14,7 @@ const HomeroomPKLPage = lazy(() => import('./pages/HomeroomPKLPage.jsx'));
 const StaffTUPage = lazy(() => import('./pages/StaffTUPage.jsx'));
 const BendaharaPage = lazy(() => import('./pages/BendaharaPage.jsx'));
 const KepalaSekolahPage = lazy(() => import('./pages/KepalaSekolahPage.jsx'));
+const WakaKurikulumPage = lazy(() => import('./pages/WakaKurikulumPage.jsx'));
 
 function LoadingScreen() {
   return (
@@ -46,6 +47,7 @@ function defaultPath(user) {
   if (roles.includes('STAF_TU')) return '/tu';
   if (roles.includes('BENDAHARA')) return '/bendahara';
   if (roles.includes('KEPALA_SEKOLAH')) return '/kepala-sekolah';
+  if (roles.includes('WAKA_KURIKULUM')) return '/waka-kurikulum';
   if (roles.includes('GURU_MAPEL') || roles.includes('WALI_KELAS')) return '/dashboard';
   return '/role-access';
 }
@@ -71,6 +73,9 @@ export default function App() {
       </Route>
       <Route element={<ProtectedLayout roles={['KEPALA_SEKOLAH', 'ADMIN']} />}>
         <Route path="/kepala-sekolah" element={<KepalaSekolahPage />} />
+      </Route>
+      <Route element={<ProtectedLayout roles={['WAKA_KURIKULUM', 'ADMIN']} />}>
+        <Route path="/waka-kurikulum" element={<WakaKurikulumPage />} />
       </Route>
       <Route element={<ProtectedLayout roles={['ADMIN']} />}>
         <Route path="/admin" element={<AdminPage />} />
