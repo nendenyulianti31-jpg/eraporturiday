@@ -462,7 +462,7 @@ export default function StaffTUPage() {
   return (
     <div className="mx-auto w-full max-w-7xl space-y-5">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div><p className="text-xs font-semibold text-brand-700">TATA USAHA</p><h1 className="mt-1 text-2xl font-bold tracking-tight text-ink">{selected?.title || 'Administrasi TU'}</h1><p className="mt-1 text-sm text-muted">{selected?.subtitle || 'Pusat layanan administrasi sekolah.'}</p></div>
+        <div><h1 className="text-2xl font-bold tracking-tight text-ink">{selected?.title || 'Administrasi TU'}</h1></div>
         {selected && <button type="button" onClick={() => openModule('')} className="button-secondary min-h-10 self-start">Kembali ke ringkasan</button>}
       </header>
 
