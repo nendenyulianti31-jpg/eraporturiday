@@ -299,7 +299,8 @@ function buildTeacherStats(subjects, assignments) {
 export default function OverviewPage() {
   const { token, user } = useAuth();
   const pageRef = useRef(null);
-  const roles = user?.roles || [];
+  const rawRoles = Array.isArray(user?.roles) ? user.roles : [];
+  const roles = rawRoles.map((role) => role === 'WAKA_HUMASTRI_KAPROG' ? 'KAPROG' : role);
   const isTeacher = roles.includes('GURU_MAPEL');
   const isHomeroom = roles.includes('WALI_KELAS');
   const [teacherAssignments, setTeacherAssignments] = useState([]);
