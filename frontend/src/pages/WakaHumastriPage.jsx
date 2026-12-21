@@ -366,7 +366,10 @@ export default function WakaHumastriPage() {
 
   const filteredPlacements = useMemo(() => filterRows(placements, (item) => [item.id, item.student, item.nis, item.className, item.program, item.company, item.schoolMentor].join(' ').toLowerCase().includes(query.toLowerCase())), [placements, query, statusFilter, sort]);
   const filteredPartners = useMemo(() => filterRows(partners, (item) => [item.id, item.name, item.sector, item.contactPerson, item.address, item.programs].join(' ').toLowerCase().includes(query.toLowerCase())), [partners, query, statusFilter, sort]);
-  const filteredMonitorings = useMemo(() => filterRows(monitorings, (item) => [item.id, item.student, item.className, item.company, item.logbook, item.schoolVisit, item.note].join(' ').toLowerCase().includes(query.toLowerCase()), { status: (item) => item.logbook }), [monitorings, query, statusFilter, sort]);
+  const filteredMonitorings = useMemo(() => filterRows(monitorings, (item) => [item.id, item.student, item.program, item.className, item.company, item.logbook, item.schoolVisit, item.note].join(' ').toLowerCase().includes(query.toLowerCase()), { status: (item) => item.logbook }), [monitorings, query, statusFilter, sort]);
+  const filteredMentorAssignments = useMemo(() => filterRows(mentorAssignments, (item) => [item.teacherName, item.username, item.program, item.className].join(' ').toLowerCase().includes(query.toLowerCase())), [mentorAssignments, query, statusFilter, sort]);
+  const teacherMonitoringRows = useMemo(() => filteredMonitorings.filter((item) => assignedClassNames.includes(item.className)), [filteredMonitorings, assignedClassNames]);
+  const teacherPlacementRows = useMemo(() => filteredPlacements.filter((item) => assignedClassNames.includes(item.className)), [filteredPlacements, assignedClassNames]);
   const filteredJobs = useMemo(() => filterRows(jobs, (item) => [item.title, item.company, item.program, item.type].join(' ').toLowerCase().includes(query.toLowerCase())), [jobs, query, statusFilter, sort]);
   const filteredJobFairs = useMemo(() => filterRows(jobFairs, (item) => [item.event, item.venue].join(' ').toLowerCase().includes(query.toLowerCase())), [jobFairs, query, statusFilter, sort]);
   const filteredAlumni = useMemo(() => filterRows(alumni, (item) => [item.id, item.name, item.program, item.graduationYear, item.company, item.status, item.followUp].join(' ').toLowerCase().includes(query.toLowerCase()), { status: (item) => item.status }), [alumni, query, statusFilter, sort]);
@@ -394,7 +397,8 @@ export default function WakaHumastriPage() {
       partner: { title: 'Tambah mitra DUDI', fields: PARTNER_FIELDS, record: { name: '', sector: '', contactPerson: '', phone: '', address: '', programs: 'PKL', mouUntil: '', status: 'Aktif' } },
       monitoring: { title: 'Tambah monitoring PKL', fields: MONITORING_FIELDS, record: { date: today, student: '', className: '', company: '', logbook: 'Belum Diisi', schoolVisit: 'Belum Dijadwalkan', note: '' } },
       job: { title: 'Tambah lowongan BKK', fields: JOB_FIELDS, record: { title: '', company: '', program: 'Semua Program', type: 'Full-time', deadline: today, vacancies: 1, status: 'Aktif' } },
-      jobfair: { title: 'Tambah Job Fair / Rekrutmen Bersama', fields: JOB_FAIR_FIELDS, record: { event: '', date: today, venue: '', companies: 0, vacancies: 0, participants: 0, status: 'Persiapan' } }
+      jobfair: { title: 'Tambah Job Fair / Rekrutmen Bersama', fields: JOB_FAIR_FIELDS, record: { event: '', date: today, venue: '', companies: 0, vacancies: 0, participants: 0, status: 'Persiapan' } },
+      mentorAssignment: { title: 'Tunjuk Guru Pembimbing PKL', fields: MENTOR_ASSIGNMENT_FIELDS, record: { teacherName: '', username: '', program: 'RPL', className: '', status: 'Aktif' } }
     };
     const config = configs[kind];
     if (config) setModal({ kind, ...config });
@@ -414,7 +418,8 @@ export default function WakaHumastriPage() {
       job: { title: 'Edit lowongan BKK', fields: JOB_FIELDS },
       jobfair: { title: 'Edit Job Fair / Rekrutmen Bersama', fields: JOB_FAIR_FIELDS },
       alumni: { title: 'Perbarui tracer study alumni', fields: ALUMNI_FIELDS },
-      program: { title: 'Edit program keahlian', fields: PROGRAM_FIELDS }
+      program: { title: 'Edit program keahlian', fields: PROGRAM_FIELDS },
+      mentorAssignment: { title: 'Ubah penugasan guru pembimbing PKL', fields: MENTOR_ASSIGNMENT_FIELDS }
     };
     const config = configs[kind];
     setModal({ kind, ...config, record: { ...record } });
@@ -422,6 +427,35 @@ export default function WakaHumastriPage() {
 
   async function saveModal(values) {
     const clean = { ...values };
+    if (modal.kind === 'mentorAssignment') {
+      if (!clean.teacherName?.trim() || !clean.username?.trim() || !clean.program || !clean.className?.trim()) {
+        throw new Error('Lengkapi nama guru, username e-Rapor, program keahlian, dan kelas penugasan.');
+      }
+      const username = normalizePklMentorUsername(clean.username);
+      const duplicate = mentorAssignments.some((item) =>
+        item.id !== editingId && item.status === 'Aktif' &&
+        normalizePklMentorUsername(item.username) === username &&
+        item.className.trim().toLowerCase() === clean.className.trim().toLowerCase()
+      );
+      if (duplicate) throw new Error('Guru tersebut sudah ditugaskan pada kelas ini.');
+      const record = {
+        ...clean,
+        id: editingId || 'GPM-' + String(Date.now()).slice(-6),
+        teacherName: clean.teacherName.trim(),
+        username,
+        className: clean.className.trim(),
+        assignedAt: editingId ? (mentorAssignments.find((item) => item.id === editingId)?.assignedAt || new Date().toISOString().slice(0, 10)) : new Date().toISOString().slice(0, 10)
+      };
+      const nextAssignments = editingId
+        ? mentorAssignments.map((item) => item.id === editingId ? record : item)
+        : [record, ...mentorAssignments];
+      setMentorAssignments(nextAssignments);
+      writePklMentorAssignments(nextAssignments);
+      notify('Penugasan guru pembimbing diperbarui. Menu PKL akan tersedia pada akun guru sesuai username dan kelas yang ditunjuk.');
+      setModal(null);
+      setEditingId(null);
+      return;
+    }
     if (modal.kind === 'agreement') {
       if (!clean.partner?.trim() || !clean.reference?.trim() || !clean.signedDate || !clean.expires) throw new Error('Lengkapi mitra, nomor dokumen, dan masa berlaku kerja sama.');
       clean.partner = clean.partner.trim();
