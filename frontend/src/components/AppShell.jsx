@@ -9,6 +9,7 @@ import { useAuth } from '../AuthContext.jsx';
 import { USER_ROLE_LABELS } from '../adminConfig.js';
 import { api } from '../api.js';
 import { DeleteManagerProvider } from './DeleteManager.jsx';
+import AcademicCalendarMini from './AcademicCalendarMini.jsx';
 import BuGuruAvatar from './bu-guru-avatar.svg';
 import PakGuruAvatar from './pak-guru-avatar.svg';
 import SiswaAvatar from './siswa-avatar.svg';
@@ -237,6 +238,11 @@ export default function AppShell() {
   const [returnAccessError, setReturnAccessError] = useState('');
   const roles = Array.isArray(user?.roles) ? user.roles : [];
   const isAdmin = roles.includes('ADMIN');
+  const routeParams = new URLSearchParams(location.search);
+  const isAdminOverview = location.pathname === '/admin' && (!routeParams.get('section') || routeParams.get('section') === 'overview');
+  const isRoleOverview = ['/dashboard', '/tu', '/bendahara', '/kepala-sekolah', '/waka-kurikulum'].includes(location.pathname)
+    && !routeParams.has('module') && !routeParams.has('tab') && !routeParams.has('section');
+  const showAcademicCalendarMini = isAdminOverview || isRoleOverview;
   const adminSection = location.pathname === '/tu' ? 'previewTU' : (location.pathname === '/bendahara' ? 'previewBendahara' : (location.pathname === '/kepala-sekolah' ? 'previewKepalaSekolah' : (location.pathname === '/waka-kurikulum' ? 'previewWakaKurikulum' : (new URLSearchParams(location.search).get('section') || 'overview'))));
   const activeAdminItem = adminMenuGroups.flatMap((group) => group.items).find((item) => item.id === adminSection);
   const activeAdminGroup = adminMenuGroups.find((group) => group.items.some((item) => item.id === adminSection))?.label || 'Ringkasan';
@@ -684,7 +690,7 @@ export default function AppShell() {
             </div>
           </div>
         )}
-        <main ref={mainRef} className="page-enter mx-auto w-full max-w-[1500px] p-4 pb-28 sm:p-6 sm:pb-28 lg:p-8 lg:pb-8"><Outlet /></main>
+        <main ref={mainRef} className="page-enter mx-auto w-full max-w-[1500px] p-4 pb-28 sm:p-6 sm:pb-28 lg:p-8 lg:pb-8"><Outlet />{showAcademicCalendarMini && <div className="mt-5"><AcademicCalendarMini /></div>}</main>
       <nav className="mobile-bottom-nav fixed inset-x-0 bottom-0 z-30 border-t border-line lg:hidden" aria-label="Navigasi utama">
         <div className="mx-auto flex min-h-[60px] max-w-2xl items-stretch justify-around gap-1 px-2 pt-1.5">
           {mobileLinks.map((item) => {
