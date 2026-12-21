@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { CalendarDays, Check, ClipboardCheck, Clock3, FileText, RefreshCw, Save, Search, Users } from 'lucide-react';
+import { CalendarDays, Check, FileText, RefreshCw, Search, Users } from 'lucide-react';
 import { useAuth } from '../AuthContext.jsx';
 import { api } from '../api.js';
 
 const STATUS_OPTIONS = [
-  { value: 'H', label: 'Hadir', short: 'H', className: 'border-emerald-200 bg-emerald-50 text-emerald-700' },
-  { value: 'S', label: 'Sakit', short: 'S', className: 'border-sky-200 bg-sky-50 text-sky-700' },
-  { value: 'I', label: 'Izin', short: 'I', className: 'border-amber-200 bg-amber-50 text-amber-700' },
-  { value: 'A', label: 'Alpa', short: 'A', className: 'border-rose-200 bg-rose-50 text-rose-700' },
-  { value: 'D', label: 'Dispensasi', short: 'D', className: 'border-violet-200 bg-violet-50 text-violet-700' }
+  { value: 'H', label: 'Hadir', short: 'H', active: 'border-emerald-600 bg-emerald-600 text-white' },
+  { value: 'S', label: 'Sakit', short: 'S', active: 'border-sky-600 bg-sky-600 text-white' },
+  { value: 'I', label: 'Izin', short: 'I', active: 'border-amber-500 bg-amber-500 text-white' },
+  { value: 'A', label: 'Alpa', short: 'A', active: 'border-rose-600 bg-rose-600 text-white' },
+  { value: 'D', label: 'Dispensasi', short: 'D', active: 'border-violet-600 bg-violet-600 text-white' }
 ];
 
 const todayValue = () => {
@@ -30,9 +30,9 @@ export default function TeacherAttendanceJournalPage() {
   const [loading, setLoading] = useState(true);
   const [rosterLoading, setRosterLoading] = useState(false);
   const [error, setError] = useState('');
-  const [previewNotice, setPreviewNotice] = useState(false);
 
   const selected = useMemo(() => assignments.find((item) => item.assignmentId === selectedKey) || null, [assignments, selectedKey]);
+
   const loadAssignments = useCallback(async () => {
     setLoading(true);
     setError('');
@@ -42,7 +42,7 @@ export default function TeacherAttendanceJournalPage() {
       setAssignments(next);
       setSelectedKey((current) => next.some((item) => item.assignmentId === current) ? current : next[0]?.assignmentId || '');
     } catch (err) {
-      setError(err.message || 'Jadwal mengajar belum dapat dimuat.');
+      setError(err.message || 'Penugasan belum dapat dimuat.');
     } finally {
       setLoading(false);
     }
@@ -54,7 +54,7 @@ export default function TeacherAttendanceJournalPage() {
     if (!selected) {
       setStudents([]);
       setAttendance({});
-      return;
+      return undefined;
     }
     let active = true;
     setRosterLoading(true);
@@ -91,87 +91,130 @@ export default function TeacherAttendanceJournalPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-5 pb-8">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <div className="mx-auto w-full max-w-7xl space-y-4 pb-8">
+      <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-brand-700"><CalendarDays size={15}/> AKADEMIK</div>
-          <h1 className="text-2xl font-bold tracking-tight text-ink">Presensi & Jurnal Mengajar</h1>
-          <p className="mt-1 text-sm text-muted">Catat kehadiran siswa dan kegiatan pembelajaran setiap pertemuan.</p>
+          <h1 className="text-xl font-bold tracking-tight text-ink sm:text-2xl">Presensi & Jurnal Mengajar</h1>
+          <p className="mt-1 text-xs text-muted sm:text-sm">Catat kehadiran dan materi pembelajaran.</p>
         </div>
-        <button type="button" onClick={loadAssignments} disabled={loading} className="button-secondary inline-flex min-h-10 items-center justify-center gap-2">
-          <RefreshCw size={15} className={loading ? 'animate-spin' : ''}/> Muat ulang
-        </button>
-      </div>
+        <div className="flex items-center gap-2">
+          <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[10px] font-semibold text-amber-800">Preview</span>
+          <button type="button" onClick={loadAssignments} disabled={loading} aria-label="Muat ulang penugasan" title="Muat ulang" className="icon-button">
+            <RefreshCw size={16} className={loading ? 'animate-spin' : ''}/>
+          </button>
+        </div>
+      </header>
 
-      <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-900">
-        <Clock3 size={16} className="mt-0.5 shrink-0"/>
-        <p>Mode preview. Daftar kelas dan siswa dibaca dari data penugasan, sedangkan presensi dan jurnal pada halaman ini belum disimpan ke Google Sheets.</p>
-      </div>
+      {error && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-700">{error}</div>}
 
-      {error && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</div>}
-
-      <section className="rounded-2xl border border-line bg-white p-4 shadow-sm sm:p-5">
-        <div className="mb-4 flex items-center gap-2"><CalendarDays size={17} className="text-brand-700"/><h2 className="text-sm font-semibold text-ink">Pertemuan hari ini</h2></div>
-        {loading ? <div className="py-10 text-center text-sm text-muted">Memuat penugasan…</div> : assignments.length === 0 ? (
-          <div className="rounded-xl bg-canvas px-4 py-8 text-center text-sm text-muted">Belum ada penugasan mengajar pada periode aktif.</div>
-        ) : (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <label className="sm:col-span-2 lg:col-span-2"><span className="mb-1.5 block text-xs font-semibold text-slate-600">Kelas dan mata pelajaran</span>
-              <select value={selectedKey} onChange={(event) => setSelectedKey(event.target.value)} className="form-input min-h-11 w-full">
-                {assignments.map((item) => <option key={item.assignmentId} value={item.assignmentId}>{item.class.className} · {item.subject.subjectName}</option>)}
-              </select>
-            </label>
-            <label><span className="mb-1.5 block text-xs font-semibold text-slate-600">Tanggal</span><input type="date" value={date} onChange={(event) => setDate(event.target.value)} className="form-input min-h-11 w-full"/></label>
-            <label><span className="mb-1.5 block text-xs font-semibold text-slate-600">Jam pelajaran</span><select value={period} onChange={(event) => setPeriod(event.target.value)} className="form-input min-h-11 w-full">{['1–2','3–4','5–6','7–8','9–10','11–12'].map((item) => <option key={item}>{item}</option>)}</select></label>
-          </div>
-        )}
-        {selected && <div className="mt-4 flex flex-wrap gap-2 text-xs">
-          <span className="rounded-lg bg-brand-50 px-3 py-2 font-semibold text-brand-800">{selected.class.className}</span>
-          <span className="rounded-lg bg-slate-100 px-3 py-2 font-medium text-slate-700">{selected.subject.subjectName}</span>
-          <span className="rounded-lg bg-slate-100 px-3 py-2 font-medium text-slate-700">{selected.academicYear} · {selected.semester}</span>
-        </div>}
+      <section className="rounded-2xl border border-line bg-white p-3 shadow-sm sm:p-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1.6fr)_minmax(0,.8fr)_minmax(0,.7fr)]">
+          <label className="min-w-0">
+            <span className="mb-1 block text-[11px] font-semibold text-slate-500">Kelas · Mata Pelajaran</span>
+            <select value={selectedKey} onChange={(event) => setSelectedKey(event.target.value)} disabled={loading || !assignments.length} className="form-input min-h-11 w-full text-sm">
+              {loading && <option value="">Memuat penugasan…</option>}
+              {!loading && assignments.length === 0 && <option value="">Belum ada penugasan</option>}
+              {assignments.map((item) => <option key={item.assignmentId} value={item.assignmentId}>{item.class.className} · {item.subject.subjectName}</option>)}
+            </select>
+          </label>
+          <label className="min-w-0">
+            <span className="mb-1 block text-[11px] font-semibold text-slate-500">Tanggal</span>
+            <input type="date" value={date} onChange={(event) => setDate(event.target.value)} className="form-input min-h-11 w-full text-sm"/>
+          </label>
+          <label className="min-w-0">
+            <span className="mb-1 block text-[11px] font-semibold text-slate-500">Jam Pelajaran</span>
+            <select value={period} onChange={(event) => setPeriod(event.target.value)} className="form-input min-h-11 w-full text-sm">
+              {['1–2','3–4','5–6','7–8','9–10','11–12'].map((item) => <option key={item}>{item}</option>)}
+            </select>
+          </label>
+        </div>
       </section>
 
-      <section className="rounded-2xl border border-line bg-white p-4 shadow-sm sm:p-5">
-        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div><h2 className="text-sm font-semibold text-ink">Presensi siswa</h2><p className="mt-1 text-xs text-muted">{students.length} siswa pada kelas terpilih</p></div>
-          <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={setAllPresent} disabled={!students.length || rosterLoading} className="button-secondary inline-flex min-h-9 items-center gap-2 text-xs"><Check size={14}/> Tandai semua hadir</button>
-            <label className="relative block"><Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Cari siswa…" className="form-input min-h-9 w-full pl-9 text-xs sm:w-52"/></label>
+      <section className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm">
+        <div className="border-b border-line p-3 sm:p-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-2">
+              <Users size={17} className="text-brand-700"/>
+              <h2 className="text-sm font-semibold text-ink">Kehadiran Siswa</h2>
+              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">{students.length}</span>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="relative min-w-0 flex-1 sm:flex-none">
+                <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/>
+                <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Cari siswa" aria-label="Cari siswa" className="form-input min-h-9 w-full pl-8 text-xs sm:w-48"/>
+              </label>
+              <button type="button" onClick={setAllPresent} disabled={!students.length || rosterLoading} className="button-secondary inline-flex min-h-9 items-center gap-1.5 px-3 text-xs">
+                <Check size={14}/> Semua Hadir
+              </button>
+            </div>
+          </div>
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            {STATUS_OPTIONS.map((option) => (
+              <span key={option.value} className="inline-flex items-center gap-1.5 rounded-lg bg-canvas px-2.5 py-1.5 text-[11px]">
+                <span className="font-semibold text-slate-600">{option.label}</span>
+                <strong className="tabular-nums text-ink">{totals[option.value] || 0}</strong>
+              </span>
+            ))}
           </div>
         </div>
 
-        <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-5">
-          {STATUS_OPTIONS.map((option) => <div key={option.value} className="rounded-xl border border-line bg-canvas px-3 py-2"><div className="flex items-center justify-between gap-2"><span className="text-xs text-muted">{option.label}</span><span className="text-sm font-bold tabular-nums text-ink">{totals[option.value] || 0}</span></div></div>)}
-        </div>
-
-        {rosterLoading ? <div className="py-10 text-center text-sm text-muted">Memuat daftar siswa…</div> : students.length === 0 ? (
-          <div className="rounded-xl bg-canvas px-4 py-10 text-center text-sm text-muted">Pilih penugasan untuk menampilkan daftar siswa.</div>
+        {rosterLoading ? <div className="py-12 text-center text-sm text-muted">Memuat siswa…</div> : students.length === 0 ? (
+          <div className="px-4 py-12 text-center text-sm text-muted">Pilih penugasan untuk melihat siswa.</div>
+        ) : filteredStudents.length === 0 ? (
+          <div className="px-4 py-10 text-center text-sm text-muted">Siswa tidak ditemukan.</div>
         ) : (
-          <div className="overflow-x-auto rounded-xl border border-line">
-            <table className="w-full min-w-[720px] border-collapse text-left">
-              <thead className="bg-slate-50"><tr className="text-[11px] font-semibold uppercase tracking-wide text-slate-500"><th className="w-14 px-3 py-3 text-center">No</th><th className="px-3 py-3">Nama siswa</th><th className="w-32 px-3 py-3">NIS</th><th className="px-3 py-3">Kehadiran</th></tr></thead>
-              <tbody className="divide-y divide-line">
-                {filteredStudents.map(({ student }, index) => {
-                  const current = attendance[student.studentId] || 'H';
-                  return <tr key={student.studentId} className="hover:bg-slate-50/70"><td className="px-3 py-3 text-center text-xs text-muted">{index + 1}</td><td className="px-3 py-3 text-sm font-medium text-ink">{student.fullName}</td><td className="px-3 py-3 text-xs tabular-nums text-muted">{student.nis || '—'}</td><td className="px-3 py-3"><div className="flex flex-wrap gap-1.5">{STATUS_OPTIONS.map((option) => <button key={option.value} type="button" onClick={() => markStatus(student.studentId, option.value)} aria-pressed={current === option.value} className={'min-h-8 rounded-lg border px-2.5 text-[11px] font-semibold transition ' + (current === option.value ? option.className + ' ring-1 ring-current/20' : 'border-line bg-white text-slate-500 hover:bg-slate-50')}>{option.label}</button>)}</div></td></tr>;
-                })}
-              </tbody>
-            </table>
-            {filteredStudents.length === 0 && <div className="px-4 py-8 text-center text-sm text-muted">Siswa tidak ditemukan.</div>}
+          <div className="divide-y divide-line">
+            {filteredStudents.map(({ student }, index) => {
+              const current = attendance[student.studentId] || 'H';
+              return (
+                <div key={student.studentId} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2.5 px-3 py-3 transition-colors hover:bg-slate-50/70 sm:px-4">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-50 text-[11px] font-bold text-brand-700">{String(index + 1).padStart(2, '0')}</span>
+                    <div className="min-w-0">
+                      <p className="truncate text-xs font-semibold text-ink sm:text-sm">{student.fullName}</p>
+                      <p className="mt-0.5 truncate text-[10px] text-muted">NIS {student.nis || '—'}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    {STATUS_OPTIONS.map((option) => (
+                      <button
+                        key={option.value}
+                        type="button"
+                        onClick={() => markStatus(student.studentId, option.value)}
+                        aria-label={option.label + ' - ' + student.fullName}
+                        aria-pressed={current === option.value}
+                        title={option.label}
+                        className={'flex h-9 w-9 items-center justify-center rounded-lg border text-xs font-bold transition sm:h-9 sm:w-10 ' + (current === option.value ? option.active + ' shadow-sm' : 'border-line bg-white text-slate-500 hover:border-slate-300 hover:bg-slate-50')}
+                      >{option.short}</button>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
           </div>
         )}
       </section>
 
-      <section className="rounded-2xl border border-line bg-white p-4 shadow-sm sm:p-5">
-        <div className="mb-4 flex items-center gap-2"><FileText size={17} className="text-brand-700"/><h2 className="text-sm font-semibold text-ink">Jurnal mengajar</h2></div>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <label className="sm:col-span-2"><span className="mb-1.5 block text-xs font-semibold text-slate-600">Materi / bahasan pembelajaran</span><textarea value={material} onChange={(event) => setMaterial(event.target.value)} rows={3} placeholder="Tuliskan materi yang disampaikan pada pertemuan ini…" className="form-input min-h-24 w-full resize-y"/></label>
-          <label className="sm:col-span-2"><span className="mb-1.5 block text-xs font-semibold text-slate-600">Catatan kegiatan belajar mengajar</span><textarea value={notes} onChange={(event) => setNotes(event.target.value)} rows={3} placeholder="Catatan singkat proses pembelajaran…" className="form-input min-h-24 w-full resize-y"/></label>
+      <section className="rounded-2xl border border-line bg-white p-3 shadow-sm sm:p-4">
+        <div className="mb-3 flex items-center gap-2">
+          <FileText size={17} className="text-brand-700"/>
+          <h2 className="text-sm font-semibold text-ink">Jurnal Mengajar</h2>
         </div>
-        <div className="mt-4 flex flex-col gap-3 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-between">
-          <span className="text-xs text-muted"><Users size={14} className="mr-1 inline-block"/> {students.length} siswa · {Object.values(attendance).filter((value) => value === 'H').length} hadir</span>
-          <button type="button" disabled className="button-primary inline-flex min-h-11 cursor-not-allowed items-center justify-center gap-2 opacity-60" title="Penyimpanan aktif setelah backend GAS modul presensi disiapkan"><Save size={15}/> Simpan presensi & jurnal</button>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="min-w-0">
+            <span className="mb-1 block text-[11px] font-semibold text-slate-500">Materi Pembelajaran</span>
+            <textarea value={material} onChange={(event) => setMaterial(event.target.value)} rows={3} placeholder="Materi yang diajarkan…" className="form-input min-h-24 w-full resize-y text-sm"/>
+          </label>
+          <label className="min-w-0">
+            <span className="mb-1 block text-[11px] font-semibold text-slate-500">Catatan</span>
+            <textarea value={notes} onChange={(event) => setNotes(event.target.value)} rows={3} placeholder="Catatan pembelajaran…" className="form-input min-h-24 w-full resize-y text-sm"/>
+          </label>
+        </div>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
+          <span className="text-[11px] text-muted">{students.length} siswa · {totals.H || 0} hadir</span>
+          <button type="button" disabled title="Belum aktif pada preview" className="button-primary inline-flex min-h-10 cursor-not-allowed items-center justify-center gap-2 px-4 opacity-60">
+            <Check size={15}/> Simpan
+          </button>
         </div>
       </section>
     </div>
