@@ -368,8 +368,8 @@ export default function WakaHumastriPage() {
   const filteredPartners = useMemo(() => filterRows(partners, (item) => [item.id, item.name, item.sector, item.contactPerson, item.address, item.programs].join(' ').toLowerCase().includes(query.toLowerCase())), [partners, query, statusFilter, sort]);
   const filteredMonitorings = useMemo(() => filterRows(monitorings, (item) => [item.id, item.student, item.program, item.className, item.company, item.logbook, item.schoolVisit, item.note].join(' ').toLowerCase().includes(query.toLowerCase()), { status: (item) => item.logbook }), [monitorings, query, statusFilter, sort]);
   const filteredMentorAssignments = useMemo(() => filterRows(mentorAssignments, (item) => [item.teacherName, item.username, item.program, item.className].join(' ').toLowerCase().includes(query.toLowerCase())), [mentorAssignments, query, statusFilter, sort]);
-  const teacherMonitoringRows = useMemo(() => filteredMonitorings.filter((item) => assignedClassNames.includes(item.className)), [filteredMonitorings, assignedClassNames]);
-  const teacherPlacementRows = useMemo(() => filteredPlacements.filter((item) => assignedClassNames.includes(item.className)), [filteredPlacements, assignedClassNames]);
+  const teacherMonitoringRows = useMemo(() => isAdmin ? filteredMonitorings : filteredMonitorings.filter((item) => assignedClassNames.includes(item.className)), [filteredMonitorings, assignedClassNames, isAdmin]);
+  const teacherPlacementRows = useMemo(() => isAdmin ? filteredPlacements : filteredPlacements.filter((item) => assignedClassNames.includes(item.className)), [filteredPlacements, assignedClassNames, isAdmin]);
   const filteredJobs = useMemo(() => filterRows(jobs, (item) => [item.title, item.company, item.program, item.type].join(' ').toLowerCase().includes(query.toLowerCase())), [jobs, query, statusFilter, sort]);
   const filteredJobFairs = useMemo(() => filterRows(jobFairs, (item) => [item.event, item.venue].join(' ').toLowerCase().includes(query.toLowerCase())), [jobFairs, query, statusFilter, sort]);
   const filteredAlumni = useMemo(() => filterRows(alumni, (item) => [item.id, item.name, item.program, item.graduationYear, item.company, item.status, item.followUp].join(' ').toLowerCase().includes(query.toLowerCase()), { status: (item) => item.status }), [alumni, query, statusFilter, sort]);
@@ -660,13 +660,96 @@ export default function WakaHumastriPage() {
     return (
       <div className="space-y-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div><h2 className="text-base font-bold text-ink">Operasional Teaching Factory dan Unit Produksi</h2><p className="mt-1 text-xs text-muted">Kaprog mengatur produksi di unit jurusan, jadwal keterlibatan siswa, dan kontrol kualitas hasil.</p></div>
+          <div><h2 className="text-base font-bold text-ink">Operasional Teaching Factory dan Unit Produksi</h2><p className="mt-1 text-xs text-muted">Hubin memantau dan mengoordinasikan pelaksanaan Teaching Factory serta Unit Produksi lintas program keahlian; operasional teknis harian tetap dicatat oleh jurusan.</p></div>
           <div className="flex gap-2"><button type="button" onClick={()=>exportCsv('teaching-factory-preview.csv',filteredTefa)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button><button type="button" onClick={()=>openCreate('tefa')} className="button-primary min-h-10 gap-2"><Plus size={15}/>Tambah Produksi</button></div>
         </div>
         {tableTools('Cari unit, produk/jasa, atau program...', ['Persiapan','Berjalan','Selesai','Perlu Tindak Lanjut'])}
         <DataTable label="Tabel Teaching Factory" minWidth="1120px">
           <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr><th className="px-3 py-3">No.</th><th className="px-3 py-3">Jurusan</th><th className="px-3 py-3">Unit TeFa</th><th className="px-3 py-3">Produk / Jasa</th><th className="px-3 py-3">Jadwal Siswa</th><th className="px-3 py-3">Siswa Terlibat</th><th className="px-3 py-3">Kontrol Kualitas</th><th className="px-3 py-3">Status Produksi</th><th className="px-3 py-3">Aksi</th></tr></thead>
           <tbody className="divide-y divide-line">{filteredTefa.map((item,index)=><tr key={item.id} className="align-top hover:bg-slate-50/70"><td className="px-3 py-3 text-muted">{index+1}</td><td className="px-3 py-3 font-semibold text-ink">{item.program}</td><td className="px-3 py-3">{item.unit}</td><td className="px-3 py-3">{item.product}</td><td className="px-3 py-3 whitespace-nowrap">{item.schedule}</td><td className="px-3 py-3 text-center tabular-nums">{item.students}</td><td className="px-3 py-3"><Status value={item.quality}/></td><td className="px-3 py-3"><Status value={item.status}/></td><td className="px-3 py-3"><button type="button" onClick={()=>openEdit('tefa',item)} className="font-semibold text-brand-700 hover:underline">Edit</button></td></tr>)}{!filteredTefa.length&&<TableEmpty colSpan={9}>Data produksi tidak ditemukan.</TableEmpty>}</tbody>
+        </DataTable>
+      </div>
+    );
+  }
+
+
+  function revokeMentorAssignment(id) {
+    const nextAssignments = mentorAssignments.map((item) => item.id === id ? { ...item, status: 'Dicabut' } : item);
+    setMentorAssignments(nextAssignments);
+    writePklMentorAssignments(nextAssignments);
+    notify('Akses tugas pembimbing PKL sudah dicabut pada simulasi preview.');
+  }
+
+  function renderMentorAssignments() {
+    return (
+      <div className="space-y-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="text-base font-bold text-ink">Penugasan Guru Pembimbing PKL</h2>
+            <p className="mt-1 text-xs text-muted">Hubin menunjuk guru berdasarkan username akun e-Rapor dan kelas yang dibimbing. Hanya akun yang aktif dalam daftar ini yang memperoleh menu Monitoring Jurnal & Nilai PKL serta Pembimbing Industri.</p>
+          </div>
+          <button type="button" onClick={() => openCreate('mentorAssignment')} className="button-primary min-h-10 gap-2"><Plus size={15}/>Tunjuk Guru</button>
+        </div>
+        <div className="rounded-xl border border-blue-100 bg-blue-50/60 px-3 py-2 text-xs leading-5 text-blue-900">
+          Mode preview: penugasan tersimpan sementara pada browser ini. Username harus sama persis dengan username login guru. Integrasi penyimpanan lintas perangkat akan dilakukan pada backend setelah rancangan disetujui.
+        </div>
+        {tableTools('Cari nama guru, username, jurusan, atau kelas...', ['Aktif', 'Dicabut'])}
+        <DataTable label="Tabel penugasan guru pembimbing PKL" minWidth="930px">
+          <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+            <tr><th className="px-3 py-3">No.</th><th className="px-3 py-3">Nama Guru</th><th className="px-3 py-3">Username Akun</th><th className="px-3 py-3">Program</th><th className="px-3 py-3">Kelas Bimbingan</th><th className="px-3 py-3">Tanggal Penugasan</th><th className="px-3 py-3">Status</th><th className="px-3 py-3">Aksi</th></tr>
+          </thead>
+          <tbody className="divide-y divide-line">
+            {filteredMentorAssignments.map((item,index)=>(
+              <tr key={item.id} className="hover:bg-slate-50/70">
+                <td className="px-3 py-3 text-muted">{index+1}</td>
+                <td className="px-3 py-3 font-semibold text-ink">{item.teacherName}</td>
+                <td className="px-3 py-3">{item.username}</td>
+                <td className="px-3 py-3">{item.program}</td>
+                <td className="px-3 py-3">{item.className}</td>
+                <td className="px-3 py-3 whitespace-nowrap">{formatDate(item.assignedAt)}</td>
+                <td className="px-3 py-3"><Status value={item.status}/></td>
+                <td className="px-3 py-3 whitespace-nowrap">
+                  <button type="button" onClick={() => openEdit('mentorAssignment',item)} className="font-semibold text-brand-700 hover:underline">Edit</button>
+                  {item.status === 'Aktif' && <button type="button" onClick={() => revokeMentorAssignment(item.id)} className="ml-3 font-semibold text-rose-700 hover:underline">Cabut</button>}
+                </td>
+              </tr>
+            ))}
+            {!filteredMentorAssignments.length && <TableEmpty colSpan={8}>Belum ada guru yang ditunjuk.</TableEmpty>}
+          </tbody>
+        </DataTable>
+      </div>
+    );
+  }
+
+  function renderIndustryMentor() {
+    return (
+      <div className="space-y-4">
+        <div>
+          <h2 className="text-base font-bold text-ink">Pembimbing Industri</h2>
+          <p className="mt-1 text-xs text-muted">Daftar siswa dan mitra yang berada pada kelas penugasan Anda. Hubin mengatur penunjukan guru; Kaprog tidak otomatis memperoleh akses ke menu ini.</p>
+        </div>
+        <div className="rounded-xl border border-line bg-white px-4 py-3 text-xs text-muted">
+          Kelas dalam penugasan: <strong className="text-ink">{isAdmin ? 'Semua kelas (pratinjau Admin)' : assignedClassNames.join(', ') || 'Belum ada penugasan'}</strong>
+        </div>
+        <DataTable label="Tabel siswa bimbingan industri" minWidth="1020px">
+          <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+            <tr><th className="px-3 py-3">No.</th><th className="px-3 py-3">Peserta Didik</th><th className="px-3 py-3">NIS / Kelas</th><th className="px-3 py-3">Program</th><th className="px-3 py-3">Mitra DUDI</th><th className="px-3 py-3">Pembimbing Industri</th><th className="px-3 py-3">Periode PKL</th><th className="px-3 py-3">Status</th></tr>
+          </thead>
+          <tbody className="divide-y divide-line">
+            {teacherPlacementRows.map((item,index)=>(
+              <tr key={item.id} className="hover:bg-slate-50/70">
+                <td className="px-3 py-3 text-muted">{index+1}</td>
+                <td className="px-3 py-3 font-semibold text-ink">{item.student}</td>
+                <td className="px-3 py-3">{item.nis}<span className="block text-[10px] text-muted">{item.className}</span></td>
+                <td className="px-3 py-3">{item.program}</td>
+                <td className="px-3 py-3">{item.company}</td>
+                <td className="px-3 py-3">{item.industryMentor || 'Belum ditetapkan'}</td>
+                <td className="px-3 py-3 whitespace-nowrap">{formatDate(item.startDate)} – {formatDate(item.endDate)}</td>
+                <td className="px-3 py-3"><Status value={item.status}/></td>
+              </tr>
+            ))}
+            {!teacherPlacementRows.length && <TableEmpty colSpan={8}>Tidak ada siswa pada kelas penugasan Anda.</TableEmpty>}
+          </tbody>
         </DataTable>
       </div>
     );
@@ -710,13 +793,13 @@ export default function WakaHumastriPage() {
   function renderMonitoring() {
     return (
       <div className="space-y-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><h2 className="text-base font-bold text-ink">Validasi Jurnal & Penilaian PKL oleh Pembimbing Industri</h2><p className="mt-1 text-xs text-muted">Pembimbing industri memeriksa jurnal, kompetensi teknis, dan nilai praktik siswa. Hubin serta Kaprog memantau tindak lanjut sesuai lingkup tugas masing-masing.</p></div><div className="flex gap-2"><button type="button" onClick={()=>exportCsv('monitoring-pkl-preview.csv',filteredMonitorings)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button><button type="button" onClick={()=>openCreate('monitoring')} className="button-primary min-h-10 gap-2"><Plus size={15}/>Tambah Monitoring</button></div></div>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><h2 className="text-base font-bold text-ink">Monitoring Jurnal & Nilai PKL</h2><p className="mt-1 text-xs text-muted">Menu ini hanya tersedia bagi guru yang ditunjuk Hubin. Daftar data dibatasi pada kelas sesuai penugasan.</p></div><div className="flex gap-2"><button type="button" onClick={()=>exportCsv('monitoring-pkl-preview.csv',filteredMonitorings)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button><button type="button" onClick={()=>openCreate('monitoring')} className="button-primary min-h-10 gap-2"><Plus size={15}/>Tambah Monitoring</button></div></div>
         {tableTools('Cari nama siswa, kelas, mitra, atau catatan...', ['Belum Diisi', 'Menunggu Validasi', 'Tervalidasi'])}
         <DataTable label="Tabel monitoring jurnal teknis dan nilai akhir PKL" minWidth="1360px">
           <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr><th className="px-3 py-3">No.</th><th className="px-3 py-3"><SortButton label="Tanggal" column="date" sort={sort} onSort={toggleSort}/></th><th className="px-3 py-3">Peserta Didik</th><th className="px-3 py-3">Kelas</th><th className="px-3 py-3">Mitra</th><th className="px-3 py-3">Jurnal / Logbook</th><th className="px-3 py-3">Kunjungan Sekolah</th><th className="px-3 py-3">Kompetensi Teknis</th><th className="px-3 py-3">Nilai Akhir PKL</th><th className="px-3 py-3">Catatan</th><th className="px-3 py-3">Aksi</th></tr></thead>
           <tbody className="divide-y divide-line">
-            {filteredMonitorings.map((item,index)=><tr key={item.id} className="align-top hover:bg-slate-50/70"><td className="px-3 py-3 text-muted">{index+1}</td><td className="whitespace-nowrap px-3 py-3">{formatDate(item.date)}</td><td className="px-3 py-3 font-semibold text-ink">{item.student}</td><td className="px-3 py-3">{item.className}</td><td className="px-3 py-3">{item.company}</td><td className="px-3 py-3"><Status value={item.logbook}/></td><td className="px-3 py-3"><Status value={item.schoolVisit}/></td><td className="max-w-[220px] whitespace-normal px-3 py-3">{item.technicalCompetency}</td><td className="px-3 py-3 text-center tabular-nums font-semibold">{item.finalScore || '—'}</td><td className="max-w-[220px] whitespace-normal px-3 py-3">{item.note}</td><td className="px-3 py-3"><button type="button" onClick={()=>openEdit('monitoring',item)} className="font-semibold text-brand-700 hover:underline">Edit</button></td></tr>)}
-            {!filteredMonitorings.length && <TableEmpty colSpan={11}>Data monitoring tidak ditemukan.</TableEmpty>}
+            {teacherMonitoringRows.map((item,index)=><tr key={item.id} className="align-top hover:bg-slate-50/70"><td className="px-3 py-3 text-muted">{index+1}</td><td className="whitespace-nowrap px-3 py-3">{formatDate(item.date)}</td><td className="px-3 py-3 font-semibold text-ink">{item.student}</td><td className="px-3 py-3">{item.className}</td><td className="px-3 py-3">{item.company}</td><td className="px-3 py-3"><Status value={item.logbook}/></td><td className="px-3 py-3"><Status value={item.schoolVisit}/></td><td className="max-w-[220px] whitespace-normal px-3 py-3">{item.technicalCompetency}</td><td className="px-3 py-3 text-center tabular-nums font-semibold">{item.finalScore || '—'}</td><td className="max-w-[220px] whitespace-normal px-3 py-3">{item.note}</td><td className="px-3 py-3"><button type="button" onClick={()=>openEdit('monitoring',item)} className="font-semibold text-brand-700 hover:underline">Edit</button></td></tr>)}
+            {!teacherMonitoringRows.length && <TableEmpty colSpan={11}>Tidak ada data PKL pada kelas penugasan Anda.</TableEmpty>}
           </tbody>
         </DataTable>
       </div>
@@ -774,7 +857,7 @@ export default function WakaHumastriPage() {
   function renderPrograms() {
     return (
       <div className="space-y-4">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"><div><h2 className="text-base font-bold text-ink">Monitoring Program Keahlian</h2><p className="mt-1 text-xs text-muted">Kaprog memantau kesiapan kompetensi, sertifikasi, UKK, dan program unggulan jurusan yang dipimpinnya.</p></div><button type="button" onClick={()=>exportCsv('monitoring-program-keahlian-preview.csv',filteredPrograms)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button></div>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"><div><h2 className="text-base font-bold text-ink">Monitoring Program Keahlian</h2><p className="mt-1 text-xs text-muted">Hubin memantau perkembangan program keahlian dari sisi kemitraan industri, keselarasan kebutuhan DUDI, dan tindak lanjut tingkat sekolah.</p></div><button type="button" onClick={()=>exportCsv('monitoring-program-keahlian-preview.csv',filteredPrograms)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button></div>
         {tableTools('Cari program, kepala program, atau program unggulan...',['Aktif','Perlu Evaluasi','Tidak Aktif'])}
         <DataTable label="Tabel monitoring program keahlian" minWidth="1120px">
           <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr><th className="px-3 py-3">No.</th><th className="px-3 py-3"><SortButton label="Program Keahlian" column="program" sort={sort} onSort={toggleSort}/></th><th className="px-3 py-3">Kode</th><th className="px-3 py-3">Kepala Program</th><th className="px-3 py-3">Jumlah Siswa</th><th className="px-3 py-3">Sertifikasi</th><th className="px-3 py-3">UKK</th><th className="px-3 py-3">Teaching Factory / Unggulan</th><th className="px-3 py-3">Status</th><th className="px-3 py-3">Aksi</th></tr></thead>
@@ -785,7 +868,7 @@ export default function WakaHumastriPage() {
     );
   }
 
-  if (!selected) return <Navigate to="/dashboard" replace/>;
+  if (!selected || !canAccessModule) return <Navigate to="/dashboard" replace/>;
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-5">
@@ -798,6 +881,9 @@ export default function WakaHumastriPage() {
       {activeModule === 'sinkronisasi' && renderSynchronizations()}
       {activeModule === 'bkk' && renderBkk()}
       {activeModule === 'jobfair' && renderJobFairs()}
+      {activeModule === 'pembimbing-hubin' && renderMentorAssignments()}
+      {activeModule === 'monitoring-guru' && renderMonitoring()}
+      {activeModule === 'pembimbing-industri' && renderIndustryMentor()}
       {activeModule === 'usulan-mitra' && renderProposals()}
       {activeModule === 'pkl' && renderPlacements()}
       {activeModule === 'mitra' && renderPartners()}
