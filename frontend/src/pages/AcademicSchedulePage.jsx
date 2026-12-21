@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   CalendarDays, Clock3, DoorOpen, GraduationCap, Plus, Search, Pencil, Trash2,
   Users, BookOpen, AlertTriangle, CheckCircle2, X, SlidersHorizontal
@@ -75,6 +76,28 @@ export default function AcademicSchedulePage({ activeYear, activeSemester, class
   const [maxWeeklyPeriods, setMaxWeeklyPeriods] = useState(40);
   const [maxInput, setMaxInput] = useState('40');
   const [notice, setNotice] = useState('');
+
+  useEffect(() => {
+    if (!modalOpen) return undefined;
+
+    const bodyOverflow = document.body.style.overflow;
+    const htmlOverflow = document.documentElement.style.overflow;
+    const bodyPaddingRight = document.body.style.paddingRight;
+    const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
+
+    document.body.style.overflow = 'hidden';
+    document.documentElement.style.overflow = 'hidden';
+    if (scrollbarWidth > 0) {
+      const currentPaddingRight = window.getComputedStyle(document.body).paddingRight;
+      document.body.style.paddingRight = `calc(${currentPaddingRight} + ${scrollbarWidth}px)`;
+    }
+
+    return () => {
+      document.body.style.overflow = bodyOverflow;
+      document.documentElement.style.overflow = htmlOverflow;
+      document.body.style.paddingRight = bodyPaddingRight;
+    };
+  }, [modalOpen]);
 
   const year = activeYear || '—';
   const semester = activeSemester || 'GANJIL';
@@ -342,9 +365,9 @@ export default function AcademicSchedulePage({ activeYear, activeSemester, class
         </div>
       </section>
 
-      {modalOpen && (
-        <div className="modal-overlay !fixed !inset-0 !z-[70] !flex !items-start !justify-center !overflow-y-auto !overscroll-contain !p-3 sm:!items-center sm:!p-6" onMouseDown={(event) => { if (event.target === event.currentTarget) setModalOpen(false); }}>
-          <section role="dialog" aria-modal="true" aria-labelledby="academic-schedule-modal-title" className="modal-panel modal-panel-enter !my-0 !flex !h-auto !max-h-[calc(100dvh-1.5rem)] !w-full !max-w-xl !flex-col !overflow-hidden sm:!my-auto sm:!max-h-[calc(100dvh-3rem)]">
+      {modalOpen && createPortal(
+        <div className="modal-overlay !fixed !inset-0 !z-[1200] !flex !items-center !justify-center !overflow-hidden !p-3 sm:!p-6" onMouseDown={(event) => { if (event.target === event.currentTarget) setModalOpen(false); }}>
+          <section role="dialog" aria-modal="true" aria-labelledby="academic-schedule-modal-title" className="modal-panel modal-panel-enter !my-auto !flex !h-auto !max-h-[calc(100dvh-1.5rem)] !w-full !max-w-xl !flex-col !overflow-hidden sm:!max-h-[calc(100dvh-3rem)]">
             <div className="modal-header shrink-0">
               <div><h3 id="academic-schedule-modal-title" className="font-bold text-ink">{editingId ? 'Edit jadwal KBM' : 'Tambah jadwal KBM'}</h3><p className="mt-1 text-xs text-muted">{year} · Semester {displaySemester(semester)}</p></div>
               <button type="button" onClick={() => setModalOpen(false)} className="icon-button" aria-label="Tutup"><X size={16}/></button>
@@ -366,7 +389,8 @@ export default function AcademicSchedulePage({ activeYear, activeSemester, class
               <div className="modal-footer shrink-0"><button type="button" onClick={() => setModalOpen(false)} className="button-secondary">Batal</button><button type="submit" className="button-primary gap-2"><CheckCircle2 size={15}/>{editingId ? 'Simpan perubahan' : 'Tambah jadwal'}</button></div>
             </form>
           </section>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );
