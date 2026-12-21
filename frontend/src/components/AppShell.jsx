@@ -59,6 +59,24 @@ const iconMap = {
     { to: '/kepala-sekolah?module=persetujuan', label: 'Persetujuan Dokumen', icon: FileCheck2 },
     { to: '/kepala-sekolah?module=monitoring', label: 'Monitoring Sekolah', icon: BarChart3 }
   ],
+  WAKA_HUMASTRI_KAPROG: [
+    { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard }
+  ],
+  GURU_BK: [
+    { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard }
+  ],
+  SISWA: [
+    { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard }
+  ],
+  ALUMNI: [
+    { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard }
+  ],
+  ORANG_TUA: [
+    { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard }
+  ],
+  PEMBIMBING_INDUSTRI: [
+    { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard }
+  ],
   WALI_KELAS: [
     { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
     { to: '/homeroom/attendance', label: 'Rekap Absensi Rapor', icon: CalendarDays },
