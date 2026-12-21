@@ -205,6 +205,52 @@ const ROLE_DASHBOARD_LINKS = {
       ['Ekstrakurikuler', 'Kelola kegiatan, pembina, dan peserta', '/waka-kesiswaan?module=ekstrakurikuler'],
       ['PPDB / SPMB', 'Pantau tahapan dan hasil seleksi', '/waka-kesiswaan?module=ppdb']
     ]
+  },
+  WAKA_HUMASTRI_KAPROG: {
+    label: 'Waka Humastri / Kaprog',
+    modules: [
+      ['Plotting PKL', 'Penempatan siswa pada mitra industri', ''],
+      ['Kemitraan DUDI', 'Data dan tindak lanjut kerja sama industri', ''],
+      ['Bursa Kerja Khusus', 'Informasi lowongan dan penelusuran lulusan', '']
+    ]
+  },
+  GURU_BK: {
+    label: 'Guru BK',
+    modules: [
+      ['Poin Pelanggaran / Prestasi', 'Catatan pembinaan dan prestasi siswa', ''],
+      ['Surat Peringatan', 'Penerbitan dan pemantauan surat pembinaan', ''],
+      ['Riwayat Konseling', 'Data konseling dengan akses terbatas', '']
+    ]
+  },
+  SISWA: {
+    label: 'Siswa Aktif',
+    modules: [
+      ['Jadwal', 'Jadwal kegiatan belajar', ''],
+      ['Absensi & Nilai', 'Kehadiran dan perkembangan belajar', ''],
+      ['Tagihan & PKL', 'Informasi pembayaran dan jurnal PKL', '']
+    ]
+  },
+  ALUMNI: {
+    label: 'Alumni',
+    modules: [
+      ['Lowongan BKK', 'Informasi kesempatan kerja', ''],
+      ['Tracer Study', 'Kuesioner penelusuran lulusan', '']
+    ]
+  },
+  ORANG_TUA: {
+    label: 'Orang Tua / Wali Murid',
+    modules: [
+      ['Kehadiran Anak', 'Informasi kehadiran peserta didik', ''],
+      ['Perkembangan & Rapor', 'Ringkasan perkembangan belajar dan rapor', ''],
+      ['Tagihan', 'Informasi tagihan sekolah', '']
+    ]
+  },
+  PEMBIMBING_INDUSTRI: {
+    label: 'Pembimbing Industri / DUDI',
+    modules: [
+      ['Validasi Jurnal PKL', 'Pemeriksaan dan validasi logbook siswa', ''],
+      ['Penilaian PKL', 'Pengisian penilaian akhir PKL', '']
+    ]
   }
 };
 
@@ -404,7 +450,7 @@ export default function OverviewPage() {
                         <td className="whitespace-nowrap px-3 py-3 font-semibold text-ink">{item.role}</td>
                         <td className="px-3 py-3 font-semibold text-ink">{item.label}</td>
                         <td className="px-3 py-3 text-muted">{item.description}</td>
-                        <td className="px-3 py-3"><Link to={item.to} className="whitespace-nowrap font-semibold text-brand-700 hover:underline">Buka menu</Link></td>
+                        <td className="px-3 py-3">{item.to ? <Link to={item.to} className="whitespace-nowrap font-semibold text-brand-700 hover:underline">Buka menu</Link> : <span className="whitespace-nowrap text-muted">Belum tersedia di preview</span>}</td>
                       </tr>
                     ))}
                     {!filteredRoleModules.length && <tr><td colSpan="4" className="px-3 py-8 text-center text-muted">Menu tidak ditemukan.</td></tr>}
