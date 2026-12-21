@@ -6,6 +6,7 @@ import {
   Settings2, Users, UserRoundCheck, X, LockKeyhole, ShieldCheck, ContactRound, ClipboardList, FilePenLine, Eye, Lock, Printer, CalendarDays, Award, PanelLeftClose, PanelLeftOpen, WifiOff, Wifi, BriefcaseBusiness
 } from 'lucide-react';
 import { useAuth } from '../AuthContext.jsx';
+import { USER_ROLE_LABELS } from '../adminConfig.js';
 import { api } from '../api.js';
 import { DeleteManagerProvider } from './DeleteManager.jsx';
 import BuGuruAvatar from './bu-guru-avatar.svg';
@@ -20,11 +21,20 @@ const iconMap = {
   GURU_MAPEL: [
     { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
     { to: '/teacher?tab=nilai', label: 'Input Penilaian', icon: Users },
-    { to: '/teacher?tab=capaian', label: 'Capaian Kompetensi', icon: FilePenLine }
+    { to: '/teacher?tab=capaian', label: 'Capaian Kompetensi', icon: FilePenLine },
+    { to: '/teacher/attendance-journal', label: 'Administrasi Guru Harian', icon: CalendarDays }
+  ],
+  STAF_TU: [
+    { to: '/tu', label: 'Ringkasan TU', icon: LayoutDashboard },
+    { to: '/tu?module=master', label: 'Data Master', icon: Users },
+    { to: '/tu?module=mutasi', label: 'Mutasi Siswa', icon: ArrowLeftRight },
+    { to: '/tu?module=surat', label: 'Surat Menyurat', icon: FilePenLine },
+    { to: '/tu?module=inventaris', label: 'Inventaris Bengkel', icon: BriefcaseBusiness },
+    { to: '/tu?module=ppdb', label: 'Verifikasi PPDB/SPMB', icon: ShieldCheck }
   ],
   WALI_KELAS: [
     { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
-    { to: '/homeroom/attendance', label: 'Absensi', icon: CalendarDays },
+    { to: '/homeroom/attendance', label: 'Rekap Absensi Rapor', icon: CalendarDays },
     { to: '/homeroom/kokurikuler', label: 'Deskripsi Kokurikuler', icon: GraduationCap },
     { to: '/homeroom/extracurricular', label: 'Ekstrakurikuler', icon: Award },
     { to: '/homeroom/notes', label: 'Catatan Wali Kelas', icon: ClipboardList },
@@ -45,12 +55,14 @@ const adminMenuGroups = [
     { id: 'Mapel', label: 'Mata Pelajaran', icon: BookOpen },
     { id: 'Pengampu', label: 'Penugasan', icon: ClipboardList },
     { id: 'elective', label: 'Mapel Pilihan', icon: Users },
+    { id: 'academicSchedule', label: 'Jadwal KBM', icon: CalendarDays },
   ] },
   { label: 'Pengguna', items: [
     { id: 'users', label: 'Pengguna & Guru', icon: Users },
     { id: 'switch', label: 'Tukar Akses', icon: ArrowLeftRight }
   ] },
-  { label: 'Pengendalian', items: [{ id: 'lock', label: 'Kunci Semester', icon: Lock }] }
+  { label: 'Pengendalian', items: [{ id: 'lock', label: 'Kunci Semester', icon: Lock }] },
+  { label: 'Uji Coba', items: [{ id: 'previewTU', label: 'Preview Staf TU', icon: BriefcaseBusiness }] }
 ];
 
 function ProfileAvatar({ gender, roles = [], className = 'h-9 w-9' }) {
@@ -83,10 +95,11 @@ function ProfileAvatar({ gender, roles = [], className = 'h-9 w-9' }) {
 }
 
 function roleLabel(roles = []) {
-  if (roles.includes('ADMIN')) return 'Administrator';
-  if (roles.includes('GURU_MAPEL') && roles.includes('WALI_KELAS')) return 'Guru & Wali Kelas';
-  if (roles.includes('GURU_MAPEL')) return 'Guru Mata Pelajaran';
-  if (roles.includes('WALI_KELAS')) return 'Wali Kelas';
+  if (roles.includes('ADMIN')) return roles.length > 1
+    ? USER_ROLE_LABELS.ADMIN + ' · ' + roles.filter((role) => role !== 'ADMIN').map((role) => USER_ROLE_LABELS[role] || role).join(' · ')
+    : USER_ROLE_LABELS.ADMIN;
+  if (roles.includes('GURU_MAPEL') && roles.includes('WALI_KELAS')) return 'Guru Mapel & Wali Kelas';
+  if (roles.length) return roles.map((role) => USER_ROLE_LABELS[role] || role).join(' · ');
   return 'Pengguna';
 }
 
@@ -198,7 +211,7 @@ export default function AppShell() {
   const [loggingOut, setLoggingOut] = useState(false);
   const [returnAccessError, setReturnAccessError] = useState('');
   const isAdmin = user?.roles?.includes('ADMIN');
-  const adminSection = new URLSearchParams(location.search).get('section') || 'overview';
+  const adminSection = location.pathname === '/tu' ? 'previewTU' : (new URLSearchParams(location.search).get('section') || 'overview');
   const activeAdminItem = adminMenuGroups.flatMap((group) => group.items).find((item) => item.id === adminSection);
   const activeAdminGroup = adminMenuGroups.find((group) => group.items.some((item) => item.id === adminSection))?.label || 'Ringkasan';
   // Semua kelompok menu terbuka saat pertama kali masuk. Setiap kelompok
@@ -219,6 +232,8 @@ export default function AppShell() {
       '/dashboard',
       '/teacher?tab=nilai',
       '/teacher?tab=capaian',
+      '/teacher/attendance-journal',
+      '/tu', '/tu?module=master', '/tu?module=mutasi', '/tu?module=surat', '/tu?module=inventaris', '/tu?module=ppdb',
       '/homeroom/attendance',
       '/homeroom/kokurikuler',
       '/homeroom/extracurricular',
@@ -239,8 +254,9 @@ export default function AppShell() {
   const staffNavGroups = useMemo(() => {
     const groups = [
       { label: 'Ringkasan', match: (item) => item.to === '/dashboard' },
-      { label: 'Akademik', match: (item) => item.to.startsWith('/teacher') || item.to === '/homeroom/attendance' },
-      { label: 'Pengelolaan Rapor', match: (item) => item.to.startsWith('/homeroom/') && item.to !== '/homeroom/attendance' }
+      { label: 'Akademik', match: (item) => item.to.startsWith('/teacher') },
+      { label: 'Pengelolaan Rapor', match: (item) => item.to.startsWith('/homeroom/') },
+      { label: 'Tata Usaha', match: (item) => item.to.startsWith('/tu') }
     ];
     return groups
       .map((group) => ({ label: group.label, items: navItems.filter(group.match) }))
@@ -254,7 +270,7 @@ export default function AppShell() {
         description: group.label,
         group: group.label,
         icon: item.icon,
-        to: item.id === 'overview' ? '/admin' : '/admin?section=' + encodeURIComponent(item.id)
+        to: item.id === 'previewTU' ? '/tu' : (item.id === 'overview' ? '/admin' : '/admin?section=' + encodeURIComponent(item.id))
       })));
     }
     return staffNavGroups.flatMap((group) => group.items.map((item) => ({
@@ -287,7 +303,8 @@ export default function AppShell() {
         { id: 'Kelas', label: 'Kelas', icon: School },
         { id: 'Mapel', label: 'Mapel', icon: BookOpen },
         { id: 'elective', label: 'Mapel Pilihan', icon: Users },
-        { id: 'users', label: 'Pengguna', icon: Users }
+        { id: 'users', label: 'Pengguna', icon: Users },
+        { id: 'previewTU', label: 'Preview TU', icon: BriefcaseBusiness }
       ]
     : navItems);
 
@@ -414,8 +431,8 @@ export default function AppShell() {
                   <div className="space-y-1">
                     {group.items.map((item) => {
                       const Icon = item.icon;
-                      const active = location.pathname.startsWith("/admin") && adminSection === item.id;
-                      const to = item.id === "overview" ? "/admin" : "/admin?section=" + encodeURIComponent(item.id);
+                      const active = (location.pathname.startsWith("/admin") && adminSection === item.id) || (location.pathname === "/tu" && item.id === "previewTU");
+                      const to = item.id === "previewTU" ? "/tu" : (item.id === "overview" ? "/admin" : "/admin?section=" + encodeURIComponent(item.id));
                       return (
                         <Link
                           key={item.id}
@@ -468,8 +485,8 @@ export default function AppShell() {
                       <div className="admin-nav-collapse-inner space-y-1 pb-1">
                         {group.items.map((item) => {
                           const Icon = item.icon;
-                          const active = location.pathname.startsWith("/admin") && adminSection === item.id;
-                          const to = item.id === "overview" ? "/admin" : "/admin?section=" + encodeURIComponent(item.id);
+                          const active = (location.pathname.startsWith("/admin") && adminSection === item.id) || (location.pathname === "/tu" && item.id === "previewTU");
+                          const to = item.id === "previewTU" ? "/tu" : (item.id === "overview" ? "/admin" : "/admin?section=" + encodeURIComponent(item.id));
                           return (
                             <Link
                               key={item.id}
@@ -638,9 +655,9 @@ export default function AppShell() {
         <div className="mx-auto flex min-h-[60px] max-w-2xl items-stretch justify-around gap-1 px-2 pt-1.5">
           {mobileLinks.map((item) => {
             const Icon = item.icon;
-            const to = isAdmin ? (item.id === 'overview' ? '/admin' : '/admin?section=' + encodeURIComponent(item.id)) : item.to;
+            const to = isAdmin ? (item.id === 'previewTU' ? '/tu' : (item.id === 'overview' ? '/admin' : '/admin?section=' + encodeURIComponent(item.id))) : item.to;
             const active = isAdmin
-              ? location.pathname.startsWith('/admin') && adminSection === item.id
+              ? (location.pathname.startsWith('/admin') && adminSection === item.id) || (location.pathname === '/tu' && item.id === 'previewTU')
               : location.pathname.startsWith(item.to);
             return (
               <button key={item.id || item.to} type="button" aria-current={active ? 'page' : undefined}
