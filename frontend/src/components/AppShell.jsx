@@ -22,11 +22,11 @@ const iconMap = {
     { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
     { to: '/teacher?tab=nilai', label: 'Input Penilaian', icon: Users },
     { to: '/teacher?tab=capaian', label: 'Capaian Kompetensi', icon: FilePenLine },
-    { to: '/teacher/attendance-journal', label: 'Presensi & Jurnal Mengajar', icon: CalendarDays }
+    { to: '/teacher/attendance-journal', label: 'Presensi Harian', icon: CalendarDays }
   ],
   WALI_KELAS: [
     { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
-    { to: '/homeroom/attendance', label: 'Absensi', icon: CalendarDays },
+    { to: '/homeroom/attendance', label: 'Rekap Absensi Rapor', icon: CalendarDays },
     { to: '/homeroom/kokurikuler', label: 'Deskripsi Kokurikuler', icon: GraduationCap },
     { to: '/homeroom/extracurricular', label: 'Ekstrakurikuler', icon: Award },
     { to: '/homeroom/notes', label: 'Catatan Wali Kelas', icon: ClipboardList },
@@ -244,8 +244,8 @@ export default function AppShell() {
   const staffNavGroups = useMemo(() => {
     const groups = [
       { label: 'Ringkasan', match: (item) => item.to === '/dashboard' },
-      { label: 'Akademik', match: (item) => item.to.startsWith('/teacher') || item.to === '/homeroom/attendance' },
-      { label: 'Pengelolaan Rapor', match: (item) => item.to.startsWith('/homeroom/') && item.to !== '/homeroom/attendance' }
+      { label: 'Akademik', match: (item) => item.to.startsWith('/teacher') },
+      { label: 'Pengelolaan Rapor', match: (item) => item.to.startsWith('/homeroom/') }
     ];
     return groups
       .map((group) => ({ label: group.label, items: navItems.filter(group.match) }))
