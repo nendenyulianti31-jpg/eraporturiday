@@ -879,7 +879,7 @@ export default function AdminPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div><p className="text-xs font-medium text-brand-600">Panel administrator</p><h1 className="mt-1 text-2xl font-semibold tracking-tight text-ink">{titleForSection}</h1><p className="mt-1 text-sm text-muted">Kelola administrasi akademik SMK Tutwuri Handayani.</p></div>
+        <div><h1 className="text-2xl font-semibold tracking-tight text-ink">{titleForSection}</h1></div>
         <button type="button" onClick={() => refreshAll()} disabled={refreshing} title={refreshing ? 'Pembaruan sedang berlangsung' : 'Muat ulang data administrasi'} className="button-secondary inline-flex items-center justify-center gap-2 self-start sm:self-auto"><RefreshCw size={15} className={refreshing ? 'animate-spin' : ''} />Perbarui data</button>
       </div>
 
