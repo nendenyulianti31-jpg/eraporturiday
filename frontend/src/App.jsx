@@ -45,12 +45,7 @@ function ProtectedLayout({ roles }) {
 function defaultPath(user) {
   const roles = Array.isArray(user?.roles) ? user.roles : [];
   if (roles.includes('ADMIN')) return '/admin';
-  if (roles.includes('STAF_TU')) return '/tu';
-  if (roles.includes('BENDAHARA')) return '/bendahara';
-  if (roles.includes('KEPALA_SEKOLAH')) return '/kepala-sekolah';
-  if (roles.includes('WAKA_KURIKULUM')) return '/waka-kurikulum';
-  if (roles.includes('WAKA_KESISWAAN')) return '/waka-kesiswaan';
-  if (roles.includes('GURU_MAPEL') || roles.includes('WALI_KELAS')) return '/dashboard';
+  if (roles.length) return '/dashboard';
   return '/role-access';
 }
 
@@ -85,7 +80,7 @@ export default function App() {
       <Route element={<ProtectedLayout roles={['ADMIN']} />}>
         <Route path="/admin" element={<AdminPage />} />
       </Route>
-      <Route element={<ProtectedLayout roles={['GURU_MAPEL', 'WALI_KELAS']} />}>
+      <Route element={<ProtectedLayout roles={['STAF_TU', 'BENDAHARA', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WAKA_HUMASTRI_KAPROG', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'SISWA', 'ALUMNI', 'ORANG_TUA', 'PEMBIMBING_INDUSTRI']} />}>
         <Route path="/dashboard" element={<OverviewPage />} />
       </Route>
       <Route element={<ProtectedLayout roles={['GURU_MAPEL']} />}>
