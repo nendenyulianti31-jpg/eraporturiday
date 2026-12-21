@@ -500,7 +500,7 @@ export default function OverviewPage() {
                         <td data-label="Progres" className="px-3 py-3"><div className="flex items-center gap-2"><div className="h-2 w-20 overflow-hidden rounded-full bg-slate-100"><div data-chart-fill className="h-full origin-left rounded-full bg-brand-700" style={{ width: `${subject.progress}%` }}/></div><span>{subject.progress}%</span></div></td>
                       </tr>
                     ))}
-                    {!teacherStats.bySubject.length && <tr><td colSpan="6" className="px-3 py-8 text-center text-muted">Belum ada penugasan Guru yang aktif.</td></tr>}
+                    {!teacherStats.bySubject.length && <tr><td data-label="Informasi" colSpan="6" className="px-3 py-8 text-center text-muted">Belum ada penugasan Guru yang aktif.</td></tr>}
                   </tbody>
                 </table>
               </div>
