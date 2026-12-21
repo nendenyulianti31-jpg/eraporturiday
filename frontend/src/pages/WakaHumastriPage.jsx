@@ -12,6 +12,7 @@ const MODULES = [
   { id: 'administrasi-pkl', title: 'Pedoman, Kalender & Surat PKL', group: 'Hubungan Industri · Sekolah', icon: CalendarDays },
   { id: 'sinkronisasi', title: 'Sinkronisasi Kurikulum & Guru Tamu', group: 'Hubungan Industri · Sekolah', icon: Users },
   { id: 'bkk', title: 'BKK & Tracer Study Sekolah', group: 'Hubungan Industri · Sekolah', icon: Activity },
+  { id: 'jobfair', title: 'Job Fair & Rekrutmen Bersama', group: 'Hubungan Industri · Sekolah', icon: Users },
   { id: 'usulan-mitra', title: 'Usulan Mitra & PKS Jurusan', group: 'Program Keahlian · Kaprog', icon: Handshake },
   { id: 'pkl', title: 'Penempatan PKL Jurusan', group: 'Program Keahlian · Kaprog', icon: BriefcaseBusiness },
   { id: 'monitoring', title: 'Monitoring Jurnal & Nilai PKL', group: 'Program Keahlian · Kaprog', icon: ClipboardCheck },
