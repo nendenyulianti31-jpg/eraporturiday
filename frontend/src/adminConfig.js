@@ -84,8 +84,19 @@ export const USER_FIELDS = [
   ] },
   { name: 'roles', label: 'Hak akses', type: 'multicheck', options: [
     { value: 'ADMIN', label: 'Admin' },
-    { value: 'GURU_MAPEL', label: 'Guru mata pelajaran' },
-    { value: 'WALI_KELAS', label: 'Wali kelas' }
+    { value: 'STAF_TU', label: 'Staf Tata Usaha' },
+    { value: 'BENDAHARA', label: 'Bendahara' },
+    { value: 'KEPALA_SEKOLAH', label: 'Kepala Sekolah' },
+    { value: 'WAKA_KURIKULUM', label: 'Waka Kurikulum' },
+    { value: 'WAKA_KESISWAAN', label: 'Waka Kesiswaan' },
+    { value: 'WAKA_HUMASTRI_KAPROG', label: 'Waka Humastri / Kaprog' },
+    { value: 'GURU_MAPEL', label: 'Guru mata pelajaran / Produktif' },
+    { value: 'WALI_KELAS', label: 'Wali kelas' },
+    { value: 'GURU_BK', label: 'Guru BK' },
+    { value: 'SISWA', label: 'Siswa' },
+    { value: 'ALUMNI', label: 'Alumni' },
+    { value: 'ORANG_TUA', label: 'Orang tua' },
+    { value: 'PEMBIMBING_INDUSTRI', label: 'Pembimbing Industri' }
   ], required: true },
   { name: 'isActive', label: 'Akun aktif', type: 'checkbox', defaultValue: true }
 ];
