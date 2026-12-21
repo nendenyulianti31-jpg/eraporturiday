@@ -21,7 +21,6 @@ const MODULES = [
   { id: 'program', title: 'Monitoring Program Keahlian', group: 'Hubungan Industri · Sekolah', icon: GraduationCap },
   { id: 'usulan-mitra', title: 'Usulan Mitra & PKS Jurusan', group: 'Program Keahlian · Kaprog', icon: Handshake },
   { id: 'pkl', title: 'Penempatan PKL Jurusan', group: 'Program Keahlian · Kaprog', icon: BriefcaseBusiness },
-  { id: 'bengkel-lab', title: 'Pengelolaan Bengkel / Lab', group: 'Program Keahlian · Kaprog', icon: Building2 },
   { id: 'monitoring-guru', title: 'Monitoring Jurnal & Nilai PKL', group: 'Tugas Pembimbing PKL', icon: ClipboardList },
   { id: 'pembimbing-industri', title: 'Pembimbing Industri', group: 'Tugas Pembimbing PKL', icon: ClipboardCheck }
 ];
@@ -132,6 +131,7 @@ const MONITORING_FIELDS = [
   { name: 'date', label: 'Tanggal monitoring', type: 'date', required: true },
   { name: 'student', label: 'Nama siswa', required: true },
   { name: 'className', label: 'Kelas', required: true },
+  { name: 'program', label: 'Program keahlian', type: 'select', required: true, options: ['RPL', 'TKR', 'TPM'].map((value) => ({ value, label: value })) },
   { name: 'company', label: 'Tempat PKL', required: true },
   { name: 'logbook', label: 'Status jurnal / logbook', type: 'select', required: true, options: ['Belum Diisi', 'Menunggu Validasi', 'Tervalidasi'].map((value) => ({ value, label: value })) },
   { name: 'schoolVisit', label: 'Status kunjungan sekolah', type: 'select', required: true, options: ['Belum Dijadwalkan', 'Jadwal Kunjungan', 'Sudah Dikunjungi', 'Perlu Tindak Lanjut'].map((value) => ({ value, label: value })) },
@@ -395,7 +395,7 @@ export default function WakaHumastriPage() {
       tefa: { title: 'Tambah kegiatan Teaching Factory', fields: TEFA_FIELDS, record: { program: 'RPL', unit: '', product: '', schedule: '', students: 0, quality: 'Belum Diperiksa', status: 'Persiapan' } },
       placement: { title: 'Tambah penempatan PKL jurusan', fields: PLACEMENT_FIELDS, record: { student: '', nis: '', className: '', program: 'RPL', company: '', schoolMentor: '', industryMentor: '', startDate: today, endDate: '', status: 'Menunggu Penempatan' } },
       partner: { title: 'Tambah mitra DUDI', fields: PARTNER_FIELDS, record: { name: '', sector: '', contactPerson: '', phone: '', address: '', programs: 'PKL', mouUntil: '', status: 'Aktif' } },
-      monitoring: { title: 'Tambah monitoring PKL', fields: MONITORING_FIELDS, record: { date: today, student: '', className: '', company: '', logbook: 'Belum Diisi', schoolVisit: 'Belum Dijadwalkan', note: '' } },
+      monitoring: { title: 'Tambah monitoring PKL', fields: MONITORING_FIELDS, record: { date: today, student: '', className: '', program: 'RPL', company: '', logbook: 'Belum Diisi', schoolVisit: 'Belum Dijadwalkan', technicalCompetency: '', finalScore: 0, note: '' } },
       job: { title: 'Tambah lowongan BKK', fields: JOB_FIELDS, record: { title: '', company: '', program: 'Semua Program', type: 'Full-time', deadline: today, vacancies: 1, status: 'Aktif' } },
       jobfair: { title: 'Tambah Job Fair / Rekrutmen Bersama', fields: JOB_FAIR_FIELDS, record: { event: '', date: today, venue: '', companies: 0, vacancies: 0, participants: 0, status: 'Persiapan' } },
       mentorAssignment: { title: 'Tunjuk Guru Pembimbing PKL', fields: MENTOR_ASSIGNMENT_FIELDS, record: { teacherName: '', username: '', program: 'RPL', className: '', status: 'Aktif' } }
@@ -795,11 +795,11 @@ export default function WakaHumastriPage() {
       <div className="space-y-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><h2 className="text-base font-bold text-ink">Monitoring Jurnal & Nilai PKL</h2><p className="mt-1 text-xs text-muted">Menu ini hanya tersedia bagi guru yang ditunjuk Hubin. Daftar data dibatasi pada kelas sesuai penugasan.</p></div><div className="flex gap-2"><button type="button" onClick={()=>exportCsv('monitoring-pkl-preview.csv',filteredMonitorings)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button><button type="button" onClick={()=>openCreate('monitoring')} className="button-primary min-h-10 gap-2"><Plus size={15}/>Tambah Monitoring</button></div></div>
         {tableTools('Cari nama siswa, kelas, mitra, atau catatan...', ['Belum Diisi', 'Menunggu Validasi', 'Tervalidasi'])}
-        <DataTable label="Tabel monitoring jurnal teknis dan nilai akhir PKL" minWidth="1360px">
-          <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr><th className="px-3 py-3">No.</th><th className="px-3 py-3"><SortButton label="Tanggal" column="date" sort={sort} onSort={toggleSort}/></th><th className="px-3 py-3">Peserta Didik</th><th className="px-3 py-3">Kelas</th><th className="px-3 py-3">Mitra</th><th className="px-3 py-3">Jurnal / Logbook</th><th className="px-3 py-3">Kunjungan Sekolah</th><th className="px-3 py-3">Kompetensi Teknis</th><th className="px-3 py-3">Nilai Akhir PKL</th><th className="px-3 py-3">Catatan</th><th className="px-3 py-3">Aksi</th></tr></thead>
+        <DataTable label="Tabel monitoring jurnal teknis dan nilai akhir PKL" minWidth="1440px">
+          <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr><th className="px-3 py-3">No.</th><th className="px-3 py-3"><SortButton label="Tanggal" column="date" sort={sort} onSort={toggleSort}/></th><th className="px-3 py-3">Peserta Didik</th><th className="px-3 py-3">Kelas</th><th className="px-3 py-3">Program</th><th className="px-3 py-3">Mitra</th><th className="px-3 py-3">Jurnal / Logbook</th><th className="px-3 py-3">Kunjungan Sekolah</th><th className="px-3 py-3">Kompetensi Teknis</th><th className="px-3 py-3">Nilai Akhir PKL</th><th className="px-3 py-3">Catatan</th><th className="px-3 py-3">Aksi</th></tr></thead>
           <tbody className="divide-y divide-line">
-            {teacherMonitoringRows.map((item,index)=><tr key={item.id} className="align-top hover:bg-slate-50/70"><td className="px-3 py-3 text-muted">{index+1}</td><td className="whitespace-nowrap px-3 py-3">{formatDate(item.date)}</td><td className="px-3 py-3 font-semibold text-ink">{item.student}</td><td className="px-3 py-3">{item.className}</td><td className="px-3 py-3">{item.company}</td><td className="px-3 py-3"><Status value={item.logbook}/></td><td className="px-3 py-3"><Status value={item.schoolVisit}/></td><td className="max-w-[220px] whitespace-normal px-3 py-3">{item.technicalCompetency}</td><td className="px-3 py-3 text-center tabular-nums font-semibold">{item.finalScore || '—'}</td><td className="max-w-[220px] whitespace-normal px-3 py-3">{item.note}</td><td className="px-3 py-3"><button type="button" onClick={()=>openEdit('monitoring',item)} className="font-semibold text-brand-700 hover:underline">Edit</button></td></tr>)}
-            {!teacherMonitoringRows.length && <TableEmpty colSpan={11}>Tidak ada data PKL pada kelas penugasan Anda.</TableEmpty>}
+            {teacherMonitoringRows.map((item,index)=><tr key={item.id} className="align-top hover:bg-slate-50/70"><td className="px-3 py-3 text-muted">{index+1}</td><td className="whitespace-nowrap px-3 py-3">{formatDate(item.date)}</td><td className="px-3 py-3 font-semibold text-ink">{item.student}</td><td className="px-3 py-3">{item.className}</td><td className="px-3 py-3">{item.program}</td><td className="px-3 py-3">{item.company}</td><td className="px-3 py-3"><Status value={item.logbook}/></td><td className="px-3 py-3"><Status value={item.schoolVisit}/></td><td className="max-w-[220px] whitespace-normal px-3 py-3">{item.technicalCompetency}</td><td className="px-3 py-3 text-center tabular-nums font-semibold">{item.finalScore || '—'}</td><td className="max-w-[220px] whitespace-normal px-3 py-3">{item.note}</td><td className="px-3 py-3"><button type="button" onClick={()=>openEdit('monitoring',item)} className="font-semibold text-brand-700 hover:underline">Edit</button></td></tr>)}
+            {!teacherMonitoringRows.length && <TableEmpty colSpan={12}>Tidak ada data PKL pada kelas penugasan Anda.</TableEmpty>}
           </tbody>
         </DataTable>
       </div>
@@ -887,8 +887,6 @@ export default function WakaHumastriPage() {
       {activeModule === 'usulan-mitra' && renderProposals()}
       {activeModule === 'pkl' && renderPlacements()}
       {activeModule === 'mitra' && renderPartners()}
-      {activeModule === 'monitoring' && renderMonitoring()}
-      {(activeModule === 'pembimbing-hubin' || activeModule === 'pembimbing-kaprog') && renderMonitoring()}
       {activeModule === 'tefa' && renderTefa()}
       {activeModule === 'program' && renderPrograms()}
       <div className="border-t border-line pt-3 text-[10px] leading-5 text-muted">Mode preview: data mitra, siswa, PKL, alumni, dan program keahlian pada halaman ini masih berupa simulasi browser dan belum tersimpan ke Google Sheets.</div>
