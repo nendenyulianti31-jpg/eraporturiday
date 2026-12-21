@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { gsap } from 'gsap';
 import {
-  Activity, Award, BarChart3, BookOpen, CalendarDays, CheckCircle2, ClipboardList,
-  GraduationCap, Printer, RefreshCw, TrendingDown, TrendingUp, Users
+  Activity, Award, BarChart3, BookOpen, BriefcaseBusiness, CalendarDays, CheckCircle2, ClipboardList,
+  FileText, GraduationCap, Printer, RefreshCw, TrendingDown, TrendingUp, Users, Wallet
 } from 'lucide-react';
 import { api } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
