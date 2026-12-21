@@ -600,7 +600,7 @@ export default function AppShell() {
         <header className="sticky top-0 z-20 flex h-[68px] items-center justify-between border-b border-line bg-white/90 px-4 backdrop-blur-xl sm:px-7">
           <div className="mobile-header-left flex items-center gap-3">
             <button type="button" onClick={() => setMobileOpen((open) => !open)} className="rounded-xl p-2 text-muted hover:bg-canvas lg:hidden" aria-label={mobileOpen ? "Tutup menu" : "Buka menu"} aria-expanded={mobileOpen}><span aria-hidden="true" className={"menu-morph " + (mobileOpen ? "is-open" : "")}><i /><i /><i /></span></button>
-            <div className="mobile-header-title"><p className="text-sm font-semibold text-ink" style={{ viewTransitionName: "active-page-label" }}>{activeLabel}</p><p className="hidden text-[11px] text-muted sm:block">{schoolBranding.schoolName}</p></div>
+            <div className="mobile-header-title"><p className="truncate text-sm font-semibold text-ink" style={{ viewTransitionName: "active-page-label" }}>{activeLabel}</p><p className="hidden text-[11px] text-muted sm:block">{schoolBranding.schoolName}</p></div>
           </div>
           <div className="mobile-header-meta flex items-center gap-2">
             {activeTerm.academicYear && <div className="mobile-term-pill max-w-[145px] whitespace-nowrap rounded-full border border-line bg-white px-2 py-1.5 text-[10px] text-muted sm:max-w-none sm:px-3 sm:text-xs"><span className="font-semibold text-ink">{activeTerm.academicYear}</span><span className="mx-1 text-slate-300">·</span>{activeTerm.semester === "GANJIL" ? "Ganjil" : activeTerm.semester === "GENAP" ? "Genap" : activeTerm.semester}</div>}
