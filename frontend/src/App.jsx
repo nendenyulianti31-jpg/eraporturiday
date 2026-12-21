@@ -57,7 +57,7 @@ export default function App() {
       <Route path="/" element={<HomeRedirect />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/role-access" element={<RoleAccessPage />} />
-      <Route element={<ProtectedLayout roles={['STAF_TU']} />}>
+      <Route element={<ProtectedLayout roles={['STAF_TU', 'ADMIN']} />}>
         <Route path="/tu" element={<StaffTUPage />} />
       </Route>
       <Route element={<ProtectedLayout roles={['ADMIN']} />}>
