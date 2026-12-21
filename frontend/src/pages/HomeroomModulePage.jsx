@@ -9,9 +9,9 @@ import { EmptyState, ErrorState, SuccessMessage, TableSkeleton } from '../compon
 
 const SECTIONS = {
   absensi: {
-    title: 'Absensi',
-    description: 'Isi data sakit, izin, dan tanpa keterangan langsung pada tabel setiap siswa.',
-    label: 'Data kehadiran'
+    title: 'Rekap Absensi Rapor',
+    description: 'Rekap jumlah sakit, izin, dan tanpa keterangan setiap siswa.',
+    label: 'Rekap absensi'
   },
   p5: {
     title: 'Deskripsi Kokurikuler',
