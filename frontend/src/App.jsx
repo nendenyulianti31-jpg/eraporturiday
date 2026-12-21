@@ -3,6 +3,7 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from './AuthContext.jsx';
 import AppShell from './components/AppShell.jsx';
 const LoginPage = lazy(() => import('./pages/LoginPage.jsx'));
+const RoleAccessPage = lazy(() => import('./pages/RoleAccessPage.jsx'));
 const AdminPage = lazy(() => import('./pages/AdminPage.jsx'));
 const TeacherPage = lazy(() => import('./pages/TeacherPage.jsx'));
 const OverviewPage = lazy(() => import('./pages/OverviewPage.jsx'));
@@ -37,7 +38,7 @@ function ProtectedLayout({ roles }) {
 function defaultPath(user) {
   if (user?.roles?.includes('ADMIN')) return '/admin';
   if (user?.roles?.includes('GURU_MAPEL') || user?.roles?.includes('WALI_KELAS')) return '/dashboard';
-  return '/login';
+  return '/role-access';
 }
 
 function HomeRedirect() {
@@ -52,6 +53,7 @@ export default function App() {
     <Routes>
       <Route path="/" element={<HomeRedirect />} />
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/role-access" element={<RoleAccessPage />} />
       <Route element={<ProtectedLayout roles={['ADMIN']} />}>
         <Route path="/admin" element={<AdminPage />} />
       </Route>
