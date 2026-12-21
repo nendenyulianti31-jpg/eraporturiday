@@ -100,3 +100,7 @@ export const USER_FIELDS = [
   ], required: true },
   { name: 'isActive', label: 'Akun aktif', type: 'checkbox', defaultValue: true }
 ];
+
+export const USER_ROLE_LABELS = Object.fromEntries(
+  (USER_FIELDS.find((field) => field.name === 'roles')?.options || []).map(({ value, label }) => [value, label])
+);
