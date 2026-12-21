@@ -343,14 +343,14 @@ export default function AcademicSchedulePage({ activeYear, activeSemester, class
       </section>
 
       {modalOpen && (
-        <div className="modal-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) setModalOpen(false); }}>
-          <section role="dialog" aria-modal="true" aria-labelledby="academic-schedule-modal-title" className="modal-panel modal-panel-enter !max-w-xl">
-            <div className="modal-header">
+        <div className="modal-overlay !fixed !inset-0 !z-[70] !flex !items-start !justify-center !overflow-y-auto !overscroll-contain !p-3 sm:!items-center sm:!p-6" onMouseDown={(event) => { if (event.target === event.currentTarget) setModalOpen(false); }}>
+          <section role="dialog" aria-modal="true" aria-labelledby="academic-schedule-modal-title" className="modal-panel modal-panel-enter !my-0 !flex !h-auto !max-h-[calc(100dvh-1.5rem)] !w-full !max-w-xl !flex-col !overflow-hidden sm:!my-auto sm:!max-h-[calc(100dvh-3rem)]">
+            <div className="modal-header shrink-0">
               <div><h3 id="academic-schedule-modal-title" className="font-bold text-ink">{editingId ? 'Edit jadwal KBM' : 'Tambah jadwal KBM'}</h3><p className="mt-1 text-xs text-muted">{year} · Semester {displaySemester(semester)}</p></div>
               <button type="button" onClick={() => setModalOpen(false)} className="icon-button" aria-label="Tutup"><X size={16}/></button>
             </div>
-            <form onSubmit={submitSchedule}>
-              <div className="modal-content grid gap-3 sm:grid-cols-2">
+            <form onSubmit={submitSchedule} className="flex min-h-0 flex-1 flex-col overflow-hidden">
+              <div className="modal-content !min-h-0 !flex-1 !overflow-y-auto !overscroll-contain" style={{ WebkitOverflowScrolling: "touch" }}><div className="grid gap-3 sm:grid-cols-2">
                 {formError && <p role="alert" className="sm:col-span-2 rounded-lg border border-red-100 bg-red-50 px-3 py-2.5 text-xs leading-5 text-red-700">{formError}</p>}
                 <label className="block"><span className="form-label">Hari</span><select className="field-control" value={form.day} onChange={(event) => setForm((current) => ({ ...current, day: event.target.value }))}>{DAYS.map((day) => <option key={day.value} value={day.value}>{day.label}</option>)}</select></label>
                 <div className="grid grid-cols-2 gap-2">
@@ -362,8 +362,8 @@ export default function AcademicSchedulePage({ activeYear, activeSemester, class
                 <label className="block"><span className="form-label">Guru pengampu</span><select required className="field-control" value={form.teacherId} onChange={(event) => setForm((current) => ({ ...current, teacherId: event.target.value }))}><option value="">Pilih guru</option>{availableTeachers.map((item) => <option key={item.userId} value={item.userId}>{item.fullName}</option>)}</select></label>
                 <label className="block"><span className="form-label">Ruangan / Bengkel / Lab</span><input required maxLength={100} className="field-control" placeholder="Contoh: Lab Komputer 1" value={form.room} onChange={(event) => setForm((current) => ({ ...current, room: event.target.value }))}/></label>
                 <div className="sm:col-span-2 rounded-xl bg-canvas px-3 py-2.5 text-[11px] leading-5 text-muted">Durasi jadwal ini: <strong className="text-ink">{Math.max(0, Number(form.endPeriod) - Number(form.startPeriod) + 1)} JP</strong>. Konflik diperiksa sebelum data pratinjau ditambahkan.</div>
-              </div>
-              <div className="modal-footer"><button type="button" onClick={() => setModalOpen(false)} className="button-secondary">Batal</button><button type="submit" className="button-primary gap-2"><CheckCircle2 size={15}/>{editingId ? 'Simpan perubahan' : 'Tambah jadwal'}</button></div>
+              </div></div>
+              <div className="modal-footer shrink-0"><button type="button" onClick={() => setModalOpen(false)} className="button-secondary">Batal</button><button type="submit" className="button-primary gap-2"><CheckCircle2 size={15}/>{editingId ? 'Simpan perubahan' : 'Tambah jadwal'}</button></div>
             </form>
           </section>
         </div>
