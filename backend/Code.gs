@@ -15,8 +15,7 @@ const APP = Object.freeze({
   ROLES: Object.freeze([
     'ADMIN', 'STAF_TU', 'BENDAHARA', 'KEPALA_SEKOLAH',
     'WAKASEK_HUBIN', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'KAPROG',
-    'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'SISWA', 'ALUMNI',
-    'ORANG_TUA', 'PEMBIMBING_INDUSTRI'
+    'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'SISWA'
   ]),
   SEMESTERS: Object.freeze(['GANJIL', 'GENAP']),
   SUBJECT_GROUPS: Object.freeze(['UMUM', 'KEJURUAN', 'PILIHAN', 'MUATAN_LOKAL', 'DASAR_PROGRAM_KEAHLIAN', 'KONSENTRASI_KEAHLIAN'])
@@ -595,7 +594,10 @@ function normalizeRoleCode_(role) {
 
 function normalizeRoleList_(roles) {
   const source = Array.isArray(roles) ? roles : parseJsonArray_(roles);
-  return Array.from(new Set(source.map(normalizeRoleCode_).filter(Boolean)));
+  // Role lama yang sudah dihapus tidak dikirim lagi sebagai hak akses aktif.
+  return Array.from(new Set(source.map(normalizeRoleCode_).filter(function (role) {
+    return Boolean(role) && APP.ROLES.indexOf(role) !== -1;
+  })));
 }
 
 function requireRole_(user, allowedRoles) {
@@ -1518,6 +1520,7 @@ function listUsers_() {
 function normalizeRoles_(roles) {
   if (!Array.isArray(roles) || !roles.length) throw apiError_('VALIDATION_ERROR', 'Pilih minimal satu role.');
   const unique = normalizeRoleList_(roles);
+  if (!unique.length) throw apiError_('VALIDATION_ERROR', 'Pilih minimal satu role yang masih tersedia.');
   if (unique.some(function (role) { return APP.ROLES.indexOf(role) === -1; })) {
     throw apiError_('VALIDATION_ERROR', 'Role pengguna tidak dikenal.');
   }
