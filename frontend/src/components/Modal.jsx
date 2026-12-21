@@ -26,34 +26,24 @@ function FieldControl({ field, value, onChange, choices = [] }) {
     const groups = field.groups || [{ label: '', description: '', roles: options }];
     return (
       <div className="sm:col-span-2 rounded-xl border border-line bg-slate-50/60 p-3 sm:p-4">
-        <div className="mb-3">
-          <p className="text-xs font-semibold text-ink">{field.label}</p>
-          <p className="mt-1 text-[11px] leading-5 text-muted">Pilih satu atau beberapa role. Setiap role mempunyai ruang lingkup tugas yang berbeda.</p>
-        </div>
+        <p className="mb-3 text-xs font-semibold text-ink">{field.label}</p>
         <div className="space-y-4">
           {groups.map((group) => (
             <section key={group.label} className="rounded-xl border border-line bg-white p-3">
-              <div className="mb-3">
-                <h3 className="text-xs font-bold text-brand-800">{group.label}</h3>
-                {group.description && <p className="mt-1 text-[11px] leading-5 text-muted">{group.description}</p>}
-              </div>
+              <h3 className="mb-3 text-xs font-bold text-brand-800">{group.label}</h3>
               <div className="grid gap-2 sm:grid-cols-2">
                 {group.roles.map((option) => (
                   <label key={option.value} className="flex min-w-0 items-start gap-2.5 rounded-lg border border-line px-3 py-2.5 text-sm transition hover:border-brand-200 hover:bg-brand-50/40">
                     <input type="checkbox" checked={selected.includes(option.value)} onChange={(event) => {
                       onChange(event.target.checked ? [...selected, option.value] : selected.filter((item) => item !== option.value));
                     }} className="mt-0.5 h-4 w-4 shrink-0 rounded border-line text-brand-600 focus:ring-brand-500" />
-                    <span className="min-w-0">
-                      <span className="block text-xs font-semibold leading-5 text-ink">{option.label}</span>
-                      {option.description && <span className="mt-0.5 block text-[10px] leading-4 text-muted">{option.description}</span>}
-                    </span>
+                    <span className="min-w-0 text-xs font-semibold leading-5 text-ink">{option.label}</span>
                   </label>
                 ))}
               </div>
             </section>
           ))}
         </div>
-        <p className="mt-3 text-[10px] leading-4 text-muted">Catatan: penambahan role belum otomatis mengaktifkan modul terkait. Hak akses API tetap divalidasi di Apps Script.</p>
       </div>
     );
   }
