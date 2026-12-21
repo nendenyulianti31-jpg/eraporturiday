@@ -8,11 +8,15 @@ import {
 } from 'lucide-react';
 
 const MODULES = [
-  { id: 'pkl', title: 'Penempatan PKL', icon: BriefcaseBusiness },
-  { id: 'mitra', title: 'Mitra DUDI', icon: Handshake },
-  { id: 'monitoring', title: 'Monitoring PKL', icon: ClipboardCheck },
-  { id: 'bkk', title: 'BKK & Tracer Study', icon: Activity },
-  { id: 'program', title: 'Program Keahlian', icon: GraduationCap }
+  { id: 'kerjasama', title: 'Kerja Sama Induk (MoU / PKS)', group: 'Hubungan Industri · Sekolah', icon: Handshake },
+  { id: 'administrasi-pkl', title: 'Pedoman, Kalender & Surat PKL', group: 'Hubungan Industri · Sekolah', icon: CalendarDays },
+  { id: 'sinkronisasi', title: 'Sinkronisasi Kurikulum & Guru Tamu', group: 'Hubungan Industri · Sekolah', icon: Users },
+  { id: 'bkk', title: 'BKK & Tracer Study Sekolah', group: 'Hubungan Industri · Sekolah', icon: Activity },
+  { id: 'usulan-mitra', title: 'Usulan Mitra & PKS Jurusan', group: 'Program Keahlian · Kaprog', icon: Handshake },
+  { id: 'pkl', title: 'Penempatan PKL Jurusan', group: 'Program Keahlian · Kaprog', icon: BriefcaseBusiness },
+  { id: 'monitoring', title: 'Monitoring Jurnal & Nilai PKL', group: 'Program Keahlian · Kaprog', icon: ClipboardCheck },
+  { id: 'tefa', title: 'Teaching Factory & Unit Produksi', group: 'Program Keahlian · Kaprog', icon: Building2 },
+  { id: 'program', title: 'Monitoring Program Keahlian', group: 'Program Keahlian · Kaprog', icon: GraduationCap }
 ];
 
 const INITIAL_PLACEMENTS = [
@@ -52,6 +56,36 @@ const INITIAL_ALUMNI = [
   { id: 'TR-004', name: 'Nabila Putri', graduationYear: '2024', program: 'RPL', status: 'Belum Terlacak', company: '—', followUp: 'Perlu Dihubungi' }
 ];
 
+
+const INITIAL_AGREEMENTS = [
+  { id: 'MOUS-001', partner: 'PT Digital Solusi Nusantara', documentType: 'MoU Induk Sekolah', reference: '421.5/001/SMK-TH/2026', signedDate: '2026-07-15', expires: '2027-07-14', archive: 'Tersimpan', status: 'Aktif' },
+  { id: 'MOUS-002', partner: 'PT Sinar Otomotif', documentType: 'MoU Induk Sekolah', reference: '421.5/002/SMK-TH/2026', signedDate: '2026-08-01', expires: '2027-07-31', archive: 'Tersimpan', status: 'Aktif' },
+  { id: 'MOUS-003', partner: 'CV Mekanika Presisi', documentType: 'PKS Sekolah', reference: '421.5/014/SMK-TH/2025', signedDate: '2025-11-01', expires: '2026-12-31', archive: 'Perlu Diperiksa', status: 'Perlu Perpanjangan' }
+];
+
+const INITIAL_PKL_ADMIN = [
+  { id: 'ADM-PKL-001', year: '2026/2027', program: 'Semua Program', guideline: 'Pedoman PKL SMK Tutwuri Handayani 2026/2027', startDate: '2026-07-20', endDate: '2026-12-30', letter: 'SK/PKL/2026/001', status: 'Berlaku' },
+  { id: 'ADM-PKL-002', year: '2026/2027', program: 'Semua Program', guideline: 'Jadwal monitoring dan evaluasi PKL', startDate: '2026-08-03', endDate: '2026-12-18', letter: 'Surat pengantar terdaftar', status: 'Berjalan' }
+];
+
+const INITIAL_SYNCHRONIZATION = [
+  { id: 'SINK-001', date: '2026-08-12', program: 'RPL', activity: 'Sinkronisasi Kurikulum', topic: 'Kebutuhan kompetensi pengembangan aplikasi dan cloud', industrySpeaker: 'PT Digital Solusi Nusantara', type: 'Sinkronisasi', budget: 'Diusulkan', report: 'Tersimpan', status: 'Selesai' },
+  { id: 'SINK-002', date: '2026-09-10', program: 'TKR', activity: 'Guru Tamu', topic: 'Teknologi kendaraan injeksi dan diagnosis elektronik', industrySpeaker: 'PT Sinar Otomotif', type: 'Guru Tamu', budget: 'Disetujui', report: 'Tersimpan', status: 'Selesai' },
+  { id: 'SINK-003', date: '2027-01-20', program: 'TPM', activity: 'Magang Guru', topic: 'Proses manufaktur dan CNC presisi', industrySpeaker: 'CV Mekanika Presisi', type: 'Magang Guru', budget: 'Menunggu', report: 'Belum Dibuat', status: 'Persiapan' }
+];
+
+const INITIAL_PROPOSALS = [
+  { id: 'PROP-001', program: 'RPL', company: 'PT Aplikasi Mandiri', sector: 'Teknologi Informasi', competency: 'Pengembangan aplikasi web dan basis data', proposedBy: 'Kaprog RPL', pksDraft: 'Draf Disiapkan', status: 'Menunggu Persetujuan Hubin' },
+  { id: 'PROP-002', program: 'TKR', company: 'Bengkel Prima Motor', sector: 'Otomotif', competency: 'Servis kendaraan ringan dan diagnosis', proposedBy: 'Kaprog TKR', pksDraft: 'Belum Dibuat', status: 'Usulan Baru' },
+  { id: 'PROP-003', program: 'TPM', company: 'CV Mekanika Presisi', sector: 'Manufaktur', competency: 'Pemesinan CNC dan pengukuran presisi', proposedBy: 'Kaprog TPM', pksDraft: 'Dalam Revisi', status: 'Revisi Teknis' }
+];
+
+const INITIAL_TEFA = [
+  { id: 'TEFA-001', program: 'RPL', unit: 'Software House Sekolah', product: 'Aplikasi inventaris dan surat digital', schedule: 'Senin–Rabu · 13.00–15.00', students: 8, quality: 'Pemeriksaan', status: 'Berjalan' },
+  { id: 'TEFA-002', program: 'TKR', unit: 'Bengkel Teaching Factory', product: 'Servis berkala kendaraan ringan', schedule: 'Selasa–Kamis · 13.00–15.00', students: 10, quality: 'Layak', status: 'Berjalan' },
+  { id: 'TEFA-003', program: 'TPM', unit: 'Unit Produksi Pemesinan', product: 'Komponen dudukan dan poros presisi', schedule: 'Rabu–Jumat · 13.00–15.00', students: 7, quality: 'Perlu Perbaikan', status: 'Perlu Tindak Lanjut' }
+];
+
 const INITIAL_PROGRAMS = [
   { id: 'PROG-001', program: 'Rekayasa Perangkat Lunak', code: 'RPL', head: 'Asep Hidayat', students: 108, certification: '24 / 30', ukk: 'Dalam Persiapan', teachingFactory: 'Pengembangan aplikasi sekolah', status: 'Aktif' },
   { id: 'PROG-002', program: 'Teknik Kendaraan Ringan', code: 'TKR', head: 'Dedi Kurniawan', students: 126, certification: '18 / 28', ukk: 'Dalam Persiapan', teachingFactory: 'Servis kendaraan ringan', status: 'Aktif' },
@@ -64,7 +98,7 @@ const PLACEMENT_FIELDS = [
   { name: 'className', label: 'Kelas', required: true },
   { name: 'program', label: 'Program keahlian', type: 'select', required: true, options: ['RPL', 'TKR', 'TPM'].map((value) => ({ value, label: value })) },
   { name: 'company', label: 'Mitra / tempat PKL', required: true },
-  { name: 'schoolMentor', label: 'Pembimbing sekolah', required: true },
+  { name: 'schoolMentor', label: 'Usulan pembimbing produktif (sekolah)', required: true },
   { name: 'industryMentor', label: 'Pembimbing industri' },
   { name: 'startDate', label: 'Tanggal mulai', type: 'date', required: true },
   { name: 'endDate', label: 'Tanggal selesai', type: 'date', required: true },
@@ -108,6 +142,59 @@ const ALUMNI_FIELDS = [
   { name: 'followUp', label: 'Status penelusuran', type: 'select', required: true, options: ['Terhubung', 'Perlu Dihubungi'].map((value) => ({ value, label: value })) }
 ];
 
+
+const AGREEMENT_FIELDS = [
+  { name: 'partner', label: 'Perusahaan / instansi', required: true },
+  { name: 'documentType', label: 'Jenis dokumen', type: 'select', required: true, options: ['MoU Induk Sekolah', 'PKS Sekolah', 'Addendum'].map((value) => ({ value, label: value })) },
+  { name: 'reference', label: 'Nomor dokumen sekolah', required: true },
+  { name: 'signedDate', label: 'Tanggal penandatanganan', type: 'date', required: true },
+  { name: 'expires', label: 'Berlaku sampai', type: 'date', required: true },
+  { name: 'archive', label: 'Status arsip', type: 'select', required: true, options: ['Tersimpan', 'Perlu Diperiksa'].map((value) => ({ value, label: value })) },
+  { name: 'status', label: 'Status kerja sama', type: 'select', required: true, options: ['Aktif', 'Perlu Perpanjangan', 'Tidak Aktif'].map((value) => ({ value, label: value })) }
+];
+
+const PKL_ADMIN_FIELDS = [
+  { name: 'year', label: 'Tahun ajaran', required: true },
+  { name: 'program', label: 'Cakupan program', type: 'select', required: true, options: ['Semua Program', 'RPL', 'TKR', 'TPM'].map((value) => ({ value, label: value })) },
+  { name: 'guideline', label: 'Pedoman / agenda PKL', required: true },
+  { name: 'startDate', label: 'Tanggal mulai', type: 'date', required: true },
+  { name: 'endDate', label: 'Tanggal selesai', type: 'date', required: true },
+  { name: 'letter', label: 'Nomor surat / dokumen pengantar', required: true },
+  { name: 'status', label: 'Status', type: 'select', required: true, options: ['Berlaku', 'Berjalan', 'Selesai', 'Perlu Revisi'].map((value) => ({ value, label: value })) }
+];
+
+const SYNC_FIELDS = [
+  { name: 'date', label: 'Tanggal kegiatan', type: 'date', required: true },
+  { name: 'program', label: 'Program keahlian', type: 'select', required: true, options: ['Semua Program', 'RPL', 'TKR', 'TPM'].map((value) => ({ value, label: value })) },
+  { name: 'activity', label: 'Nama kegiatan', required: true },
+  { name: 'type', label: 'Jenis kegiatan', type: 'select', required: true, options: ['Sinkronisasi', 'Guru Tamu', 'Magang Guru'].map((value) => ({ value, label: value })) },
+  { name: 'topic', label: 'Topik / kompetensi yang dibahas', type: 'textarea', required: true },
+  { name: 'industrySpeaker', label: 'Narasumber / mitra industri', required: true },
+  { name: 'budget', label: 'Status anggaran', type: 'select', required: true, options: ['Diusulkan', 'Menunggu', 'Disetujui', 'Tidak Disetujui'].map((value) => ({ value, label: value })) },
+  { name: 'report', label: 'Laporan kegiatan', type: 'select', required: true, options: ['Belum Dibuat', 'Tersimpan'].map((value) => ({ value, label: value })) },
+  { name: 'status', label: 'Status kegiatan', type: 'select', required: true, options: ['Persiapan', 'Berjalan', 'Selesai', 'Ditunda'].map((value) => ({ value, label: value })) }
+];
+
+const PROPOSAL_FIELDS = [
+  { name: 'program', label: 'Program keahlian', type: 'select', required: true, options: ['RPL', 'TKR', 'TPM'].map((value) => ({ value, label: value })) },
+  { name: 'company', label: 'DUDI yang diusulkan', required: true },
+  { name: 'sector', label: 'Bidang industri', required: true },
+  { name: 'competency', label: 'Kesesuaian kompetensi jurusan', type: 'textarea', required: true },
+  { name: 'proposedBy', label: 'Pengusul', required: true },
+  { name: 'pksDraft', label: 'Status draf PKS teknis', type: 'select', required: true, options: ['Belum Dibuat', 'Draf Disiapkan', 'Dalam Revisi', 'Siap Ditinjau Hubin'].map((value) => ({ value, label: value })) },
+  { name: 'status', label: 'Status usulan', type: 'select', required: true, options: ['Usulan Baru', 'Menunggu Persetujuan Hubin', 'Revisi Teknis', 'Disetujui', 'Ditolak'].map((value) => ({ value, label: value })) }
+];
+
+const TEFA_FIELDS = [
+  { name: 'program', label: 'Program keahlian', type: 'select', required: true, options: ['RPL', 'TKR', 'TPM'].map((value) => ({ value, label: value })) },
+  { name: 'unit', label: 'Unit teaching factory', required: true },
+  { name: 'product', label: 'Produk / jasa', required: true },
+  { name: 'schedule', label: 'Jadwal operasional siswa', required: true },
+  { name: 'students', label: 'Jumlah siswa terlibat', type: 'number', min: 0, max: 200, required: true },
+  { name: 'quality', label: 'Kontrol kualitas', type: 'select', required: true, options: ['Belum Diperiksa', 'Pemeriksaan', 'Layak', 'Perlu Perbaikan'].map((value) => ({ value, label: value })) },
+  { name: 'status', label: 'Status produksi', type: 'select', required: true, options: ['Persiapan', 'Berjalan', 'Selesai', 'Perlu Tindak Lanjut'].map((value) => ({ value, label: value })) }
+];
+
 const PROGRAM_FIELDS = [
   { name: 'head', label: 'Kepala program keahlian', required: true },
   { name: 'students', label: 'Jumlah siswa', type: 'number', min: 0, max: 2000, required: true },
@@ -124,9 +211,9 @@ function formatDate(value) {
 }
 
 function Status({ value }) {
-  const tone = ['Aktif', 'Selesai', 'Tervalidasi', 'Bekerja', 'Wirausaha', 'Melanjutkan Kuliah', 'Terhubung'].includes(value)
+  const tone = ['Aktif', 'Selesai', 'Tervalidasi', 'Bekerja', 'Wirausaha', 'Melanjutkan Kuliah', 'Terhubung', 'Berlaku', 'Disetujui', 'Layak', 'Tersimpan'].includes(value)
     ? 'bg-emerald-50 text-emerald-700'
-    : ['Menunggu Validasi', 'Perlu Perpanjangan', 'Jadwal Kunjungan', 'Perlu Tindak Lanjut', 'Belum Terlacak', 'Dalam Persiapan'].includes(value)
+    : ['Menunggu Validasi', 'Perlu Perpanjangan', 'Jadwal Kunjungan', 'Perlu Tindak Lanjut', 'Belum Terlacak', 'Dalam Persiapan', 'Menunggu Persetujuan Hubin', 'Revisi Teknis', 'Menunggu', 'Diusulkan', 'Pemeriksaan', 'Belum Dibuat', 'Perlu Diperiksa'].includes(value)
       ? 'bg-amber-50 text-amber-800'
       : ['Tidak Aktif', 'Ditutup', 'Perlu Penempatan Ulang'].includes(value)
         ? 'bg-rose-50 text-rose-700'
@@ -158,6 +245,11 @@ export default function WakaHumastriPage() {
   const [jobs, setJobs] = useState(INITIAL_JOBS);
   const [alumni, setAlumni] = useState(INITIAL_ALUMNI);
   const [programs, setPrograms] = useState(INITIAL_PROGRAMS);
+  const [agreements, setAgreements] = useState(INITIAL_AGREEMENTS);
+  const [pklAdmin, setPklAdmin] = useState(INITIAL_PKL_ADMIN);
+  const [synchronizations, setSynchronizations] = useState(INITIAL_SYNCHRONIZATION);
+  const [proposals, setProposals] = useState(INITIAL_PROPOSALS);
+  const [tefa, setTefa] = useState(INITIAL_TEFA);
   const [bkkTab, setBkkTab] = useState('lowongan');
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('Semua Status');
@@ -211,6 +303,11 @@ export default function WakaHumastriPage() {
   const filteredJobs = useMemo(() => filterRows(jobs, (item) => [item.title, item.company, item.program, item.type].join(' ').toLowerCase().includes(query.toLowerCase())), [jobs, query, statusFilter, sort]);
   const filteredAlumni = useMemo(() => filterRows(alumni, (item) => [item.id, item.name, item.program, item.graduationYear, item.company, item.status, item.followUp].join(' ').toLowerCase().includes(query.toLowerCase()), { status: (item) => item.status }), [alumni, query, statusFilter, sort]);
   const filteredPrograms = useMemo(() => filterRows(programs, (item) => [item.program, item.code, item.head, item.teachingFactory, item.ukk].join(' ').toLowerCase().includes(query.toLowerCase())), [programs, query, statusFilter, sort]);
+  const filteredAgreements = useMemo(() => filterRows(agreements, (item) => [item.partner, item.documentType, item.reference, item.archive].join(' ').toLowerCase().includes(query.toLowerCase())), [agreements, query, statusFilter, sort]);
+  const filteredPklAdmin = useMemo(() => filterRows(pklAdmin, (item) => [item.year, item.program, item.guideline, item.letter].join(' ').toLowerCase().includes(query.toLowerCase())), [pklAdmin, query, statusFilter, sort]);
+  const filteredSynchronizations = useMemo(() => filterRows(synchronizations, (item) => [item.program, item.activity, item.type, item.topic, item.industrySpeaker].join(' ').toLowerCase().includes(query.toLowerCase())), [synchronizations, query, statusFilter, sort]);
+  const filteredProposals = useMemo(() => filterRows(proposals, (item) => [item.program, item.company, item.sector, item.competency, item.proposedBy, item.pksDraft].join(' ').toLowerCase().includes(query.toLowerCase())), [proposals, query, statusFilter, sort]);
+  const filteredTefa = useMemo(() => filterRows(tefa, (item) => [item.program, item.unit, item.product, item.schedule, item.quality].join(' ').toLowerCase().includes(query.toLowerCase())), [tefa, query, statusFilter, sort]);
 
   function toggleSort(key) {
     setSort((current) => ({ key, direction: current.key === key && current.direction === 'asc' ? 'desc' : 'asc' }));
@@ -220,7 +317,12 @@ export default function WakaHumastriPage() {
     setEditingId(null);
     const today = new Date().toISOString().slice(0, 10);
     const configs = {
-      placement: { title: 'Tambah penempatan PKL', fields: PLACEMENT_FIELDS, record: { student: '', nis: '', className: '', program: 'RPL', company: '', schoolMentor: '', industryMentor: '', startDate: today, endDate: '', status: 'Menunggu Penempatan' } },
+      agreement: { title: 'Tambah dokumen kerja sama induk', fields: AGREEMENT_FIELDS, record: { partner: '', documentType: 'MoU Induk Sekolah', reference: '', signedDate: today, expires: '', archive: 'Tersimpan', status: 'Aktif' } },
+      pklAdmin: { title: 'Tambah pedoman / agenda PKL sekolah', fields: PKL_ADMIN_FIELDS, record: { year: '2026/2027', program: 'Semua Program', guideline: '', startDate: today, endDate: '', letter: '', status: 'Berlaku' } },
+      synchronization: { title: 'Tambah sinkronisasi / kegiatan industri', fields: SYNC_FIELDS, record: { date: today, program: 'Semua Program', activity: '', type: 'Sinkronisasi', topic: '', industrySpeaker: '', budget: 'Diusulkan', report: 'Belum Dibuat', status: 'Persiapan' } },
+      proposal: { title: 'Usulkan mitra DUDI untuk jurusan', fields: PROPOSAL_FIELDS, record: { program: 'RPL', company: '', sector: '', competency: '', proposedBy: '', pksDraft: 'Belum Dibuat', status: 'Usulan Baru' } },
+      tefa: { title: 'Tambah kegiatan Teaching Factory', fields: TEFA_FIELDS, record: { program: 'RPL', unit: '', product: '', schedule: '', students: 0, quality: 'Belum Diperiksa', status: 'Persiapan' } },
+      placement: { title: 'Tambah penempatan PKL jurusan', fields: PLACEMENT_FIELDS, record: { student: '', nis: '', className: '', program: 'RPL', company: '', schoolMentor: '', industryMentor: '', startDate: today, endDate: '', status: 'Menunggu Penempatan' } },
       partner: { title: 'Tambah mitra DUDI', fields: PARTNER_FIELDS, record: { name: '', sector: '', contactPerson: '', phone: '', address: '', programs: 'PKL', mouUntil: '', status: 'Aktif' } },
       monitoring: { title: 'Tambah monitoring PKL', fields: MONITORING_FIELDS, record: { date: today, student: '', className: '', company: '', logbook: 'Belum Diisi', schoolVisit: 'Belum Dijadwalkan', note: '' } },
       job: { title: 'Tambah lowongan BKK', fields: JOB_FIELDS, record: { title: '', company: '', program: 'Semua Program', type: 'Full-time', deadline: today, vacancies: 1, status: 'Aktif' } }
@@ -232,7 +334,12 @@ export default function WakaHumastriPage() {
   function openEdit(kind, record) {
     setEditingId(record.id);
     const configs = {
-      placement: { title: 'Edit penempatan PKL', fields: PLACEMENT_FIELDS },
+      agreement: { title: 'Edit dokumen kerja sama induk', fields: AGREEMENT_FIELDS },
+      pklAdmin: { title: 'Edit pedoman / agenda PKL sekolah', fields: PKL_ADMIN_FIELDS },
+      synchronization: { title: 'Edit sinkronisasi / kegiatan industri', fields: SYNC_FIELDS },
+      proposal: { title: 'Edit usulan mitra / PKS jurusan', fields: PROPOSAL_FIELDS },
+      tefa: { title: 'Edit kegiatan Teaching Factory', fields: TEFA_FIELDS },
+      placement: { title: 'Edit penempatan PKL jurusan', fields: PLACEMENT_FIELDS },
       partner: { title: 'Edit mitra DUDI', fields: PARTNER_FIELDS },
       monitoring: { title: 'Edit monitoring PKL', fields: MONITORING_FIELDS },
       job: { title: 'Edit lowongan BKK', fields: JOB_FIELDS },
@@ -245,7 +352,21 @@ export default function WakaHumastriPage() {
 
   async function saveModal(values) {
     const clean = { ...values };
-    if (modal.kind === 'placement') {
+    if (modal.kind === 'agreement') {
+      if (!clean.partner?.trim() || !clean.reference?.trim() || !clean.signedDate || !clean.expires) throw new Error('Lengkapi mitra, nomor dokumen, dan masa berlaku kerja sama.');
+      clean.partner = clean.partner.trim();
+      clean.reference = clean.reference.trim();
+    } else if (modal.kind === 'pklAdmin') {
+      if (!clean.year?.trim() || !clean.guideline?.trim() || !clean.letter?.trim() || !clean.startDate || !clean.endDate) throw new Error('Lengkapi tahun ajaran, pedoman, surat pengantar, dan rentang tanggal PKL.');
+      if (clean.endDate < clean.startDate) throw new Error('Tanggal akhir tidak boleh mendahului tanggal mulai.');
+    } else if (modal.kind === 'synchronization') {
+      if (!clean.activity?.trim() || !clean.topic?.trim() || !clean.industrySpeaker?.trim() || !clean.date) throw new Error('Lengkapi nama kegiatan, topik, narasumber, dan tanggal.');
+    } else if (modal.kind === 'proposal') {
+      if (!clean.company?.trim() || !clean.sector?.trim() || !clean.competency?.trim() || !clean.proposedBy?.trim()) throw new Error('Lengkapi mitra, bidang, kesesuaian kompetensi, dan pengusul.');
+    } else if (modal.kind === 'tefa') {
+      if (!clean.unit?.trim() || !clean.product?.trim() || !clean.schedule?.trim()) throw new Error('Lengkapi unit, produk/jasa, dan jadwal operasional.');
+      clean.students = Number(clean.students || 0);
+    } else if (modal.kind === 'placement') {
       if (!clean.student?.trim() || !clean.nis?.trim() || !clean.className?.trim() || !clean.company?.trim() || !clean.schoolMentor?.trim()) throw new Error('Lengkapi identitas siswa, mitra PKL, dan pembimbing sekolah.');
       if (clean.endDate && clean.startDate && clean.endDate < clean.startDate) throw new Error('Tanggal selesai tidak boleh lebih awal dari tanggal mulai.');
       clean.student = clean.student.trim();
@@ -270,6 +391,11 @@ export default function WakaHumastriPage() {
     }
 
     const setters = {
+      agreement: setAgreements,
+      pklAdmin: setPklAdmin,
+      synchronization: setSynchronizations,
+      proposal: setProposals,
+      tefa: setTefa,
       placement: setPlacements,
       partner: setPartners,
       monitoring: setMonitorings,
@@ -313,13 +439,12 @@ export default function WakaHumastriPage() {
   }
 
   const summaryItems = [
-    ['Siswa dalam program PKL', placements.length, activePlacements + ' sedang PKL', BriefcaseBusiness, 'blue'],
-    ['Mitra DUDI aktif', activePartners, partnerRenewal + ' perlu perpanjangan', Handshake, 'green'],
-    ['Monitoring perlu perhatian', monitorings.filter((item) => item.logbook !== 'Tervalidasi' || item.schoolVisit === 'Perlu Tindak Lanjut').length, 'Jurnal / kunjungan', ClipboardCheck, 'amber'],
-    ['Lowongan BKK aktif', activeJobs, tracedAlumni + ' alumni sudah terhubung', Award, 'violet']
+    ['Penempatan PKL jurusan', placements.length, activePlacements + ' sedang PKL', BriefcaseBusiness, 'blue'],
+    ['MoU / PKS induk aktif', agreements.filter((item) => item.status === 'Aktif').length, agreements.filter((item) => item.status === 'Perlu Perpanjangan').length + ' perlu perpanjangan', Handshake, 'green'],
+    ['Agenda sinkronisasi / Guru Tamu', synchronizations.filter((item) => item.status !== 'Selesai').length, 'Kegiatan belum selesai', CalendarDays, 'amber'],
+    ['Kegiatan TeFa berjalan', tefa.filter((item) => item.status === 'Berjalan').length, tefa.length + ' unit / produksi contoh', Building2, 'violet']
   ];
 
-  const dateFilterLabel = 'Semua Status';
 
   function renderDashboard() {
     return (
@@ -331,7 +456,7 @@ export default function WakaHumastriPage() {
           })}
         </section>
         <section className="rounded-2xl border border-line bg-white">
-          <div className="border-b border-line px-4 py-3"><h2 className="text-sm font-bold text-ink">Penempatan PKL yang perlu diperhatikan</h2></div>
+          <div className="border-b border-line px-4 py-3"><h2 className="text-sm font-bold text-ink">Penempatan PKL jurusan yang perlu diperhatikan</h2></div>
           <DataTable label="Penempatan PKL yang perlu diperhatikan" minWidth="830px">
             <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr><th className="px-3 py-3">Siswa</th><th className="px-3 py-3">Program</th><th className="px-3 py-3">Mitra</th><th className="px-3 py-3">Pembimbing</th><th className="px-3 py-3">Status</th></tr></thead>
             <tbody className="divide-y divide-line">
@@ -341,15 +466,96 @@ export default function WakaHumastriPage() {
           </DataTable>
         </section>
         <section className="rounded-2xl border border-line bg-white">
-          <div className="border-b border-line px-4 py-3"><h2 className="text-sm font-bold text-ink">Masa berlaku kerja sama mitra</h2></div>
+          <div className="border-b border-line px-4 py-3"><h2 className="text-sm font-bold text-ink">Dokumen MoU / PKS induk yang perlu diperpanjang</h2></div>
           <DataTable label="Masa berlaku kerja sama mitra" minWidth="760px">
-            <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr><th className="px-3 py-3">Mitra DUDI</th><th className="px-3 py-3">Bidang</th><th className="px-3 py-3">Berlaku Sampai</th><th className="px-3 py-3">Status</th></tr></thead>
+            <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr><th className="px-3 py-3">Perusahaan / Instansi</th><th className="px-3 py-3">Jenis Dokumen</th><th className="px-3 py-3">Berlaku Sampai</th><th className="px-3 py-3">Status</th></tr></thead>
             <tbody className="divide-y divide-line">
-              {partners.filter((item) => item.status === 'Perlu Perpanjangan').map((item) => <tr key={item.id} className="hover:bg-slate-50/70"><td className="px-3 py-3 font-semibold text-ink">{item.name}</td><td className="px-3 py-3">{item.sector}</td><td className="px-3 py-3">{formatDate(item.mouUntil)}</td><td className="px-3 py-3"><Status value={item.status}/></td></tr>)}
-              {partnerRenewal === 0 && <TableEmpty colSpan={4}>Semua kerja sama mitra masih aktif.</TableEmpty>}
+              {agreements.filter((item) => item.status === 'Perlu Perpanjangan').map((item) => <tr key={item.id} className="hover:bg-slate-50/70"><td className="px-3 py-3 font-semibold text-ink">{item.partner}</td><td className="px-3 py-3">{item.documentType}</td><td className="px-3 py-3">{formatDate(item.expires)}</td><td className="px-3 py-3"><Status value={item.status}/></td></tr>)}
+              {agreements.filter((item) => item.status === 'Perlu Perpanjangan').length === 0 && <TableEmpty colSpan={4}>Semua dokumen kerja sama induk masih aktif.</TableEmpty>}
             </tbody>
           </DataTable>
         </section>
+      </div>
+    );
+  }
+
+
+  function renderAgreements() {
+    return (
+      <div className="space-y-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div><h2 className="text-base font-bold text-ink">Dokumen kerja sama tingkat sekolah</h2><p className="mt-1 text-xs text-muted">Hubin mengelola MoU induk, nomor dokumen resmi, dan arsip seluruh mitra sekolah.</p></div>
+          <div className="flex gap-2"><button type="button" onClick={() => exportCsv('mou-pks-induk-preview.csv', filteredAgreements)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button><button type="button" onClick={() => openCreate('agreement')} className="button-primary min-h-10 gap-2"><Plus size={15}/>Tambah Dokumen</button></div>
+        </div>
+        {tableTools('Cari mitra, nomor dokumen, atau jenis kerja sama...', ['Aktif', 'Perlu Perpanjangan', 'Tidak Aktif'])}
+        <DataTable label="Tabel MoU dan PKS induk sekolah" minWidth="1100px">
+          <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr><th className="px-3 py-3">No.</th><th className="px-3 py-3">Perusahaan / Instansi</th><th className="px-3 py-3">Jenis Dokumen</th><th className="px-3 py-3">Nomor Dokumen Sekolah</th><th className="px-3 py-3">Tanggal Tanda Tangan</th><th className="px-3 py-3">Berlaku Sampai</th><th className="px-3 py-3">Arsip</th><th className="px-3 py-3">Status</th><th className="px-3 py-3">Aksi</th></tr></thead>
+          <tbody className="divide-y divide-line">{filteredAgreements.map((item,index)=><tr key={item.id} className="hover:bg-slate-50/70"><td className="px-3 py-3 text-muted">{index+1}</td><td className="px-3 py-3 font-semibold text-ink">{item.partner}</td><td className="px-3 py-3">{item.documentType}</td><td className="px-3 py-3">{item.reference}</td><td className="px-3 py-3 whitespace-nowrap">{formatDate(item.signedDate)}</td><td className="px-3 py-3 whitespace-nowrap">{formatDate(item.expires)}</td><td className="px-3 py-3"><Status value={item.archive}/></td><td className="px-3 py-3"><Status value={item.status}/></td><td className="px-3 py-3"><button type="button" onClick={()=>openEdit('agreement',item)} className="font-semibold text-brand-700 hover:underline">Edit</button></td></tr>)}{!filteredAgreements.length&&<TableEmpty colSpan={9}>Dokumen kerja sama tidak ditemukan.</TableEmpty>}</tbody>
+        </DataTable>
+      </div>
+    );
+  }
+
+  function renderPklAdmin() {
+    return (
+      <div className="space-y-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div><h2 className="text-base font-bold text-ink">Pedoman dan administrasi PKL sekolah</h2><p className="mt-1 text-xs text-muted">Hubin mengatur pedoman umum, kalender PKL seluruh jurusan, serta surat pengantar resmi atas nama sekolah.</p></div>
+          <div className="flex gap-2"><button type="button" onClick={()=>exportCsv('administrasi-pkl-sekolah-preview.csv',filteredPklAdmin)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button><button type="button" onClick={()=>openCreate('pklAdmin')} className="button-primary min-h-10 gap-2"><Plus size={15}/>Tambah Agenda</button></div>
+        </div>
+        {tableTools('Cari tahun ajaran, pedoman, nomor surat, atau program...',['Berlaku','Berjalan','Selesai','Perlu Revisi'])}
+        <DataTable label="Tabel pedoman dan kalender PKL sekolah" minWidth="1060px">
+          <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr><th className="px-3 py-3">No.</th><th className="px-3 py-3">Tahun Ajaran</th><th className="px-3 py-3">Cakupan</th><th className="px-3 py-3">Pedoman / Agenda</th><th className="px-3 py-3">Mulai</th><th className="px-3 py-3">Selesai</th><th className="px-3 py-3">Surat Pengantar</th><th className="px-3 py-3">Status</th><th className="px-3 py-3">Aksi</th></tr></thead>
+          <tbody className="divide-y divide-line">{filteredPklAdmin.map((item,index)=><tr key={item.id} className="hover:bg-slate-50/70"><td className="px-3 py-3 text-muted">{index+1}</td><td className="px-3 py-3">{item.year}</td><td className="px-3 py-3">{item.program}</td><td className="px-3 py-3 font-semibold text-ink">{item.guideline}</td><td className="px-3 py-3 whitespace-nowrap">{formatDate(item.startDate)}</td><td className="px-3 py-3 whitespace-nowrap">{formatDate(item.endDate)}</td><td className="px-3 py-3">{item.letter}</td><td className="px-3 py-3"><Status value={item.status}/></td><td className="px-3 py-3"><button type="button" onClick={()=>openEdit('pklAdmin',item)} className="font-semibold text-brand-700 hover:underline">Edit</button></td></tr>)}{!filteredPklAdmin.length&&<TableEmpty colSpan={9}>Agenda PKL tidak ditemukan.</TableEmpty>}</tbody>
+        </DataTable>
+      </div>
+    );
+  }
+
+  function renderSynchronizations() {
+    return (
+      <div className="space-y-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div><h2 className="text-base font-bold text-ink">Sinkronisasi dan program peningkatan kompetensi</h2><p className="mt-1 text-xs text-muted">Hubin mengoordinasikan jadwal/anggaran sekolah; Kaprog menyiapkan materi CP/ATP dan kebutuhan teknis jurusan.</p></div>
+          <div className="flex gap-2"><button type="button" onClick={()=>exportCsv('sinkronisasi-guru-tamu-preview.csv',filteredSynchronizations)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button><button type="button" onClick={()=>openCreate('synchronization')} className="button-primary min-h-10 gap-2"><Plus size={15}/>Tambah Kegiatan</button></div>
+        </div>
+        {tableTools('Cari kegiatan, program, topik, atau narasumber...',['Persiapan','Berjalan','Selesai','Ditunda'])}
+        <DataTable label="Tabel sinkronisasi kurikulum dan guru tamu" minWidth="1260px">
+          <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr><th className="px-3 py-3">No.</th><th className="px-3 py-3">Tanggal</th><th className="px-3 py-3">Program</th><th className="px-3 py-3">Jenis Kegiatan</th><th className="px-3 py-3">Topik / Kompetensi</th><th className="px-3 py-3">Narasumber / DUDI</th><th className="px-3 py-3">Anggaran</th><th className="px-3 py-3">Laporan</th><th className="px-3 py-3">Status</th><th className="px-3 py-3">Aksi</th></tr></thead>
+          <tbody className="divide-y divide-line">{filteredSynchronizations.map((item,index)=><tr key={item.id} className="align-top hover:bg-slate-50/70"><td className="px-3 py-3 text-muted">{index+1}</td><td className="px-3 py-3 whitespace-nowrap">{formatDate(item.date)}</td><td className="px-3 py-3">{item.program}</td><td className="px-3 py-3">{item.type}</td><td className="px-3 py-3 max-w-[240px] whitespace-normal">{item.topic}</td><td className="px-3 py-3">{item.industrySpeaker}</td><td className="px-3 py-3"><Status value={item.budget}/></td><td className="px-3 py-3"><Status value={item.report}/></td><td className="px-3 py-3"><Status value={item.status}/></td><td className="px-3 py-3"><button type="button" onClick={()=>openEdit('synchronization',item)} className="font-semibold text-brand-700 hover:underline">Edit</button></td></tr>)}{!filteredSynchronizations.length&&<TableEmpty colSpan={10}>Kegiatan tidak ditemukan.</TableEmpty>}</tbody>
+        </DataTable>
+      </div>
+    );
+  }
+
+  function renderProposals() {
+    return (
+      <div className="space-y-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div><h2 className="text-base font-bold text-ink">Usulan calon mitra dan draf PKS teknis jurusan</h2><p className="mt-1 text-xs text-muted">Kaprog mengusulkan DUDI yang sesuai kompetensi dan menyiapkan draf teknis; legalitas MoU induk tetap dikelola Hubin.</p></div>
+          <div className="flex gap-2"><button type="button" onClick={()=>exportCsv('usulan-mitra-jurusan-preview.csv',filteredProposals)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button><button type="button" onClick={()=>openCreate('proposal')} className="button-primary min-h-10 gap-2"><Plus size={15}/>Usulkan Mitra</button></div>
+        </div>
+        {tableTools('Cari jurusan, perusahaan, bidang, atau kompetensi...', ['Usulan Baru','Menunggu Persetujuan Hubin','Revisi Teknis','Disetujui','Ditolak'])}
+        <DataTable label="Tabel usulan mitra jurusan" minWidth="1160px">
+          <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr><th className="px-3 py-3">No.</th><th className="px-3 py-3">Jurusan</th><th className="px-3 py-3">Calon DUDI</th><th className="px-3 py-3">Bidang</th><th className="px-3 py-3">Kesesuaian Kompetensi</th><th className="px-3 py-3">Pengusul</th><th className="px-3 py-3">Draf PKS Teknis</th><th className="px-3 py-3">Status Usulan</th><th className="px-3 py-3">Aksi</th></tr></thead>
+          <tbody className="divide-y divide-line">{filteredProposals.map((item,index)=><tr key={item.id} className="align-top hover:bg-slate-50/70"><td className="px-3 py-3 text-muted">{index+1}</td><td className="px-3 py-3 font-semibold text-ink">{item.program}</td><td className="px-3 py-3">{item.company}</td><td className="px-3 py-3">{item.sector}</td><td className="max-w-[240px] whitespace-normal px-3 py-3">{item.competency}</td><td className="px-3 py-3">{item.proposedBy}</td><td className="px-3 py-3"><Status value={item.pksDraft}/></td><td className="px-3 py-3"><Status value={item.status}/></td><td className="px-3 py-3"><button type="button" onClick={()=>openEdit('proposal',item)} className="font-semibold text-brand-700 hover:underline">Edit</button></td></tr>)}{!filteredProposals.length&&<TableEmpty colSpan={9}>Usulan mitra tidak ditemukan.</TableEmpty>}</tbody>
+        </DataTable>
+      </div>
+    );
+  }
+
+  function renderTefa() {
+    return (
+      <div className="space-y-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div><h2 className="text-base font-bold text-ink">Operasional Teaching Factory dan Unit Produksi</h2><p className="mt-1 text-xs text-muted">Kaprog mengatur produksi di unit jurusan, jadwal keterlibatan siswa, dan kontrol kualitas hasil.</p></div>
+          <div className="flex gap-2"><button type="button" onClick={()=>exportCsv('teaching-factory-preview.csv',filteredTefa)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button><button type="button" onClick={()=>openCreate('tefa')} className="button-primary min-h-10 gap-2"><Plus size={15}/>Tambah Produksi</button></div>
+        </div>
+        {tableTools('Cari unit, produk/jasa, atau program...', ['Persiapan','Berjalan','Selesai','Perlu Tindak Lanjut'])}
+        <DataTable label="Tabel Teaching Factory" minWidth="1120px">
+          <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr><th className="px-3 py-3">No.</th><th className="px-3 py-3">Jurusan</th><th className="px-3 py-3">Unit TeFa</th><th className="px-3 py-3">Produk / Jasa</th><th className="px-3 py-3">Jadwal Siswa</th><th className="px-3 py-3">Siswa Terlibat</th><th className="px-3 py-3">Kontrol Kualitas</th><th className="px-3 py-3">Status Produksi</th><th className="px-3 py-3">Aksi</th></tr></thead>
+          <tbody className="divide-y divide-line">{filteredTefa.map((item,index)=><tr key={item.id} className="align-top hover:bg-slate-50/70"><td className="px-3 py-3 text-muted">{index+1}</td><td className="px-3 py-3 font-semibold text-ink">{item.program}</td><td className="px-3 py-3">{item.unit}</td><td className="px-3 py-3">{item.product}</td><td className="px-3 py-3 whitespace-nowrap">{item.schedule}</td><td className="px-3 py-3 text-center tabular-nums">{item.students}</td><td className="px-3 py-3"><Status value={item.quality}/></td><td className="px-3 py-3"><Status value={item.status}/></td><td className="px-3 py-3"><button type="button" onClick={()=>openEdit('tefa',item)} className="font-semibold text-brand-700 hover:underline">Edit</button></td></tr>)}{!filteredTefa.length&&<TableEmpty colSpan={9}>Data produksi tidak ditemukan.</TableEmpty>}</tbody>
+        </DataTable>
       </div>
     );
   }
@@ -358,12 +564,12 @@ export default function WakaHumastriPage() {
     return (
       <div className="space-y-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <h2 className="text-base font-bold text-ink">Data Penempatan Praktik Kerja Lapangan</h2>
+          <div><h2 className="text-base font-bold text-ink">Penempatan PKL per Program Keahlian</h2><p className="mt-1 text-xs text-muted">Kaprog memetakan siswa ke mitra yang sesuai kompetensi dan mengusulkan pembimbing produktif. Surat pengantar resmi sekolah tetap dikelola Hubin.</p></div>
           <div className="flex flex-wrap gap-2"><button type="button" onClick={() => exportCsv('penempatan-pkl-preview.csv', filteredPlacements)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button><button type="button" onClick={() => openCreate('placement')} className="button-primary min-h-10 gap-2"><Plus size={15}/>Tambah Penempatan</button></div>
         </div>
         {tableTools('Cari nama siswa, NIS, kelas, atau mitra...', ['Menunggu Penempatan', 'Berjalan', 'Selesai', 'Perlu Penempatan Ulang'])}
         <DataTable label="Tabel penempatan PKL" minWidth="1260px">
-          <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr><th className="px-3 py-3">No.</th><th className="px-3 py-3"><SortButton label="Peserta Didik" column="student" sort={sort} onSort={toggleSort}/></th><th className="px-3 py-3">NIS / Kelas</th><th className="px-3 py-3">Program</th><th className="px-3 py-3">Mitra DUDI</th><th className="px-3 py-3">Pembimbing Sekolah</th><th className="px-3 py-3">Periode PKL</th><th className="px-3 py-3">Status</th><th className="px-3 py-3">Aksi</th></tr></thead>
+          <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr><th className="px-3 py-3">No.</th><th className="px-3 py-3"><SortButton label="Peserta Didik" column="student" sort={sort} onSort={toggleSort}/></th><th className="px-3 py-3">NIS / Kelas</th><th className="px-3 py-3">Program</th><th className="px-3 py-3">Mitra DUDI</th><th className="px-3 py-3">Usulan Pembimbing Produktif</th><th className="px-3 py-3">Periode PKL</th><th className="px-3 py-3">Status</th><th className="px-3 py-3">Aksi</th></tr></thead>
           <tbody className="divide-y divide-line">
             {filteredPlacements.map((item, index) => <tr key={item.id} className="align-top hover:bg-slate-50/70"><td className="px-3 py-3 tabular-nums text-muted">{index+1}</td><td className="px-3 py-3 font-semibold text-ink">{item.student}</td><td className="px-3 py-3">{item.nis}<span className="block text-[10px] text-muted">{item.className}</span></td><td className="px-3 py-3">{item.program}</td><td className="px-3 py-3">{item.company}</td><td className="px-3 py-3">{item.schoolMentor}</td><td className="whitespace-nowrap px-3 py-3">{formatDate(item.startDate)} – {formatDate(item.endDate)}</td><td className="px-3 py-3"><Status value={item.status}/></td><td className="px-3 py-3"><button type="button" onClick={() => openEdit('placement',item)} className="font-semibold text-brand-700 hover:underline">Edit</button></td></tr>)}
             {!filteredPlacements.length && <TableEmpty colSpan={9}>Data penempatan PKL tidak ditemukan.</TableEmpty>}
@@ -376,7 +582,7 @@ export default function WakaHumastriPage() {
   function renderPartners() {
     return (
       <div className="space-y-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><h2 className="text-base font-bold text-ink">Data Mitra Dunia Usaha dan Dunia Industri</h2><div className="flex gap-2"><button type="button" onClick={() => exportCsv('mitra-dudi-preview.csv',filteredPartners)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button><button type="button" onClick={() => openCreate('partner')} className="button-primary min-h-10 gap-2"><Plus size={15}/>Tambah Mitra</button></div></div>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><h2 className="text-base font-bold text-ink">Direktori Mitra Dunia Usaha dan Dunia Industri</h2><p className="mt-1 text-xs text-muted">Referensi mitra sekolah; usulan kemitraan khusus jurusan dicatat pada menu Usulan Mitra & PKS Jurusan.</p></div><div className="flex gap-2"><button type="button" onClick={() => exportCsv('mitra-dudi-preview.csv',filteredPartners)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button><button type="button" onClick={() => openCreate('partner')} className="button-primary min-h-10 gap-2"><Plus size={15}/>Tambah Mitra</button></div></div>
         {tableTools('Cari nama mitra, bidang, atau narahubung...', ['Aktif', 'Perlu Perpanjangan', 'Tidak Aktif'])}
         <DataTable label="Tabel mitra DUDI" minWidth="1160px">
           <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr><th className="px-3 py-3">No.</th><th className="px-3 py-3"><SortButton label="Nama Mitra" column="name" sort={sort} onSort={toggleSort}/></th><th className="px-3 py-3">Bidang Industri</th><th className="px-3 py-3">Narahubung</th><th className="px-3 py-3">Kontak</th><th className="px-3 py-3">Bentuk Kerja Sama</th><th className="px-3 py-3">MoU Berlaku Sampai</th><th className="px-3 py-3">Status</th><th className="px-3 py-3">Aksi</th></tr></thead>
@@ -392,7 +598,7 @@ export default function WakaHumastriPage() {
   function renderMonitoring() {
     return (
       <div className="space-y-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><h2 className="text-base font-bold text-ink">Monitoring Pelaksanaan PKL</h2><div className="flex gap-2"><button type="button" onClick={()=>exportCsv('monitoring-pkl-preview.csv',filteredMonitorings)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button><button type="button" onClick={()=>openCreate('monitoring')} className="button-primary min-h-10 gap-2"><Plus size={15}/>Tambah Monitoring</button></div></div>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><h2 className="text-base font-bold text-ink">Monitoring Jurnal Teknis & Nilai Akhir PKL Jurusan</h2><p className="mt-1 text-xs text-muted">Kaprog memantau kecocokan aktivitas dengan kompetensi jurusan, progres jurnal teknis, serta rekap nilai akhir PKL.</p></div><div className="flex gap-2"><button type="button" onClick={()=>exportCsv('monitoring-pkl-preview.csv',filteredMonitorings)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button><button type="button" onClick={()=>openCreate('monitoring')} className="button-primary min-h-10 gap-2"><Plus size={15}/>Tambah Monitoring</button></div></div>
         {tableTools('Cari nama siswa, kelas, mitra, atau catatan...', ['Belum Diisi', 'Menunggu Validasi', 'Tervalidasi'])}
         <DataTable label="Tabel monitoring PKL" minWidth="1160px">
           <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr><th className="px-3 py-3">No.</th><th className="px-3 py-3"><SortButton label="Tanggal" column="date" sort={sort} onSort={toggleSort}/></th><th className="px-3 py-3">Peserta Didik</th><th className="px-3 py-3">Kelas</th><th className="px-3 py-3">Mitra</th><th className="px-3 py-3">Jurnal / Logbook</th><th className="px-3 py-3">Kunjungan Sekolah</th><th className="px-3 py-3">Catatan</th><th className="px-3 py-3">Aksi</th></tr></thead>
@@ -439,7 +645,7 @@ export default function WakaHumastriPage() {
   function renderPrograms() {
     return (
       <div className="space-y-4">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"><h2 className="text-base font-bold text-ink">Monitoring Program Keahlian</h2><button type="button" onClick={()=>exportCsv('monitoring-program-keahlian-preview.csv',filteredPrograms)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button></div>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"><div><h2 className="text-base font-bold text-ink">Monitoring Program Keahlian</h2><p className="mt-1 text-xs text-muted">Kaprog memantau kesiapan kompetensi, sertifikasi, UKK, dan program unggulan jurusan yang dipimpinnya.</p></div><button type="button" onClick={()=>exportCsv('monitoring-program-keahlian-preview.csv',filteredPrograms)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button></div>
         {tableTools('Cari program, kepala program, atau program unggulan...',['Aktif','Perlu Evaluasi','Tidak Aktif'])}
         <DataTable label="Tabel monitoring program keahlian" minWidth="1120px">
           <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr><th className="px-3 py-3">No.</th><th className="px-3 py-3"><SortButton label="Program Keahlian" column="program" sort={sort} onSort={toggleSort}/></th><th className="px-3 py-3">Kode</th><th className="px-3 py-3">Kepala Program</th><th className="px-3 py-3">Jumlah Siswa</th><th className="px-3 py-3">Sertifikasi</th><th className="px-3 py-3">UKK</th><th className="px-3 py-3">Teaching Factory / Unggulan</th><th className="px-3 py-3">Status</th><th className="px-3 py-3">Aksi</th></tr></thead>
@@ -458,10 +664,15 @@ export default function WakaHumastriPage() {
         <h1 className="text-2xl font-bold tracking-tight text-ink">{selected.title}</h1>
       </header>
       {notice && <div role="status" className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"><CheckCircle2 size={16}/>{notice}</div>}
+      {activeModule === 'kerjasama' && renderAgreements()}
+      {activeModule === 'administrasi-pkl' && renderPklAdmin()}
+      {activeModule === 'sinkronisasi' && renderSynchronizations()}
+      {activeModule === 'bkk' && renderBkk()}
+      {activeModule === 'usulan-mitra' && renderProposals()}
       {activeModule === 'pkl' && renderPlacements()}
       {activeModule === 'mitra' && renderPartners()}
       {activeModule === 'monitoring' && renderMonitoring()}
-      {activeModule === 'bkk' && renderBkk()}
+      {activeModule === 'tefa' && renderTefa()}
       {activeModule === 'program' && renderPrograms()}
       <div className="border-t border-line pt-3 text-[10px] leading-5 text-muted">Mode preview: data mitra, siswa, PKL, alumni, dan program keahlian pada halaman ini masih berupa simulasi browser dan belum tersimpan ke Google Sheets.</div>
       {modal && <Modal key={modal.kind + ':' + (editingId || 'new')} title={modal.title} description="Data contoh untuk simulasi preview." fields={modal.fields} record={modal.record} onClose={() => { setModal(null); setEditingId(null); }} onSubmit={saveModal} submitLabel="Simpan simulasi"/>}
