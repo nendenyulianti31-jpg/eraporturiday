@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import Modal from '../components/Modal.jsx';
 import {
   BookOpen, CalendarDays, CheckCircle2, ChevronRight, Clock3, Download,
   GraduationCap, LayoutDashboard, Search, ShieldCheck, Users, Wrench,
@@ -54,6 +55,26 @@ const AGENDA = [
 ];
 
 const DAYS = ['Semua Hari', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat'];
+
+const SCHEDULE_EDIT_FIELDS = [
+  { name: 'day', label: 'Hari', type: 'select', required: true, options: DAYS.filter((day) => day !== 'Semua Hari').map((day) => ({ value: day, label: day })) },
+  { name: 'start', label: 'Jam mulai', type: 'time', required: true },
+  { name: 'end', label: 'Jam selesai', type: 'time', required: true },
+  { name: 'className', label: 'Kelas', required: true },
+  { name: 'subject', label: 'Mata pelajaran', required: true },
+  { name: 'teacher', label: 'Guru pengampu', required: true },
+  { name: 'room', label: 'Ruang / Bengkel', required: true },
+  { name: 'type', label: 'Jenis pembelajaran', type: 'select', required: true, options: [{ value: 'Teori', label: 'Teori' }, { value: 'Praktik', label: 'Praktik' }] }
+];
+
+const LOAD_EDIT_FIELDS = [
+  { name: 'teacher', label: 'Nama guru', required: true },
+  { name: 'subject', label: 'Mata pelajaran', required: true },
+  { name: 'major', label: 'Kelompok / Program', type: 'select', required: true, options: ['Umum', 'RPL', 'TKR', 'TPM', 'Lintas Jurusan'].map((value) => ({ value, label: value })) },
+  { name: 'classes', label: 'Kelas yang diampu', required: true },
+  { name: 'jp', label: 'Jumlah JP', type: 'number', min: 1, max: 48, required: true },
+  { name: 'status', label: 'Status pembagian', type: 'select', required: true, options: [{ value: 'Terjadwal', label: 'Terjadwal' }, { value: 'Perlu Konfirmasi', label: 'Perlu Konfirmasi' }] }
+];
 const CLASSES = ['Semua Kelas', 'X-RPL.1', 'X-TKR.1', 'X-TPM.1', 'XI-RPL.1', 'XI-TKR.1', 'XII-TPM.1'];
 
 function timeMinutes(value) {
@@ -95,9 +116,11 @@ export default function WakaKurikulumPage() {
   const [teacherLoads, setTeacherLoads] = useState(TEACHER_LOADS);
   const [day, setDay] = useState('Semua Hari');
   const [scheduleFormOpen, setScheduleFormOpen] = useState(false);
+  const [scheduleEditModal, setScheduleEditModal] = useState(null);
   const [scheduleEditingId, setScheduleEditingId] = useState(null);
   const [scheduleForm, setScheduleForm] = useState({ day: 'Senin', start: '07:00', end: '08:30', className: 'X-RPL.1', subject: '', teacher: '', room: '', type: 'Teori' });
   const [loadFormOpen, setLoadFormOpen] = useState(false);
+  const [loadEditModal, setLoadEditModal] = useState(null);
   const [loadEditingId, setLoadEditingId] = useState(null);
   const [loadForm, setLoadForm] = useState({ teacher: '', subject: '', major: 'Umum', classes: '', jp: 0, status: 'Terjadwal' });
   const [classFilter, setClassFilter] = useState('Semua Kelas');
@@ -138,28 +161,32 @@ export default function WakaKurikulumPage() {
   }
 
   function openScheduleForm(item = null) {
-    setScheduleEditingId(item?.id || null);
-    setScheduleForm(item ? {
+    const record = item ? {
       ...item,
       start: String(item.start).replace('.', ':'),
       end: String(item.end).replace('.', ':')
-    } : { day: 'Senin', start: '07:00', end: '08:30', className: 'X-RPL.1', subject: '', teacher: '', room: '', type: 'Teori' });
-    setScheduleFormOpen(true);
+    } : { day: 'Senin', start: '07:00', end: '08:30', className: 'X-RPL.1', subject: '', teacher: '', room: '', type: 'Teori' };
+    setScheduleEditingId(item?.id || null);
+    setScheduleForm(record);
+    if (item) {
+      setScheduleEditModal({ title: 'Edit Jadwal KBM & Bengkel', fields: SCHEDULE_EDIT_FIELDS, record });
+      setScheduleFormOpen(false);
+    } else {
+      setScheduleEditModal(null);
+      setScheduleFormOpen(true);
+    }
   }
 
-  function saveSchedule(event) {
-    event.preventDefault();
-    const clean = Object.fromEntries(Object.entries(scheduleForm).map(([key, value]) => [key, String(value || '').trim()]));
+  function saveScheduleValues(values, editingId = null) {
+    const clean = Object.fromEntries(Object.entries(values).map(([key, value]) => [key, String(value ?? '').trim()]));
     if (!clean.subject || !clean.teacher || !clean.room || !clean.className) {
-      notify('Lengkapi kelas, mata pelajaran, guru, dan lokasi.');
-      return;
+      return 'Lengkapi kelas, mata pelajaran, guru, dan lokasi.';
     }
     if (timeMinutes(clean.end) <= timeMinutes(clean.start)) {
-      notify('Jam selesai harus lebih besar daripada jam mulai.');
-      return;
+      return 'Jam selesai harus lebih besar daripada jam mulai.';
     }
     const conflict = schedules.find((item) => {
-      if (item.id === scheduleEditingId || item.day !== clean.day) return false;
+      if (item.id === editingId || item.day !== clean.day) return false;
       const overlaps = timeMinutes(clean.start) < timeMinutes(item.end) && timeMinutes(clean.end) > timeMinutes(item.start);
       if (!overlaps) return false;
       return item.teacher.toLowerCase() === clean.teacher.toLowerCase() ||
@@ -169,18 +196,30 @@ export default function WakaKurikulumPage() {
     if (conflict) {
       const target = conflict.teacher.toLowerCase() === clean.teacher.toLowerCase() ? 'guru' :
         conflict.className.toLowerCase() === clean.className.toLowerCase() ? 'kelas' : 'ruang';
-      notify('Jadwal bentrok: ' + target + ' sudah terjadwal pada ' + conflict.day + ' ' + timeLabel(conflict.start) + '–' + timeLabel(conflict.end) + '.');
-      return;
+      return 'Jadwal bentrok: ' + target + ' sudah terjadwal pada ' + conflict.day + ' ' + timeLabel(conflict.start) + '–' + timeLabel(conflict.end) + '.';
     }
-    if (scheduleEditingId) {
-      setSchedules((current) => current.map((item) => item.id === scheduleEditingId ? { ...item, ...clean } : item));
+    if (editingId) {
+      setSchedules((current) => current.map((item) => item.id === editingId ? { ...item, ...clean } : item));
       notify('Jadwal diperbarui pada simulasi preview.');
+      setScheduleEditModal(null);
     } else {
       setSchedules((current) => [{ ...clean, id: 'J-' + String(Date.now()).slice(-5) }, ...current]);
       notify('Jadwal ditambahkan pada simulasi preview.');
+      setScheduleFormOpen(false);
     }
-    setScheduleFormOpen(false);
     setScheduleEditingId(null);
+    return null;
+  }
+
+  function saveSchedule(event) {
+    event.preventDefault();
+    const error = saveScheduleValues(scheduleForm, null);
+    if (error) notify(error);
+  }
+
+  async function submitScheduleEdit(values) {
+    const error = saveScheduleValues(values, scheduleEditingId);
+    if (error) throw new Error(error);
   }
 
   function deleteSchedule(item) {
@@ -190,32 +229,47 @@ export default function WakaKurikulumPage() {
   }
 
   function openLoadForm(item = null) {
+    const record = item ? { ...item } : { teacher: '', subject: '', major: 'Umum', classes: '', jp: 0, status: 'Terjadwal' };
     setLoadEditingId(item?.id || null);
-    setLoadForm(item ? { ...item } : { teacher: '', subject: '', major: 'Umum', classes: '', jp: 0, status: 'Terjadwal' });
-    setLoadFormOpen(true);
+    setLoadForm(record);
+    if (item) {
+      setLoadEditModal({ title: 'Edit Pembagian Jam Mengajar', fields: LOAD_EDIT_FIELDS, record });
+      setLoadFormOpen(false);
+    } else {
+      setLoadEditModal(null);
+      setLoadFormOpen(true);
+    }
+  }
+
+  function saveLoadValues(values, editingId = null) {
+    const clean = { ...values, teacher: String(values.teacher || '').trim(), subject: String(values.subject || '').trim(), major: String(values.major || '').trim(), classes: String(values.classes || '').trim(), jp: Number(values.jp) };
+    if (!clean.teacher || !clean.subject || !clean.classes || !Number.isFinite(clean.jp) || clean.jp <= 0) {
+      return 'Lengkapi guru, mata pelajaran, kelas, dan jumlah JP.';
+    }
+    const duplicate = teacherLoads.some((item) => item.id !== editingId && item.teacher.toLowerCase() === clean.teacher.toLowerCase() && item.subject.toLowerCase() === clean.subject.toLowerCase() && item.classes.toLowerCase() === clean.classes.toLowerCase());
+    if (duplicate) return 'Pembagian untuk guru, mapel, dan kelas tersebut sudah ada.';
+    if (editingId) {
+      setTeacherLoads((current) => current.map((item) => item.id === editingId ? { ...item, ...clean } : item));
+      notify('Pembagian jam mengajar diperbarui pada simulasi preview.');
+      setLoadEditModal(null);
+    } else {
+      setTeacherLoads((current) => [{ ...clean, id: 'T-' + String(Date.now()).slice(-5) }, ...current]);
+      notify('Pembagian jam mengajar ditambahkan pada simulasi preview.');
+      setLoadFormOpen(false);
+    }
+    setLoadEditingId(null);
+    return null;
   }
 
   function saveLoad(event) {
     event.preventDefault();
-    const clean = { ...loadForm, teacher: loadForm.teacher.trim(), subject: loadForm.subject.trim(), major: loadForm.major.trim(), classes: loadForm.classes.trim(), jp: Number(loadForm.jp) };
-    if (!clean.teacher || !clean.subject || !clean.classes || !Number.isFinite(clean.jp) || clean.jp <= 0) {
-      notify('Lengkapi guru, mata pelajaran, kelas, dan jumlah JP.');
-      return;
-    }
-    const duplicate = teacherLoads.some((item) => item.id !== loadEditingId && item.teacher.toLowerCase() === clean.teacher.toLowerCase() && item.subject.toLowerCase() === clean.subject.toLowerCase() && item.classes.toLowerCase() === clean.classes.toLowerCase());
-    if (duplicate) {
-      notify('Pembagian untuk guru, mapel, dan kelas tersebut sudah ada.');
-      return;
-    }
-    if (loadEditingId) {
-      setTeacherLoads((current) => current.map((item) => item.id === loadEditingId ? { ...item, ...clean } : item));
-      notify('Pembagian jam mengajar diperbarui pada simulasi preview.');
-    } else {
-      setTeacherLoads((current) => [{ ...clean, id: 'T-' + String(Date.now()).slice(-5) }, ...current]);
-      notify('Pembagian jam mengajar ditambahkan pada simulasi preview.');
-    }
-    setLoadFormOpen(false);
-    setLoadEditingId(null);
+    const error = saveLoadValues(loadForm, null);
+    if (error) notify(error);
+  }
+
+  async function submitLoadEdit(values) {
+    const error = saveLoadValues(values, loadEditingId);
+    if (error) throw new Error(error);
   }
 
   function deleteLoad(item) {
