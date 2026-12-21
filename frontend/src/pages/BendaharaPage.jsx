@@ -50,7 +50,7 @@ const TARIFF_FIELDS = [
 ];
 
 const BILL_FIELDS = [
-  { name: 'student', label: 'Nama siswa', required: true, options: [{ value: 'Aditya Pratama', label: 'Aditya Pratama' }, { value: 'Aulia Rahma', label: 'Aulia Rahma' }, { value: 'Bagas Saputra', label: 'Bagas Saputra' }, { value: 'Citra Lestari', label: 'Citra Lestari' }, { value: 'Dimas Firmansyah', label: 'Dimas Firmansyah' }] },
+  { name: 'student', label: 'Nama siswa', type: 'select', required: true, options: [{ value: 'Aditya Pratama', label: 'Aditya Pratama' }, { value: 'Aulia Rahma', label: 'Aulia Rahma' }, { value: 'Bagas Saputra', label: 'Bagas Saputra' }, { value: 'Citra Lestari', label: 'Citra Lestari' }, { value: 'Dimas Firmansyah', label: 'Dimas Firmansyah' }] },
   { name: 'className', label: 'Kelas', required: true },
   { name: 'item', label: 'Jenis tagihan', type: 'select', required: true, options: INITIAL_TARIFFS.filter((x) => x.status === 'Aktif').map((x) => ({ value: x.name, label: x.name })) },
   { name: 'period', label: 'Periode tagihan', required: true },
