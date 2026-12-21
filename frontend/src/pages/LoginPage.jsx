@@ -20,7 +20,7 @@ function landingPath(user) {
   if (user?.roles?.includes('ADMIN')) return '/admin';
   if (user?.roles?.includes('GURU_MAPEL')) return '/teacher/overview';
   if (user?.roles?.includes('WALI_KELAS')) return '/homeroom';
-  return '/login';
+  return '/role-access';
 }
 
 export default function LoginPage() {
