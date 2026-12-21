@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   BookOpen, CalendarDays, CheckCircle2, ChevronRight, Clock3, Download,
-  GraduationCap, LayoutDashboard, Search, ShieldCheck, Users, Wrench
+  GraduationCap, LayoutDashboard, Search, ShieldCheck, Users, Wrench,
+  Plus, Pencil, Trash2, X
 } from 'lucide-react';
 
 const MODULES = [
@@ -55,6 +56,15 @@ const AGENDA = [
 const DAYS = ['Semua Hari', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat'];
 const CLASSES = ['Semua Kelas', 'X-RPL.1', 'X-TKR.1', 'X-TPM.1', 'XI-RPL.1', 'XI-TKR.1', 'XII-TPM.1'];
 
+function timeMinutes(value) {
+  const [hours, minutes] = String(value || '').replace('.', ':').split(':').map(Number);
+  return (hours || 0) * 60 + (minutes || 0);
+}
+
+function timeLabel(value) {
+  return String(value || '').replace(':', '.');
+}
+
 function dateLabel(value) {
   if (!value) return '—';
   const date = new Date(value + 'T00:00:00');
@@ -81,7 +91,15 @@ export default function WakaKurikulumPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const activeModule = searchParams.get('module') || '';
   const selected = useMemo(() => MODULES.find((item) => item.id === activeModule), [activeModule]);
+  const [schedules, setSchedules] = useState(SCHEDULES);
+  const [teacherLoads, setTeacherLoads] = useState(TEACHER_LOADS);
   const [day, setDay] = useState('Semua Hari');
+  const [scheduleFormOpen, setScheduleFormOpen] = useState(false);
+  const [scheduleEditingId, setScheduleEditingId] = useState(null);
+  const [scheduleForm, setScheduleForm] = useState({ day: 'Senin', start: '07:00', end: '08:30', className: 'X-RPL.1', subject: '', teacher: '', room: '', type: 'Teori' });
+  const [loadFormOpen, setLoadFormOpen] = useState(false);
+  const [loadEditingId, setLoadEditingId] = useState(null);
+  const [loadForm, setLoadForm] = useState({ teacher: '', subject: '', major: 'Umum', classes: '', jp: 0, status: 'Terjadwal' });
   const [classFilter, setClassFilter] = useState('Semua Kelas');
   const [loadQuery, setLoadQuery] = useState('');
   const [progressQuery, setProgressQuery] = useState('');
@@ -90,16 +108,16 @@ export default function WakaKurikulumPage() {
   const [calendarMonth, setCalendarMonth] = useState('2026-12');
   const [agendaForm, setAgendaForm] = useState({ date: '2026-12-29', title: '', category: 'Rapat', description: '' });
 
-  const plannedJp = TEACHER_LOADS.reduce((total, item) => total + item.jp, 0);
+  const plannedJp = teacherLoads.reduce((total, item) => total + Number(item.jp || 0), 0);
   const classesReady = RAPOR_PROGRESS.filter((item) => item.input === item.subjectCount).length;
   const finalProgress = Math.round(RAPOR_PROGRESS.reduce((total, item) => total + item.final / item.subjectCount, 0) / RAPOR_PROGRESS.length * 100);
-  const filteredSchedule = useMemo(() => SCHEDULES.filter((item) =>
+  const filteredSchedule = useMemo(() => schedules.filter((item) =>
     (day === 'Semua Hari' || item.day === day) &&
     (classFilter === 'Semua Kelas' || item.className === classFilter)
-  ), [day, classFilter]);
-  const filteredLoads = useMemo(() => TEACHER_LOADS.filter((item) =>
+  ), [schedules, day, classFilter]);
+  const filteredLoads = useMemo(() => teacherLoads.filter((item) =>
     [item.teacher, item.subject, item.classes, item.major].join(' ').toLowerCase().includes(loadQuery.toLowerCase())
-  ), [loadQuery]);
+  ), [teacherLoads, loadQuery]);
   const filteredProgress = useMemo(() => RAPOR_PROGRESS.filter((item) =>
     [item.className, item.teacher].join(' ').toLowerCase().includes(progressQuery.toLowerCase())
   ), [progressQuery]);
@@ -117,6 +135,97 @@ export default function WakaKurikulumPage() {
   function notify(message) {
     setNotice(message);
     window.setTimeout(() => setNotice(''), 2800);
+  }
+
+  function openScheduleForm(item = null) {
+    setScheduleEditingId(item?.id || null);
+    setScheduleForm(item ? {
+      ...item,
+      start: String(item.start).replace('.', ':'),
+      end: String(item.end).replace('.', ':')
+    } : { day: 'Senin', start: '07:00', end: '08:30', className: 'X-RPL.1', subject: '', teacher: '', room: '', type: 'Teori' });
+    setScheduleFormOpen(true);
+  }
+
+  function saveSchedule(event) {
+    event.preventDefault();
+    const clean = Object.fromEntries(Object.entries(scheduleForm).map(([key, value]) => [key, String(value || '').trim()]));
+    if (!clean.subject || !clean.teacher || !clean.room || !clean.className) {
+      notify('Lengkapi kelas, mata pelajaran, guru, dan lokasi.');
+      return;
+    }
+    if (timeMinutes(clean.end) <= timeMinutes(clean.start)) {
+      notify('Jam selesai harus lebih besar daripada jam mulai.');
+      return;
+    }
+    const conflict = schedules.find((item) => {
+      if (item.id === scheduleEditingId || item.day !== clean.day) return false;
+      const overlaps = timeMinutes(clean.start) < timeMinutes(item.end) && timeMinutes(clean.end) > timeMinutes(item.start);
+      if (!overlaps) return false;
+      if (item.teacher.toLowerCase() === clean.teacher.toLowerCase()) return 'guru';
+      if (item.className.toLowerCase() === clean.className.toLowerCase()) return 'kelas';
+      if (item.room.toLowerCase() === clean.room.toLowerCase()) return 'ruang';
+      return false;
+    });
+    if (conflict) {
+      const overlaps = timeMinutes(clean.start) < timeMinutes(conflict.end) && timeMinutes(clean.end) > timeMinutes(conflict.start);
+      if (overlaps) {
+        const target = conflict.teacher.toLowerCase() === clean.teacher.toLowerCase() ? 'guru' :
+          conflict.className.toLowerCase() === clean.className.toLowerCase() ? 'kelas' : 'ruang';
+        notify('Jadwal bentrok: ' + target + ' sudah terjadwal pada ' + conflict.day + ' ' + timeLabel(conflict.start) + '–' + timeLabel(conflict.end) + '.');
+        return;
+      }
+    }
+    if (scheduleEditingId) {
+      setSchedules((current) => current.map((item) => item.id === scheduleEditingId ? { ...item, ...clean } : item));
+      notify('Jadwal diperbarui pada simulasi preview.');
+    } else {
+      setSchedules((current) => [{ ...clean, id: 'J-' + String(Date.now()).slice(-5) }, ...current]);
+      notify('Jadwal ditambahkan pada simulasi preview.');
+    }
+    setScheduleFormOpen(false);
+    setScheduleEditingId(null);
+  }
+
+  function deleteSchedule(item) {
+    if (!window.confirm('Hapus jadwal ' + item.className + ' · ' + item.subject + '?')) return;
+    setSchedules((current) => current.filter((entry) => entry.id !== item.id));
+    notify('Jadwal dihapus dari simulasi preview.');
+  }
+
+  function openLoadForm(item = null) {
+    setLoadEditingId(item?.id || null);
+    setLoadForm(item ? { ...item } : { teacher: '', subject: '', major: 'Umum', classes: '', jp: 0, status: 'Terjadwal' });
+    setLoadFormOpen(true);
+  }
+
+  function saveLoad(event) {
+    event.preventDefault();
+    const clean = { ...loadForm, teacher: loadForm.teacher.trim(), subject: loadForm.subject.trim(), major: loadForm.major.trim(), classes: loadForm.classes.trim(), jp: Number(loadForm.jp) };
+    if (!clean.teacher || !clean.subject || !clean.classes || !Number.isFinite(clean.jp) || clean.jp <= 0) {
+      notify('Lengkapi guru, mata pelajaran, kelas, dan jumlah JP.');
+      return;
+    }
+    const duplicate = teacherLoads.some((item) => item.id !== loadEditingId && item.teacher.toLowerCase() === clean.teacher.toLowerCase() && item.subject.toLowerCase() === clean.subject.toLowerCase() && item.classes.toLowerCase() === clean.classes.toLowerCase());
+    if (duplicate) {
+      notify('Pembagian untuk guru, mapel, dan kelas tersebut sudah ada.');
+      return;
+    }
+    if (loadEditingId) {
+      setTeacherLoads((current) => current.map((item) => item.id === loadEditingId ? { ...item, ...clean } : item));
+      notify('Pembagian jam mengajar diperbarui pada simulasi preview.');
+    } else {
+      setTeacherLoads((current) => [{ ...clean, id: 'T-' + String(Date.now()).slice(-5) }, ...current]);
+      notify('Pembagian jam mengajar ditambahkan pada simulasi preview.');
+    }
+    setLoadFormOpen(false);
+    setLoadEditingId(null);
+  }
+
+  function deleteLoad(item) {
+    if (!window.confirm('Hapus pembagian jam mengajar ' + item.teacher + ' · ' + item.subject + '?')) return;
+    setTeacherLoads((current) => current.filter((entry) => entry.id !== item.id));
+    notify('Pembagian jam mengajar dihapus dari simulasi preview.');
   }
 
   function saveAgenda(event) {
