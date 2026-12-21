@@ -486,8 +486,9 @@ export default function OverviewPage() {
             </section>
           )}
 
-          <div data-dashboard-enter className="grid gap-4 xl:grid-cols-2">
-            <Panel title="Distribusi nilai final" icon={BarChart3} subtitle="Sebaran nilai berdasarkan entri yang sudah berstatus FINAL.">
+          {(isTeacher || (isHomeroom && homeroom)) && (
+            <div data-dashboard-enter className="grid gap-4 xl:grid-cols-2">
+              <Panel title="Distribusi nilai final" icon={BarChart3} subtitle="Sebaran nilai berdasarkan entri yang sudah berstatus FINAL.">
               <HorizontalBars items={distribution} emptyText="Belum ada nilai FINAL untuk dibuat grafik."/>
               <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-canvas px-3.5 py-3">
                 <span className="text-[11px] text-muted">Total nilai final pada grafik</span>
@@ -528,8 +529,9 @@ export default function OverviewPage() {
                   ))}
                 </div>
               </Panel>
-            )}
-          </div>
+              )}
+            </div>
+          )}
 
           {isHomeroom && homeroom && (
             <>
