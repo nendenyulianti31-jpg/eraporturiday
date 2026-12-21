@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   CalendarDays, Clock3, DoorOpen, GraduationCap, Plus, Search, Pencil, Trash2,
-  Users, BookOpen, AlertTriangle, CheckCircle2, X, SlidersHorizontal
+  Users, BookOpen, AlertTriangle, CheckCircle2, X, SlidersHorizontal, ChevronDown
 } from 'lucide-react';
 
 const DAYS = [
@@ -23,6 +23,155 @@ const EMPTY_FORM = {
   teacherId: '',
   room: ''
 };
+
+
+function SearchableSelect({ label, value, options, onChange, placeholder }) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const [position, setPosition] = useState(null);
+  const triggerRef = useRef(null);
+  const dropdownRef = useRef(null);
+  const searchRef = useRef(null);
+
+  const selected = options.find((option) => String(option.value) === String(value));
+  const filteredOptions = useMemo(() => {
+    const normalizedQuery = query.trim().toLocaleLowerCase('id-ID');
+    if (!normalizedQuery) return options;
+    return options.filter((option) =>
+      String(option.searchText || option.label).toLocaleLowerCase('id-ID').includes(normalizedQuery)
+    );
+  }, [options, query]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+
+    const updatePosition = () => {
+      const rect = triggerRef.current && triggerRef.current.getBoundingClientRect();
+      if (!rect) return;
+
+      const padding = 12;
+      const spaceBelow = window.innerHeight - rect.bottom - padding;
+      const spaceAbove = rect.top - padding;
+      const placeAbove = spaceBelow < 220 && spaceAbove > spaceBelow;
+      const availableSpace = placeAbove ? spaceAbove : spaceBelow;
+      const maxHeight = Math.max(132, Math.min(340, availableSpace - 8));
+      const width = Math.min(rect.width, window.innerWidth - padding * 2);
+      const left = Math.max(padding, Math.min(rect.left, window.innerWidth - width - padding));
+
+      setPosition({
+        left: left,
+        width: width,
+        top: placeAbove ? Math.max(padding, rect.top - maxHeight - 6) : rect.bottom + 6,
+        maxHeight: maxHeight
+      });
+    };
+
+    updatePosition();
+    const focusFrame = window.requestAnimationFrame(() => {
+      if (searchRef.current) searchRef.current.focus();
+    });
+    const handlePointerDown = (event) => {
+      if (triggerRef.current && triggerRef.current.contains(event.target)) return;
+      if (dropdownRef.current && dropdownRef.current.contains(event.target)) return;
+      setOpen(false);
+    };
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') setOpen(false);
+    };
+
+    window.addEventListener('resize', updatePosition);
+    document.addEventListener('scroll', updatePosition, true);
+    document.addEventListener('pointerdown', handlePointerDown, true);
+    document.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      window.cancelAnimationFrame(focusFrame);
+      window.removeEventListener('resize', updatePosition);
+      document.removeEventListener('scroll', updatePosition, true);
+      document.removeEventListener('pointerdown', handlePointerDown, true);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [open]);
+
+  function toggleDropdown() {
+    setQuery('');
+    setOpen((current) => !current);
+  }
+
+  function chooseOption(option) {
+    onChange(option.value);
+    setQuery('');
+    setOpen(false);
+  }
+
+  return (
+    <div className="relative min-w-0">
+      <span className="form-label">{label}</span>
+      <button
+        ref={triggerRef}
+        type="button"
+        className="field-control flex w-full items-center justify-between gap-3 text-left"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={toggleDropdown}
+      >
+        <span className={selected ? 'min-w-0 truncate text-ink' : 'min-w-0 truncate text-slate-400'}>
+          {selected ? selected.label : placeholder}
+        </span>
+        <ChevronDown size={16} className={'shrink-0 text-slate-500 transition-transform ' + (open ? 'rotate-180' : '')} />
+      </button>
+
+      {open && position && createPortal(
+        <div
+          ref={dropdownRef}
+          role="dialog"
+          aria-label={'Pencarian ' + label}
+          className="fixed z-[1300] flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl"
+          style={{ left: position.left, top: position.top, width: position.width, maxHeight: position.maxHeight }}
+        >
+          <div className="shrink-0 border-b border-slate-100 bg-white p-2.5">
+            <div className="relative">
+              <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input
+                ref={searchRef}
+                type="search"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder={'Cari ' + label.toLocaleLowerCase('id-ID') + '…'}
+                aria-label={'Cari ' + label}
+                className="field-control min-h-10 w-full pl-9"
+              />
+            </div>
+          </div>
+          <div role="listbox" aria-label={label} className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-1.5">
+            {filteredOptions.length ? filteredOptions.map((option) => {
+              const isSelected = String(option.value) === String(value);
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  role="option"
+                  aria-selected={isSelected}
+                  onClick={() => chooseOption(option)}
+                  className={'flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition hover:bg-brand-50 ' + (isSelected ? 'bg-brand-50 font-semibold text-brand-800' : 'text-slate-700')}
+                >
+                  <span className="min-w-0 break-words">{option.label}</span>
+                  {isSelected && <CheckCircle2 size={15} className="shrink-0 text-brand-600" />}
+                </button>
+              );
+            }) : (
+              <p className="px-3 py-7 text-center text-xs text-muted">Data tidak ditemukan.</p>
+            )}
+          </div>
+          <div className="shrink-0 border-t border-slate-100 px-3 py-2 text-[10px] text-muted">
+            {filteredOptions.length} pilihan
+          </div>
+        </div>,
+        document.body
+      )}
+    </div>
+  );
+}
 
 function active(record) {
   return record?.isActive === undefined || record?.isActive === null ||
@@ -381,8 +530,28 @@ export default function AcademicSchedulePage({ activeYear, activeSemester, class
                   <label className="block"><span className="form-label">Jam selesai (ke-)</span><select className="field-control" value={form.endPeriod} onChange={(event) => setForm((current) => ({ ...current, endPeriod: event.target.value }))}>{Array.from({ length: 12 }, (_, index) => <option key={index + 1} value={index + 1}>{index + 1}</option>)}</select></label>
                 </div>
                 <label className="block"><span className="form-label">Kelas / Rombel</span><select required className="field-control" value={form.classId} onChange={(event) => setForm((current) => ({ ...current, classId: event.target.value }))}><option value="">Pilih kelas</option>{availableClasses.map((item) => <option key={item.classId} value={item.classId}>{item.className}</option>)}</select></label>
-                <label className="block"><span className="form-label">Mata pelajaran</span><select required className="field-control" value={form.subjectId} onChange={(event) => setForm((current) => ({ ...current, subjectId: event.target.value }))}><option value="">Pilih mata pelajaran</option>{availableSubjects.map((item) => <option key={item.subjectId} value={item.subjectId}>{item.code ? item.code + ' · ' : ''}{item.subjectName}</option>)}</select></label>
-                <label className="block"><span className="form-label">Guru pengampu</span><select required className="field-control" value={form.teacherId} onChange={(event) => setForm((current) => ({ ...current, teacherId: event.target.value }))}><option value="">Pilih guru</option>{availableTeachers.map((item) => <option key={item.userId} value={item.userId}>{item.fullName}</option>)}</select></label>
+                <SearchableSelect
+                  label="Mata pelajaran"
+                  value={form.subjectId}
+                  placeholder="Pilih mata pelajaran"
+                  options={availableSubjects.map((item) => ({
+                    value: item.subjectId,
+                    label: (item.code ? item.code + ' · ' : '') + (item.subjectName || ''),
+                    searchText: (item.code || '') + ' ' + (item.subjectName || '')
+                  }))}
+                  onChange={(value) => setForm((current) => ({ ...current, subjectId: value }))}
+                />
+                <SearchableSelect
+                  label="Guru pengampu"
+                  value={form.teacherId}
+                  placeholder="Pilih guru"
+                  options={availableTeachers.map((item) => ({
+                    value: item.userId,
+                    label: item.fullName,
+                    searchText: item.fullName
+                  }))}
+                  onChange={(value) => setForm((current) => ({ ...current, teacherId: value }))}
+                />
                 <label className="block"><span className="form-label">Ruangan / Bengkel / Lab</span><input required maxLength={100} className="field-control" placeholder="Contoh: Lab Komputer 1" value={form.room} onChange={(event) => setForm((current) => ({ ...current, room: event.target.value }))}/></label>
                 <div className="sm:col-span-2 rounded-xl bg-canvas px-3 py-2.5 text-[11px] leading-5 text-muted">Durasi jadwal ini: <strong className="text-ink">{Math.max(0, Number(form.endPeriod) - Number(form.startPeriod) + 1)} JP</strong>. Konflik diperiksa sebelum data pratinjau ditambahkan.</div>
               </div></div>
