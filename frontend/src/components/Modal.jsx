@@ -12,7 +12,15 @@ function initialValues(fields, record = {}) {
 }
 
 function FieldControl({ field, value, onChange, choices = [] }) {
-  const options = field.source ? choices : field.options || [];
+  const configuredOptions = field.source ? choices : field.options || [];
+  const options = field.name === 'roles'
+    ? (() => {
+        const roleOptions = new Map(configuredOptions.map((option) => [option.value, option]));
+        roleOptions.set('STAF_TU', { value: 'STAF_TU', label: 'Staf TU' });
+        roleOptions.set('BENDAHARA', { value: 'BENDAHARA', label: 'Bendahara' });
+        return [...roleOptions.values()];
+      })()
+    : configuredOptions;
   if (field.type === 'checkbox') {
     return (
       <label className="modal-checkbox-control flex items-center gap-3 rounded-xl border border-line px-3 py-3 text-sm text-ink">
