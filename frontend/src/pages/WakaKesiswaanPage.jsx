@@ -2,8 +2,8 @@ import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import Modal from '../components/Modal.jsx';
 import {
-  AlertCircle, Award, BadgeCheck, CalendarDays, CheckCircle2, ChevronRight,
-  ClipboardCheck, ClipboardList, Clock3, Download, Filter, GraduationCap,
+  AlertCircle, Award, CalendarDays, CheckCircle2, ChevronRight,
+  ClipboardCheck, ClipboardList, Clock3, Download, GraduationCap,
   LayoutDashboard, Plus, Search, ShieldAlert, Users, UserRoundCheck
 } from 'lucide-react';
 
@@ -300,7 +300,7 @@ export default function WakaKesiswaanPage() {
           </div>
           <p className="mt-3 text-[10px] leading-4 text-muted">Pemeriksaan kelengkapan berkas tetap dilakukan oleh TU. Waka Kesiswaan memantau tahapan dan hasil seleksi.</p>
         </section>
-        <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-[11px] leading-5 text-amber-900"><strong>Mode preview.</strong> Angka, nama, dan catatan pada halaman ini adalah data contoh. Semua perubahan hanya tersimpan sementara di browser.</div>
+        
       </div>
     );
   }
@@ -425,6 +425,7 @@ export default function WakaKesiswaanPage() {
         <h1 className="text-2xl font-bold tracking-tight text-ink">{selected?.title || 'Ringkasan Kesiswaan'}</h1>
         {selected && <button type="button" onClick={() => openModule('')} className="button-secondary min-h-10 self-start">Kembali ke ringkasan</button>}
       </header>
+      <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-[11px] leading-5 text-amber-900"><strong>Mode preview.</strong> Angka, nama, dan catatan pada halaman ini adalah data contoh. Semua perubahan hanya tersimpan sementara di browser.</div>
       {notice && <div role="status" className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"><CheckCircle2 size={16}/>{notice}</div>}
       {!selected ? renderDashboard() : <section>{activeModule === 'kedisiplinan' && renderDiscipline()}{activeModule === 'ekstrakurikuler' && renderExtracurricular()}{activeModule === 'ppdb' && renderPpdb()}</section>}
       {modal && <Modal key={modal.kind + ':' + (editingId || 'new')} title={modal.title} description="Data contoh untuk simulasi preview." fields={modal.fields} record={modal.record} onClose={() => { setModal(null); setEditingId(null); }} onSubmit={saveModal} submitLabel="Simpan perubahan"/>}
