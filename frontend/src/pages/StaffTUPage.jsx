@@ -338,6 +338,20 @@ export default function StaffTUPage() {
     showNotice('File CSV berhasil dibuat dari data simulasi.');
   }
 
+  function moduleHeader(title, description, actionLabel, onAction, Icon = FilePlus2) {
+    return (
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <h2 className="text-base font-bold text-ink">{title}</h2>
+          <p className="mt-1 text-xs leading-5 text-muted">{description}</p>
+        </div>
+        <button type="button" onClick={onAction} className="button-primary min-h-10 shrink-0 gap-2">
+          <Icon size={16}/>{actionLabel}
+        </button>
+      </div>
+    );
+  }
+
   function searchBar(placeholder = 'Cari data...') {
     return (
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
