@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import Modal from '../components/Modal.jsx';
+import AcademicCalendar from '../components/AcademicCalendar.jsx';
 import {
   BookOpen, CalendarDays, CheckCircle2, ChevronRight, Clock3, Download,
   GraduationCap, LayoutDashboard, Search, ShieldCheck, Users, Wrench,
@@ -391,27 +392,7 @@ export default function WakaKurikulumPage() {
   }
 
   function renderCalendar() {
-    const shown = agenda.filter((item) => item.date.startsWith(calendarMonth)).sort((a,b) => a.date.localeCompare(b.date));
-    return <div className="space-y-4">
-      <div><h2 className="text-base font-bold text-ink">Kalender Akademik</h2><p className="mt-1 text-xs text-muted">Catat agenda pembelajaran dan kegiatan akademik.</p></div>
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="rounded-2xl border border-line bg-white p-4 shadow-sm">
-          <div className="mb-3 flex items-center justify-between gap-2"><h3 className="text-sm font-bold text-ink">Daftar agenda</h3><input type="month" value={calendarMonth} onChange={(event) => setCalendarMonth(event.target.value)} className="field-control min-h-9 sm:w-44"/></div>
-          <div className="space-y-2">{shown.map((item) => <div key={item.id} className="flex items-start gap-3 rounded-xl border border-line p-3"><span className="w-16 shrink-0 rounded-lg bg-brand-50 px-2 py-2 text-center text-xs font-semibold text-brand-700">{dateLabel(item.date)}</span><div className="min-w-0"><strong className="block text-xs text-ink">{item.title}</strong><span className="mt-1 block text-[11px] text-muted">{item.category}</span><p className="mt-1 text-xs leading-5 text-slate-600">{item.description}</p></div></div>)}{!shown.length && <Empty text="Belum ada agenda pada bulan ini."/>}</div>
-        </div>
-        <form onSubmit={saveAgenda} className="h-fit rounded-2xl border border-line bg-white p-4 shadow-sm">
-          <h3 className="text-sm font-bold text-ink">Tambah agenda</h3>
-          <p className="mt-1 text-xs text-muted">Agenda baru disimpan dalam simulasi preview.</p>
-          <div className="mt-4 space-y-3">
-            <label className="block"><span className="mb-1 block text-xs font-semibold text-muted">Tanggal</span><input type="date" required value={agendaForm.date} onChange={(event) => setAgendaForm((v) => ({...v,date:event.target.value}))} className="field-control min-h-10"/></label>
-            <label className="block"><span className="mb-1 block text-xs font-semibold text-muted">Nama agenda</span><input required value={agendaForm.title} onChange={(event) => setAgendaForm((v) => ({...v,title:event.target.value}))} className="field-control min-h-10" placeholder="Contoh: Rapat koordinasi"/></label>
-            <label className="block"><span className="mb-1 block text-xs font-semibold text-muted">Kategori</span><select value={agendaForm.category} onChange={(event) => setAgendaForm((v) => ({...v,category:event.target.value}))} className="field-control min-h-10"><option>Rapat</option><option>Penilaian</option><option>e-Rapor</option><option>Kegiatan Sekolah</option><option>Libur</option><option>Lainnya</option></select></label>
-            <label className="block"><span className="mb-1 block text-xs font-semibold text-muted">Keterangan</span><textarea rows={3} value={agendaForm.description} onChange={(event) => setAgendaForm((v) => ({...v,description:event.target.value}))} className="field-control min-h-20 resize-y"/></label>
-            <button type="submit" className="button-primary min-h-10 w-full">Simpan agenda simulasi</button>
-          </div>
-        </form>
-      </div>
-    </div>;
+    return <AcademicCalendar/>;
   }
 
   return <div className="mx-auto w-full max-w-7xl space-y-5">
