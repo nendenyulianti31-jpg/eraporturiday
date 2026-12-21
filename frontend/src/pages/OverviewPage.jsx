@@ -207,12 +207,12 @@ const ROLE_SUMMARY_STATS = {
     ]
   },
   WAKA_HUMASTRI_KAPROG: {
-    label: 'Statistik Humastri / Kaprog',
+    label: 'Statistik Hubin & Kaprog',
     stats: [
-      { label: 'Penempatan PKL', value: 5, hint: 'Data contoh penempatan siswa', icon: GraduationCap, tone: 'blue' },
-      { label: 'Mitra DUDI aktif', value: 3, hint: 'Dari 5 mitra contoh', icon: Users, tone: 'violet' },
-      { label: 'Monitoring perlu perhatian', value: 3, hint: 'Jurnal / kunjungan PKL', icon: Activity, tone: 'amber' },
-      { label: 'Lowongan BKK aktif', value: 3, hint: 'Informasi lowongan contoh', icon: BriefcaseBusiness, tone: 'green' }
+      { label: 'Penempatan PKL jurusan', value: 5, hint: 'Data contoh siswa PKL', icon: GraduationCap, tone: 'blue' },
+      { label: 'MoU / PKS induk aktif', value: 2, hint: 'Dokumen kerja sama sekolah', icon: Users, tone: 'violet' },
+      { label: 'Agenda Hubin berjalan', value: 1, hint: 'Sinkronisasi / Guru Tamu / Magang Guru', icon: Activity, tone: 'amber' },
+      { label: 'Unit Teaching Factory berjalan', value: 2, hint: 'Operasional jurusan', icon: BriefcaseBusiness, tone: 'green' }
     ]
   },
   GURU_BK: {
