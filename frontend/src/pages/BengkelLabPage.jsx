@@ -169,7 +169,7 @@ export default function BengkelLabPage() {
     ));
   }
 
-  const filteredAssets = useMemo(() => filterRows(assets, ['code', 'item', 'category', 'room', 'condition']), [assets, query, statusFilter, sort]);
+  const filteredAssets = useMemo(() => filterRows(assets, ['code', 'item', 'category', 'room', 'condition'], 'condition'), [assets, query, statusFilter, sort]);
   const filteredProcurements = useMemo(() => filterRows(procurements, ['id', 'item', 'category', 'reason', 'unit', 'urgency']), [procurements, query, statusFilter, sort]);
   const filteredSops = useMemo(() => filterRows(sops, ['code', 'title', 'room', 'scope', 'revision', 'evidence']), [sops, query, statusFilter, sort]);
   const filteredMaintenance = useMemo(() => filterRows(maintenance, ['id', 'asset', 'maintenanceType', 'damage', 'action']), [maintenance, query, statusFilter, sort]);
@@ -212,8 +212,8 @@ export default function BengkelLabPage() {
     } else if (modal.kind === 'procurement') {
       if (!clean.item?.trim() || !clean.unit?.trim() || !clean.reason?.trim() || !clean.neededBy || Number(clean.quantity) < 1) throw new Error('Lengkapi nama kebutuhan, jumlah, satuan, alasan, dan tanggal dibutuhkan.');
       clean.quantity = Number(clean.quantity);
-      clean.status = editingId ? (clean.status || 'Menunggu Bendahara') : 'Menunggu Bendahara';
-      clean.usageReport = clean.usageReport || 'Belum Ada';
+      clean.status = editingId ? (procurements.find((item) => item.id === editingId)?.status || 'Menunggu Bendahara') : 'Menunggu Bendahara';
+      clean.usageReport = editingId ? (procurements.find((item) => item.id === editingId)?.usageReport || 'Belum Ada') : 'Belum Ada';
     } else if (modal.kind === 'sop') {
       if (!clean.code?.trim() || !clean.title?.trim() || !clean.room?.trim() || !clean.scope?.trim() || !clean.evidence?.trim()) throw new Error('Lengkapi nomor, nama POS/K3LH, lokasi, prosedur, dan dokumentasi penerapan.');
     } else if (modal.kind === 'maintenance') {
