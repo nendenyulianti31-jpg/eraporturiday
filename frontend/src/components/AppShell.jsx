@@ -8,6 +8,7 @@ import {
 import { useAuth } from '../AuthContext.jsx';
 import { USER_ROLE_LABELS } from '../adminConfig.js';
 import { api } from '../api.js';
+import { normalizePklMentorUsername, readPklMentorAssignments } from '../utils/pklMentorAccess.js';
 import { DeleteManagerProvider } from './DeleteManager.jsx';
 import AcademicCalendarMini from './AcademicCalendarMini.jsx';
 import BuGuruAvatar from './bu-guru-avatar.svg';
@@ -64,19 +65,18 @@ const iconMap = {
     { to: '/waka-humastri?module=kerjasama', label: 'Kerja Sama Induk (MoU / PKS)', icon: Handshake },
     { to: '/waka-humastri?module=administrasi-pkl', label: 'Pedoman, Kalender & Surat PKL', icon: CalendarDays },
     { to: '/waka-humastri?module=sinkronisasi', label: 'Sinkronisasi & Guru Tamu', icon: Users },
-    { to: '/waka-humastri?module=mitra', label: 'Direktori Mitra DUDI', icon: Building2 },
+    { to: '/waka-humastri/mitra', label: 'Direktori Mitra DUDI', icon: Building2 },
     { to: '/waka-humastri?module=bkk', label: 'BKK & Tracer Study', icon: BarChart3 },
     { to: '/waka-humastri?module=jobfair', label: 'Job Fair & Rekrutmen Bersama', icon: Users },
-    { to: '/waka-humastri?module=pembimbing-hubin', label: 'Pembimbing Industri', icon: ClipboardCheck }
+    { to: '/waka-humastri?module=pembimbing-hubin', label: 'Penugasan Guru Pembimbing PKL', icon: ClipboardCheck },
+    { to: '/waka-humastri?module=tefa', label: 'Monitoring Operasional TeFa & Unit Produksi', icon: BriefcaseBusiness },
+    { to: '/waka-humastri?module=program', label: 'Monitoring Program Keahlian', icon: GraduationCap }
   ],
   KAPROG: [
     { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
     { to: '/waka-humastri?module=usulan-mitra', label: 'Usulan Mitra & PKS Jurusan', icon: Handshake },
     { to: '/waka-humastri?module=pkl', label: 'Penempatan PKL Jurusan', icon: BriefcaseBusiness },
-    { to: '/waka-humastri?module=monitoring', label: 'Monitoring Jurnal & Nilai PKL', icon: ClipboardList },
-    { to: '/waka-humastri?module=pembimbing-kaprog', label: 'Pembimbing Industri', icon: ClipboardCheck },
-    { to: '/waka-humastri?module=tefa', label: 'Teaching Factory & Unit Produksi', icon: BriefcaseBusiness },
-    { to: '/waka-humastri?module=program', label: 'Monitoring Program Keahlian', icon: GraduationCap }
+    { to: '/waka-humastri?module=bengkel-lab', label: 'Pengelolaan Bengkel / Lab', icon: Building2 }
   ],
   GURU_BK: [
     { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard }
@@ -270,6 +270,20 @@ export default function AppShell() {
   const [returnAccessError, setReturnAccessError] = useState('');
   const rawRoles = Array.isArray(user?.roles) ? user.roles : [];
   const roles = [...new Set(rawRoles.map((role) => role === 'WAKA_HUMASTRI_KAPROG' ? 'KAPROG' : role))];
+  const [pklMentorAssignments, setPklMentorAssignments] = useState(() => readPklMentorAssignments());
+  useEffect(() => {
+    const refreshAssignments = () => setPklMentorAssignments(readPklMentorAssignments());
+    window.addEventListener('storage', refreshAssignments);
+    window.addEventListener('erapor:pkl-mentor-assignments', refreshAssignments);
+    return () => {
+      window.removeEventListener('storage', refreshAssignments);
+      window.removeEventListener('erapor:pkl-mentor-assignments', refreshAssignments);
+    };
+  }, []);
+  const currentUsername = normalizePklMentorUsername(user?.username);
+  const isAssignedPklMentor = Boolean(currentUsername) && pklMentorAssignments.some((item) =>
+    normalizePklMentorUsername(item.username) === currentUsername && item.status === 'Aktif'
+  );
   const isAdmin = roles.includes('ADMIN');
   const routeParams = new URLSearchParams(location.search);
   const isAdminOverview = location.pathname === '/admin' && (!routeParams.get('section') || routeParams.get('section') === 'overview');
@@ -303,7 +317,7 @@ export default function AppShell() {
       '/kepala-sekolah', '/kepala-sekolah?module=persetujuan', '/kepala-sekolah?module=monitoring',
       '/waka-kurikulum', '/waka-kurikulum?module=jadwal', '/waka-kurikulum?module=beban', '/waka-kurikulum?module=erapor', '/waka-kurikulum?module=kalender',
       '/waka-kesiswaan', '/waka-kesiswaan?module=kedisiplinan', '/waka-kesiswaan?module=ekstrakurikuler', '/waka-kesiswaan?module=ppdb',
-      '/waka-humastri', '/waka-humastri?module=kerjasama', '/waka-humastri?module=administrasi-pkl', '/waka-humastri?module=sinkronisasi', '/waka-humastri?module=mitra', '/waka-humastri?module=bkk', '/waka-humastri?module=jobfair', '/waka-humastri?module=pembimbing-hubin', '/waka-humastri?module=usulan-mitra', '/waka-humastri?module=pembimbing-kaprog', '/waka-humastri?module=pkl', '/waka-humastri?module=monitoring', '/waka-humastri?module=tefa', '/waka-humastri?module=program',
+      '/waka-humastri', '/waka-humastri?module=kerjasama', '/waka-humastri?module=administrasi-pkl', '/waka-humastri?module=sinkronisasi', '/waka-humastri/mitra', '/waka-humastri?module=bkk', '/waka-humastri?module=jobfair', '/waka-humastri?module=pembimbing-hubin', '/waka-humastri?module=tefa', '/waka-humastri?module=program', '/waka-humastri?module=usulan-mitra', '/waka-humastri?module=pkl', '/waka-humastri?module=bengkel-lab', '/waka-humastri?module=monitoring-guru', '/waka-humastri?module=pembimbing-industri',
       '/homeroom/attendance',
       '/homeroom/kokurikuler',
       '/homeroom/extracurricular',
@@ -338,8 +352,6 @@ export default function AppShell() {
       items: navItems.filter(group.match)
     }));
 
-    // Hubin dan Kaprog diambil langsung dari kode role, bukan hasil parsing
-    // query menu umum. Ini memastikan seluruh menu tampil untuk akun multi-role.
     if (roles.includes('WAKASEK_HUBIN')) {
       resolved.push({
         label: 'Hubungan Industri · Sekolah',
@@ -352,9 +364,18 @@ export default function AppShell() {
         items: (iconMap.KAPROG || []).filter((item) => item.to !== '/dashboard')
       });
     }
+    if (isAssignedPklMentor) {
+      resolved.push({
+        label: 'Tugas Pembimbing PKL',
+        items: [
+          { to: '/waka-humastri?module=monitoring-guru', label: 'Monitoring Jurnal & Nilai PKL', icon: ClipboardList },
+          { to: '/waka-humastri?module=pembimbing-industri', label: 'Pembimbing Industri', icon: ClipboardCheck }
+        ]
+      });
+    }
 
     return resolved.filter((group) => group.items.length > 0);
-  }, [navItems, roles]);
+  }, [navItems, roles, isAssignedPklMentor]);
   const commandItems = useMemo(() => {
     if (isAdmin) {
       return adminMenuGroups.flatMap((group) => group.items.map((item) => ({
