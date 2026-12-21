@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  CalendarDays, Check, ClipboardList, FileText, Link2, RefreshCw,
+  CalendarDays, Check, ClipboardList, FileText, RefreshCw,
   Search, UploadCloud, Users, X
 } from 'lucide-react';
 import { useAuth } from '../AuthContext.jsx';
@@ -35,7 +35,6 @@ export default function TeacherAttendanceJournalPage() {
   const [material, setMaterial] = useState('');
   const [classNotes, setClassNotes] = useState('');
   const [reflection, setReflection] = useState('');
-  const [documentationUrl, setDocumentationUrl] = useState('');
   const [attachments, setAttachments] = useState([]);
   const [query, setQuery] = useState('');
   const [activeTab, setActiveTab] = useState('attendance');
@@ -275,14 +274,7 @@ export default function TeacherAttendanceJournalPage() {
               <FileText size={17} className="text-brand-700"/>
               <h2 className="text-sm font-semibold text-ink">Dokumentasi</h2>
             </div>
-            <label className="block">
-              <span className="mb-1 block text-[11px] font-semibold text-slate-500">Link Dokumentasi</span>
-              <div className="relative">
-                <Link2 size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/>
-                <input type="url" value={documentationUrl} onChange={(event) => setDocumentationUrl(event.target.value)} placeholder="https://…" className="form-input min-h-10 w-full pl-9 text-sm"/>
-              </div>
-            </label>
-            <div className="mt-3">
+            <div>
               <span className="mb-1.5 block text-[11px] font-semibold text-slate-500">Upload Dokumentasi</span>
               <label className="flex min-h-20 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-slate-300 bg-slate-50 px-3 py-4 text-center transition hover:border-brand-400 hover:bg-brand-50/40">
                 <UploadCloud size={20} className="text-brand-700"/>
