@@ -9,6 +9,7 @@ export const ADMIN_NAV = [
   { id: 'Mapel', label: 'Mata Pelajaran', icon: 'BookOpen' },
   { id: 'Pengampu', label: 'Penugasan', icon: 'ClipboardList' },
   { id: 'elective', label: 'Mapel Pilihan', icon: 'Users' },
+  { id: 'academicSchedule', label: 'Jadwal KBM', icon: 'CalendarDays' },
   { id: 'lock', label: 'Kunci Semester', icon: 'Lock' }
 ];
 
