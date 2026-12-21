@@ -3,7 +3,7 @@ import { gsap } from 'gsap';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowLeftRight, BookOpen, ChevronDown, GraduationCap, LayoutDashboard, LogOut, Menu, School, Search, Command, CornerDownLeft,
-  Settings2, Users, UserRoundCheck, X, LockKeyhole, ShieldCheck, ContactRound, ClipboardList, FilePenLine, Eye, Lock, Printer, CalendarDays, Award, PanelLeftClose, PanelLeftOpen, WifiOff, Wifi, BriefcaseBusiness, Wallet, CreditCard, Receipt, BarChart3
+  Settings2, Users, UserRoundCheck, X, LockKeyhole, ShieldCheck, ContactRound, ClipboardList, FilePenLine, Eye, Lock, Printer, CalendarDays, Award, PanelLeftClose, PanelLeftOpen, WifiOff, Wifi, BriefcaseBusiness, Wallet, CreditCard, Receipt, BarChart3, FileCheck2
 } from 'lucide-react';
 import { useAuth } from '../AuthContext.jsx';
 import { USER_ROLE_LABELS } from '../adminConfig.js';
@@ -40,6 +40,11 @@ const iconMap = {
     { to: '/bendahara?module=kuitansi', label: 'Kuitansi', icon: Receipt },
     { to: '/bendahara?module=laporan', label: 'Laporan Keuangan', icon: BarChart3 }
   ],
+  KEPALA_SEKOLAH: [
+    { to: '/kepala-sekolah', label: 'Ringkasan Eksekutif', icon: LayoutDashboard },
+    { to: '/kepala-sekolah?module=persetujuan', label: 'Persetujuan Dokumen', icon: FileCheck2 },
+    { to: '/kepala-sekolah?module=monitoring', label: 'Monitoring Sekolah', icon: BarChart3 }
+  ],
   WALI_KELAS: [
     { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
     { to: '/homeroom/attendance', label: 'Rekap Absensi Rapor', icon: CalendarDays },
@@ -72,7 +77,8 @@ const adminMenuGroups = [
   { label: 'Pengendalian', items: [{ id: 'lock', label: 'Kunci Semester', icon: Lock }] },
   { label: 'Uji Coba', items: [
     { id: 'previewTU', label: 'Preview Staf TU', icon: BriefcaseBusiness },
-    { id: 'previewBendahara', label: 'Preview Bendahara', icon: Wallet }
+    { id: 'previewBendahara', label: 'Preview Bendahara', icon: Wallet },
+    { id: 'previewKepalaSekolah', label: 'Preview Kepala Sekolah', icon: GraduationCap }
   ] }
 ];
 
@@ -223,7 +229,7 @@ export default function AppShell() {
   const [returnAccessError, setReturnAccessError] = useState('');
   const roles = Array.isArray(user?.roles) ? user.roles : [];
   const isAdmin = roles.includes('ADMIN');
-  const adminSection = location.pathname === '/tu' ? 'previewTU' : (location.pathname === '/bendahara' ? 'previewBendahara' : (new URLSearchParams(location.search).get('section') || 'overview'));
+  const adminSection = location.pathname === '/tu' ? 'previewTU' : (location.pathname === '/bendahara' ? 'previewBendahara' : (location.pathname === '/kepala-sekolah' ? 'previewKepalaSekolah' : (new URLSearchParams(location.search).get('section') || 'overview')));
   const activeAdminItem = adminMenuGroups.flatMap((group) => group.items).find((item) => item.id === adminSection);
   const activeAdminGroup = adminMenuGroups.find((group) => group.items.some((item) => item.id === adminSection))?.label || 'Ringkasan';
   // Semua kelompok menu terbuka saat pertama kali masuk. Setiap kelompok
@@ -247,6 +253,7 @@ export default function AppShell() {
       '/teacher/attendance-journal',
       '/tu', '/tu?module=master', '/tu?module=mutasi', '/tu?module=surat', '/tu?module=inventaris', '/tu?module=ppdb',
       '/bendahara', '/bendahara?module=tarif', '/bendahara?module=tagihan', '/bendahara?module=verifikasi', '/bendahara?module=kuitansi', '/bendahara?module=laporan',
+      '/kepala-sekolah', '/kepala-sekolah?module=persetujuan', '/kepala-sekolah?module=monitoring',
       '/homeroom/attendance',
       '/homeroom/kokurikuler',
       '/homeroom/extracurricular',
@@ -270,7 +277,8 @@ export default function AppShell() {
       { label: 'Akademik', match: (item) => item.to.startsWith('/teacher') },
       { label: 'Pengelolaan Rapor', match: (item) => item.to.startsWith('/homeroom/') },
       { label: 'Tata Usaha', match: (item) => item.to.startsWith('/tu') },
-      { label: 'Keuangan', match: (item) => item.to.startsWith('/bendahara') }
+      { label: 'Keuangan', match: (item) => item.to.startsWith('/bendahara') },
+      { label: 'Pimpinan Sekolah', match: (item) => item.to.startsWith('/kepala-sekolah') }
     ];
     return groups
       .map((group) => ({ label: group.label, items: navItems.filter(group.match) }))
@@ -284,7 +292,7 @@ export default function AppShell() {
         description: group.label,
         group: group.label,
         icon: item.icon,
-        to: item.id === 'previewTU' ? '/tu' : (item.id === 'previewBendahara' ? '/bendahara' : (item.id === 'overview' ? '/admin' : '/admin?section=' + encodeURIComponent(item.id)))
+        to: item.id === 'previewTU' ? '/tu' : (item.id === 'previewBendahara' ? '/bendahara' : (item.id === 'previewKepalaSekolah' ? '/kepala-sekolah' : (item.id === 'overview' ? '/admin' : '/admin?section=' + encodeURIComponent(item.id))))
       })));
     }
     return staffNavGroups.flatMap((group) => group.items.map((item) => ({
@@ -319,7 +327,8 @@ export default function AppShell() {
         { id: 'elective', label: 'Mapel Pilihan', icon: Users },
         { id: 'users', label: 'Pengguna', icon: Users },
         { id: 'previewTU', label: 'Preview TU', icon: BriefcaseBusiness },
-        { id: 'previewBendahara', label: 'Preview Bendahara', icon: Wallet }
+        { id: 'previewBendahara', label: 'Preview Bendahara', icon: Wallet },
+        { id: 'previewKepalaSekolah', label: 'Preview Kepala Sekolah', icon: GraduationCap }
       ]
     : navItems);
 
@@ -446,8 +455,8 @@ export default function AppShell() {
                   <div className="space-y-1">
                     {group.items.map((item) => {
                       const Icon = item.icon;
-                      const active = (location.pathname.startsWith("/admin") && adminSection === item.id) || (location.pathname === "/tu" && item.id === "previewTU") || (location.pathname === "/bendahara" && item.id === "previewBendahara");
-                      const to = item.id === "previewTU" ? "/tu" : (item.id === "previewBendahara" ? "/bendahara" : (item.id === "overview" ? "/admin" : "/admin?section=" + encodeURIComponent(item.id)));
+                      const active = (location.pathname.startsWith("/admin") && adminSection === item.id) || (location.pathname === "/tu" && item.id === "previewTU") || (location.pathname === "/bendahara" && item.id === "previewBendahara") || (location.pathname === "/kepala-sekolah" && item.id === "previewKepalaSekolah");
+                      const to = item.id === "previewTU" ? "/tu" : (item.id === "previewBendahara" ? "/bendahara" : (item.id === "previewKepalaSekolah" ? "/kepala-sekolah" : (item.id === "overview" ? "/admin" : "/admin?section=" + encodeURIComponent(item.id))));
                       return (
                         <Link
                           key={item.id}
@@ -500,8 +509,8 @@ export default function AppShell() {
                       <div className="admin-nav-collapse-inner space-y-1 pb-1">
                         {group.items.map((item) => {
                           const Icon = item.icon;
-                          const active = (location.pathname.startsWith("/admin") && adminSection === item.id) || (location.pathname === "/tu" && item.id === "previewTU") || (location.pathname === "/bendahara" && item.id === "previewBendahara");
-                          const to = item.id === "previewTU" ? "/tu" : (item.id === "previewBendahara" ? "/bendahara" : (item.id === "overview" ? "/admin" : "/admin?section=" + encodeURIComponent(item.id)));
+                          const active = (location.pathname.startsWith("/admin") && adminSection === item.id) || (location.pathname === "/tu" && item.id === "previewTU") || (location.pathname === "/bendahara" && item.id === "previewBendahara") || (location.pathname === "/kepala-sekolah" && item.id === "previewKepalaSekolah");
+                          const to = item.id === "previewTU" ? "/tu" : (item.id === "previewBendahara" ? "/bendahara" : (item.id === "previewKepalaSekolah" ? "/kepala-sekolah" : (item.id === "overview" ? "/admin" : "/admin?section=" + encodeURIComponent(item.id))));
                           return (
                             <Link
                               key={item.id}
@@ -670,9 +679,9 @@ export default function AppShell() {
         <div className="mx-auto flex min-h-[60px] max-w-2xl items-stretch justify-around gap-1 px-2 pt-1.5">
           {mobileLinks.map((item) => {
             const Icon = item.icon;
-            const to = isAdmin ? (item.id === 'previewTU' ? '/tu' : (item.id === 'previewBendahara' ? '/bendahara' : (item.id === 'overview' ? '/admin' : '/admin?section=' + encodeURIComponent(item.id)))) : item.to;
+            const to = isAdmin ? (item.id === 'previewTU' ? '/tu' : (item.id === 'previewBendahara' ? '/bendahara' : (item.id === 'previewKepalaSekolah' ? '/kepala-sekolah' : (item.id === 'overview' ? '/admin' : '/admin?section=' + encodeURIComponent(item.id))))) : item.to;
             const active = isAdmin
-              ? (location.pathname.startsWith('/admin') && adminSection === item.id) || (location.pathname === '/tu' && item.id === 'previewTU') || (location.pathname === '/bendahara' && item.id === 'previewBendahara')
+              ? (location.pathname.startsWith('/admin') && adminSection === item.id) || (location.pathname === '/tu' && item.id === 'previewTU') || (location.pathname === '/bendahara' && item.id === 'previewBendahara') || (location.pathname === '/kepala-sekolah' && item.id === 'previewKepalaSekolah')
               : location.pathname.startsWith(item.to);
             return (
               <button key={item.id || item.to} type="button" aria-current={active ? 'page' : undefined}
