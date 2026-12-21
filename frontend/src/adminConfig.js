@@ -76,6 +76,54 @@ export const ENTITY_CONFIG = {
   },
 };
 
+
+export const USER_ROLE_GROUPS = [
+  {
+    label: 'Manajemen & Administrasi Sekolah',
+    description: 'Pengelolaan sistem, layanan tata usaha, dan administrasi keuangan.',
+    roles: [
+      { value: 'ADMIN', label: 'Super Admin / Operator Dapodik', description: 'Pengaturan sistem, RBAC, backup, periode aktif, dan integrasi data Dapodik.' },
+      { value: 'STAF_TU', label: 'Staf Tata Usaha (TU)', description: 'Data master, mutasi siswa, surat-menyurat, sarpras bengkel, dan verifikasi PPDB/SPMB.' },
+      { value: 'BENDAHARA', label: 'Bendahara Sekolah', description: 'Tarif, tagihan, verifikasi pembayaran, kuitansi, dan laporan keuangan.' }
+    ]
+  },
+  {
+    label: 'Pimpinan & Akademik',
+    description: 'Pengawasan sekolah, pengelolaan akademik, dan pengembangan peserta didik.',
+    roles: [
+      { value: 'KEPALA_SEKOLAH', label: 'Kepala Sekolah', description: 'Dashboard eksekutif dan persetujuan atau tanda tangan dokumen resmi.' },
+      { value: 'WAKA_KURIKULUM', label: 'Waka Kurikulum', description: 'Jadwal KBM/bengkel, pembagian jam mengajar, dan progres e-Rapor.' },
+      { value: 'WAKA_KESISWAAN', label: 'Waka Kesiswaan', description: 'Kedisiplinan, poin pelanggaran, ekstrakurikuler, dan PPDB.' },
+      { value: 'WAKA_HUMASTRI_KAPROG', label: 'Waka Humastri / Kaprog', description: 'Plotting PKL, kemitraan DUDI, dan Bursa Kerja Khusus (BKK).' }
+    ]
+  },
+  {
+    label: 'Tenaga Pendidik',
+    description: 'Pelaksanaan pembelajaran, pembinaan, dan pengelolaan perkembangan siswa.',
+    roles: [
+      { value: 'GURU_MAPEL', label: 'Guru Mapel / Guru Produktif', description: 'Presensi harian, jurnal mengajar, materi/tugas e-learning, dan nilai e-Rapor.' },
+      { value: 'WALI_KELAS', label: 'Wali Kelas', description: 'Rekap absensi dan nilai PKL, catatan perkembangan, serta cetak e-Rapor.' },
+      { value: 'GURU_BK', label: 'Guru BK', description: 'Poin pelanggaran/prestasi, surat peringatan, dan riwayat konseling rahasia.' }
+    ]
+  },
+  {
+    label: 'Peserta Didik & Eksternal',
+    description: 'Akses terbatas sesuai identitas dan hubungan pengguna dengan sekolah.',
+    roles: [
+      { value: 'SISWA', label: 'Siswa Aktif', description: 'Jadwal, absensi, nilai, tagihan, dan jurnal harian PKL.' },
+      { value: 'ALUMNI', label: 'Alumni', description: 'Portal lowongan BKK dan kuesioner Tracer Study (BMW).' },
+      { value: 'ORANG_TUA', label: 'Orang Tua / Wali Murid', description: 'Kehadiran anak, informasi perkembangan, tagihan, dan unduhan e-Rapor.' },
+      { value: 'PEMBIMBING_INDUSTRI', label: 'Pembimbing Industri / DUDI', description: 'Validasi jurnal/logbook dan nilai akhir PKL siswa bimbingan.' }
+    ]
+  }
+];
+
+export const USER_ROLE_OPTIONS = USER_ROLE_GROUPS.flatMap((group) => group.roles);
+
+export const USER_ROLE_LABELS = Object.fromEntries(
+  USER_ROLE_OPTIONS.map((role) => [role.value, role.label])
+);
+
 export const USER_FIELDS = [
   { name: 'username', label: 'Username', required: true },
   { name: 'fullName', label: 'Nama lengkap', required: true },
@@ -83,10 +131,6 @@ export const USER_FIELDS = [
     { value: 'L', label: 'Laki-laki' },
     { value: 'P', label: 'Perempuan' }
   ] },
-  { name: 'roles', label: 'Hak akses', type: 'multicheck', options: [
-    { value: 'ADMIN', label: 'Admin' },
-    { value: 'GURU_MAPEL', label: 'Guru mata pelajaran' },
-    { value: 'WALI_KELAS', label: 'Wali kelas' }
-  ], required: true },
+  { name: 'roles', label: 'Hak akses', type: 'multicheck', groups: USER_ROLE_GROUPS, required: true },
   { name: 'isActive', label: 'Akun aktif', type: 'checkbox', defaultValue: true }
 ];
