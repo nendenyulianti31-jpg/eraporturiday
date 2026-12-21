@@ -1250,9 +1250,9 @@ export default function TeacherPage() {
               </div>
             </div>
             <div className="max-h-60 overflow-auto">
-              <table className="w-full min-w-[680px] text-left text-xs">
+              <table className="mobile-card-table mobile-card-table-import w-full min-w-[680px] text-left text-xs">
                 <thead className="sticky top-0 bg-canvas text-muted"><tr>{['NIS','Nama siswa','Formatif / TP','Sumatif','ASTS','ASAS'].map(label=><th key={label} className="px-3 py-2 font-semibold">{label}</th>)}</tr></thead>
-                <tbody>{gradeImportPreview.slice(0,100).map(item=><tr key={item.studentId} className="border-t border-line"><td className="px-3 py-2 tabular-nums">{item.nis}</td><td className="px-3 py-2 font-medium">{item.studentName}</td><td className="px-3 py-2">{item.formativeScores.length?item.formativeScores.join(', '):(tpList.length?'Otomatis dari TP':'—')}</td><td className="px-3 py-2">{item.summativeScores.join(', ')}</td><td className="px-3 py-2">{item.asatScore}</td><td className="px-3 py-2">{item.asasScore}</td></tr>)}</tbody>
+                <tbody>{gradeImportPreview.slice(0,100).map(item=><tr key={item.studentId} className="border-t border-line"><td data-label="NIS" className="px-3 py-2 tabular-nums">{item.nis}</td><td data-label="Nama siswa" className="px-3 py-2 font-medium">{item.studentName}</td><td data-label="Formatif / TP" className="px-3 py-2">{item.formativeScores.length?item.formativeScores.join(', '):(tpList.length?'Otomatis dari TP':'—')}</td><td data-label="Sumatif" className="px-3 py-2">{item.summativeScores.join(', ')}</td><td data-label="ASTS" className="px-3 py-2">{item.asatScore}</td><td data-label="ASAS" className="px-3 py-2">{item.asasScore}</td></tr>)}</tbody>
               </table>
             </div>
             {gradeImportPreview.length>100&&<p className="px-3 py-2 text-[11px] text-muted">Menampilkan 100 dari {gradeImportPreview.length} baris valid.</p>}
