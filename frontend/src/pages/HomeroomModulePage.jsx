@@ -530,7 +530,7 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
                     const saving = Boolean(savingRows['note:' + id]);
                     return <tr key={id} className="border-t border-line align-top hover:bg-slate-50">
                       <td data-label="No." className="px-3 py-3 text-center tabular-nums text-muted">{index + 1}</td>
-                      <td className="px-3 py-3 font-semibold text-ink">{student.fullName}<span className="mt-1 block text-[10px] font-normal text-muted">NIS {student.nis || '—'}</span></td>
+                      <td data-label="Nama siswa" className="px-3 py-3 font-semibold text-ink">{student.fullName}<span className="mt-1 block text-[10px] font-normal text-muted">NIS {student.nis || '—'}</span></td>
                       <td data-label="Rerata nilai rapor" className="px-3 py-3 text-center font-semibold tabular-nums">{average === null ? '—' : numberLabel(average)}</td>
                       <td data-label="Tanpa keterangan" className="px-3 py-3 text-center tabular-nums">{numberLabel(alpha)}</td>
                       <td data-label="Predikat kokurikuler" className="px-3 py-3">{predicates.length ? predicates.join(', ') : 'Belum dinilai'}</td>
