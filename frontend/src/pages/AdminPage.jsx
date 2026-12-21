@@ -92,6 +92,7 @@ export default function AdminPage() {
     else next.set('section', nextSection);
     setSearchParams(next);
     setSearch(''); setFilterKey(''); setFilterValue(''); setSortKey(''); setSortDirection('asc');
+    setUserRoleFilter('ALL'); setUserStatusFilter('ALL');
     setPage(1);
   };
   const [settings, setSettings] = useState(null);
@@ -105,6 +106,8 @@ export default function AdminPage() {
   const [modal, setModal] = useState(null);
   const [busy, setBusy] = useState(false);
   const [search, setSearch] = useState('');
+  const [userRoleFilter, setUserRoleFilter] = useState('ALL');
+  const [userStatusFilter, setUserStatusFilter] = useState('ALL');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [completenessPage, setCompletenessPage] = useState(1);
@@ -229,20 +232,41 @@ export default function AdminPage() {
       return sortDirection==='desc'?-cmp:cmp;
     });
   },[section,records,search,lookups,filterKey,filterValue,sortKey,sortDirection]);
+  const userStats = useMemo(() => ({
+    total: users.length,
+    teachers: users.filter((item) => (item.roles || []).includes('GURU_MAPEL') && isActive(item.isActive)).length,
+    homeroom: users.filter((item) => (item.roles || []).includes('WALI_KELAS') && isActive(item.isActive)).length,
+    inactive: users.filter((item) => !isActive(item.isActive)).length
+  }), [users]);
+
   const filteredUsers = useMemo(() => {
-    const query=search.trim().toLowerCase();
-    const filtered=users.filter((item)=>{
-      const vals={fullName:item.fullName,username:item.username,roles:(item.roles||[]).join(' '),isActive:displayBoolean(item.isActive)};
-      return (!query||Object.values(vals).some(v=>String(v??'').toLowerCase().includes(query))) &&
-        (!filterKey||!filterValue.trim()||String(vals[filterKey]??'').toLowerCase().includes(filterValue.trim().toLowerCase()));
+    const query = search.trim().toLocaleLowerCase('id-ID');
+    const filtered = users.filter((item) => {
+      const roles = Array.isArray(item.roles) ? item.roles : [];
+      const isUserActive = isActive(item.isActive);
+      const vals = {
+        fullName: item.fullName,
+        username: item.username,
+        roles: roles.join(' '),
+        isActive: displayBoolean(item.isActive)
+      };
+      const matchesRole = userRoleFilter === 'ALL' || roles.includes(userRoleFilter);
+      const matchesStatus = userStatusFilter === 'ALL' ||
+        (userStatusFilter === 'ACTIVE' ? isUserActive : !isUserActive);
+      const matchesSearch = !query ||
+        Object.values(vals).some((value) => String(value ?? '').toLocaleLowerCase('id-ID').includes(query));
+      const matchesAdvancedFilter = !filterKey || !filterValue.trim() ||
+        String(vals[filterKey] ?? '').toLocaleLowerCase('id-ID').includes(filterValue.trim().toLocaleLowerCase('id-ID'));
+      return matchesRole && matchesStatus && matchesSearch && matchesAdvancedFilter;
     });
-    if(!sortKey)return filtered;
-    return [...filtered].sort((a,b)=>{
-      const get=(x)=>sortKey==='roles'?(x.roles||[]).join(' '):sortKey==='isActive'?displayBoolean(x.isActive):x[sortKey];
-      const cmp=String(get(a)??'').localeCompare(String(get(b)??''),'id',{numeric:true,sensitivity:'base'});
-      return sortDirection==='desc'?-cmp:cmp;
+    if (!sortKey) return filtered;
+    return [...filtered].sort((a, b) => {
+      const get = (item) => sortKey === 'roles' ? (item.roles || []).join(' ') :
+        sortKey === 'isActive' ? displayBoolean(item.isActive) : item[sortKey];
+      const compare = String(get(a) ?? '').localeCompare(String(get(b) ?? ''), 'id', { numeric: true, sensitivity: 'base' });
+      return sortDirection === 'desc' ? -compare : compare;
     });
-  },[users,search,filterKey,filterValue,sortKey,sortDirection]);
+  }, [users, search, filterKey, filterValue, sortKey, sortDirection, userRoleFilter, userStatusFilter]);
   const entityPageRows = useMemo(() => filteredEntityRows.slice((page-1)*pageSize,page*pageSize),[filteredEntityRows,page,pageSize]);
   const userPageRows = useMemo(() => filteredUsers.slice((page-1)*pageSize,page*pageSize),[filteredUsers,page,pageSize]);
   const completenessPageRows = useMemo(
@@ -1092,13 +1116,54 @@ export default function AdminPage() {
         </section>
       )}
       {section === 'users' && (
+        <>
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" data-motion-stagger>
+          <StatCard label="Total akun" value={userStats.total} helper="Seluruh akun terdaftar" icon={Users} />
+          <StatCard label="Guru mata pelajaran aktif" value={userStats.teachers} helper="Memiliki akses Guru Mapel" icon={GraduationCap} />
+          <StatCard label="Wali kelas aktif" value={userStats.homeroom} helper="Memiliki akses Wali Kelas" icon={ShieldCheck} tone="green" />
+          <StatCard label="Akun nonaktif" value={userStats.inactive} helper="Tidak dapat digunakan untuk masuk" icon={Lock} tone="amber" />
+        </div>
         <section className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm">
           <div className="flex flex-col gap-3 border-b border-line p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5"><div><h2 className="text-sm font-semibold text-ink">Pengguna & guru</h2><p className="mt-1 text-xs text-muted">Akun guru dikelola di sini. Satu akun dapat memiliki lebih dari satu peran.</p></div><button type="button" onClick={() => openUserModal()} className="button-primary inline-flex items-center justify-center gap-2"><Plus size={16} />Tambah pengguna</button></div>
-          <div className="border-b border-line px-4 py-3 sm:px-5"><AdvancedTableToolbar search={search} onSearch={(v)=>{setSearch(v);setPage(1);}} columns={userFilterColumns} filterKey={filterKey} onFilterKey={(v)=>{setFilterKey(v);setPage(1);}} filterValue={filterValue} onFilterValue={(v)=>{setFilterValue(v);setPage(1);}} sortKey={sortKey} onSortKey={(v)=>{setSortKey(v);setPage(1);}} sortDirection={sortDirection} onSortDirection={(v)=>{setSortDirection(v);setPage(1);}} onReset={()=>{setSearch('');setFilterKey('');setFilterValue('');setSortKey('');setSortDirection('asc');setPage(1);}} /></div>
+          <div className="space-y-3 border-b border-line px-4 py-3 sm:px-5">
+            <div className="flex flex-wrap items-center gap-2" aria-label="Filter peran pengguna">
+              <span className="mr-1 text-[11px] font-semibold text-muted">Peran:</span>
+              {[
+                { value: 'ALL', label: 'Semua', count: userStats.total },
+                { value: 'GURU_MAPEL', label: 'Guru Mapel', count: users.filter((item) => (item.roles || []).includes('GURU_MAPEL')).length },
+                { value: 'WALI_KELAS', label: 'Wali Kelas', count: users.filter((item) => (item.roles || []).includes('WALI_KELAS')).length },
+                { value: 'ADMIN', label: 'Admin', count: users.filter((item) => (item.roles || []).includes('ADMIN')).length }
+              ].map((item) => (
+                <button key={item.value} type="button" onClick={() => { setUserRoleFilter(item.value); setPage(1); }}
+                  aria-pressed={userRoleFilter === item.value}
+                  className={'inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition ' +
+                    (userRoleFilter === item.value ? 'bg-brand-600 text-white shadow-sm' : 'bg-canvas text-slate-600 hover:bg-slate-100')}>
+                  {item.label}<span className={userRoleFilter === item.value ? 'rounded-md bg-white/20 px-1.5 py-0.5 text-[10px]' : 'rounded-md bg-white px-1.5 py-0.5 text-[10px]'}>{item.count}</span>
+                </button>
+              ))}
+            </div>
+            <div className="flex flex-wrap items-center gap-2" aria-label="Filter status pengguna">
+              <span className="mr-1 text-[11px] font-semibold text-muted">Status:</span>
+              {[
+                { value: 'ALL', label: 'Semua status' },
+                { value: 'ACTIVE', label: 'Aktif' },
+                { value: 'INACTIVE', label: 'Nonaktif' }
+              ].map((item) => (
+                <button key={item.value} type="button" onClick={() => { setUserStatusFilter(item.value); setPage(1); }}
+                  aria-pressed={userStatusFilter === item.value}
+                  className={'min-h-9 rounded-lg px-3 py-2 text-xs font-semibold transition ' +
+                    (userStatusFilter === item.value ? 'border border-brand-200 bg-brand-50 text-brand-700' : 'border border-transparent bg-canvas text-slate-600 hover:bg-slate-100')}>
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="border-b border-line px-4 py-3 sm:px-5"><AdvancedTableToolbar search={search} onSearch={(v)=>{setSearch(v);setPage(1);}} columns={userFilterColumns} filterKey={filterKey} onFilterKey={(v)=>{setFilterKey(v);setPage(1);}} filterValue={filterValue} onFilterValue={(v)=>{setFilterValue(v);setPage(1);}} sortKey={sortKey} onSortKey={(v)=>{setSortKey(v);setPage(1);}} sortDirection={sortDirection} onSortDirection={(v)=>{setSortDirection(v);setPage(1);}} onReset={()=>{setSearch('');setFilterKey('');setFilterValue('');setSortKey('');setSortDirection('asc');setUserRoleFilter('ALL');setUserStatusFilter('ALL');setPage(1);}} /></div>
           <div className="w-full"><table className="mobile-card-table mobile-card-table-admin-users w-full table-auto text-left"><thead className="bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-400"><tr><th className="px-5 py-3">Pengguna</th><th className="px-4 py-3">Hak akses</th><th className="px-4 py-3">Status</th><th className="px-5 py-3 text-right">Aksi</th></tr></thead><tbody key={page} className="divide-y divide-line pagination-content-enter">{userPageRows.map((item) => <tr key={item.userId} className="hover:bg-slate-50/70"><td data-label="Pengguna" className="px-5 py-3"><p className="text-sm font-semibold text-ink">{item.fullName}</p><p className="text-xs text-muted">@{item.username}</p></td><td data-label="Hak akses" className="px-4 py-3"><div className="flex flex-wrap gap-1">{item.roles?.map((role) => <span key={role} className="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-semibold text-slate-600">{{ ADMIN: 'Admin', GURU_MAPEL: 'Guru Mapel', WALI_KELAS: 'Wali Kelas' }[role] || role}</span>)}</div></td><TableCell dataLabel="Status"><span className={`rounded-full px-2 py-1 text-[10px] font-semibold ${isActive(item.isActive) ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>{displayBoolean(item.isActive)}</span></TableCell><td data-label="Aksi" className="px-5 py-3"><div className="flex justify-end gap-1"><button type="button" title="Edit akun" onClick={() => openUserModal(item)} className="icon-button"><Pencil size={15} /></button><button type="button" title="Reset password" onClick={() => handleResetPassword(item)} className="icon-button"><KeyRound size={15} /></button></div></td></tr>)}</tbody></table></div>
           <Pagination page={page} pageSize={pageSize} total={filteredUsers.length} onPageChange={setPage} onPageSizeChange={(size) => { setPageSize(size); setPage(1); }} />
           {filteredUsers.length === 0 && <EmptyState title="Belum ada pengguna" description="Tambahkan akun Admin, Guru Mata Pelajaran, atau Wali Kelas." />}
         </section>
+        </>
       )}
 
       {section === 'elective' && <ElectiveGroupsPage token={token} />}
