@@ -26,7 +26,7 @@ const iconMap = {
     { to: '/teacher/attendance-journal', label: 'Administrasi Guru Harian', icon: CalendarDays }
   ],
   STAF_TU: [
-    { to: '/tu', label: 'Ringkasan TU', icon: LayoutDashboard },
+    { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
     { to: '/tu?module=master', label: 'Data Master', icon: Users },
     { to: '/tu?module=mutasi', label: 'Mutasi Siswa', icon: ArrowLeftRight },
     { to: '/tu?module=surat', label: 'Surat Menyurat', icon: FilePenLine },
@@ -34,7 +34,7 @@ const iconMap = {
     { to: '/tu?module=ppdb', label: 'Verifikasi PPDB/SPMB', icon: ShieldCheck }
   ],
   BENDAHARA: [
-    { to: '/bendahara', label: 'Ringkasan Keuangan', icon: LayoutDashboard },
+    { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
     { to: '/bendahara?module=tarif', label: 'Tarif Pembayaran', icon: Wallet },
     { to: '/bendahara?module=tagihan', label: 'Tagihan Siswa', icon: CreditCard },
     { to: '/bendahara?module=verifikasi', label: 'Verifikasi Pembayaran', icon: ShieldCheck },
@@ -42,20 +42,20 @@ const iconMap = {
     { to: '/bendahara?module=laporan', label: 'Laporan Keuangan', icon: BarChart3 }
   ],
   WAKA_KURIKULUM: [
-    { to: '/waka-kurikulum', label: 'Ringkasan Kurikulum', icon: LayoutDashboard },
+    { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
     { to: '/waka-kurikulum?module=jadwal', label: 'Jadwal KBM & Bengkel', icon: CalendarDays },
     { to: '/waka-kurikulum?module=beban', label: 'Pembagian Jam Mengajar', icon: Users },
     { to: '/waka-kurikulum?module=erapor', label: 'Monitoring e-Rapor', icon: BookOpen },
     { to: '/waka-kurikulum?module=kalender', label: 'Kalender Akademik', icon: CalendarDays }
   ],
   WAKA_KESISWAAN: [
-    { to: '/waka-kesiswaan', label: 'Ringkasan Kesiswaan', icon: LayoutDashboard },
+    { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
     { to: '/waka-kesiswaan?module=kedisiplinan', label: 'Kedisiplinan & Poin', icon: ShieldCheck },
     { to: '/waka-kesiswaan?module=ekstrakurikuler', label: 'Ekstrakurikuler', icon: Award },
     { to: '/waka-kesiswaan?module=ppdb', label: 'PPDB / SPMB', icon: ClipboardList }
   ],
   KEPALA_SEKOLAH: [
-    { to: '/kepala-sekolah', label: 'Ringkasan Eksekutif', icon: LayoutDashboard },
+    { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
     { to: '/kepala-sekolah?module=persetujuan', label: 'Persetujuan Dokumen', icon: FileCheck2 },
     { to: '/kepala-sekolah?module=monitoring', label: 'Monitoring Sekolah', icon: BarChart3 }
   ],
