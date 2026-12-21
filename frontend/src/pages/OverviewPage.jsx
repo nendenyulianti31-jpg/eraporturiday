@@ -206,12 +206,21 @@ const ROLE_SUMMARY_STATS = {
       { label: 'PPDB menunggu', value: 2, hint: 'Menunggu keputusan / dokumen', icon: Users, tone: 'violet' }
     ]
   },
-  WAKA_HUMASTRI_KAPROG: {
-    label: 'Statistik Hubin & Kaprog',
+  WAKASEK_HUBIN: {
+    label: 'Statistik Wakasek Hubin',
+    stats: [
+      { label: 'MoU / PKS induk aktif', value: 2, hint: 'Kerja sama tingkat sekolah', icon: Handshake, tone: 'blue' },
+      { label: 'Mitra DUDI aktif', value: 3, hint: 'Mitra lintas program keahlian', icon: Users, tone: 'violet' },
+      { label: 'Agenda Hubin berjalan', value: 1, hint: 'Sinkronisasi / Guru Tamu / Magang Guru', icon: Activity, tone: 'amber' },
+      { label: 'Lowongan BKK aktif', value: 3, hint: 'Job Fair dan rekrutmen sekolah', icon: BriefcaseBusiness, tone: 'green' }
+    ]
+  },
+  KAPROG: {
+    label: 'Statistik Kepala Program Keahlian',
     stats: [
       { label: 'Penempatan PKL jurusan', value: 5, hint: 'Data contoh siswa PKL', icon: GraduationCap, tone: 'blue' },
-      { label: 'MoU / PKS induk aktif', value: 2, hint: 'Dokumen kerja sama sekolah', icon: Users, tone: 'violet' },
-      { label: 'Agenda Hubin berjalan', value: 1, hint: 'Sinkronisasi / Guru Tamu / Magang Guru', icon: Activity, tone: 'amber' },
+      { label: 'Usulan mitra / PKS jurusan', value: 3, hint: 'Usulan teknis DUDI', icon: Handshake, tone: 'violet' },
+      { label: 'Monitoring PKL perlu perhatian', value: 3, hint: 'Jurnal dan nilai akhir', icon: Activity, tone: 'amber' },
       { label: 'Unit Teaching Factory berjalan', value: 2, hint: 'Operasional jurusan', icon: BriefcaseBusiness, tone: 'green' }
     ]
   },
@@ -456,7 +465,7 @@ export default function OverviewPage() {
                   </section>
                 ))}
               </div>
-              {roleSummaryGroups.some((group) => ['STAF_TU','BENDAHARA','KEPALA_SEKOLAH','WAKA_KURIKULUM','WAKA_KESISWAAN','WAKA_HUMASTRI_KAPROG','GURU_BK'].includes(group.role)) && (
+              {roleSummaryGroups.some((group) => ['STAF_TU','BENDAHARA','KEPALA_SEKOLAH','WAKA_KURIKULUM','WAKA_KESISWAAN','WAKASEK_HUBIN','KAPROG','GURU_BK'].includes(group.role)) && (
                 <p className="text-[10px] text-muted">Indikator operasional non-akademik pada preview masih menggunakan data contoh. Angka akan mengikuti data sekolah setelah integrasi backend tiap role selesai.</p>
               )}
             </section>
