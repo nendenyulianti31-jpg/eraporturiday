@@ -76,7 +76,6 @@ const adminMenuGroups = [
     { id: 'Mapel', label: 'Mata Pelajaran', icon: BookOpen },
     { id: 'Pengampu', label: 'Penugasan', icon: ClipboardList },
     { id: 'elective', label: 'Mapel Pilihan', icon: Users },
-    { id: 'academicSchedule', label: 'Jadwal KBM', icon: CalendarDays },
   ] },
   { label: 'Pengguna', items: [
     { id: 'users', label: 'Pengguna & Guru', icon: Users },
