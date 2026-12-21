@@ -13,9 +13,11 @@ const MODULES = [
   { id: 'sinkronisasi', title: 'Sinkronisasi Kurikulum & Guru Tamu', group: 'Hubungan Industri · Sekolah', icon: Users },
   { id: 'bkk', title: 'BKK & Tracer Study Sekolah', group: 'Hubungan Industri · Sekolah', icon: Activity },
   { id: 'jobfair', title: 'Job Fair & Rekrutmen Bersama', group: 'Hubungan Industri · Sekolah', icon: Users },
+  { id: 'pembimbing-hubin', title: 'Pembimbing Industri', group: 'Hubungan Industri · Sekolah', icon: ClipboardCheck },
   { id: 'usulan-mitra', title: 'Usulan Mitra & PKS Jurusan', group: 'Program Keahlian · Kaprog', icon: Handshake },
   { id: 'pkl', title: 'Penempatan PKL Jurusan', group: 'Program Keahlian · Kaprog', icon: BriefcaseBusiness },
   { id: 'monitoring', title: 'Monitoring Jurnal & Nilai PKL', group: 'Program Keahlian · Kaprog', icon: ClipboardCheck },
+  { id: 'pembimbing-kaprog', title: 'Pembimbing Industri', group: 'Program Keahlian · Kaprog', icon: ClipboardCheck },
   { id: 'tefa', title: 'Teaching Factory & Unit Produksi', group: 'Program Keahlian · Kaprog', icon: Building2 },
   { id: 'program', title: 'Monitoring Program Keahlian', group: 'Program Keahlian · Kaprog', icon: GraduationCap }
 ];
@@ -628,7 +630,7 @@ export default function WakaHumastriPage() {
   function renderMonitoring() {
     return (
       <div className="space-y-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><h2 className="text-base font-bold text-ink">Monitoring Jurnal Teknis & Nilai Akhir PKL Jurusan</h2><p className="mt-1 text-xs text-muted">Kaprog memantau kecocokan aktivitas dengan kompetensi jurusan, progres jurnal teknis, serta rekap nilai akhir PKL.</p></div><div className="flex gap-2"><button type="button" onClick={()=>exportCsv('monitoring-pkl-preview.csv',filteredMonitorings)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button><button type="button" onClick={()=>openCreate('monitoring')} className="button-primary min-h-10 gap-2"><Plus size={15}/>Tambah Monitoring</button></div></div>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><h2 className="text-base font-bold text-ink">Validasi Jurnal & Penilaian PKL oleh Pembimbing Industri</h2><p className="mt-1 text-xs text-muted">Pembimbing industri memeriksa jurnal, kompetensi teknis, dan nilai praktik siswa. Hubin serta Kaprog memantau tindak lanjut sesuai lingkup tugas masing-masing.</p></div><div className="flex gap-2"><button type="button" onClick={()=>exportCsv('monitoring-pkl-preview.csv',filteredMonitorings)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button><button type="button" onClick={()=>openCreate('monitoring')} className="button-primary min-h-10 gap-2"><Plus size={15}/>Tambah Monitoring</button></div></div>
         {tableTools('Cari nama siswa, kelas, mitra, atau catatan...', ['Belum Diisi', 'Menunggu Validasi', 'Tervalidasi'])}
         <DataTable label="Tabel monitoring jurnal teknis dan nilai akhir PKL" minWidth="1360px">
           <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr><th className="px-3 py-3">No.</th><th className="px-3 py-3"><SortButton label="Tanggal" column="date" sort={sort} onSort={toggleSort}/></th><th className="px-3 py-3">Peserta Didik</th><th className="px-3 py-3">Kelas</th><th className="px-3 py-3">Mitra</th><th className="px-3 py-3">Jurnal / Logbook</th><th className="px-3 py-3">Kunjungan Sekolah</th><th className="px-3 py-3">Kompetensi Teknis</th><th className="px-3 py-3">Nilai Akhir PKL</th><th className="px-3 py-3">Catatan</th><th className="px-3 py-3">Aksi</th></tr></thead>
@@ -720,6 +722,7 @@ export default function WakaHumastriPage() {
       {activeModule === 'pkl' && renderPlacements()}
       {activeModule === 'mitra' && renderPartners()}
       {activeModule === 'monitoring' && renderMonitoring()}
+      {(activeModule === 'pembimbing-hubin' || activeModule === 'pembimbing-kaprog') && renderMonitoring()}
       {activeModule === 'tefa' && renderTefa()}
       {activeModule === 'program' && renderPrograms()}
       <div className="border-t border-line pt-3 text-[10px] leading-5 text-muted">Mode preview: data mitra, siswa, PKL, alumni, dan program keahlian pada halaman ini masih berupa simulasi browser dan belum tersimpan ke Google Sheets.</div>
