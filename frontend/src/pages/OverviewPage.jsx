@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { gsap } from 'gsap';
 import {
   Activity, Award, BarChart3, BookOpen, CalendarDays, CheckCircle2, ClipboardList,
-  GraduationCap, Printer, RefreshCw, Search, TrendingDown, TrendingUp, Users
+  GraduationCap, Printer, RefreshCw, TrendingDown, TrendingUp, Users
 } from 'lucide-react';
 import { api } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
@@ -161,95 +160,104 @@ function DonutLegend({ values }) {
   );
 }
 
-const ROLE_DASHBOARD_LINKS = {
+const ROLE_SUMMARY_STATS = {
   STAF_TU: {
-    label: 'Staf Tata Usaha',
-    modules: [
-      ['Data Master', 'Data siswa dan guru', '/tu?module=master'],
-      ['Mutasi Siswa', 'Pindah masuk, pindah keluar, dan kelulusan', '/tu?module=mutasi'],
-      ['Surat Menyurat', 'Agenda surat masuk dan keluar', '/tu?module=surat'],
-      ['Inventaris Bengkel', 'Data aset dan inventaris', '/tu?module=inventaris'],
-      ['Verifikasi PPDB/SPMB', 'Pemeriksaan dokumen pendaftaran', '/tu?module=ppdb']
+    label: 'Statistik Tata Usaha',
+    stats: [
+      { label: 'Siswa aktif', value: 5, hint: 'Dari 6 data master contoh', icon: GraduationCap, tone: 'blue' },
+      { label: 'Tenaga pendidik', value: 4, hint: 'Data guru contoh', icon: Users, tone: 'violet' },
+      { label: 'Mutasi menunggu', value: 1, hint: 'Perlu verifikasi', icon: Activity, tone: 'amber' },
+      { label: 'Berkas PPDB perlu dilengkapi', value: 2, hint: 'Dari 4 pendaftar contoh', icon: ClipboardList, tone: 'red' }
     ]
   },
   BENDAHARA: {
-    label: 'Bendahara',
-    modules: [
-      ['Tarif Pembayaran', 'Pengaturan jenis dan tarif pembayaran', '/bendahara?module=tarif'],
-      ['Tagihan Siswa', 'Daftar tagihan peserta didik', '/bendahara?module=tagihan'],
-      ['Verifikasi Pembayaran', 'Pemeriksaan transaksi masuk', '/bendahara?module=verifikasi'],
-      ['Kuitansi', 'Riwayat dan cetak kuitansi', '/bendahara?module=kuitansi'],
-      ['Laporan Keuangan', 'Rekap pemasukan dan tagihan', '/bendahara?module=laporan']
+    label: 'Statistik Keuangan',
+    stats: [
+      { label: 'Jenis tarif aktif', value: 3, hint: 'Dari 4 tarif contoh', icon: Wallet, tone: 'blue' },
+      { label: 'Tagihan belum dibayar', value: 2, hint: 'Perlu pemantauan', icon: ClipboardList, tone: 'amber' },
+      { label: 'Pembayaran menunggu', value: 1, hint: 'Perlu verifikasi', icon: CheckCircle2, tone: 'violet' },
+      { label: 'Pemasukan tercatat', value: 'Rp700 rb', hint: 'Kuitansi contoh', icon: Activity, tone: 'green' }
     ]
   },
   KEPALA_SEKOLAH: {
-    label: 'Kepala Sekolah',
-    modules: [
-      ['Persetujuan Dokumen', 'Tinjau dan putuskan dokumen', '/kepala-sekolah?module=persetujuan'],
-      ['Monitoring Sekolah', 'Pantau indikator dan tindak lanjut unit', '/kepala-sekolah?module=monitoring']
+    label: 'Statistik Eksekutif',
+    stats: [
+      { label: 'Siswa aktif', value: 432, hint: 'Data contoh sekolah', icon: GraduationCap, tone: 'blue' },
+      { label: 'Pendidik & tenaga kependidikan', value: 48, hint: 'Data contoh sekolah', icon: Users, tone: 'violet' },
+      { label: 'Kehadiran siswa', value: '97%', hint: 'Rekap simulasi bulan ini', icon: CalendarDays, tone: 'green' },
+      { label: 'Dokumen menunggu', value: 3, hint: 'Perlu persetujuan', icon: ClipboardList, tone: 'amber' }
     ]
   },
   WAKA_KURIKULUM: {
-    label: 'Waka Kurikulum',
-    modules: [
-      ['Jadwal KBM & Bengkel', 'Kelola jadwal kelas dan ruang praktik', '/waka-kurikulum?module=jadwal'],
-      ['Pembagian Jam Mengajar', 'Kelola distribusi beban mengajar', '/waka-kurikulum?module=beban'],
-      ['Monitoring e-Rapor', 'Pantau progres input dan finalisasi', '/waka-kurikulum?module=erapor'],
-      ['Kalender Akademik', 'Kelola agenda akademik', '/waka-kurikulum?module=kalender']
+    label: 'Statistik Kurikulum',
+    stats: [
+      { label: 'Jadwal KBM terdata', value: 11, hint: 'Jadwal contoh', icon: CalendarDays, tone: 'blue' },
+      { label: 'Jam mengajar', value: '166 JP', hint: 'Akumulasi pembagian contoh', icon: Users, tone: 'violet' },
+      { label: 'Kelas mulai input rapor', value: '6 / 6', hint: 'Data progres contoh', icon: BookOpen, tone: 'green' },
+      { label: 'Rata-rata finalisasi', value: '72%', hint: 'Perkiraan dari data progres contoh', icon: CheckCircle2, tone: 'amber' }
     ]
   },
   WAKA_KESISWAAN: {
-    label: 'Waka Kesiswaan',
-    modules: [
-      ['Kedisiplinan & Poin', 'Catat pelanggaran dan tindak lanjut', '/waka-kesiswaan?module=kedisiplinan'],
-      ['Ekstrakurikuler', 'Kelola kegiatan, pembina, dan peserta', '/waka-kesiswaan?module=ekstrakurikuler'],
-      ['PPDB / SPMB', 'Pantau tahapan dan hasil seleksi', '/waka-kesiswaan?module=ppdb']
+    label: 'Statistik Kesiswaan',
+    stats: [
+      { label: 'Catatan kedisiplinan', value: 4, hint: 'Catatan contoh', icon: ClipboardList, tone: 'blue' },
+      { label: 'Perlu tindak lanjut', value: 2, hint: 'Kasus belum selesai', icon: Activity, tone: 'amber' },
+      { label: 'Ekstrakurikuler aktif', value: 3, hint: 'Dari 4 kegiatan contoh', icon: Award, tone: 'green' },
+      { label: 'PPDB menunggu', value: 2, hint: 'Menunggu keputusan / dokumen', icon: Users, tone: 'violet' }
     ]
   },
   WAKA_HUMASTRI_KAPROG: {
-    label: 'Waka Humastri / Kaprog',
-    modules: [
-      ['Plotting PKL', 'Penempatan siswa pada mitra industri', ''],
-      ['Kemitraan DUDI', 'Data dan tindak lanjut kerja sama industri', ''],
-      ['Bursa Kerja Khusus', 'Informasi lowongan dan penelusuran lulusan', '']
+    label: 'Statistik Humastri / Kaprog',
+    stats: [
+      { label: 'Siswa dalam program PKL', value: 68, hint: 'Data simulasi awal', icon: GraduationCap, tone: 'blue' },
+      { label: 'Mitra DUDI', value: 12, hint: 'Mitra contoh', icon: Users, tone: 'violet' },
+      { label: 'Penempatan perlu tindak lanjut', value: 7, hint: 'Data simulasi awal', icon: Activity, tone: 'amber' },
+      { label: 'Lowongan BKK', value: 9, hint: 'Informasi contoh', icon: BriefcaseBusiness, tone: 'green' }
     ]
   },
   GURU_BK: {
-    label: 'Guru BK',
-    modules: [
-      ['Poin Pelanggaran / Prestasi', 'Catatan pembinaan dan prestasi siswa', ''],
-      ['Surat Peringatan', 'Penerbitan dan pemantauan surat pembinaan', ''],
-      ['Riwayat Konseling', 'Data konseling dengan akses terbatas', '']
+    label: 'Statistik Bimbingan & Konseling',
+    stats: [
+      { label: 'Catatan pembinaan', value: 18, hint: 'Data simulasi awal', icon: ClipboardList, tone: 'blue' },
+      { label: 'Perlu tindak lanjut', value: 5, hint: 'Data simulasi awal', icon: Activity, tone: 'amber' },
+      { label: 'Prestasi tercatat', value: 7, hint: 'Data simulasi awal', icon: Award, tone: 'green' },
+      { label: 'Surat peringatan aktif', value: 2, hint: 'Data simulasi awal', icon: FileText, tone: 'violet' }
     ]
   },
   SISWA: {
-    label: 'Siswa Aktif',
-    modules: [
-      ['Jadwal', 'Jadwal kegiatan belajar', ''],
-      ['Absensi & Nilai', 'Kehadiran dan perkembangan belajar', ''],
-      ['Tagihan & PKL', 'Informasi pembayaran dan jurnal PKL', '']
+    label: 'Statistik Siswa',
+    stats: [
+      { label: 'Kehadiran', value: '—', hint: 'Menunggu integrasi akun siswa', icon: CalendarDays, tone: 'blue' },
+      { label: 'Rata-rata nilai', value: '—', hint: 'Menunggu data rapor', icon: BookOpen, tone: 'violet' },
+      { label: 'Tugas aktif', value: '—', hint: 'Menunggu integrasi e-learning', icon: ClipboardList, tone: 'amber' },
+      { label: 'Jurnal PKL', value: '—', hint: 'Menunggu data PKL', icon: Activity, tone: 'green' }
     ]
   },
   ALUMNI: {
-    label: 'Alumni',
-    modules: [
-      ['Lowongan BKK', 'Informasi kesempatan kerja', ''],
-      ['Tracer Study', 'Kuesioner penelusuran lulusan', '']
+    label: 'Statistik Alumni',
+    stats: [
+      { label: 'Lowongan tersedia', value: '—', hint: 'Menunggu integrasi BKK', icon: BriefcaseBusiness, tone: 'blue' },
+      { label: 'Tracer Study', value: '—', hint: 'Menunggu data alumni', icon: ClipboardList, tone: 'violet' },
+      { label: 'Alumni bekerja', value: '—', hint: 'Menunggu hasil tracer', icon: Activity, tone: 'green' },
+      { label: 'Pembaruan profil', value: '—', hint: 'Menunggu data akun', icon: Users, tone: 'amber' }
     ]
   },
   ORANG_TUA: {
-    label: 'Orang Tua / Wali Murid',
-    modules: [
-      ['Kehadiran Anak', 'Informasi kehadiran peserta didik', ''],
-      ['Perkembangan & Rapor', 'Ringkasan perkembangan belajar dan rapor', ''],
-      ['Tagihan', 'Informasi tagihan sekolah', '']
+    label: 'Statistik Orang Tua / Wali',
+    stats: [
+      { label: 'Kehadiran anak', value: '—', hint: 'Menunggu relasi akun anak', icon: CalendarDays, tone: 'blue' },
+      { label: 'Perkembangan belajar', value: '—', hint: 'Menunggu data rapor', icon: BookOpen, tone: 'violet' },
+      { label: 'Tagihan aktif', value: '—', hint: 'Menunggu integrasi keuangan', icon: Wallet, tone: 'amber' },
+      { label: 'Informasi terbaru', value: '—', hint: 'Menunggu data sekolah', icon: Activity, tone: 'green' }
     ]
   },
   PEMBIMBING_INDUSTRI: {
-    label: 'Pembimbing Industri / DUDI',
-    modules: [
-      ['Validasi Jurnal PKL', 'Pemeriksaan dan validasi logbook siswa', ''],
-      ['Penilaian PKL', 'Pengisian penilaian akhir PKL', '']
+    label: 'Statistik Pembimbing Industri',
+    stats: [
+      { label: 'Siswa bimbingan', value: '—', hint: 'Menunggu penempatan PKL', icon: Users, tone: 'blue' },
+      { label: 'Jurnal menunggu validasi', value: '—', hint: 'Menunggu data logbook', icon: ClipboardList, tone: 'amber' },
+      { label: 'Jurnal tervalidasi', value: '—', hint: 'Menunggu data logbook', icon: CheckCircle2, tone: 'green' },
+      { label: 'Penilaian PKL', value: '—', hint: 'Menunggu data penilaian', icon: Award, tone: 'violet' }
     ]
   }
 };
@@ -311,8 +319,6 @@ export default function OverviewPage() {
   const roles = user?.roles || [];
   const isTeacher = roles.includes('GURU_MAPEL');
   const isHomeroom = roles.includes('WALI_KELAS');
-  const roleModules = roles.flatMap((role) => (ROLE_DASHBOARD_LINKS[role]?.modules || []).map(([label, description, to]) => ({ role: ROLE_DASHBOARD_LINKS[role].label, label, description, to })));
-  const [roleModuleQuery, setRoleModuleQuery] = useState('');
   const [teacherAssignments, setTeacherAssignments] = useState([]);
   const [teacherSubjects, setTeacherSubjects] = useState([]);
   const [homeroomData, setHomeroomData] = useState(null);
@@ -401,8 +407,8 @@ export default function OverviewPage() {
     return () => ctx.revert();
   }, [loading, teacherStats.entries.length, homeroomData]);
 
-  const filteredRoleModules = roleModules.filter((item) => [item.role, item.label, item.description].join(' ').toLowerCase().includes(roleModuleQuery.toLowerCase()));
-  const hasAnyData = teacherSubjects.length > 0 || Boolean(homeroomData) || roleModules.length > 0;
+  const roleSummaryGroups = roles.filter((role) => ROLE_SUMMARY_STATS[role]).map((role) => ({ role, ...ROLE_SUMMARY_STATS[role] }));
+  const hasAnyData = teacherSubjects.length > 0 || Boolean(homeroomData) || roleSummaryGroups.length > 0;
   const periodLabel = term
     ? `${term.academicYear} · ${String(term.semester).toUpperCase() === 'GENAP' ? 'Genap' : 'Ganjil'}`
     : 'Periode aktif';
@@ -429,34 +435,30 @@ export default function OverviewPage() {
         />
       ) : (
         <>
-          {roleModules.length > 0 && (
-            <section data-dashboard-enter className="space-y-3">
+          {roleSummaryGroups.length > 0 && (
+            <section data-dashboard-enter className="space-y-4">
               <div className="flex flex-wrap items-end justify-between gap-3">
-                <div><h2 className="text-base font-bold text-ink">Ringkasan seluruh peran</h2><p className="mt-1 text-[11px] text-muted">Semua menu operasional dari hak akses akun digabungkan di satu halaman.</p></div>
+                <div>
+                  <h2 className="text-base font-bold text-ink">{roleSummaryGroups.length > 1 ? 'Statistik seluruh peran' : roleSummaryGroups[0].label}</h2>
+                  {roleSummaryGroups.length > 1 && <p className="mt-1 text-[11px] text-muted">Statistik dari semua hak akses yang aktif pada akun ini.</p>}
+                </div>
                 <span className="text-[11px] text-muted">{roles.length} role aktif</span>
               </div>
-              <label className="relative block max-w-md">
-                <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/>
-                <input value={roleModuleQuery} onChange={(event) => setRoleModuleQuery(event.target.value)} placeholder="Cari menu atau bagian kerja..." className="field-control min-h-10 w-full pl-9 text-xs"/>
-              </label>
-              <div className="overflow-x-auto border-y border-line" role="region" aria-label="Daftar menu sesuai seluruh role" tabIndex={0}>
-                <table className="w-full min-w-[720px] text-left text-xs">
-                  <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                    <tr><th className="px-3 py-3">Peran</th><th className="px-3 py-3">Menu</th><th className="px-3 py-3">Keterangan</th><th className="px-3 py-3">Aksi</th></tr>
-                  </thead>
-                  <tbody className="divide-y divide-line">
-                    {filteredRoleModules.map((item) => (
-                      <tr key={item.role + ':' + item.label} className="hover:bg-slate-50/70">
-                        <td className="whitespace-nowrap px-3 py-3 font-semibold text-ink">{item.role}</td>
-                        <td className="px-3 py-3 font-semibold text-ink">{item.label}</td>
-                        <td className="px-3 py-3 text-muted">{item.description}</td>
-                        <td className="px-3 py-3">{item.to ? <Link to={item.to} className="whitespace-nowrap font-semibold text-brand-700 hover:underline">Buka menu</Link> : <span className="whitespace-nowrap text-muted">Belum tersedia di preview</span>}</td>
-                      </tr>
-                    ))}
-                    {!filteredRoleModules.length && <tr><td colSpan="4" className="px-3 py-8 text-center text-muted">Menu tidak ditemukan.</td></tr>}
-                  </tbody>
-                </table>
+              <div className="space-y-4">
+                {roleSummaryGroups.map((group) => (
+                  <section key={group.role} className="space-y-2.5">
+                    {roleSummaryGroups.length > 1 && <h3 className="text-xs font-bold text-slate-600">{group.label}</h3>}
+                    <div data-dashboard-enter className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+                      {group.stats.map((item) => (
+                        <MetricCard key={item.label} icon={item.icon} label={item.label} value={item.value} hint={item.hint} tone={item.tone}/>
+                      ))}
+                    </div>
+                  </section>
+                ))}
               </div>
+              {roleSummaryGroups.some((group) => ['STAF_TU','BENDAHARA','KEPALA_SEKOLAH','WAKA_KURIKULUM','WAKA_KESISWAAN','WAKA_HUMASTRI_KAPROG','GURU_BK'].includes(group.role)) && (
+                <p className="text-[10px] text-muted">Indikator operasional non-akademik pada preview masih menggunakan data contoh. Angka akan mengikuti data sekolah setelah integrasi backend tiap role selesai.</p>
+              )}
             </section>
           )}
 
