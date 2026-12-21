@@ -419,6 +419,26 @@ export default function WakaKurikulumPage() {
     <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-900"><strong>Mode preview.</strong> Jadwal, jam mengajar, progres, dan agenda menggunakan data contoh. Belum membaca atau mengubah Google Sheets.</div>
     {notice && <div role="status" className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"><CheckCircle2 size={16}/>{notice}</div>}
     {!selected ? renderDashboard() : <section>{activeModule === 'jadwal' && renderSchedule()}{activeModule === 'beban' && renderTeacherLoad()}{activeModule === 'erapor' && renderRapor()}{activeModule === 'kalender' && renderCalendar()}</section>}
+    {scheduleEditModal && <Modal
+      key={'schedule-edit-' + scheduleEditingId}
+      title={scheduleEditModal.title}
+      description="Perbarui hari, waktu, kelas, mapel, guru, dan ruang. Sistem akan memeriksa bentrok jadwal."
+      fields={scheduleEditModal.fields}
+      record={scheduleEditModal.record}
+      onClose={() => { setScheduleEditModal(null); setScheduleEditingId(null); }}
+      onSubmit={submitScheduleEdit}
+      submitLabel="Simpan Perubahan"
+    />}
+    {loadEditModal && <Modal
+      key={'load-edit-' + loadEditingId}
+      title={loadEditModal.title}
+      description="Perbarui penugasan guru, mata pelajaran, kelas, dan jumlah jam pelajaran."
+      fields={loadEditModal.fields}
+      record={loadEditModal.record}
+      onClose={() => { setLoadEditModal(null); setLoadEditingId(null); }}
+      onSubmit={submitLoadEdit}
+      submitLabel="Simpan Perubahan"
+    />}
   </div>;
 }
 
