@@ -356,9 +356,7 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
     <div className="space-y-5">
       <div className="flex flex-col gap-3 xl:flex-row xl:items-end xl:justify-between">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-700">Ruang Wali Kelas · {config.label}</p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-ink sm:text-3xl">{config.title}</h1>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">{config.description}</p>
+          <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">{config.title}</h1>
         </div>
         <span className="rounded-full border border-line bg-white px-3 py-2 text-[11px] text-muted">{termLabel}</span>
       </div>
