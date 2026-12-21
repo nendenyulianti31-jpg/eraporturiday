@@ -296,9 +296,7 @@ export default function HomeroomPKLPage() {
     <div className="space-y-5">
       <div className="flex flex-col gap-3 xl:flex-row xl:items-end xl:justify-between">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-700">Ruang Wali Kelas · Kelas XII</p>
-          <h1 className="mt-1 flex items-center gap-2 text-2xl font-semibold tracking-tight text-ink sm:text-3xl"><BriefcaseBusiness size={25}/>Penilaian PKL</h1>
-          <p className="mt-2 max-w-3xl text-sm leading-6 text-muted">Isi 12 aspek Penilaian Industri dan Penilaian Sekolah pada tabel. Nilai akhir serta predikat dihitung otomatis untuk rapor kelas XII semester Ganjil.</p>
+          <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight text-ink sm:text-3xl"><BriefcaseBusiness size={25}/>Penilaian PKL</h1>
         </div>
         <span className="rounded-full border border-line bg-white px-3 py-2 text-[11px] text-muted">{termLabel}</span>
       </div>
