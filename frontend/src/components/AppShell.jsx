@@ -76,7 +76,7 @@ const iconMap = {
     { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
     { to: '/waka-humastri?module=usulan-mitra', label: 'Usulan Mitra & PKS Jurusan', icon: Handshake },
     { to: '/waka-humastri?module=pkl', label: 'Penempatan PKL Jurusan', icon: BriefcaseBusiness },
-    { to: '/waka-humastri?module=bengkel-lab', label: 'Pengelolaan Bengkel / Lab', icon: Building2 }
+    { to: '/kaprog/bengkel-lab', label: 'Pengelolaan Bengkel / Lab', icon: Building2 }
   ],
   GURU_BK: [
     { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard }
@@ -317,7 +317,7 @@ export default function AppShell() {
       '/kepala-sekolah', '/kepala-sekolah?module=persetujuan', '/kepala-sekolah?module=monitoring',
       '/waka-kurikulum', '/waka-kurikulum?module=jadwal', '/waka-kurikulum?module=beban', '/waka-kurikulum?module=erapor', '/waka-kurikulum?module=kalender',
       '/waka-kesiswaan', '/waka-kesiswaan?module=kedisiplinan', '/waka-kesiswaan?module=ekstrakurikuler', '/waka-kesiswaan?module=ppdb',
-      '/waka-humastri', '/waka-humastri?module=kerjasama', '/waka-humastri?module=administrasi-pkl', '/waka-humastri?module=sinkronisasi', '/waka-humastri/mitra', '/waka-humastri?module=bkk', '/waka-humastri?module=jobfair', '/waka-humastri?module=pembimbing-hubin', '/waka-humastri?module=tefa', '/waka-humastri?module=program', '/waka-humastri?module=usulan-mitra', '/waka-humastri?module=pkl', '/waka-humastri?module=bengkel-lab', '/waka-humastri?module=monitoring-guru', '/waka-humastri?module=pembimbing-industri',
+      '/waka-humastri', '/waka-humastri?module=kerjasama', '/waka-humastri?module=administrasi-pkl', '/waka-humastri?module=sinkronisasi', '/waka-humastri/mitra', '/waka-humastri?module=bkk', '/waka-humastri?module=jobfair', '/waka-humastri?module=pembimbing-hubin', '/waka-humastri?module=tefa', '/waka-humastri?module=program', '/waka-humastri?module=usulan-mitra', '/waka-humastri?module=pkl', '/kaprog/bengkel-lab', '/waka-humastri?module=monitoring-guru', '/waka-humastri?module=pembimbing-industri',
       '/homeroom/attendance',
       '/homeroom/kokurikuler',
       '/homeroom/extracurricular',
