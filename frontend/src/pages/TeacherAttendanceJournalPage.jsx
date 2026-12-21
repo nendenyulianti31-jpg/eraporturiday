@@ -94,8 +94,7 @@ export default function TeacherAttendanceJournalPage() {
     <div className="mx-auto w-full max-w-7xl space-y-4 pb-8">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-ink sm:text-2xl">Presensi & Jurnal Mengajar</h1>
-          <p className="mt-1 text-xs text-muted sm:text-sm">Catat kehadiran dan materi pembelajaran.</p>
+          <h1 className="text-xl font-bold tracking-tight text-ink sm:text-2xl">Presensi Harian</h1>
         </div>
         <div className="flex items-center gap-2">
           <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[10px] font-semibold text-amber-800">Preview</span>
