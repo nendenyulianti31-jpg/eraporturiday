@@ -92,7 +92,8 @@ export const USER_ROLE_GROUPS = [
       { value: 'KEPALA_SEKOLAH', label: 'Kepala Sekolah', description: 'Dashboard eksekutif dan persetujuan atau tanda tangan dokumen resmi.' },
       { value: 'WAKA_KURIKULUM', label: 'Waka Kurikulum', description: 'Jadwal KBM/bengkel, pembagian jam mengajar, dan progres e-Rapor.' },
       { value: 'WAKA_KESISWAAN', label: 'Waka Kesiswaan', description: 'Kedisiplinan, poin pelanggaran, ekstrakurikuler, dan PPDB.' },
-      { value: 'WAKA_HUMASTRI_KAPROG', label: 'Waka Humastri / Kaprog', description: 'Plotting PKL, kemitraan DUDI, dan Bursa Kerja Khusus (BKK).' }
+      { value: 'WAKASEK_HUBIN', label: 'Wakasek Hubungan Industri', description: 'Mengelola MoU induk, administrasi PKL sekolah, sinkronisasi, Guru Tamu, BKK, dan Job Fair.' },
+      { value: 'KAPROG', label: 'Kepala Program Keahlian (Kaprog)', description: 'Mengelola penempatan PKL jurusan, usulan mitra/PKS teknis, jurnal dan nilai PKL, Teaching Factory, serta program keahlian.' }
     ]
   },
   {
@@ -130,7 +131,8 @@ export const USER_FIELDS = [
     { value: 'KEPALA_SEKOLAH', label: 'Kepala Sekolah' },
     { value: 'WAKA_KURIKULUM', label: 'Waka Kurikulum' },
     { value: 'WAKA_KESISWAAN', label: 'Waka Kesiswaan' },
-    { value: 'WAKA_HUMASTRI_KAPROG', label: 'Waka Humastri / Kaprog' },
+    { value: 'WAKASEK_HUBIN', label: 'Wakasek Hubin' },
+    { value: 'KAPROG', label: 'Kepala Program Keahlian (Kaprog)' },
     { value: 'GURU_MAPEL', label: 'Guru mata pelajaran / Produktif' },
     { value: 'WALI_KELAS', label: 'Wali kelas' },
     { value: 'GURU_BK', label: 'Guru BK' },
