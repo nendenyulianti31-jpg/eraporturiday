@@ -66,13 +66,15 @@ const iconMap = {
     { to: '/waka-humastri?module=sinkronisasi', label: 'Sinkronisasi & Guru Tamu', icon: Users },
     { to: '/waka-humastri?module=mitra', label: 'Direktori Mitra DUDI', icon: Building2 },
     { to: '/waka-humastri?module=bkk', label: 'BKK & Tracer Study', icon: BarChart3 },
-    { to: '/waka-humastri?module=jobfair', label: 'Job Fair & Rekrutmen Bersama', icon: Users }
+    { to: '/waka-humastri?module=jobfair', label: 'Job Fair & Rekrutmen Bersama', icon: Users },
+    { to: '/waka-humastri?module=pembimbing-hubin', label: 'Pembimbing Industri', icon: ClipboardCheck }
   ],
   KAPROG: [
     { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
     { to: '/waka-humastri?module=usulan-mitra', label: 'Usulan Mitra & PKS Jurusan', icon: Handshake },
     { to: '/waka-humastri?module=pkl', label: 'Penempatan PKL Jurusan', icon: BriefcaseBusiness },
     { to: '/waka-humastri?module=monitoring', label: 'Monitoring Jurnal & Nilai PKL', icon: ClipboardList },
+    { to: '/waka-humastri?module=pembimbing-kaprog', label: 'Pembimbing Industri', icon: ClipboardCheck },
     { to: '/waka-humastri?module=tefa', label: 'Teaching Factory & Unit Produksi', icon: BriefcaseBusiness },
     { to: '/waka-humastri?module=program', label: 'Monitoring Program Keahlian', icon: GraduationCap }
   ],
@@ -80,15 +82,6 @@ const iconMap = {
     { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard }
   ],
   SISWA: [
-    { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard }
-  ],
-  ALUMNI: [
-    { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard }
-  ],
-  ORANG_TUA: [
-    { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard }
-  ],
-  PEMBIMBING_INDUSTRI: [
     { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard }
   ],
   WALI_KELAS: [
@@ -309,7 +302,7 @@ export default function AppShell() {
       '/kepala-sekolah', '/kepala-sekolah?module=persetujuan', '/kepala-sekolah?module=monitoring',
       '/waka-kurikulum', '/waka-kurikulum?module=jadwal', '/waka-kurikulum?module=beban', '/waka-kurikulum?module=erapor', '/waka-kurikulum?module=kalender',
       '/waka-kesiswaan', '/waka-kesiswaan?module=kedisiplinan', '/waka-kesiswaan?module=ekstrakurikuler', '/waka-kesiswaan?module=ppdb',
-      '/waka-humastri', '/waka-humastri?module=kerjasama', '/waka-humastri?module=administrasi-pkl', '/waka-humastri?module=sinkronisasi', '/waka-humastri?module=mitra', '/waka-humastri?module=bkk', '/waka-humastri?module=jobfair', '/waka-humastri?module=usulan-mitra', '/waka-humastri?module=pkl', '/waka-humastri?module=monitoring', '/waka-humastri?module=tefa', '/waka-humastri?module=program',
+      '/waka-humastri', '/waka-humastri?module=kerjasama', '/waka-humastri?module=administrasi-pkl', '/waka-humastri?module=sinkronisasi', '/waka-humastri?module=mitra', '/waka-humastri?module=bkk', '/waka-humastri?module=jobfair', '/waka-humastri?module=pembimbing-hubin', '/waka-humastri?module=usulan-mitra', '/waka-humastri?module=pembimbing-kaprog', '/waka-humastri?module=pkl', '/waka-humastri?module=monitoring', '/waka-humastri?module=tefa', '/waka-humastri?module=program',
       '/homeroom/attendance',
       '/homeroom/kokurikuler',
       '/homeroom/extracurricular',
@@ -337,8 +330,8 @@ export default function AppShell() {
       { label: 'Pimpinan Sekolah', match: (item) => item.to.startsWith('/kepala-sekolah') },
       { label: 'Kurikulum', match: (item) => item.to.startsWith('/waka-kurikulum') },
       { label: 'Kesiswaan', match: (item) => item.to.startsWith('/waka-kesiswaan') },
-      { label: 'Hubungan Industri · Sekolah', match: (item) => item.to.startsWith('/waka-humastri') && ['/kerjasama','/administrasi-pkl','/sinkronisasi','/mitra','/bkk','/jobfair'].includes(new URLSearchParams(item.to.split('?')[1] || '').get('module')) },
-      { label: 'Program Keahlian · Kaprog', match: (item) => item.to.startsWith('/waka-humastri') && ['/usulan-mitra','/pkl','/monitoring','/tefa','/program'].includes(new URLSearchParams(item.to.split('?')[1] || '').get('module')) }
+      { label: 'Hubungan Industri · Sekolah', match: (item) => item.to.startsWith('/waka-humastri') && ['/kerjasama','/administrasi-pkl','/sinkronisasi','/mitra','/bkk','/jobfair','/pembimbing-hubin'].includes(new URLSearchParams(item.to.split('?')[1] || '').get('module')) },
+      { label: 'Program Keahlian · Kaprog', match: (item) => item.to.startsWith('/waka-humastri') && ['/usulan-mitra','/pkl','/monitoring','/pembimbing-kaprog','/tefa','/program'].includes(new URLSearchParams(item.to.split('?')[1] || '').get('module')) }
     ];
     return groups
       .map((group) => ({ label: group.label, items: navItems.filter(group.match) }))
