@@ -487,17 +487,17 @@ export default function OverviewPage() {
           {isTeacher && (
             <Panel title="Ringkasan per mata pelajaran" icon={BookOpen} subtitle="Nilai dan progres finalisasi dari seluruh penugasan Guru.">
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[650px] text-left text-xs">
+                <table className="mobile-card-table mobile-card-table-overview w-full min-w-[650px] text-left text-xs">
                   <thead className="bg-slate-50 text-muted"><tr>{['Mata pelajaran', 'Kelas', 'Rata-rata', 'Tertinggi', 'Terendah', 'Progres'].map((label) => <th key={label} className="px-3 py-3 font-semibold">{label}</th>)}</tr></thead>
                   <tbody>
                     {teacherStats.bySubject.map((subject) => (
                       <tr key={subject.name} className="border-t border-line">
-                        <td className="px-3 py-3 font-semibold text-ink">{subject.name}</td>
-                        <td className="px-3 py-3 tabular-nums">{subject.classes}</td>
-                        <td className="px-3 py-3 tabular-nums">{fmt(subject.average)}</td>
-                        <td className="px-3 py-3 tabular-nums">{fmt(subject.highest)}</td>
-                        <td className="px-3 py-3 tabular-nums">{fmt(subject.lowest)}</td>
-                        <td className="px-3 py-3"><div className="flex items-center gap-2"><div className="h-2 w-20 overflow-hidden rounded-full bg-slate-100"><div data-chart-fill className="h-full origin-left rounded-full bg-brand-700" style={{ width: `${subject.progress}%` }}/></div><span>{subject.progress}%</span></div></td>
+                        <td data-label="Mata pelajaran" className="px-3 py-3 font-semibold text-ink">{subject.name}</td>
+                        <td data-label="Kelas" className="px-3 py-3 tabular-nums">{subject.classes}</td>
+                        <td data-label="Rata-rata" className="px-3 py-3 tabular-nums">{fmt(subject.average)}</td>
+                        <td data-label="Tertinggi" className="px-3 py-3 tabular-nums">{fmt(subject.highest)}</td>
+                        <td data-label="Terendah" className="px-3 py-3 tabular-nums">{fmt(subject.lowest)}</td>
+                        <td data-label="Progres" className="px-3 py-3"><div className="flex items-center gap-2"><div className="h-2 w-20 overflow-hidden rounded-full bg-slate-100"><div data-chart-fill className="h-full origin-left rounded-full bg-brand-700" style={{ width: `${subject.progress}%` }}/></div><span>{subject.progress}%</span></div></td>
                       </tr>
                     ))}
                     {!teacherStats.bySubject.length && <tr><td colSpan="6" className="px-3 py-8 text-center text-muted">Belum ada penugasan Guru yang aktif.</td></tr>}
