@@ -1030,7 +1030,7 @@ export default function AdminPage() {
                 <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-brand-100 text-brand-700 shadow-sm"><KeyRound size={21}/></div>
                 <div>
                   <h2 className="text-sm font-semibold text-ink">Tukar Akses Pengguna</h2>
-                  <p className="mt-1 text-xs leading-5 text-muted">Buka tampilan sebagai Guru Mapel atau Wali Kelas untuk membantu pemeriksaan. Kode verifikasi Admin diperiksa langsung oleh Apps Script.</p>
+                  <p className="mt-1 text-xs leading-5 text-muted">Buka tampilan sesuai role pengguna untuk membantu pemeriksaan. Kode verifikasi Admin diperiksa langsung oleh Apps Script.</p>
                 </div>
               </div>
             </div>
@@ -1038,12 +1038,12 @@ export default function AdminPage() {
               <div>
                 <label className="form-label" htmlFor="switch-target">Pilih akun tujuan</label>
                 <select id="switch-target" required value={switchTargetId} onChange={(event) => { setSwitchTargetId(event.target.value); setSwitchTokenError(''); }} className="field-control">
-                  <option value="">Pilih guru atau wali kelas</option>
-                  {users.filter((item) => isActive(item.isActive) && !item.roles?.includes('ADMIN') && item.roles?.some((role) => ['GURU_MAPEL', 'WALI_KELAS'].includes(role))).map((item) => (
-                    <option key={item.userId} value={item.userId}>{item.fullName} · @{item.username} · {item.roles.map((role) => role === 'GURU_MAPEL' ? 'Guru Mapel' : role === 'WALI_KELAS' ? 'Wali Kelas' : role).join(' + ')}</option>
+                  <option value="">Pilih pengguna</option>
+                  {users.filter((item) => isActive(item.isActive) && !item.roles?.includes('ADMIN') && item.roles?.some((role) => ['GURU_MAPEL', 'WALI_KELAS', 'STAF_TU', 'BENDAHARA'].includes(role))).map((item) => (
+                    <option key={item.userId} value={item.userId}>{item.fullName} · @{item.username} · {item.roles.map((role) => ({ GURU_MAPEL: 'Guru Mapel', WALI_KELAS: 'Wali Kelas', STAF_TU: 'Staf TU', BENDAHARA: 'Bendahara' }[role] || role)).join(' + ')}</option>
                   ))}
                 </select>
-                <p className="mt-1 text-[11px] text-muted">Hanya akun aktif yang memiliki role Guru Mapel dan/atau Wali Kelas.</p>
+                <p className="mt-1 text-[11px] text-muted">Akun aktif Guru Mapel, Wali Kelas, Staf TU, atau Bendahara dapat dipilih.</p>
               </div>
               <div>
                 <div className="flex flex-wrap items-end justify-between gap-2">
