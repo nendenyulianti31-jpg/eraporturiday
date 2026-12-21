@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { gsap } from 'gsap';
 import {
   Activity, Award, BarChart3, BookOpen, CalendarDays, CheckCircle2, ClipboardList,
@@ -160,6 +161,53 @@ function DonutLegend({ values }) {
   );
 }
 
+const ROLE_DASHBOARD_LINKS = {
+  STAF_TU: {
+    label: 'Staf Tata Usaha',
+    modules: [
+      ['Data Master', 'Data siswa dan guru', '/tu?module=master'],
+      ['Mutasi Siswa', 'Pindah masuk, pindah keluar, dan kelulusan', '/tu?module=mutasi'],
+      ['Surat Menyurat', 'Agenda surat masuk dan keluar', '/tu?module=surat'],
+      ['Inventaris Bengkel', 'Data aset dan inventaris', '/tu?module=inventaris'],
+      ['Verifikasi PPDB/SPMB', 'Pemeriksaan dokumen pendaftaran', '/tu?module=ppdb']
+    ]
+  },
+  BENDAHARA: {
+    label: 'Bendahara',
+    modules: [
+      ['Tarif Pembayaran', 'Pengaturan jenis dan tarif pembayaran', '/bendahara?module=tarif'],
+      ['Tagihan Siswa', 'Daftar tagihan peserta didik', '/bendahara?module=tagihan'],
+      ['Verifikasi Pembayaran', 'Pemeriksaan transaksi masuk', '/bendahara?module=verifikasi'],
+      ['Kuitansi', 'Riwayat dan cetak kuitansi', '/bendahara?module=kuitansi'],
+      ['Laporan Keuangan', 'Rekap pemasukan dan tagihan', '/bendahara?module=laporan']
+    ]
+  },
+  KEPALA_SEKOLAH: {
+    label: 'Kepala Sekolah',
+    modules: [
+      ['Persetujuan Dokumen', 'Tinjau dan putuskan dokumen', '/kepala-sekolah?module=persetujuan'],
+      ['Monitoring Sekolah', 'Pantau indikator dan tindak lanjut unit', '/kepala-sekolah?module=monitoring']
+    ]
+  },
+  WAKA_KURIKULUM: {
+    label: 'Waka Kurikulum',
+    modules: [
+      ['Jadwal KBM & Bengkel', 'Kelola jadwal kelas dan ruang praktik', '/waka-kurikulum?module=jadwal'],
+      ['Pembagian Jam Mengajar', 'Kelola distribusi beban mengajar', '/waka-kurikulum?module=beban'],
+      ['Monitoring e-Rapor', 'Pantau progres input dan finalisasi', '/waka-kurikulum?module=erapor'],
+      ['Kalender Akademik', 'Kelola agenda akademik', '/waka-kurikulum?module=kalender']
+    ]
+  },
+  WAKA_KESISWAAN: {
+    label: 'Waka Kesiswaan',
+    modules: [
+      ['Kedisiplinan & Poin', 'Catat pelanggaran dan tindak lanjut', '/waka-kesiswaan?module=kedisiplinan'],
+      ['Ekstrakurikuler', 'Kelola kegiatan, pembina, dan peserta', '/waka-kesiswaan?module=ekstrakurikuler'],
+      ['PPDB / SPMB', 'Pantau tahapan dan hasil seleksi', '/waka-kesiswaan?module=ppdb']
+    ]
+  }
+};
+
 function buildTeacherStats(subjects, assignments) {
   const entries = subjects.flatMap(({ assignment, students }) => students.map(({ student, grade }) => ({ assignment, student, grade })));
   const finals = entries.filter((item) => item.grade?.status === 'FINAL' && Number.isFinite(Number(item.grade.finalScore)));
@@ -217,6 +265,8 @@ export default function OverviewPage() {
   const roles = user?.roles || [];
   const isTeacher = roles.includes('GURU_MAPEL');
   const isHomeroom = roles.includes('WALI_KELAS');
+  const roleModules = roles.flatMap((role) => (ROLE_DASHBOARD_LINKS[role]?.modules || []).map(([label, description, to]) => ({ role: ROLE_DASHBOARD_LINKS[role].label, label, description, to })));
+  const [roleModuleQuery, setRoleModuleQuery] = useState('');
   const [teacherAssignments, setTeacherAssignments] = useState([]);
   const [teacherSubjects, setTeacherSubjects] = useState([]);
   const [homeroomData, setHomeroomData] = useState(null);
@@ -305,7 +355,8 @@ export default function OverviewPage() {
     return () => ctx.revert();
   }, [loading, teacherStats.entries.length, homeroomData]);
 
-  const hasAnyData = teacherSubjects.length > 0 || Boolean(homeroomData);
+  const filteredRoleModules = roleModules.filter((item) => [item.role, item.label, item.description].join(' ').toLowerCase().includes(roleModuleQuery.toLowerCase()));
+  const hasAnyData = teacherSubjects.length > 0 || Boolean(homeroomData) || roleModules.length > 0;
   const periodLabel = term
     ? `${term.academicYear} · ${String(term.semester).toUpperCase() === 'GENAP' ? 'Genap' : 'Ganjil'}`
     : 'Periode aktif';
@@ -332,6 +383,37 @@ export default function OverviewPage() {
         />
       ) : (
         <>
+          {roleModules.length > 0 && (
+            <section data-dashboard-enter className="space-y-3">
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <div><h2 className="text-base font-bold text-ink">Ringkasan seluruh peran</h2><p className="mt-1 text-[11px] text-muted">Semua menu operasional dari hak akses akun digabungkan di satu halaman.</p></div>
+                <span className="text-[11px] text-muted">{roles.length} role aktif</span>
+              </div>
+              <label className="relative block max-w-md">
+                <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/>
+                <input value={roleModuleQuery} onChange={(event) => setRoleModuleQuery(event.target.value)} placeholder="Cari menu atau bagian kerja..." className="field-control min-h-10 w-full pl-9 text-xs"/>
+              </label>
+              <div className="overflow-x-auto border-y border-line" role="region" aria-label="Daftar menu sesuai seluruh role" tabIndex={0}>
+                <table className="w-full min-w-[720px] text-left text-xs">
+                  <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                    <tr><th className="px-3 py-3">Peran</th><th className="px-3 py-3">Menu</th><th className="px-3 py-3">Keterangan</th><th className="px-3 py-3">Aksi</th></tr>
+                  </thead>
+                  <tbody className="divide-y divide-line">
+                    {filteredRoleModules.map((item) => (
+                      <tr key={item.role + ':' + item.label} className="hover:bg-slate-50/70">
+                        <td className="whitespace-nowrap px-3 py-3 font-semibold text-ink">{item.role}</td>
+                        <td className="px-3 py-3 font-semibold text-ink">{item.label}</td>
+                        <td className="px-3 py-3 text-muted">{item.description}</td>
+                        <td className="px-3 py-3"><Link to={item.to} className="whitespace-nowrap font-semibold text-brand-700 hover:underline">Buka menu</Link></td>
+                      </tr>
+                    ))}
+                    {!filteredRoleModules.length && <tr><td colSpan="4" className="px-3 py-8 text-center text-muted">Menu tidak ditemukan.</td></tr>}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          )}
+
           {isTeacher && (
             <section className="space-y-3">
               <div data-dashboard-enter className="flex items-end justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[0.15em] text-brand-700">Guru mata pelajaran</p><h2 className="mt-1 text-base font-bold text-ink">Statistik penilaian</h2></div><span className="text-[11px] text-muted">{teacherAssignments.length} penugasan aktif</span></div>
