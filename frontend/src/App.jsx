@@ -33,14 +33,16 @@ function ProtectedLayout({ roles }) {
   const location = useLocation();
   if (loading) return <LoadingScreen />;
   if (!user) return <Navigate to="/login" replace state={{ from: location }} />;
-  if (!roles.some((role) => user.roles?.includes(role))) return <Navigate to={defaultPath(user)} replace />;
+  const userRoles = Array.isArray(user?.roles) ? user.roles : [];
+  if (!roles.some((role) => userRoles.includes(role))) return <Navigate to={defaultPath(user)} replace />;
   return <AppShell />;
 }
 
 function defaultPath(user) {
-  if (user?.roles?.includes('ADMIN')) return '/admin';
-  if (user?.roles?.includes('STAF_TU')) return '/tu';
-  if (user?.roles?.includes('GURU_MAPEL') || user?.roles?.includes('WALI_KELAS')) return '/dashboard';
+  const roles = Array.isArray(user?.roles) ? user.roles : [];
+  if (roles.includes('ADMIN')) return '/admin';
+  if (roles.includes('STAF_TU')) return '/tu';
+  if (roles.includes('GURU_MAPEL') || roles.includes('WALI_KELAS')) return '/dashboard';
   return '/role-access';
 }
 
