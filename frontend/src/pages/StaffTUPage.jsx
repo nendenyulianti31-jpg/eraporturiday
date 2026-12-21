@@ -338,18 +338,6 @@ export default function StaffTUPage() {
     showNotice('File CSV berhasil dibuat dari data simulasi.');
   }
 
-  function moduleHeader(title, description, buttonLabel, onAction, icon: Icon) {
-    return (
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div><p className="text-xs font-semibold text-brand-700">MODUL TATA USAHA</p><h2 className="mt-1 text-xl font-bold tracking-tight text-ink">{title}</h2><p className="mt-1 text-sm text-muted">{description}</p></div>
-        <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={() => openModule('')} className="button-secondary min-h-10">Ringkasan TU</button>
-          {buttonLabel && <button type="button" onClick={onAction} className="button-primary min-h-10 gap-2"><Plus size={16}/>{buttonLabel}</button>}
-        </div>
-      </div>
-    );
-  }
-
   function searchBar(placeholder = 'Cari data...') {
     return (
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
