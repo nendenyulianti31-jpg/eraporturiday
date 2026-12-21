@@ -327,7 +327,8 @@ export default function AppShell() {
       { label: 'Keuangan', match: (item) => item.to.startsWith('/bendahara') },
       { label: 'Pimpinan Sekolah', match: (item) => item.to.startsWith('/kepala-sekolah') },
       { label: 'Kurikulum', match: (item) => item.to.startsWith('/waka-kurikulum') },
-      { label: 'Kesiswaan', match: (item) => item.to.startsWith('/waka-kesiswaan') }
+      { label: 'Kesiswaan', match: (item) => item.to.startsWith('/waka-kesiswaan') },
+      { label: 'Humastri / Kaprog', match: (item) => item.to.startsWith('/waka-humastri') }
     ];
     return groups
       .map((group) => ({ label: group.label, items: navItems.filter(group.match) }))
