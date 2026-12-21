@@ -220,8 +220,8 @@ const ROLE_SUMMARY_STATS = {
     stats: [
       { label: 'Penempatan PKL jurusan', value: 5, hint: 'Data contoh siswa PKL', icon: GraduationCap, tone: 'blue' },
       { label: 'Usulan mitra / PKS jurusan', value: 3, hint: 'Usulan teknis DUDI', icon: Handshake, tone: 'violet' },
-      { label: 'Monitoring PKL perlu perhatian', value: 3, hint: 'Jurnal dan nilai akhir', icon: Activity, tone: 'amber' },
-      { label: 'Unit Teaching Factory berjalan', value: 2, hint: 'Operasional jurusan', icon: BriefcaseBusiness, tone: 'green' }
+      { label: 'Alat perlu perawatan', value: 2, hint: 'Catatan maintenance bengkel/lab', icon: Activity, tone: 'amber' },
+      { label: 'Usulan alat / bahan praktik', value: 2, hint: 'Antrean untuk Bendahara', icon: BriefcaseBusiness, tone: 'green' }
     ]
   },
   GURU_BK: {
