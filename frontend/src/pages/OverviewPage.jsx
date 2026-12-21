@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { gsap } from 'gsap';
 import {
   Activity, Award, BarChart3, BookOpen, CalendarDays, CheckCircle2, ClipboardList,
-  GraduationCap, Printer, RefreshCw, TrendingDown, TrendingUp, Users
+  GraduationCap, Printer, RefreshCw, Search, TrendingDown, TrendingUp, Users
 } from 'lucide-react';
 import { api } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
