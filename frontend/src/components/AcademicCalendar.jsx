@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import {
   CalendarDays, ChevronLeft, ChevronRight, Plus, Search, X, MapPin,
-  Pencil, Trash2, ExternalLink, BookOpen, Landmark, GraduationCap
+  Pencil, Trash2, ExternalLink, BookOpen, Landmark
 } from 'lucide-react';
 
 const SOURCE_LINKS = {
@@ -147,7 +147,9 @@ export default function AcademicCalendar() {
   const monthEventCount = visibleEvents.filter((event) => event.startDate <= monthEnd && event.endDate >= monthStart).length;
 
   function navigateMonth(direction) {
-    setMonth((current) => new Date(current.getFullYear(), current.getMonth() + direction, 1));
+    const nextMonth = new Date(month.getFullYear(), month.getMonth() + direction, 1);
+    setMonth(nextMonth);
+    setSelectedDate(nextMonth);
   }
 
   function goToday() {
