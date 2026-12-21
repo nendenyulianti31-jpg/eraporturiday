@@ -339,7 +339,6 @@ export default function AppShell() {
         { id: 'previewTU', label: 'Preview TU', icon: BriefcaseBusiness },
         { id: 'previewBendahara', label: 'Preview Bendahara', icon: Wallet },
         { id: 'previewKepalaSekolah', label: 'Preview Kepala Sekolah', icon: GraduationCap },
-        { id: 'previewWakaKurikulum', label: 'Preview Waka Kurikulum', icon: BookOpen }
       ]
     : navItems);
 
