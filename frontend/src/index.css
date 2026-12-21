@@ -1743,3 +1743,330 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .login-illustration-panel.has-image .login-visual-glow {
   display: none;
 }
+
+
+/* Phone-only responsive pass.
+   All rules in this block are capped at 640px so tablet and desktop keep
+   their existing layout and table presentation. */
+@media (max-width: 640px) {
+  html, body, #root {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: clip;
+  }
+
+  #root, #root > *, main.page-enter, main.page-enter > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  main.page-enter {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  main.page-enter .overflow-x-auto {
+    max-width: 100%;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  main.page-enter :where(section, article, .rounded-xl, .rounded-2xl) {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .mobile-header-left {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: 52%;
+  }
+
+  .mobile-header-title {
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+  }
+
+  .mobile-header-meta {
+    flex: 0 1 auto;
+    max-width: 48%;
+    gap: 6px;
+  }
+
+  .mobile-term-pill {
+    min-width: 0;
+    max-width: 116px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 9px;
+  }
+
+  .mobile-network-indicator {
+    gap: 0;
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+
+  .mobile-bottom-nav > div {
+    width: 100%;
+    max-width: none;
+    min-height: 62px;
+    gap: 0;
+    padding: 4px 6px calc(4px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .mobile-bottom-nav button {
+    min-width: 0;
+    min-height: 48px;
+    flex: 1 1 0;
+    padding-left: 2px;
+    padding-right: 2px;
+  }
+
+  .mobile-bottom-nav .mobile-bottom-link:nth-of-type(n+5) {
+    display: none !important;
+  }
+
+  .mobile-header-title > p:first-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .mobile-bottom-nav button > span:last-child {
+    max-width: 64px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .mobile-card-table {
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    border-collapse: separate !important;
+    border-spacing: 0;
+  }
+
+  .mobile-card-table > thead {
+    display: none !important;
+  }
+
+  .mobile-card-table > tbody {
+    display: grid !important;
+    width: 100%;
+    gap: 10px;
+  }
+
+  .mobile-card-table > tbody > tr {
+    display: grid !important;
+    width: 100%;
+    min-width: 0;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    overflow: hidden;
+    padding: 10px;
+    border: 1px solid #e3e8f0 !important;
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 2px 8px rgba(20, 50, 92, .045);
+  }
+
+  .mobile-card-table > tbody > tr > td {
+    display: flex;
+    min-width: 0;
+    max-width: 100%;
+    flex-direction: column;
+    justify-content: center;
+    gap: 5px;
+    padding: 6px !important;
+    border: 0 !important;
+    background: transparent !important;
+    font-size: 12px;
+    line-height: 1.45;
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+    word-break: normal;
+  }
+
+  .mobile-card-table > tbody > tr > td::before {
+    content: attr(data-label);
+    display: block;
+    color: #738096;
+    font-size: 9px;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: .045em;
+    text-transform: uppercase;
+  }
+
+  .mobile-card-table > tbody > tr > td:not([data-label]),
+  .mobile-card-table > tbody > tr > td[data-label=""] {
+    display: none !important;
+  }
+
+  .mobile-card-table td[data-label="No."] {
+    display: none !important;
+  }
+
+  .mobile-card-table td[data-label="Informasi"] {
+    grid-column: 1 / -1;
+  }
+
+  .mobile-card-table td[data-label="Nama siswa"],
+  .mobile-card-table td[data-label="Pengguna"],
+  .mobile-card-table td[data-label="Kelas"],
+  .mobile-card-table td[data-label="Mata pelajaran"] {
+    grid-column: 1 / -1;
+  }
+
+  .mobile-card-table td[data-label="Aksi"] {
+    grid-column: 1 / -1;
+    align-items: stretch;
+  }
+
+  .mobile-card-table td[data-label="Aksi"] > button,
+  .mobile-card-table td[data-label="Aksi"] .button-primary,
+  .mobile-card-table td[data-label="Aksi"] .button-secondary {
+    max-width: 100%;
+    min-height: 42px;
+  }
+
+  .mobile-card-table .field-control,
+  .mobile-card-table input,
+  .mobile-card-table select,
+  .mobile-card-table textarea {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .mobile-card-table-attendance td[data-label="Sakit"] input,
+  .mobile-card-table-attendance td[data-label="Izin"] input,
+  .mobile-card-table-attendance td[data-label="Tanpa keterangan"] input {
+    min-height: 44px;
+    width: 100%;
+    padding: 8px 5px;
+  }
+
+  .mobile-card-table-p5 td[data-label="Tema"],
+  .mobile-card-table-p5 td[data-label="Deskripsi"],
+  .mobile-card-table-p5 td[data-label="Predikat"] {
+    grid-column: 1 / -1;
+  }
+
+  .mobile-card-table-p5 td[data-label^="Proses"],
+  .mobile-card-table-p5 td[data-label^="Produk"],
+  .mobile-card-table-p5 td[data-label^="Refleksi"] {
+    grid-column: span 1;
+  }
+
+  .mobile-card-table-p5 td[data-label="Nilai akhir"] {
+    font-size: 15px;
+    font-weight: 800;
+  }
+
+  .mobile-card-table-extra td[data-label="Nama kegiatan"],
+  .mobile-card-table-extra td[data-label="Keterangan"] {
+    grid-column: 1 / -1;
+  }
+
+  .mobile-card-table-notes td[data-label="Predikat kokurikuler"],
+  .mobile-card-table-notes td[data-label="Catatan wali kelas"] {
+    grid-column: 1 / -1;
+  }
+
+  .mobile-card-table-notes td[data-label="Catatan wali kelas"] textarea {
+    min-height: 112px;
+  }
+
+  .mobile-card-table-pkl td[data-label="Rerata industri"],
+  .mobile-card-table-pkl td[data-label="Rerata sekolah"],
+  .mobile-card-table-pkl td[data-label="Nilai akhir PKL"],
+  .mobile-card-table-pkl td[data-label="Predikat"] {
+    grid-column: span 1;
+  }
+
+  .mobile-card-table-overview td[data-label="Progres"] {
+    grid-column: 1 / -1;
+  }
+
+  .mobile-card-table-overview td[data-label="Progres"] > div {
+    min-width: 0;
+    flex-wrap: wrap;
+  }
+
+  .mobile-card-table-grade td[data-label="NIS"] {
+    grid-column: 1 / -1;
+    padding-top: 0 !important;
+    color: #78869a;
+    font-size: 10px;
+  }
+
+  .mobile-card-table-grade td[data-label="Nama siswa"] {
+    grid-column: 1 / -1;
+    padding-bottom: 0 !important;
+  }
+
+  .mobile-card-table-grade td[data-label^="F"],
+  .mobile-card-table-grade td[data-label^="S"],
+  .mobile-card-table-grade td[data-label="ASTS"],
+  .mobile-card-table-grade td[data-label="ASAS"] {
+    grid-column: span 1;
+  }
+
+  .mobile-card-table-grade td[data-label="Rata-rata"] {
+    grid-column: 1 / -1;
+    align-items: flex-end;
+    border-top: 1px solid #edf0f5 !important;
+    font-size: 14px;
+  }
+
+  .mobile-card-table-grade td[data-label^="F"] input,
+  .mobile-card-table-grade td[data-label^="S"] input,
+  .mobile-card-table-grade td[data-label="ASTS"] input,
+  .mobile-card-table-grade td[data-label="ASAS"] input {
+    width: 100%;
+    min-height: 46px;
+    font-size: 16px;
+  }
+
+  .mobile-card-table-admin-completeness td[data-label="Kelengkapan"] {
+    grid-column: 1 / -1;
+  }
+
+  .mobile-card-table-admin-users td[data-label="Hak akses"] {
+    grid-column: 1 / -1;
+  }
+
+  .mobile-card-table-admin-users td[data-label="Aksi"] {
+    align-items: flex-end;
+  }
+
+  .mobile-card-table-admin-entity td[data-label="Aksi"] {
+    align-items: flex-start;
+  }
+
+  .mobile-card-table-admin-entity td[data-label="Aksi"] > div {
+    display: flex;
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 6px;
+  }
+
+  .mobile-card-table-admin-entity td[data-label="Aksi"] .icon-button {
+    min-width: 42px;
+    min-height: 42px;
+  }
+}
+
+@media (max-width: 380px) {
+  .mobile-term-pill { display: none; }
+  .mobile-header-left { max-width: 58%; }
+  .mobile-header-meta { max-width: 42%; }
+  .mobile-network-label { display: none; }
+  .mobile-bottom-nav button > span:last-child { max-width: 56px; font-size: 9px; }
+}

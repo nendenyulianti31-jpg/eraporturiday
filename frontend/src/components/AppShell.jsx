@@ -280,7 +280,8 @@ export default function AppShell() {
   }, [commandActiveIndex, filteredCommandItems.length]);
 
   const activeLabel = (isAdmin ? activeAdminItem?.label : navItems.find((item) => { const [path, query] = item.to.split('?'); return location.pathname === path && (query ? location.search === `?${query}` : !location.search); })?.label) || 'Dashboard';
-  const mobileLinks = isAdmin
+  // Maksimal empat pintasan di bawah; menu lengkap tetap tersedia melalui drawer.
+  const mobileLinks = (isAdmin
     ? [
         { id: 'overview', label: 'Ringkasan', icon: LayoutDashboard },
         { id: 'Kelas', label: 'Kelas', icon: School },
@@ -288,7 +289,7 @@ export default function AppShell() {
         { id: 'elective', label: 'Mapel Pilihan', icon: Users },
         { id: 'users', label: 'Pengguna', icon: Users }
       ]
-    : navItems;
+    : navItems);
 
   async function handleLogout() {
     if (loggingOut) return;
@@ -597,15 +598,15 @@ export default function AppShell() {
       </aside>
       <div className={`transition-[padding] duration-200 ease-out ${desktopSidebarCollapsed ? 'lg:pl-[76px]' : 'lg:pl-[252px]'}`}>
         <header className="sticky top-0 z-20 flex h-[68px] items-center justify-between border-b border-line bg-white/90 px-4 backdrop-blur-xl sm:px-7">
-          <div className="flex items-center gap-3">
+          <div className="mobile-header-left flex items-center gap-3">
             <button type="button" onClick={() => setMobileOpen((open) => !open)} className="rounded-xl p-2 text-muted hover:bg-canvas lg:hidden" aria-label={mobileOpen ? "Tutup menu" : "Buka menu"} aria-expanded={mobileOpen}><span aria-hidden="true" className={"menu-morph " + (mobileOpen ? "is-open" : "")}><i /><i /><i /></span></button>
-            <div><p className="text-sm font-semibold text-ink" style={{ viewTransitionName: "active-page-label" }}>{activeLabel}</p><p className="hidden text-[11px] text-muted sm:block">{schoolBranding.schoolName}</p></div>
+            <div className="mobile-header-title"><p className="truncate text-sm font-semibold text-ink" style={{ viewTransitionName: "active-page-label" }}>{activeLabel}</p><p className="hidden text-[11px] text-muted sm:block">{schoolBranding.schoolName}</p></div>
           </div>
-          <div className="flex min-w-0 items-center gap-2">
-            {activeTerm.academicYear && <div className="max-w-[145px] whitespace-nowrap rounded-full border border-line bg-white px-2 py-1.5 text-[10px] text-muted sm:max-w-none sm:px-3 sm:text-xs"><span className="font-semibold text-ink">{activeTerm.academicYear}</span><span className="mx-1 text-slate-300">·</span>{activeTerm.semester === "GANJIL" ? "Ganjil" : activeTerm.semester === "GENAP" ? "Genap" : activeTerm.semester}</div>}
-            <div className={`flex shrink-0 items-center gap-2 rounded-full border px-3 py-1.5 text-xs ${networkOnline ? 'border-line bg-white text-muted' : 'border-amber-200 bg-amber-50 text-amber-800'}`}>
+          <div className="mobile-header-meta flex items-center gap-2">
+            {activeTerm.academicYear && <div className="mobile-term-pill max-w-[145px] whitespace-nowrap rounded-full border border-line bg-white px-2 py-1.5 text-[10px] text-muted sm:max-w-none sm:px-3 sm:text-xs"><span className="font-semibold text-ink">{activeTerm.academicYear}</span><span className="mx-1 text-slate-300">·</span>{activeTerm.semester === "GANJIL" ? "Ganjil" : activeTerm.semester === "GENAP" ? "Genap" : activeTerm.semester}</div>}
+            <div className={`mobile-network-indicator flex shrink-0 items-center gap-2 rounded-full border px-3 py-1.5 text-xs ${networkOnline ? 'border-line bg-white text-muted' : 'border-amber-200 bg-amber-50 text-amber-800'}`}>
               {networkOnline ? <Wifi size={13} className="text-emerald-600"/> : <WifiOff size={13} className="text-amber-700"/>}
-              {networkOnline ? 'Terhubung' : 'Offline'}
+              <span className="mobile-network-label">{networkOnline ? 'Terhubung' : 'Offline'}</span>
             </div>
           </div>
         </header>
@@ -644,14 +645,14 @@ export default function AppShell() {
             return (
               <button key={item.id || item.to} type="button" aria-current={active ? 'page' : undefined}
                 onClick={() => { navigate(to, { viewTransition: true }); setMobileOpen(false); }}
-                className={"relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-lg px-1 py-1.5 text-[10px] font-semibold transition-colors " + (active ? "text-brand-700" : "text-slate-500 hover:bg-canvas")}>
+                className={"mobile-bottom-link relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-lg px-1 py-1.5 text-[10px] font-semibold transition-colors " + (active ? "text-brand-700" : "text-slate-500 hover:bg-canvas")}>
                 {active && <span aria-hidden="true" className="nav-bottom-shared-pill" style={{ viewTransitionName: "active-bottom-nav" }} />}
                 <span className="relative z-10 flex flex-col items-center justify-center gap-1"><Icon size={19} strokeWidth={active ? 2.2 : 1.8} /><span className="max-w-full truncate">{item.label}</span></span>
               </button>
             );
           })}
           <button type="button" onClick={() => setMobileOpen(true)} aria-expanded={mobileOpen}
-            className="flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-lg px-1 py-1.5 text-[10px] font-semibold text-slate-500 transition-colors hover:bg-canvas">
+            className="mobile-bottom-menu flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-lg px-1 py-1.5 text-[10px] font-semibold text-slate-500 transition-colors hover:bg-canvas">
             <Menu size={19} /><span>Menu</span>
           </button>
         </div>

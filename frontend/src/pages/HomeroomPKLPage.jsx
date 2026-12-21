@@ -346,7 +346,7 @@ export default function HomeroomPKLPage() {
               <div className="p-4"><EmptyState icon={Search} title="Siswa tidak ditemukan" description="Ubah kata kunci pencarian nama atau NIS."/></div>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[760px] border-collapse text-xs">
+                <table className="mobile-card-table mobile-card-table-pkl w-full min-w-[760px] border-collapse text-xs">
                   <thead className="bg-slate-50 text-slate-600">
                     <tr className="border-b border-line">
                       <th className="w-12 px-3 py-3 text-center font-semibold">No.</th>
@@ -373,8 +373,8 @@ export default function HomeroomPKLPage() {
                           className="pkl-page-row border-b border-line align-middle transition-colors hover:bg-slate-50/70 last:border-0"
                           style={{ '--pkl-row-delay': (Math.min(rowIndex, 9) * 32) + 'ms' }}
                         >
-                          <td className="px-3 py-3 text-center tabular-nums text-muted">{(safeCurrentPage - 1) * pageSize + rowIndex + 1}</td>
-                          <td className="px-3 py-3">
+                          <td data-label="No." className="px-3 py-3 text-center tabular-nums text-muted">{(safeCurrentPage - 1) * pageSize + rowIndex + 1}</td>
+                          <td data-label="Nama siswa" className="px-3 py-3">
                             <div className="font-semibold text-ink">{row.student.fullName}</div>
                             <div className="mt-1 flex flex-wrap items-center gap-2 text-[10px] text-muted">
                               <span className="tabular-nums">NIS {row.student.nis || '—'}</span>
@@ -384,23 +384,23 @@ export default function HomeroomPKLPage() {
                               {isDirty && <span className="rounded-full bg-amber-50 px-2 py-0.5 font-semibold text-amber-800">Draft berubah</span>}
                             </div>
                           </td>
-                          <td className="px-3 py-3 text-center">
+                          <td data-label="Rerata industri" className="px-3 py-3 text-center">
                             <div className="font-semibold tabular-nums text-ink">{formatScore(industry.average)}</div>
                             <div className="mt-0.5 text-[10px] text-muted">{industry.entered}/{industry.total} aspek</div>
                           </td>
-                          <td className="px-3 py-3 text-center">
+                          <td data-label="Rerata sekolah" className="px-3 py-3 text-center">
                             <div className="font-semibold tabular-nums text-ink">{formatScore(school.average)}</div>
                             <div className="mt-0.5 text-[10px] text-muted">{school.entered}/{school.total} aspek</div>
                           </td>
-                          <td className="bg-amber-50/40 px-3 py-3 text-center">
+                          <td data-label="Nilai akhir PKL" className="bg-amber-50/40 px-3 py-3 text-center">
                             <span className="font-bold tabular-nums text-ink">{calculated ? formatScore(calculated.nilaiAkhir) : '—'}</span>
                           </td>
-                          <td className="px-3 py-3">
+                          <td data-label="Predikat" className="px-3 py-3">
                             <span className={`inline-flex max-w-full rounded-full px-2.5 py-1 text-[10px] font-semibold leading-4 ${calculated ? calculated.nilaiAkhir >= 78 ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-900' : 'bg-slate-100 text-slate-500'}`}>
                               {getShortPredicate(calculated)}
                             </span>
                           </td>
-                          <td className="px-3 py-3 text-center">
+                          <td data-label="Aksi" className="px-3 py-3 text-center">
                             <button
                               type="button"
                               onClick={() => { setError(''); setNotice(''); setActiveStudentId(studentId); }}
