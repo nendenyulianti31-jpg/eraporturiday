@@ -19,6 +19,7 @@ export default function RoleAccessPage() {
   if (roles.includes('STAF_TU')) return <Navigate to="/tu" replace />;
   if (roles.includes('BENDAHARA')) return <Navigate to="/bendahara" replace />;
   if (roles.includes('KEPALA_SEKOLAH')) return <Navigate to="/kepala-sekolah" replace />;
+  if (roles.includes('WAKA_KURIKULUM')) return <Navigate to="/waka-kurikulum" replace />;
   if (roles.includes('GURU_MAPEL')) return <Navigate to="/teacher/overview" replace />;
   if (roles.includes('WALI_KELAS')) return <Navigate to="/homeroom" replace />;
 
