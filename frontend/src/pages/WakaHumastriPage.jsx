@@ -36,17 +36,22 @@ const INITIAL_PARTNERS = [
 ];
 
 const INITIAL_MONITORING = [
-  { id: 'MON-001', date: '2026-12-18', student: 'Muhammad Rizky', className: 'XII-RPL.1', company: 'PT Digital Solusi Nusantara', logbook: 'Tervalidasi', schoolVisit: 'Sudah Dikunjungi', note: 'Progres pekerjaan sesuai rencana.' },
-  { id: 'MON-002', date: '2026-12-18', student: 'Nadia Putri', className: 'XII-TKR.1', company: 'PT Sinar Otomotif', logbook: 'Menunggu Validasi', schoolVisit: 'Sudah Dikunjungi', note: 'Menunggu konfirmasi jurnal mingguan.' },
-  { id: 'MON-003', date: '2026-12-17', student: 'Fajar Ramadhan', className: 'XII-TPM.1', company: 'CV Mekanika Presisi', logbook: 'Tervalidasi', schoolVisit: 'Jadwal Kunjungan', note: 'Kunjungan pembimbing dijadwalkan pekan berikutnya.' },
-  { id: 'MON-004', date: '2026-12-16', student: 'Aulia Rahma', className: 'XII-RPL.1', company: 'PT Aplikasi Mandiri', logbook: 'Belum Diisi', schoolVisit: 'Perlu Tindak Lanjut', note: 'Perlu koordinasi dengan mitra terkait pembimbingan.' },
-  { id: 'MON-005', date: '2026-12-15', student: 'Bagas Pratama', className: 'XII-TKR.1', company: 'Bengkel Prima Motor', logbook: 'Tervalidasi', schoolVisit: 'Sudah Dikunjungi', note: 'Keterampilan kerja berkembang dengan baik.' }
+  { id: 'MON-001', date: '2026-12-18', student: 'Muhammad Rizky', className: 'XII-RPL.1', company: 'PT Digital Solusi Nusantara', logbook: 'Tervalidasi', schoolVisit: 'Sudah Dikunjungi', technicalCompetency: 'Pengembangan aplikasi web dan pengujian fitur', finalScore: 88, note: 'Progres pekerjaan sesuai rencana.' },
+  { id: 'MON-002', date: '2026-12-18', student: 'Nadia Putri', className: 'XII-TKR.1', company: 'PT Sinar Otomotif', logbook: 'Menunggu Validasi', schoolVisit: 'Sudah Dikunjungi', technicalCompetency: 'Servis berkala dan pemeriksaan sistem injeksi', finalScore: 84, note: 'Menunggu konfirmasi jurnal mingguan.' },
+  { id: 'MON-003', date: '2026-12-17', student: 'Fajar Ramadhan', className: 'XII-TPM.1', company: 'CV Mekanika Presisi', logbook: 'Tervalidasi', schoolVisit: 'Jadwal Kunjungan', technicalCompetency: 'Pengoperasian mesin CNC dan pengukuran', finalScore: 86, note: 'Kunjungan pembimbing dijadwalkan pekan berikutnya.' },
+  { id: 'MON-004', date: '2026-12-16', student: 'Aulia Rahma', className: 'XII-RPL.1', company: 'PT Aplikasi Mandiri', logbook: 'Belum Diisi', schoolVisit: 'Perlu Tindak Lanjut', technicalCompetency: 'Analisis kebutuhan dan basis data', finalScore: 0, note: 'Perlu koordinasi dengan mitra terkait pembimbingan.' },
+  { id: 'MON-005', date: '2026-12-15', student: 'Bagas Pratama', className: 'XII-TKR.1', company: 'Bengkel Prima Motor', logbook: 'Tervalidasi', schoolVisit: 'Sudah Dikunjungi', technicalCompetency: 'Perawatan mesin dan kelistrikan kendaraan', finalScore: 90, note: 'Keterampilan kerja berkembang dengan baik.' }
 ];
 
 const INITIAL_JOBS = [
   { id: 'BKK-001', title: 'Junior Web Developer', company: 'PT Digital Solusi Nusantara', program: 'RPL', type: 'Full-time', deadline: '2027-01-15', vacancies: 3, status: 'Aktif' },
   { id: 'BKK-002', title: 'Teknisi Kendaraan Ringan', company: 'PT Sinar Otomotif', program: 'TKR', type: 'Full-time', deadline: '2027-01-20', vacancies: 4, status: 'Aktif' },
   { id: 'BKK-003', title: 'Operator Produksi CNC', company: 'CV Mekanika Presisi', program: 'TPM', type: 'Kontrak', deadline: '2027-01-10', vacancies: 2, status: 'Aktif' }
+];
+
+const INITIAL_JOB_FAIRS = [
+  { id: 'JF-001', event: 'Rekrutmen Bersama Lulusan SMK', date: '2027-02-10', venue: 'Aula sekolah', companies: 8, vacancies: 32, participants: 56, status: 'Persiapan' },
+  { id: 'JF-002', event: 'Campus & Career Day', date: '2026-11-12', venue: 'Lapangan sekolah', companies: 6, vacancies: 18, participants: 74, status: 'Selesai' }
 ];
 
 const INITIAL_ALUMNI = [
@@ -123,6 +128,8 @@ const MONITORING_FIELDS = [
   { name: 'company', label: 'Tempat PKL', required: true },
   { name: 'logbook', label: 'Status jurnal / logbook', type: 'select', required: true, options: ['Belum Diisi', 'Menunggu Validasi', 'Tervalidasi'].map((value) => ({ value, label: value })) },
   { name: 'schoolVisit', label: 'Status kunjungan sekolah', type: 'select', required: true, options: ['Belum Dijadwalkan', 'Jadwal Kunjungan', 'Sudah Dikunjungi', 'Perlu Tindak Lanjut'].map((value) => ({ value, label: value })) },
+  { name: 'technicalCompetency', label: 'Kompetensi teknis yang dipantau', type: 'textarea', required: true },
+  { name: 'finalScore', label: 'Rekap nilai akhir PKL (0–100)', type: 'number', min: 0, max: 100 },
   { name: 'note', label: 'Catatan monitoring', type: 'textarea' }
 ];
 
@@ -134,6 +141,16 @@ const JOB_FIELDS = [
   { name: 'deadline', label: 'Batas lamaran', type: 'date', required: true },
   { name: 'vacancies', label: 'Jumlah kebutuhan', type: 'number', min: 1, max: 500, required: true },
   { name: 'status', label: 'Status lowongan', type: 'select', required: true, options: ['Aktif', 'Ditutup'].map((value) => ({ value, label: value })) }
+];
+
+const JOB_FAIR_FIELDS = [
+  { name: 'event', label: 'Nama Job Fair / rekrutmen', required: true },
+  { name: 'date', label: 'Tanggal kegiatan', type: 'date', required: true },
+  { name: 'venue', label: 'Tempat kegiatan', required: true },
+  { name: 'companies', label: 'Jumlah perusahaan / HRD', type: 'number', min: 0, max: 500, required: true },
+  { name: 'vacancies', label: 'Jumlah posisi / kebutuhan', type: 'number', min: 0, max: 5000, required: true },
+  { name: 'participants', label: 'Target / jumlah peserta', type: 'number', min: 0, max: 5000, required: true },
+  { name: 'status', label: 'Status kegiatan', type: 'select', required: true, options: ['Persiapan', 'Berjalan', 'Selesai', 'Ditunda'].map((value) => ({ value, label: value })) }
 ];
 
 const ALUMNI_FIELDS = [
@@ -243,6 +260,7 @@ export default function WakaHumastriPage() {
   const [partners, setPartners] = useState(INITIAL_PARTNERS);
   const [monitorings, setMonitorings] = useState(INITIAL_MONITORING);
   const [jobs, setJobs] = useState(INITIAL_JOBS);
+  const [jobFairs, setJobFairs] = useState(INITIAL_JOB_FAIRS);
   const [alumni, setAlumni] = useState(INITIAL_ALUMNI);
   const [programs, setPrograms] = useState(INITIAL_PROGRAMS);
   const [agreements, setAgreements] = useState(INITIAL_AGREEMENTS);
@@ -301,6 +319,7 @@ export default function WakaHumastriPage() {
   const filteredPartners = useMemo(() => filterRows(partners, (item) => [item.id, item.name, item.sector, item.contactPerson, item.address, item.programs].join(' ').toLowerCase().includes(query.toLowerCase())), [partners, query, statusFilter, sort]);
   const filteredMonitorings = useMemo(() => filterRows(monitorings, (item) => [item.id, item.student, item.className, item.company, item.logbook, item.schoolVisit, item.note].join(' ').toLowerCase().includes(query.toLowerCase()), { status: (item) => item.logbook }), [monitorings, query, statusFilter, sort]);
   const filteredJobs = useMemo(() => filterRows(jobs, (item) => [item.title, item.company, item.program, item.type].join(' ').toLowerCase().includes(query.toLowerCase())), [jobs, query, statusFilter, sort]);
+  const filteredJobFairs = useMemo(() => filterRows(jobFairs, (item) => [item.event, item.venue].join(' ').toLowerCase().includes(query.toLowerCase())), [jobFairs, query, statusFilter, sort]);
   const filteredAlumni = useMemo(() => filterRows(alumni, (item) => [item.id, item.name, item.program, item.graduationYear, item.company, item.status, item.followUp].join(' ').toLowerCase().includes(query.toLowerCase()), { status: (item) => item.status }), [alumni, query, statusFilter, sort]);
   const filteredPrograms = useMemo(() => filterRows(programs, (item) => [item.program, item.code, item.head, item.teachingFactory, item.ukk].join(' ').toLowerCase().includes(query.toLowerCase())), [programs, query, statusFilter, sort]);
   const filteredAgreements = useMemo(() => filterRows(agreements, (item) => [item.partner, item.documentType, item.reference, item.archive].join(' ').toLowerCase().includes(query.toLowerCase())), [agreements, query, statusFilter, sort]);
@@ -325,7 +344,8 @@ export default function WakaHumastriPage() {
       placement: { title: 'Tambah penempatan PKL jurusan', fields: PLACEMENT_FIELDS, record: { student: '', nis: '', className: '', program: 'RPL', company: '', schoolMentor: '', industryMentor: '', startDate: today, endDate: '', status: 'Menunggu Penempatan' } },
       partner: { title: 'Tambah mitra DUDI', fields: PARTNER_FIELDS, record: { name: '', sector: '', contactPerson: '', phone: '', address: '', programs: 'PKL', mouUntil: '', status: 'Aktif' } },
       monitoring: { title: 'Tambah monitoring PKL', fields: MONITORING_FIELDS, record: { date: today, student: '', className: '', company: '', logbook: 'Belum Diisi', schoolVisit: 'Belum Dijadwalkan', note: '' } },
-      job: { title: 'Tambah lowongan BKK', fields: JOB_FIELDS, record: { title: '', company: '', program: 'Semua Program', type: 'Full-time', deadline: today, vacancies: 1, status: 'Aktif' } }
+      job: { title: 'Tambah lowongan BKK', fields: JOB_FIELDS, record: { title: '', company: '', program: 'Semua Program', type: 'Full-time', deadline: today, vacancies: 1, status: 'Aktif' } },
+      jobfair: { title: 'Tambah Job Fair / Rekrutmen Bersama', fields: JOB_FAIR_FIELDS, record: { event: '', date: today, venue: '', companies: 0, vacancies: 0, participants: 0, status: 'Persiapan' } }
     };
     const config = configs[kind];
     if (config) setModal({ kind, ...config });
@@ -343,6 +363,7 @@ export default function WakaHumastriPage() {
       partner: { title: 'Edit mitra DUDI', fields: PARTNER_FIELDS },
       monitoring: { title: 'Edit monitoring PKL', fields: MONITORING_FIELDS },
       job: { title: 'Edit lowongan BKK', fields: JOB_FIELDS },
+      jobfair: { title: 'Edit Job Fair / Rekrutmen Bersama', fields: JOB_FAIR_FIELDS },
       alumni: { title: 'Perbarui tracer study alumni', fields: ALUMNI_FIELDS },
       program: { title: 'Edit program keahlian', fields: PROGRAM_FIELDS }
     };
@@ -383,6 +404,11 @@ export default function WakaHumastriPage() {
     } else if (modal.kind === 'job') {
       if (!clean.title?.trim() || !clean.company?.trim() || !clean.deadline || Number(clean.vacancies) < 1) throw new Error('Lengkapi posisi, perusahaan, batas lamaran, dan kebutuhan tenaga kerja.');
       clean.vacancies = Number(clean.vacancies);
+    } else if (modal.kind === 'jobfair') {
+      if (!clean.event?.trim() || !clean.venue?.trim() || !clean.date) throw new Error('Lengkapi nama kegiatan, tempat, dan tanggal Job Fair.');
+      clean.companies = Number(clean.companies || 0);
+      clean.vacancies = Number(clean.vacancies || 0);
+      clean.participants = Number(clean.participants || 0);
     } else if (modal.kind === 'alumni') {
       if (!clean.company?.trim()) throw new Error('Tempat kerja atau perguruan tinggi wajib diisi.');
     } else if (modal.kind === 'program') {
@@ -400,6 +426,7 @@ export default function WakaHumastriPage() {
       partner: setPartners,
       monitoring: setMonitorings,
       job: setJobs,
+      jobfair: setJobFairs,
       alumni: setAlumni,
       program: setPrograms
     };
@@ -600,12 +627,29 @@ export default function WakaHumastriPage() {
       <div className="space-y-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><h2 className="text-base font-bold text-ink">Monitoring Jurnal Teknis & Nilai Akhir PKL Jurusan</h2><p className="mt-1 text-xs text-muted">Kaprog memantau kecocokan aktivitas dengan kompetensi jurusan, progres jurnal teknis, serta rekap nilai akhir PKL.</p></div><div className="flex gap-2"><button type="button" onClick={()=>exportCsv('monitoring-pkl-preview.csv',filteredMonitorings)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button><button type="button" onClick={()=>openCreate('monitoring')} className="button-primary min-h-10 gap-2"><Plus size={15}/>Tambah Monitoring</button></div></div>
         {tableTools('Cari nama siswa, kelas, mitra, atau catatan...', ['Belum Diisi', 'Menunggu Validasi', 'Tervalidasi'])}
-        <DataTable label="Tabel monitoring PKL" minWidth="1160px">
-          <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr><th className="px-3 py-3">No.</th><th className="px-3 py-3"><SortButton label="Tanggal" column="date" sort={sort} onSort={toggleSort}/></th><th className="px-3 py-3">Peserta Didik</th><th className="px-3 py-3">Kelas</th><th className="px-3 py-3">Mitra</th><th className="px-3 py-3">Jurnal / Logbook</th><th className="px-3 py-3">Kunjungan Sekolah</th><th className="px-3 py-3">Catatan</th><th className="px-3 py-3">Aksi</th></tr></thead>
+        <DataTable label="Tabel monitoring jurnal teknis dan nilai akhir PKL" minWidth="1360px">
+          <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr><th className="px-3 py-3">No.</th><th className="px-3 py-3"><SortButton label="Tanggal" column="date" sort={sort} onSort={toggleSort}/></th><th className="px-3 py-3">Peserta Didik</th><th className="px-3 py-3">Kelas</th><th className="px-3 py-3">Mitra</th><th className="px-3 py-3">Jurnal / Logbook</th><th className="px-3 py-3">Kunjungan Sekolah</th><th className="px-3 py-3">Kompetensi Teknis</th><th className="px-3 py-3">Nilai Akhir PKL</th><th className="px-3 py-3">Catatan</th><th className="px-3 py-3">Aksi</th></tr></thead>
           <tbody className="divide-y divide-line">
-            {filteredMonitorings.map((item,index)=><tr key={item.id} className="align-top hover:bg-slate-50/70"><td className="px-3 py-3 text-muted">{index+1}</td><td className="whitespace-nowrap px-3 py-3">{formatDate(item.date)}</td><td className="px-3 py-3 font-semibold text-ink">{item.student}</td><td className="px-3 py-3">{item.className}</td><td className="px-3 py-3">{item.company}</td><td className="px-3 py-3"><Status value={item.logbook}/></td><td className="px-3 py-3"><Status value={item.schoolVisit}/></td><td className="max-w-[220px] whitespace-normal px-3 py-3">{item.note}</td><td className="px-3 py-3"><button type="button" onClick={()=>openEdit('monitoring',item)} className="font-semibold text-brand-700 hover:underline">Edit</button></td></tr>)}
-            {!filteredMonitorings.length && <TableEmpty colSpan={9}>Data monitoring tidak ditemukan.</TableEmpty>}
+            {filteredMonitorings.map((item,index)=><tr key={item.id} className="align-top hover:bg-slate-50/70"><td className="px-3 py-3 text-muted">{index+1}</td><td className="whitespace-nowrap px-3 py-3">{formatDate(item.date)}</td><td className="px-3 py-3 font-semibold text-ink">{item.student}</td><td className="px-3 py-3">{item.className}</td><td className="px-3 py-3">{item.company}</td><td className="px-3 py-3"><Status value={item.logbook}/></td><td className="px-3 py-3"><Status value={item.schoolVisit}/></td><td className="max-w-[220px] whitespace-normal px-3 py-3">{item.technicalCompetency}</td><td className="px-3 py-3 text-center tabular-nums font-semibold">{item.finalScore || '—'}</td><td className="max-w-[220px] whitespace-normal px-3 py-3">{item.note}</td><td className="px-3 py-3"><button type="button" onClick={()=>openEdit('monitoring',item)} className="font-semibold text-brand-700 hover:underline">Edit</button></td></tr>)}
+            {!filteredMonitorings.length && <TableEmpty colSpan={11}>Data monitoring tidak ditemukan.</TableEmpty>}
           </tbody>
+        </DataTable>
+      </div>
+    );
+  }
+
+
+  function renderJobFairs() {
+    return (
+      <div className="space-y-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div><h2 className="text-base font-bold text-ink">Job Fair & Rekrutmen Bersama Tingkat Sekolah</h2><p className="mt-1 text-xs text-muted">Hubin mengoordinasikan perusahaan/HRD, kebutuhan rekrutmen massal, peserta, dan rekap penempatan lulusan lintas jurusan.</p></div>
+          <div className="flex gap-2"><button type="button" onClick={()=>exportCsv('job-fair-rekrutmen-sekolah-preview.csv',filteredJobFairs)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button><button type="button" onClick={()=>openCreate('jobfair')} className="button-primary min-h-10 gap-2"><Plus size={15}/>Tambah Kegiatan</button></div>
+        </div>
+        {tableTools('Cari nama Job Fair atau tempat kegiatan...',['Persiapan','Berjalan','Selesai','Ditunda'])}
+        <DataTable label="Tabel Job Fair dan rekrutmen sekolah" minWidth="1080px">
+          <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr><th className="px-3 py-3">No.</th><th className="px-3 py-3">Nama Kegiatan</th><th className="px-3 py-3">Tanggal</th><th className="px-3 py-3">Tempat</th><th className="px-3 py-3">Perusahaan / HRD</th><th className="px-3 py-3">Posisi Dibuka</th><th className="px-3 py-3">Peserta</th><th className="px-3 py-3">Status</th><th className="px-3 py-3">Aksi</th></tr></thead>
+          <tbody className="divide-y divide-line">{filteredJobFairs.map((item,index)=><tr key={item.id} className="hover:bg-slate-50/70"><td className="px-3 py-3 text-muted">{index+1}</td><td className="px-3 py-3 font-semibold text-ink">{item.event}</td><td className="px-3 py-3 whitespace-nowrap">{formatDate(item.date)}</td><td className="px-3 py-3">{item.venue}</td><td className="px-3 py-3 text-center">{item.companies}</td><td className="px-3 py-3 text-center">{item.vacancies}</td><td className="px-3 py-3 text-center">{item.participants}</td><td className="px-3 py-3"><Status value={item.status}/></td><td className="px-3 py-3"><button type="button" onClick={()=>openEdit('jobfair',item)} className="font-semibold text-brand-700 hover:underline">Edit</button></td></tr>)}{!filteredJobFairs.length&&<TableEmpty colSpan={9}>Data Job Fair tidak ditemukan.</TableEmpty>}</tbody>
         </DataTable>
       </div>
     );
@@ -668,6 +712,7 @@ export default function WakaHumastriPage() {
       {activeModule === 'administrasi-pkl' && renderPklAdmin()}
       {activeModule === 'sinkronisasi' && renderSynchronizations()}
       {activeModule === 'bkk' && renderBkk()}
+      {activeModule === 'jobfair' && renderJobFairs()}
       {activeModule === 'usulan-mitra' && renderProposals()}
       {activeModule === 'pkl' && renderPlacements()}
       {activeModule === 'mitra' && renderPartners()}
