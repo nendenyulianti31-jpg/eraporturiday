@@ -6,6 +6,7 @@ import {
   Settings2, Users, UserRoundCheck, X, LockKeyhole, ShieldCheck, ContactRound, ClipboardList, FilePenLine, Eye, Lock, Printer, CalendarDays, Award, PanelLeftClose, PanelLeftOpen, WifiOff, Wifi, BriefcaseBusiness
 } from 'lucide-react';
 import { useAuth } from '../AuthContext.jsx';
+import { USER_ROLE_LABELS } from '../adminConfig.js';
 import { api } from '../api.js';
 import { DeleteManagerProvider } from './DeleteManager.jsx';
 import BuGuruAvatar from './bu-guru-avatar.svg';
@@ -84,10 +85,11 @@ function ProfileAvatar({ gender, roles = [], className = 'h-9 w-9' }) {
 }
 
 function roleLabel(roles = []) {
-  if (roles.includes('ADMIN')) return 'Administrator';
-  if (roles.includes('GURU_MAPEL') && roles.includes('WALI_KELAS')) return 'Guru & Wali Kelas';
-  if (roles.includes('GURU_MAPEL')) return 'Guru Mata Pelajaran';
-  if (roles.includes('WALI_KELAS')) return 'Wali Kelas';
+  if (roles.includes('ADMIN')) return roles.length > 1
+    ? USER_ROLE_LABELS.ADMIN + ' · ' + roles.filter((role) => role !== 'ADMIN').map((role) => USER_ROLE_LABELS[role] || role).join(' · ')
+    : USER_ROLE_LABELS.ADMIN;
+  if (roles.includes('GURU_MAPEL') && roles.includes('WALI_KELAS')) return 'Guru Mapel & Wali Kelas';
+  if (roles.length) return roles.map((role) => USER_ROLE_LABELS[role] || role).join(' · ');
   return 'Pengguna';
 }
 
