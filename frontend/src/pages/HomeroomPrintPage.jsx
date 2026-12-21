@@ -198,9 +198,7 @@ export default function HomeroomPrintPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 xl:flex-row xl:items-end xl:justify-between">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-700">Wali Kelas</p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-ink sm:text-3xl">Cetak Rapor</h1>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">Pilih kelas dan peserta didik untuk melihat pratinjau rapor. Rapor dapat dicetak satu per satu atau sekaligus untuk seluruh kelas.</p>
+          <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">Cetak Rapor</h1>
         </div>
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={loadInitial} disabled={loadingInitial} title={loadingInitial ? 'Data kelas sedang dimuat.' : 'Muat ulang data kelas dan siswa'} className="button-secondary gap-2">
