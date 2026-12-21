@@ -1,5 +1,7 @@
-import { useMemo, useState } from 'react';
-import { Navigate, useSearchParams } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { useAuth } from '../AuthContext.jsx';
+import { normalizePklMentorUsername, readPklMentorAssignments, writePklMentorAssignments } from '../utils/pklMentorAccess.js';
 import Modal from '../components/Modal.jsx';
 import {
   Activity, Award, BriefcaseBusiness, Building2, CalendarDays, CheckCircle2,
@@ -11,15 +13,17 @@ const MODULES = [
   { id: 'kerjasama', title: 'Kerja Sama Induk (MoU / PKS)', group: 'Hubungan Industri · Sekolah', icon: Handshake },
   { id: 'administrasi-pkl', title: 'Pedoman, Kalender & Surat PKL', group: 'Hubungan Industri · Sekolah', icon: CalendarDays },
   { id: 'sinkronisasi', title: 'Sinkronisasi Kurikulum & Guru Tamu', group: 'Hubungan Industri · Sekolah', icon: Users },
+  { id: 'mitra', title: 'Direktori Mitra DUDI', group: 'Hubungan Industri · Sekolah', icon: Building2 },
   { id: 'bkk', title: 'BKK & Tracer Study Sekolah', group: 'Hubungan Industri · Sekolah', icon: Activity },
   { id: 'jobfair', title: 'Job Fair & Rekrutmen Bersama', group: 'Hubungan Industri · Sekolah', icon: Users },
-  { id: 'pembimbing-hubin', title: 'Pembimbing Industri', group: 'Hubungan Industri · Sekolah', icon: ClipboardCheck },
+  { id: 'pembimbing-hubin', title: 'Penugasan Guru Pembimbing PKL', group: 'Hubungan Industri · Sekolah', icon: ClipboardCheck },
+  { id: 'tefa', title: 'Monitoring Operasional TeFa & Unit Produksi', group: 'Hubungan Industri · Sekolah', icon: BriefcaseBusiness },
+  { id: 'program', title: 'Monitoring Program Keahlian', group: 'Hubungan Industri · Sekolah', icon: GraduationCap },
   { id: 'usulan-mitra', title: 'Usulan Mitra & PKS Jurusan', group: 'Program Keahlian · Kaprog', icon: Handshake },
   { id: 'pkl', title: 'Penempatan PKL Jurusan', group: 'Program Keahlian · Kaprog', icon: BriefcaseBusiness },
-  { id: 'monitoring', title: 'Monitoring Jurnal & Nilai PKL', group: 'Program Keahlian · Kaprog', icon: ClipboardCheck },
-  { id: 'pembimbing-kaprog', title: 'Pembimbing Industri', group: 'Program Keahlian · Kaprog', icon: ClipboardCheck },
-  { id: 'tefa', title: 'Teaching Factory & Unit Produksi', group: 'Program Keahlian · Kaprog', icon: Building2 },
-  { id: 'program', title: 'Monitoring Program Keahlian', group: 'Program Keahlian · Kaprog', icon: GraduationCap }
+  { id: 'bengkel-lab', title: 'Pengelolaan Bengkel / Lab', group: 'Program Keahlian · Kaprog', icon: Building2 },
+  { id: 'monitoring-guru', title: 'Monitoring Jurnal & Nilai PKL', group: 'Tugas Pembimbing PKL', icon: ClipboardList },
+  { id: 'pembimbing-industri', title: 'Pembimbing Industri', group: 'Tugas Pembimbing PKL', icon: ClipboardCheck }
 ];
 
 const INITIAL_PLACEMENTS = [
@@ -39,11 +43,11 @@ const INITIAL_PARTNERS = [
 ];
 
 const INITIAL_MONITORING = [
-  { id: 'MON-001', date: '2026-12-18', student: 'Muhammad Rizky', className: 'XII-RPL.1', company: 'PT Digital Solusi Nusantara', logbook: 'Tervalidasi', schoolVisit: 'Sudah Dikunjungi', technicalCompetency: 'Pengembangan aplikasi web dan pengujian fitur', finalScore: 88, note: 'Progres pekerjaan sesuai rencana.' },
-  { id: 'MON-002', date: '2026-12-18', student: 'Nadia Putri', className: 'XII-TKR.1', company: 'PT Sinar Otomotif', logbook: 'Menunggu Validasi', schoolVisit: 'Sudah Dikunjungi', technicalCompetency: 'Servis berkala dan pemeriksaan sistem injeksi', finalScore: 84, note: 'Menunggu konfirmasi jurnal mingguan.' },
-  { id: 'MON-003', date: '2026-12-17', student: 'Fajar Ramadhan', className: 'XII-TPM.1', company: 'CV Mekanika Presisi', logbook: 'Tervalidasi', schoolVisit: 'Jadwal Kunjungan', technicalCompetency: 'Pengoperasian mesin CNC dan pengukuran', finalScore: 86, note: 'Kunjungan pembimbing dijadwalkan pekan berikutnya.' },
-  { id: 'MON-004', date: '2026-12-16', student: 'Aulia Rahma', className: 'XII-RPL.1', company: 'PT Aplikasi Mandiri', logbook: 'Belum Diisi', schoolVisit: 'Perlu Tindak Lanjut', technicalCompetency: 'Analisis kebutuhan dan basis data', finalScore: 0, note: 'Perlu koordinasi dengan mitra terkait pembimbingan.' },
-  { id: 'MON-005', date: '2026-12-15', student: 'Bagas Pratama', className: 'XII-TKR.1', company: 'Bengkel Prima Motor', logbook: 'Tervalidasi', schoolVisit: 'Sudah Dikunjungi', technicalCompetency: 'Perawatan mesin dan kelistrikan kendaraan', finalScore: 90, note: 'Keterampilan kerja berkembang dengan baik.' }
+  { id: 'MON-001', date: '2026-12-18', student: 'Muhammad Rizky', nis: '2401001', program: 'RPL', className: 'XII-RPL.1', company: 'PT Digital Solusi Nusantara', logbook: 'Tervalidasi', schoolVisit: 'Sudah Dikunjungi', technicalCompetency: 'Pengembangan aplikasi web dan pengujian fitur', finalScore: 88, note: 'Progres pekerjaan sesuai rencana.' },
+  { id: 'MON-002', date: '2026-12-18', student: 'Nadia Putri', nis: '2401008', program: 'TKR', className: 'XII-TKR.1', company: 'PT Sinar Otomotif', logbook: 'Menunggu Validasi', schoolVisit: 'Sudah Dikunjungi', technicalCompetency: 'Servis berkala dan pemeriksaan sistem injeksi', finalScore: 84, note: 'Menunggu konfirmasi jurnal mingguan.' },
+  { id: 'MON-003', date: '2026-12-17', student: 'Fajar Ramadhan', nis: '2402012', program: 'TPM', className: 'XII-TPM.1', company: 'CV Mekanika Presisi', logbook: 'Tervalidasi', schoolVisit: 'Jadwal Kunjungan', technicalCompetency: 'Pengoperasian mesin CNC dan pengukuran', finalScore: 86, note: 'Kunjungan pembimbing dijadwalkan pekan berikutnya.' },
+  { id: 'MON-004', date: '2026-12-16', student: 'Aulia Rahma', nis: '2401022', program: 'RPL', className: 'XII-RPL.1', company: 'PT Aplikasi Mandiri', logbook: 'Belum Diisi', schoolVisit: 'Perlu Tindak Lanjut', technicalCompetency: 'Analisis kebutuhan dan basis data', finalScore: 0, note: 'Perlu koordinasi dengan mitra terkait pembimbingan.' },
+  { id: 'MON-005', date: '2026-12-15', student: 'Bagas Pratama', nis: '2402018', program: 'TKR', className: 'XII-TKR.1', company: 'Bengkel Prima Motor', logbook: 'Tervalidasi', schoolVisit: 'Sudah Dikunjungi', technicalCompetency: 'Perawatan mesin dan kelistrikan kendaraan', finalScore: 90, note: 'Keterampilan kerja berkembang dengan baik.' }
 ];
 
 const INITIAL_JOBS = [
@@ -215,6 +219,15 @@ const TEFA_FIELDS = [
   { name: 'status', label: 'Status produksi', type: 'select', required: true, options: ['Persiapan', 'Berjalan', 'Selesai', 'Perlu Tindak Lanjut'].map((value) => ({ value, label: value })) }
 ];
 
+
+const MENTOR_ASSIGNMENT_FIELDS = [
+  { name: 'teacherName', label: 'Nama guru pembimbing', required: true },
+  { name: 'username', label: 'Username akun e-Rapor', required: true },
+  { name: 'program', label: 'Program keahlian', type: 'select', required: true, options: ['RPL', 'TKR', 'TPM'].map((value) => ({ value, label: value })) },
+  { name: 'className', label: 'Kelas yang dibimbing', required: true },
+  { name: 'status', label: 'Status penugasan', type: 'select', required: true, options: ['Aktif', 'Dicabut'].map((value) => ({ value, label: value })) }
+];
+
 const PROGRAM_FIELDS = [
   { name: 'head', label: 'Kepala program keahlian', required: true },
   { name: 'students', label: 'Jumlah siswa', type: 'number', min: 0, max: 2000, required: true },
@@ -256,9 +269,38 @@ function TableEmpty({ colSpan, children = 'Tidak ada data yang sesuai.' }) {
 }
 
 export default function WakaHumastriPage() {
+  const { user } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const activeModule = searchParams.get('module') || '';
+  const pathModule = location.pathname === '/waka-humastri/mitra' ? 'mitra' : '';
+  const activeModule = pathModule || searchParams.get('module') || '';
   const selected = useMemo(() => MODULES.find((item) => item.id === activeModule), [activeModule]);
+  const rawRoles = Array.isArray(user?.roles) ? user.roles : [];
+  const roles = rawRoles.map((role) => role === 'WAKA_HUMASTRI_KAPROG' ? 'KAPROG' : role);
+  const isHubin = roles.includes('WAKASEK_HUBIN');
+  const isKaprog = roles.includes('KAPROG');
+  const isAdmin = roles.includes('ADMIN');
+  const currentUsername = normalizePklMentorUsername(user?.username);
+  const [mentorAssignments, setMentorAssignments] = useState(() => readPklMentorAssignments());
+  useEffect(() => {
+    const refreshAssignments = () => setMentorAssignments(readPklMentorAssignments());
+    window.addEventListener('storage', refreshAssignments);
+    window.addEventListener('erapor:pkl-mentor-assignments', refreshAssignments);
+    return () => {
+      window.removeEventListener('storage', refreshAssignments);
+      window.removeEventListener('erapor:pkl-mentor-assignments', refreshAssignments);
+    };
+  }, []);
+  const currentMentorAssignments = mentorAssignments.filter((item) =>
+    normalizePklMentorUsername(item.username) === currentUsername && item.status === 'Aktif'
+  );
+  const isAssignedMentor = roles.includes('GURU_MAPEL') && currentMentorAssignments.length > 0;
+  const assignedClassNames = currentMentorAssignments.map((item) => item.className);
+  const canAccessModule = isAdmin ||
+    (selected?.group === 'Hubungan Industri · Sekolah' && isHubin) ||
+    (selected?.group === 'Program Keahlian · Kaprog' && isKaprog) ||
+    (selected?.group === 'Tugas Pembimbing PKL' && isAssignedMentor);
   const [placements, setPlacements] = useState(INITIAL_PLACEMENTS);
   const [partners, setPartners] = useState(INITIAL_PARTNERS);
   const [monitorings, setMonitorings] = useState(INITIAL_MONITORING);
@@ -292,10 +334,14 @@ export default function WakaHumastriPage() {
   }
 
   function openModule(id) {
-    const next = new URLSearchParams(searchParams);
-    if (id) next.set('module', id);
-    else next.delete('module');
-    setSearchParams(next);
+    if (id === 'mitra') {
+      navigate('/waka-humastri/mitra');
+    } else {
+      const next = new URLSearchParams(searchParams);
+      if (id) next.set('module', id);
+      else next.delete('module');
+      setSearchParams(next);
+    }
     setQuery('');
     setStatusFilter('Semua Status');
     setNotice('');
