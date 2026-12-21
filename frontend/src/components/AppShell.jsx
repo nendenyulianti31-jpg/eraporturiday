@@ -322,7 +322,8 @@ export default function AppShell() {
     });
   }, [roles]);
   const staffNavGroups = useMemo(() => {
-    const groups = [
+    // Menu umum dihimpun dari seluruh role akun.
+    const baseGroups = [
       { label: 'Ringkasan', match: (item) => item.to === '/dashboard' },
       { label: 'Akademik', match: (item) => item.to.startsWith('/teacher') },
       { label: 'Pengelolaan Rapor', match: (item) => item.to.startsWith('/homeroom/') },
@@ -330,14 +331,30 @@ export default function AppShell() {
       { label: 'Keuangan', match: (item) => item.to.startsWith('/bendahara') },
       { label: 'Pimpinan Sekolah', match: (item) => item.to.startsWith('/kepala-sekolah') },
       { label: 'Kurikulum', match: (item) => item.to.startsWith('/waka-kurikulum') },
-      { label: 'Kesiswaan', match: (item) => item.to.startsWith('/waka-kesiswaan') },
-      { label: 'Hubungan Industri · Sekolah', match: (item) => item.to.startsWith('/waka-humastri') && ['/kerjasama','/administrasi-pkl','/sinkronisasi','/mitra','/bkk','/jobfair','/pembimbing-hubin'].includes(new URLSearchParams(item.to.split('?')[1] || '').get('module')) },
-      { label: 'Program Keahlian · Kaprog', match: (item) => item.to.startsWith('/waka-humastri') && ['/usulan-mitra','/pkl','/monitoring','/pembimbing-kaprog','/tefa','/program'].includes(new URLSearchParams(item.to.split('?')[1] || '').get('module')) }
+      { label: 'Kesiswaan', match: (item) => item.to.startsWith('/waka-kesiswaan') }
     ];
-    return groups
-      .map((group) => ({ label: group.label, items: navItems.filter(group.match) }))
-      .filter((group) => group.items.length > 0);
-  }, [navItems]);
+    const resolved = baseGroups.map((group) => ({
+      label: group.label,
+      items: navItems.filter(group.match)
+    }));
+
+    // Hubin dan Kaprog diambil langsung dari kode role, bukan hasil parsing
+    // query menu umum. Ini memastikan seluruh menu tampil untuk akun multi-role.
+    if (roles.includes('WAKASEK_HUBIN')) {
+      resolved.push({
+        label: 'Hubungan Industri · Sekolah',
+        items: (iconMap.WAKASEK_HUBIN || []).filter((item) => item.to !== '/dashboard')
+      });
+    }
+    if (roles.includes('KAPROG')) {
+      resolved.push({
+        label: 'Program Keahlian · Kaprog',
+        items: (iconMap.KAPROG || []).filter((item) => item.to !== '/dashboard')
+      });
+    }
+
+    return resolved.filter((group) => group.items.length > 0);
+  }, [navItems, roles]);
   const commandItems = useMemo(() => {
     if (isAdmin) {
       return adminMenuGroups.flatMap((group) => group.items.map((item) => ({
