@@ -24,6 +24,14 @@ const iconMap = {
     { to: '/teacher?tab=capaian', label: 'Capaian Kompetensi', icon: FilePenLine },
     { to: '/teacher/attendance-journal', label: 'Administrasi Guru Harian', icon: CalendarDays }
   ],
+  STAF_TU: [
+    { to: '/tu', label: 'Ringkasan TU', icon: LayoutDashboard },
+    { to: '/tu?module=master', label: 'Data Master', icon: Users },
+    { to: '/tu?module=mutasi', label: 'Mutasi Siswa', icon: ArrowLeftRight },
+    { to: '/tu?module=surat', label: 'Surat Menyurat', icon: FilePenLine },
+    { to: '/tu?module=inventaris', label: 'Inventaris Bengkel', icon: BriefcaseBusiness },
+    { to: '/tu?module=ppdb', label: 'Verifikasi PPDB/SPMB', icon: ShieldCheck }
+  ],
   WALI_KELAS: [
     { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
     { to: '/homeroom/attendance', label: 'Rekap Absensi Rapor', icon: CalendarDays },
@@ -224,6 +232,7 @@ export default function AppShell() {
       '/teacher?tab=nilai',
       '/teacher?tab=capaian',
       '/teacher/attendance-journal',
+      '/tu', '/tu?module=master', '/tu?module=mutasi', '/tu?module=surat', '/tu?module=inventaris', '/tu?module=ppdb',
       '/homeroom/attendance',
       '/homeroom/kokurikuler',
       '/homeroom/extracurricular',
@@ -245,7 +254,8 @@ export default function AppShell() {
     const groups = [
       { label: 'Ringkasan', match: (item) => item.to === '/dashboard' },
       { label: 'Akademik', match: (item) => item.to.startsWith('/teacher') },
-      { label: 'Pengelolaan Rapor', match: (item) => item.to.startsWith('/homeroom/') }
+      { label: 'Pengelolaan Rapor', match: (item) => item.to.startsWith('/homeroom/') },
+      { label: 'Tata Usaha', match: (item) => item.to.startsWith('/tu') }
     ];
     return groups
       .map((group) => ({ label: group.label, items: navItems.filter(group.match) }))
