@@ -1998,6 +1998,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     flex-wrap: wrap;
   }
 
+  .mobile-card-table-import td[data-label="Nama siswa"] {
+    grid-column: 1 / -1;
+  }
+
   .mobile-card-table-grade td[data-label="NIS"] {
     grid-column: 1 / -1;
     padding-top: 0 !important;
