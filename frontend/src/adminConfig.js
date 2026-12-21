@@ -94,10 +94,7 @@ export const USER_FIELDS = [
     { value: 'GURU_MAPEL', label: 'Guru mata pelajaran / Produktif' },
     { value: 'WALI_KELAS', label: 'Wali kelas' },
     { value: 'GURU_BK', label: 'Guru BK' },
-    { value: 'SISWA', label: 'Siswa' },
-    { value: 'ALUMNI', label: 'Alumni' },
-    { value: 'ORANG_TUA', label: 'Orang tua' },
-    { value: 'PEMBIMBING_INDUSTRI', label: 'Pembimbing Industri' }
+    { value: 'SISWA', label: 'Siswa' }
   ], required: true },
   { name: 'isActive', label: 'Akun aktif', type: 'checkbox', defaultValue: true }
 ];
