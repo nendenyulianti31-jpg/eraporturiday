@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useAuth } from '../AuthContext.jsx';
 import { useSearchParams } from 'react-router-dom';
 import { ArrowLeftRight, BriefcaseBusiness, ClipboardList, FileCheck2, LayoutDashboard, Mail, Users } from 'lucide-react';
 
@@ -41,6 +42,7 @@ const MODULES = [
 ];
 
 export default function StaffTUPage() {
+  const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const activeModule = searchParams.get('module') || '';
   const selected = useMemo(() => MODULES.find((item) => item.id === activeModule), [activeModule]);
@@ -66,6 +68,12 @@ export default function StaffTUPage() {
           </button>
         )}
       </header>
+
+      {user?.roles?.includes('ADMIN') && (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-900">
+          Mode preview Staf TU. Halaman ini hanya untuk peninjauan tampilan dan belum menyimpan perubahan ke Google Sheets.
+        </div>
+      )}
 
       {selected ? (
         <section className="rounded-2xl border border-line bg-white p-5 shadow-sm sm:p-6">
