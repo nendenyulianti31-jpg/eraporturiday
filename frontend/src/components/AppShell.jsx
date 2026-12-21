@@ -281,7 +281,7 @@ export default function AppShell() {
     };
   }, []);
   const currentUsername = normalizePklMentorUsername(user?.username);
-  const isAssignedPklMentor = Boolean(currentUsername) && pklMentorAssignments.some((item) =>
+  const isAssignedPklMentor = roles.includes('GURU_MAPEL') && Boolean(currentUsername) && pklMentorAssignments.some((item) =>
     normalizePklMentorUsername(item.username) === currentUsername && item.status === 'Aktif'
   );
   const isAdmin = roles.includes('ADMIN');
