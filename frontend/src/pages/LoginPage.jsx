@@ -20,6 +20,7 @@ function landingPath(user) {
   if (user?.roles?.includes('ADMIN')) return '/admin';
   if (user?.roles?.includes('STAF_TU')) return '/tu';
   if (user?.roles?.includes('BENDAHARA')) return '/bendahara';
+  if (user?.roles?.includes('KEPALA_SEKOLAH')) return '/kepala-sekolah';
   if (user?.roles?.includes('GURU_MAPEL')) return '/teacher/overview';
   if (user?.roles?.includes('WALI_KELAS')) return '/homeroom';
   return '/login';
