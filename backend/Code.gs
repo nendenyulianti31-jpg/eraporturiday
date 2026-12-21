@@ -702,9 +702,9 @@ function startAdminSwitchAccess_(data, adminUser) {
   }
   const targetRoles = parseJsonArray_(targetUser.roles);
   if (targetRoles.indexOf('ADMIN') !== -1 || !targetRoles.some(function (role) {
-    return role === 'GURU_MAPEL' || role === 'WALI_KELAS';
+    return role === 'GURU_MAPEL' || role === 'WALI_KELAS' || role === 'STAF_TU' || role === 'BENDAHARA';
   })) {
-    throw apiError_('VALIDATION_ERROR', 'Tukar Akses hanya tersedia untuk akun Guru Mapel atau Wali Kelas yang aktif.');
+    throw apiError_('VALIDATION_ERROR', 'Tukar Akses hanya tersedia untuk akun Guru Mapel, Wali Kelas, Staf TU, atau Bendahara yang aktif.');
   }
   if (String(targetUser.userId) === String(adminUser.userId)) {
     throw apiError_('VALIDATION_ERROR', 'Pilih akun selain akun Admin yang sedang digunakan.');
