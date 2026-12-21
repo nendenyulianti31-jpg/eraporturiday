@@ -14,7 +14,7 @@ const APP = Object.freeze({
   MAX_REQUEST_BYTES: 900000,
   ROLES: Object.freeze([
     'ADMIN', 'STAF_TU', 'BENDAHARA', 'KEPALA_SEKOLAH',
-    'WAKASEK_HUBIN', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WAKA_HUMASTRI_KAPROG',
+    'WAKASEK_HUBIN', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'KAPROG',
     'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'SISWA', 'ALUMNI',
     'ORANG_TUA', 'PEMBIMBING_INDUSTRI'
   ]),
@@ -587,9 +587,20 @@ function sessionCacheKey_(token) {
   return 'session:' + sha256Base64_(token);
 }
 
+function normalizeRoleCode_(role) {
+  const code = String(role || '').trim().toUpperCase();
+  // Kompatibilitas data lama: akun yang sebelumnya memakai role gabungan tetap menjadi Kaprog.
+  return code === 'WAKA_HUMASTRI_KAPROG' ? 'KAPROG' : code;
+}
+
+function normalizeRoleList_(roles) {
+  const source = Array.isArray(roles) ? roles : parseJsonArray_(roles);
+  return Array.from(new Set(source.map(normalizeRoleCode_).filter(Boolean)));
+}
+
 function requireRole_(user, allowedRoles) {
-  const roles = parseJsonArray_(user.roles);
-  const permitted = allowedRoles.some(function (role) { return roles.indexOf(role) !== -1; });
+  const roles = normalizeRoleList_(user.roles);
+  const permitted = allowedRoles.some(function (role) { return roles.indexOf(normalizeRoleCode_(role)) !== -1; });
   if (!permitted) throw apiError_('FORBIDDEN', 'Akun tidak memiliki hak untuk menjalankan aksi ini.');
 }
 
@@ -607,7 +618,7 @@ function publicUser_(user) {
     username: user.username,
     fullName: user.fullName,
     gender: normalizeProfileGender_(user.gender),
-    roles: parseJsonArray_(user.roles),
+    roles: normalizeRoleList_(user.roles),
     isActive: toBoolean_(user.isActive),
     mustChangePassword: toBoolean_(user.mustChangePassword),
     isSwitchedAccess: Boolean(user._isSwitchedAccess),
@@ -1506,7 +1517,7 @@ function listUsers_() {
 
 function normalizeRoles_(roles) {
   if (!Array.isArray(roles) || !roles.length) throw apiError_('VALIDATION_ERROR', 'Pilih minimal satu role.');
-  const unique = Array.from(new Set(roles.map(function (role) { return String(role).toUpperCase(); })));
+  const unique = normalizeRoleList_(roles);
   if (unique.some(function (role) { return APP.ROLES.indexOf(role) === -1; })) {
     throw apiError_('VALIDATION_ERROR', 'Role pengguna tidak dikenal.');
   }
@@ -2005,7 +2016,7 @@ function assertCanDeleteEntity_(entity, id) {
 
 function userHasRole_(userId, role) {
   const user = findUniqueUserByField_('userId', userId);
-  return Boolean(user && toBoolean_(user.isActive) && parseJsonArray_(user.roles).indexOf(role) !== -1);
+  return Boolean(user && toBoolean_(user.isActive) && normalizeRoleList_(user.roles).indexOf(normalizeRoleCode_(role)) !== -1);
 }
 
 /* Impor siswa batch                                                           */
