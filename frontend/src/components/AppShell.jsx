@@ -22,7 +22,7 @@ const iconMap = {
     { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
     { to: '/teacher?tab=nilai', label: 'Input Penilaian', icon: Users },
     { to: '/teacher?tab=capaian', label: 'Capaian Kompetensi', icon: FilePenLine },
-    { to: '/teacher/attendance-journal', label: 'Presensi Harian', icon: CalendarDays }
+    { to: '/teacher/attendance-journal', label: 'Administrasi Guru Harian', icon: CalendarDays }
   ],
   WALI_KELAS: [
     { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
