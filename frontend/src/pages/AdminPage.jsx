@@ -15,6 +15,7 @@ import Modal from '../components/Modal.jsx';
 import Pagination from '../components/Pagination.jsx';
 import AdvancedTableToolbar from '../components/AdvancedTableToolbar.jsx';
 import ElectiveGroupsPage from './ElectiveGroupsPage.jsx';
+import AcademicSchedulePage from './AcademicSchedulePage.jsx';
 import { useDeleteManager } from '../components/DeleteManager.jsx';
 import { ErrorState, SuccessMessage } from '../components/FeedbackStates.jsx';
 
@@ -1140,6 +1141,16 @@ export default function AdminPage() {
           {records[section].length === 0 && <EmptyState title="Belum ada data" description="Tambahkan data pertama menggunakan tombol tambah data." />}
           {records[section].length > 0 && filteredEntityRows.length === 0 && <EmptyState title="Data tidak ditemukan" description="Coba kata kunci lain." />}
         </section>
+      )}
+
+      {section === 'academicSchedule' && (
+        <AcademicSchedulePage
+          activeYear={activeYear}
+          activeSemester={activeSemester}
+          classes={records.Kelas}
+          subjects={records.Mapel}
+          teachers={users}
+        />
       )}
 
       {section === 'lock' && (
