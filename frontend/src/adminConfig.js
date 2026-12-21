@@ -84,7 +84,7 @@ export const USER_FIELDS = [
   ] },
   { name: 'roles', label: 'Hak akses', type: 'multicheck', options: [
     { value: 'ADMIN', label: 'Admin' },
-    { value: 'STAF_TU', label: 'Staf Tata Usaha' },
+    { value: 'STAF_TU', label: 'Staf TU' },
     { value: 'BENDAHARA', label: 'Bendahara' },
     { value: 'KEPALA_SEKOLAH', label: 'Kepala Sekolah' },
     { value: 'WAKA_KURIKULUM', label: 'Waka Kurikulum' },
