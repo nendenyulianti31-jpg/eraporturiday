@@ -437,28 +437,6 @@ export default function TeacherLearningMaterialsPage() {
       )}
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border border-line px-3 text-xs font-semibold text-slate-700 hover:bg-canvas">
-                <Paperclip size={15}/> Lampirkan file
-                <input type="file" className="sr-only" accept=".pdf,.doc,.docx,.png,.jpg,.jpeg,.webp,.txt" onChange={handleAttachment}/>
-              </label>
-              {attachment ? (
-                <span className="inline-flex items-center gap-2 text-xs text-slate-600"><FileUp size={14}/>{attachment.name} · {formatBytes(attachment.size)}
-                  <button type="button" onClick={() => setAttachment(null)} className="rounded p-1 text-red-600 hover:bg-red-50" aria-label="Hapus lampiran"><X size={14}/></button>
-                </span>
-              ) : <span className="text-xs text-muted">PDF, Word, gambar, atau TXT · maks. 1,5 MB</span>}
-            </div>
-            <div className="flex flex-wrap justify-end gap-2 border-t border-line pt-3">
-              <button type="button" onClick={resetForm} className="button-secondary min-h-10">Batal</button>
-              <button type="submit" disabled={saving || !selectedAssignment} className="button-primary min-h-10 gap-2">
-                {saving ? <LoaderCircle size={15} className="animate-spin"/> : <CheckCircle2 size={15}/>}
-                {saving ? 'Menyimpan…' : editingId ? 'Simpan Perubahan' : 'Bagikan'}
-              </button>
-            </div>
-          </form>
-        </Panel>
-      )}
-
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-base font-bold text-ink">Konten pembelajaran</h2>
           <p className="mt-1 text-xs text-muted">{visibleItems.length} materi/tugas pada penugasan ini</p>
