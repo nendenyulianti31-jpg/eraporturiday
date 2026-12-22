@@ -84,7 +84,8 @@ const iconMap = {
     { to: '/waka-humastri?module=pembimbing-hubin', label: 'Penugasan Guru Pembimbing PKL', icon: ClipboardCheck },
     { to: '/waka-humastri?module=tefa', label: 'Monitoring Operasional TeFa & Unit Produksi', icon: BriefcaseBusiness },
     { to: '/waka-humastri?module=program', label: 'Monitoring Program Keahlian', icon: GraduationCap },
-    { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint }
+    { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint },
+    { to: '/presensi-monitoring', label: 'Verifikasi Presensi PKL', icon: ClipboardCheck }
   ],
   KAPROG: [
     { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
