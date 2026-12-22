@@ -230,10 +230,10 @@ export default function DigitalAttendancePreviewPage() {
   const [journalEntries, setJournalEntries] = useState([]);
   const [schoolFence, setSchoolFence] = useState(null);
   const [schoolRadius, setSchoolRadius] = useState(DEFAULT_RADIUS_METERS);
-  const [partnerName, setPartnerName] = useState('');
-  const [partnerAddress, setPartnerAddress] = useState('');
-  const [partnerFence, setPartnerFence] = useState(null);
-  const [partnerRadius, setPartnerRadius] = useState(120);
+  const [partnerName, setPartnerName] = useState(() => readAttendancePreviewStore().pklSite?.name || '');
+  const [partnerAddress, setPartnerAddress] = useState(() => readAttendancePreviewStore().pklSite?.address || '');
+  const [partnerFence, setPartnerFence] = useState(() => readAttendancePreviewStore().pklSite || null);
+  const [partnerRadius, setPartnerRadius] = useState(() => Number(readAttendancePreviewStore().pklSite?.radius) || Number(readAttendancePreviewStore().rules.defaultGeofenceRadius) || 120);
   const [schoolQrTarget, setSchoolQrTarget] = useState('SISWA');
   const [schoolQrAction, setSchoolQrAction] = useState('MASUK');
   const [selectedAssignment, setSelectedAssignment] = useState('');
