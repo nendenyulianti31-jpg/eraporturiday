@@ -190,6 +190,7 @@ export default function EmployeeAttendancePage() {
       const attendanceStatus = action === 'MASUK' && (target === 'SISWA' || target === 'GURU') && scanMinute > lateThreshold ? 'TERLAMBAT' : earlyLeave ? 'PULANG_AWAL' : 'HADIR';
       const entry = {
         sessionId: payload.sessionId,
+        subjectId: payload.subjectId || '',
         at: scannedAt.toISOString(),
         date: localDateValue(scannedAt),
         target, action,
