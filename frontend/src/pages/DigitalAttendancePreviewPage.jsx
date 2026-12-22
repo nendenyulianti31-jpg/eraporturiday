@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity, AlertCircle, ArrowDownToLine, BadgeCheck, CalendarDays, Camera,
   Check, CheckCircle2, ChevronRight, Clock3, Compass, Download, FileCheck2,
-  FileSpreadsheet, Globe2, GraduationCap, LocateFixed, MapPin, QrCode,
+  FileSpreadsheet, Globe2, GraduationCap, LocateFixed, MapPin, QrCode, Trash2,
   RefreshCw, Search, ShieldCheck, Smartphone, UserCheck, Users, Wallet,
   XCircle
 } from 'lucide-react';
@@ -10,7 +10,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import { gsap } from 'gsap';
 import { useAuth } from '../AuthContext.jsx';
 import { api } from '../api.js';
-import { addAttendanceRecord, readAttendancePreviewStore, savePklSite } from '../utils/attendancePreviewStore.js';
+import { addAttendanceRecord, readAttendancePreviewStore, removePklSite, savePklSite } from '../utils/attendancePreviewStore.js';
 
 const QR_ROTATION_SECONDS = 15;
 const DEFAULT_RADIUS_METERS = 150;
@@ -488,6 +488,33 @@ export default function DigitalAttendancePreviewPage() {
     savePklSite(site, 'Admin Preview');
     setNotice('Titik mitra PKL tersimpan pada preview browser ini.');
     setError('');
+  }
+
+  function selectPartnerFence(site) {
+    setPartnerName(site.name || '');
+    setPartnerAddress(site.address || '');
+    setPartnerRadius(Number(site.radius) || Number(readAttendancePreviewStore().rules.defaultGeofenceRadius) || 120);
+    setPartnerFence(site);
+    setLastPosition({
+      latitude: Number(site.latitude),
+      longitude: Number(site.longitude),
+      accuracy: 0,
+      capturedAt: new Date().toISOString()
+    });
+    setNotice('Lokasi mitra ' + site.name + ' dipilih untuk diedit.');
+    setError('');
+  }
+
+  function deletePartnerFence(site) {
+    if (!window.confirm('Hapus titik lokasi mitra ' + site.name + '?')) return;
+    const remaining = removePklSite(site.name, 'Admin Preview');
+    const selected = remaining[remaining.length - 1] || null;
+    setPartnerFence(selected);
+    setPartnerName(selected?.name || '');
+    setPartnerAddress(selected?.address || '');
+    setPartnerRadius(Number(selected?.radius) || Number(readAttendancePreviewStore().rules.defaultGeofenceRadius) || 120);
+    setLastPosition(selected ? { latitude: Number(selected.latitude), longitude: Number(selected.longitude), accuracy: 0, capturedAt: new Date().toISOString() } : null);
+    setNotice('Lokasi mitra dihapus dari data preview.');
   }
 
   function openQrSession(target, action, classId = '', extra = {}) {
@@ -1047,6 +1074,10 @@ export default function DigitalAttendancePreviewPage() {
             </div>
             <div className="mt-3 flex flex-wrap gap-2"><button type="button" disabled={locationBusy} onClick={() => captureLocation('lokasi mitra PKL').catch(() => {})} className="button-secondary inline-flex min-h-10 items-center gap-2"><LocateFixed size={15}/>Ambil GPS di mitra</button><button type="button" disabled={!lastPosition || !partnerName.trim()} onClick={configurePartnerFence} className="button-primary inline-flex min-h-10 items-center gap-2">Simpan titik mitra</button></div>
             {partnerFence && <div className="mt-3 rounded-lg bg-emerald-50 p-3 text-xs text-emerald-800"><p className="font-semibold">{partnerFence.name}</p><p className="mt-1 tabular-nums">{partnerFence.latitude.toFixed(6)}, {partnerFence.longitude.toFixed(6)} · radius {partnerRadius} m</p></div>}
+            <div className="mt-4 border-t border-line pt-3">
+              <div className="mb-2 flex items-center justify-between gap-2"><h3 className="text-xs font-bold text-ink">Lokasi mitra tersimpan</h3><span className="text-[10px] text-muted">{readAttendancePreviewStore().pklSites.length} lokasi</span></div>
+              {readAttendancePreviewStore().pklSites.length ? <div className="space-y-2">{readAttendancePreviewStore().pklSites.map((site) => <div key={site.name} className="flex items-center gap-2 rounded-lg border border-line p-2"><button type="button" onClick={() => selectPartnerFence(site)} className="min-w-0 flex-1 text-left"><span className="block truncate text-xs font-semibold text-ink">{site.name}</span><span className="mt-1 block truncate text-[10px] text-muted">{site.address || 'Alamat belum diisi'} · radius {site.radius} m</span></button><button type="button" onClick={() => deletePartnerFence(site)} className="icon-button text-rose-700" aria-label={'Hapus lokasi ' + site.name}><Trash2 size={14}/></button></div>)}</div> : <p className="rounded-lg bg-canvas p-3 text-center text-[10px] text-muted">Belum ada lokasi mitra tersimpan.</p>}
+            </div>
           </SectionCard>
 
           <SectionCard title="Presensi siswa PKL" description="Masuk/pulang di lokasi mitra wajib melewati geofence dan melampirkan selfie.">
