@@ -288,7 +288,7 @@ export default function WakaHumastriPage() {
   const scopeKaprogRows = (rows) => isAdmin || !isKaprog
     ? rows
     : rows.filter((item) => allowedKaprogPrograms.includes(String(item.program || '').trim().toUpperCase()));
-  const scopeKaprogFields = (fields) => isKaprog && !isAdmin
+  const scopeKaprogFields = (fields, kind) => isKaprog && !isAdmin && ['proposal', 'placement'].includes(kind)
     ? fields.map((field) => field.name === 'program'
       ? { ...field, options: allowedKaprogPrograms.map((code) => ({ value: code, label: code })) }
       : field)
@@ -416,7 +416,7 @@ export default function WakaHumastriPage() {
     if (config) setModal({
       kind,
       ...config,
-      fields: scopeKaprogFields(config.fields),
+      fields: scopeKaprogFields(config.fields, kind),
       record: config.record ? { ...config.record, ...(isKaprog && !isAdmin && ['proposal', 'placement'].includes(kind) ? { program: allowedKaprogPrograms[0] || '' } : {}) } : undefined
     });
   }
@@ -439,7 +439,7 @@ export default function WakaHumastriPage() {
       mentorAssignment: { title: 'Ubah penugasan guru pembimbing PKL', fields: MENTOR_ASSIGNMENT_FIELDS }
     };
     const config = configs[kind];
-    setModal({ kind, ...config, fields: scopeKaprogFields(config.fields), record: { ...record } });
+    setModal({ kind, ...config, fields: scopeKaprogFields(config.fields, kind), record: { ...record } });
   }
 
   async function saveModal(values) {
