@@ -114,7 +114,11 @@ export default function EmployeeAttendancePage() {
     (user?.username && String(item.username || '').toLowerCase() === String(user.username).toLowerCase()) ||
     (user?.userId && String(item.personId || '') === String(user.userId))
   );
-  const pklSite = previewStore.pklSite;
+  const pklSites = previewStore.pklSites?.length ? previewStore.pklSites : (previewStore.pklSite ? [previewStore.pklSite] : []);
+  const studentCompany = [user?.pklCompanyName, user?.companyName, user?.mitraName, user?.dudiName, user?.pklCompany].find(Boolean);
+  const pklSite = studentCompany
+    ? pklSites.find((item) => String(item.name || '').trim().toLowerCase() === String(studentCompany).trim().toLowerCase()) || null
+    : pklSites.length === 1 ? pklSites[0] : null;
   const rules = previewStore.rules;
 
   useEffect(() => { const timer = window.setInterval(() => setNow(new Date()), 1000); return () => window.clearInterval(timer); }, []);
@@ -363,7 +367,7 @@ export default function EmployeeAttendancePage() {
     {isStudent && gradeTwelve && <section data-attendance-reveal className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
       <div className="flex items-center gap-2"><MapPin size={17} className="text-brand-700"/><h2 className="text-sm font-bold text-ink">Presensi PKL kelas XII</h2></div>
       <p className="mt-1 text-xs leading-5 text-muted">Presensi mandiri di lokasi mitra. Tidak perlu menunggu pembimbing datang membawa QR.</p>
-      {pklSite ? <div className="mt-3 rounded-xl bg-canvas p-3"><p className="text-xs font-semibold text-ink">{pklSite.name}</p><p className="mt-1 text-[10px] text-muted">Radius {pklSite.radius} m · GPS maksimum ±{rules.pklGpsMaxAccuracy} m</p></div> : <p className="mt-3 rounded-lg bg-amber-50 p-3 text-xs text-amber-800">Lokasi mitra PKL belum dikonfigurasi pada Admin preview.</p>}
+      {pklSite ? <div className="mt-3 rounded-xl bg-canvas p-3"><p className="text-xs font-semibold text-ink">{pklSite.name}</p><p className="mt-1 text-[10px] text-muted">Radius {pklSite.radius} m · GPS maksimum ±{rules.pklGpsMaxAccuracy} m</p></div> : <p className="mt-3 rounded-lg bg-amber-50 p-3 text-xs text-amber-800">{pklSites.length > 1 && !studentCompany ? 'Penempatan perusahaan pada akun siswa belum terhubung. Sistem tidak akan memilih lokasi mitra secara otomatis.' : studentCompany ? 'Lokasi untuk perusahaan ' + studentCompany + ' belum disiapkan oleh Admin.' : 'Lokasi mitra PKL belum dikonfigurasi pada Admin preview.'}</p>}
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         <label className="block"><span className="form-label">Jenis presensi</span><select value={pklAction} onChange={(event)=>setPklAction(event.target.value)} className="field-control" disabled={!pklSite || Boolean(pklRecord && pklRecord.action===pklAction)}><option value="MASUK">Masuk PKL</option><option value="PULANG">Pulang PKL</option></select></label>
         <label className="block"><span className="form-label">Catatan kegiatan (opsional)</span><input value={pklNote} onChange={(event)=>setPklNote(event.target.value)} className="field-control" placeholder="Ringkasan kegiatan hari ini"/></label>
