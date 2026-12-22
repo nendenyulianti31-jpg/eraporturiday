@@ -10,7 +10,7 @@ import {
 
 const STATUS_LABELS = {
   HADIR: 'Hadir', TERLAMBAT: 'Terlambat', SAKIT: 'Sakit', IZIN: 'Izin',
-  ALPA: 'Alpa', DISPENSASI: 'Dispensasi', 'MENUNGGU VERIFIKASI': 'Menunggu Verifikasi'
+  ALPA: 'Alpa', DISPENSASI: 'Dispensasi', PULANG_AWAL: 'Pulang Awal', 'MENUNGGU VERIFIKASI': 'Menunggu Verifikasi'
 };
 const statusTone = (status) => ({
   HADIR: 'bg-emerald-50 text-emerald-700',
@@ -19,6 +19,7 @@ const statusTone = (status) => ({
   IZIN: 'bg-violet-50 text-violet-700',
   ALPA: 'bg-rose-50 text-rose-700',
   DISPENSASI: 'bg-indigo-50 text-indigo-700',
+  PULANG_AWAL: 'bg-orange-50 text-orange-700',
   'Menunggu Verifikasi': 'bg-amber-50 text-amber-800'
 }[status] || 'bg-slate-100 text-slate-600');
 const fmtDate = (value) => value ? new Intl.DateTimeFormat('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(value + 'T00:00:00')) : '—';
