@@ -53,6 +53,8 @@ const iconMap = {
     { to: '/waka-kurikulum?module=erapor', label: 'Monitoring e-Rapor', icon: BookOpen },
     { to: '/waka-kurikulum?module=kalender', label: 'Kalender Akademik', icon: CalendarDays },
     { to: '/waka-kurikulum?module=presensi', label: 'QR Presensi Guru & Pegawai', icon: Fingerprint },
+    { to: '/waka-kurikulum?module=aturan', label: 'Aturan Presensi', icon: CalendarDays },
+    { to: '/presensi-monitoring', label: 'Monitoring Presensi Pegawai', icon: ClipboardCheck },
     { to: '/presensi-siswa-piket', label: 'QR Presensi Siswa & Guru Piket', icon: QrCode },
     { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint }
   ],
@@ -61,13 +63,15 @@ const iconMap = {
     { to: '/waka-kesiswaan?module=kedisiplinan', label: 'Kedisiplinan & Poin', icon: ShieldCheck },
     { to: '/waka-kesiswaan?module=ekstrakurikuler', label: 'Ekstrakurikuler', icon: Award },
     { to: '/waka-kesiswaan?module=ppdb', label: 'PPDB / SPMB', icon: ClipboardList },
-    { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint }
+    { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint },
+    { to: '/presensi-monitoring', label: 'Monitoring Presensi Siswa', icon: ClipboardCheck }
   ],
   KEPALA_SEKOLAH: [
     { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
     { to: '/kepala-sekolah?module=persetujuan', label: 'Persetujuan Dokumen', icon: FileCheck2 },
     { to: '/kepala-sekolah?module=monitoring', label: 'Monitoring Sekolah', icon: BarChart3 },
-    { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint }
+    { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint },
+    { to: '/presensi-monitoring', label: 'Ringkasan Presensi', icon: ClipboardCheck }
   ],
   WAKASEK_HUBIN: [
     { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
@@ -109,7 +113,8 @@ const iconMap = {
     { to: '/homeroom/notes', label: 'Catatan Wali Kelas', icon: ClipboardList },
     { to: '/homeroom/pkl', label: 'Penilaian PKL', icon: BriefcaseBusiness },
     { to: '/homeroom/print', label: 'Cetak Rapor', icon: Printer },
-    { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint }
+    { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint },
+    { to: '/presensi-monitoring', label: 'Rekap Presensi Kelas', icon: ClipboardCheck }
   ]
 };
 
@@ -142,7 +147,9 @@ const adminMenuGroups = [
     { id: 'previewGuruBK', label: 'Preview Guru BK', icon: ClipboardList },
     { id: 'previewSiswa', label: 'Preview Siswa', icon: GraduationCap },
     { id: 'previewPresensi', label: 'Preview Presensi Digital', icon: CalendarDays },
-    { id: 'previewPresensiPegawai', label: 'Preview Presensi Online Pegawai', icon: Fingerprint }
+    { id: 'previewPresensiPegawai', label: 'Preview Presensi Online Pegawai', icon: Fingerprint },
+    { id: 'previewPresensiMonitoring', label: 'Preview Monitoring Presensi', icon: ClipboardCheck },
+    { id: 'previewQrSiswa', label: 'Preview QR Siswa & Guru Piket', icon: QrCode }
   ] }
 ];
 
@@ -156,7 +163,9 @@ const adminPreviewPaths = {
   previewGuruBK: '/guru-bk?module=pembinaan',
   previewSiswa: '/preview-siswa',
   previewPresensi: '/preview-presensi',
-  previewPresensiPegawai: '/presensi-online'
+  previewPresensiPegawai: '/presensi-online',
+  previewPresensiMonitoring: '/presensi-monitoring',
+  previewQrSiswa: '/presensi-siswa-piket'
 };
 
 function adminMenuPath(id) {
@@ -345,6 +354,8 @@ export default function AppShell() {
     && !routeParams.has('module') && !routeParams.has('tab') && !routeParams.has('section');
   const showAcademicCalendarMini = isAdminOverview || isRoleOverview;
   const adminSection = location.pathname === '/presensi-online' ? 'previewPresensiPegawai'
+    : location.pathname === '/presensi-monitoring' ? 'previewPresensiMonitoring'
+    : location.pathname === '/presensi-siswa-piket' ? 'previewQrSiswa'
     : location.pathname === '/preview-presensi' ? 'previewPresensi'
     : location.pathname === '/preview-siswa' ? 'previewSiswa'
     : location.pathname === '/guru-bk' ? 'previewGuruBK'
@@ -374,6 +385,7 @@ export default function AppShell() {
     const order = [
       '/dashboard',
       '/presensi-online',
+      '/presensi-monitoring',
       '/presensi-siswa-piket',
       '/teacher?tab=nilai',
       '/teacher?tab=capaian',
@@ -409,7 +421,7 @@ export default function AppShell() {
     // Menu umum dihimpun dari seluruh role akun.
     const baseGroups = [
       { label: 'Ringkasan', match: (item) => item.to === '/dashboard' },
-      { label: 'Presensi', match: (item) => item.to === '/presensi-online' || item.to === '/presensi-siswa-piket' },
+      { label: 'Presensi', match: (item) => item.to === '/presensi-online' || item.to === '/presensi-siswa-piket' || item.to === '/presensi-monitoring' },
       { label: 'Akademik', match: (item) => item.to.startsWith('/teacher') },
       { label: 'Pengelolaan Rapor', match: (item) => item.to.startsWith('/homeroom/') },
       { label: 'Tata Usaha', match: (item) => item.to.startsWith('/tu') },
