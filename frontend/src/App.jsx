@@ -10,6 +10,7 @@ const TeacherAttendanceJournalPage = lazy(() => import('./pages/TeacherAttendanc
 const TeacherLearningMaterialsPage = lazy(() => import('./pages/TeacherLearningMaterialsPage.jsx'));
 const OverviewPage = lazy(() => import('./pages/OverviewPage.jsx'));
 const HomeroomModulePage = lazy(() => import('./pages/HomeroomModulePage.jsx'));
+const HomeroomCompletenessPage = lazy(() => import('./pages/HomeroomCompletenessPage.jsx'));
 const HomeroomPrintPage = lazy(() => import('./pages/HomeroomPrintPage.jsx'));
 const HomeroomPKLPage = lazy(() => import('./pages/HomeroomPKLPage.jsx'));
 const StaffTUPage = lazy(() => import('./pages/StaffTUPage.jsx'));
@@ -131,6 +132,7 @@ export default function App() {
       </Route>
       <Route element={<ProtectedLayout roles={['WALI_KELAS']} />}>
         <Route path="/homeroom" element={<Navigate to="/homeroom/attendance" replace />} />
+        <Route path="/homeroom/completeness" element={<HomeroomCompletenessPage />} />
         <Route path="/homeroom/attendance" element={<HomeroomModulePage section="absensi" />} />
         <Route path="/homeroom/kokurikuler" element={<HomeroomModulePage section="p5" />} />
         <Route path="/homeroom/extracurricular" element={<HomeroomModulePage section="ekskul" />} />
