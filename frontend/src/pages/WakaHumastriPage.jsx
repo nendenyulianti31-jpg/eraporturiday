@@ -281,6 +281,18 @@ export default function WakaHumastriPage() {
   const isHubin = roles.includes('WAKASEK_HUBIN');
   const isKaprog = roles.includes('KAPROG');
   const isAdmin = roles.includes('ADMIN');
+  const assignedProgramCodes = Array.isArray(user?.jurusanCodes)
+    ? user.jurusanCodes.map((code) => String(code || '').trim().toUpperCase()).filter(Boolean)
+    : [];
+  const allowedKaprogPrograms = isAdmin ? ['RPL', 'TKR', 'TPM'] : assignedProgramCodes;
+  const scopeKaprogRows = (rows) => isAdmin || !isKaprog
+    ? rows
+    : rows.filter((item) => allowedKaprogPrograms.includes(String(item.program || '').trim().toUpperCase()));
+  const scopeKaprogFields = (fields) => isKaprog && !isAdmin
+    ? fields.map((field) => field.name === 'program'
+      ? { ...field, options: allowedKaprogPrograms.map((code) => ({ value: code, label: code })) }
+      : field)
+    : fields;
   const currentUsername = normalizePklMentorUsername(user?.username);
   const [mentorAssignments, setMentorAssignments] = useState(() => readPklMentorAssignments());
   useEffect(() => {
@@ -299,7 +311,7 @@ export default function WakaHumastriPage() {
   const assignedClassNames = currentMentorAssignments.map((item) => item.className);
   const canAccessModule = isAdmin ||
     (selected?.group === 'Hubungan Industri · Sekolah' && isHubin) ||
-    (selected?.group === 'Program Keahlian · Kaprog' && isKaprog) ||
+    (selected?.group === 'Program Keahlian · Kaprog' && isKaprog && allowedKaprogPrograms.length > 0) ||
     (selected?.group === 'Tugas Pembimbing PKL' && isAssignedMentor);
   const [placements, setPlacements] = useState(INITIAL_PLACEMENTS);
   const [partners, setPartners] = useState(INITIAL_PARTNERS);
@@ -364,7 +376,7 @@ export default function WakaHumastriPage() {
     return sortRows(rows.filter((item) => searchable(item) && (statusFilter === 'Semua Status' || (options.status ? options.status(item) : item.status) === statusFilter)), sort);
   }
 
-  const filteredPlacements = useMemo(() => filterRows(placements, (item) => [item.id, item.student, item.nis, item.className, item.program, item.company, item.schoolMentor].join(' ').toLowerCase().includes(query.toLowerCase())), [placements, query, statusFilter, sort]);
+  const filteredPlacements = useMemo(() => filterRows(scopeKaprogRows(placements), (item) => [item.id, item.student, item.nis, item.className, item.program, item.company, item.schoolMentor].join(' ').toLowerCase().includes(query.toLowerCase())), [placements, query, statusFilter, sort, allowedKaprogPrograms, isKaprog, isAdmin]);
   const filteredPartners = useMemo(() => filterRows(partners, (item) => [item.id, item.name, item.sector, item.contactPerson, item.address, item.programs].join(' ').toLowerCase().includes(query.toLowerCase())), [partners, query, statusFilter, sort]);
   const filteredMonitorings = useMemo(() => filterRows(monitorings, (item) => [item.id, item.student, item.program, item.className, item.company, item.logbook, item.schoolVisit, item.note].join(' ').toLowerCase().includes(query.toLowerCase()), { status: (item) => item.logbook }), [monitorings, query, statusFilter, sort]);
   const filteredMentorAssignments = useMemo(() => filterRows(mentorAssignments, (item) => [item.teacherName, item.username, item.program, item.className].join(' ').toLowerCase().includes(query.toLowerCase())), [mentorAssignments, query, statusFilter, sort]);
@@ -377,7 +389,7 @@ export default function WakaHumastriPage() {
   const filteredAgreements = useMemo(() => filterRows(agreements, (item) => [item.partner, item.documentType, item.reference, item.archive].join(' ').toLowerCase().includes(query.toLowerCase())), [agreements, query, statusFilter, sort]);
   const filteredPklAdmin = useMemo(() => filterRows(pklAdmin, (item) => [item.year, item.program, item.guideline, item.letter].join(' ').toLowerCase().includes(query.toLowerCase())), [pklAdmin, query, statusFilter, sort]);
   const filteredSynchronizations = useMemo(() => filterRows(synchronizations, (item) => [item.program, item.activity, item.type, item.topic, item.industrySpeaker].join(' ').toLowerCase().includes(query.toLowerCase())), [synchronizations, query, statusFilter, sort]);
-  const filteredProposals = useMemo(() => filterRows(proposals, (item) => [item.program, item.company, item.sector, item.competency, item.proposedBy, item.pksDraft].join(' ').toLowerCase().includes(query.toLowerCase())), [proposals, query, statusFilter, sort]);
+  const filteredProposals = useMemo(() => filterRows(scopeKaprogRows(proposals), (item) => [item.program, item.company, item.sector, item.competency, item.proposedBy, item.pksDraft].join(' ').toLowerCase().includes(query.toLowerCase())), [proposals, query, statusFilter, sort, allowedKaprogPrograms, isKaprog, isAdmin]);
   const filteredTefa = useMemo(() => filterRows(tefa, (item) => [item.program, item.unit, item.product, item.schedule, item.quality].join(' ').toLowerCase().includes(query.toLowerCase())), [tefa, query, statusFilter, sort]);
 
   function toggleSort(key) {
@@ -391,9 +403,9 @@ export default function WakaHumastriPage() {
       agreement: { title: 'Tambah dokumen kerja sama induk', fields: AGREEMENT_FIELDS, record: { partner: '', documentType: 'MoU Induk Sekolah', reference: '', signedDate: today, expires: '', archive: 'Tersimpan', status: 'Aktif' } },
       pklAdmin: { title: 'Tambah pedoman / agenda PKL sekolah', fields: PKL_ADMIN_FIELDS, record: { year: '2026/2027', program: 'Semua Program', guideline: '', startDate: today, endDate: '', letter: '', status: 'Berlaku' } },
       synchronization: { title: 'Tambah sinkronisasi / kegiatan industri', fields: SYNC_FIELDS, record: { date: today, program: 'Semua Program', activity: '', type: 'Sinkronisasi', topic: '', industrySpeaker: '', budget: 'Diusulkan', report: 'Belum Dibuat', status: 'Persiapan' } },
-      proposal: { title: 'Usulkan mitra DUDI untuk jurusan', fields: PROPOSAL_FIELDS, record: { program: 'RPL', company: '', sector: '', competency: '', proposedBy: '', pksDraft: 'Belum Dibuat', status: 'Usulan Baru' } },
+      proposal: { title: 'Usulkan mitra DUDI untuk jurusan', fields: PROPOSAL_FIELDS, record: { program: allowedKaprogPrograms[0] || 'RPL', company: '', sector: '', competency: '', proposedBy: '', pksDraft: 'Belum Dibuat', status: 'Usulan Baru' } },
       tefa: { title: 'Tambah kegiatan Teaching Factory', fields: TEFA_FIELDS, record: { program: 'RPL', unit: '', product: '', schedule: '', students: 0, quality: 'Belum Diperiksa', status: 'Persiapan' } },
-      placement: { title: 'Tambah penempatan PKL jurusan', fields: PLACEMENT_FIELDS, record: { student: '', nis: '', className: '', program: 'RPL', company: '', schoolMentor: '', industryMentor: '', startDate: today, endDate: '', status: 'Menunggu Penempatan' } },
+      placement: { title: 'Tambah penempatan PKL jurusan', fields: PLACEMENT_FIELDS, record: { student: '', nis: '', className: '', program: allowedKaprogPrograms[0] || 'RPL', company: '', schoolMentor: '', industryMentor: '', startDate: today, endDate: '', status: 'Menunggu Penempatan' } },
       partner: { title: 'Tambah mitra DUDI', fields: PARTNER_FIELDS, record: { name: '', sector: '', contactPerson: '', phone: '', address: '', programs: 'PKL', mouUntil: '', status: 'Aktif' } },
       monitoring: { title: 'Tambah monitoring PKL', fields: MONITORING_FIELDS, record: { date: today, student: '', className: '', program: 'RPL', company: '', logbook: 'Belum Diisi', schoolVisit: 'Belum Dijadwalkan', technicalCompetency: '', finalScore: 0, note: '' } },
       job: { title: 'Tambah lowongan BKK', fields: JOB_FIELDS, record: { title: '', company: '', program: 'Semua Program', type: 'Full-time', deadline: today, vacancies: 1, status: 'Aktif' } },
@@ -401,7 +413,12 @@ export default function WakaHumastriPage() {
       mentorAssignment: { title: 'Tunjuk Guru Pembimbing PKL', fields: MENTOR_ASSIGNMENT_FIELDS, record: { teacherName: '', username: '', program: 'RPL', className: '', status: 'Aktif' } }
     };
     const config = configs[kind];
-    if (config) setModal({ kind, ...config });
+    if (config) setModal({
+      kind,
+      ...config,
+      fields: scopeKaprogFields(config.fields),
+      record: config.record ? { ...config.record, ...(isKaprog && !isAdmin && ['proposal', 'placement'].includes(kind) ? { program: allowedKaprogPrograms[0] || '' } : {}) } : undefined
+    });
   }
 
   function openEdit(kind, record) {
@@ -422,7 +439,7 @@ export default function WakaHumastriPage() {
       mentorAssignment: { title: 'Ubah penugasan guru pembimbing PKL', fields: MENTOR_ASSIGNMENT_FIELDS }
     };
     const config = configs[kind];
-    setModal({ kind, ...config, record: { ...record } });
+    setModal({ kind, ...config, fields: scopeKaprogFields(config.fields), record: { ...record } });
   }
 
   async function saveModal(values) {
@@ -466,11 +483,13 @@ export default function WakaHumastriPage() {
     } else if (modal.kind === 'synchronization') {
       if (!clean.activity?.trim() || !clean.topic?.trim() || !clean.industrySpeaker?.trim() || !clean.date) throw new Error('Lengkapi nama kegiatan, topik, narasumber, dan tanggal.');
     } else if (modal.kind === 'proposal') {
+      if (!clean.program || (isKaprog && !isAdmin && !allowedKaprogPrograms.includes(clean.program))) throw new Error('Program keahlian tidak termasuk cakupan akun Kaprog ini.');
       if (!clean.company?.trim() || !clean.sector?.trim() || !clean.competency?.trim() || !clean.proposedBy?.trim()) throw new Error('Lengkapi mitra, bidang, kesesuaian kompetensi, dan pengusul.');
     } else if (modal.kind === 'tefa') {
       if (!clean.unit?.trim() || !clean.product?.trim() || !clean.schedule?.trim()) throw new Error('Lengkapi unit, produk/jasa, dan jadwal operasional.');
       clean.students = Number(clean.students || 0);
     } else if (modal.kind === 'placement') {
+      if (!clean.program || (isKaprog && !isAdmin && !allowedKaprogPrograms.includes(clean.program))) throw new Error('Program keahlian tidak termasuk cakupan akun Kaprog ini.');
       if (!clean.student?.trim() || !clean.nis?.trim() || !clean.className?.trim() || !clean.company?.trim() || !clean.schoolMentor?.trim()) throw new Error('Lengkapi identitas siswa, mitra PKL, dan pembimbing sekolah.');
       if (clean.endDate && clean.startDate && clean.endDate < clean.startDate) throw new Error('Tanggal selesai tidak boleh lebih awal dari tanggal mulai.');
       clean.student = clean.student.trim();
@@ -868,7 +887,11 @@ export default function WakaHumastriPage() {
     );
   }
 
-  if (!selected || !canAccessModule) return <Navigate to="/dashboard" replace/>;
+  if (!selected) return <Navigate to="/dashboard" replace/>;
+  if (isKaprog && !isAdmin && !allowedKaprogPrograms.length && selected.group === 'Program Keahlian · Kaprog') {
+    return <div className="mx-auto w-full max-w-3xl rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900"><h2 className="font-bold">Program Keahlian belum ditetapkan</h2><p className="mt-1 leading-6">Hubungi Admin untuk menetapkan cakupan jurusan pada akun Kaprog ini. Menu dan data jurusan akan tersedia setelah penetapan disimpan.</p></div>;
+  }
+  if (!canAccessModule) return <Navigate to="/dashboard" replace/>;
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-5">
