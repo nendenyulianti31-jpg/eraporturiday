@@ -24,7 +24,7 @@ const APP = Object.freeze({
 /** Kolom sheet adalah kontrak database. Urutan kolom tidak boleh diubah tanpa migrasi. */
 const SCHEMAS = Object.freeze({
   Pengaturan: ['settingKey', 'settingValue', 'settingType', 'updatedAt', 'updatedBy'],
-  Users: ['userId', 'username', 'fullName', 'roles', 'passwordSalt', 'passwordHash', 'passwordAlgorithm', 'isActive', 'mustChangePassword', 'createdAt', 'updatedAt', 'gender'],
+  Users: ['userId', 'username', 'fullName', 'roles', 'passwordSalt', 'passwordHash', 'passwordAlgorithm', 'isActive', 'mustChangePassword', 'createdAt', 'updatedAt', 'gender', 'jurusanIds'],
   Jurusan: ['jurusanId', 'code', 'name', 'isActive', 'createdAt', 'updatedAt'],
   Kelas: ['classId', 'className', 'jurusanId', 'tingkat', 'academicYear', 'homeroomTeacherId', 'isActive', 'createdAt', 'updatedAt'],
   Siswa: ['studentId', 'nis', 'nisn', 'fullName', 'gender', 'birthPlace', 'birthDate', 'address', 'classId', 'enrollmentYear', 'isActive', 'createdAt', 'updatedAt'],
@@ -615,12 +615,23 @@ function normalizeProfileGender_(value) {
 }
 
 function publicUser_(user) {
+  const roles = normalizeRoleList_(user.roles);
+  const jurusanIds = parseJsonArray_(user.jurusanIds);
+  const jurusanRows = roles.indexOf('KAPROG') !== -1 && jurusanIds.length
+    ? getReferenceRows_('Jurusan')
+    : [];
+  const jurusanCodes = jurusanRows
+    .filter(function (major) { return jurusanIds.indexOf(String(major.jurusanId)) !== -1 && toBoolean_(major.isActive); })
+    .map(function (major) { return String(major.code || '').trim().toUpperCase(); })
+    .filter(Boolean);
   return {
     userId: user.userId,
     username: user.username,
     fullName: user.fullName,
     gender: normalizeProfileGender_(user.gender),
-    roles: normalizeRoleList_(user.roles),
+    roles: roles,
+    jurusanIds: jurusanIds,
+    jurusanCodes: jurusanCodes,
     isActive: toBoolean_(user.isActive),
     mustChangePassword: toBoolean_(user.mustChangePassword),
     isSwitchedAccess: Boolean(user._isSwitchedAccess),
@@ -1527,6 +1538,27 @@ function normalizeRoles_(roles) {
   return unique;
 }
 
+function normalizeKaprogJurusanIds_(jurusanIds, roles) {
+  const roleList = Array.isArray(roles) ? roles : normalizeRoleList_(roles);
+  if (roleList.indexOf('KAPROG') === -1) return [];
+  const source = Array.isArray(jurusanIds) ? jurusanIds : parseJsonArray_(jurusanIds);
+  const unique = Array.from(new Set(source.map(function (id) {
+    return String(id || '').trim();
+  }).filter(Boolean)));
+  if (!unique.length) {
+    throw apiError_('VALIDATION_ERROR', 'Akun Kaprog wajib memiliki minimal satu Program Keahlian.');
+  }
+  const activeMajors = getReferenceRows_('Jurusan').filter(function (major) {
+    return toBoolean_(major.isActive);
+  });
+  const validIds = activeMajors.map(function (major) { return String(major.jurusanId); });
+  const invalid = unique.filter(function (id) { return validIds.indexOf(id) === -1; });
+  if (invalid.length) {
+    throw apiError_('VALIDATION_ERROR', 'Program Keahlian Kaprog tidak ditemukan atau sudah tidak aktif. Periksa kembali pilihan jurusan.');
+  }
+  return unique;
+}
+
 function createUser_(data, actor) {
   const username = requiredString_(data.username, 'Username', 60).toLowerCase();
   if (!/^[a-z0-9._-]{3,60}$/.test(username)) throw apiError_('VALIDATION_ERROR', 'Username harus 3-60 karakter: huruf kecil, angka, titik, garis bawah, atau tanda hubung.');
@@ -1560,11 +1592,12 @@ function createUser_(data, actor) {
     })) {
       throw apiError_('DUPLICATE', 'Username sudah digunakan.');
     }
+    const jurusanIds = normalizeKaprogJurusanIds_(data.jurusanIds, roles);
     const now = nowIso_();
     const record = Object.assign({
       userId: makeId_(), username: username, fullName: fullName, roles: JSON.stringify(roles),
       isActive: true, mustChangePassword: toBoolean_(data.mustChangePassword), createdAt: now, updatedAt: now,
-      gender: normalizeProfileGender_(data.gender)
+      gender: normalizeProfileGender_(data.gender), jurusanIds: JSON.stringify(jurusanIds)
     }, credentials);
     appendRecords_('Users', [record]);
     CacheService.getScriptCache().remove('users:rows:v1');
@@ -1595,8 +1628,13 @@ function updateUser_(data, actor) {
     if (data.gender !== undefined) next.gender = normalizeProfileGender_(data.gender);
     if (data.roles !== undefined) next.roles = JSON.stringify(normalizeRoles_(data.roles));
     if (data.isActive !== undefined) next.isActive = data.isActive === true || String(data.isActive).toLowerCase() === 'true';
-    const currentRoles = parseJsonArray_(current.roles);
-    const nextRoles = parseJsonArray_(next.roles);
+    const currentRoles = normalizeRoleList_(current.roles);
+    const nextRoles = normalizeRoleList_(next.roles);
+    const nextJurusanIds = normalizeKaprogJurusanIds_(
+      data.jurusanIds !== undefined ? data.jurusanIds : parseJsonArray_(current.jurusanIds),
+      nextRoles
+    );
+    next.jurusanIds = JSON.stringify(nextJurusanIds);
     const disablingAccount = toBoolean_(current.isActive) && !toBoolean_(next.isActive);
     const removingTeacherRole = currentRoles.indexOf('GURU_MAPEL') !== -1 && nextRoles.indexOf('GURU_MAPEL') === -1;
     const removingHomeroomRole = currentRoles.indexOf('WALI_KELAS') !== -1 && nextRoles.indexOf('WALI_KELAS') === -1;
@@ -1634,7 +1672,7 @@ function updateUser_(data, actor) {
     writeRecord_('Users', current._rowNumber, next);
     invalidateReferenceCache_('Users');
     try {
-      addLog_(actor, 'UPDATE', 'Users', userId, { fields: ['username', 'fullName', 'gender', 'roles', 'isActive'].filter(function (field) { return data[field] !== undefined; }) });
+      addLog_(actor, 'UPDATE', 'Users', userId, { fields: ['username', 'fullName', 'gender', 'roles', 'jurusanIds', 'isActive'].filter(function (field) { return data[field] !== undefined; }) });
     } catch (auditError) {
       invalidateReferenceCache_('Users');
       rollbackSingleRecordAfterAuditFailure_('Users', 'userId', next, current, auditError, 'Perubahan akun');
