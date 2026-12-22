@@ -283,7 +283,6 @@ export default function TeacherLearningMaterialsPage() {
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-700">Guru Mapel / Guru Produktif</p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-ink">Materi &amp; Tugas</h1>
-          <p className="mt-1 text-sm text-muted">Bagikan bahan belajar dan tugas ke kelas sesuai penugasan mengajar Anda.</p>
         </div>
         <button ref={createButtonRef} type="button" onClick={openCreateForm} className="button-primary min-h-11 gap-2">
           <Plus size={16}/> Buat Materi / Tugas
@@ -452,7 +451,7 @@ export default function TeacherLearningMaterialsPage() {
           <div className="flex flex-col items-center py-9 text-center">
             <ClipboardList size={28} className="text-slate-300"/>
             <p className="mt-3 text-sm font-semibold text-ink">Belum ada materi atau tugas</p>
-            <button type="button" onClick={openCreateForm} className="button-primary mt-4 min-h-11 gap-2">
+            <button ref={createButtonRef} type="button" onClick={openCreateForm} disabled={!selectedAssignment || loading} className="button-primary mt-4 min-h-11 gap-2 disabled:opacity-50">
               <Plus size={16}/> Tambah Materi / Tugas
             </button>
           </div>
