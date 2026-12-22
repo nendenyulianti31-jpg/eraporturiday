@@ -55,6 +55,7 @@ function defaultPath(user) {
   const rawRoles = Array.isArray(user?.roles) ? user.roles : [];
   const roles = rawRoles.map((role) => role === 'WAKA_HUMASTRI_KAPROG' ? 'KAPROG' : role);
   if (roles.includes('ADMIN')) return '/admin';
+  if (roles.length === 1 && roles.includes('SISWA')) return '/siswa';
   if (roles.length) return '/dashboard';
   return '/role-access';
 }
@@ -99,6 +100,9 @@ export default function App() {
       </Route>
       <Route element={<ProtectedLayout roles={['ADMIN']} />}>
         <Route path="/preview-siswa" element={<StudentPortalPreviewPage />} />
+      </Route>
+      <Route element={<ProtectedLayout roles={['SISWA', 'ADMIN']} />}>
+        <Route path="/siswa" element={<StudentPortalPreviewPage />} />
       </Route>
       <Route element={<ProtectedLayout roles={['ADMIN', 'STAF_TU', 'BENDAHARA', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'KAPROG', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'SISWA']} />}>
         <Route path="/presensi-online" element={<EmployeeAttendancePage />} />
