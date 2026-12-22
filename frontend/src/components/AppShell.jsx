@@ -314,7 +314,16 @@ export default function AppShell() {
   const isRoleOverview = ['/dashboard', '/tu', '/bendahara', '/kepala-sekolah', '/waka-kurikulum', '/waka-kesiswaan', '/waka-humastri'].includes(location.pathname)
     && !routeParams.has('module') && !routeParams.has('tab') && !routeParams.has('section');
   const showAcademicCalendarMini = isAdminOverview || isRoleOverview;
-  const adminSection = location.pathname === '/preview-presensi' ? 'previewPresensi' : (location.pathname === '/preview-siswa' ? 'previewSiswa' : (location.pathname === '/guru-bk' ? 'previewGuruBK' : (location.pathname === '/tu' ? 'previewTU' : (location.pathname === '/bendahara' ? 'previewBendahara' : (location.pathname === '/kepala-sekolah' ? 'previewKepalaSekolah' : (location.pathname === '/waka-kurikulum' ? 'previewWakaKurikulum' : (location.pathname === '/waka-kesiswaan' ? 'previewWakaKesiswaan' : (location.pathname === '/waka-humastri' ? 'previewWakaHumastri' : (new URLSearchParams(location.search).get('section') || 'overview'))))))));
+  const adminSection = location.pathname === '/preview-presensi' ? 'previewPresensi'
+    : location.pathname === '/preview-siswa' ? 'previewSiswa'
+    : location.pathname === '/guru-bk' ? 'previewGuruBK'
+    : location.pathname === '/tu' ? 'previewTU'
+    : location.pathname === '/bendahara' ? 'previewBendahara'
+    : location.pathname === '/kepala-sekolah' ? 'previewKepalaSekolah'
+    : location.pathname === '/waka-kurikulum' ? 'previewWakaKurikulum'
+    : location.pathname === '/waka-kesiswaan' ? 'previewWakaKesiswaan'
+    : location.pathname === '/waka-humastri' ? 'previewWakaHumastri'
+    : (new URLSearchParams(location.search).get('section') || 'overview');
   const activeAdminItem = adminMenuGroups.flatMap((group) => group.items).find((item) => item.id === adminSection);
   const activeAdminGroup = adminMenuGroups.find((group) => group.items.some((item) => item.id === adminSection))?.label || 'Ringkasan';
   // Semua kelompok menu terbuka saat pertama kali masuk. Setiap kelompok
