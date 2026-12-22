@@ -51,6 +51,7 @@ const iconMap = {
     { to: '/waka-kurikulum?module=beban', label: 'Pembagian Jam Mengajar', icon: Users },
     { to: '/waka-kurikulum?module=erapor', label: 'Monitoring e-Rapor', icon: BookOpen },
     { to: '/waka-kurikulum?module=kalender', label: 'Kalender Akademik', icon: CalendarDays },
+    { to: '/waka-kurikulum?module=presensi', label: 'QR Presensi Guru & Pegawai', icon: Fingerprint },
     { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint }
   ],
   WAKA_KESISWAAN: [
