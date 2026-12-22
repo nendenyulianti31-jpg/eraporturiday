@@ -230,7 +230,7 @@ export default function EmployeeAttendancePage() {
     } catch (failure) { setError(failure.message); }
   }
 
-  function submitLeaveRequest(event) {
+  function submitLeaveRequest(event, typeOverride = '') {
     event.preventDefault();
     setError(''); setMessage('');
     if (!requestReason.trim() || requestReason.trim().length < 5) {
@@ -251,7 +251,7 @@ export default function EmployeeAttendancePage() {
         roleLabel,
         classId: user?.classId || '',
         className: user?.className || user?.class || user?.kelas || '',
-        type: requestType,
+        type: typeOverride || requestType,
         dateFrom: requestDateFrom,
         dateTo: requestDateTo,
         reason: requestReason.trim(),
@@ -332,22 +332,30 @@ export default function EmployeeAttendancePage() {
   const myRecentEvents = accountEvents.slice(0, 12);
 
   return <div className="employee-attendance-page space-y-5 pb-8 sm:space-y-6">
-    <section data-attendance-reveal className="relative isolate overflow-hidden rounded-3xl bg-gradient-to-br from-[#102b50] via-[#173e70] to-[#24558c] p-5 text-white shadow-xl sm:p-7 lg:p-8">
-      <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full border border-white/10 bg-white/[0.04]"/>
-      <div className="relative z-10 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-        <div className="min-w-0"><div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[.16em] text-blue-100"><Fingerprint size={14}/> {isStudent ? 'Presensi Online Siswa' : 'Presensi Online Pegawai'}</div><p className="mt-5 text-sm text-blue-100">Selamat datang,</p><h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">{fullName}</h1><p className="mt-2 text-sm text-blue-100">{roleLabel} · SMK Tutwuri Handayani</p></div>
-        <div className="rounded-2xl border border-white/15 bg-white/10 p-4 backdrop-blur-sm lg:min-w-[260px]"><div className="flex items-center gap-2 text-xs font-medium text-blue-100"><CalendarDays size={15}/>{currentDate}</div><p className="mt-2 text-3xl font-bold tabular-nums tracking-tight sm:text-4xl">{fmtTime(now)}</p><p className="mt-1 text-[11px] text-blue-100/80">Waktu perangkat · WIB</p></div>
+    <section data-attendance-reveal className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <p className="text-xs font-semibold text-brand-700">Presensi Online</p>
+          <h1 className="mt-1 truncate text-xl font-bold tracking-tight text-ink">{fullName}</h1>
+          <p className="mt-1 text-xs text-muted">{roleLabel}{isStudent && gradeTwelve ? ' · Kelas XII' : ''}</p>
+        </div>
+        <div className="flex items-center gap-2 rounded-xl bg-canvas px-3 py-2 text-sm tabular-nums text-ink sm:shrink-0">
+          <CalendarDays size={15} className="text-brand-700"/>
+          <span>{currentDate}</span>
+          <span className="text-slate-300">·</span>
+          <strong className="font-semibold">{fmtTime(now)}</strong>
+        </div>
       </div>
-      <div className="relative z-10 mt-6 flex flex-wrap items-center gap-2"><span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-[11px] text-blue-50"><UserRound size={13}/>{user?.username || 'Akun aktif'}</span><span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-[11px] text-blue-50"><ShieldCheck size={13}/>Identitas mengikuti akun login</span>{isStudent && <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-[11px] text-blue-50"><GraduationCap size={13}/>{gradeTwelve ? 'Kelas XII' : 'Siswa'}</span>}</div>
     </section>
 
-    <div role="tablist" aria-label="Bagian presensi" className="grid grid-cols-2 gap-2 rounded-xl border border-line bg-white p-1.5">
+    <div role="tablist" aria-label="Bagian presensi" className={'grid gap-2 rounded-xl border border-line bg-white p-1.5 ' + (isStudent && gradeTwelve ? 'grid-cols-3' : 'grid-cols-2')}>
       <button id="tab-presensi" type="button" role="tab" aria-selected={activeTab === 'PRESENSI'} aria-controls="presensi-panel" onClick={() => { setActiveTab('PRESENSI'); setError(''); setMessage(''); setCameraStatus(''); }} className={'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 text-xs font-semibold transition sm:text-sm ' + (activeTab === 'PRESENSI' ? 'bg-brand-700 text-white shadow-sm' : 'text-slate-600 hover:bg-canvas')}>
         <QrCode size={16}/> Presensi
       </button>
       <button id="tab-pengajuan" type="button" role="tab" aria-selected={activeTab === 'PENGAJUAN'} aria-controls="pengajuan-panel" onClick={() => { setActiveTab('PENGAJUAN'); setError(''); setMessage(''); setCameraStatus(''); }} className={'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 text-xs font-semibold transition sm:text-sm ' + (activeTab === 'PENGAJUAN' ? 'bg-brand-700 text-white shadow-sm' : 'text-slate-600 hover:bg-canvas')}>
-        <FileCheck2 size={16}/> {isStudent && gradeTwelve ? 'Pengajuan & PKL' : 'Pengajuan'}
+        <FileCheck2 size={16}/> Pengajuan
       </button>
+      {isStudent && gradeTwelve && <button id="tab-pkl" type="button" role="tab" aria-selected={activeTab === 'PKL'} aria-controls="pkl-panel" onClick={() => { setActiveTab('PKL'); setError(''); setMessage(''); setCameraStatus(''); }} className={'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 text-xs font-semibold transition sm:text-sm ' + (activeTab === 'PKL' ? 'bg-brand-700 text-white shadow-sm' : 'text-slate-600 hover:bg-canvas')}><MapPin size={16}/> Presensi PKL</button>}
     </div>
 
     {activeTab === 'PRESENSI' && (
@@ -384,41 +392,63 @@ export default function EmployeeAttendancePage() {
       </div>
     )}
 
+    {activeTab === 'PKL' && isStudent && gradeTwelve && (
+      <div id="pkl-panel" role="tabpanel" aria-labelledby="tab-pkl" className="space-y-5">
+        {error && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs text-rose-800">{error}</div>}
+        {message && <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-xs text-emerald-800">{message}</div>}
+      <section data-attendance-reveal className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
+        <div className="flex items-center gap-2"><MapPin size={17} className="text-brand-700"/><h2 className="text-sm font-bold text-ink">Presensi PKL kelas XII</h2></div>
+        <p className="mt-1 text-xs leading-5 text-muted">Presensi mandiri di lokasi mitra. Tidak perlu menunggu pembimbing datang membawa QR.</p>
+        {pklSite ? <div className="mt-3 rounded-xl bg-canvas p-3"><p className="text-xs font-semibold text-ink">{pklSite.name}</p><p className="mt-1 text-[10px] text-muted">Radius {pklSite.radius} m · GPS maksimum ±{rules.pklGpsMaxAccuracy} m</p></div> : <p className="mt-3 rounded-lg bg-amber-50 p-3 text-xs text-amber-800">{pklSites.length > 1 && !studentCompany ? 'Penempatan perusahaan pada akun siswa belum terhubung. Sistem tidak akan memilih lokasi mitra secara otomatis.' : studentCompany ? 'Lokasi untuk perusahaan ' + studentCompany + ' belum disiapkan oleh Admin.' : 'Lokasi mitra PKL belum dikonfigurasi pada Admin preview.'}</p>}
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <label className="block"><span className="form-label">Jenis presensi</span><select value={pklAction} onChange={(event)=>setPklAction(event.target.value)} className="field-control" disabled={!pklSite || Boolean(pklRecord && pklRecord.action===pklAction)}><option value="MASUK">Masuk PKL</option><option value="PULANG">Pulang PKL</option></select></label>
+          <label className="block"><span className="form-label">Catatan kegiatan (opsional)</span><input value={pklNote} onChange={(event)=>setPklNote(event.target.value)} className="field-control" placeholder="Ringkasan kegiatan hari ini"/></label>
+        </div>
+        <label className="mt-3 flex min-h-24 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 bg-canvas p-3 text-center hover:border-brand-300">
+          {pklPhoto ? <img src={pklPhoto} alt="Selfie presensi PKL" className="max-h-36 rounded-lg object-cover"/> : <Camera size={22} className="text-brand-700"/>}
+          <span className="text-xs font-semibold text-ink">{pklPhoto ? 'Ganti selfie' : 'Ambil selfie / pilih dari galeri'}</span>
+          <span className="text-[10px] text-muted">Foto maksimal 1 MB untuk preview</span>
+          <input type="file" accept="image/*" capture="user" onChange={handlePklPhoto} className="sr-only"/>
+        </label>
+        <button type="button" onClick={recordPklAttendance} disabled={!pklSite || !pklPhoto || pklBusy || Boolean(pklRecord && pklRecord.action===pklAction)} className="button-primary mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 disabled:opacity-50"><MapPin size={15}/>{pklBusy ? 'Memeriksa GPS…' : 'Validasi GPS + selfie & catat'}</button>
+        {pklRecord && <p className="mt-3 rounded-lg bg-emerald-50 p-3 text-xs text-emerald-800">Presensi PKL {pklRecord.action==='MASUK'?'masuk':'pulang'} tercatat pukul {fmtTime(new Date(pklRecord.at || pklRecord.timestamp))}.</p>}
+      </section>
+        <section data-attendance-reveal className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
+          <div className="flex items-center gap-2"><FileCheck2 size={17} className="text-brand-700"/><h2 className="text-sm font-bold text-ink">Verifikasi PKL</h2></div>
+          <form onSubmit={(event) => submitLeaveRequest(event, 'Verifikasi PKL')} className="mt-4 grid gap-3 sm:grid-cols-2">
+            <label className="block"><span className="form-label">Tanggal mulai</span><input type="date" required min={dateKey} value={requestDateFrom} onChange={(event)=>{setRequestDateFrom(event.target.value);if(requestDateTo<event.target.value)setRequestDateTo(event.target.value);}} className="field-control"/></label>
+            <label className="block"><span className="form-label">Tanggal selesai</span><input type="date" required min={requestDateFrom} value={requestDateTo} onChange={(event)=>setRequestDateTo(event.target.value)} className="field-control"/></label>
+            <label className="block"><span className="form-label">Bukti pendukung</span><input type="file" accept="image/*" onChange={handleRequestAttachment} className="field-control min-h-10 text-xs"/></label>
+            <label className="block sm:col-span-2"><span className="form-label">Kendala GPS / lokasi</span><textarea required minLength={5} rows={3} value={requestReason} onChange={(event)=>setRequestReason(event.target.value)} className="field-control" placeholder="Jelaskan kendala saat presensi PKL…"/></label>
+            <div className="sm:col-span-2"><button type="submit" disabled={requestBusy} className="button-primary inline-flex min-h-10 items-center gap-2 disabled:opacity-50"><FileCheck2 size={15}/>{requestBusy ? 'Mengirim…' : 'Ajukan Verifikasi PKL'}</button></div>
+          </form>
+          <div className="mt-4 border-t border-line pt-4"><h3 className="text-xs font-bold text-ink">Status verifikasi PKL</h3><div className="mt-2 space-y-2">
+            {myRequests.filter((item) => item.type === 'Verifikasi PKL').slice(0,5).map((item)=><div key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-canvas p-3"><div><p className="text-xs font-semibold text-ink">{item.dateFrom}{item.dateTo!==item.dateFrom?' – '+item.dateTo:''}</p><p className="mt-1 text-[10px] text-muted">{item.reason}</p></div><span className={'rounded-full px-2 py-1 text-[10px] font-semibold '+(item.status==='Disetujui'?'bg-emerald-50 text-emerald-700':item.status==='Ditolak'?'bg-rose-50 text-rose-700':'bg-amber-50 text-amber-800')}>{item.status}</span></div>)}
+            {!myRequests.some((item) => item.type === 'Verifikasi PKL') && <p className="py-4 text-center text-xs text-muted">Belum ada pengajuan verifikasi.</p>}
+          </div></div>
+        </section>
+      </div>
+    )}
+
     {activeTab === 'PENGAJUAN' && (
       <div id="pengajuan-panel" role="tabpanel" aria-labelledby="tab-pengajuan" className="space-y-5">
         {error && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs text-rose-800">{error}</div>}
         {message && <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-xs text-emerald-800">{message}</div>}
-    {isStudent && gradeTwelve && <section data-attendance-reveal className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
-      <div className="flex items-center gap-2"><MapPin size={17} className="text-brand-700"/><h2 className="text-sm font-bold text-ink">Presensi PKL kelas XII</h2></div>
-      <p className="mt-1 text-xs leading-5 text-muted">Presensi mandiri di lokasi mitra. Tidak perlu menunggu pembimbing datang membawa QR.</p>
-      {pklSite ? <div className="mt-3 rounded-xl bg-canvas p-3"><p className="text-xs font-semibold text-ink">{pklSite.name}</p><p className="mt-1 text-[10px] text-muted">Radius {pklSite.radius} m · GPS maksimum ±{rules.pklGpsMaxAccuracy} m</p></div> : <p className="mt-3 rounded-lg bg-amber-50 p-3 text-xs text-amber-800">{pklSites.length > 1 && !studentCompany ? 'Penempatan perusahaan pada akun siswa belum terhubung. Sistem tidak akan memilih lokasi mitra secara otomatis.' : studentCompany ? 'Lokasi untuk perusahaan ' + studentCompany + ' belum disiapkan oleh Admin.' : 'Lokasi mitra PKL belum dikonfigurasi pada Admin preview.'}</p>}
-      <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        <label className="block"><span className="form-label">Jenis presensi</span><select value={pklAction} onChange={(event)=>setPklAction(event.target.value)} className="field-control" disabled={!pklSite || Boolean(pklRecord && pklRecord.action===pklAction)}><option value="MASUK">Masuk PKL</option><option value="PULANG">Pulang PKL</option></select></label>
-        <label className="block"><span className="form-label">Catatan kegiatan (opsional)</span><input value={pklNote} onChange={(event)=>setPklNote(event.target.value)} className="field-control" placeholder="Ringkasan kegiatan hari ini"/></label>
-      </div>
-      <label className="mt-3 flex min-h-24 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 bg-canvas p-3 text-center hover:border-brand-300">
-        {pklPhoto ? <img src={pklPhoto} alt="Selfie presensi PKL" className="max-h-36 rounded-lg object-cover"/> : <Camera size={22} className="text-brand-700"/>}
-        <span className="text-xs font-semibold text-ink">{pklPhoto ? 'Ganti selfie' : 'Ambil selfie / pilih dari galeri'}</span>
-        <span className="text-[10px] text-muted">Foto maksimal 1 MB untuk preview</span>
-        <input type="file" accept="image/*" capture="user" onChange={handlePklPhoto} className="sr-only"/>
-      </label>
-      <button type="button" onClick={recordPklAttendance} disabled={!pklSite || !pklPhoto || pklBusy || Boolean(pklRecord && pklRecord.action===pklAction)} className="button-primary mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 disabled:opacity-50"><MapPin size={15}/>{pklBusy ? 'Memeriksa GPS…' : 'Validasi GPS + selfie & catat'}</button>
-      {pklRecord && <p className="mt-3 rounded-lg bg-emerald-50 p-3 text-xs text-emerald-800">Presensi PKL {pklRecord.action==='MASUK'?'masuk':'pulang'} tercatat pukul {fmtTime(new Date(pklRecord.at || pklRecord.timestamp))}.</p>}
-    </section>}
+
 
     <section data-attendance-reveal className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
-      <div className="flex items-center gap-2"><FileCheck2 size={17} className="text-brand-700"/><h2 className="text-sm font-bold text-ink">Pengajuan Izin, Sakit & Dispensasi</h2></div>
+      <div className="flex items-center gap-2"><FileCheck2 size={17} className="text-brand-700"/><h2 className="text-sm font-bold text-ink">Izin, Sakit & Dispensasi</h2></div>
       <p className="mt-1 text-xs leading-5 text-muted">Ajukan izin, sakit, atau dispensasi sesuai tanggal.</p>
       <form onSubmit={submitLeaveRequest} className="mt-4 grid gap-3 sm:grid-cols-2">
-        <label className="block"><span className="form-label">Jenis pengajuan</span><select value={requestType} onChange={(event)=>setRequestType(event.target.value)} className="field-control"><option>Izin</option><option>Sakit</option><option>Dispensasi</option>{isStudent && gradeTwelve && <option value="Verifikasi PKL">Verifikasi PKL (GPS bermasalah)</option>}</select></label>
+        <label className="block"><span className="form-label">Jenis pengajuan</span><select value={requestType} onChange={(event)=>setRequestType(event.target.value)} className="field-control"><option>Izin</option><option>Sakit</option><option>Dispensasi</option></select></label>
         <label className="block"><span className="form-label">Tanggal mulai</span><input type="date" required min={dateKey} value={requestDateFrom} onChange={(event)=>{setRequestDateFrom(event.target.value);if(requestDateTo<event.target.value)setRequestDateTo(event.target.value);}} className="field-control"/></label>
         <label className="block"><span className="form-label">Tanggal selesai</span><input type="date" required min={requestDateFrom} value={requestDateTo} onChange={(event)=>setRequestDateTo(event.target.value)} className="field-control"/></label>
         <label className="block"><span className="form-label">Bukti pendukung (opsional)</span><input type="file" accept="image/*" onChange={handleRequestAttachment} className="field-control min-h-10 text-xs"/></label>
-        <label className="block sm:col-span-2"><span className="form-label">Alasan pengajuan</span><textarea required minLength={5} rows={3} value={requestReason} onChange={(event)=>setRequestReason(event.target.value)} className="field-control" placeholder={requestType==='Verifikasi PKL'?'Jelaskan kendala GPS dan lokasi PKL. Lampiran bukti sangat disarankan.':'Jelaskan alasan izin, sakit, atau dispensasi…'}/></label>
+        <label className="block sm:col-span-2"><span className="form-label">Alasan pengajuan</span><textarea required minLength={5} rows={3} value={requestReason} onChange={(event)=>setRequestReason(event.target.value)} className="field-control" placeholder="Jelaskan alasan izin, sakit, atau dispensasi…"/></label>
         {requestAttachment && <p className="text-[10px] text-muted sm:col-span-2">Lampiran: {requestAttachment.name}</p>}
         <div className="sm:col-span-2"><button type="submit" disabled={requestBusy} className="button-primary inline-flex min-h-10 items-center gap-2 disabled:opacity-50"><FileCheck2 size={15}/>{requestBusy?'Mengirim…':'Kirim Pengajuan'}</button></div>
       </form>
-      <div className="mt-4 border-t border-line pt-4"><h3 className="text-xs font-bold text-ink">Status pengajuan saya</h3><div className="mt-2 space-y-2">{myRequests.slice(0,5).map((item)=><div key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-canvas p-3"><div><p className="text-xs font-semibold text-ink">{item.type} · {item.dateFrom}{item.dateTo!==item.dateFrom?' – '+item.dateTo:''}</p><p className="mt-1 text-[10px] text-muted">{item.reason}</p></div><span className={'rounded-full px-2 py-1 text-[10px] font-semibold '+(item.status==='Disetujui'?'bg-emerald-50 text-emerald-700':item.status==='Ditolak'?'bg-rose-50 text-rose-700':'bg-amber-50 text-amber-800')}>{item.status}</span></div>)}{!myRequests.length&&<p className="py-5 text-center text-xs text-muted">Belum ada pengajuan.</p>}</div></div>
+      <div className="mt-4 border-t border-line pt-4"><h3 className="text-xs font-bold text-ink">Status pengajuan saya</h3><div className="mt-2 space-y-2">{myRequests.filter((item) => item.type !== 'Verifikasi PKL').slice(0,5).map((item)=><div key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-canvas p-3"><div><p className="text-xs font-semibold text-ink">{item.type} · {item.dateFrom}{item.dateTo!==item.dateFrom?' – '+item.dateTo:''}</p><p className="mt-1 text-[10px] text-muted">{item.reason}</p></div><span className={'rounded-full px-2 py-1 text-[10px] font-semibold '+(item.status==='Disetujui'?'bg-emerald-50 text-emerald-700':item.status==='Ditolak'?'bg-rose-50 text-rose-700':'bg-amber-50 text-amber-800')}>{item.status}</span></div>)}{!myRequests.some((item) => item.type !== 'Verifikasi PKL')&&<p className="py-5 text-center text-xs text-muted">Belum ada pengajuan.</p>}</div></div>
     </section>
 
 
