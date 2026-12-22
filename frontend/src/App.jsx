@@ -23,6 +23,7 @@ const StudentPortalPreviewPage = lazy(() => import('./pages/StudentPortalPreview
 const DigitalAttendancePreviewPage = lazy(() => import('./pages/DigitalAttendancePreviewPage.jsx'));
 const EmployeeAttendancePage = lazy(() => import('./pages/EmployeeAttendancePage.jsx'));
 const StudentAttendanceQrPage = lazy(() => import('./pages/StudentAttendanceQrPage.jsx'));
+const AttendanceMonitoringPage = lazy(() => import('./pages/AttendanceMonitoringPage.jsx'));
 
 function LoadingScreen() {
   return (
@@ -107,6 +108,9 @@ export default function App() {
       </Route>
       <Route element={<ProtectedLayout roles={['ADMIN']} />}>
         <Route path="/preview-presensi" element={<DigitalAttendancePreviewPage />} />
+      </Route>
+      <Route element={<ProtectedLayout roles={['ADMIN', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WALI_KELAS']} />}>
+        <Route path="/presensi-monitoring" element={<AttendanceMonitoringPage />} />
       </Route>
       <Route element={<ProtectedLayout roles={['ADMIN']} />}>
         <Route path="/admin" element={<AdminPage />} />
