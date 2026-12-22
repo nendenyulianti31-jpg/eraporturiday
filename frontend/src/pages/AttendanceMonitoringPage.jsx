@@ -58,6 +58,8 @@ export default function AttendanceMonitoringPage() {
   const isHubin = roles.includes('WAKASEK_HUBIN');
   const [store, setStore] = useState(() => readAttendancePreviewStore());
   const [date, setDate] = useState(localDateValue());
+  const [periodMode, setPeriodMode] = useState('day');
+  const [month, setMonth] = useState(localDateValue().slice(0, 7));
   const [query, setQuery] = useState('');
   const [requestFilter, setRequestFilter] = useState('Menunggu Verifikasi');
   const [section, setSection] = useState('presensi');
@@ -92,7 +94,7 @@ export default function AttendanceMonitoringPage() {
     return false;
   }), [store.events, isAdmin, isPrincipal, isHomeroom, isKesiswaan, isKurikulum, isHubin, currentClassId, currentClassName]);
 
-  const dayEvents = useMemo(() => visibleEvents.filter((item) => item.date === date), [visibleEvents, date]);
+  const dayEvents = useMemo(() => visibleEvents.filter((item) => periodMode === 'month' ? String(item.date || '').startsWith(month) : item.date === date), [visibleEvents, date, periodMode, month]);
   const filteredEvents = useMemo(() => dayEvents.filter((item) =>
     [item.personName, item.fullName, item.username, item.nis, item.className, item.detail, item.target, item.action, item.status]
       .join(' ').toLowerCase().includes(query.toLowerCase())
@@ -185,7 +187,7 @@ export default function AttendanceMonitoringPage() {
       metode: item.channel || '', catatan: item.detail || '',
       koreksi_oleh: item.correctedBy || '', alasan_koreksi: item.correctionReason || ''
     }));
-    if (!exportCsv('rekap-presensi-' + date + '.csv', rows)) setError('Belum ada data pada tanggal ini untuk diekspor.');
+    if (!exportCsv('rekap-presensi-' + (periodMode === 'month' ? month : date) + '.csv', rows)) setError('Belum ada data pada periode ini untuk diekspor.');
     else setMessage('CSV rekap presensi dibuat dari data preview.');
   }
 
@@ -203,15 +205,15 @@ export default function AttendanceMonitoringPage() {
   return <div className="mx-auto w-full max-w-7xl space-y-5 pb-8">
     <header className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
       <div><div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-brand-700"><Activity size={15}/> Presensi Digital</div><h1 className="mt-1 text-2xl font-bold tracking-tight text-ink">{heading}</h1><p className="mt-1 text-xs text-muted">Data simulasi lokal · diperbarui saat ada aktivitas pada browser yang sama.</p></div>
-      <label className="block"><span className="form-label">Tanggal rekap</span><input type="date" value={date} onChange={(event) => setDate(event.target.value)} className="field-control min-h-10"/></label>
+      <div className="flex flex-wrap items-end gap-2"><div className="flex rounded-lg border border-line bg-white p-1"><button type="button" onClick={() => setPeriodMode('day')} className={'rounded-md px-3 py-2 text-xs font-semibold '+(periodMode==='day'?'bg-brand-700 text-white':'text-muted')}>Harian</button><button type="button" onClick={() => setPeriodMode('month')} className={'rounded-md px-3 py-2 text-xs font-semibold '+(periodMode==='month'?'bg-brand-700 text-white':'text-muted')}>Bulanan</button></div>{periodMode==='day'?<label className="block"><span className="form-label">Tanggal rekap</span><input type="date" value={date} onChange={(event) => setDate(event.target.value)} className="field-control min-h-10"/></label>:<label className="block"><span className="form-label">Bulan rekap</span><input type="month" value={month} onChange={(event) => setMonth(event.target.value)} className="field-control min-h-10"/></label>}</div>
     </header>
     <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-900"><strong>Mode preview.</strong> Daftar ini belum mengambil atau menyimpan data ke Google Sheets. Untuk uji antar-akun, gunakan browser yang sama. Validasi role, tanda tangan QR, dan audit final harus dikerjakan di GAS sebelum produksi.</div>
     {message && <div role="status" className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-800"><CheckCircle2 size={15}/>{message}</div>}
     {error && <div role="alert" className="flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800"><AlertCircle size={15}/>{error}</div>}
 
     <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      <Metric label="Presensi tercatat hari ini" value={totalRecorded} detail={isPrincipal || isAdmin ? 'Seluruh aktivitas presensi' : 'Sesuai kewenangan akun'} icon={CalendarDays}/>
-      <Metric label="Terlambat" value={todayRows.filter((item)=>item.status==='TERLAMBAT').length} detail="Berdasarkan jam dan toleransi" icon={FileClock} tone="amber"/>
+      <Metric label={periodMode==='month'?'Presensi tercatat bulan ini':'Presensi tercatat hari ini'} value={dayEvents.length} detail={isPrincipal || isAdmin ? 'Seluruh aktivitas pada periode' : 'Sesuai kewenangan akun'} icon={CalendarDays}/>
+      <Metric label="Terlambat" value={dayEvents.filter((item)=>item.status==='TERLAMBAT').length} detail="Berdasarkan jam dan toleransi" icon={FileClock} tone="amber"/>
       <Metric label="Pengajuan menunggu" value={absentRequests} detail="Perlu verifikasi petugas" icon={ClipboardList} tone="violet"/>
       <Metric label="Pengajuan disetujui" value={approvedRequests} detail="Status persetujuan preview" icon={ShieldCheck} tone="green"/>
     </section>
