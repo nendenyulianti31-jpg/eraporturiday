@@ -233,6 +233,7 @@ export default function DigitalAttendancePreviewPage() {
   const [partnerAddress, setPartnerAddress] = useState('');
   const [partnerFence, setPartnerFence] = useState(null);
   const [partnerRadius, setPartnerRadius] = useState(120);
+  const [schoolQrTarget, setSchoolQrTarget] = useState('SISWA');
   const [schoolQrAction, setSchoolQrAction] = useState('MASUK');
   const [selectedAssignment, setSelectedAssignment] = useState('');
   const [selectedStudent, setSelectedStudent] = useState('');
@@ -913,12 +914,12 @@ export default function DigitalAttendancePreviewPage() {
 
       {module === 'school' && (
         <div className="grid gap-4 xl:grid-cols-2">
-          <SectionCard title="Buka QR presensi siswa" description="QR siswa ditampilkan untuk presensi masuk dan pulang. QR guru serta pegawai hanya dibuat dari menu Waka Kurikulum.">
+          <SectionCard title="Buka QR presensi sekolah" description="Admin dapat menampilkan QR dinamis Guru/Pegawai maupun Siswa untuk presensi masuk dan pulang.">
             <div className="grid gap-3 sm:grid-cols-2">
-              <div className="rounded-lg bg-canvas px-3 py-2"><span className="form-label">Untuk siapa</span><p className="mt-1 text-sm font-semibold text-ink">Siswa</p></div>
+              <label className="block"><span className="form-label">Untuk siapa</span><select value={schoolQrTarget} onChange={(event) => setSchoolQrTarget(event.target.value)} className="field-control"><option value="SISWA">Siswa</option><option value="GURU">Guru & Pegawai</option></select></label>
               <label className="block"><span className="form-label">Jenis presensi</span><select value={schoolQrAction} onChange={(event) => setSchoolQrAction(event.target.value)} className="field-control"><option value="MASUK">Masuk</option><option value="PULANG">Pulang</option></select></label>
             </div>
-            <div className="mt-4 flex flex-wrap gap-2"><button type="button" onClick={() => openQrSession('SISWA', schoolQrAction)} className="button-primary inline-flex items-center gap-2"><QrCode size={16}/>Tampilkan QR dinamis</button><button type="button" onClick={() => { setQrSession(null); setScanValue(''); }} className="button-secondary">Akhiri sesi</button></div>
+            <div className="mt-4 flex flex-wrap gap-2"><button type="button" onClick={() => openQrSession(schoolQrTarget, schoolQrAction)} className="button-primary inline-flex items-center gap-2"><QrCode size={16}/>Tampilkan QR dinamis</button><button type="button" onClick={() => { setQrSession(null); setScanValue(''); }} className="button-secondary">Akhiri sesi</button></div>
             <div className="mt-4 rounded-xl bg-canvas p-3 text-xs leading-5 text-muted"><p className="font-semibold text-ink">Aturan yang digunakan</p><p className="mt-1">QR berputar tiap {QR_ROTATION_SECONDS} detik · validasi sesi · identitas dari akun login · satu akun tidak boleh memakai sesi yang sama dua kali.</p></div>
           </SectionCard>
 
@@ -1132,7 +1133,7 @@ export default function DigitalAttendancePreviewPage() {
           <SectionCard title="Metode presensi" description="Metode dibedakan berdasarkan kebutuhan siswa, pegawai, pembelajaran, dan PKL.">
             <div className="space-y-3 text-xs">
               <div className="flex items-center justify-between gap-3"><span className="text-muted">Siswa masuk / pulang</span><strong className="text-emerald-700">QR dinamis</strong></div>
-              <div className="flex items-center justify-between gap-3"><span className="text-muted">Guru & pegawai masuk / pulang</span><strong className="text-emerald-700">QR di Waka Kurikulum</strong></div>
+              <div className="flex items-center justify-between gap-3"><span className="text-muted">Guru & pegawai masuk / pulang</span><strong className="text-emerald-700">QR Admin & Waka Kurikulum</strong></div>
               <div className="flex items-center justify-between gap-3"><span className="text-muted">Presensi mata pelajaran</span><strong className="text-emerald-700">QR dinamis</strong></div>
               <div className="flex items-center justify-between gap-3"><span className="text-muted">PKL kelas XII</span><strong className="text-emerald-700">GPS mitra + selfie</strong></div>
               <div className="flex items-center justify-between gap-3"><span className="text-muted">Presensi dinas luar</span><strong className="text-emerald-700">QR dinamis</strong></div>
