@@ -273,6 +273,17 @@ export function saveAttendanceRules(rules, actor = 'Waka Kurikulum') {
   return nextRules;
 }
 
+export function removePklSite(siteName, actor = 'Admin') {
+  const current = readAttendancePreviewStore();
+  const normalize = (value) => String(value || '').trim().toLowerCase();
+  const removed = current.pklSites.find((item) => normalize(item.name) === normalize(siteName));
+  const pklSites = current.pklSites.filter((item) => normalize(item.name) !== normalize(siteName));
+  const pklSite = pklSites[pklSites.length - 1] || null;
+  writeAttendancePreviewStore({ pklSites, pklSite });
+  addAttendanceAudit('Lokasi mitra PKL dihapus', actor, { name: removed?.name || siteName });
+  return pklSites;
+}
+
 export function savePklSite(site, actor = 'Admin') {
   const current = readAttendancePreviewStore();
   const normalize = (value) => String(value || '').trim().toLowerCase();
