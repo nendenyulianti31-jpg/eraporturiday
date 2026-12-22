@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useAuth } from '../AuthContext.jsx';
 import Modal from '../components/Modal.jsx';
 import {
   CheckCircle2, ChevronDown, ChevronUp, ClipboardCheck, ClipboardList, Download,
@@ -6,27 +7,27 @@ import {
 } from 'lucide-react';
 
 const INITIAL_ASSETS = [
-  { id: 'INV-RPL-001', code: 'RPL-PC-001', item: 'Komputer praktik', category: 'Komputer & jaringan', quantity: 30, unit: 'Unit', room: 'Lab RPL', condition: 'Baik', lastInspection: '2026-12-01' },
-  { id: 'INV-TKR-001', code: 'TKR-TOOL-01', item: 'Engine scanner', category: 'Alat ukur / diagnosis', quantity: 4, unit: 'Unit', room: 'Bengkel TKR', condition: 'Perlu Perawatan', lastInspection: '2026-11-18' },
-  { id: 'INV-TPM-001', code: 'TPM-CNC-01', item: 'Mesin CNC', category: 'Mesin produksi', quantity: 2, unit: 'Unit', room: 'Bengkel TPM', condition: 'Baik', lastInspection: '2026-12-02' },
-  { id: 'INV-TPM-002', code: 'TPM-MEAS-01', item: 'Jangka sorong', category: 'Alat ukur', quantity: 15, unit: 'Unit', room: 'Bengkel TPM', condition: 'Rusak Ringan', lastInspection: '2026-11-10' }
+  { id: 'INV-RPL-001', code: 'RPL-PC-001', item: 'Komputer praktik', category: 'Komputer & jaringan', quantity: 30, unit: 'Unit', room: 'Lab RPL', program: 'RPL', condition: 'Baik', lastInspection: '2026-12-01' },
+  { id: 'INV-TKR-001', code: 'TKR-TOOL-01', item: 'Engine scanner', category: 'Alat ukur / diagnosis', quantity: 4, unit: 'Unit', room: 'Bengkel TKR', program: 'TKR', condition: 'Perlu Perawatan', lastInspection: '2026-11-18' },
+  { id: 'INV-TPM-001', code: 'TPM-CNC-01', item: 'Mesin CNC', category: 'Mesin produksi', quantity: 2, unit: 'Unit', room: 'Bengkel TPM', program: 'TPM', condition: 'Baik', lastInspection: '2026-12-02' },
+  { id: 'INV-TPM-002', code: 'TPM-MEAS-01', item: 'Jangka sorong', category: 'Alat ukur', quantity: 15, unit: 'Unit', room: 'Bengkel TPM', program: 'TPM', condition: 'Rusak Ringan', lastInspection: '2026-11-10' }
 ];
 
 const INITIAL_PROCUREMENT = [
-  { id: 'PB-001', item: 'Filamen PLA 1 kg', category: 'Bahan habis pakai', quantity: 10, unit: 'Roll', reason: 'Praktik pencetakan 3D dan teaching factory RPL.', neededBy: '2027-01-20', urgency: 'Sedang', status: 'Menunggu Bendahara', usageReport: 'Belum Ada' },
-  { id: 'PB-002', item: 'Oli mesin praktik', category: 'Bahan habis pakai', quantity: 20, unit: 'Liter', reason: 'Perawatan berkala mesin praktik bengkel.', neededBy: '2027-01-15', urgency: 'Tinggi', status: 'Perlu Revisi', usageReport: 'Belum Ada' }
+  { id: 'PB-001', program: 'RPL', item: 'Filamen PLA 1 kg', category: 'Bahan habis pakai', quantity: 10, unit: 'Roll', reason: 'Praktik pencetakan 3D dan teaching factory RPL.', neededBy: '2027-01-20', urgency: 'Sedang', status: 'Menunggu Bendahara', usageReport: 'Belum Ada' },
+  { id: 'PB-002', program: 'TKR', item: 'Oli mesin praktik', category: 'Bahan habis pakai', quantity: 20, unit: 'Liter', reason: 'Perawatan berkala mesin praktik bengkel.', neededBy: '2027-01-15', urgency: 'Tinggi', status: 'Perlu Revisi', usageReport: 'Belum Ada' }
 ];
 
 const INITIAL_SOPS = [
-  { id: 'POS-001', code: 'POS-RPL-01', title: 'POS penggunaan komputer dan jaringan', room: 'Lab RPL', scope: 'Pemeriksaan perangkat, penggunaan, dan penyimpanan alat', revision: 'Rev. 02', evidence: 'Foto briefing praktik', trainingDate: '2026-11-05', status: 'Berlaku' },
-  { id: 'POS-002', code: 'POS-TKR-01', title: 'POS penggunaan alat angkat kendaraan', room: 'Bengkel TKR', scope: 'Pemeriksaan alat sebelum dan sesudah penggunaan', revision: 'Rev. 01', evidence: 'Daftar hadir sosialisasi K3LH', trainingDate: '2026-10-20', status: 'Berlaku' },
-  { id: 'POS-003', code: 'K3LH-TPM-01', title: 'Dokumentasi K3LH area mesin potong', room: 'Bengkel TPM', scope: 'APD wajib, rambu bahaya, dan prosedur keadaan darurat', revision: 'Rev. 00', evidence: 'Dokumentasi inspeksi area', trainingDate: '2026-09-15', status: 'Perlu Pembaruan' }
+  { id: 'POS-001', program: 'RPL', code: 'POS-RPL-01', title: 'POS penggunaan komputer dan jaringan', room: 'Lab RPL', scope: 'Pemeriksaan perangkat, penggunaan, dan penyimpanan alat', revision: 'Rev. 02', evidence: 'Foto briefing praktik', trainingDate: '2026-11-05', status: 'Berlaku' },
+  { id: 'POS-002', program: 'TKR', code: 'POS-TKR-01', title: 'POS penggunaan alat angkat kendaraan', room: 'Bengkel TKR', scope: 'Pemeriksaan alat sebelum dan sesudah penggunaan', revision: 'Rev. 01', evidence: 'Daftar hadir sosialisasi K3LH', trainingDate: '2026-10-20', status: 'Berlaku' },
+  { id: 'POS-003', program: 'TPM', code: 'K3LH-TPM-01', title: 'Dokumentasi K3LH area mesin potong', room: 'Bengkel TPM', scope: 'APD wajib, rambu bahaya, dan prosedur keadaan darurat', revision: 'Rev. 00', evidence: 'Dokumentasi inspeksi area', trainingDate: '2026-09-15', status: 'Perlu Pembaruan' }
 ];
 
 const INITIAL_MAINTENANCE = [
-  { id: 'MT-001', asset: 'Mesin CNC TPM-CNC-01', maintenanceType: 'Preventif', lastService: '2026-11-12', nextService: '2027-02-12', damage: 'Pemeriksaan pelumasan dan spindle', action: 'Pembersihan dan pelumasan berkala', status: 'Terjadwal' },
-  { id: 'MT-002', asset: 'Engine scanner TKR-TOOL-01', maintenanceType: 'Korektif', lastService: '2026-12-02', nextService: '2026-12-28', damage: 'Kabel konektor tidak stabil', action: 'Pemeriksaan konektor dan kalibrasi', status: 'Dalam Perbaikan' },
-  { id: 'MT-003', asset: 'Jangka sorong TPM-MEAS-01', maintenanceType: 'Korektif', lastService: '2026-11-10', nextService: '2027-01-10', damage: 'Skala ukur aus pada satu unit', action: 'Pisahkan unit rusak dan usulkan penggantian', status: 'Menunggu Suku Cadang' }
+  { id: 'MT-001', program: 'TPM', asset: 'Mesin CNC TPM-CNC-01', maintenanceType: 'Preventif', lastService: '2026-11-12', nextService: '2027-02-12', damage: 'Pemeriksaan pelumasan dan spindle', action: 'Pembersihan dan pelumasan berkala', status: 'Terjadwal' },
+  { id: 'MT-002', program: 'TKR', asset: 'Engine scanner TKR-TOOL-01', maintenanceType: 'Korektif', lastService: '2026-12-02', nextService: '2026-12-28', damage: 'Kabel konektor tidak stabil', action: 'Pemeriksaan konektor dan kalibrasi', status: 'Dalam Perbaikan' },
+  { id: 'MT-003', program: 'TPM', asset: 'Jangka sorong TPM-MEAS-01', maintenanceType: 'Korektif', lastService: '2026-11-10', nextService: '2027-01-10', damage: 'Skala ukur aus pada satu unit', action: 'Pisahkan unit rusak dan usulkan penggantian', status: 'Menunggu Suku Cadang' }
 ];
 
 const INITIAL_ORDERS = [
@@ -36,6 +37,7 @@ const INITIAL_ORDERS = [
 ];
 
 const ASSET_FIELDS = [
+  { name: 'program', label: 'Program keahlian', type: 'select', source: 'programs', required: true },
   { name: 'code', label: 'Kode inventaris', required: true },
   { name: 'item', label: 'Nama alat / mesin', required: true },
   { name: 'category', label: 'Kategori', type: 'select', required: true, options: ['Komputer & jaringan', 'Mesin produksi', 'Alat ukur / diagnosis', 'Alat bengkel', 'Peralatan keselamatan', 'Lainnya'].map((value) => ({ value, label: value })) },
@@ -47,6 +49,7 @@ const ASSET_FIELDS = [
 ];
 
 const PROCUREMENT_FIELDS = [
+  { name: 'program', label: 'Program keahlian', type: 'select', source: 'programs', required: true },
   { name: 'item', label: 'Nama alat / bahan yang diusulkan', required: true },
   { name: 'category', label: 'Kategori kebutuhan', type: 'select', required: true, options: ['Alat praktik', 'Mesin', 'Bahan habis pakai', 'Suku cadang', 'APD / K3LH', 'Lainnya'].map((value) => ({ value, label: value })) },
   { name: 'quantity', label: 'Jumlah kebutuhan', type: 'number', min: 1, max: 10000, required: true },
@@ -57,6 +60,7 @@ const PROCUREMENT_FIELDS = [
 ];
 
 const SOP_FIELDS = [
+  { name: 'program', label: 'Program keahlian', type: 'select', source: 'programs', required: true },
   { name: 'code', label: 'Nomor POS / K3LH', required: true },
   { name: 'title', label: 'Nama prosedur / dokumen', required: true },
   { name: 'room', label: 'Bengkel / laboratorium', required: true },
@@ -68,6 +72,7 @@ const SOP_FIELDS = [
 ];
 
 const MAINTENANCE_FIELDS = [
+  { name: 'program', label: 'Program keahlian', type: 'select', source: 'programs', required: true },
   { name: 'asset', label: 'Nama alat / mesin dan kode inventaris', required: true },
   { name: 'maintenanceType', label: 'Jenis perawatan', type: 'select', required: true, options: ['Preventif', 'Korektif'].map((value) => ({ value, label: value })) },
   { name: 'lastService', label: 'Tanggal perawatan / pemeriksaan terakhir', type: 'date', required: true },
@@ -80,7 +85,7 @@ const MAINTENANCE_FIELDS = [
 const ORDER_FIELDS = [
   { name: 'orderNo', label: 'Nomor order', required: true },
   { name: 'customer', label: 'Pemesan / pelanggan', required: true },
-  { name: 'program', label: 'Program keahlian', type: 'select', required: true, options: ['RPL', 'TKR', 'TPM'].map((value) => ({ value, label: value })) },
+  { name: 'program', label: 'Program keahlian', type: 'select', source: 'programs', required: true },
   { name: 'product', label: 'Produk / jasa', required: true },
   { name: 'quantity', label: 'Jumlah order', type: 'number', min: 1, max: 10000, required: true },
   { name: 'studentCount', label: 'Jumlah siswa terlibat', type: 'number', min: 0, max: 200, required: true },
@@ -122,6 +127,16 @@ function EmptyRow({ colSpan, children }) {
 }
 
 export default function BengkelLabPage() {
+  const { user } = useAuth();
+  const roles = Array.isArray(user?.roles) ? user.roles : [];
+  const isAdmin = roles.includes('ADMIN');
+  const allowedProgramCodes = isAdmin
+    ? ['RPL', 'TKR', 'TPM']
+    : Array.isArray(user?.jurusanCodes)
+      ? user.jurusanCodes.map((code) => String(code || '').trim().toUpperCase()).filter(Boolean)
+      : [];
+  const programOptions = allowedProgramCodes.map((code) => ({ value: code, label: code }));
+  const defaultProgram = allowedProgramCodes[0] || '';
   const [activeSection, setActiveSection] = useState('inventaris');
   const [inventoryView, setInventoryView] = useState('assets');
   const [assets, setAssets] = useState(INITIAL_ASSETS);
@@ -169,11 +184,12 @@ export default function BengkelLabPage() {
     ));
   }
 
-  const filteredAssets = useMemo(() => filterRows(assets, ['code', 'item', 'category', 'room', 'condition'], 'condition'), [assets, query, statusFilter, sort]);
-  const filteredProcurements = useMemo(() => filterRows(procurements, ['id', 'item', 'category', 'reason', 'unit', 'urgency']), [procurements, query, statusFilter, sort]);
-  const filteredSops = useMemo(() => filterRows(sops, ['code', 'title', 'room', 'scope', 'revision', 'evidence']), [sops, query, statusFilter, sort]);
-  const filteredMaintenance = useMemo(() => filterRows(maintenance, ['id', 'asset', 'maintenanceType', 'damage', 'action']), [maintenance, query, statusFilter, sort]);
-  const filteredOrders = useMemo(() => filterRows(orders, ['orderNo', 'customer', 'program', 'product', 'note']), [orders, query, statusFilter, sort]);
+  const scopedRows = (rows) => rows.filter((row) => allowedProgramCodes.includes(String(row.program || '').trim().toUpperCase()));
+  const filteredAssets = useMemo(() => filterRows(scopedRows(assets), ['code', 'item', 'category', 'room', 'condition'], 'condition'), [assets, query, statusFilter, sort, allowedProgramCodes]);
+  const filteredProcurements = useMemo(() => filterRows(scopedRows(procurements), ['id', 'item', 'category', 'reason', 'unit', 'urgency']), [procurements, query, statusFilter, sort, allowedProgramCodes]);
+  const filteredSops = useMemo(() => filterRows(scopedRows(sops), ['code', 'title', 'room', 'scope', 'revision', 'evidence']), [sops, query, statusFilter, sort, allowedProgramCodes]);
+  const filteredMaintenance = useMemo(() => filterRows(scopedRows(maintenance), ['id', 'asset', 'maintenanceType', 'damage', 'action']), [maintenance, query, statusFilter, sort, allowedProgramCodes]);
+  const filteredOrders = useMemo(() => filterRows(scopedRows(orders), ['orderNo', 'customer', 'program', 'product', 'note']), [orders, query, statusFilter, sort, allowedProgramCodes]);
 
   function toggleSort(key) {
     setSort((current) => ({ key, direction: current.key === key && current.direction === 'asc' ? 'desc' : 'asc' }));
@@ -183,13 +199,13 @@ export default function BengkelLabPage() {
     setEditingId(null);
     const today = new Date().toISOString().slice(0, 10);
     const configs = {
-      asset: { title: 'Tambah inventaris alat / mesin', fields: ASSET_FIELDS, record: { code: '', item: '', category: 'Alat bengkel', quantity: 1, unit: 'Unit', room: '', condition: 'Baik', lastInspection: today } },
-      procurement: { title: 'Usulkan kebutuhan alat / bahan praktik', fields: PROCUREMENT_FIELDS, record: { item: '', category: 'Bahan habis pakai', quantity: 1, unit: '', reason: '', neededBy: today, urgency: 'Sedang' } },
-      sop: { title: 'Tambah POS / dokumen K3LH', fields: SOP_FIELDS, record: { code: '', title: '', room: '', scope: '', revision: 'Rev. 00', evidence: '', trainingDate: today, status: 'Berlaku' } },
-      maintenance: { title: 'Tambah kartu perawatan / kerusakan', fields: MAINTENANCE_FIELDS, record: { asset: '', maintenanceType: 'Preventif', lastService: today, nextService: '', damage: '', action: '', status: 'Terjadwal' } },
-      order: { title: 'Catat order Unit Produksi / TeFa', fields: ORDER_FIELDS, record: { orderNo: '', customer: '', program: 'RPL', product: '', quantity: 1, studentCount: 1, orderDate: today, deadline: '', status: 'Diterima', note: '' } }
+      asset: { title: 'Tambah inventaris alat / mesin', fields: ASSET_FIELDS, record: { program: defaultProgram, code: '', item: '', category: 'Alat bengkel', quantity: 1, unit: 'Unit', room: '', condition: 'Baik', lastInspection: today } },
+      procurement: { title: 'Usulkan kebutuhan alat / bahan praktik', fields: PROCUREMENT_FIELDS, record: { program: defaultProgram, item: '', category: 'Bahan habis pakai', quantity: 1, unit: '', reason: '', neededBy: today, urgency: 'Sedang' } },
+      sop: { title: 'Tambah POS / dokumen K3LH', fields: SOP_FIELDS, record: { program: defaultProgram, code: '', title: '', room: '', scope: '', revision: 'Rev. 00', evidence: '', trainingDate: today, status: 'Berlaku' } },
+      maintenance: { title: 'Tambah kartu perawatan / kerusakan', fields: MAINTENANCE_FIELDS, record: { program: defaultProgram, asset: '', maintenanceType: 'Preventif', lastService: today, nextService: '', damage: '', action: '', status: 'Terjadwal' } },
+      order: { title: 'Catat order Unit Produksi / TeFa', fields: ORDER_FIELDS, record: { orderNo: '', customer: '', program: defaultProgram, product: '', quantity: 1, studentCount: 1, orderDate: today, deadline: '', status: 'Diterima', note: '' } }
     };
-    if (configs[kind]) setModal({ kind, ...configs[kind] });
+    if (configs[kind]) setModal({ kind, ...configs[kind], record: { ...configs[kind].record }, fields: configs[kind].fields });
   }
 
   function openEdit(kind, record) {
@@ -206,6 +222,7 @@ export default function BengkelLabPage() {
 
   async function saveModal(values) {
     const clean = { ...values };
+    if (!allowedProgramCodes.includes(String(clean.program || '').trim().toUpperCase())) throw new Error('Program keahlian tidak termasuk cakupan akun Kaprog ini.');
     if (modal.kind === 'asset') {
       if (!clean.code?.trim() || !clean.item?.trim() || !clean.room?.trim() || Number(clean.quantity) < 0) throw new Error('Lengkapi kode, nama alat, lokasi, dan jumlah inventaris.');
       clean.quantity = Number(clean.quantity);
@@ -365,8 +382,8 @@ export default function BengkelLabPage() {
       {activeSection === 'pos' && <div className="space-y-4">{renderPosK3lh()}</div>}
       {activeSection === 'maintenance' && <div className="space-y-4">{renderMaintenance()}</div>}
       {activeSection === 'production' && <div className="space-y-4">{renderProduction()}</div>}
-      <div className="border-t border-line pt-3 text-[10px] leading-5 text-muted">Mode preview: seluruh data bengkel/lab dan unit produksi masih berupa simulasi browser. Usulan pengadaan baru ditandai menunggu Bendahara; belum dikirim ke sistem keuangan/Google Sheets.</div>
-      {modal && <Modal key={modal.kind + ':' + (editingId || 'new')} title={modal.title} description="Data contoh untuk simulasi preview." fields={modal.fields} record={modal.record} onClose={()=>{setModal(null);setEditingId(null);}} onSubmit={saveModal} submitLabel="Simpan data"/>}
+      {allowedProgramCodes.length === 0 ? <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"><strong>Program Keahlian belum ditetapkan.</strong><p className="mt-1 leading-5">Hubungi Admin untuk menetapkan cakupan jurusan pada akun Kaprog ini. Data bengkel/lab belum dapat ditampilkan sebelum cakupan ditentukan.</p></div> : <div className="border-t border-line pt-3 text-[10px] leading-5 text-muted">Data bengkel/lab pada preview sudah dibatasi ke program: {allowedProgramCodes.join(', ')}. Data masih berupa simulasi browser. Usulan pengadaan belum dikirim ke Google Sheets atau modul Bendahara.</div>}
+      {modal && <Modal key={modal.kind + ':' + (editingId || 'new')} title={modal.title} description="Data contoh untuk simulasi preview." fields={modal.fields} record={modal.record} choices={{ programs: programOptions }} onClose={()=>{setModal(null);setEditingId(null);}} onSubmit={saveModal} submitLabel="Simpan data"/>}
     </div>
   );
 }
