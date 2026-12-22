@@ -151,7 +151,7 @@ export default function Modal({ title, description, fields, record, choices = {}
         </div>
         <div className="modal-content">
           <div className="grid gap-4 sm:grid-cols-2">
-            {fields.map((field) => (
+            {fields.filter((field) => !field.visibleWhenRole || (Array.isArray(values.roles) && values.roles.includes(field.visibleWhenRole))).map((field) => (
               <div
                 key={field.name}
                 className={[
