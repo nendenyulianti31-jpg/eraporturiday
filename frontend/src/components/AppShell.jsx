@@ -103,7 +103,7 @@ const iconMap = {
     { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint }
   ],
   SISWA: [
-    { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
+    { to: '/siswa', label: 'Portal Siswa', icon: GraduationCap },
     { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint }
   ],
   WALI_KELAS: [
@@ -389,6 +389,7 @@ export default function AppShell() {
     // Semua menu Guru ditampilkan terlebih dahulu, lalu menu Wali Kelas.
     const order = [
       '/dashboard',
+      '/siswa',
       '/presensi-online',
       '/presensi-monitoring',
       '/presensi-siswa-piket',
@@ -426,6 +427,7 @@ export default function AppShell() {
     // Menu umum dihimpun dari seluruh role akun.
     const baseGroups = [
       { label: 'Ringkasan', match: (item) => item.to === '/dashboard' },
+      { label: 'Portal Siswa', match: (item) => item.to === '/siswa' },
       { label: 'Presensi', match: (item) => item.to === '/presensi-online' || item.to === '/presensi-siswa-piket' || item.to === '/presensi-monitoring' },
       { label: 'Akademik', match: (item) => item.to.startsWith('/teacher') },
       { label: 'Pengelolaan Rapor', match: (item) => item.to.startsWith('/homeroom/') },
