@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   BookOpen, CalendarClock, CheckCircle2, ClipboardList, Download, FileUp,
   LoaderCircle, Paperclip, Pencil, Plus, Search, Send, Trash2, X
@@ -68,7 +69,12 @@ export default function TeacherLearningMaterialsPage() {
   const [saving, setSaving] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [error, setError] = useState('');
+  const [formError, setFormError] = useState('');
   const [notice, setNotice] = useState('');
+  const modalPanelRef = useRef(null);
+  const createButtonRef = useRef(null);
+  const savingRef = useRef(false);
+  savingRef.current = saving;
 
   const teacherName = user?.fullName || user?.name || user?.username || 'Guru';
   const refreshStore = useCallback(() => setStore(readLearningPreviewStore()), []);
@@ -94,6 +100,44 @@ export default function TeacherLearningMaterialsPage() {
     loadAssignments();
     return () => { active = false; };
   }, [token]);
+
+  useEffect(() => {
+    if (!showForm) return undefined;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const panel = modalPanelRef.current;
+    const focusable = panel?.querySelector('input:not([type="hidden"]), select, textarea, button');
+    const frame = window.requestAnimationFrame(() => focusable?.focus());
+
+    function onKeyDown(event) {
+      if (event.key === 'Escape' && !savingRef.current) {
+        event.preventDefault();
+        setShowForm(false);
+      }
+      if (event.key === 'Tab' && panel) {
+        const items = [...panel.querySelectorAll('button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [href], [tabindex]:not([tabindex="-1"])')]
+          .filter((item) => item.getAttribute('aria-hidden') !== 'true' && item.getClientRects().length > 0);
+        if (!items.length) return;
+        const first = items[0];
+        const last = items[items.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
+    }
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+      createButtonRef.current?.focus();
+    };
+  }, [showForm]);
 
   useEffect(() => {
     refreshStore();
@@ -128,7 +172,18 @@ export default function TeacherLearningMaterialsPage() {
     setForm(EMPTY_FORM);
     setAttachment(null);
     setEditingId('');
+    setFormError('');
     setShowForm(false);
+  }
+
+  function openCreateForm() {
+    setForm(EMPTY_FORM);
+    setAttachment(null);
+    setEditingId('');
+    setFormError('');
+    setError('');
+    setNotice('');
+    setShowForm(true);
   }
 
   function beginEdit(item) {
@@ -142,6 +197,7 @@ export default function TeacherLearningMaterialsPage() {
     });
     setAttachment(item.attachment || null);
     setShowForm(true);
+    setFormError('');
     setError('');
     setNotice('');
   }
@@ -163,18 +219,19 @@ export default function TeacherLearningMaterialsPage() {
     event.preventDefault();
     if (saving) return;
     if (!selectedAssignment) {
-      setError('Pilih penugasan kelas dan mata pelajaran terlebih dahulu.');
+      setFormError('Pilih penugasan kelas dan mata pelajaran terlebih dahulu.');
       return;
     }
     if (form.title.trim().length < 3) {
-      setError('Judul minimal 3 karakter.');
+      setFormError('Judul minimal 3 karakter.');
       return;
     }
     if (form.type === 'TUGAS' && form.dueDate && form.dueDate < new Date().toISOString().slice(0, 10)) {
-      setError('Tenggat tugas tidak boleh di tanggal yang sudah lewat.');
+      setFormError('Tenggat tugas tidak boleh di tanggal yang sudah lewat.');
       return;
     }
     setSaving(true);
+    setFormError('');
     setError('');
     setNotice('');
     try {
@@ -198,7 +255,7 @@ export default function TeacherLearningMaterialsPage() {
       setNotice(editingId ? 'Materi/tugas berhasil diperbarui pada preview.' : 'Materi/tugas berhasil dibagikan pada preview.');
       resetForm();
     } catch (failure) {
-      setError(failure.message);
+      setFormError(failure.message || 'Materi/tugas belum dapat disimpan.');
     } finally {
       setSaving(false);
     }
@@ -228,7 +285,7 @@ export default function TeacherLearningMaterialsPage() {
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-ink">Materi &amp; Tugas</h1>
           <p className="mt-1 text-sm text-muted">Bagikan bahan belajar dan tugas ke kelas sesuai penugasan mengajar Anda.</p>
         </div>
-        <button type="button" onClick={() => { setShowForm(true); setForm(EMPTY_FORM); setEditingId(''); setAttachment(null); setError(''); }} className="button-primary min-h-11 gap-2">
+        <button ref={createButtonRef} type="button" onClick={openCreateForm} className="button-primary min-h-11 gap-2">
           <Plus size={16}/> Buat Materi / Tugas
         </button>
       </div>
@@ -264,40 +321,122 @@ export default function TeacherLearningMaterialsPage() {
         </div>
       </Panel>
 
-      {showForm && (
-        <Panel>
-          <div className="mb-4 flex items-center justify-between gap-3">
-            <div>
-              <h2 className="text-base font-bold text-ink">{editingId ? 'Edit Materi / Tugas' : 'Buat Materi / Tugas'}</h2>
-              <p className="mt-1 text-xs text-muted">{selectedAssignment ? (selectedAssignment.class.className || selectedAssignment.class.name) + ' · ' + (selectedAssignment.subject.subjectName || selectedAssignment.subject.name) : 'Pilih penugasan terlebih dahulu.'}</p>
+      {showForm && createPortal(
+        <div
+          className="modal-overlay"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget && !savingRef.current) setShowForm(false);
+          }}
+        >
+          <form
+            ref={modalPanelRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="learning-item-modal-title"
+            onSubmit={handleSave}
+            className="modal-panel modal-panel-enter"
+          >
+            <div className="modal-header">
+              <div className="min-w-0">
+                <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-brand-700">
+                  {editingId ? 'Perbarui konten kelas' : 'Konten pembelajaran'}
+                </p>
+                <h2 id="learning-item-modal-title" className="mt-1 text-lg font-bold tracking-tight text-ink">
+                  {editingId ? 'Edit Materi / Tugas' : 'Buat Materi / Tugas'}
+                </h2>
+                <p className="mt-1 text-xs leading-5 text-muted">
+                  {selectedAssignment
+                    ? (selectedAssignment.class.className || selectedAssignment.class.name) + ' · ' + (selectedAssignment.subject.subjectName || selectedAssignment.subject.name)
+                    : 'Pilih penugasan terlebih dahulu.'}
+                </p>
+              </div>
+              <button type="button" onClick={resetForm} disabled={saving} className="icon-button shrink-0" aria-label="Tutup modal">
+                <X size={18}/>
+              </button>
             </div>
-            <button type="button" onClick={resetForm} className="rounded-lg p-2 text-slate-500 hover:bg-canvas" aria-label="Tutup formulir"><X size={18}/></button>
-          </div>
-          <form onSubmit={handleSave} className="space-y-4">
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="block">
-                <span className="mb-1.5 block text-xs font-semibold text-slate-600">Jenis</span>
-                <select className="form-input w-full" value={form.type} onChange={(event) => setForm((current) => ({ ...current, type: event.target.value }))}>
-                  <option value="MATERI">Materi pembelajaran</option>
-                  <option value="TUGAS">Tugas siswa</option>
-                </select>
-              </label>
-              {form.type === 'TUGAS' && (
-                <label className="block">
-                  <span className="mb-1.5 block text-xs font-semibold text-slate-600">Tenggat pengumpulan</span>
-                  <input type="date" className="form-input w-full" min={new Date().toISOString().slice(0, 10)} value={form.dueDate} onChange={(event) => setForm((current) => ({ ...current, dueDate: event.target.value }))}/>
-                </label>
+
+            <div className="modal-content space-y-4">
+              {formError && (
+                <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-xs leading-5 text-red-800">
+                  {formError}
+                </div>
               )}
+
+              <div className="rounded-xl border border-blue-100 bg-blue-50/70 p-3">
+                <p className="text-[10px] font-bold uppercase tracking-wide text-blue-800">Dibagikan ke</p>
+                <p className="mt-1 text-sm font-semibold text-blue-950">
+                  {selectedAssignment
+                    ? (selectedAssignment.class.className || selectedAssignment.class.name) + ' · ' + (selectedAssignment.subject.subjectName || selectedAssignment.subject.name)
+                    : 'Belum ada penugasan aktif'}
+                </p>
+                <p className="mt-1 text-[11px] leading-5 text-blue-800">Konten hanya ditujukan untuk siswa pada kelas penugasan ini.</p>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="block">
+                  <span className="form-label">Jenis konten</span>
+                  <select className="field-control" value={form.type} onChange={(event) => setForm((current) => ({ ...current, type: event.target.value, dueDate: event.target.value === 'TUGAS' ? current.dueDate : '' }))}>
+                    <option value="MATERI">Materi pembelajaran</option>
+                    <option value="TUGAS">Tugas siswa</option>
+                  </select>
+                </label>
+                {form.type === 'TUGAS' ? (
+                  <label className="block">
+                    <span className="form-label">Tenggat pengumpulan</span>
+                    <input type="date" className="field-control" min={new Date().toISOString().slice(0, 10)} value={form.dueDate} onChange={(event) => setForm((current) => ({ ...current, dueDate: event.target.value }))}/>
+                  </label>
+                ) : (
+                  <div className="flex flex-col justify-end rounded-xl bg-canvas px-3 py-3">
+                    <p className="text-xs font-semibold text-slate-700">Materi pembelajaran</p>
+                    <p className="mt-1 text-[11px] text-muted">Siswa dapat membaca dan mengunduh bahan belajar.</p>
+                  </div>
+                )}
+              </div>
+
+              <label className="block">
+                <span className="form-label">Judul {form.type === 'TUGAS' ? 'tugas' : 'materi'} <span className="text-red-600">*</span></span>
+                <input className="field-control" value={form.title} onChange={(event) => setForm((current) => ({ ...current, title: event.target.value }))} placeholder={form.type === 'MATERI' ? 'Contoh: Pengenalan Dasar Pemrograman' : 'Contoh: Latihan Struktur Percabangan'} required minLength={3} maxLength={120}/>
+              </label>
+
+              <label className="block">
+                <span className="form-label">{form.type === 'TUGAS' ? 'Petunjuk pengerjaan' : 'Ringkasan materi'} </span>
+                <textarea className="field-control min-h-32 w-full resize-y" rows={5} value={form.description} onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))} placeholder={form.type === 'MATERI' ? 'Tuliskan pokok bahasan, tujuan pembelajaran, atau catatan untuk siswa…' : 'Tuliskan instruksi, langkah pengerjaan, dan ketentuan pengumpulan…'} maxLength={4000}/>
+                <span className="mt-1 block text-right text-[10px] text-muted">{form.description.length}/4000 karakter</span>
+              </label>
+
+              <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50/70 p-3">
+                <label className="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border border-line bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:border-brand-300 hover:bg-blue-50/50">
+                  <Paperclip size={15}/> {attachment ? 'Ganti lampiran' : 'Pilih lampiran materi/tugas'}
+                  <input type="file" className="sr-only" accept=".pdf,.doc,.docx,.png,.jpg,.jpeg,.webp,.txt" onChange={handleAttachment}/>
+                </label>
+                {attachment ? (
+                  <div className="mt-3 flex items-center justify-between gap-3 rounded-lg bg-white p-2.5">
+                    <span className="flex min-w-0 items-center gap-2 text-xs text-slate-600">
+                      <FileUp size={15} className="shrink-0 text-brand-700"/>
+                      <span className="min-w-0 break-all">{attachment.name}<span className="ml-1 text-muted">· {formatBytes(attachment.size)}</span></span>
+                    </span>
+                    <button type="button" onClick={() => setAttachment(null)} className="icon-button h-9 w-9 shrink-0 text-red-600" aria-label="Hapus lampiran"><X size={15}/></button>
+                  </div>
+                ) : (
+                  <p className="mt-2 text-center text-[10px] leading-5 text-muted">PDF, Word, gambar, atau TXT · maksimal 1,5 MB per file</p>
+                )}
+              </div>
+              <p className="text-[10px] leading-5 text-muted">Formulir ini fleksibel dan dapat digulir. Judul dan petunjuk akan tetap tersimpan saat guru berpindah bagian formulir.</p>
             </div>
-            <label className="block">
-              <span className="mb-1.5 block text-xs font-semibold text-slate-600">Judul</span>
-              <input className="form-input w-full" value={form.title} onChange={(event) => setForm((current) => ({ ...current, title: event.target.value }))} placeholder={form.type === 'MATERI' ? 'Contoh: Pengenalan Dasar Pemrograman' : 'Contoh: Latihan Struktur Percabangan'} required maxLength={120}/>
-            </label>
-            <label className="block">
-              <span className="mb-1.5 block text-xs font-semibold text-slate-600">Petunjuk / Deskripsi</span>
-              <textarea className="form-input min-h-28 w-full resize-y" rows={4} value={form.description} onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))} placeholder="Tuliskan tujuan belajar, instruksi, atau cara mengerjakan…" maxLength={4000}/>
-            </label>
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+
+            <div className="modal-footer">
+              <button type="button" onClick={resetForm} disabled={saving} className="button-secondary">Batal</button>
+              <button type="submit" disabled={saving || !selectedAssignment} className="button-primary gap-2">
+                {saving ? <LoaderCircle size={15} className="animate-spin"/> : <CheckCircle2 size={15}/>}
+                {saving ? 'Menyimpan…' : editingId ? 'Simpan Perubahan' : 'Bagikan'}
+              </button>
+            </div>
+          </form>
+        </div>,
+        document.body
+      )}
+
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border border-line px-3 text-xs font-semibold text-slate-700 hover:bg-canvas">
                 <Paperclip size={15}/> Lampirkan file
                 <input type="file" className="sr-only" accept=".pdf,.doc,.docx,.png,.jpg,.jpeg,.webp,.txt" onChange={handleAttachment}/>
