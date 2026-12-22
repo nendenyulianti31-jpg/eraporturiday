@@ -406,6 +406,7 @@ export default function AppShell() {
       '/waka-kesiswaan', '/waka-kesiswaan?module=kedisiplinan', '/waka-kesiswaan?module=ekstrakurikuler', '/waka-kesiswaan?module=ppdb',
       '/waka-humastri', '/waka-humastri?module=kerjasama', '/waka-humastri?module=administrasi-pkl', '/waka-humastri?module=sinkronisasi', '/waka-humastri/mitra', '/waka-humastri?module=bkk', '/waka-humastri?module=jobfair', '/waka-humastri?module=pembimbing-hubin', '/waka-humastri?module=tefa', '/waka-humastri?module=program', '/waka-humastri?module=usulan-mitra', '/waka-humastri?module=pkl', '/kaprog/bengkel-lab', '/waka-humastri?module=monitoring-guru', '/waka-humastri?module=pembimbing-industri',
       '/guru-bk?module=pembinaan', '/guru-bk?module=konseling', '/guru-bk?module=poin', '/guru-bk?module=peringatan',
+      '/homeroom/completeness',
       '/homeroom/attendance',
       '/homeroom/kokurikuler',
       '/homeroom/extracurricular',
@@ -427,49 +428,60 @@ export default function AppShell() {
     });
   }, [roles, isAssignedStudentPiket]);
   const staffNavGroups = useMemo(() => {
-    // Menu umum dihimpun dari seluruh role akun.
-    const baseGroups = [
+    const definitions = [
       { label: 'Ringkasan', match: (item) => item.to === '/dashboard' },
-      { label: 'Portal Siswa', match: (item) => item.to === '/siswa' },
-      { label: 'Presensi', match: (item) => item.to === '/presensi-online' || item.to === '/presensi-siswa-piket' || item.to === '/presensi-monitoring' },
-      { label: 'Akademik', match: (item) => item.to.startsWith('/teacher') },
+      { label: 'Pembelajaran', match: (item) => item.to.startsWith('/teacher') },
       { label: 'Pengelolaan Rapor', match: (item) => item.to.startsWith('/homeroom/') },
-      { label: 'Tata Usaha', match: (item) => item.to.startsWith('/tu') },
-      { label: 'Keuangan', match: (item) => item.to.startsWith('/bendahara') },
-      { label: 'Pimpinan Sekolah', match: (item) => item.to.startsWith('/kepala-sekolah') },
-      { label: 'Kurikulum', match: (item) => item.to.startsWith('/waka-kurikulum') },
-      { label: 'Kesiswaan', match: (item) => item.to.startsWith('/waka-kesiswaan') },
-      { label: 'Bimbingan & Konseling', match: (item) => item.to.startsWith('/guru-bk') }
+      { label: 'Presensi', match: (item) => ['/presensi-online', '/presensi-monitoring', '/presensi-siswa-piket'].includes(item.to) },
+      { label: 'Kesiswaan & BK', match: (item) => item.to.startsWith('/waka-kesiswaan') || item.to.startsWith('/guru-bk') },
+      { label: 'Hubungan Industri & Program Keahlian', match: (item) => item.to.startsWith('/waka-humastri') || item.to.startsWith('/kaprog/') },
+      { label: 'Manajemen Sekolah', match: (item) => ['/tu', '/bendahara', '/kepala-sekolah', '/waka-kurikulum'].some((path) => item.to === path || item.to.startsWith(path + '?')) },
+      { label: 'Portal Siswa', match: (item) => item.to === '/siswa' }
     ];
-    const resolved = baseGroups.map((group) => ({
+    const resolved = definitions.map((group) => ({
       label: group.label,
       items: navItems.filter(group.match)
     }));
 
-    if (roles.includes('WAKASEK_HUBIN')) {
-      resolved.push({
-        label: 'Hubungan Industri · Sekolah',
-        items: (iconMap.WAKASEK_HUBIN || []).filter((item) => item.to !== '/dashboard')
-      });
-    }
-    if (roles.includes('KAPROG')) {
-      resolved.push({
-        label: 'Program Keahlian · Kaprog',
-        items: (iconMap.KAPROG || []).filter((item) => item.to !== '/dashboard')
-      });
-    }
     if (isAssignedPklMentor) {
-      resolved.push({
-        label: 'Tugas Pembimbing PKL',
-        items: [
-          { to: '/waka-humastri?module=monitoring-guru', label: 'Monitoring Jurnal & Nilai PKL', icon: ClipboardList },
-          { to: '/waka-humastri?module=pembimbing-industri', label: 'Pembimbing Industri', icon: ClipboardCheck }
-        ]
-      });
+      resolved.find((group) => group.label === 'Hubungan Industri & Program Keahlian')?.items.push(
+        { to: '/waka-humastri?module=monitoring-guru', label: 'Monitoring Jurnal & Nilai PKL', icon: ClipboardList },
+        { to: '/waka-humastri?module=pembimbing-industri', label: 'Pembimbing Industri', icon: ClipboardCheck }
+      );
     }
 
-    return resolved.filter((group) => group.items.length > 0);
-  }, [navItems, roles, isAssignedPklMentor]);
+    const seen = new Set();
+    return resolved.map((group) => ({
+      ...group,
+      items: group.items.filter((item) => {
+        if (seen.has(item.to)) return false;
+        seen.add(item.to);
+        return true;
+      })
+    })).filter((group) => group.items.length > 0);
+  }, [navItems, isAssignedPklMentor]);
+  const [expandedStaffGroups, setExpandedStaffGroups] = useState(() => {
+    try {
+      const saved = JSON.parse(window.localStorage.getItem('erapor.sidebar.staff-groups') || '[]');
+      return new Set(Array.isArray(saved) ? saved : []);
+    } catch {
+      return new Set();
+    }
+  });
+  useEffect(() => {
+    try {
+      window.localStorage.setItem('erapor.sidebar.staff-groups', JSON.stringify([...expandedStaffGroups]));
+    } catch { /* storage may be unavailable */ }
+  }, [expandedStaffGroups]);
+  function toggleStaffGroup(label) {
+    setExpandedStaffGroups((current) => {
+      const next = new Set(current);
+      if (next.has(label)) next.delete(label);
+      else next.add(label);
+      return next;
+    });
+  }
+
   const commandItems = useMemo(() => {
     if (isAdmin) {
       return adminMenuGroups.flatMap((group) => group.items.map((item) => ({
@@ -504,22 +516,35 @@ export default function AppShell() {
   }, [commandActiveIndex, filteredCommandItems.length]);
 
   const activeLabel = (isAdmin ? activeAdminItem?.label : navItems.find((item) => { const [path, query] = item.to.split('?'); return location.pathname === path && (query ? location.search === `?${query}` : !location.search); })?.label) || 'Dashboard';
-  // Maksimal empat pintasan di bawah; menu lengkap tetap tersedia melalui drawer.
-  const mobileLinks = (isAdmin
+  // Empat pintasan paling relevan; semua menu lain tetap ada di drawer.
+  const mobileLinks = isAdmin
     ? [
         { id: 'overview', label: 'Ringkasan', icon: LayoutDashboard },
         { id: 'Kelas', label: 'Kelas', icon: School },
         { id: 'Mapel', label: 'Mapel', icon: BookOpen },
-        { id: 'elective', label: 'Mapel Pilihan', icon: Users },
-        { id: 'users', label: 'Pengguna', icon: Users },
-        { id: 'previewTU', label: 'Preview TU', icon: BriefcaseBusiness },
-        { id: 'previewBendahara', label: 'Preview Bendahara', icon: Wallet },
-        { id: 'previewKepalaSekolah', label: 'Preview Kepala Sekolah', icon: GraduationCap },
-        { id: 'previewWakaKesiswaan', label: 'Preview Waka Kesiswaan', icon: ShieldCheck },
-        { id: 'previewSiswa', label: 'Preview Siswa', icon: GraduationCap },
-        { id: 'previewPresensiPegawai', label: 'Presensi Pegawai', icon: Fingerprint },
+        { id: 'users', label: 'Pengguna', icon: Users }
       ]
-    : navItems);
+    : (() => {
+        const home = navItems.find((item) => item.to === '/dashboard' || item.to === '/siswa');
+        const preferredPaths = [
+          '/siswa',
+          '/teacher?tab=nilai',
+          '/homeroom/completeness',
+          '/tu?module=master',
+          '/bendahara?module=tagihan',
+          '/kepala-sekolah?module=monitoring',
+          '/waka-kurikulum?module=jadwal',
+          '/waka-kesiswaan?module=kedisiplinan',
+          '/waka-humastri?module=kerjasama',
+          '/guru-bk?module=pembinaan'
+        ];
+        const primary = preferredPaths
+          .map((path) => navItems.find((item) => item.to === path))
+          .filter((item) => item && item.to !== home?.to)
+          .slice(0, 2);
+        const presence = navItems.find((item) => item.to === '/presensi-online');
+        return [home, ...primary, presence].filter(Boolean).slice(0, 4);
+      })();
 
   async function handleLogout() {
     if (loggingOut) return;
@@ -752,34 +777,52 @@ export default function AppShell() {
               ))}
             </nav>
           ) : (
-            <nav className="space-y-4" aria-label="Menu utama">
-              {staffNavGroups.map((group) => (
-                <div key={group.label} className="px-1">
-                  <div className="mb-2 px-1">
-                    <span className="sidebar-section-label">{group.label}</span>
-                  </div>
-                  <div className="space-y-1">
-                    {group.items.map((item) => {
-                      const Icon = item.icon;
-                      const [path, query] = item.to.split("?");
-                      const active = location.pathname === path && (query ? location.search === "?" + query : !location.search);
-                      return (
-                        <Link
-                          key={item.to}
-                          to={item.to}
-                          viewTransition
-                          onClick={() => setMobileOpen(false)}
-                          aria-current={active ? "page" : undefined}
-                          className={"flex min-h-11 items-center gap-3 rounded-xl border px-3 py-2.5 text-sm font-medium transition-all " + (active ? "border-[#D8E4FF] bg-[#EFF4FF] text-[#214BC4] shadow-sm" : "border-transparent text-slate-600 hover:bg-slate-100 hover:text-ink")}
-                        >
-                          <Icon size={17} strokeWidth={1.8}/>
-                          <span className="min-w-0 truncate">{item.label}</span>
-                        </Link>
-                      );
-                    })}
-                  </div>
-                </div>
-              ))}
+            <nav className="space-y-2" aria-label="Menu utama">
+              {staffNavGroups.map((group) => {
+                const groupActive = group.items.some((item) => {
+                  const [path, query] = item.to.split("?");
+                  return location.pathname === path && (query ? location.search === "?" + query : !location.search);
+                });
+                const expanded = groupActive || expandedStaffGroups.has(group.label);
+                const groupId = 'staff-menu-' + group.label.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+                return (
+                  <section key={group.label} className="rounded-xl">
+                    <button
+                      type="button"
+                      aria-expanded={expanded}
+                      aria-controls={groupId}
+                      onClick={() => toggleStaffGroup(group.label)}
+                      className={"flex min-h-10 w-full items-center justify-between gap-2 rounded-lg px-3 text-left transition hover:bg-slate-50 " + (groupActive ? "text-brand-700" : "text-slate-600")}
+                    >
+                      <span className="truncate text-[11px] font-bold uppercase tracking-[.12em]">{group.label}</span>
+                      <span className="flex shrink-0 items-center gap-2">
+                        <span className="text-[10px] tabular-nums text-slate-400">{group.items.length}</span>
+                        <ChevronDown size={14} className={"transition-transform duration-200 " + (expanded ? "rotate-0" : "-rotate-90")}/>
+                      </span>
+                    </button>
+                    <div id={groupId} hidden={!expanded} className="space-y-1 pb-2 pt-1 pl-1">
+                      {group.items.map((item) => {
+                        const Icon = item.icon;
+                        const [path, query] = item.to.split("?");
+                        const active = location.pathname === path && (query ? location.search === "?" + query : !location.search);
+                        return (
+                          <Link
+                            key={item.to}
+                            to={item.to}
+                            viewTransition
+                            onClick={() => setMobileOpen(false)}
+                            aria-current={active ? "page" : undefined}
+                            className={"flex min-h-11 items-center gap-3 rounded-xl border px-3 py-2.5 text-sm font-medium transition-all " + (active ? "border-[#D8E4FF] bg-[#EFF4FF] text-[#214BC4] shadow-sm" : "border-transparent text-slate-600 hover:bg-slate-100 hover:text-ink")}
+                          >
+                            <Icon size={17} strokeWidth={1.8}/>
+                            <span className="min-w-0 truncate">{item.label}</span>
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  </section>
+                );
+              })}
             </nav>
           )
         )}
@@ -880,7 +923,10 @@ export default function AppShell() {
             const to = isAdmin ? adminMenuPath(item.id) : item.to;
             const active = isAdmin
               ? (location.pathname.startsWith('/admin') && adminSection === item.id) || (location.pathname === '/tu' && item.id === 'previewTU') || (location.pathname === '/bendahara' && item.id === 'previewBendahara') || (location.pathname === '/kepala-sekolah' && item.id === 'previewKepalaSekolah') || (location.pathname === '/waka-kurikulum' && item.id === 'previewWakaKurikulum') || (location.pathname === '/waka-kesiswaan' && item.id === 'previewWakaKesiswaan') || (location.pathname === '/waka-humastri' && item.id === 'previewWakaHumastri') || (location.pathname === '/preview-siswa' && item.id === 'previewSiswa') || (location.pathname === '/presensi-online' && item.id === 'previewPresensiPegawai')
-              : location.pathname.startsWith(item.to);
+              : (() => {
+                  const [path, query] = item.to.split('?');
+                  return location.pathname === path && (query ? location.search === '?' + query : !location.search);
+                })();
             return (
               <button key={item.id || item.to} type="button" aria-current={active ? 'page' : undefined}
                 onClick={() => { navigate(to, { viewTransition: true }); setMobileOpen(false); }}
