@@ -1,0 +1,165 @@
+import { useEffect, useMemo, useState } from 'react';
+import { QRCodeSVG } from 'qrcode.react';
+import { CheckCircle2, Fingerprint, QrCode, ShieldCheck, Trash2, UserPlus } from 'lucide-react';
+import { useAuth } from '../AuthContext.jsx';
+import {
+  normalizePiketUsername, readPiketDutyAssignments, writePiketDutyAssignments
+} from '../utils/piketDutyAccess.js';
+
+const QR_ROTATION_MS = 15000;
+
+function createNonce() {
+  if (globalThis.crypto?.getRandomValues) {
+    return Array.from(globalThis.crypto.getRandomValues(new Uint8Array(16)))
+      .map((value) => value.toString(16).padStart(2, '0')).join('');
+  }
+  return Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
+}
+
+export default function StudentAttendanceQrPage() {
+  const { user } = useAuth();
+  const roles = Array.isArray(user?.roles) ? user.roles : [];
+  const canManage = roles.includes('WAKA_KURIKULUM') || roles.includes('ADMIN');
+  const username = normalizePiketUsername(user?.username);
+  const [assignments, setAssignments] = useState(() => readPiketDutyAssignments());
+  const [teacherName, setTeacherName] = useState('');
+  const [teacherUsername, setTeacherUsername] = useState('');
+  const [action, setAction] = useState('MASUK');
+  const [session, setSession] = useState(null);
+  const [now, setNow] = useState(Date.now());
+  const [notice, setNotice] = useState('');
+  const [error, setError] = useState('');
+  const isAssigned = assignments.some((item) =>
+    normalizePiketUsername(item.username) === username
+  );
+  const canDisplayQr = canManage || isAssigned;
+  const slot = Math.floor(now / QR_ROTATION_MS);
+  const qrValue = useMemo(() => session ? JSON.stringify({
+    app: 'TH-PRESENSI-PREVIEW',
+    sessionId: session.sessionId,
+    nonce: session.nonce,
+    target: 'SISWA',
+    action: session.action,
+    slot
+  }) : '', [session, slot]);
+  const remaining = Math.max(1, Math.ceil(((slot + 1) * QR_ROTATION_MS - now) / 1000));
+
+  useEffect(() => {
+    const refresh = () => setAssignments(readPiketDutyAssignments());
+    window.addEventListener('storage', refresh);
+    window.addEventListener('erapor:piket-duty-assignments', refresh);
+    return () => {
+      window.removeEventListener('storage', refresh);
+      window.removeEventListener('erapor:piket-duty-assignments', refresh);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!session) return undefined;
+    const timer = window.setInterval(() => setNow(Date.now()), 250);
+    return () => window.clearInterval(timer);
+  }, [session]);
+
+  function saveAssignments(next) {
+    setAssignments(writePiketDutyAssignments(next));
+  }
+
+  function addPiketTeacher(event) {
+    event.preventDefault();
+    setError('');
+    const cleanUsername = teacherUsername.trim();
+    if (!cleanUsername) {
+      setError('Username akun Guru Piket wajib diisi agar akses sesuai akun login.');
+      return;
+    }
+    if (assignments.some((item) => normalizePiketUsername(item.username) === normalizePiketUsername(cleanUsername))) {
+      setError('Akun tersebut sudah ditetapkan sebagai Guru Piket.');
+      return;
+    }
+    saveAssignments([...assignments, { username: cleanUsername, fullName: teacherName.trim() || cleanUsername }]);
+    setTeacherName('');
+    setTeacherUsername('');
+    setNotice('Guru Piket berhasil ditetapkan pada preview ini.');
+  }
+
+  function removePiketTeacher(targetUsername) {
+    saveAssignments(assignments.filter((item) =>
+      normalizePiketUsername(item.username) !== normalizePiketUsername(targetUsername)
+    ));
+    setNotice('Penugasan Guru Piket dihapus dari preview.');
+  }
+
+  function startQr() {
+    const bytes = new Uint8Array(16);
+    if (globalThis.crypto?.getRandomValues) globalThis.crypto.getRandomValues(bytes);
+    const nonce = globalThis.crypto?.getRandomValues
+      ? Array.from(bytes).map((value) => value.toString(16).padStart(2, '0')).join('')
+      : createNonce();
+    setNow(Date.now());
+    setSession({
+      sessionId: 'SISWA-' + (globalThis.crypto?.randomUUID?.() || createNonce()),
+      nonce,
+      action
+    });
+    setNotice('QR presensi siswa aktif dan berganti otomatis setiap 15 detik.');
+    setError('');
+  }
+
+  if (!canDisplayQr) {
+    return <div className="mx-auto max-w-3xl rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm leading-6 text-amber-900">
+      <div className="flex items-center gap-2 font-semibold"><ShieldCheck size={18}/> Akses Guru Piket tidak tersedia</div>
+      <p className="mt-2">Akun ini belum ditetapkan oleh Waka Kurikulum sebagai Guru Piket. Hubungi Waka Kurikulum untuk penugasan akses.</p>
+    </div>;
+  }
+
+  return <div className="mx-auto w-full max-w-6xl space-y-5 pb-8">
+    <header>
+      <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-brand-700"><Fingerprint size={15}/> Presensi Siswa</div>
+      <h1 className="mt-2 text-2xl font-bold tracking-tight text-ink">QR Dinamis Siswa</h1>
+      <p className="mt-1 max-w-3xl text-sm leading-6 text-muted">QR ditampilkan oleh Admin, Waka Kurikulum, atau Guru Piket yang ditunjuk. Siswa memindai dari akun masing-masing melalui menu Presensi Online.</p>
+    </header>
+
+    {notice && <div role="status" className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"><CheckCircle2 size={16}/>{notice}</div>}
+    {error && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{error}</div>}
+
+    <div className={canManage ? 'grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(340px,.9fr)]' : 'grid gap-4'}>
+      {canManage && <section className="rounded-2xl border border-line bg-white p-4 shadow-sm sm:p-5">
+        <div className="flex items-center gap-2"><UserPlus size={18} className="text-brand-700"/><h2 className="text-sm font-bold text-ink">Penugasan Guru Piket</h2></div>
+        <p className="mt-1 text-xs leading-5 text-muted">Waka Kurikulum menetapkan akun guru yang bertugas menampilkan QR Siswa. Gunakan username akun yang akan dipakai login.</p>
+        <form onSubmit={addPiketTeacher} className="mt-4 grid gap-3 sm:grid-cols-2">
+          <label className="block"><span className="form-label">Nama Guru Piket</span><input value={teacherName} onChange={(event) => setTeacherName(event.target.value)} className="field-control" placeholder="Nama lengkap guru"/></label>
+          <label className="block"><span className="form-label">Username akun</span><input value={teacherUsername} onChange={(event) => setTeacherUsername(event.target.value)} className="field-control" placeholder="Contoh: ratna.sari" autoComplete="off"/></label>
+          <div className="sm:col-span-2"><button type="submit" className="button-primary inline-flex min-h-10 items-center gap-2"><UserPlus size={15}/>Tetapkan Guru Piket</button></div>
+        </form>
+        <div className="mt-4 border-t border-line pt-4">
+          <div className="mb-2 flex items-center justify-between gap-2"><h3 className="text-xs font-bold text-ink">Daftar Guru Piket</h3><span className="text-[10px] text-muted">{assignments.length} akun ditetapkan</span></div>
+          {assignments.length ? <div className="divide-y divide-line">{assignments.map((item) => <div key={normalizePiketUsername(item.username)} className="flex items-center justify-between gap-3 py-3"><div className="min-w-0"><p className="truncate text-xs font-semibold text-ink">{item.fullName || item.username}</p><p className="mt-0.5 truncate text-[10px] text-muted">@{item.username}</p></div><button type="button" onClick={() => removePiketTeacher(item.username)} className="icon-button text-rose-700" aria-label={'Hapus penugasan ' + item.username}><Trash2 size={15}/></button></div>)}</div>
+            : <p className="rounded-xl bg-canvas px-3 py-6 text-center text-xs text-muted">Belum ada akun Guru Piket yang ditetapkan.</p>}
+        </div>
+        <p className="mt-3 rounded-lg bg-amber-50 p-3 text-[10px] leading-5 text-amber-800">Mode preview: penugasan ini tersimpan di browser yang sedang dipakai. Untuk berlaku lintas perangkat, penetapan Guru Piket perlu disimpan melalui Apps Script/Google Sheets.</p>
+      </section>}
+
+      <section className="rounded-2xl border border-line bg-white p-4 shadow-sm sm:p-5">
+        <div className="flex items-center gap-2"><QrCode size={18} className="text-brand-700"/><h2 className="text-sm font-bold text-ink">Tampilkan QR Siswa</h2></div>
+        <p className="mt-1 text-xs leading-5 text-muted">Satu QR untuk presensi masuk atau pulang siswa di area sekolah.</p>
+        <label className="mt-4 block"><span className="form-label">Jenis presensi</span><select value={action} onChange={(event) => setAction(event.target.value)} className="field-control" disabled={Boolean(session)}><option value="MASUK">Masuk</option><option value="PULANG">Pulang</option></select></label>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <button type="button" onClick={startQr} disabled={Boolean(session)} className="button-primary inline-flex min-h-10 items-center gap-2 disabled:opacity-50"><QrCode size={15}/>Tampilkan QR dinamis</button>
+          <button type="button" onClick={() => { setSession(null); setNotice('Sesi QR Siswa diakhiri.'); }} disabled={!session} className="button-secondary min-h-10 disabled:opacity-50">Akhiri sesi</button>
+        </div>
+        <div className="mt-4 flex min-h-[300px] flex-col items-center justify-center rounded-xl bg-canvas p-4 text-center">
+          {session ? <>
+            <div className="rounded-2xl border border-line bg-white p-4 shadow-sm"><QRCodeSVG value={qrValue} size={240} level="M" title="QR dinamis presensi siswa"/></div>
+            <p className="mt-3 text-sm font-bold text-ink">Presensi Siswa · {session.action === 'MASUK' ? 'Masuk' : 'Pulang'}</p>
+            <p className="mt-1 text-xs text-muted">QR diperbarui otomatis dalam <strong className="tabular-nums text-brand-700">{remaining} detik</strong>.</p>
+          </> : <>
+            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-brand-700"><QrCode size={26}/></div>
+            <p className="mt-3 text-sm font-bold text-ink">Belum ada QR aktif</p>
+            <p className="mt-1 max-w-xs text-xs leading-5 text-muted">Pilih Masuk atau Pulang, lalu tampilkan QR untuk mulai bertugas.</p>
+          </>}
+        </div>
+        <p className="mt-3 text-[10px] leading-5 text-muted">Akun siswa memindai QR ini melalui kamera pada menu Presensi Online. Token pada preview belum ditandatangani server dan riwayat belum disimpan ke Google Sheets.</p>
+      </section>
+    </div>
+  </div>;
+}
