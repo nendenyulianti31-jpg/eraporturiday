@@ -209,9 +209,9 @@ export default function TeacherLearningMaterialsPage() {
     try {
       const next = await readAttachment(file);
       setAttachment(next);
-      setError('');
+      setFormError('');
     } catch (failure) {
-      setError(failure.message);
+      setFormError(failure.message);
     }
   }
 
