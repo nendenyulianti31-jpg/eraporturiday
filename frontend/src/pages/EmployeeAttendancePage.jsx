@@ -379,13 +379,13 @@ export default function EmployeeAttendancePage() {
 
     <section data-attendance-reveal className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
       <div className="flex items-center gap-2"><FileCheck2 size={17} className="text-brand-700"/><h2 className="text-sm font-bold text-ink">Pengajuan Izin, Sakit & Dispensasi</h2></div>
-      <p className="mt-1 text-xs leading-5 text-muted">Ajukan ketidakhadiran melalui akun pribadi. Pengajuan menunggu verifikasi sesuai kewenangan sekolah.</p>
+      <p className="mt-1 text-xs leading-5 text-muted">Ajukan ketidakhadiran melalui akun pribadi. Siswa kelas XII juga dapat mengajukan verifikasi manual jika GPS PKL bermasalah.</p>
       <form onSubmit={submitLeaveRequest} className="mt-4 grid gap-3 sm:grid-cols-2">
-        <label className="block"><span className="form-label">Jenis pengajuan</span><select value={requestType} onChange={(event)=>setRequestType(event.target.value)} className="field-control"><option>Izin</option><option>Sakit</option><option>Dispensasi</option></select></label>
+        <label className="block"><span className="form-label">Jenis pengajuan</span><select value={requestType} onChange={(event)=>setRequestType(event.target.value)} className="field-control"><option>Izin</option><option>Sakit</option><option>Dispensasi</option>{isStudent && gradeTwelve && <option>Verifikasi PKL</option>}</select></label>
         <label className="block"><span className="form-label">Tanggal mulai</span><input type="date" required min={dateKey} value={requestDateFrom} onChange={(event)=>{setRequestDateFrom(event.target.value);if(requestDateTo<event.target.value)setRequestDateTo(event.target.value);}} className="field-control"/></label>
         <label className="block"><span className="form-label">Tanggal selesai</span><input type="date" required min={requestDateFrom} value={requestDateTo} onChange={(event)=>setRequestDateTo(event.target.value)} className="field-control"/></label>
-        <label className="block"><span className="form-label">Bukti pendukung (opsional)</span><input type="file" accept="image/*,.pdf" onChange={handleRequestAttachment} className="field-control min-h-10 text-xs"/></label>
-        <label className="block sm:col-span-2"><span className="form-label">Alasan pengajuan</span><textarea required minLength={5} rows={3} value={requestReason} onChange={(event)=>setRequestReason(event.target.value)} className="field-control" placeholder="Jelaskan alasan izin, sakit, atau dispensasi…"/></label>
+        <label className="block"><span className="form-label">Bukti pendukung (opsional)</span><input type="file" accept="image/*" onChange={handleRequestAttachment} className="field-control min-h-10 text-xs"/></label>
+        <label className="block sm:col-span-2"><span className="form-label">Alasan pengajuan</span><textarea required minLength={5} rows={3} value={requestReason} onChange={(event)=>setRequestReason(event.target.value)} className="field-control" placeholder={requestType==='Verifikasi PKL'?'Jelaskan kendala GPS dan lokasi PKL. Lampiran bukti sangat disarankan.':'Jelaskan alasan izin, sakit, atau dispensasi…'}/></label>
         {requestAttachment && <p className="text-[10px] text-muted sm:col-span-2">Lampiran: {requestAttachment.name}</p>}
         <div className="sm:col-span-2"><button type="submit" disabled={requestBusy} className="button-primary inline-flex min-h-10 items-center gap-2 disabled:opacity-50"><FileCheck2 size={15}/>{requestBusy?'Mengirim…':'Kirim Pengajuan'}</button></div>
       </form>
