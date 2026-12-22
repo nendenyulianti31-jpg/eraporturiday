@@ -109,7 +109,7 @@ export default function App() {
       <Route element={<ProtectedLayout roles={['ADMIN']} />}>
         <Route path="/preview-presensi" element={<DigitalAttendancePreviewPage />} />
       </Route>
-      <Route element={<ProtectedLayout roles={['ADMIN', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WALI_KELAS']} />}>
+      <Route element={<ProtectedLayout roles={['ADMIN', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'WALI_KELAS']} />}>
         <Route path="/presensi-monitoring" element={<AttendanceMonitoringPage />} />
       </Route>
       <Route element={<ProtectedLayout roles={['ADMIN']} />}>
