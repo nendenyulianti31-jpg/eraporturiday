@@ -1,23 +1,55 @@
-const STORAGE_KEY = 'erapor.preview.pklMentorAssignments.v1';
+const STORAGE_KEY = 'erapor.preview.piketDutyAssignments.v1';
 
-export function normalizePklMentorUsername(value) {
+export function normalizePiketUsername(value) {
   return String(value || '').trim().toLowerCase();
 }
 
-export function readPklMentorAssignments() {
+function localDateValue(value = new Date()) {
+  return [value.getFullYear(), String(value.getMonth() + 1).padStart(2, '0'), String(value.getDate()).padStart(2, '0')].join('-');
+}
+
+export function readPiketDutyAssignments() {
   if (typeof window === 'undefined') return [];
   try {
     const value = JSON.parse(window.localStorage.getItem(STORAGE_KEY) || '[]');
-    return Array.isArray(value) ? value.filter((item) => item && item.username) : [];
+    return Array.isArray(value) ? value.filter((item) => item && normalizePiketUsername(item.username)).map((item) => ({
+      ...item,
+      date: item.date || 'ALL',
+      startTime: item.startTime || '06:30',
+      endTime: item.endTime || '15:30',
+      status: item.status || 'Aktif'
+    })) : [];
   } catch {
     return [];
   }
 }
 
-export function writePklMentorAssignments(assignments) {
+export function writePiketDutyAssignments(assignments) {
   if (typeof window === 'undefined') return [];
-  const safeAssignments = Array.isArray(assignments) ? assignments : [];
-  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(safeAssignments));
-  window.dispatchEvent(new CustomEvent('erapor:pkl-mentor-assignments', { detail: safeAssignments }));
-  return safeAssignments;
+  const normalized = (Array.isArray(assignments) ? assignments : [])
+    .map((item) => ({
+      username: String(item?.username || '').trim(),
+      fullName: String(item?.fullName || '').trim(),
+      date: String(item?.date || 'ALL'),
+      startTime: String(item?.startTime || '06:30'),
+      endTime: String(item?.endTime || '15:30'),
+      status: String(item?.status || 'Aktif')
+    }))
+    .filter((item) => item.username)
+    .filter((item, index, list) => list.findIndex((other) =>
+      normalizePiketUsername(other.username) === normalizePiketUsername(item.username) &&
+      other.date === item.date
+    ) === index);
+  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
+  window.dispatchEvent(new CustomEvent('erapor:piket-duty-assignments', { detail: normalized }));
+  return normalized;
+}
+
+export function isAssignedPiket(username, assignments = readPiketDutyAssignments(), date = localDateValue()) {
+  const normalized = normalizePiketUsername(username);
+  return Boolean(normalized) && assignments.some((item) =>
+    normalizePiketUsername(item.username) === normalized &&
+    item.status === 'Aktif' &&
+    (item.date === 'ALL' || item.date === date)
+  );
 }
