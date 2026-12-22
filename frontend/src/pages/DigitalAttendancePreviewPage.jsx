@@ -10,6 +10,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import { gsap } from 'gsap';
 import { useAuth } from '../AuthContext.jsx';
 import { api } from '../api.js';
+import { addAttendanceRecord, readAttendancePreviewStore, savePklSite } from '../utils/attendancePreviewStore.js';
 
 const QR_ROTATION_SECONDS = 15;
 const DEFAULT_RADIUS_METERS = 150;
@@ -421,7 +422,8 @@ export default function DigitalAttendancePreviewPage() {
     subjectName: qrSession.subjectName || '',
     partnerName: qrSession.partnerName || '',
     destination: qrSession.destination || '',
-    purpose: qrSession.purpose || ''
+    purpose: qrSession.purpose || '',
+    attendanceRules: qrSession.attendanceRules || readAttendancePreviewStore().rules
   }) : '';
   const todayRecords = records.filter((item) => item.date === date);
   const presentCount = todayRecords.filter((item) => item.status === 'HADIR').length;
@@ -474,13 +476,16 @@ export default function DigitalAttendancePreviewPage() {
       setError('Ambil lokasi perangkat dari titik perusahaan, lalu simpan sebagai titik mitra.');
       return;
     }
-    setPartnerFence({
+    const site = {
       name: partnerName.trim(),
       address: partnerAddress.trim(),
       latitude: lastPosition.latitude,
-      longitude: lastPosition.longitude
-    });
-    setNotice('Titik mitra PKL tersimpan sementara pada sesi preview.');
+      longitude: lastPosition.longitude,
+      radius: partnerRadius
+    };
+    setPartnerFence(site);
+    savePklSite(site, 'Admin Preview');
+    setNotice('Titik mitra PKL tersimpan pada preview browser ini.');
     setError('');
   }
 
@@ -502,6 +507,7 @@ export default function DigitalAttendancePreviewPage() {
       partnerName: extra.partnerName || '',
       destination: extra.destination || '',
       purpose: extra.purpose || '',
+      attendanceRules: { ...readAttendancePreviewStore().rules },
       startedAt: new Date().toISOString()
     };
     setQrSession(session);
@@ -537,17 +543,23 @@ export default function DigitalAttendancePreviewPage() {
         throw new Error('Presensi PKL hanya untuk siswa kelas XII.');
       }
 
+      const now = new Date();
+      const scanMinute = now.getHours() * 60 + now.getMinutes();
+      const rules = { ...readAttendancePreviewStore().rules, ...(payload.attendanceRules || {}) };
+      const [startHour, startMinute] = String(rules.schoolStartTime || '07:00').split(':').map(Number);
+      const lateThreshold = (startHour * 60 + startMinute) + Number(rules.lateToleranceMinutes || 0);
+      const attendanceStatus = qrSession.action === 'MASUK' && (qrSession.target === 'SISWA' || qrSession.target === 'GURU') && scanMinute > lateThreshold ? 'TERLAMBAT' : 'HADIR';
       const record = {
         id: idValue('ATT'),
         date,
-        timestamp: new Date().toISOString(),
+        timestamp: now.toISOString(),
         personType: isStaff ? 'GURU' : 'SISWA',
         personId: isStaff ? person.userId : person.studentId,
         personName: person.fullName,
         nis: isStaff ? (person.username || '') : (person.nis || ''),
         classId: isStaff ? '' : (person.classId || ''),
         className: isStaff ? 'Pegawai' : (classNames[String(person.classId)] || '—'),
-        status: 'HADIR',
+        status: attendanceStatus,
         action: qrSession.action,
         target: qrSession.target,
         channel: 'QR CODE',
@@ -560,6 +572,7 @@ export default function DigitalAttendancePreviewPage() {
               : 'Presensi ' + (qrSession.action === 'MASUK' ? 'masuk sekolah' : 'pulang sekolah'),
         actor: 'Pemindaian QR'
       };
+      addAttendanceRecord({ ...record, at: record.timestamp, username: person.username || '', roleLabel: isStaff ? 'Pegawai' : 'Siswa' }, person.fullName);
       setRecords((current) => [record, ...current]);
       setNotice('Presensi ' + person.fullName + ' berhasil dicatat melalui QR.');
       setScanValue('');
@@ -599,6 +612,7 @@ export default function DigitalAttendancePreviewPage() {
       detail: manualReason.trim() || 'Bantuan presensi oleh petugas piket',
       actor
     };
+    addAttendanceRecord({ ...entry, at: entry.timestamp, username: '' }, actor);
     setRecords((current) => [entry, ...current]);
     setNotice('Presensi manual ' + student.fullName + ' dicatat oleh ' + actor + '.');
     setManualReason('');
@@ -624,7 +638,7 @@ export default function DigitalAttendancePreviewPage() {
       if (meters > partnerRadius) {
         throw new Error('Lokasi berada di luar geofence mitra (' + Math.round(meters) + ' m; batas ' + partnerRadius + ' m).');
       }
-      setRecords((current) => [{
+      const entry = {
         id: idValue('PKL'),
         date,
         timestamp: new Date().toISOString(),
@@ -644,7 +658,9 @@ export default function DigitalAttendancePreviewPage() {
         distanceMeters: Math.round(meters),
         photo: pklPhoto,
         hours: pklHours
-      }, ...current]);
+      };
+      addAttendanceRecord({ ...entry, at: entry.timestamp, username: '' }, pklStudentRecord.fullName);
+      setRecords((current) => [entry, ...current]);
       setNotice('Presensi PKL ' + pklAction.toLowerCase() + ' berhasil dicatat pada simulasi.');
       setPklNote('');
     } catch (pklFailure) {
