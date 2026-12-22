@@ -159,6 +159,21 @@ function createDemoMaster() {
   return { students, teachers, classes, subjects, assignments };
 }
 
+function isGradeTwelve(student, classNames) {
+  const classLabel = [
+    student.className,
+    student.class,
+    student.kelas,
+    student.tingkat,
+    student.grade,
+    student.gradeLevel,
+    student.level,
+    classNames[String(student.classId)]
+  ].filter((value) => value !== undefined && value !== null).join(' ').toUpperCase();
+  return /(^|[^A-Z0-9])XII([^A-Z0-9]|$)/.test(classLabel) ||
+    /(^|[^A-Z0-9])12([^A-Z0-9]|$)/.test(classLabel);
+}
+
 function Metric({ label, value, helper, icon: Icon, tone = 'blue' }) {
   const tones = {
     blue: 'bg-brand-50 text-brand-700',
@@ -222,6 +237,7 @@ export default function DigitalAttendancePreviewPage() {
   const [schoolQrAction, setSchoolQrAction] = useState('MASUK');
   const [selectedAssignment, setSelectedAssignment] = useState('');
   const [selectedStudent, setSelectedStudent] = useState('');
+  const [selectedPklStudent, setSelectedPklStudent] = useState('');
   const [selectedTeacher, setSelectedTeacher] = useState('');
   const [scanValue, setScanValue] = useState('');
   const [qrSession, setQrSession] = useState(null);
@@ -377,10 +393,12 @@ export default function DigitalAttendancePreviewPage() {
   const classes = master.classes;
   const subjects = master.subjects;
   const assignments = master.assignments;
+  const classNames = useMemo(() => Object.fromEntries(classes.map((item) => [String(item.classId), item.className || item.classId])), [classes]);
   const selectedStudentRecord = students.find((item) => String(item.studentId) === String(selectedStudent)) || students[0] || null;
+  const pklStudents = useMemo(() => students.filter((item) => isGradeTwelve(item, classNames)), [students, classNames]);
+  const pklStudentRecord = pklStudents.find((item) => String(item.studentId) === String(selectedPklStudent)) || pklStudents[0] || null;
   const selectedTeacherRecord = teachers.find((item) => String(item.userId) === String(selectedTeacher)) || teachers[0] || null;
   const selectedPicketRecord = teachers.find((item) => String(item.userId) === String(manualPicket)) || selectedTeacherRecord;
-  const classNames = useMemo(() => Object.fromEntries(classes.map((item) => [String(item.classId), item.className || item.classId])), [classes]);
   const subjectNames = useMemo(() => Object.fromEntries(subjects.map((item) => [String(item.subjectId), item.subjectName || item.code || item.subjectId])), [subjects]);
   const assignmentChoices = useMemo(() => assignments.map((item) => ({
     ...item,
@@ -407,11 +425,14 @@ export default function DigitalAttendancePreviewPage() {
 
   useEffect(() => {
     if (!selectedStudent && students[0]) setSelectedStudent(String(students[0].studentId));
+    if (pklStudents.length && !pklStudents.some((item) => String(item.studentId) === String(selectedPklStudent))) {
+      setSelectedPklStudent(String(pklStudents[0].studentId));
+    }
     if (!manualStudent && students[0]) setManualStudent(String(students[0].studentId));
     if (!selectedTeacher && teachers[0]) setSelectedTeacher(String(teachers[0].userId));
     if (!manualPicket && teachers[0]) setManualPicket(String(teachers[0].userId));
     if (!selectedAssignment && assignmentChoices[0]) setSelectedAssignment(String(assignmentChoices[0].assignmentId));
-  }, [students, teachers, assignmentChoices, selectedStudent, manualStudent, selectedTeacher, manualPicket, selectedAssignment]);
+  }, [students, pklStudents, selectedPklStudent, teachers, assignmentChoices, selectedStudent, manualStudent, selectedTeacher, manualPicket, selectedAssignment]);
 
   const captureLocation = useCallback(async (purpose = 'lokasi') => {
     setLocationBusy(true);
@@ -583,7 +604,7 @@ export default function DigitalAttendancePreviewPage() {
 
   async function recordPklAttendance() {
     setError('');
-    if (!selectedStudentRecord) {
+    if (!pklStudentRecord) {
       setError('Pilih siswa peserta PKL.');
       return;
     }
@@ -606,11 +627,11 @@ export default function DigitalAttendancePreviewPage() {
         date,
         timestamp: new Date().toISOString(),
         personType: 'SISWA',
-        personId: selectedStudentRecord.studentId,
-        personName: selectedStudentRecord.fullName,
-        nis: selectedStudentRecord.nis || '',
-        classId: selectedStudentRecord.classId || '',
-        className: classNames[String(selectedStudentRecord.classId)] || '—',
+        personId: pklStudentRecord.studentId,
+        personName: pklStudentRecord.fullName,
+        nis: pklStudentRecord.nis || '',
+        classId: pklStudentRecord.classId || '',
+        className: classNames[String(pklStudentRecord.classId)] || '—',
         status: 'HADIR',
         action: pklAction,
         channel: 'GPS MITRA + SELFIE',
@@ -653,7 +674,7 @@ export default function DigitalAttendancePreviewPage() {
   }
 
   function savePklJournal() {
-    if (!selectedStudentRecord) {
+    if (!pklStudentRecord) {
       setError('Pilih siswa peserta PKL terlebih dahulu.');
       return;
     }
@@ -664,10 +685,10 @@ export default function DigitalAttendancePreviewPage() {
     const entry = {
       id: idValue('JRN'),
       date,
-      studentId: selectedStudentRecord.studentId,
-      studentName: selectedStudentRecord.fullName,
-      nis: selectedStudentRecord.nis || '',
-      className: classNames[String(selectedStudentRecord.classId)] || '—',
+      studentId: pklStudentRecord.studentId,
+      studentName: pklStudentRecord.fullName,
+      nis: pklStudentRecord.nis || '',
+      className: classNames[String(pklStudentRecord.classId)] || '—',
       activity: journalActivity.trim(),
       learning: journalLearning.trim(),
       photoName: journalPhotoName,
@@ -1008,7 +1029,7 @@ export default function DigitalAttendancePreviewPage() {
 
           <SectionCard title="Presensi siswa PKL" description="Masuk/pulang di lokasi mitra wajib melewati geofence dan melampirkan selfie.">
             <div className="grid gap-3 sm:grid-cols-2">
-              <label className="block sm:col-span-2"><span className="form-label">Siswa peserta PKL</span><select value={selectedStudent} onChange={(event) => setSelectedStudent(event.target.value)} className="field-control">{students.map((item) => <option key={item.studentId} value={item.studentId}>{item.fullName} · {item.nis || 'Tanpa NIS'}</option>)}</select></label>
+              <label className="block sm:col-span-2"><span className="form-label">Siswa peserta PKL · kelas XII</span><select value={pklStudentRecord?.studentId || ''} onChange={(event) => setSelectedPklStudent(event.target.value)} className="field-control" disabled={!pklStudents.length}><option value="" disabled>{pklStudents.length ? 'Pilih siswa kelas XII' : 'Belum ada data siswa kelas XII'}</option>{pklStudents.map((item) => <option key={item.studentId} value={item.studentId}>{item.fullName} · {item.nis || 'Tanpa NIS'} · {classNames[String(item.classId)] || item.className || 'Kelas XII'}</option>)}</select><span className="mt-1 block text-[10px] text-muted">{pklStudents.length ? pklStudents.length + ' siswa kelas XII tersedia untuk PKL.' : 'Daftar PKL hanya menampilkan kelas XII. Periksa master kelas/siswa jika data belum tersedia.'}</span></label>
               <label className="block"><span className="form-label">Jenis presensi</span><select value={pklAction} onChange={(event) => setPklAction(event.target.value)} className="field-control"><option value="MASUK">Masuk</option><option value="PULANG">Pulang</option></select></label>
               <label className="block"><span className="form-label">Durasi kerja (jam)</span><input type="number" min="1" max="16" value={pklHours} onChange={(event) => setPklHours(event.target.value)} className="field-control"/></label>
               <label className="block sm:col-span-2"><span className="form-label">Catatan kegiatan singkat</span><textarea rows={2} value={pklNote} onChange={(event) => setPklNote(event.target.value)} className="field-control" placeholder="Contoh: pemeriksaan sistem rem dan servis berkala"/></label>
@@ -1019,7 +1040,7 @@ export default function DigitalAttendancePreviewPage() {
               <span className="text-[10px] text-muted">JPG/PNG/WebP · maksimal 5 MB · hanya preview</span>
               <input type="file" accept="image/*" capture="user" onChange={(event) => handlePhoto(event, 'pkl')} className="sr-only"/>
             </label>
-            <button type="button" onClick={recordPklAttendance} disabled={!partnerFence || !pklPhoto || !selectedStudentRecord} className="button-primary mt-3 inline-flex min-h-10 items-center gap-2 disabled:opacity-50"><CheckCircle2 size={15}/>Validasi GPS + selfie & catat</button>
+            <button type="button" onClick={recordPklAttendance} disabled={!partnerFence || !pklPhoto || !pklStudentRecord} className="button-primary mt-3 inline-flex min-h-10 items-center gap-2 disabled:opacity-50"><CheckCircle2 size={15}/>Validasi GPS + selfie & catat</button>
             {!partnerFence && <p className="mt-2 text-[10px] text-amber-700">Tentukan titik mitra lebih dahulu.</p>}
           </SectionCard>
 
