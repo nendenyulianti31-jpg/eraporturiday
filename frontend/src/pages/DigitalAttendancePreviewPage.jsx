@@ -7,6 +7,7 @@ import {
   XCircle
 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
+import { gsap } from 'gsap';
 import { useAuth } from '../AuthContext.jsx';
 import { api } from '../api.js';
 
@@ -167,12 +168,12 @@ function Metric({ label, value, helper, icon: Icon, tone = 'blue' }) {
     violet: 'bg-violet-50 text-violet-700'
   };
   return (
-    <div className="rounded-2xl border border-line bg-white p-4 shadow-sm">
+    <div data-premium-reveal className="attendance-metric">
       <div className="flex items-start justify-between gap-3">
         <p className="text-xs font-medium text-muted">{label}</p>
-        <span className={'rounded-xl p-2 ' + tones[tone]}><Icon size={17}/></span>
+        <span className={'attendance-metric-icon rounded-xl p-2 ' + tones[tone]}><Icon size={17}/></span>
       </div>
-      <p className="mt-3 text-2xl font-bold tabular-nums tracking-tight text-ink">{Number(value || 0).toLocaleString('id-ID')}</p>
+      <p className="attendance-metric-value mt-3 text-2xl font-bold tabular-nums tracking-tight text-ink">{Number(value || 0).toLocaleString('id-ID')}</p>
       <p className="mt-1 text-xs text-muted">{helper}</p>
     </div>
   );
@@ -180,12 +181,12 @@ function Metric({ label, value, helper, icon: Icon, tone = 'blue' }) {
 
 function SectionCard({ title, description, children, action }) {
   return (
-    <section className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm">
-      <div className="flex flex-col gap-2 border-b border-line p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+    <section data-premium-reveal className="attendance-panel">
+      <div className="attendance-panel-head flex flex-col gap-2 border-b border-line p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
         <div><h2 className="text-sm font-semibold text-ink">{title}</h2>{description && <p className="mt-1 text-xs leading-5 text-muted">{description}</p>}</div>
         {action}
       </div>
-      <div className="p-4 sm:p-5">{children}</div>
+      <div className="attendance-panel-body p-4 sm:p-5">{children}</div>
     </section>
   );
 }
@@ -292,6 +293,22 @@ export default function DigitalAttendancePreviewPage() {
     const timer = window.setInterval(() => setClock(Date.now()), 1000);
     return () => window.clearInterval(timer);
   }, []);
+
+  useEffect(() => {
+    const root = document.querySelector('.attendance-premium');
+    if (!root || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
+    const context = gsap.context(() => {
+      const revealItems = gsap.utils.toArray('[data-premium-reveal]');
+      gsap.fromTo(revealItems,
+        { autoAlpha: 0, y: 16 },
+        { autoAlpha: 1, y: 0, duration: 0.48, stagger: 0.055, ease: 'power2.out', clearProps: 'opacity,visibility,transform' }
+      );
+      gsap.to('.attendance-hero-orbit', {
+        rotate: 14, scale: 1.035, duration: 9, repeat: -1, yoyo: true, ease: 'sine.inOut'
+      });
+    }, root);
+    return () => context.revert();
+  }, [module]);
 
 
   useEffect(() => {
@@ -758,25 +775,43 @@ export default function DigitalAttendancePreviewPage() {
   const qrExpiredText = secondsRemaining + ' detik lagi';
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-5 pb-10">
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl font-bold tracking-tight text-ink">Presensi Digital SMK</h1>
-            <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[10px] font-semibold text-amber-800">Preview</span>
+    <div className="attendance-premium mx-auto w-full max-w-7xl space-y-5 pb-10">
+      <style>{"\n.attendance-premium{--att-navy:#122f53;--att-blue:#24558d;--att-gold:#e8a317;--att-mint:#42c7a5;position:relative;color:#172338}\n.attendance-premium .attendance-hero{position:relative;isolation:isolate;overflow:hidden;min-height:218px;border:1px solid rgba(255,255,255,.12);border-radius:28px;padding:clamp(22px,3.5vw,36px);color:#fff;background:radial-gradient(circle at 82% 12%,rgba(64,138,205,.42),transparent 28%),linear-gradient(118deg,#102743 0%,#153d68 53%,#1c4b7c 100%);box-shadow:0 22px 55px -32px rgba(10,35,65,.65)}\n.attendance-premium .attendance-hero:before{content:\"\";position:absolute;inset:0;z-index:-1;opacity:.2;background-image:linear-gradient(rgba(255,255,255,.14) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.14) 1px,transparent 1px);background-size:34px 34px;mask-image:linear-gradient(110deg,black,transparent 78%)}\n.attendance-premium .attendance-hero-orbit{position:absolute;z-index:-1;width:300px;height:300px;right:10%;top:-175px;border:1px solid rgba(255,255,255,.17);border-radius:50%;box-shadow:0 0 0 28px rgba(255,255,255,.035),0 0 0 58px rgba(255,255,255,.025)}\n.attendance-premium .attendance-hero-orbit:after{content:\"\";position:absolute;width:14px;height:14px;right:28px;bottom:45px;border-radius:50%;background:#f0bb49;box-shadow:0 0 28px 8px rgba(232,163,23,.25)}\n.attendance-premium .attendance-hero-content{position:relative;display:flex;align-items:center;justify-content:space-between;gap:28px}\n.attendance-premium .attendance-eyebrow{display:flex;align-items:center;gap:9px;color:#c8d8ea;font-size:10px;font-weight:800;letter-spacing:.18em}\n.attendance-premium .attendance-live-dot{width:8px;height:8px;border-radius:50%;background:#45d6a9;box-shadow:0 0 0 5px rgba(69,214,169,.12);animation:attendancePulse 2s infinite}\n.attendance-premium .attendance-hero h1{margin-top:14px;color:#fff;font-size:clamp(27px,3.5vw,38px);font-weight:800;letter-spacing:-.045em;line-height:1.08}\n.attendance-premium .attendance-hero-copy{max-width:610px;margin-top:10px;color:rgba(232,241,250,.78);font-size:13px;line-height:1.7}\n.attendance-premium .attendance-hero-tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}\n.attendance-premium .attendance-hero-tag{display:inline-flex;align-items:center;gap:7px;border:1px solid rgba(255,255,255,.15);border-radius:999px;padding:7px 11px;background:rgba(255,255,255,.07);color:#e4edf7;font-size:10px;font-weight:650;backdrop-filter:blur(8px)}\n.attendance-premium .attendance-preview-chip{display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(246,194,88,.36);border-radius:999px;padding:6px 10px;background:rgba(232,163,23,.14);color:#ffdc92;font-size:10px;font-weight:800;letter-spacing:.06em}\n.attendance-premium .attendance-clock-panel{min-width:190px;border:1px solid rgba(255,255,255,.17);border-radius:20px;padding:17px 19px;background:rgba(255,255,255,.085);box-shadow:inset 0 1px 0 rgba(255,255,255,.08);backdrop-filter:blur(14px)}\n.attendance-premium .attendance-clock-label{color:#b9cbe0;font-size:9px;font-weight:800;letter-spacing:.16em}\n.attendance-premium .attendance-clock-value{margin-top:5px;color:white;font-size:32px;font-weight:800;letter-spacing:-.05em;font-variant-numeric:tabular-nums}\n.attendance-premium .attendance-clock-date{margin-top:2px;color:#d4e1ef;font-size:11px}\n.attendance-premium .attendance-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:14px}\n.attendance-premium .attendance-date-control{display:flex;min-height:42px;align-items:center;gap:9px;border:1px solid #e2e9f0;border-radius:13px;background:#fff;padding:0 13px;color:#244d77;box-shadow:0 4px 14px rgba(25,48,74,.04)}\n.attendance-premium .attendance-date-control input{min-width:0;background:transparent;color:#25364b;font-size:12px;outline:none}\n.attendance-premium .attendance-refresh{min-height:42px!important;border-radius:13px!important;padding-inline:14px!important;background:#fff!important;border-color:#dce5ee!important;box-shadow:0 4px 14px rgba(25,48,74,.04)}\n.attendance-premium .attendance-mode-banner{border:1px solid #f2dba7;border-radius:16px;background:linear-gradient(100deg,#fff9eb,#fffdf7);box-shadow:0 8px 22px -18px rgba(120,81,11,.25)}\n.attendance-premium .attendance-tabs{display:flex;gap:5px;overflow-x:auto;border:1px solid #e2eaf2;border-radius:17px;background:rgba(255,255,255,.85);padding:6px;box-shadow:0 8px 25px -22px rgba(26,54,84,.35);scrollbar-width:thin}\n.attendance-premium .attendance-tab{position:relative;min-height:43px;border:1px solid transparent;border-radius:12px;padding:0 13px;color:#6d7d90;font-size:11px;font-weight:750;transition:color .22s ease,background .22s ease,box-shadow .22s ease,transform .22s ease}\n.attendance-premium .attendance-tab:hover{transform:translateY(-1px);background:#f4f7fb;color:#244e7b}\n.attendance-premium .attendance-tab.is-active{border-color:#dce8f5;background:linear-gradient(180deg,#fff,#f0f6fd);color:#164574;box-shadow:0 5px 14px rgba(25,68,112,.1)}\n.attendance-premium .attendance-tab.is-active:after{content:\"\";position:absolute;bottom:3px;left:14px;right:14px;height:2px;border-radius:9px;background:linear-gradient(90deg,#e8a317,#f4c45d)}\n.attendance-premium .attendance-panel{position:relative;overflow:hidden;border:1px solid #e5ebf1;border-radius:21px;background:linear-gradient(180deg,#fff 0%,#fdfefe 100%);box-shadow:0 10px 28px -24px rgba(18,47,83,.34);transition:transform .25s ease,box-shadow .25s ease,border-color .25s ease}\n.attendance-premium .attendance-panel:before{content:\"\";position:absolute;top:0;left:20px;right:20px;height:2px;border-radius:0 0 4px 4px;background:linear-gradient(90deg,rgba(232,163,23,0),rgba(232,163,23,.62),rgba(36,85,141,.12),transparent);opacity:.8}\n.attendance-premium .attendance-panel:hover{transform:translateY(-2px);border-color:#d7e3ef;box-shadow:0 16px 34px -25px rgba(18,47,83,.42)}\n.attendance-premium .attendance-panel-head{border-color:#edf1f5!important;padding:19px 21px!important}\n.attendance-premium .attendance-panel-head h2{font-size:13px!important;letter-spacing:-.01em}\n.attendance-premium .attendance-panel-body{padding:19px 21px!important}\n.attendance-premium .attendance-metric{position:relative;overflow:hidden;border:1px solid #e4ebf2;border-radius:19px;background:linear-gradient(145deg,#fff 0%,#f9fbfd 100%);padding:17px;box-shadow:0 10px 26px -24px rgba(18,47,83,.45);transition:transform .25s ease,box-shadow .25s ease,border-color .25s ease}\n.attendance-premium .attendance-metric:after{content:\"\";position:absolute;right:-25px;bottom:-39px;width:110px;height:110px;border-radius:50%;background:radial-gradient(circle,rgba(48,110,171,.075),transparent 70%);pointer-events:none}\n.attendance-premium .attendance-metric:hover{transform:translateY(-3px);border-color:#d2dfec;box-shadow:0 16px 27px -22px rgba(18,47,83,.5)}\n.attendance-premium .attendance-metric-icon{border:1px solid rgba(30,80,130,.07);border-radius:13px;padding:10px;box-shadow:inset 0 1px 0 rgba(255,255,255,.8)}\n.attendance-premium .attendance-metric-value{font-size:29px!important;letter-spacing:-.055em}\n.attendance-premium .attendance-qr-frame{position:relative;display:inline-flex;align-items:center;justify-content:center;border:1px solid #dbe5ef;border-radius:25px;padding:13px;background:linear-gradient(145deg,#fff,#f6f9fc);box-shadow:0 16px 34px -24px rgba(17,54,91,.48),inset 0 0 0 5px #fff}\n.attendance-premium .attendance-qr-frame:before{content:\"\";position:absolute;inset:-5px;border:1px solid rgba(232,163,23,.36);border-radius:29px;animation:attendanceQrGlow 3.2s ease-in-out infinite}\n.attendance-premium .attendance-qr-frame svg{display:block;border-radius:10px}\n.attendance-premium .attendance-qr-status{display:inline-flex;align-items:center;gap:7px;border-radius:999px;background:#eaf8f2;padding:6px 10px;color:#14734f;font-size:10px;font-weight:800}\n.attendance-premium .attendance-qr-status:before{content:\"\";width:6px;height:6px;border-radius:50%;background:#23b781;box-shadow:0 0 0 4px rgba(35,183,129,.12)}\n.attendance-premium button:focus-visible,.attendance-premium input:focus-visible,.attendance-premium select:focus-visible,.attendance-premium textarea:focus-visible{outline:3px solid rgba(50,117,184,.24);outline-offset:2px}\n.attendance-premium .attendance-panel table thead{background:#f5f8fb}\n.attendance-premium .attendance-panel table th{font-size:10px;letter-spacing:.07em}\n.attendance-premium .attendance-panel table tbody tr{transition:background .18s ease}\n.attendance-premium .attendance-panel table tbody tr:hover{background:#f7fafd}\n@keyframes attendancePulse{0%,100%{box-shadow:0 0 0 4px rgba(69,214,169,.12)}50%{box-shadow:0 0 0 8px rgba(69,214,169,0)}}\n@keyframes attendanceQrGlow{0%,100%{opacity:.38;transform:scale(1)}50%{opacity:.9;transform:scale(1.012)}}\n@media(max-width:640px){.attendance-premium .attendance-hero{min-height:0;border-radius:22px;padding:21px}.attendance-premium .attendance-hero-content{align-items:flex-start;flex-direction:column;gap:18px}.attendance-premium .attendance-clock-panel{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;min-width:0;padding:12px 14px}.attendance-premium .attendance-clock-value{margin:0;font-size:25px}.attendance-premium .attendance-clock-label{max-width:76px}.attendance-premium .attendance-hero-tags{gap:6px}.attendance-premium .attendance-hero-tag{padding:6px 9px}.attendance-premium .attendance-toolbar{align-items:stretch}.attendance-premium .attendance-date-control{flex:1;min-width:0;padding-inline:10px}.attendance-premium .attendance-date-control input{width:100%;font-size:11px}.attendance-premium .attendance-refresh{padding-inline:10px!important}.attendance-premium .attendance-panel{border-radius:18px}.attendance-premium .attendance-panel-head{padding:16px!important}.attendance-premium .attendance-panel-body{padding:16px!important}.attendance-premium .attendance-metric{padding:14px}.attendance-premium .attendance-metric-value{font-size:25px!important}.attendance-premium .attendance-tab{min-height:41px;padding-inline:11px}}\n@media(prefers-reduced-motion:reduce){.attendance-premium *,.attendance-premium *:before,.attendance-premium *:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}\n"}</style>
+      <header className="attendance-hero" data-premium-reveal>
+        <div className="attendance-hero-orbit" aria-hidden="true"/>
+        <div className="attendance-hero-content">
+          <div className="min-w-0">
+            <div className="attendance-eyebrow"><span className="attendance-live-dot"/><span>SMK TUTWURI HANDAYANI</span><span className="hidden text-white/35 sm:inline">/</span><span className="hidden sm:inline">DIGITAL CAMPUS</span></div>
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              <h1>Presensi Digital</h1>
+              <span className="attendance-preview-chip"><ShieldCheck size={12}/> PREVIEW</span>
+            </div>
+            <p className="attendance-hero-copy">Satu pusat kendali kehadiran siswa dan guru. Pantau presensi sekolah, pembelajaran, kegiatan PKL, hingga dinas luar dalam satu alur.</p>
+            <div className="attendance-hero-tags">
+              <span className="attendance-hero-tag"><QrCode size={13}/> QR Dinamis</span>
+              <span className="attendance-hero-tag"><MapPin size={13}/> Validasi GPS</span>
+              <span className="attendance-hero-tag"><ShieldCheck size={13}/> Kontrol Kehadiran</span>
+            </div>
           </div>
-          <p className="mt-1 text-xs leading-5 text-muted">Presensi siswa dan guru · sekolah, kelas produktif, PKL, dinas luar, dan petugas piket.</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <label className="flex min-h-10 items-center gap-2 rounded-lg border border-line bg-white px-3 text-xs font-medium text-ink">
-            <CalendarDays size={15} className="text-brand-700"/>
-            <input type="date" value={date} onChange={(event) => setDate(event.target.value)} className="min-w-0 bg-transparent outline-none"/>
-          </label>
-          <button type="button" onClick={reloadMaster} disabled={masterLoading} className="button-secondary inline-flex min-h-10 items-center gap-2"><RefreshCw size={15} className={masterLoading ? 'animate-spin' : ''}/>Muat master</button>
+          <div className="attendance-clock-panel">
+            <div>
+              <p className="attendance-clock-label">WAKTU SEKARANG</p>
+              <p className="attendance-clock-value">{new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(new Date(clock))}</p>
+            </div>
+            <p className="attendance-clock-date">{formatDate(date)}</p>
+          </div>
         </div>
       </header>
+      <div className="attendance-toolbar" data-premium-reveal>
+        <label className="attendance-date-control">
+          <CalendarDays size={15}/>
+          <span className="sr-only">Tanggal presensi</span>
+          <input type="date" value={date} onChange={(event) => setDate(event.target.value)}/>
+        </label>
+        <button type="button" onClick={reloadMaster} disabled={masterLoading} className="button-secondary attendance-refresh inline-flex items-center gap-2"><RefreshCw size={15} className={masterLoading ? 'animate-spin' : ''}/>Muat master</button>
+      </div>
 
-      <div className="rounded-2xl border border-amber-200 bg-amber-50/80 p-4">
+      <div className="attendance-mode-banner rounded-2xl border border-amber-200 bg-amber-50/80 p-4">
         <div className="flex items-start gap-3">
           <ShieldCheck size={20} className="mt-0.5 shrink-0 text-amber-800"/>
           <div>
@@ -798,12 +833,12 @@ export default function DigitalAttendancePreviewPage() {
       {error && <div role="alert" className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs leading-5 text-rose-700"><AlertCircle size={16} className="mt-0.5 shrink-0"/>{error}<button type="button" className="ml-auto" onClick={() => setError('')} aria-label="Tutup pesan"><XCircle size={15}/></button></div>}
       {notice && <div role="status" className="flex items-start gap-2 rounded-xl border border-emerald-100 bg-emerald-50 px-3 py-2.5 text-xs leading-5 text-emerald-800"><CheckCircle2 size={16} className="mt-0.5 shrink-0"/>{notice}<button type="button" className="ml-auto" onClick={() => setNotice('')} aria-label="Tutup pemberitahuan"><XCircle size={15}/></button></div>}
 
-      <div className="flex gap-1 overflow-x-auto rounded-xl border border-line bg-slate-100 p-1" role="tablist" aria-label="Modul Presensi Digital">
+      <div className="attendance-tabs flex gap-1 overflow-x-auto rounded-xl border border-line bg-slate-100 p-1" role="tablist" aria-label="Modul Presensi Digital">
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
           return (
             <button key={item.id} type="button" role="tab" aria-selected={module === item.id} onClick={() => setModule(item.id)}
-              className={'inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-lg px-3 text-xs font-semibold transition ' + (module === item.id ? 'bg-white text-brand-800 shadow-sm' : 'text-slate-500 hover:text-ink')}>
+              className={'attendance-tab inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-lg px-3 text-xs font-semibold transition ' + (module === item.id ? 'is-active bg-white text-brand-800 shadow-sm' : 'text-slate-500 hover:text-ink')}>
               <Icon size={15}/>{item.label}
             </button>
           );
@@ -869,7 +904,7 @@ export default function DigitalAttendancePreviewPage() {
           <SectionCard title="QR aktif" description="Pindai dari perangkat lain atau gunakan salin kode untuk pengujian pada perangkat yang sama.">
             {qrSession && qrSession.target !== 'MAPEL' ? (
               <div className="flex flex-col items-center text-center">
-                <div className="rounded-2xl border border-line bg-white p-3"><QRCodeSVG value={activeQrValue} size={220} level="M" title="QR presensi dinamis preview"/></div>
+                <div className="attendance-qr-frame"><QRCodeSVG value={activeQrValue} size={220} level="M" title="QR presensi dinamis preview"/></div>
                 <p className="mt-3 text-sm font-semibold text-ink">Presensi {qrSession.target === 'GURU' ? 'Guru' : 'Siswa'} · {qrSession.action === 'MASUK' ? 'Masuk' : 'Pulang'}</p>
                 <p className="mt-1 text-xs text-muted">Berubah dalam <strong className="tabular-nums text-brand-700">{qrExpiredText}</strong></p>
                 <div className="mt-3 w-full rounded-lg bg-canvas p-2 text-left"><p className="text-[10px] font-semibold uppercase tracking-wide text-muted">Kode sesi</p><code className="mt-1 block break-all text-[10px] text-ink">{activeQrValue}</code></div>
@@ -925,7 +960,7 @@ export default function DigitalAttendancePreviewPage() {
           <SectionCard title="QR sesi pelajaran" description="QR berisi identitas sesi dan penugasan. Perubahan token tiap 15 detik.">
             {qrSession?.target === 'MAPEL' ? (
               <div className="flex flex-col items-center text-center">
-                <div className="rounded-2xl border border-line bg-white p-3"><QRCodeSVG value={activeQrValue} size={220} level="M" title="QR sesi mata pelajaran preview"/></div>
+                <div className="attendance-qr-frame"><QRCodeSVG value={activeQrValue} size={220} level="M" title="QR sesi mata pelajaran preview"/></div>
                 <p className="mt-3 text-sm font-semibold text-ink">{qrSession.className} · {qrSession.subjectName}</p>
                 <p className="mt-1 text-xs text-muted">Guru: {qrSession.teacherName} · QR berganti dalam {qrExpiredText}</p>
               </div>
