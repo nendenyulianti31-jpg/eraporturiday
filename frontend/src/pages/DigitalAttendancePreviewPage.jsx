@@ -1133,7 +1133,6 @@ export default function DigitalAttendancePreviewPage() {
           </SectionCard>
         </div>
       )}
-      )}
     </div>
   );
 }
