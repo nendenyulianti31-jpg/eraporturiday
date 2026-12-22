@@ -1,15 +1,17 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../AuthContext.jsx';
 import {
   Bell, BookOpen, CalendarDays, CheckCircle2, ChevronRight, Clock3,
   CreditCard, FileText, GraduationCap, MapPin, ShieldCheck, TrendingUp,
-  UserRound, Wallet
+  UserRound, Wallet, ClipboardList, Download, Send
 } from 'lucide-react';
+import { readLearningPreviewStore, saveLearningSubmission, learningPreviewUpdateEvent } from '../utils/learningPreviewStore.js';
 
 const navItems = [
   { id: 'ringkasan', label: 'Ringkasan', icon: GraduationCap },
   { id: 'profil', label: 'Profil Saya', icon: UserRound },
   { id: 'jadwal', label: 'Jadwal Pelajaran', icon: CalendarDays },
+  { id: 'materi-tugas', label: 'Materi & Tugas', icon: ClipboardList },
   { id: 'kehadiran', label: 'Kehadiran', icon: ShieldCheck },
   { id: 'nilai', label: 'Nilai & Rapor', icon: BookOpen },
   { id: 'pembayaran', label: 'Tagihan & Pembayaran', icon: Wallet },
@@ -157,10 +159,120 @@ export default function StudentPortalPreviewPage() {
   const [selectedDay, setSelectedDay] = useState('Senin');
   const [selectedAnnouncement, setSelectedAnnouncement] = useState(null);
   const [showPaymentDetails, setShowPaymentDetails] = useState(false);
+  const [learningStore, setLearningStore] = useState(() => readLearningPreviewStore());
+  const [learningAnswers, setLearningAnswers] = useState({});
+  const [learningMessage, setLearningMessage] = useState('');
+  const [learningError, setLearningError] = useState('');
   const currentNav = navItems.find((item) => item.id === activeSection) || navItems[0];
   const schedule = useMemo(() => timetable[selectedDay] || [], [selectedDay]);
   const displaySchedule = useMemo(() => schedule.map(([time, subject, room, teacher]) => [time, subject, room.replace('X-RPL.1', studentClass), teacher]), [schedule, studentClass]);
   const average = useMemo(() => (grades.reduce((sum, item) => sum + item.score, 0) / grades.length).toFixed(1), []);
+  const studentLearningItems = useMemo(() => {
+    const classId = String(user?.classId || '');
+    const className = String(studentClass || '').trim().toLocaleLowerCase('id-ID');
+    if (!classId && (!className || className === 'kelas belum ditetapkan')) return [];
+    return learningStore.items.filter((item) => {
+      if (item.status !== 'PUBLISHED') return false;
+      if (classId && item.classId) return String(item.classId) === classId;
+      return className && String(item.className || '').trim().toLocaleLowerCase('id-ID') === className;
+    });
+  }, [learningStore.items, user?.classId, studentClass]);
+  const studentIdentity = String(user?.studentId || user?.userId || user?.username || '').toLowerCase();
+  const studentSubmissions = useMemo(() => learningStore.submissions.filter((item) =>
+    String(item.studentId || item.username || '').toLowerCase() === studentIdentity
+  ), [learningStore.submissions, studentIdentity]);
+
+  useEffect(() => {
+    const refresh = () => setLearningStore(readLearningPreviewStore());
+    const eventName = learningPreviewUpdateEvent();
+    refresh();
+    window.addEventListener(eventName, refresh);
+    window.addEventListener('storage', refresh);
+    return () => {
+      window.removeEventListener(eventName, refresh);
+      window.removeEventListener('storage', refresh);
+    };
+  }, []);
+
+  function submitLearningAnswer(event, item) {
+    event.preventDefault();
+    const answer = String(learningAnswers[item.id] || '').trim();
+    if (answer.length < 3) {
+      setLearningError('Jawaban minimal 3 karakter.');
+      setLearningMessage('');
+      return;
+    }
+    try {
+      saveLearningSubmission({
+        itemId: item.id,
+        studentId: user?.studentId || user?.userId || '',
+        username: user?.username || '',
+        studentName,
+        classId: user?.classId || '',
+        className: studentClass,
+        answer
+      });
+      setLearningStore(readLearningPreviewStore());
+      setLearningError('');
+      setLearningMessage('Jawaban tugas berhasil dikirim pada preview.');
+    } catch (failure) {
+      setLearningError(failure.message || 'Jawaban belum dapat disimpan.');
+      setLearningMessage('');
+    }
+  }
+
+  const renderLearning = () => (
+    <div className="space-y-4">
+      <SectionTitle eyebrow="Pembelajaran" title="Materi & Tugas" description="Materi dan tugas dari guru sesuai kelas Anda." />
+      {learningError && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-800">{learningError}</div>}
+      {learningMessage && <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-800">{learningMessage}</div>}
+      {!studentLearningItems.length ? (
+        <section className="rounded-2xl border border-line bg-white p-6 text-center shadow-card">
+          <ClipboardList size={28} className="mx-auto text-slate-300" />
+          <p className="mt-3 text-sm font-semibold text-ink">Belum ada materi atau tugas</p>
+          <p className="mx-auto mt-1 max-w-md text-xs leading-5 text-muted">
+            {studentClass === 'Kelas belum ditetapkan'
+              ? 'Kelas pada akun siswa belum terhubung. Periksa penempatan kelas melalui Tata Usaha.'
+              : 'Materi dan tugas untuk ' + studentClass + ' akan muncul setelah guru membagikannya.'}
+          </p>
+        </section>
+      ) : (
+        <div className="space-y-3">
+          {studentLearningItems.map((item) => {
+            const submission = studentSubmissions.find((entry) => entry.itemId === item.id);
+            const overdue = item.type === 'TUGAS' && item.dueDate && item.dueDate < new Date().toISOString().slice(0, 10);
+            return (
+              <section key={item.id} className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className={'rounded-full px-2.5 py-1 text-[10px] font-bold ' + (item.type === 'TUGAS' ? 'bg-amber-50 text-amber-800' : 'bg-blue-50 text-blue-800')}>{item.type === 'TUGAS' ? 'TUGAS' : 'MATERI'}</span>
+                  <span className="text-[11px] text-muted">{item.subjectName} · {item.teacherName}</span>
+                  {submission && <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold text-emerald-700">Sudah dikumpulkan</span>}
+                  {overdue && !submission && <span className="rounded-full bg-red-50 px-2.5 py-1 text-[10px] font-semibold text-red-700">Melewati tenggat</span>}
+                </div>
+                <h3 className="mt-2 text-sm font-bold text-ink">{item.title}</h3>
+                {item.description && <p className="mt-1 whitespace-pre-wrap text-xs leading-5 text-slate-600">{item.description}</p>}
+                {item.type === 'TUGAS' && <p className="mt-2 text-xs font-semibold text-amber-800">Tenggat: {item.dueDate ? new Intl.DateTimeFormat('id-ID', { day: '2-digit', month: 'long', year: 'numeric' }).format(new Date(item.dueDate + 'T00:00:00')) : 'Tidak ditentukan'}</p>}
+                {item.attachment?.dataUrl && <a href={item.attachment.dataUrl} download={item.attachment.name} className="mt-3 inline-flex items-center gap-2 text-xs font-semibold text-brand-700 hover:text-brand-900"><Download size={14}/>{item.attachment.name}</a>}
+                {item.type === 'TUGAS' && (
+                  <form onSubmit={(event) => submitLearningAnswer(event, item)} className="mt-4 border-t border-line pt-3">
+                    <label className="block">
+                      <span className="mb-1.5 block text-xs font-semibold text-slate-600">Jawaban / hasil pengerjaan</span>
+                      <textarea className="form-input min-h-24 w-full resize-y text-sm" rows={3} value={learningAnswers[item.id] ?? submission?.answer ?? ''} onChange={(event) => setLearningAnswers((current) => ({ ...current, [item.id]: event.target.value }))} placeholder="Tulis jawaban atau keterangan pengumpulan tugas…" />
+                    </label>
+                    <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-[10px] text-muted">{submission ? 'Terakhir dikirim: ' + new Date(submission.submittedAt).toLocaleString('id-ID') : 'Belum mengirim jawaban'}</p>
+                      <button type="submit" className="button-primary min-h-9 gap-2 px-3 text-xs"><Send size={14}/>{submission ? 'Perbarui Jawaban' : 'Kirim Jawaban'}</button>
+                    </div>
+                  </form>
+                )}
+              </section>
+            );
+          })}
+        </div>
+      )}
+      <p className="text-[10px] leading-5 text-muted">Data ini berasal dari penyimpanan preview pada browser yang sama. Pengumpulan tugas belum tersinkron ke server sekolah.</p>
+    </div>
+  );
 
   const renderOverview = () => (
     <div className="space-y-6">
@@ -413,6 +525,7 @@ export default function StudentPortalPreviewPage() {
     switch (activeSection) {
       case 'profil': return renderProfile();
       case 'jadwal': return renderSchedule();
+      case 'materi-tugas': return renderLearning();
       case 'kehadiran': return renderAttendance();
       case 'nilai': return renderGrades();
       case 'pembayaran': return renderPayments();
