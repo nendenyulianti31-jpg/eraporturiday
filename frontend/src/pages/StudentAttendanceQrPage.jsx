@@ -79,6 +79,10 @@ export default function StudentAttendanceQrPage() {
     event.preventDefault();
     setError('');
     const cleanUsername = teacherUsername.trim();
+    if (minuteValue(dutyEnd) <= minuteValue(dutyStart)) {
+      setError('Jam selesai harus lebih besar daripada jam mulai.');
+      return;
+    }
     if (!cleanUsername) {
       setError('Username akun Guru Piket wajib diisi agar akses sesuai akun login.');
       return;
