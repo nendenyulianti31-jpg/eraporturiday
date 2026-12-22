@@ -1,6 +1,7 @@
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
-  BookOpen, CheckCircle2, ChevronDown, ChevronUp, LoaderCircle, RefreshCw, Search
+  BookOpen, CheckCircle2, LoaderCircle, RefreshCw, Search, X
 } from 'lucide-react';
 import { api } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
@@ -38,6 +39,91 @@ function subjectsForReport(report) {
   return items.sort((a, b) => a.name.localeCompare(b.name, 'id'));
 }
 
+function SubjectStatusModal({ row, onClose }) {
+  const titleId = useId();
+  const closeButtonRef = useRef(null);
+
+  useEffect(() => {
+    const previousActiveElement = document.activeElement;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    closeButtonRef.current?.focus();
+
+    function handleKeyDown(event) {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onClose();
+        return;
+      }
+      if (event.key === 'Tab') {
+        const panel = document.getElementById(titleId)?.closest('[role="dialog"]');
+        const focusable = [...(panel?.querySelectorAll('button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])') || [])];
+        if (!focusable.length) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+      previousActiveElement?.focus?.();
+    };
+  }, [onClose, titleId]);
+
+  const finalCount = row.finalized;
+  const totalCount = row.subjects.length;
+
+  return createPortal(
+    <div className="modal-overlay z-[80]" onMouseDown={(event) => {
+      if (event.target === event.currentTarget) onClose();
+    }}>
+      <section role="dialog" aria-modal="true" aria-labelledby={titleId} className="modal-panel modal-panel-enter">
+        <header className="modal-header">
+          <div className="min-w-0">
+            <h2 id={titleId} className="text-lg font-bold tracking-tight text-ink">Rincian mata pelajaran</h2>
+            <p className="mt-1 truncate text-sm text-muted">{row.student.fullName} · NIS {row.student.nis || '—'}</p>
+          </div>
+          <button ref={closeButtonRef} type="button" onClick={onClose} className="icon-button shrink-0" aria-label="Tutup rincian mata pelajaran">
+            <X size={18}/>
+          </button>
+        </header>
+        <div className="modal-content max-h-[min(65vh,560px)] overflow-y-auto">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-canvas px-3.5 py-3">
+            <span className="text-xs text-muted">Nilai FINAL</span>
+            <strong className="text-sm tabular-nums text-ink">{finalCount} dari {totalCount} mapel</strong>
+          </div>
+          {row.subjects.length ? (
+            <div className="divide-y divide-line overflow-hidden rounded-xl border border-line">
+              {row.subjects.map((subject) => (
+                <div key={subject.id} className="flex min-w-0 items-center justify-between gap-3 px-3.5 py-3">
+                  <span className="min-w-0 break-words text-xs font-medium leading-5 text-ink">{subject.name}</span>
+                  <StatusBadge status={subject.key}/>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="rounded-xl bg-canvas px-4 py-8 text-center text-xs text-muted">Belum ada mata pelajaran pada rapor siswa ini.</p>
+          )}
+          {row.reportError && <p role="alert" className="mt-3 text-xs text-rose-700">{row.reportError}</p>}
+        </div>
+        <footer className="modal-footer justify-end">
+          <button type="button" onClick={onClose} className="button-primary">Tutup</button>
+        </footer>
+      </section>
+    </div>,
+    document.body
+  );
+}
+
 function StatusBadge({ status }) {
   const styles = {
     FINAL: 'bg-emerald-50 text-emerald-700',
@@ -59,7 +145,7 @@ export default function HomeroomCompletenessPage() {
   const [reports, setReports] = useState({});
   const [reportErrors, setReportErrors] = useState({});
   const [search, setSearch] = useState('');
-  const [expandedStudentId, setExpandedStudentId] = useState('');
+  const [selectedStudentId, setSelectedStudentId] = useState('');
   const [loadingInitial, setLoadingInitial] = useState(true);
   const [loadingStudents, setLoadingStudents] = useState(false);
   const [loadingReports, setLoadingReports] = useState(false);
@@ -108,6 +194,8 @@ export default function HomeroomCompletenessPage() {
 
   const incompleteCount = rows.filter((row) => row.reportLoaded && row.pending.length > 0).length;
   const completeCount = rows.filter((row) => row.reportLoaded && row.subjects.length > 0 && row.pending.length === 0).length;
+  const selectedStudentRow = rows.find((row) => row.id === selectedStudentId) || null;
+  const closeSubjectModal = useCallback(() => setSelectedStudentId(''), []);
 
   const loadInitial = useCallback(async () => {
     setLoadingInitial(true);
@@ -151,7 +239,7 @@ export default function HomeroomCompletenessPage() {
     setStudents([]);
     setReports({});
     setReportErrors({});
-    setExpandedStudentId('');
+    setSelectedStudentId('');
     setError('');
 
     Promise.all([
@@ -291,7 +379,6 @@ export default function HomeroomCompletenessPage() {
               </tr></thead>
               <tbody>
                 {filteredRows.map((row, index) => {
-                  const expanded = expandedStudentId === row.id;
                   const isLoading = loadingReports && !row.reportLoaded && !row.reportError;
                   const complete = row.reportLoaded && row.subjects.length > 0 && row.pending.length === 0;
                   return (
@@ -313,27 +400,11 @@ export default function HomeroomCompletenessPage() {
                           )}
                         </td>
                         <td data-label="Detail" className="px-3 py-3 text-right">
-                          <button type="button" disabled={!row.reportLoaded} onClick={() => setExpandedStudentId(expanded ? '' : row.id)} className="button-secondary min-h-9 gap-1 px-3 text-[11px] disabled:opacity-50">
-                            {expanded ? <ChevronUp size={13}/> : <ChevronDown size={13}/>} {expanded ? 'Tutup' : 'Lihat mapel'}
+                          <button type="button" disabled={!row.reportLoaded} onClick={() => setSelectedStudentId(row.id)} className="button-secondary min-h-9 gap-1 px-3 text-[11px] disabled:opacity-50">
+                            <BookOpen size={13}/> Lihat mapel
                           </button>
                         </td>
                       </tr>
-                      {expanded && (
-                        <tr key={row.id + '-detail'} className="border-t border-line bg-slate-50/70">
-                          <td colSpan={5} className="px-4 py-3">
-                            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                              {row.subjects.map((subject) => (
-                                <div key={subject.id} className="flex min-w-0 items-center justify-between gap-2 rounded-lg border border-line bg-white px-3 py-2">
-                                  <span className="min-w-0 text-[11px] font-medium leading-4 text-ink">{subject.name}</span>
-                                  <StatusBadge status={subject.key}/>
-                                </div>
-                              ))}
-                            </div>
-                            {row.reportError && <p className="mt-2 text-xs text-rose-700">{row.reportError}</p>}
-                          </td>
-                        </tr>
-                      )}
-                    </Fragment>
                   );
                 })}
                 {!filteredRows.length && <tr><td colSpan={5} className="px-3 py-10 text-center text-xs text-muted">Siswa atau mata pelajaran tidak ditemukan.</td></tr>}
@@ -346,6 +417,7 @@ export default function HomeroomCompletenessPage() {
           </div>
         </section>
       )}
+      {selectedStudentRow && <SubjectStatusModal row={selectedStudentRow} onClose={closeSubjectModal}/>}
     </div>
   );
 }
