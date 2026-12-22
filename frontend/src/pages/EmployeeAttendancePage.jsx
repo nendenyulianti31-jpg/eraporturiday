@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle, CalendarDays, Camera, CheckCircle2, Clock3, FileCheck2,
-  Fingerprint, GraduationCap, LogIn, LogOut, MapPin, QrCode, RefreshCw,
+  Fingerprint, GraduationCap, LogIn, LogOut, MapPin, QrCode,
   ShieldCheck, UserRound, Wifi
 } from 'lucide-react';
 import { gsap } from 'gsap';
@@ -342,10 +342,10 @@ export default function EmployeeAttendancePage() {
     </section>
 
     <div role="tablist" aria-label="Bagian presensi" className="grid grid-cols-2 gap-2 rounded-xl border border-line bg-white p-1.5">
-      <button id="tab-presensi" type="button" role="tab" aria-selected={activeTab === 'PRESENSI'} aria-controls="presensi-panel" onClick={() => { setActiveTab('PRESENSI'); setError(''); setMessage(''); }} className={'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 text-xs font-semibold transition sm:text-sm ' + (activeTab === 'PRESENSI' ? 'bg-brand-700 text-white shadow-sm' : 'text-slate-600 hover:bg-canvas')}>
+      <button id="tab-presensi" type="button" role="tab" aria-selected={activeTab === 'PRESENSI'} aria-controls="presensi-panel" onClick={() => { setActiveTab('PRESENSI'); setError(''); setMessage(''); setCameraStatus(''); }} className={'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 text-xs font-semibold transition sm:text-sm ' + (activeTab === 'PRESENSI' ? 'bg-brand-700 text-white shadow-sm' : 'text-slate-600 hover:bg-canvas')}>
         <QrCode size={16}/> Presensi
       </button>
-      <button id="tab-pengajuan" type="button" role="tab" aria-selected={activeTab === 'PENGAJUAN'} aria-controls="pengajuan-panel" onClick={() => { setActiveTab('PENGAJUAN'); setError(''); setMessage(''); }} className={'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 text-xs font-semibold transition sm:text-sm ' + (activeTab === 'PENGAJUAN' ? 'bg-brand-700 text-white shadow-sm' : 'text-slate-600 hover:bg-canvas')}>
+      <button id="tab-pengajuan" type="button" role="tab" aria-selected={activeTab === 'PENGAJUAN'} aria-controls="pengajuan-panel" onClick={() => { setActiveTab('PENGAJUAN'); setError(''); setMessage(''); setCameraStatus(''); }} className={'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 text-xs font-semibold transition sm:text-sm ' + (activeTab === 'PENGAJUAN' ? 'bg-brand-700 text-white shadow-sm' : 'text-slate-600 hover:bg-canvas')}>
         <FileCheck2 size={16}/> {isStudent && gradeTwelve ? 'Pengajuan & PKL' : 'Pengajuan'}
       </button>
     </div>
@@ -408,9 +408,9 @@ export default function EmployeeAttendancePage() {
 
     <section data-attendance-reveal className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
       <div className="flex items-center gap-2"><FileCheck2 size={17} className="text-brand-700"/><h2 className="text-sm font-bold text-ink">Pengajuan Izin, Sakit & Dispensasi</h2></div>
-      <p className="mt-1 text-xs leading-5 text-muted">Ajukan ketidakhadiran melalui akun pribadi. Siswa kelas XII juga dapat mengajukan verifikasi manual jika GPS PKL bermasalah.</p>
+      <p className="mt-1 text-xs leading-5 text-muted">Ajukan izin, sakit, atau dispensasi sesuai tanggal.</p>
       <form onSubmit={submitLeaveRequest} className="mt-4 grid gap-3 sm:grid-cols-2">
-        <label className="block"><span className="form-label">Jenis pengajuan</span><select value={requestType} onChange={(event)=>setRequestType(event.target.value)} className="field-control"><option>Izin</option><option>Sakit</option><option>Dispensasi</option>{isStudent && gradeTwelve && <option>Verifikasi PKL</option>}</select></label>
+        <label className="block"><span className="form-label">Jenis pengajuan</span><select value={requestType} onChange={(event)=>setRequestType(event.target.value)} className="field-control"><option>Izin</option><option>Sakit</option><option>Dispensasi</option>{isStudent && gradeTwelve && <option value="Verifikasi PKL">Verifikasi PKL (GPS bermasalah)</option>}</select></label>
         <label className="block"><span className="form-label">Tanggal mulai</span><input type="date" required min={dateKey} value={requestDateFrom} onChange={(event)=>{setRequestDateFrom(event.target.value);if(requestDateTo<event.target.value)setRequestDateTo(event.target.value);}} className="field-control"/></label>
         <label className="block"><span className="form-label">Tanggal selesai</span><input type="date" required min={requestDateFrom} value={requestDateTo} onChange={(event)=>setRequestDateTo(event.target.value)} className="field-control"/></label>
         <label className="block"><span className="form-label">Bukti pendukung (opsional)</span><input type="file" accept="image/*" onChange={handleRequestAttachment} className="field-control min-h-10 text-xs"/></label>
