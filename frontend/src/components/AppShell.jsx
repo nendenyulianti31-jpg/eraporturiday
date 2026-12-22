@@ -25,6 +25,7 @@ const iconMap = {
     { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
     { to: '/teacher?tab=nilai', label: 'Input Penilaian', icon: Users },
     { to: '/teacher?tab=capaian', label: 'Capaian Kompetensi', icon: FilePenLine },
+    { to: '/teacher/learning', label: 'Materi & Tugas', icon: ClipboardList },
     { to: '/teacher/attendance-journal', label: 'Administrasi Guru Harian', icon: CalendarDays },
     { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint }
   ],
@@ -395,6 +396,7 @@ export default function AppShell() {
       '/presensi-siswa-piket',
       '/teacher?tab=nilai',
       '/teacher?tab=capaian',
+      '/teacher/learning',
       '/teacher/attendance-journal',
       '/tu', '/tu?module=master', '/tu?module=mutasi', '/tu?module=surat', '/tu?module=inventaris', '/tu?module=ppdb',
       '/bendahara', '/bendahara?module=tarif', '/bendahara?module=tagihan', '/bendahara?module=verifikasi', '/bendahara?module=kuitansi', '/bendahara?module=laporan',
