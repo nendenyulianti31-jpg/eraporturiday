@@ -290,10 +290,6 @@ export default function TeacherLearningMaterialsPage() {
         </button>
       </div>
 
-      <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-900">
-        <span className="font-semibold">Mode preview:</span> data dan lampiran tersimpan di browser yang sama. Belum disinkronkan ke GAS/Google Sheets atau perangkat lain.
-      </div>
-
       {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</div>}
       {notice && <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{notice}</div>}
 
@@ -452,7 +448,15 @@ export default function TeacherLearningMaterialsPage() {
       ) : !assignments.length ? (
         <Panel><div className="py-8 text-center"><BookOpen size={28} className="mx-auto text-slate-300"/><p className="mt-3 text-sm font-semibold text-ink">Belum ada penugasan mengajar</p><p className="mt-1 text-xs text-muted">Minta Admin atau Waka Kurikulum memeriksa penugasan kelas dan mata pelajaran Anda.</p></div></Panel>
       ) : !visibleItems.length ? (
-        <Panel><div className="py-8 text-center"><ClipboardList size={28} className="mx-auto text-slate-300"/><p className="mt-3 text-sm font-semibold text-ink">Belum ada materi atau tugas</p><p className="mt-1 text-xs text-muted">Bagikan materi pertama untuk kelas dan mata pelajaran terpilih.</p></div></Panel>
+        <Panel>
+          <div className="flex flex-col items-center py-9 text-center">
+            <ClipboardList size={28} className="text-slate-300"/>
+            <p className="mt-3 text-sm font-semibold text-ink">Belum ada materi atau tugas</p>
+            <button type="button" onClick={openCreateForm} className="button-primary mt-4 min-h-11 gap-2">
+              <Plus size={16}/> Tambah Materi / Tugas
+            </button>
+          </div>
+        </Panel>
       ) : (
         <div className="space-y-3">
           {visibleItems.map((item) => (
@@ -494,7 +498,6 @@ export default function TeacherLearningMaterialsPage() {
           ))}
         </div>
       )}
-      <p className="text-[10px] leading-5 text-muted">Catatan: penyimpanan lokal hanya untuk uji alur. Pada versi operasional, materi, lampiran, tugas, dan pengumpulan harus dipindahkan ke backend agar tersinkron antarakun dan perangkat.</p>
     </div>
   );
 }
