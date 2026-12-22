@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useAuth } from '../AuthContext.jsx';
 import { useSearchParams } from 'react-router-dom';
 import Modal from '../components/Modal.jsx';
 import {
@@ -131,6 +132,8 @@ function EmptyRow({ colSpan, children }) {
 }
 
 export default function GuruBKPage() {
+  const { user } = useAuth();
+  const isAdminPreview = user?.roles?.includes('ADMIN') === true;
   const [searchParams, setSearchParams] = useSearchParams();
   const activeModule = searchParams.get('module') || 'pembinaan';
   const selected = useMemo(() => MODULES.find((item) => item.id === activeModule), [activeModule]);
@@ -395,6 +398,20 @@ export default function GuruBKPage() {
       <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <h1 className="text-2xl font-bold tracking-tight text-ink">{selected.title}</h1>
       </header>
+      {isAdminPreview && (
+        <nav aria-label="Navigasi preview Guru BK" className="flex min-w-0 gap-1 overflow-x-auto rounded-xl border border-line bg-white p-1.5 shadow-sm">
+          {MODULES.map((item) => {
+            const Icon = item.icon;
+            const active = activeModule === item.id;
+            return (
+              <button key={item.id} type="button" onClick={() => setModule(item.id)} aria-current={active ? 'page' : undefined}
+                className={'inline-flex min-h-10 shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold transition ' + (active ? 'bg-brand-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-50 hover:text-ink')}>
+                <Icon size={15}/>{item.title}
+              </button>
+            );
+          })}
+        </nav>
+      )}
       {notice && <div role="status" className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"><CheckCircle2 size={16}/>{notice}</div>}
       {activeModule === 'pembinaan' && renderGuidance()}
       {activeModule === 'konseling' && renderCounseling()}
