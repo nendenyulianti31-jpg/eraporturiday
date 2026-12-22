@@ -409,7 +409,7 @@ export default function AppShell() {
     // Menu umum dihimpun dari seluruh role akun.
     const baseGroups = [
       { label: 'Ringkasan', match: (item) => item.to === '/dashboard' },
-      { label: 'Presensi', match: (item) => item.to === '/presensi-online' },
+      { label: 'Presensi', match: (item) => item.to === '/presensi-online' || item.to === '/presensi-siswa-piket' },
       { label: 'Akademik', match: (item) => item.to.startsWith('/teacher') },
       { label: 'Pengelolaan Rapor', match: (item) => item.to.startsWith('/homeroom/') },
       { label: 'Tata Usaha', match: (item) => item.to.startsWith('/tu') },
