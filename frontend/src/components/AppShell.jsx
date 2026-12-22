@@ -461,12 +461,18 @@ export default function AppShell() {
     })).filter((group) => group.items.length > 0);
   }, [navItems, isAssignedPklMentor]);
   const [expandedStaffGroup, setExpandedStaffGroup] = useState(() => {
-    try { return window.localStorage.getItem('erapor.sidebar.staff-group') || ''; }
-    catch { return ''; }
+    try {
+      const saved = window.localStorage.getItem('erapor.sidebar.staff-group');
+      return saved === null ? null : saved;
+    } catch {
+      return null;
+    }
   });
   useEffect(() => {
-    try { window.localStorage.setItem('erapor.sidebar.staff-group', expandedStaffGroup); }
-    catch { /* storage may be unavailable */ }
+    try {
+      if (expandedStaffGroup === null) window.localStorage.removeItem('erapor.sidebar.staff-group');
+      else window.localStorage.setItem('erapor.sidebar.staff-group', expandedStaffGroup);
+    } catch { /* storage may be unavailable */ }
   }, [expandedStaffGroup]);
   function toggleStaffGroup(label) {
     setExpandedStaffGroup((current) => current === label ? '' : label);
@@ -686,6 +692,18 @@ export default function AppShell() {
                 const expanded = expandedAdminGroups.has(group.label);
                 const groupActive = group.items.some((item) => item.id === adminSection);
                 const groupId = "admin-menu-" + group.label.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+                if (group.items.length === 1) {
+                  const item = group.items[0];
+                  const Icon = item.icon;
+                  const active = (location.pathname.startsWith("/admin") && adminSection === item.id) || (location.pathname === "/tu" && item.id === "previewTU") || (location.pathname === "/bendahara" && item.id === "previewBendahara") || (location.pathname === "/kepala-sekolah" && item.id === "previewKepalaSekolah") || (location.pathname === "/waka-kurikulum" && item.id === "previewWakaKurikulum") || (location.pathname === "/waka-kesiswaan" && item.id === "previewWakaKesiswaan") || (location.pathname === "/waka-humastri" && item.id === "previewWakaHumastri") || (location.pathname === "/guru-bk" && item.id === "previewGuruBK") || (location.pathname === "/preview-siswa" && item.id === "previewSiswa");
+                  return (
+                    <Link key={item.id} to={adminMenuPath(item.id)} viewTransition onClick={() => setMobileOpen(false)} aria-current={active ? "page" : undefined}
+                      className={"flex min-h-11 items-center gap-3 rounded-xl border px-3 py-2.5 text-sm font-medium transition-all " + (active ? "border-[#D8E4FF] bg-[#EFF4FF] text-[#214BC4] shadow-sm" : "border-transparent text-slate-600 hover:bg-slate-100 hover:text-ink")}>
+                      <Icon size={17} strokeWidth={1.8}/>
+                      <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                    </Link>
+                  );
+                }
                 return (
                   <div key={group.label} className="px-1">
                     <div className="mb-2 flex items-center justify-between gap-2 px-1">
@@ -773,8 +791,21 @@ export default function AppShell() {
                   const [path, query] = item.to.split("?");
                   return location.pathname === path && (query ? location.search === "?" + query : !location.search);
                 });
-                const expanded = groupActive || expandedStaffGroup === group.label;
+                const expanded = expandedStaffGroup === null ? groupActive : expandedStaffGroup === group.label;
                 const groupId = 'staff-menu-' + group.label.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+                if (group.items.length === 1) {
+                  const item = group.items[0];
+                  const Icon = item.icon;
+                  const [path, query] = item.to.split("?");
+                  const active = location.pathname === path && (query ? location.search === "?" + query : !location.search);
+                  return (
+                    <Link key={item.to} to={item.to} viewTransition onClick={() => setMobileOpen(false)} aria-current={active ? "page" : undefined}
+                      className={"flex min-h-11 items-center gap-3 rounded-xl border px-3 py-2.5 text-sm font-medium transition-all " + (active ? "border-[#D8E4FF] bg-[#EFF4FF] text-[#214BC4] shadow-sm" : "border-transparent text-slate-600 hover:bg-slate-100 hover:text-ink")}>
+                      <Icon size={17} strokeWidth={1.8}/>
+                      <span className="min-w-0 truncate">{item.label}</span>
+                    </Link>
+                  );
+                }
                 return (
                   <section key={group.label} className="rounded-xl">
                     <button
