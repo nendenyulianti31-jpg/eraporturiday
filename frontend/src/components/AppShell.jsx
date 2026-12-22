@@ -79,7 +79,11 @@ const iconMap = {
     { to: '/kaprog/bengkel-lab', label: 'Pengelolaan Bengkel / Lab', icon: Building2 }
   ],
   GURU_BK: [
-    { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard }
+    { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
+    { to: '/guru-bk?module=pembinaan', label: 'Catatan Pembinaan', icon: UserRoundCheck },
+    { to: '/guru-bk?module=konseling', label: 'Riwayat Konseling (Rahasia)', icon: ClipboardList },
+    { to: '/guru-bk?module=poin', label: 'Poin Pelanggaran & Prestasi', icon: Award },
+    { to: '/guru-bk?module=peringatan', label: 'Surat Peringatan', icon: FilePenLine }
   ],
   SISWA: [
     { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard }
@@ -318,6 +322,7 @@ export default function AppShell() {
       '/waka-kurikulum', '/waka-kurikulum?module=jadwal', '/waka-kurikulum?module=beban', '/waka-kurikulum?module=erapor', '/waka-kurikulum?module=kalender',
       '/waka-kesiswaan', '/waka-kesiswaan?module=kedisiplinan', '/waka-kesiswaan?module=ekstrakurikuler', '/waka-kesiswaan?module=ppdb',
       '/waka-humastri', '/waka-humastri?module=kerjasama', '/waka-humastri?module=administrasi-pkl', '/waka-humastri?module=sinkronisasi', '/waka-humastri/mitra', '/waka-humastri?module=bkk', '/waka-humastri?module=jobfair', '/waka-humastri?module=pembimbing-hubin', '/waka-humastri?module=tefa', '/waka-humastri?module=program', '/waka-humastri?module=usulan-mitra', '/waka-humastri?module=pkl', '/kaprog/bengkel-lab', '/waka-humastri?module=monitoring-guru', '/waka-humastri?module=pembimbing-industri',
+      '/guru-bk?module=pembinaan', '/guru-bk?module=konseling', '/guru-bk?module=poin', '/guru-bk?module=peringatan',
       '/homeroom/attendance',
       '/homeroom/kokurikuler',
       '/homeroom/extracurricular',
@@ -345,7 +350,8 @@ export default function AppShell() {
       { label: 'Keuangan', match: (item) => item.to.startsWith('/bendahara') },
       { label: 'Pimpinan Sekolah', match: (item) => item.to.startsWith('/kepala-sekolah') },
       { label: 'Kurikulum', match: (item) => item.to.startsWith('/waka-kurikulum') },
-      { label: 'Kesiswaan', match: (item) => item.to.startsWith('/waka-kesiswaan') }
+      { label: 'Kesiswaan', match: (item) => item.to.startsWith('/waka-kesiswaan') },
+      { label: 'Bimbingan & Konseling', match: (item) => item.to.startsWith('/guru-bk') }
     ];
     const resolved = baseGroups.map((group) => ({
       label: group.label,
