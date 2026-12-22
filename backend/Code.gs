@@ -606,6 +606,33 @@ function requireRole_(user, allowedRoles) {
   if (!permitted) throw apiError_('FORBIDDEN', 'Akun tidak memiliki hak untuk menjalankan aksi ini.');
 }
 
+/**
+ * Otorisasi cakupan data Kaprog.
+ * Endpoint yang membaca/menulis data per jurusan wajib memanggil helper ini,
+ * atau requireKaprogClassAccess_ bila konteksnya berdasarkan classId.
+ */
+function requireKaprogJurusanAccess_(user, jurusanId) {
+  const roles = normalizeRoleList_(user && user.roles);
+  const id = String(jurusanId || '').trim();
+  if (!id) throw apiError_('VALIDATION_ERROR', 'Program Keahlian wajib ditentukan.');
+  const major = findByIdCached_('Jurusan', id);
+  if (!major || !toBoolean_(major.isActive)) throw apiError_('NOT_FOUND', 'Program Keahlian tidak ditemukan atau tidak aktif.');
+  if (roles.indexOf('ADMIN') !== -1) return major;
+  if (roles.indexOf('KAPROG') === -1) throw apiError_('FORBIDDEN', 'Akun tidak memiliki role Kaprog.');
+  const assignedIds = parseJsonArray_(user.jurusanIds).map(function (value) { return String(value); });
+  if (assignedIds.indexOf(id) === -1) {
+    throw apiError_('FORBIDDEN', 'Akses Kaprog hanya berlaku untuk Program Keahlian yang ditetapkan Admin.');
+  }
+  return major;
+}
+
+function requireKaprogClassAccess_(user, classId) {
+  const classRecord = findByIdCached_('Kelas', String(classId || '').trim());
+  if (!classRecord || !toBoolean_(classRecord.isActive)) throw apiError_('NOT_FOUND', 'Kelas tidak ditemukan atau tidak aktif.');
+  requireKaprogJurusanAccess_(user, classRecord.jurusanId);
+  return classRecord;
+}
+
 function normalizeProfileGender_(value) {
   const normalized = String(value === null || value === undefined ? '' : value).trim().toUpperCase();
   if (!normalized) return '';
