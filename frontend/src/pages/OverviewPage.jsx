@@ -391,7 +391,13 @@ export default function OverviewPage() {
     return () => ctx.revert();
   }, [loading, teacherStats.entries.length, homeroomData]);
 
-  const roleSummaryGroups = roles.filter((role) => ROLE_SUMMARY_STATS[role]).map((role) => ({ role, ...ROLE_SUMMARY_STATS[role] }));
+  const roleSummaryGroups = roles.filter((role) => ROLE_SUMMARY_STATS[role]).map((role) => ({
+    role,
+    ...ROLE_SUMMARY_STATS[role],
+    scopeLabel: role === 'KAPROG'
+      ? 'Cakupan Program Keahlian: ' + ((user?.jurusanCodes || []).join(', ') || 'Belum ditetapkan oleh Admin')
+      : ''
+  }));
   const hasAnyData = teacherSubjects.length > 0 || Boolean(homeroomData) || roleSummaryGroups.length > 0;
   const periodLabel = term
     ? `${term.academicYear} · ${String(term.semester).toUpperCase() === 'GENAP' ? 'Genap' : 'Ganjil'}`
@@ -432,6 +438,7 @@ export default function OverviewPage() {
                 {roleSummaryGroups.map((group) => (
                   <section key={group.role} className="space-y-2.5">
                     {roleSummaryGroups.length > 1 && <h3 className="text-xs font-bold text-slate-600">{group.label}</h3>}
+                    {group.scopeLabel && <p className="text-[11px] text-muted">{group.scopeLabel}</p>}
                     <div data-dashboard-enter className="grid grid-cols-2 gap-3 xl:grid-cols-4">
                       {group.stats.map((item) => (
                         <MetricCard key={item.label} icon={item.icon} label={item.label} value={item.value} hint={item.hint} tone={item.tone}/>
