@@ -36,6 +36,7 @@ const STATUS_OPTIONS = [
   { value: 'IZIN', label: 'Izin', short: 'I', className: 'bg-amber-50 text-amber-800' },
   { value: 'ALPA', label: 'Alpa', short: 'A', className: 'bg-rose-50 text-rose-700' },
   { value: 'TERLAMBAT', label: 'Terlambat', short: 'T', className: 'bg-orange-50 text-orange-700' },
+  { value: 'PULANG_AWAL', label: 'Pulang Awal', short: 'PA', className: 'bg-amber-50 text-amber-800' },
   { value: 'DISPENSASI', label: 'Dispensasi', short: 'D', className: 'bg-violet-50 text-violet-700' }
 ];
 
@@ -548,7 +549,9 @@ export default function DigitalAttendancePreviewPage() {
       const rules = { ...readAttendancePreviewStore().rules, ...(payload.attendanceRules || {}) };
       const [startHour, startMinute] = String(rules.schoolStartTime || '07:00').split(':').map(Number);
       const lateThreshold = (startHour * 60 + startMinute) + Number(rules.lateToleranceMinutes || 0);
-      const attendanceStatus = qrSession.action === 'MASUK' && (qrSession.target === 'SISWA' || qrSession.target === 'GURU') && scanMinute > lateThreshold ? 'TERLAMBAT' : 'HADIR';
+      const [endHour, endMinute] = String(rules.schoolEndTime || '15:00').split(':').map(Number);
+      const earlyLeave = qrSession.action === 'PULANG' && (qrSession.target === 'SISWA' || qrSession.target === 'GURU') && scanMinute < (endHour * 60 + endMinute);
+      const attendanceStatus = qrSession.action === 'MASUK' && (qrSession.target === 'SISWA' || qrSession.target === 'GURU') && scanMinute > lateThreshold ? 'TERLAMBAT' : earlyLeave ? 'PULANG_AWAL' : 'HADIR';
       const record = {
         id: idValue('ATT'),
         date,
