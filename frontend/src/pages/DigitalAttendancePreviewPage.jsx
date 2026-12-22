@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity, AlertCircle, ArrowDownToLine, BadgeCheck, CalendarDays, Camera,
   Check, CheckCircle2, ChevronRight, Clock3, Compass, Download, FileCheck2,
@@ -224,7 +224,7 @@ export default function DigitalAttendancePreviewPage() {
   const [selectedTeacher, setSelectedTeacher] = useState('');
   const [scanValue, setScanValue] = useState('');
   const [qrSession, setQrSession] = useState(null);
-  const [scanBusy, setScanBusy] = useState(false);
+  const [scanBusy, setScanBusy] = useState(false);\n  const [scanCameraOpen, setScanCameraOpen] = useState(false);\n  const [scannerStatus, setScannerStatus] = useState('');\n  const scanVideoRef = useRef(null);
   const [scanError, setScanError] = useState('');
   const [locationBusy, setLocationBusy] = useState(false);
   const [lastPosition, setLastPosition] = useState(null);
@@ -377,7 +377,7 @@ export default function DigitalAttendancePreviewPage() {
   }
 
   function openQrSession(target, action, classId = '', extra = {}) {
-    if (target !== 'GURU' && !schoolFence) {
+    if (!schoolFence) {
       setError('Titik geofence sekolah belum diatur. Buka menu Lokasi & Validasi terlebih dahulu.');
       return;
     }
@@ -823,7 +823,15 @@ export default function DigitalAttendancePreviewPage() {
                     <label className="block sm:col-span-2"><span className="form-label">Identitas siswa pada perangkat pemindai</span><select value={selectedStudent} onChange={(event) => setSelectedStudent(event.target.value)} className="field-control">{students.map((item) => <option key={item.studentId} value={item.studentId}>{item.fullName} · {item.nis || 'Tanpa NIS'}</option>)}</select></label>
                   )}
                 </div>
-                <label className="mt-3 block"><span className="form-label">Isi QR hasil scan</span><textarea rows={3} value={scanValue} onChange={(event) => setScanValue(event.target.value)} className="field-control font-mono text-[11px]" placeholder="Tempel data hasil scan QR dinamis di sini"/></label>
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <button type="button" onClick={() => { setScannerStatus(''); setScanCameraOpen(true); }} className="button-secondary inline-flex min-h-10 items-center gap-2"><Camera size={15}/>Pindai dengan kamera</button>
+                  {scanCameraOpen && <button type="button" onClick={() => setScanCameraOpen(false)} className="button-secondary min-h-10">Tutup kamera</button>}
+                </div>
+                {scanCameraOpen && <div className="mt-3 rounded-xl border border-line bg-slate-950 p-2">
+                  <video ref={scanVideoRef} autoPlay playsInline muted className="max-h-64 w-full rounded-lg object-cover"/>
+                  <p className="mt-2 text-center text-[10px] leading-5 text-white/80">{scannerStatus || 'Menyiapkan kamera…'}</p>
+                </div>}
+                {!scanCameraOpen && scannerStatus && <p role="status" className="mt-2 text-[10px] leading-5 text-muted">{scannerStatus}</p>}\n                <label className="mt-3 block"><span className="form-label">Isi QR hasil scan</span><textarea rows={3} value={scanValue} onChange={(event) => setScanValue(event.target.value)} className="field-control font-mono text-[11px]" placeholder="Tempel data hasil scan QR dinamis di sini"/></label>
                 {scanError && <p role="alert" className="mt-2 rounded-lg bg-rose-50 p-2 text-xs text-rose-700">{scanError}</p>}
                 <button type="button" onClick={saveQrAttendance} disabled={scanBusy || !scanValue.trim()} className="button-primary mt-3 inline-flex min-h-10 items-center gap-2 disabled:opacity-50">{scanBusy ? <RefreshCw size={15} className="animate-spin"/> : <Check size={15}/>}Validasi GPS & catat presensi</button>
               </>
@@ -862,7 +870,15 @@ export default function DigitalAttendancePreviewPage() {
             {qrSession?.target === 'MAPEL' ? (
               <>
                 <label className="block"><span className="form-label">Siswa</span><select value={selectedStudent} onChange={(event) => setSelectedStudent(event.target.value)} className="field-control">{students.filter((item) => String(item.classId) === String(qrSession.classId)).map((item) => <option key={item.studentId} value={item.studentId}>{item.fullName} · {item.nis || 'Tanpa NIS'}</option>)}</select></label>
-                <label className="mt-3 block"><span className="form-label">Isi QR hasil scan</span><textarea rows={3} value={scanValue} onChange={(event) => setScanValue(event.target.value)} className="field-control font-mono text-[11px]" placeholder="Tempel data hasil scan QR dari layar guru"/></label>
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <button type="button" onClick={() => { setScannerStatus(''); setScanCameraOpen(true); }} className="button-secondary inline-flex min-h-10 items-center gap-2"><Camera size={15}/>Pindai dengan kamera</button>
+                  {scanCameraOpen && <button type="button" onClick={() => setScanCameraOpen(false)} className="button-secondary min-h-10">Tutup kamera</button>}
+                </div>
+                {scanCameraOpen && <div className="mt-3 rounded-xl border border-line bg-slate-950 p-2">
+                  <video ref={scanVideoRef} autoPlay playsInline muted className="max-h-64 w-full rounded-lg object-cover"/>
+                  <p className="mt-2 text-center text-[10px] leading-5 text-white/80">{scannerStatus || 'Menyiapkan kamera…'}</p>
+                </div>}
+                {!scanCameraOpen && scannerStatus && <p role="status" className="mt-2 text-[10px] leading-5 text-muted">{scannerStatus}</p>}\n                <label className="mt-3 block"><span className="form-label">Isi QR hasil scan</span><textarea rows={3} value={scanValue} onChange={(event) => setScanValue(event.target.value)} className="field-control font-mono text-[11px]" placeholder="Tempel data hasil scan QR dari layar guru"/></label>
                 {scanError && <p role="alert" className="mt-2 rounded-lg bg-rose-50 p-2 text-xs text-rose-700">{scanError}</p>}
                 <button type="button" onClick={saveQrAttendance} disabled={scanBusy || !scanValue.trim()} className="button-primary mt-3 inline-flex min-h-10 items-center gap-2 disabled:opacity-50">{scanBusy ? <RefreshCw size={15} className="animate-spin"/> : <Check size={15}/>}Validasi GPS & catat kehadiran</button>
               </>
