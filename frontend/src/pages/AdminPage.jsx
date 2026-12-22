@@ -15,6 +15,7 @@ import Modal from '../components/Modal.jsx';
 import Pagination from '../components/Pagination.jsx';
 import AdvancedTableToolbar from '../components/AdvancedTableToolbar.jsx';
 import ElectiveGroupsPage from './ElectiveGroupsPage.jsx';
+import StudentAccountsPreview from './StudentAccountsPreview.jsx';
 import { useDeleteManager } from '../components/DeleteManager.jsx';
 import { ErrorState, SuccessMessage } from '../components/FeedbackStates.jsx';
 
@@ -1098,6 +1099,8 @@ export default function AdminPage() {
           </div>
         </section>
       )}
+      {section === 'studentAccounts' && <StudentAccountsPreview students={records.Siswa} classes={records.Kelas} users={users} />}
+
       {section === 'users' && (
         <section className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm">
           <div className="flex flex-col gap-3 border-b border-line p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5"><div><h2 className="text-sm font-semibold text-ink">Pengguna & guru</h2><p className="mt-1 text-xs text-muted">Akun guru dikelola di sini. Satu akun dapat memiliki lebih dari satu peran.</p></div><button type="button" onClick={() => openUserModal()} className="button-primary inline-flex items-center justify-center gap-2"><Plus size={16} />Tambah pengguna</button></div>
