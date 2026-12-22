@@ -78,11 +78,19 @@ export function addAttendanceAudit(action, actor, detail = {}) {
 export function addAttendanceRecord(record, actor = 'Pemindai QR') {
   const store = readAttendancePreviewStore();
   const date = record.date || localDateValue();
-  const duplicate = store.events.some((item) =>
-    (record.sessionId && item.sessionId === record.sessionId && item.username === record.username) ||
-    (item.username && record.username && item.username === record.username &&
-      item.date === date && item.target === record.target && item.action === record.action)
-  );
+  const samePerson = (item) =>
+    (record.personId && item.personId && String(item.personId) === String(record.personId)) ||
+    (record.username && item.username && String(item.username).toLowerCase() === String(record.username).toLowerCase());
+  const duplicate = store.events.some((item) => {
+    if (record.sessionId && item.sessionId === record.sessionId && samePerson(item)) return true;
+    if (!samePerson(item) || item.date !== date || item.target !== record.target || item.action !== record.action) return false;
+    if (record.target === 'DINAS') return false;
+    if (record.target === 'MAPEL') {
+      return String(item.classId || '') === String(record.classId || '') &&
+        String(item.subjectId || '') === String(record.subjectId || '');
+    }
+    return true;
+  });
   if (duplicate) return { saved: false, reason: 'duplicate' };
   const entry = {
     ...record,
