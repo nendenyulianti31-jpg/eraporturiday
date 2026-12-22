@@ -98,7 +98,7 @@ export default function App() {
       <Route element={<ProtectedLayout roles={['ADMIN']} />}>
         <Route path="/preview-siswa" element={<StudentPortalPreviewPage />} />
       </Route>
-      <Route element={<ProtectedLayout roles={['ADMIN', 'STAF_TU', 'BENDAHARA', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'KAPROG', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK']} />}>
+      <Route element={<ProtectedLayout roles={['ADMIN', 'STAF_TU', 'BENDAHARA', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'KAPROG', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'SISWA']} />}>
         <Route path="/presensi-online" element={<EmployeeAttendancePage />} />
       </Route>
       <Route element={<ProtectedLayout roles={['ADMIN']} />}>
