@@ -135,7 +135,7 @@ export const USER_FIELDS = [
     { value: 'GURU_BK', label: 'Guru BK' },
     { value: 'SISWA', label: 'Siswa' }
   ], required: true },
-  { name: 'jurusanIds', label: 'Program Keahlian (khusus akun Kaprog)', type: 'multicheck', source: 'jurusan' },
+  { name: 'jurusanIds', label: 'Program Keahlian (khusus akun Kaprog)', type: 'multicheck', source: 'jurusan', visibleWhenRole: 'KAPROG' },
   { name: 'isActive', label: 'Akun aktif', type: 'checkbox', defaultValue: true }
 ];
 
