@@ -188,7 +188,7 @@ export default function GuruBKPage() {
 
   const filteredGuidance = useMemo(() => filterRows(guidance, (item) => [item.student, item.nis, item.className, item.category, item.reason, item.action].join(' ')), [guidance, query, statusFilter, sort]);
   const filteredCounseling = useMemo(() => filterRows(counseling, (item) => [item.student, item.nis, item.className, item.sessionType, item.topic, item.followUp].join(' ')), [counseling, query, statusFilter, sort]);
-  const filteredPoints = useMemo(() => filterRows(points, (item) => [item.student, item.nis, item.className, item.kind, item.category, item.source].join(' ')), [points, query, statusFilter, sort]);
+  const filteredPoints = useMemo(() => filterRows(points, (item) => [item.student, item.nis, item.className, item.kind, item.category, item.source].join(' '), (item) => item.kind), [points, query, statusFilter, sort]);
   const filteredWarnings = useMemo(() => filterRows(warnings, (item) => [item.letterNo, item.student, item.nis, item.className, item.level, item.reason].join(' ')), [warnings, query, statusFilter, sort]);
 
   const stats = {
