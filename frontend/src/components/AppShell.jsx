@@ -9,6 +9,7 @@ import { useAuth } from '../AuthContext.jsx';
 import { USER_ROLE_LABELS } from '../adminConfig.js';
 import { api } from '../api.js';
 import { normalizePklMentorUsername, readPklMentorAssignments } from '../utils/pklMentorAccess.js';
+import { isAssignedPiket, normalizePiketUsername, readPiketDutyAssignments } from '../utils/piketDutyAccess.js';
 import { DeleteManagerProvider } from './DeleteManager.jsx';
 import AcademicCalendarMini from './AcademicCalendarMini.jsx';
 import BuGuruAvatar from './bu-guru-avatar.svg';
@@ -52,6 +53,7 @@ const iconMap = {
     { to: '/waka-kurikulum?module=erapor', label: 'Monitoring e-Rapor', icon: BookOpen },
     { to: '/waka-kurikulum?module=kalender', label: 'Kalender Akademik', icon: CalendarDays },
     { to: '/waka-kurikulum?module=presensi', label: 'QR Presensi Guru & Pegawai', icon: Fingerprint },
+    { to: '/presensi-siswa-piket', label: 'QR Presensi Siswa & Guru Piket', icon: QrCode },
     { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint }
   ],
   WAKA_KESISWAAN: [
@@ -322,6 +324,20 @@ export default function AppShell() {
   const isAssignedPklMentor = roles.includes('GURU_MAPEL') && Boolean(currentUsername) && pklMentorAssignments.some((item) =>
     normalizePklMentorUsername(item.username) === currentUsername && item.status === 'Aktif'
   );
+  const [piketDutyAssignments, setPiketDutyAssignments] = useState(() => readPiketDutyAssignments());
+  useEffect(() => {
+    const refreshPiketAssignments = () => setPiketDutyAssignments(readPiketDutyAssignments());
+    window.addEventListener('storage', refreshPiketAssignments);
+    window.addEventListener('erapor:piket-duty-assignments', refreshPiketAssignments);
+    return () => {
+      window.removeEventListener('storage', refreshPiketAssignments);
+      window.removeEventListener('erapor:piket-duty-assignments', refreshPiketAssignments);
+    };
+  }, []);
+  const currentPiketUsername = normalizePiketUsername(user?.username);
+  const isAssignedStudentPiket = roles.includes('GURU_MAPEL') || roles.includes('WALI_KELAS')
+    ? isAssignedPiket(currentPiketUsername, piketDutyAssignments)
+    : false;
   const isAdmin = roles.includes('ADMIN');
   const routeParams = new URLSearchParams(location.search);
   const isAdminOverview = location.pathname === '/admin' && (!routeParams.get('section') || routeParams.get('section') === 'overview');
@@ -358,6 +374,7 @@ export default function AppShell() {
     const order = [
       '/dashboard',
       '/presensi-online',
+      '/presensi-siswa-piket',
       '/teacher?tab=nilai',
       '/teacher?tab=capaian',
       '/teacher/attendance-journal',
@@ -379,12 +396,15 @@ export default function AppShell() {
     roles.flatMap((role) => iconMap[role] || []).forEach((item) => {
       if (!byPath.has(item.to)) byPath.set(item.to, item);
     });
+    if (isAssignedStudentPiket) {
+      byPath.set('/presensi-siswa-piket', { to: '/presensi-siswa-piket', label: 'QR Presensi Siswa (Guru Piket)', icon: QrCode });
+    }
     return [...byPath.values()].sort((a, b) => {
       const aIndex = order.indexOf(a.to);
       const bIndex = order.indexOf(b.to);
       return (aIndex < 0 ? order.length : aIndex) - (bIndex < 0 ? order.length : bIndex);
     });
-  }, [roles]);
+  }, [roles, isAssignedStudentPiket]);
   const staffNavGroups = useMemo(() => {
     // Menu umum dihimpun dari seluruh role akun.
     const baseGroups = [
