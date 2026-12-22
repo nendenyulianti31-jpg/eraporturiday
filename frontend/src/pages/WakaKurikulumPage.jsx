@@ -1,18 +1,20 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import Modal from '../components/Modal.jsx';
 import AcademicCalendar from '../components/AcademicCalendar.jsx';
+import { QRCodeSVG } from 'qrcode.react';
 import {
   BookOpen, CalendarDays, CheckCircle2, ChevronRight, Clock3, Download,
   GraduationCap, LayoutDashboard, Search, ShieldCheck, Users, Wrench,
-  Plus, Pencil, Trash2, X
+  Plus, Pencil, Trash2, X, Fingerprint, QrCode
 } from 'lucide-react';
 
 const MODULES = [
   { id: 'jadwal', title: 'Jadwal KBM & Bengkel', subtitle: 'Pantau jadwal kelas, guru, ruang, dan bengkel', icon: CalendarDays },
   { id: 'beban', title: 'Pembagian Jam Mengajar', subtitle: 'Lihat distribusi jam mengajar per guru', icon: Users },
   { id: 'erapor', title: 'Monitoring e-Rapor', subtitle: 'Pantau progres input nilai dan finalisasi rapor', icon: BookOpen },
-  { id: 'kalender', title: 'Kalender Akademik', subtitle: 'Agenda pembelajaran dan kegiatan akademik', icon: Clock3 }
+  { id: 'kalender', title: 'Kalender Akademik', subtitle: 'Agenda pembelajaran dan kegiatan akademik', icon: Clock3 },
+  { id: 'presensi', title: 'QR Presensi Guru & Pegawai', subtitle: 'Tampilkan QR dinamis masuk dan pulang pegawai', icon: Fingerprint }
 ];
 
 const SCHEDULES = [
@@ -112,6 +114,9 @@ function Empty({ text = 'Tidak ada data yang sesuai.' }) {
 export default function WakaKurikulumPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const activeModule = searchParams.get('module') || '';
+  const [staffQrAction, setStaffQrAction] = useState('MASUK');
+  const [staffQrSession, setStaffQrSession] = useState(null);
+  const [staffQrNow, setStaffQrNow] = useState(Date.now());
   const selected = useMemo(() => MODULES.find((item) => item.id === activeModule), [activeModule]);
   const [schedules, setSchedules] = useState(SCHEDULES);
   const [teacherLoads, setTeacherLoads] = useState(TEACHER_LOADS);
@@ -131,6 +136,18 @@ export default function WakaKurikulumPage() {
   const [notice, setNotice] = useState('');
   const [calendarMonth, setCalendarMonth] = useState('2026-12');
   const [agendaForm, setAgendaForm] = useState({ date: '2026-12-29', title: '', category: 'Rapat', description: '' });
+  const staffQrSlot = Math.floor(staffQrNow / 15000);
+  const staffQrValue = useMemo(() => staffQrSession ? JSON.stringify({
+    app: 'TH-PRESENSI-PREVIEW', sessionId: staffQrSession.sessionId, nonce: staffQrSession.nonce,
+    target: 'GURU', action: staffQrSession.action, slot: staffQrSlot
+  }) : '', [staffQrSession, staffQrSlot]);
+  const staffQrRemaining = Math.max(1, Math.ceil(((staffQrSlot + 1) * 15000 - staffQrNow) / 1000));
+
+  useEffect(() => {
+    if (!staffQrSession) return undefined;
+    const timer = window.setInterval(() => setStaffQrNow(Date.now()), 250);
+    return () => window.clearInterval(timer);
+  }, [staffQrSession]);
 
   const plannedJp = teacherLoads.reduce((total, item) => total + Number(item.jp || 0), 0);
   const classesReady = RAPOR_PROGRESS.filter((item) => item.input === item.subjectCount).length;
@@ -159,6 +176,20 @@ export default function WakaKurikulumPage() {
   function notify(message) {
     setNotice(message);
     window.setTimeout(() => setNotice(''), 2800);
+  }
+
+  function startStaffQrSession() {
+    const bytes = new Uint8Array(12);
+    if (globalThis.crypto?.getRandomValues) globalThis.crypto.getRandomValues(bytes);
+    const nonce = globalThis.crypto?.getRandomValues
+      ? Array.from(bytes).map((value) => value.toString(16).padStart(2, '0')).join('')
+      : Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
+    setStaffQrNow(Date.now());
+    setStaffQrSession({
+      sessionId: 'STAFF-' + (globalThis.crypto?.randomUUID?.() || Math.random().toString(36).slice(2)),
+      nonce, action: staffQrAction
+    });
+    notify('QR dinamis presensi pegawai ditampilkan. Kode berganti setiap 15 detik.');
   }
 
   function openScheduleForm(item = null) {
@@ -395,11 +426,42 @@ export default function WakaKurikulumPage() {
     return <AcademicCalendar/>;
   }
 
+  function renderStaffQr() {
+    return <div className="space-y-4">
+      <div><h2 className="text-base font-bold text-ink">QR Presensi Guru & Pegawai</h2><p className="mt-1 text-xs text-muted">Waka Kurikulum menampilkan satu QR dinamis untuk presensi masuk atau pulang. Guru dan pegawai memindai dari akun masing-masing.</p></div>
+      <div className="grid gap-4 xl:grid-cols-2">
+        <section className="rounded-2xl border border-line bg-white p-4 shadow-sm sm:p-5">
+          <h3 className="text-sm font-bold text-ink">Atur sesi presensi</h3>
+          <p className="mt-1 text-xs leading-5 text-muted">QR ini khusus guru dan seluruh pegawai sekolah. Presensi siswa dan PKL tidak menggunakan QR pegawai.</p>
+          <label className="mt-4 block"><span className="mb-1 block text-xs font-semibold text-muted">Jenis presensi</span><select value={staffQrAction} onChange={(event) => setStaffQrAction(event.target.value)} className="field-control min-h-10" disabled={Boolean(staffQrSession)}><option value="MASUK">Masuk</option><option value="PULANG">Pulang</option></select></label>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button type="button" onClick={startStaffQrSession} disabled={Boolean(staffQrSession)} className="button-primary min-h-10 gap-2 disabled:opacity-50"><QrCode size={15}/>Tampilkan QR dinamis</button>
+            <button type="button" onClick={() => { setStaffQrSession(null); notify('Sesi QR pegawai diakhiri.'); }} disabled={!staffQrSession} className="button-secondary min-h-10 disabled:opacity-50">Akhiri sesi</button>
+          </div>
+          <div className="mt-4 rounded-xl bg-slate-50 p-3 text-xs leading-5 text-muted"><strong className="text-ink">Cara menggunakan</strong><ol className="mt-1 list-decimal space-y-1 pl-4"><li>Waka Kurikulum membuka QR ini di layar sekolah.</li><li>Guru atau pegawai login dari HP masing-masing.</li><li>Buka menu Presensi Online, pindai QR, lalu verifikasi.</li></ol></div>
+          <p className="mt-3 text-[10px] leading-5 text-amber-700">Mode preview: token dan riwayat belum disimpan ke Google Sheets. Validasi tanda tangan dan anti-duplikasi harus dilakukan oleh server GAS sebelum digunakan resmi.</p>
+        </section>
+        <section className="flex min-h-[360px] flex-col items-center justify-center rounded-2xl border border-line bg-white p-5 text-center shadow-sm">
+          {staffQrSession ? <>
+            <div className="mb-3 flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1.5 text-[10px] font-semibold text-emerald-700"><Fingerprint size={13}/>QR PRESENSI PEGAWAI AKTIF</div>
+            <div className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm"><QRCodeSVG value={staffQrValue} size={240} level="M" title="QR dinamis presensi guru dan pegawai"/></div>
+            <p className="mt-4 text-sm font-bold text-ink">Presensi {staffQrSession.action === 'MASUK' ? 'Masuk' : 'Pulang'} Guru & Pegawai</p>
+            <p className="mt-1 text-xs text-muted">Kode diperbarui otomatis dalam <strong className="tabular-nums text-brand-700">{staffQrRemaining} detik</strong>.</p>
+          </> : <>
+            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50 text-brand-700"><QrCode size={26}/></div>
+            <p className="mt-3 text-sm font-bold text-ink">Belum ada QR aktif</p>
+            <p className="mt-1 max-w-xs text-xs leading-5 text-muted">Pilih Masuk atau Pulang, lalu tampilkan QR untuk digunakan oleh guru dan pegawai.</p>
+          </>}
+        </section>
+      </div>
+    </div>;
+  }
+
   return <div className="mx-auto w-full max-w-7xl space-y-5">
     <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between"><div><h1 className="text-2xl font-bold tracking-tight text-ink">{selected?.title || 'Ringkasan Kurikulum'}</h1></div>{selected && <button type="button" onClick={() => openModule('')} className="button-secondary min-h-10 self-start">Kembali ke ringkasan</button>}</header>
     <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-900"><strong>Mode preview.</strong> Jadwal, jam mengajar, progres, dan agenda menggunakan data contoh. Belum membaca atau mengubah Google Sheets.</div>
     {notice && <div role="status" className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"><CheckCircle2 size={16}/>{notice}</div>}
-    {!selected ? renderDashboard() : <section>{activeModule === 'jadwal' && renderSchedule()}{activeModule === 'beban' && renderTeacherLoad()}{activeModule === 'erapor' && renderRapor()}{activeModule === 'kalender' && renderCalendar()}</section>}
+    {!selected ? renderDashboard() : <section>{activeModule === 'jadwal' && renderSchedule()}{activeModule === 'beban' && renderTeacherLoad()}{activeModule === 'erapor' && renderRapor()}{activeModule === 'kalender' && renderCalendar()}{activeModule === 'presensi' && renderStaffQr()}</section>}
     {scheduleEditModal && <Modal
       key={'schedule-edit-' + scheduleEditingId}
       title={scheduleEditModal.title}
