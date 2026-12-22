@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookOpen, CheckCircle2, ChevronDown, ChevronUp, LoaderCircle, RefreshCw, Search
 } from 'lucide-react';
@@ -295,8 +295,8 @@ export default function HomeroomCompletenessPage() {
                   const isLoading = loadingReports && !row.reportLoaded && !row.reportError;
                   const complete = row.reportLoaded && row.subjects.length > 0 && row.pending.length === 0;
                   return (
-                    <>
-                      <tr key={row.id} className="border-t border-line align-middle hover:bg-slate-50">
+                    <Fragment key={row.id}>
+                      <tr className="border-t border-line align-middle hover:bg-slate-50">
                         <td data-label="No." className="px-3 py-3 text-center tabular-nums text-muted">{index + 1}</td>
                         <td data-label="Nama siswa" className="px-3 py-3">
                           <p className="font-semibold text-ink">{row.student.fullName}</p>
@@ -333,7 +333,7 @@ export default function HomeroomCompletenessPage() {
                           </td>
                         </tr>
                       )}
-                    </>
+                    </Fragment>
                   );
                 })}
                 {!filteredRows.length && <tr><td colSpan={5} className="px-3 py-10 text-center text-xs text-muted">Siswa atau mata pelajaran tidak ditemukan.</td></tr>}
