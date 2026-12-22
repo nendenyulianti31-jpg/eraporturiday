@@ -29,12 +29,20 @@ export default function StudentAttendanceQrPage() {
   const [action, setAction] = useState('MASUK');
   const [session, setSession] = useState(null);
   const [now, setNow] = useState(Date.now());
+  const clockNow = new Date(now);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
+  const currentMinute = clockNow.getHours() * 60 + clockNow.getMinutes();
+  const minuteValue = (value) => {
+    const [hour, minute] = String(value || '00:00').split(':').map(Number);
+    return (hour || 0) * 60 + (minute || 0);
+  };
   const myDuty = assignments.find((item) =>
     normalizePiketUsername(item.username) === username &&
     item.status === 'Aktif' &&
-    (item.date === 'ALL' || item.date === today)
+    (item.date === 'ALL' || item.date === today) &&
+    currentMinute >= minuteValue(item.startTime) &&
+    currentMinute <= minuteValue(item.endTime)
   );
   const canDisplayQr = canAlwaysDisplay || Boolean(myDuty);
   const slot = Math.floor(now / QR_ROTATION_MS);
@@ -60,8 +68,7 @@ export default function StudentAttendanceQrPage() {
     };
   }, []);
   useEffect(() => {
-    if (!session) return undefined;
-    const timer = window.setInterval(() => setNow(Date.now()), 250);
+    const timer = window.setInterval(() => setNow(Date.now()), session ? 250 : 30000);
     return () => window.clearInterval(timer);
   }, [session]);
 
