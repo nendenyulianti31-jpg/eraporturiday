@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import Modal from '../components/Modal.jsx';
 import AcademicCalendar from '../components/AcademicCalendar.jsx';
 import { QRCodeSVG } from 'qrcode.react';
+import { readAttendancePreviewStore, saveAttendanceRules } from '../utils/attendancePreviewStore.js';
 import {
   BookOpen, CalendarDays, CheckCircle2, ChevronRight, Clock3, Download,
   GraduationCap, LayoutDashboard, Search, ShieldCheck, Users, Wrench,
@@ -14,7 +15,8 @@ const MODULES = [
   { id: 'beban', title: 'Pembagian Jam Mengajar', subtitle: 'Lihat distribusi jam mengajar per guru', icon: Users },
   { id: 'erapor', title: 'Monitoring e-Rapor', subtitle: 'Pantau progres input nilai dan finalisasi rapor', icon: BookOpen },
   { id: 'kalender', title: 'Kalender Akademik', subtitle: 'Agenda pembelajaran dan kegiatan akademik', icon: Clock3 },
-  { id: 'presensi', title: 'QR Presensi Guru & Pegawai', subtitle: 'Tampilkan QR dinamis masuk dan pulang pegawai', icon: Fingerprint }
+  { id: 'presensi', title: 'QR Presensi Guru & Pegawai', subtitle: 'Tampilkan QR dinamis masuk dan pulang pegawai', icon: Fingerprint },
+  { id: 'aturan', title: 'Aturan Presensi', subtitle: 'Atur jam masuk, toleransi terlambat, dan validasi PKL', icon: Clock3 }
 ];
 
 const SCHEDULES = [
@@ -117,6 +119,7 @@ export default function WakaKurikulumPage() {
   const [staffQrAction, setStaffQrAction] = useState('MASUK');
   const [staffQrSession, setStaffQrSession] = useState(null);
   const [staffQrNow, setStaffQrNow] = useState(Date.now());
+  const [attendanceRules, setAttendanceRules] = useState(() => readAttendancePreviewStore().rules);
   const selected = useMemo(() => MODULES.find((item) => item.id === activeModule), [activeModule]);
   const [schedules, setSchedules] = useState(SCHEDULES);
   const [teacherLoads, setTeacherLoads] = useState(TEACHER_LOADS);
@@ -139,7 +142,8 @@ export default function WakaKurikulumPage() {
   const staffQrSlot = Math.floor(staffQrNow / 15000);
   const staffQrValue = useMemo(() => staffQrSession ? JSON.stringify({
     app: 'TH-PRESENSI-PREVIEW', sessionId: staffQrSession.sessionId, nonce: staffQrSession.nonce,
-    target: 'GURU', action: staffQrSession.action, slot: staffQrSlot
+    target: 'GURU', action: staffQrSession.action, slot: staffQrSlot,
+    attendanceRules: staffQrSession.attendanceRules
   }) : '', [staffQrSession, staffQrSlot]);
   const staffQrRemaining = Math.max(1, Math.ceil(((staffQrSlot + 1) * 15000 - staffQrNow) / 1000));
 
@@ -187,7 +191,7 @@ export default function WakaKurikulumPage() {
     setStaffQrNow(Date.now());
     setStaffQrSession({
       sessionId: 'STAFF-' + (globalThis.crypto?.randomUUID?.() || Math.random().toString(36).slice(2)),
-      nonce, action: staffQrAction
+      nonce, action: staffQrAction, attendanceRules: { ...attendanceRules }
     });
     notify('QR dinamis presensi pegawai ditampilkan. Kode berganti setiap 15 detik.');
   }
@@ -426,6 +430,48 @@ export default function WakaKurikulumPage() {
     return <AcademicCalendar/>;
   }
 
+  function saveAttendanceRuleForm(event) {
+    event.preventDefault();
+    const clean = {
+      schoolStartTime: attendanceRules.schoolStartTime,
+      lateToleranceMinutes: Number(attendanceRules.lateToleranceMinutes),
+      schoolEndTime: attendanceRules.schoolEndTime,
+      qrRotationSeconds: 15,
+      pklGpsMaxAccuracy: Number(attendanceRules.pklGpsMaxAccuracy),
+      defaultGeofenceRadius: Number(attendanceRules.defaultGeofenceRadius)
+    };
+    if (!Number.isFinite(clean.lateToleranceMinutes) || clean.lateToleranceMinutes < 0 || clean.lateToleranceMinutes > 120 ||
+        !Number.isFinite(clean.pklGpsMaxAccuracy) || clean.pklGpsMaxAccuracy < 10 || clean.pklGpsMaxAccuracy > 500 ||
+        !Number.isFinite(clean.defaultGeofenceRadius) || clean.defaultGeofenceRadius < 20 || clean.defaultGeofenceRadius > 1000) {
+      notify('Periksa kembali angka toleransi, akurasi GPS, dan radius lokasi.');
+      return;
+    }
+    const saved = saveAttendanceRules(clean, 'Waka Kurikulum');
+    setAttendanceRules(saved);
+    notify('Aturan presensi tersimpan pada preview browser ini.');
+  }
+
+  function renderAttendanceRules() {
+    return <div className="space-y-4">
+      <div><h2 className="text-base font-bold text-ink">Aturan Presensi Sekolah</h2><p className="mt-1 text-xs text-muted">Waka Kurikulum mengatur jam acuan dan batas toleransi. Aturan ikut disisipkan ke QR preview yang baru diterbitkan.</p></div>
+      <form onSubmit={saveAttendanceRuleForm} className="rounded-2xl border border-line bg-white p-4 shadow-sm sm:p-5">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <label className="block"><span className="form-label">Jam masuk sekolah</span><input type="time" required value={attendanceRules.schoolStartTime} onChange={(event) => setAttendanceRules((current) => ({ ...current, schoolStartTime: event.target.value }))} className="field-control"/></label>
+          <label className="block"><span className="form-label">Toleransi keterlambatan (menit)</span><input type="number" min="0" max="120" required value={attendanceRules.lateToleranceMinutes} onChange={(event) => setAttendanceRules((current) => ({ ...current, lateToleranceMinutes: event.target.value }))} className="field-control"/></label>
+          <label className="block"><span className="form-label">Jam pulang sekolah</span><input type="time" required value={attendanceRules.schoolEndTime} onChange={(event) => setAttendanceRules((current) => ({ ...current, schoolEndTime: event.target.value }))} className="field-control"/></label>
+          <label className="block"><span className="form-label">Maksimal akurasi GPS PKL (meter)</span><input type="number" min="10" max="500" required value={attendanceRules.pklGpsMaxAccuracy} onChange={(event) => setAttendanceRules((current) => ({ ...current, pklGpsMaxAccuracy: event.target.value }))} className="field-control"/></label>
+          <label className="block"><span className="form-label">Radius default mitra PKL (meter)</span><input type="number" min="20" max="1000" required value={attendanceRules.defaultGeofenceRadius} onChange={(event) => setAttendanceRules((current) => ({ ...current, defaultGeofenceRadius: event.target.value }))} className="field-control"/></label>
+          <div className="rounded-xl bg-canvas p-3"><p className="text-[10px] font-semibold uppercase text-muted">Rotasi QR</p><p className="mt-1 text-lg font-bold text-ink">15 detik</p><p className="text-[10px] text-muted">Tetap selama preview ini.</p></div>
+        </div>
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+          <p className="max-w-xl text-[10px] leading-5 text-muted">Penentuan terlambat: waktu scan melewati jam masuk ditambah toleransi. Contoh 07.00 + toleransi 10 menit, status terlambat mulai 07.11.</p>
+          <button type="submit" className="button-primary min-h-10">Simpan Aturan</button>
+        </div>
+        <p className="mt-3 rounded-lg bg-amber-50 p-3 text-[10px] leading-5 text-amber-800">Aturan masih disimpan pada browser preview. Untuk berlaku pada semua perangkat dan menjadi dasar resmi presensi, aturan harus dipindahkan ke Google Sheets dan divalidasi oleh GAS.</p>
+      </form>
+    </div>;
+  }
+
   function renderStaffQr() {
     return <div className="space-y-4">
       <div><h2 className="text-base font-bold text-ink">QR Presensi Guru & Pegawai</h2><p className="mt-1 text-xs text-muted">Waka Kurikulum menampilkan satu QR dinamis untuk presensi masuk atau pulang. Guru dan pegawai memindai dari akun masing-masing.</p></div>
@@ -461,7 +507,7 @@ export default function WakaKurikulumPage() {
     <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between"><div><h1 className="text-2xl font-bold tracking-tight text-ink">{selected?.title || 'Ringkasan Kurikulum'}</h1></div>{selected && <button type="button" onClick={() => openModule('')} className="button-secondary min-h-10 self-start">Kembali ke ringkasan</button>}</header>
     <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-900"><strong>Mode preview.</strong> Jadwal, jam mengajar, progres, dan agenda menggunakan data contoh. Belum membaca atau mengubah Google Sheets.</div>
     {notice && <div role="status" className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"><CheckCircle2 size={16}/>{notice}</div>}
-    {!selected ? renderDashboard() : <section>{activeModule === 'jadwal' && renderSchedule()}{activeModule === 'beban' && renderTeacherLoad()}{activeModule === 'erapor' && renderRapor()}{activeModule === 'kalender' && renderCalendar()}{activeModule === 'presensi' && renderStaffQr()}</section>}
+    {!selected ? renderDashboard() : <section>{activeModule === 'jadwal' && renderSchedule()}{activeModule === 'beban' && renderTeacherLoad()}{activeModule === 'erapor' && renderRapor()}{activeModule === 'kalender' && renderCalendar()}{activeModule === 'presensi' && renderStaffQr()}{activeModule === 'aturan' && renderAttendanceRules()}</section>}
     {scheduleEditModal && <Modal
       key={'schedule-edit-' + scheduleEditingId}
       title={scheduleEditModal.title}
