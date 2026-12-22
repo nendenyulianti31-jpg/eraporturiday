@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { gsap } from 'gsap';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
-  ArrowLeftRight, BookOpen, ChevronDown, GraduationCap, LayoutDashboard, LogOut, Menu, School, Search, Command, CornerDownLeft,
+  ArrowLeftRight, BookOpen, ChevronDown, Fingerprint, GraduationCap, LayoutDashboard, LogOut, Menu, School, Search, Command, CornerDownLeft,
   Settings2, Users, UserRoundCheck, X, LockKeyhole, ShieldCheck, ContactRound, ClipboardList, ClipboardCheck, FilePenLine, Eye, Lock, Printer, CalendarDays, Award, PanelLeftClose, PanelLeftOpen, WifiOff, Wifi, BriefcaseBusiness, Wallet, CreditCard, Receipt, BarChart3, FileCheck2, Handshake, Building2
 } from 'lucide-react';
 import { useAuth } from '../AuthContext.jsx';
@@ -25,6 +25,7 @@ const iconMap = {
     { to: '/teacher?tab=nilai', label: 'Input Penilaian', icon: Users },
     { to: '/teacher?tab=capaian', label: 'Capaian Kompetensi', icon: FilePenLine },
     { to: '/teacher/attendance-journal', label: 'Administrasi Guru Harian', icon: CalendarDays }
+    { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint }
   ],
   STAF_TU: [
     { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
@@ -33,6 +34,7 @@ const iconMap = {
     { to: '/tu?module=surat', label: 'Surat Menyurat', icon: FilePenLine },
     { to: '/tu?module=inventaris', label: 'Inventaris Bengkel', icon: BriefcaseBusiness },
     { to: '/tu?module=ppdb', label: 'Verifikasi PPDB/SPMB', icon: ShieldCheck }
+    { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint }
   ],
   BENDAHARA: [
     { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
@@ -41,6 +43,7 @@ const iconMap = {
     { to: '/bendahara?module=verifikasi', label: 'Verifikasi Pembayaran', icon: ShieldCheck },
     { to: '/bendahara?module=kuitansi', label: 'Kuitansi', icon: Receipt },
     { to: '/bendahara?module=laporan', label: 'Laporan Keuangan', icon: BarChart3 }
+    { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint }
   ],
   WAKA_KURIKULUM: [
     { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
@@ -48,17 +51,20 @@ const iconMap = {
     { to: '/waka-kurikulum?module=beban', label: 'Pembagian Jam Mengajar', icon: Users },
     { to: '/waka-kurikulum?module=erapor', label: 'Monitoring e-Rapor', icon: BookOpen },
     { to: '/waka-kurikulum?module=kalender', label: 'Kalender Akademik', icon: CalendarDays }
+    { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint }
   ],
   WAKA_KESISWAAN: [
     { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
     { to: '/waka-kesiswaan?module=kedisiplinan', label: 'Kedisiplinan & Poin', icon: ShieldCheck },
     { to: '/waka-kesiswaan?module=ekstrakurikuler', label: 'Ekstrakurikuler', icon: Award },
     { to: '/waka-kesiswaan?module=ppdb', label: 'PPDB / SPMB', icon: ClipboardList }
+    { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint }
   ],
   KEPALA_SEKOLAH: [
     { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
     { to: '/kepala-sekolah?module=persetujuan', label: 'Persetujuan Dokumen', icon: FileCheck2 },
     { to: '/kepala-sekolah?module=monitoring', label: 'Monitoring Sekolah', icon: BarChart3 }
+    { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint }
   ],
   WAKASEK_HUBIN: [
     { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
@@ -71,12 +77,14 @@ const iconMap = {
     { to: '/waka-humastri?module=pembimbing-hubin', label: 'Penugasan Guru Pembimbing PKL', icon: ClipboardCheck },
     { to: '/waka-humastri?module=tefa', label: 'Monitoring Operasional TeFa & Unit Produksi', icon: BriefcaseBusiness },
     { to: '/waka-humastri?module=program', label: 'Monitoring Program Keahlian', icon: GraduationCap }
+    { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint }
   ],
   KAPROG: [
     { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
     { to: '/waka-humastri?module=usulan-mitra', label: 'Usulan Mitra & PKS Jurusan', icon: Handshake },
     { to: '/waka-humastri?module=pkl', label: 'Penempatan PKL Jurusan', icon: BriefcaseBusiness },
     { to: '/kaprog/bengkel-lab', label: 'Pengelolaan Bengkel / Lab', icon: Building2 }
+    { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint }
   ],
   GURU_BK: [
     { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
@@ -84,6 +92,7 @@ const iconMap = {
     { to: '/guru-bk?module=konseling', label: 'Riwayat Konseling (Rahasia)', icon: ClipboardList },
     { to: '/guru-bk?module=poin', label: 'Poin Pelanggaran & Prestasi', icon: Award },
     { to: '/guru-bk?module=peringatan', label: 'Surat Peringatan', icon: FilePenLine }
+    { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint }
   ],
   SISWA: [
     { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard }
@@ -96,6 +105,7 @@ const iconMap = {
     { to: '/homeroom/notes', label: 'Catatan Wali Kelas', icon: ClipboardList },
     { to: '/homeroom/pkl', label: 'Penilaian PKL', icon: BriefcaseBusiness },
     { to: '/homeroom/print', label: 'Cetak Rapor', icon: Printer }
+    { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint }
   ]
 };
 
@@ -127,7 +137,8 @@ const adminMenuGroups = [
     { id: 'previewWakaHumastri', label: 'Preview Wakasek Hubin / Kaprog', icon: Handshake },
     { id: 'previewGuruBK', label: 'Preview Guru BK', icon: ClipboardList },
     { id: 'previewSiswa', label: 'Preview Siswa', icon: GraduationCap },
-    { id: 'previewPresensi', label: 'Preview Presensi Digital', icon: CalendarDays }
+    { id: 'previewPresensi', label: 'Preview Presensi Digital', icon: CalendarDays },
+    { id: 'previewPresensiPegawai', label: 'Preview Presensi Online Pegawai', icon: Fingerprint }
   ] }
 ];
 
@@ -140,7 +151,8 @@ const adminPreviewPaths = {
   previewWakaHumastri: '/waka-humastri?module=kerjasama',
   previewGuruBK: '/guru-bk?module=pembinaan',
   previewSiswa: '/preview-siswa',
-  previewPresensi: '/preview-presensi'
+  previewPresensi: '/preview-presensi',
+  previewPresensiPegawai: '/presensi-online'
 };
 
 function adminMenuPath(id) {
@@ -314,7 +326,8 @@ export default function AppShell() {
   const isRoleOverview = ['/dashboard', '/tu', '/bendahara', '/kepala-sekolah', '/waka-kurikulum', '/waka-kesiswaan', '/waka-humastri'].includes(location.pathname)
     && !routeParams.has('module') && !routeParams.has('tab') && !routeParams.has('section');
   const showAcademicCalendarMini = isAdminOverview || isRoleOverview;
-  const adminSection = location.pathname === '/preview-presensi' ? 'previewPresensi'
+  const adminSection = location.pathname === '/presensi-online' ? 'previewPresensiPegawai'
+    : location.pathname === '/preview-presensi' ? 'previewPresensi'
     : location.pathname === '/preview-siswa' ? 'previewSiswa'
     : location.pathname === '/guru-bk' ? 'previewGuruBK'
     : location.pathname === '/tu' ? 'previewTU'
@@ -342,6 +355,7 @@ export default function AppShell() {
     // Semua menu Guru ditampilkan terlebih dahulu, lalu menu Wali Kelas.
     const order = [
       '/dashboard',
+      '/presensi-online',
       '/teacher?tab=nilai',
       '/teacher?tab=capaian',
       '/teacher/attendance-journal',
@@ -373,6 +387,7 @@ export default function AppShell() {
     // Menu umum dihimpun dari seluruh role akun.
     const baseGroups = [
       { label: 'Ringkasan', match: (item) => item.to === '/dashboard' },
+      { label: 'Presensi', match: (item) => item.to === '/presensi-online' },
       { label: 'Akademik', match: (item) => item.to.startsWith('/teacher') },
       { label: 'Pengelolaan Rapor', match: (item) => item.to.startsWith('/homeroom/') },
       { label: 'Tata Usaha', match: (item) => item.to.startsWith('/tu') },
@@ -458,6 +473,7 @@ export default function AppShell() {
         { id: 'previewKepalaSekolah', label: 'Preview Kepala Sekolah', icon: GraduationCap },
         { id: 'previewWakaKesiswaan', label: 'Preview Waka Kesiswaan', icon: ShieldCheck },
         { id: 'previewSiswa', label: 'Preview Siswa', icon: GraduationCap },
+        { id: 'previewPresensiPegawai', label: 'Presensi Pegawai', icon: Fingerprint },
       ]
     : navItems);
 
@@ -819,7 +835,7 @@ export default function AppShell() {
             const Icon = item.icon;
             const to = isAdmin ? adminMenuPath(item.id) : item.to;
             const active = isAdmin
-              ? (location.pathname.startsWith('/admin') && adminSection === item.id) || (location.pathname === '/tu' && item.id === 'previewTU') || (location.pathname === '/bendahara' && item.id === 'previewBendahara') || (location.pathname === '/kepala-sekolah' && item.id === 'previewKepalaSekolah') || (location.pathname === '/waka-kurikulum' && item.id === 'previewWakaKurikulum') || (location.pathname === '/waka-kesiswaan' && item.id === 'previewWakaKesiswaan') || (location.pathname === '/waka-humastri' && item.id === 'previewWakaHumastri') || (location.pathname === '/preview-siswa' && item.id === 'previewSiswa')
+              ? (location.pathname.startsWith('/admin') && adminSection === item.id) || (location.pathname === '/tu' && item.id === 'previewTU') || (location.pathname === '/bendahara' && item.id === 'previewBendahara') || (location.pathname === '/kepala-sekolah' && item.id === 'previewKepalaSekolah') || (location.pathname === '/waka-kurikulum' && item.id === 'previewWakaKurikulum') || (location.pathname === '/waka-kesiswaan' && item.id === 'previewWakaKesiswaan') || (location.pathname === '/waka-humastri' && item.id === 'previewWakaHumastri') || (location.pathname === '/preview-siswa' && item.id === 'previewSiswa') || (location.pathname === '/presensi-online' && item.id === 'previewPresensiPegawai')
               : location.pathname.startsWith(item.to);
             return (
               <button key={item.id || item.to} type="button" aria-current={active ? 'page' : undefined}
