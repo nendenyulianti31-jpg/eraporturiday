@@ -110,7 +110,7 @@ function ProgressRing({ value = 0, label = 'Kelengkapan', detail = '' }) {
   const safe = Math.max(0, Math.min(100, Number(value) || 0));
   const circumference = 2 * Math.PI * 42;
   return (
-    <div className="flex flex-col items-center justify-center gap-2 sm:flex-row sm:justify-start sm:gap-5">
+    <div className="flex min-w-0 flex-col items-center justify-center gap-2 sm:flex-row sm:justify-start sm:gap-5">
       <div className="relative h-32 w-32 shrink-0">
         <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90">
           <circle cx="50" cy="50" r="42" fill="none" stroke="#eef2f8" strokeWidth="9"/>
@@ -121,9 +121,9 @@ function ProgressRing({ value = 0, label = 'Kelengkapan', detail = '' }) {
           <span className="text-[9px] font-semibold uppercase tracking-wider text-muted">Final</span>
         </div>
       </div>
-      <div className="text-center sm:text-left">
+      <div className="min-w-0 flex-1 text-center sm:text-left">
         <p className="text-sm font-bold text-ink">{label}</p>
-        <p className="mt-1 max-w-[240px] text-xs leading-5 text-muted">{detail}</p>
+        <p className="mt-1 max-w-[240px] break-words text-xs leading-5 text-muted">{detail}</p>
       </div>
     </div>
   );
@@ -489,17 +489,18 @@ export default function OverviewPage() {
 
             {isHomeroom && homeroom ? (
               <Panel title="Kelengkapan rapor" icon={CheckCircle2} subtitle="Perbandingan nilai FINAL, DRAFT, dan yang belum diisi.">
-                <div className="grid gap-4 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center">
+                <div className="grid min-w-0 gap-4">
                   <ProgressRing value={homeroom.completionPercent} label="Sudah final" detail={`${homeroom.finalized} dari ${homeroom.totalGradeEntries} entri penilaian telah difinalisasi.`}/>
-                  <div className="space-y-3">
+                  <div className="grid min-w-0 grid-cols-3 gap-2">
                     {[
                       ['Final', homeroom.finalized, 'bg-emerald-500', 'text-emerald-700'],
                       ['Draft', homeroom.drafts, 'bg-blue-500', 'text-blue-700'],
                       ['Belum diisi', homeroom.missing, 'bg-amber-500', 'text-amber-800']
                     ].map(([label, value, color, tone]) => (
-                      <div key={label} className="flex items-center justify-between gap-3 rounded-xl bg-canvas px-3.5 py-2.5">
-                        <div className="flex items-center gap-2"><span className={`h-2.5 w-2.5 rounded-full ${color}`}/><span className="text-xs text-muted">{label}</span></div>
-                        <strong className={`text-sm tabular-nums ${tone}`}>{fmt(value)}</strong>
+                      <div key={label} className="flex min-w-0 flex-col items-center gap-1 rounded-xl bg-canvas px-2 py-2.5 text-center">
+                        <span className={`h-2.5 w-2.5 rounded-full ${color}`}/>
+                        <span className="break-words text-[10px] leading-4 text-muted">{label}</span>
+                        <strong className={`max-w-full break-words text-sm tabular-nums ${tone}`}>{fmt(value)}</strong>
                       </div>
                     ))}
                   </div>
