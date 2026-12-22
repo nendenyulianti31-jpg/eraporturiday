@@ -192,12 +192,52 @@ export function reviewAttendanceRequest(requestId, status, reviewer, note = '') 
       days += 1;
     }
   }
+  let generatedPklRows = 0;
+  if (status === 'Disetujui' && target.type === 'Verifikasi PKL' && target.dateFrom && target.dateTo) {
+    const cursor = new Date(target.dateFrom + 'T00:00:00');
+    const end = new Date(target.dateTo + 'T00:00:00');
+    let days = 0;
+    while (cursor <= end && days < 31) {
+      const date = localDateValue(cursor);
+      const hasPklRecord = nextEvents.some((item) =>
+        item.date === date && item.target === 'PKL' &&
+        ((target.personId && String(item.personId || '') === String(target.personId)) ||
+          (target.username && String(item.username || '').toLowerCase() === String(target.username).toLowerCase()))
+      );
+      if (!hasPklRecord) {
+        nextEvents = [{
+          id: 'PKL-VER-' + (globalThis.crypto?.randomUUID?.() || Math.random().toString(36).slice(2)),
+          at: reviewedAt,
+          date,
+          target: 'PKL',
+          action: 'HARIAN',
+          personType: 'SISWA',
+          personId: target.personId || '',
+          personName: target.fullName || target.username || 'Siswa',
+          fullName: target.fullName || '',
+          username: target.username || '',
+          nis: target.nis || '',
+          classId: target.classId || '',
+          className: target.className || '',
+          status: 'HADIR',
+          channel: 'VERIFIKASI MANUAL HUBIN',
+          detail: 'Presensi PKL diverifikasi manual' + (note ? ' · ' + note : target.reason ? ' · ' + target.reason : ''),
+          requestId,
+          verifiedBy: reviewer || 'Wakasek Hubin',
+          verifiedAt: reviewedAt
+        }, ...nextEvents];
+        generatedPklRows += 1;
+      }
+      cursor.setDate(cursor.getDate() + 1);
+      days += 1;
+    }
+  }
   const audit = [{
     id: 'AUD-' + (globalThis.crypto?.randomUUID?.() || Math.random().toString(36).slice(2)),
     at: reviewedAt,
     action: status === 'Disetujui' ? 'Pengajuan disetujui' : 'Pengajuan ditolak',
     actor: reviewer || 'Petugas',
-    detail: JSON.stringify({ requestId, name: target.fullName, type: target.type, note, generatedAbsenceRows })
+    detail: JSON.stringify({ requestId, name: target.fullName, type: target.type, note, generatedAbsenceRows, generatedPklRows })
   }, ...store.audit].slice(0, 500);
   writeAttendancePreviewStore({ requests: nextRequests, events: nextEvents.slice(0, 5000), audit });
   return true;
