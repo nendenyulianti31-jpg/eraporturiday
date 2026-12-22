@@ -74,6 +74,7 @@ function readImage(file, maxBytes) {
 export default function EmployeeAttendancePage() {
   const { user } = useAuth();
   const [now, setNow] = useState(() => new Date());
+  const [activeTab, setActiveTab] = useState('PRESENSI');
   const [scanOpen, setScanOpen] = useState(false);
   const [scanValue, setScanValue] = useState('');
   const [scanBusy, setScanBusy] = useState(false);
@@ -340,6 +341,17 @@ export default function EmployeeAttendancePage() {
       <div className="relative z-10 mt-6 flex flex-wrap items-center gap-2"><span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-[11px] text-blue-50"><UserRound size={13}/>{user?.username || 'Akun aktif'}</span><span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-[11px] text-blue-50"><ShieldCheck size={13}/>Identitas mengikuti akun login</span>{isStudent && <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-[11px] text-blue-50"><GraduationCap size={13}/>{gradeTwelve ? 'Kelas XII' : 'Siswa'}</span>}</div>
     </section>
 
+    <div role="tablist" aria-label="Bagian presensi" className="grid grid-cols-2 gap-2 rounded-xl border border-line bg-white p-1.5">
+      <button id="tab-presensi" type="button" role="tab" aria-selected={activeTab === 'PRESENSI'} aria-controls="presensi-panel" onClick={() => { setActiveTab('PRESENSI'); setError(''); setMessage(''); }} className={'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 text-xs font-semibold transition sm:text-sm ' + (activeTab === 'PRESENSI' ? 'bg-brand-700 text-white shadow-sm' : 'text-slate-600 hover:bg-canvas')}>
+        <QrCode size={16}/> Presensi
+      </button>
+      <button id="tab-pengajuan" type="button" role="tab" aria-selected={activeTab === 'PENGAJUAN'} aria-controls="pengajuan-panel" onClick={() => { setActiveTab('PENGAJUAN'); setError(''); setMessage(''); }} className={'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 text-xs font-semibold transition sm:text-sm ' + (activeTab === 'PENGAJUAN' ? 'bg-brand-700 text-white shadow-sm' : 'text-slate-600 hover:bg-canvas')}>
+        <FileCheck2 size={16}/> {isStudent && gradeTwelve ? 'Pengajuan & PKL' : 'Pengajuan'}
+      </button>
+    </div>
+
+    {activeTab === 'PRESENSI' && (
+      <div id="presensi-panel" role="tabpanel" aria-labelledby="tab-presensi" className="space-y-5">
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
       <StatusCard title="Status hari ini" value={status} helper={schoolRecord ? (schoolRecord.status === 'TERLAMBAT' ? 'Melewati batas toleransi' : 'Kehadiran akun ini') : 'Belum presensi masuk'} icon={CheckCircle2} tone={leaveRecord ? 'green' : schoolRecord?.status === 'TERLAMBAT' ? 'amber' : schoolRecord ? 'green' : 'blue'}/>
       <StatusCard title="Jam masuk" value={schoolRecord ? fmtTime(new Date(schoolRecord.at)) : '—'} helper={schoolRecord ? statusLabel(schoolRecord.status) : 'Belum memindai QR masuk'} icon={LogIn} tone="green"/>
@@ -362,9 +374,20 @@ export default function EmployeeAttendancePage() {
           {message && <div role="status" className="mt-3 flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs leading-5 text-emerald-800"><CheckCircle2 size={16} className="mt-0.5 shrink-0"/>{message}</div>}
         </div>
       </section>
-      <section data-attendance-reveal className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5"><div className="flex items-center gap-2"><ShieldCheck size={17} className="text-brand-700"/><h2 className="text-sm font-bold text-ink">Aturan presensi QR</h2></div><div className="mt-3 space-y-3 text-xs leading-5 text-muted"><p>Identitas diambil otomatis dari akun yang sedang login. Tidak ada pemilihan nama siswa atau pegawai.</p><p>QR dinamis berganti setiap {rules.qrRotationSeconds || QR_ROTATION_SECONDS} detik. Gunakan QR terbaru yang ditampilkan petugas.</p><p>Jam masuk {rules.schoolStartTime}, toleransi {rules.lateToleranceMinutes} menit, jam pulang {rules.schoolEndTime}.</p><p>{isStudent ? 'QR yang diterima: sekolah dan mata pelajaran. PKL kelas XII menggunakan GPS + selfie.' : 'QR yang diterima: presensi sekolah pegawai dan dinas luar.'}</p>{isStudent && !gradeTwelve && <p className="rounded-lg bg-amber-50 p-2 text-amber-800">Presensi PKL hanya tersedia untuk akun kelas XII.</p>}</div><div className="mt-4 flex items-start gap-2 rounded-xl bg-slate-50 p-3 text-[11px] leading-5 text-slate-600"><RefreshCw size={15} className="mt-0.5 shrink-0 text-brand-700"/>Satu akun hanya dapat mencatat satu kali untuk tindakan masuk/pulang yang sama pada hari ini.</div></section>
+      <section data-attendance-reveal className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5"><div className="flex items-center gap-2"><ShieldCheck size={17} className="text-brand-700"/><h2 className="text-sm font-bold text-ink">Aturan presensi QR</h2></div><div className="mt-3 space-y-2 text-xs leading-5 text-muted"><p>Jam masuk <strong className="text-ink">{rules.schoolStartTime}</strong> · toleransi {rules.lateToleranceMinutes} menit</p><p>Jam pulang <strong className="text-ink">{rules.schoolEndTime}</strong></p><p>QR berganti setiap {rules.qrRotationSeconds || QR_ROTATION_SECONDS} detik</p></div></section>
     </div>
 
+
+
+    <section data-attendance-reveal className="overflow-hidden rounded-2xl border border-line bg-white shadow-card"><div className="flex items-center justify-between gap-3 border-b border-line p-4 sm:p-5"><div className="flex items-center gap-2"><Clock3 size={17} className="text-brand-700"/><h2 className="text-sm font-bold text-ink">Riwayat presensi</h2></div><span className="text-[10px] font-semibold text-muted">{myRecentEvents.length} catatan terakhir</span></div><div className="divide-y divide-line">{myRecentEvents.length ? myRecentEvents.map((item) => <div key={item.id} className="flex items-center justify-between gap-3 p-4"><div className="flex min-w-0 items-center gap-3"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700">{item.target==='PKL'?<MapPin size={17}/>:<QrCode size={17}/>}</span><div className="min-w-0"><p className="truncate text-sm font-semibold text-ink">{item.target==='PKL'?'Presensi PKL':item.label || 'Presensi Sekolah'}</p><p className="mt-1 truncate text-[11px] text-muted">{item.detail || item.action}</p><p className="mt-1 text-[10px] text-muted">{item.date}</p></div></div><div className="shrink-0 text-right"><p className="text-sm font-semibold tabular-nums text-ink">{fmtTime(new Date(item.at || item.timestamp))}</p><p className={'mt-1 text-[10px] font-semibold '+(item.status==='TERLAMBAT'||item.status==='PULANG_AWAL'?'text-amber-700':item.status==='HADIR'?'text-emerald-700':'text-muted')}>{item.status==='TERLAMBAT'?'Terlambat':item.status==='HADIR'?'Hadir':item.status}</p></div></div>) : <p className="py-8 text-center text-xs text-muted">Belum ada presensi pada akun ini.</p>}</div></section>
+
+      </div>
+    )}
+
+    {activeTab === 'PENGAJUAN' && (
+      <div id="pengajuan-panel" role="tabpanel" aria-labelledby="tab-pengajuan" className="space-y-5">
+        {error && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs text-rose-800">{error}</div>}
+        {message && <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-xs text-emerald-800">{message}</div>}
     {isStudent && gradeTwelve && <section data-attendance-reveal className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
       <div className="flex items-center gap-2"><MapPin size={17} className="text-brand-700"/><h2 className="text-sm font-bold text-ink">Presensi PKL kelas XII</h2></div>
       <p className="mt-1 text-xs leading-5 text-muted">Presensi mandiri di lokasi mitra. Tidak perlu menunggu pembimbing datang membawa QR.</p>
@@ -398,7 +421,9 @@ export default function EmployeeAttendancePage() {
       <div className="mt-4 border-t border-line pt-4"><h3 className="text-xs font-bold text-ink">Status pengajuan saya</h3><div className="mt-2 space-y-2">{myRequests.slice(0,5).map((item)=><div key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-canvas p-3"><div><p className="text-xs font-semibold text-ink">{item.type} · {item.dateFrom}{item.dateTo!==item.dateFrom?' – '+item.dateTo:''}</p><p className="mt-1 text-[10px] text-muted">{item.reason}</p></div><span className={'rounded-full px-2 py-1 text-[10px] font-semibold '+(item.status==='Disetujui'?'bg-emerald-50 text-emerald-700':item.status==='Ditolak'?'bg-rose-50 text-rose-700':'bg-amber-50 text-amber-800')}>{item.status}</span></div>)}{!myRequests.length&&<p className="py-5 text-center text-xs text-muted">Belum ada pengajuan.</p>}</div></div>
     </section>
 
-    <section data-attendance-reveal className="overflow-hidden rounded-2xl border border-line bg-white shadow-card"><div className="flex items-center justify-between gap-3 border-b border-line p-4 sm:p-5"><div className="flex items-center gap-2"><Clock3 size={17} className="text-brand-700"/><h2 className="text-sm font-bold text-ink">Riwayat presensi</h2></div><span className="text-[10px] font-semibold text-muted">{myRecentEvents.length} catatan terakhir</span></div><div className="divide-y divide-line">{myRecentEvents.length ? myRecentEvents.map((item) => <div key={item.id} className="flex items-center justify-between gap-3 p-4"><div className="flex min-w-0 items-center gap-3"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700">{item.target==='PKL'?<MapPin size={17}/>:<QrCode size={17}/>}</span><div className="min-w-0"><p className="truncate text-sm font-semibold text-ink">{item.target==='PKL'?'Presensi PKL':item.label || 'Presensi Sekolah'}</p><p className="mt-1 truncate text-[11px] text-muted">{item.detail || item.action}</p><p className="mt-1 text-[10px] text-muted">{item.date}</p></div></div><div className="shrink-0 text-right"><p className="text-sm font-semibold tabular-nums text-ink">{fmtTime(new Date(item.at || item.timestamp))}</p><p className={'mt-1 text-[10px] font-semibold '+(item.status==='TERLAMBAT'||item.status==='PULANG_AWAL'?'text-amber-700':item.status==='HADIR'?'text-emerald-700':'text-muted')}>{item.status==='TERLAMBAT'?'Terlambat':item.status==='HADIR'?'Hadir':item.status}</p></div></div>) : <p className="py-8 text-center text-xs text-muted">Belum ada presensi pada akun ini.</p>}</div></section>
-    <div className="flex gap-2 rounded-xl border border-amber-200 bg-amber-50 p-4 text-[11px] leading-5 text-amber-900"><AlertCircle size={16} className="mt-0.5 shrink-0"/><p><strong>Mode preview:</strong> data berada pada browser ini dan belum tersimpan di Google Sheets. Token QR belum ditandatangani GAS; validasi server, anti-pemakaian ulang lintas perangkat, serta penyimpanan lampiran permanen belum aktif.</p></div>
+
+      </div>
+    )}
+
   </div>;
 }
