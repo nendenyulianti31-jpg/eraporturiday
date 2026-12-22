@@ -83,7 +83,6 @@ const WARNING_FIELDS = [
   { name: 'level', label: 'Jenis surat', type: 'select', required: true, options: ['Teguran Tertulis', 'Peringatan I', 'Peringatan II', 'Peringatan III'].map((value) => ({ value, label: value })) },
   { name: 'reason', label: 'Dasar / alasan surat', type: 'textarea', required: true },
   { name: 'recommendation', label: 'Rekomendasi pembinaan', type: 'textarea', required: true },
-  { name: 'status', label: 'Status surat', type: 'select', required: true, options: ['Draft', 'Menunggu Persetujuan Waka Kesiswaan', 'Disetujui', 'Disampaikan', 'Dibatalkan'].map((value) => ({ value, label: value })) }
 ];
 
 function loadStore() {
@@ -241,6 +240,7 @@ export default function GuruBKPage() {
       if (!requiredText('letterNo') || !requiredText('student') || !requiredText('nis') || !requiredText('className') || !requiredText('reason') || !requiredText('recommendation') || !clean.date) throw new Error('Lengkapi nomor surat, identitas siswa, tanggal, dasar, dan rekomendasi.');
       if (warnings.some((item) => item.id !== editingId && item.letterNo.toLowerCase() === requiredText('letterNo').toLowerCase())) throw new Error('Nomor surat sudah digunakan.');
       clean.letterNo = requiredText('letterNo');
+      clean.status = editingId ? (warnings.find((item) => item.id === editingId)?.status || 'Draft') : 'Draft';
     }
 
     const stateMap = {
@@ -365,6 +365,13 @@ export default function GuruBKPage() {
     );
   }
 
+  function sendWarningForApproval(id) {
+    const next = warnings.map((item) => item.id === id ? { ...item, status: 'Menunggu Persetujuan Waka Kesiswaan' } : item);
+    setWarnings(next);
+    persist({ guidance, counseling, points, warnings: next });
+    notify('Draft surat dikirim ke antrean persetujuan Waka Kesiswaan pada simulasi preview.');
+  }
+
   function renderWarnings() {
     return (
       <div className="space-y-4">
@@ -375,7 +382,7 @@ export default function GuruBKPage() {
         {tools('Cari nomor surat, nama siswa, NIS, atau alasan...', ['Draft', 'Menunggu Persetujuan Waka Kesiswaan', 'Disetujui', 'Disampaikan', 'Dibatalkan'])}
         <DataTable label="Tabel surat peringatan" minWidth="1150px">
           <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr><th className="px-3 py-3">No.</th><th className="px-3 py-3">Nomor Surat</th><th className="px-3 py-3">Tanggal</th><th className="px-3 py-3">Peserta Didik</th><th className="px-3 py-3">NIS / Kelas</th><th className="px-3 py-3">Jenis</th><th className="px-3 py-3">Dasar Surat</th><th className="px-3 py-3">Status</th><th className="px-3 py-3">Aksi</th></tr></thead>
-          <tbody className="divide-y divide-line">{filteredWarnings.map((item,index)=><tr key={item.id} className="align-top hover:bg-slate-50/70"><td className="px-3 py-3 text-muted">{index+1}</td><td className="px-3 py-3 font-semibold text-ink">{item.letterNo}</td><td className="px-3 py-3 whitespace-nowrap">{dateLabel(item.date)}</td><td className="px-3 py-3">{item.student}</td><td className="px-3 py-3">{item.nis}<span className="block text-[10px] text-muted">{item.className}</span></td><td className="px-3 py-3">{item.level}</td><td className="max-w-[200px] whitespace-normal px-3 py-3">{item.reason}</td><td className="px-3 py-3"><Status value={item.status}/></td><td className="px-3 py-3"><button type="button" onClick={() => openEdit('warning',item)} className="font-semibold text-brand-700 hover:underline">Edit</button></td></tr>)}{!filteredWarnings.length&&<EmptyRow colSpan={9}>Surat peringatan tidak ditemukan.</EmptyRow>}</tbody>
+          <tbody className="divide-y divide-line">{filteredWarnings.map((item,index)=><tr key={item.id} className="align-top hover:bg-slate-50/70"><td className="px-3 py-3 text-muted">{index+1}</td><td className="px-3 py-3 font-semibold text-ink">{item.letterNo}</td><td className="px-3 py-3 whitespace-nowrap">{dateLabel(item.date)}</td><td className="px-3 py-3">{item.student}</td><td className="px-3 py-3">{item.nis}<span className="block text-[10px] text-muted">{item.className}</span></td><td className="px-3 py-3">{item.level}</td><td className="max-w-[200px] whitespace-normal px-3 py-3">{item.reason}</td><td className="px-3 py-3"><Status value={item.status}/></td><td className="px-3 py-3 whitespace-nowrap"><button type="button" onClick={() => openEdit('warning',item)} className="font-semibold text-brand-700 hover:underline">Edit</button>{item.status === 'Draft' && <button type="button" onClick={() => sendWarningForApproval(item.id)} className="ml-3 font-semibold text-emerald-700 hover:underline">Kirim persetujuan</button>}</td></tr>)}{!filteredWarnings.length&&<EmptyRow colSpan={9}>Surat peringatan tidak ditemukan.</EmptyRow>}</tbody>
         </DataTable>
       </div>
     );
