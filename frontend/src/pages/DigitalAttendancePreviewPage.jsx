@@ -554,6 +554,8 @@ export default function DigitalAttendancePreviewPage() {
       const attendanceStatus = qrSession.action === 'MASUK' && (qrSession.target === 'SISWA' || qrSession.target === 'GURU') && scanMinute > lateThreshold ? 'TERLAMBAT' : earlyLeave ? 'PULANG_AWAL' : 'HADIR';
       const record = {
         id: idValue('ATT'),
+        sessionId: payload.sessionId,
+        subjectId: qrSession.subjectId || '',
         date,
         timestamp: now.toISOString(),
         personType: isStaff ? 'GURU' : 'SISWA',
