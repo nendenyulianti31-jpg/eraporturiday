@@ -416,7 +416,7 @@ export default function AppShell() {
     ];
     const byPath = new Map();
     roles.flatMap((role) => iconMap[role] || []).forEach((item) => {
-      if (!byPath.has(item.to)) byPath.set(item.to, item);
+      if (!byPath.has(item.to)) byPath.set(item.to, item.to === '/presensi-monitoring' ? { ...item, label: 'Monitoring Presensi' } : item);
     });
     if (isAssignedStudentPiket) {
       byPath.set('/presensi-siswa-piket', { to: '/presensi-siswa-piket', label: 'QR Presensi Siswa (Guru Piket)', icon: QrCode });
@@ -460,26 +460,16 @@ export default function AppShell() {
       })
     })).filter((group) => group.items.length > 0);
   }, [navItems, isAssignedPklMentor]);
-  const [expandedStaffGroups, setExpandedStaffGroups] = useState(() => {
-    try {
-      const saved = JSON.parse(window.localStorage.getItem('erapor.sidebar.staff-groups') || '[]');
-      return new Set(Array.isArray(saved) ? saved : []);
-    } catch {
-      return new Set();
-    }
+  const [expandedStaffGroup, setExpandedStaffGroup] = useState(() => {
+    try { return window.localStorage.getItem('erapor.sidebar.staff-group') || ''; }
+    catch { return ''; }
   });
   useEffect(() => {
-    try {
-      window.localStorage.setItem('erapor.sidebar.staff-groups', JSON.stringify([...expandedStaffGroups]));
-    } catch { /* storage may be unavailable */ }
-  }, [expandedStaffGroups]);
+    try { window.localStorage.setItem('erapor.sidebar.staff-group', expandedStaffGroup); }
+    catch { /* storage may be unavailable */ }
+  }, [expandedStaffGroup]);
   function toggleStaffGroup(label) {
-    setExpandedStaffGroups((current) => {
-      const next = new Set(current);
-      if (next.has(label)) next.delete(label);
-      else next.add(label);
-      return next;
-    });
+    setExpandedStaffGroup((current) => current === label ? '' : label);
   }
 
   const commandItems = useMemo(() => {
@@ -783,7 +773,7 @@ export default function AppShell() {
                   const [path, query] = item.to.split("?");
                   return location.pathname === path && (query ? location.search === "?" + query : !location.search);
                 });
-                const expanded = groupActive || expandedStaffGroups.has(group.label);
+                const expanded = groupActive || expandedStaffGroup === group.label;
                 const groupId = 'staff-menu-' + group.label.toLowerCase().replace(/[^a-z0-9]+/g, '-');
                 return (
                   <section key={group.label} className="rounded-xl">
