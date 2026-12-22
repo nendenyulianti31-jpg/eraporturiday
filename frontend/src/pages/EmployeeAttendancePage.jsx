@@ -23,7 +23,7 @@ function parseQr(value) {
   const currentSlot = Math.floor(Date.now() / (QR_ROTATION_SECONDS * 1000));
   const slot = Number(payload.slot);
   if (!Number.isFinite(slot) || slot > currentSlot || currentSlot - slot > 1) throw new Error('QR sudah kedaluwarsa. Pindai QR terbaru yang tampil di layar petugas.');
-  if (!['SISWA', 'GURU', 'MAPEL', 'PKL', 'DINAS'].includes(String(payload.target).toUpperCase())) throw new Error('Jenis presensi pada QR tidak dikenali.');
+  if (!['SISWA', 'GURU', 'MAPEL', 'DINAS'].includes(String(payload.target).toUpperCase())) throw new Error('Jenis presensi pada QR tidak dikenali.');
   return payload;
 }
 
@@ -92,15 +92,14 @@ export default function EmployeeAttendancePage() {
       const payload = parseQr(scanValue.trim());
       const target = String(payload.target).toUpperCase(), action = String(payload.action || '').toUpperCase();
       if (isStudent) {
-        if (!['SISWA', 'MAPEL', 'PKL'].includes(target)) throw new Error('QR ini khusus presensi pegawai. Silakan pindai QR presensi siswa.');
-        if (target === 'PKL' && !gradeTwelve) throw new Error('Presensi PKL hanya tersedia untuk siswa kelas XII yang mengikuti PKL.');
+        if (!['SISWA', 'MAPEL'].includes(target)) throw new Error('QR ini khusus presensi pegawai. Silakan pindai QR presensi siswa.');
         if (target === 'MAPEL' && user?.classId && payload.classId && String(user.classId) !== String(payload.classId)) throw new Error('QR ini untuk kelas lain. Pindai QR sesuai kelas Anda.');
       } else if (!['GURU', 'DINAS'].includes(target)) throw new Error('QR ini khusus presensi siswa. Silakan pindai QR presensi pegawai.');
       if (!['MASUK', 'PULANG', 'HADIR', 'DINAS'].includes(action)) throw new Error('Jenis tindakan pada QR tidak dikenali.');
       if (records.some((item) => item.sessionId === payload.sessionId)) throw new Error('Akun ini sudah menggunakan QR untuk sesi tersebut.');
       const entry = {
         sessionId: payload.sessionId, at: new Date().toISOString(), target, action,
-        label: target === 'MAPEL' ? 'Presensi Mata Pelajaran' : target === 'PKL' ? 'Presensi PKL · Kelas XII' : target === 'DINAS' ? 'Presensi Dinas Luar' : (isStudent ? 'Presensi Sekolah Siswa' : 'Presensi Sekolah Pegawai'),
+        label: target === 'MAPEL' ? 'Presensi Mata Pelajaran' : target === 'DINAS' ? 'Presensi Dinas Luar' : (isStudent ? 'Presensi Sekolah Siswa' : 'Presensi Sekolah Pegawai'),
         detail: payload.subjectName ? payload.subjectName + (payload.className ? ' · ' + payload.className : '') : payload.partnerName || payload.destination || (action === 'MASUK' ? 'Masuk' : action === 'PULANG' ? 'Pulang' : 'Hadir'),
         status: 'HADIR'
       };
