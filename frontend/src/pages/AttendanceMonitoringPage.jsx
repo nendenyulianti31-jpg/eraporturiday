@@ -55,11 +55,12 @@ export default function AttendanceMonitoringPage() {
   const isKesiswaan = roles.includes('WAKA_KESISWAAN');
   const isPrincipal = roles.includes('KEPALA_SEKOLAH');
   const isHomeroom = roles.includes('WALI_KELAS');
+  const isHubin = roles.includes('WAKASEK_HUBIN');
   const [store, setStore] = useState(() => readAttendancePreviewStore());
   const [date, setDate] = useState(localDateValue());
   const [query, setQuery] = useState('');
   const [requestFilter, setRequestFilter] = useState('Menunggu Verifikasi');
-  const [section, setSection] = useState(isPrincipal ? 'ringkasan' : 'presensi');
+  const [section, setSection] = useState('presensi');
   const [correctionId, setCorrectionId] = useState('');
   const [correctionStatus, setCorrectionStatus] = useState('HADIR');
   const [correctionReason, setCorrectionReason] = useState('');
@@ -87,8 +88,9 @@ export default function AttendanceMonitoringPage() {
     }
     if (isKesiswaan) return item.personType === 'SISWA' || item.target === 'PKL';
     if (isKurikulum) return item.personType === 'GURU' || item.personType === 'PEGAWAI' || item.target === 'DINAS';
+    if (isHubin) return item.target === 'PKL';
     return false;
-  }), [store.events, isAdmin, isPrincipal, isHomeroom, isKesiswaan, isKurikulum, currentClassId, currentClassName]);
+  }), [store.events, isAdmin, isPrincipal, isHomeroom, isKesiswaan, isKurikulum, isHubin, currentClassId, currentClassName]);
 
   const dayEvents = useMemo(() => visibleEvents.filter((item) => item.date === date), [visibleEvents, date]);
   const filteredEvents = useMemo(() => dayEvents.filter((item) =>
@@ -99,12 +101,13 @@ export default function AttendanceMonitoringPage() {
     if (isAdmin || isPrincipal) return true;
     if (isKesiswaan) return item.personType === 'SISWA';
     if (isKurikulum) return item.personType !== 'SISWA';
+    if (isHubin) return item.type === 'Verifikasi PKL';
     if (isHomeroom) {
       if (currentClassId) return String(item.classId || '') === currentClassId;
       return Boolean(currentClassName) && String(item.className || '').toLowerCase() === currentClassName.toLowerCase();
     }
     return false;
-  }).filter((item) => requestFilter === 'Semua Status' || item.status === requestFilter), [store.requests, isAdmin, isPrincipal, isKesiswaan, isKurikulum, isHomeroom, currentClassId, currentClassName, requestFilter]);
+  }).filter((item) => requestFilter === 'Semua Status' || item.status === requestFilter), [store.requests, isAdmin, isPrincipal, isKesiswaan, isKurikulum, isHubin, isHomeroom, currentClassId, currentClassName, requestFilter]);
 
   const todayRows = visibleEvents.filter((item) => item.date === localDateValue());
   const totalRecorded = todayRows.length;
@@ -130,7 +133,8 @@ export default function AttendanceMonitoringPage() {
     : isPrincipal ? 'Ringkasan Presensi Sekolah'
       : isKesiswaan ? 'Monitoring Presensi Siswa'
         : isKurikulum ? 'Monitoring Presensi Guru & Pegawai'
-          : isHomeroom ? 'Presensi Kelas Wali' : 'Monitoring Presensi';
+          : isHubin ? 'Monitoring Presensi PKL'
+            : isHomeroom ? 'Presensi Kelas Wali' : 'Monitoring Presensi';
 
   function refreshNotice(text) {
     setStore(readAttendancePreviewStore());
@@ -140,8 +144,9 @@ export default function AttendanceMonitoringPage() {
 
   function canReview(request) {
     return isAdmin ||
-      (isKesiswaan && request.personType === 'SISWA') ||
-      (isKurikulum && request.personType !== 'SISWA');
+      (isKesiswaan && request.personType === 'SISWA' && request.type !== 'Verifikasi PKL') ||
+      (isKurikulum && request.personType !== 'SISWA') ||
+      (isHubin && request.type === 'Verifikasi PKL');
   }
 
   function handleReview(request, status) {
@@ -184,15 +189,16 @@ export default function AttendanceMonitoringPage() {
     else setMessage('CSV rekap presensi dibuat dari data preview.');
   }
 
-  const showRequests = isAdmin || isKesiswaan || isKurikulum || isHomeroom;
-  const showAudit = isAdmin || isKurikulum || isKesiswaan;
+  const showRequests = isAdmin || isKesiswaan || isKurikulum || isHomeroom || isHubin;
+  const showAudit = isAdmin || isKurikulum || isKesiswaan || isHubin;
   const showCorrections = isAdmin || isKesiswaan;
   const canSeeAllEvents = isAdmin || isPrincipal;
   const visibleAudit = useMemo(() => {
     if (isAdmin || isKesiswaan) return store.audit;
     if (isKurikulum) return store.audit.filter((item) => /pegawai|piket|aturan/i.test(item.action + ' ' + item.detail));
+    if (isHubin) return store.audit.filter((item) => /pkl/i.test(item.action + ' ' + item.detail));
     return [];
-  }, [store.audit, isAdmin, isKesiswaan, isKurikulum]);
+  }, [store.audit, isAdmin, isKesiswaan, isKurikulum, isHubin]);
 
   return <div className="mx-auto w-full max-w-7xl space-y-5 pb-8">
     <header className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
