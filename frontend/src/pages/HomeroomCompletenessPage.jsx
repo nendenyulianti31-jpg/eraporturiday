@@ -382,8 +382,7 @@ export default function HomeroomCompletenessPage() {
                   const isLoading = loadingReports && !row.reportLoaded && !row.reportError;
                   const complete = row.reportLoaded && row.subjects.length > 0 && row.pending.length === 0;
                   return (
-                    <Fragment key={row.id}>
-                      <tr className="border-t border-line align-middle hover:bg-slate-50">
+                    <tr key={row.id} className="border-t border-line align-middle hover:bg-slate-50">
                         <td data-label="No." className="px-3 py-3 text-center tabular-nums text-muted">{index + 1}</td>
                         <td data-label="Nama siswa" className="px-3 py-3">
                           <p className="font-semibold text-ink">{row.student.fullName}</p>
