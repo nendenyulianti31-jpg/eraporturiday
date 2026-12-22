@@ -1,0 +1,1025 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  Activity, AlertCircle, ArrowDownToLine, BadgeCheck, CalendarDays, Camera,
+  Check, CheckCircle2, ChevronRight, Clock3, Compass, Download, FileCheck2,
+  FileSpreadsheet, Globe2, GraduationCap, LocateFixed, MapPin, QrCode,
+  RefreshCw, Search, ShieldCheck, Smartphone, UserCheck, Users, Wallet,
+  XCircle
+} from 'lucide-react';
+import { QRCodeSVG } from 'qrcode.react';
+import { useAuth } from '../AuthContext.jsx';
+import { api } from '../api.js';
+
+const QR_ROTATION_SECONDS = 15;
+const DEFAULT_RADIUS_METERS = 150;
+
+const NAV_ITEMS = [
+  { id: 'overview', label: 'Ringkasan', icon: Activity },
+  { id: 'school', label: 'Sekolah', icon: MapPin },
+  { id: 'lesson', label: 'Per Mata Pelajaran', icon: GraduationCap },
+  { id: 'pkl', label: 'PKL / Prakerin', icon: Compass },
+  { id: 'dinas', label: 'Dinas Luar Guru', icon: BriefcaseIcon },
+  { id: 'piket', label: 'Petugas Piket', icon: UserCheck },
+  { id: 'reports', label: 'Rekap & Ekspor', icon: FileSpreadsheet },
+  { id: 'settings', label: 'Lokasi & Validasi', icon: ShieldCheck }
+];
+
+function BriefcaseIcon(props) {
+  return <Wallet {...props} />;
+}
+
+const STATUS_OPTIONS = [
+  { value: 'HADIR', label: 'Hadir', short: 'H', className: 'bg-emerald-50 text-emerald-700' },
+  { value: 'SAKIT', label: 'Sakit', short: 'S', className: 'bg-sky-50 text-sky-700' },
+  { value: 'IZIN', label: 'Izin', short: 'I', className: 'bg-amber-50 text-amber-800' },
+  { value: 'ALPA', label: 'Alpa', short: 'A', className: 'bg-rose-50 text-rose-700' },
+  { value: 'TERLAMBAT', label: 'Terlambat', short: 'T', className: 'bg-orange-50 text-orange-700' },
+  { value: 'DISPENSASI', label: 'Dispensasi', short: 'D', className: 'bg-violet-50 text-violet-700' }
+];
+
+function todayValue() {
+  const now = new Date();
+  return [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-');
+}
+
+function idValue(prefix = 'PRS') {
+  const random = globalThis.crypto?.randomUUID?.() || Math.random().toString(36).slice(2);
+  return prefix + '-' + random;
+}
+
+function isActive(value) {
+  return value === undefined || value === null || value === true ||
+    String(value).toLowerCase() === 'true' || String(value) === '1';
+}
+
+function distanceMeters(a, b) {
+  if (!a || !b) return Number.POSITIVE_INFINITY;
+  const radians = (value) => value * Math.PI / 180;
+  const earth = 6371000;
+  const dLat = radians(b.latitude - a.latitude);
+  const dLng = radians(b.longitude - a.longitude);
+  const lat1 = radians(a.latitude);
+  const lat2 = radians(b.latitude);
+  const value = Math.sin(dLat / 2) ** 2 +
+    Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) ** 2;
+  return 2 * earth * Math.asin(Math.sqrt(value));
+}
+
+function readCurrentPosition() {
+  return new Promise((resolve, reject) => {
+    if (!navigator.geolocation) {
+      reject(new Error('Perangkat tidak menyediakan layanan lokasi (GPS).'));
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (position) => resolve({
+        latitude: position.coords.latitude,
+        longitude: position.coords.longitude,
+        accuracy: position.coords.accuracy,
+        capturedAt: new Date().toISOString()
+      }),
+      (error) => {
+        const messages = {
+          1: 'Izin lokasi ditolak. Aktifkan akses lokasi untuk situs ini.',
+          2: 'Lokasi belum dapat ditentukan. Coba aktifkan GPS dan ulangi.',
+          3: 'Permintaan lokasi melewati batas waktu. Silakan ulangi.'
+        };
+        reject(new Error(messages[error.code] || 'Lokasi perangkat belum dapat dibaca.'));
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+    );
+  });
+}
+
+function formatTime(value) {
+  if (!value) return '—';
+  return new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(new Date(value));
+}
+
+function formatDate(value) {
+  if (!value) return '—';
+  return new Intl.DateTimeFormat('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(value + 'T00:00:00'));
+}
+
+function downloadCsv(filename, rows) {
+  if (!rows.length) return false;
+  const headers = Object.keys(rows[0]);
+  const quote = (value) => '"' + String(value ?? '').replace(/"/g, '""') + '"';
+  const csv = '\uFEFF' + [headers.map(quote).join(','), ...rows.map((row) => headers.map((header) => quote(row[header])).join(','))].join('\r\n');
+  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+  return true;
+}
+
+function createDemoMaster() {
+  const classes = [
+    { classId: 'DEMO-X-RPL-1', className: 'X-RPL.1' },
+    { classId: 'DEMO-X-TKR-1', className: 'X-TKR.1' },
+    { classId: 'DEMO-X-TPM-1', className: 'X-TPM.1' },
+    { classId: 'DEMO-XI-RPL-1', className: 'XI-RPL.1' },
+    { classId: 'DEMO-XI-TKR-1', className: 'XI-TKR.1' },
+    { classId: 'DEMO-XII-TPM-1', className: 'XII-TPM.1' }
+  ];
+  const students = Array.from({ length: 86 }, (_, index) => {
+    const classRecord = classes[index % classes.length];
+    return {
+      studentId: 'DEMO-STU-' + String(index + 1).padStart(3, '0'),
+      nis: 'DEMO' + String(index + 1).padStart(4, '0'),
+      fullName: 'Siswa Contoh ' + String(index + 1).padStart(3, '0'),
+      classId: classRecord.classId,
+      isActive: true
+    };
+  });
+  const teachers = Array.from({ length: 24 }, (_, index) => ({
+    userId: 'DEMO-GURU-' + String(index + 1).padStart(2, '0'),
+    username: 'gurucontoh' + String(index + 1).padStart(2, '0'),
+    fullName: 'Guru Contoh ' + String(index + 1).padStart(2, '0'),
+    roles: ['GURU_MAPEL'],
+    isActive: true
+  }));
+  const subjects = [
+    { subjectId: 'DEMO-MTK', subjectName: 'Matematika', code: 'MTK' },
+    { subjectId: 'DEMO-INF', subjectName: 'Informatika', code: 'INF' },
+    { subjectId: 'DEMO-PROD', subjectName: 'Praktik Produktif', code: 'PROD' },
+    { subjectId: 'DEMO-BIN', subjectName: 'Bahasa Indonesia', code: 'BIN' }
+  ];
+  const assignments = classes.slice(0, 3).map((item, index) => ({
+    assignmentId: 'DEMO-ASG-' + (index + 1),
+    classId: item.classId,
+    subjectId: subjects[index].subjectId,
+    teacherId: teachers[index].userId
+  }));
+  return { students, teachers, classes, subjects, assignments };
+}
+
+function Metric({ label, value, helper, icon: Icon, tone = 'blue' }) {
+  const tones = {
+    blue: 'bg-brand-50 text-brand-700',
+    green: 'bg-emerald-50 text-emerald-700',
+    amber: 'bg-amber-50 text-amber-800',
+    red: 'bg-rose-50 text-rose-700',
+    violet: 'bg-violet-50 text-violet-700'
+  };
+  return (
+    <div className="rounded-2xl border border-line bg-white p-4 shadow-sm">
+      <div className="flex items-start justify-between gap-3">
+        <p className="text-xs font-medium text-muted">{label}</p>
+        <span className={'rounded-xl p-2 ' + tones[tone]}><Icon size={17}/></span>
+      </div>
+      <p className="mt-3 text-2xl font-bold tabular-nums tracking-tight text-ink">{Number(value || 0).toLocaleString('id-ID')}</p>
+      <p className="mt-1 text-xs text-muted">{helper}</p>
+    </div>
+  );
+}
+
+function SectionCard({ title, description, children, action }) {
+  return (
+    <section className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm">
+      <div className="flex flex-col gap-2 border-b border-line p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+        <div><h2 className="text-sm font-semibold text-ink">{title}</h2>{description && <p className="mt-1 text-xs leading-5 text-muted">{description}</p>}</div>
+        {action}
+      </div>
+      <div className="p-4 sm:p-5">{children}</div>
+    </section>
+  );
+}
+
+function StatusPill({ status }) {
+  const found = STATUS_OPTIONS.find((item) => item.value === status) || STATUS_OPTIONS[0];
+  return <span className={'inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-[10px] font-semibold ' + found.className}>{found.label}</span>;
+}
+
+export default function DigitalAttendancePreviewPage() {
+  const { token } = useAuth();
+  const demoMaster = useMemo(() => createDemoMaster(), []);
+  const [master, setMaster] = useState({
+    students: [], teachers: [], classes: [], subjects: [], assignments: []
+  });
+  const [masterLoading, setMasterLoading] = useState(true);
+  const [masterError, setMasterError] = useState('');
+  const [demoMode, setDemoMode] = useState(false);
+  const [module, setModule] = useState('overview');
+  const [date, setDate] = useState(todayValue());
+  const [clock, setClock] = useState(Date.now());
+  const [notice, setNotice] = useState('');
+  const [error, setError] = useState('');
+  const [records, setRecords] = useState([]);
+  const [journalEntries, setJournalEntries] = useState([]);
+  const [schoolFence, setSchoolFence] = useState(null);
+  const [schoolRadius, setSchoolRadius] = useState(DEFAULT_RADIUS_METERS);
+  const [partnerName, setPartnerName] = useState('');
+  const [partnerAddress, setPartnerAddress] = useState('');
+  const [partnerFence, setPartnerFence] = useState(null);
+  const [partnerRadius, setPartnerRadius] = useState(120);
+  const [schoolQrTarget, setSchoolQrTarget] = useState('SISWA');
+  const [schoolQrAction, setSchoolQrAction] = useState('MASUK');
+  const [selectedAssignment, setSelectedAssignment] = useState('');
+  const [selectedStudent, setSelectedStudent] = useState('');
+  const [selectedTeacher, setSelectedTeacher] = useState('');
+  const [scanValue, setScanValue] = useState('');
+  const [qrSession, setQrSession] = useState(null);
+  const [scanBusy, setScanBusy] = useState(false);
+  const [scanError, setScanError] = useState('');
+  const [locationBusy, setLocationBusy] = useState(false);
+  const [lastPosition, setLastPosition] = useState(null);
+  const [pklNote, setPklNote] = useState('');
+  const [pklHours, setPklHours] = useState('8');
+  const [pklPhoto, setPklPhoto] = useState('');
+  const [pklAction, setPklAction] = useState('MASUK');
+  const [journalActivity, setJournalActivity] = useState('');
+  const [journalLearning, setJournalLearning] = useState('');
+  const [journalPhotoName, setJournalPhotoName] = useState('');
+  const [tripDestination, setTripDestination] = useState('');
+  const [tripPurpose, setTripPurpose] = useState('');
+  const [manualStudent, setManualStudent] = useState('');
+  const [manualStatus, setManualStatus] = useState('SAKIT');
+  const [manualReason, setManualReason] = useState('');
+  const [manualPicket, setManualPicket] = useState('');
+  const [reportQuery, setReportQuery] = useState('');
+  const [reportClass, setReportClass] = useState('ALL');
+
+  const reloadMaster = useCallback(async () => {
+    setMasterLoading(true);
+    setMasterError('');
+    try {
+      const results = await Promise.allSettled([
+        api.listEntity('Siswa', token),
+        api.listEntity('Kelas', token),
+        api.listEntity('Mapel', token),
+        api.listEntity('Pengampu', token),
+        api.listUsers(token)
+      ]);
+      const [studentsResult, classesResult, subjectsResult, assignmentsResult, usersResult] = results;
+      if (studentsResult.status !== 'fulfilled') {
+        throw studentsResult.reason || new Error('Master siswa belum dapat dibaca.');
+      }
+      const activeStudents = (studentsResult.value.records || []).filter((item) => isActive(item.isActive));
+      const activeClasses = classesResult.status === 'fulfilled'
+        ? (classesResult.value.records || []).filter((item) => isActive(item.isActive))
+        : [];
+      const activeSubjects = subjectsResult.status === 'fulfilled'
+        ? (subjectsResult.value.records || []).filter((item) => isActive(item.isActive))
+        : [];
+      const assignments = assignmentsResult.status === 'fulfilled' ? (assignmentsResult.value.records || []) : [];
+      const users = usersResult.status === 'fulfilled' ? (usersResult.value.users || []) : [];
+      const teachers = users.filter((item) => isActive(item.isActive) &&
+        (item.roles || []).some((role) => ['GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'KAPROG'].includes(role)));
+      setMaster({ students: activeStudents, teachers, classes: activeClasses, subjects: activeSubjects, assignments });
+      setDemoMode(false);
+      setMasterError(classesResult.status !== 'fulfilled' || subjectsResult.status !== 'fulfilled' || assignmentsResult.status !== 'fulfilled' || usersResult.status !== 'fulfilled'
+        ? 'Sebagian master tidak berhasil dibaca. Daftar siswa tetap dimuat, tetapi jadwal/penugasan mungkin belum lengkap.'
+        : '');
+    } catch (loadError) {
+      setMaster(demoMaster);
+      setDemoMode(true);
+      setMasterError(loadError.message || 'Master belum dapat dibaca. Ditampilkan data contoh untuk menguji alur.');
+    } finally {
+      setMasterLoading(false);
+    }
+  }, [token, demoMaster]);
+
+  useEffect(() => { reloadMaster(); }, [reloadMaster]);
+  useEffect(() => {
+    const timer = window.setInterval(() => setClock(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const students = master.students;
+  const teachers = master.teachers;
+  const classes = master.classes;
+  const subjects = master.subjects;
+  const assignments = master.assignments;
+  const selectedStudentRecord = students.find((item) => String(item.studentId) === String(selectedStudent)) || students[0] || null;
+  const selectedTeacherRecord = teachers.find((item) => String(item.userId) === String(selectedTeacher)) || teachers[0] || null;
+  const selectedPicketRecord = teachers.find((item) => String(item.userId) === String(manualPicket)) || selectedTeacherRecord;
+  const classNames = useMemo(() => Object.fromEntries(classes.map((item) => [String(item.classId), item.className || item.classId])), [classes]);
+  const subjectNames = useMemo(() => Object.fromEntries(subjects.map((item) => [String(item.subjectId), item.subjectName || item.code || item.subjectId])), [subjects]);
+  const assignmentChoices = useMemo(() => assignments.map((item) => ({
+    ...item,
+    className: classNames[String(item.classId)] || item.className || 'Kelas belum ditemukan',
+    subjectName: subjectNames[String(item.subjectId)] || item.subjectName || 'Mapel belum ditemukan',
+    teacherName: teachers.find((teacher) => String(teacher.userId) === String(item.teacherId))?.fullName || 'Guru belum ditentukan'
+  })), [assignments, classNames, subjectNames, teachers]);
+  const assignmentRecord = assignmentChoices.find((item) => String(item.assignmentId) === String(selectedAssignment)) || assignmentChoices[0] || null;
+  const nowSlot = Math.floor(clock / (QR_ROTATION_SECONDS * 1000));
+  const secondsRemaining = QR_ROTATION_SECONDS - Math.floor((clock / 1000) % QR_ROTATION_SECONDS);
+  const activeQrValue = qrSession ? JSON.stringify({
+    app: 'TH-PRESENSI-PREVIEW',
+    sessionId: qrSession.sessionId,
+    slot: nowSlot,
+    nonce: qrSession.nonce,
+    target: qrSession.target,
+    action: qrSession.action,
+    classId: qrSession.classId || ''
+  }) : '';
+  const todayRecords = records.filter((item) => item.date === date);
+  const presentCount = todayRecords.filter((item) => item.status === 'HADIR').length;
+  const absentCount = todayRecords.filter((item) => ['SAKIT', 'IZIN', 'ALPA'].includes(item.status)).length;
+  const lateCount = todayRecords.filter((item) => item.status === 'TERLAMBAT').length;
+
+  useEffect(() => {
+    if (!selectedStudent && students[0]) setSelectedStudent(String(students[0].studentId));
+    if (!manualStudent && students[0]) setManualStudent(String(students[0].studentId));
+    if (!selectedTeacher && teachers[0]) setSelectedTeacher(String(teachers[0].userId));
+    if (!manualPicket && teachers[0]) setManualPicket(String(teachers[0].userId));
+    if (!selectedAssignment && assignmentChoices[0]) setSelectedAssignment(String(assignmentChoices[0].assignmentId));
+  }, [students, teachers, assignmentChoices, selectedStudent, manualStudent, selectedTeacher, manualPicket, selectedAssignment]);
+
+  const captureLocation = useCallback(async (purpose = 'lokasi') => {
+    setLocationBusy(true);
+    setError('');
+    try {
+      const position = await readCurrentPosition();
+      setLastPosition(position);
+      setNotice('Lokasi perangkat berhasil dibaca untuk ' + purpose + '.');
+      return position;
+    } catch (positionError) {
+      setError(positionError.message || 'Lokasi perangkat belum dapat dibaca.');
+      throw positionError;
+    } finally {
+      setLocationBusy(false);
+    }
+  }, []);
+
+  function configureSchoolFence() {
+    if (!lastPosition) {
+      setError('Ambil lokasi perangkat terlebih dahulu, lalu simpan sebagai titik sekolah.');
+      return;
+    }
+    setSchoolFence({ latitude: lastPosition.latitude, longitude: lastPosition.longitude });
+    setNotice('Titik sekolah tersimpan sementara pada sesi preview ini.');
+    setError('');
+  }
+
+  function configurePartnerFence() {
+    if (!partnerName.trim()) {
+      setError('Nama perusahaan atau lokasi mitra PKL wajib diisi.');
+      return;
+    }
+    if (!lastPosition) {
+      setError('Ambil lokasi perangkat dari titik perusahaan, lalu simpan sebagai titik mitra.');
+      return;
+    }
+    setPartnerFence({
+      name: partnerName.trim(),
+      address: partnerAddress.trim(),
+      latitude: lastPosition.latitude,
+      longitude: lastPosition.longitude
+    });
+    setNotice('Titik mitra PKL tersimpan sementara pada sesi preview.');
+    setError('');
+  }
+
+  function openQrSession(target, action, classId = '', extra = {}) {
+    if (target !== 'GURU' && !schoolFence) {
+      setError('Titik geofence sekolah belum diatur. Buka menu Lokasi & Validasi terlebih dahulu.');
+      return;
+    }
+    if (target === 'MAPEL' && !classId) {
+      setError('Pilih penugasan kelas dan mata pelajaran terlebih dahulu.');
+      return;
+    }
+    const session = {
+      sessionId: idValue('SES'),
+      nonce: globalThis.crypto?.getRandomValues ? Array.from(globalThis.crypto.getRandomValues(new Uint8Array(12))).map((n) => n.toString(16).padStart(2, '0')).join('') : Math.random().toString(36).slice(2),
+      target,
+      action,
+      classId,
+      subjectId: extra.subjectId || '',
+      subjectName: extra.subjectName || '',
+      className: extra.className || '',
+      teacherName: extra.teacherName || '',
+      startedAt: new Date().toISOString()
+    };
+    setQrSession(session);
+    setScanValue('');
+    setScanError('');
+    setNotice('Sesi QR preview dibuka. Kode berubah otomatis setiap 15 detik.');
+    setError('');
+    setModule(target === 'MAPEL' ? 'lesson' : 'school');
+  }
+
+  async function saveQrAttendance() {
+    setScanBusy(true);
+    setScanError('');
+    try {
+      if (!qrSession) throw new Error('Belum ada sesi QR yang aktif.');
+      if (!schoolFence) throw new Error('Lokasi sekolah belum dikonfigurasi.');
+      let payload;
+      try { payload = JSON.parse(scanValue); } catch { throw new Error('Isi kode hasil scan bukan QR presensi yang valid.'); }
+      if (payload.app !== 'TH-PRESENSI-PREVIEW' || payload.sessionId !== qrSession.sessionId) {
+        throw new Error('QR tidak sesuai dengan sesi yang sedang dibuka.');
+      }
+      if (!Number.isFinite(Number(payload.slot)) || nowSlot - Number(payload.slot) < 0 || nowSlot - Number(payload.slot) > 1) {
+        throw new Error('QR sudah kedaluwarsa. Pindai kode terbaru yang tampil di layar.');
+      }
+      if (payload.nonce !== qrSession.nonce) throw new Error('Kunci QR tidak sesuai dengan sesi ini.');
+
+      const isTeacher = qrSession.target === 'GURU';
+      const person = isTeacher ? selectedTeacherRecord : selectedStudentRecord;
+      if (!person) throw new Error(isTeacher ? 'Data guru belum tersedia.' : 'Data siswa belum tersedia.');
+      if (qrSession.target === 'MAPEL' && String(person.classId) !== String(qrSession.classId)) {
+        throw new Error('Siswa ini bukan anggota kelas pada sesi mata pelajaran tersebut.');
+      }
+
+      const position = await captureLocation('validasi presensi');
+      const meters = distanceMeters(position, schoolFence);
+      if (meters > schoolRadius) {
+        throw new Error('Di luar area sekolah (' + Math.round(meters) + ' m dari titik sekolah; batas ' + schoolRadius + ' m). Presensi ditolak pada simulasi.');
+      }
+
+      const record = {
+        id: idValue('ATT'),
+        date,
+        timestamp: new Date().toISOString(),
+        personType: isTeacher ? 'GURU' : 'SISWA',
+        personId: isTeacher ? person.userId : person.studentId,
+        personName: person.fullName,
+        nis: isTeacher ? (person.username || '') : (person.nis || ''),
+        classId: isTeacher ? '' : (person.classId || ''),
+        className: isTeacher ? 'Guru' : (classNames[String(person.classId)] || '—'),
+        status: 'HADIR',
+        action: qrSession.action,
+        channel: qrSession.target === 'MAPEL' ? 'QR MAPEL + GPS' : 'QR + GPS',
+        detail: qrSession.target === 'MAPEL'
+          ? qrSession.subjectName + ' · ' + qrSession.className
+          : 'Presensi ' + (qrSession.action === 'MASUK' ? 'masuk sekolah' : 'pulang sekolah'),
+        latitude: position.latitude,
+        longitude: position.longitude,
+        accuracy: position.accuracy,
+        distanceMeters: Math.round(meters),
+        actor: isTeacher ? person.fullName : person.fullName
+      };
+      setRecords((current) => [record, ...current]);
+      setNotice('Presensi ' + person.fullName + ' berhasil dicatat pada simulasi.');
+      setScanValue('');
+    } catch (scanFailure) {
+      setScanError(scanFailure.message || 'Presensi belum dapat dicatat.');
+    } finally {
+      setScanBusy(false);
+    }
+  }
+
+  function addManualAttendance() {
+    setError('');
+    const student = students.find((item) => String(item.studentId) === String(manualStudent));
+    if (!student) {
+      setError('Pilih siswa yang akan dibantu presensinya.');
+      return;
+    }
+    if (manualStatus !== 'HADIR' && !manualReason.trim()) {
+      setError('Alasan wajib diisi untuk status selain Hadir.');
+      return;
+    }
+    const actor = selectedPicketRecord?.fullName || 'Petugas Piket';
+    const entry = {
+      id: idValue('MAN'),
+      date,
+      timestamp: new Date().toISOString(),
+      personType: 'SISWA',
+      personId: student.studentId,
+      personName: student.fullName,
+      nis: student.nis || '',
+      classId: student.classId || '',
+      className: classNames[String(student.classId)] || '—',
+      status: manualStatus,
+      action: 'HARIAN',
+      channel: 'INPUT MANUAL PETUGAS',
+      detail: manualReason.trim() || 'Bantuan presensi oleh petugas piket',
+      actor
+    };
+    setRecords((current) => [entry, ...current]);
+    setNotice('Presensi manual ' + student.fullName + ' dicatat oleh ' + actor + '.');
+    setManualReason('');
+  }
+
+  async function recordPklAttendance() {
+    setError('');
+    if (!selectedStudentRecord) {
+      setError('Pilih siswa peserta PKL.');
+      return;
+    }
+    if (!partnerFence) {
+      setError('Titik mitra PKL belum diatur. Atur melalui bagian Lokasi Mitra PKL.');
+      return;
+    }
+    if (!pklPhoto) {
+      setError('Selfie wajib dilampirkan untuk presensi PKL.');
+      return;
+    }
+    try {
+      const position = await captureLocation('presensi PKL');
+      const meters = distanceMeters(position, partnerFence);
+      if (meters > partnerRadius) {
+        throw new Error('Lokasi berada di luar geofence mitra (' + Math.round(meters) + ' m; batas ' + partnerRadius + ' m).');
+      }
+      setRecords((current) => [{
+        id: idValue('PKL'),
+        date,
+        timestamp: new Date().toISOString(),
+        personType: 'SISWA',
+        personId: selectedStudentRecord.studentId,
+        personName: selectedStudentRecord.fullName,
+        nis: selectedStudentRecord.nis || '',
+        classId: selectedStudentRecord.classId || '',
+        className: classNames[String(selectedStudentRecord.classId)] || '—',
+        status: 'HADIR',
+        action: pklAction,
+        channel: 'GPS MITRA + SELFIE',
+        detail: partnerFence.name + ' · ' + pklNote.trim(),
+        latitude: position.latitude,
+        longitude: position.longitude,
+        accuracy: position.accuracy,
+        distanceMeters: Math.round(meters),
+        photo: pklPhoto,
+        hours: pklHours
+      }, ...current]);
+      setNotice('Presensi PKL ' + pklAction.toLowerCase() + ' berhasil dicatat pada simulasi.');
+      setPklNote('');
+    } catch (pklFailure) {
+      setError(pklFailure.message || 'Presensi PKL belum dapat dicatat.');
+    }
+  }
+
+  function handlePhoto(event, target) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      setError('Lampiran harus berupa foto atau gambar.');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setError('Ukuran foto maksimal 5 MB untuk preview.');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (target === 'pkl') setPklPhoto(String(reader.result || ''));
+      if (target === 'journal') setJournalPhotoName(file.name);
+      setError('');
+      setNotice('Foto berhasil dipilih. Foto hanya disimpan sementara di preview.');
+    };
+    reader.onerror = () => setError('Foto tidak dapat dibaca oleh browser.');
+    reader.readAsDataURL(file);
+  }
+
+  function savePklJournal() {
+    if (!selectedStudentRecord) {
+      setError('Pilih siswa peserta PKL terlebih dahulu.');
+      return;
+    }
+    if (!journalActivity.trim() || !journalLearning.trim()) {
+      setError('Kegiatan dan hasil pembelajaran jurnal PKL wajib diisi.');
+      return;
+    }
+    const entry = {
+      id: idValue('JRN'),
+      date,
+      studentId: selectedStudentRecord.studentId,
+      studentName: selectedStudentRecord.fullName,
+      nis: selectedStudentRecord.nis || '',
+      className: classNames[String(selectedStudentRecord.classId)] || '—',
+      activity: journalActivity.trim(),
+      learning: journalLearning.trim(),
+      photoName: journalPhotoName,
+      createdAt: new Date().toISOString()
+    };
+    setJournalEntries((current) => [entry, ...current]);
+    setJournalActivity('');
+    setJournalLearning('');
+    setJournalPhotoName('');
+    setNotice('Jurnal harian PKL disimpan pada sesi preview.');
+    setError('');
+  }
+
+  async function recordTeacherTrip() {
+    setError('');
+    if (!selectedTeacherRecord) {
+      setError('Pilih guru yang melakukan dinas luar.');
+      return;
+    }
+    if (!tripDestination.trim() || !tripPurpose.trim()) {
+      setError('Tujuan dan keperluan dinas luar wajib diisi.');
+      return;
+    }
+    try {
+      const position = await captureLocation('dinas luar');
+      setRecords((current) => [{
+        id: idValue('DINAS'),
+        date,
+        timestamp: new Date().toISOString(),
+        personType: 'GURU',
+        personId: selectedTeacherRecord.userId,
+        personName: selectedTeacherRecord.fullName,
+        classId: '',
+        className: '—',
+        status: 'HADIR',
+        action: 'DINAS LUAR',
+        channel: 'GPS + PERSETUJUAN MANUAL',
+        detail: tripDestination.trim() + ' · ' + tripPurpose.trim(),
+        latitude: position.latitude,
+        longitude: position.longitude,
+        accuracy: position.accuracy,
+        actor: selectedTeacherRecord.fullName
+      }, ...current]);
+      setNotice('Catatan dinas luar berhasil dibuat pada simulasi.');
+      setTripDestination('');
+      setTripPurpose('');
+    } catch (tripFailure) {
+      setError(tripFailure.message || 'Catatan dinas luar belum dapat dibuat.');
+    }
+  }
+
+  const filteredRecords = useMemo(() => records.filter((item) => {
+    const term = reportQuery.trim().toLowerCase();
+    const matchesQuery = !term || [item.personName, item.nis, item.className, item.detail, item.channel, item.actor].join(' ').toLowerCase().includes(term);
+    const matchesClass = reportClass === 'ALL' || String(item.classId) === String(reportClass);
+    return item.date === date && matchesQuery && matchesClass;
+  }), [records, date, reportQuery, reportClass]);
+
+  function exportDailyRecords() {
+    const ok = downloadCsv('Rekap_Presensi_Digital_' + date + '.csv', filteredRecords.map((item) => ({
+      tanggal: item.date,
+      waktu: formatTime(item.timestamp),
+      jenis: item.personType,
+      nama: item.personName,
+      nis_username: item.nis || '',
+      kelas: item.className || '',
+      status: item.status,
+      kegiatan: item.action,
+      metode: item.channel,
+      catatan: item.detail,
+      petugas: item.actor || '',
+      latitude: item.latitude ?? '',
+      longitude: item.longitude ?? '',
+      jarak_meter: item.distanceMeters ?? ''
+    })));
+    setNotice(ok ? 'File rekap presensi berhasil diunduh.' : 'Belum ada baris presensi untuk diekspor.');
+  }
+
+  function exportERaporSummary() {
+    const byStudent = new Map();
+    records.filter((item) => item.date === date && item.personType === 'SISWA' && item.action !== 'DINAS LUAR').forEach((item) => {
+      const current = byStudent.get(String(item.personId)) || {
+        studentId: item.personId,
+        classId: item.classId || '',
+        academicYear: '2026/2027',
+        semester: 'GANJIL',
+        sakitDays: 0,
+        izinDays: 0,
+        alphaDays: 0
+      };
+      if (item.status === 'SAKIT') current.sakitDays += 1;
+      if (item.status === 'IZIN') current.izinDays += 1;
+      if (item.status === 'ALPA') current.alphaDays += 1;
+      byStudent.set(String(item.personId), current);
+    });
+    const ok = downloadCsv('Format_Absensi_eRapor_' + date + '.csv', Array.from(byStudent.values()));
+    setNotice(ok
+      ? 'CSV ringkasan dibuat sesuai kolom Absensi e-Rapor (Sakit, Izin, Alfa). Belum dikirim otomatis ke GAS.'
+      : 'Belum ada data Sakit/Izin/Alpa untuk diekspor ke format e-Rapor.');
+  }
+
+  const selectedDateRecords = records.filter((item) => item.date === date);
+  const studentToday = selectedDateRecords.filter((item) => item.personType === 'SISWA');
+  const teacherToday = selectedDateRecords.filter((item) => item.personType === 'GURU');
+  const qrExpiredText = secondsRemaining + ' detik lagi';
+
+  return (
+    <div className="mx-auto w-full max-w-7xl space-y-5 pb-10">
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-2xl font-bold tracking-tight text-ink">Presensi Digital SMK</h1>
+            <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[10px] font-semibold text-amber-800">Preview</span>
+          </div>
+          <p className="mt-1 text-xs leading-5 text-muted">Presensi siswa dan guru · sekolah, kelas produktif, PKL, dinas luar, dan petugas piket.</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="flex min-h-10 items-center gap-2 rounded-lg border border-line bg-white px-3 text-xs font-medium text-ink">
+            <CalendarDays size={15} className="text-brand-700"/>
+            <input type="date" value={date} onChange={(event) => setDate(event.target.value)} className="min-w-0 bg-transparent outline-none"/>
+          </label>
+          <button type="button" onClick={reloadMaster} disabled={masterLoading} className="button-secondary inline-flex min-h-10 items-center gap-2"><RefreshCw size={15} className={masterLoading ? 'animate-spin' : ''}/>Muat master</button>
+        </div>
+      </header>
+
+      <div className="rounded-2xl border border-amber-200 bg-amber-50/80 p-4">
+        <div className="flex items-start gap-3">
+          <ShieldCheck size={20} className="mt-0.5 shrink-0 text-amber-800"/>
+          <div>
+            <p className="text-sm font-semibold text-amber-950">Mode preview — tidak menyimpan presensi ke server</p>
+            <p className="mt-1 text-xs leading-5 text-amber-900">
+              Master siswa, kelas, guru, mapel, dan penugasan hanya dibaca. Catatan presensi, koordinat, selfie, QR, serta jurnal PKL yang dicoba di halaman ini hanya berada di memori browser dan hilang saat halaman dimuat ulang. Validasi server-side, tanda tangan QR, penyimpanan foto, dan sinkronisasi GAS belum aktif.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {masterError && (
+        <div role="status" className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs leading-5 text-slate-700">
+          {demoMode ? 'Master SIAKAD tidak berhasil dibaca. ' : ''}
+          {masterError} {demoMode ? 'Saat ini digunakan 86 siswa dan 24 guru contoh untuk demonstrasi, bukan data nyata.' : ''}
+        </div>
+      )}
+
+      {error && <div role="alert" className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs leading-5 text-rose-700"><AlertCircle size={16} className="mt-0.5 shrink-0"/>{error}<button type="button" className="ml-auto" onClick={() => setError('')} aria-label="Tutup pesan"><XCircle size={15}/></button></div>}
+      {notice && <div role="status" className="flex items-start gap-2 rounded-xl border border-emerald-100 bg-emerald-50 px-3 py-2.5 text-xs leading-5 text-emerald-800"><CheckCircle2 size={16} className="mt-0.5 shrink-0"/>{notice}<button type="button" className="ml-auto" onClick={() => setNotice('')} aria-label="Tutup pemberitahuan"><XCircle size={15}/></button></div>}
+
+      <div className="flex gap-1 overflow-x-auto rounded-xl border border-line bg-slate-100 p-1" role="tablist" aria-label="Modul Presensi Digital">
+        {NAV_ITEMS.map((item) => {
+          const Icon = item.icon;
+          return (
+            <button key={item.id} type="button" role="tab" aria-selected={module === item.id} onClick={() => setModule(item.id)}
+              className={'inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-lg px-3 text-xs font-semibold transition ' + (module === item.id ? 'bg-white text-brand-800 shadow-sm' : 'text-slate-500 hover:text-ink')}>
+              <Icon size={15}/>{item.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {module === 'overview' && (
+        <div className="space-y-5">
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <Metric label="Siswa aktif" value={students.length} helper={demoMode ? 'Data contoh untuk uji coba' : 'Master SIAKAD · baca saja'} icon={Users}/>
+            <Metric label="Guru aktif" value={teachers.length} helper="Pengguna ber-role pendidik" icon={GraduationCap} tone="violet"/>
+            <Metric label="Presensi tercatat" value={selectedDateRecords.length} helper="Pada sesi preview tanggal ini" icon={BadgeCheck} tone="green"/>
+            <Metric label="Perlu tindak lanjut" value={selectedDateRecords.filter((item) => item.status !== 'HADIR').length} helper="Sakit, izin, alpa, atau terlambat" icon={AlertCircle} tone="amber"/>
+          </div>
+
+          <div className="grid gap-4 xl:grid-cols-[1.15fr_.85fr]">
+            <SectionCard title="Ringkasan presensi hari ini" description={formatDate(date) + ' · seluruh kegiatan'}>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <div className="rounded-xl bg-emerald-50 p-3"><p className="text-[10px] font-semibold text-emerald-700">Hadir</p><p className="mt-1 text-xl font-bold tabular-nums text-emerald-800">{presentCount}</p></div>
+                <div className="rounded-xl bg-amber-50 p-3"><p className="text-[10px] font-semibold text-amber-700">Sakit / Izin / Alpa</p><p className="mt-1 text-xl font-bold tabular-nums text-amber-800">{absentCount}</p></div>
+                <div className="rounded-xl bg-orange-50 p-3"><p className="text-[10px] font-semibold text-orange-700">Terlambat</p><p className="mt-1 text-xl font-bold tabular-nums text-orange-800">{lateCount}</p></div>
+                <div className="rounded-xl bg-brand-50 p-3"><p className="text-[10px] font-semibold text-brand-700">Jurnal PKL</p><p className="mt-1 text-xl font-bold tabular-nums text-brand-800">{journalEntries.filter((item) => item.date === date).length}</p></div>
+              </div>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <button type="button" onClick={() => setModule('school')} className="button-primary inline-flex items-center gap-2"><QrCode size={15}/>Buka presensi sekolah</button>
+                <button type="button" onClick={() => setModule('pkl')} className="button-secondary inline-flex items-center gap-2"><Compass size={15}/>Presensi PKL</button>
+              </div>
+            </SectionCard>
+            <SectionCard title="Metode validasi" description="Lapisan yang dipakai tiap skema presensi">
+              <div className="space-y-3 text-xs">
+                <div className="flex items-start gap-3"><span className="rounded-lg bg-brand-50 p-2 text-brand-700"><QrCode size={16}/></span><div><p className="font-semibold text-ink">QR dinamis + GPS</p><p className="mt-0.5 leading-5 text-muted">QR berganti setiap 15 detik dan diperiksa terhadap sesi serta geofence sekolah.</p></div></div>
+                <div className="flex items-start gap-3"><span className="rounded-lg bg-violet-50 p-2 text-violet-700"><Camera size={16}/></span><div><p className="font-semibold text-ink">PKL: GPS mitra + selfie</p><p className="mt-0.5 leading-5 text-muted">Lokasi dibatasi pada titik perusahaan dan foto menjadi bukti presensi dalam simulasi.</p></div></div>
+                <div className="flex items-start gap-3"><span className="rounded-lg bg-amber-50 p-2 text-amber-700"><UserCheck size={16}/></span><div><p className="font-semibold text-ink">Petugas piket</p><p className="mt-0.5 leading-5 text-muted">Input manual dengan identitas petugas dan alasan pencatatan.</p></div></div>
+              </div>
+            </SectionCard>
+          </div>
+
+          <SectionCard title="Status integrasi data" description="Kondisi modul terkait pada basis kode saat ini">
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+              {[
+                ['Data siswa, kelas, guru', demoMode ? 'Data contoh' : 'Baca master aktif', 'green'],
+                ['Jadwal KBM / praktik', assignments.length ? 'Penugasan tersedia' : 'Jadwal rinci belum terhubung', 'amber'],
+                ['Dapodik / GTK', 'Belum ada konektor aktif', 'amber'],
+                ['e-Rapor / jurnal guru', 'CSV siap diuji · belum sinkron otomatis', 'amber']
+              ].map(([label, value, tone]) => <div key={label} className="rounded-xl border border-line p-3"><p className="text-[10px] font-semibold uppercase tracking-wide text-muted">{label}</p><p className={'mt-2 text-xs font-semibold ' + (tone === 'green' ? 'text-emerald-700' : 'text-amber-700')}>{value}</p></div>)}
+            </div>
+          </SectionCard>
+        </div>
+      )}
+
+      {module === 'school' && (
+        <div className="grid gap-4 xl:grid-cols-2">
+          <SectionCard title="Buka QR presensi sekolah" description="QR ditampilkan pada monitor piket atau perangkat guru. Siswa/guru memindai dari HP masing-masing.">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="block"><span className="form-label">Untuk siapa</span><select value={schoolQrTarget} onChange={(event) => setSchoolQrTarget(event.target.value)} className="field-control"><option value="SISWA">Siswa masuk / pulang</option><option value="GURU">Guru masuk / pulang</option></select></label>
+              <label className="block"><span className="form-label">Jenis presensi</span><select value={schoolQrAction} onChange={(event) => setSchoolQrAction(event.target.value)} className="field-control"><option value="MASUK">Masuk</option><option value="PULANG">Pulang</option></select></label>
+            </div>
+            <div className="mt-4 flex flex-wrap gap-2"><button type="button" onClick={() => openQrSession(schoolQrTarget, schoolQrAction)} className="button-primary inline-flex items-center gap-2"><QrCode size={16}/>Tampilkan QR dinamis</button><button type="button" onClick={() => { setQrSession(null); setScanValue(''); }} className="button-secondary">Akhiri sesi</button></div>
+            {!schoolFence && <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-800">Geofence sekolah belum disiapkan. Atur titik sekolah pada menu Lokasi & Validasi sebelum QR dapat dibuka.</p>}
+            <div className="mt-4 rounded-xl bg-canvas p-3 text-xs leading-5 text-muted"><p className="font-semibold text-ink">Aturan yang digunakan</p><p className="mt-1">QR berputar tiap {QR_ROTATION_SECONDS} detik · validasi sesi · GPS dalam radius {schoolRadius} meter · satu siswa tidak boleh mencatat presensi yang sama dua kali pada sesi produksi.</p></div>
+          </SectionCard>
+
+          <SectionCard title="QR aktif" description="Pindai dari perangkat lain atau gunakan salin kode untuk pengujian pada perangkat yang sama.">
+            {qrSession && qrSession.target !== 'MAPEL' ? (
+              <div className="flex flex-col items-center text-center">
+                <div className="rounded-2xl border border-line bg-white p-3"><QRCodeSVG value={activeQrValue} size={220} level="M" title="QR presensi dinamis preview"/></div>
+                <p className="mt-3 text-sm font-semibold text-ink">Presensi {qrSession.target === 'GURU' ? 'Guru' : 'Siswa'} · {qrSession.action === 'MASUK' ? 'Masuk' : 'Pulang'}</p>
+                <p className="mt-1 text-xs text-muted">Berubah dalam <strong className="tabular-nums text-brand-700">{qrExpiredText}</strong></p>
+                <div className="mt-3 w-full rounded-lg bg-canvas p-2 text-left"><p className="text-[10px] font-semibold uppercase tracking-wide text-muted">Kode sesi</p><code className="mt-1 block break-all text-[10px] text-ink">{activeQrValue}</code></div>
+                <button type="button" onClick={() => navigator.clipboard?.writeText(activeQrValue).then(() => setNotice('Isi QR disalin. Tempel pada kolom hasil scan.')).catch(() => setError('Clipboard tidak tersedia.'))} className="button-secondary mt-3 inline-flex items-center gap-2"><Download size={14}/>Salin isi QR</button>
+              </div>
+            ) : <div className="rounded-xl bg-canvas px-4 py-12 text-center"><QrCode size={26} className="mx-auto text-slate-300"/><p className="mt-2 text-sm font-semibold text-ink">Belum ada QR aktif</p><p className="mt-1 text-xs text-muted">Buka sesi untuk menampilkan QR yang berganti otomatis.</p></div>}
+          </SectionCard>
+
+          <SectionCard title="Simulasi scan siswa / guru" description="Untuk tes lintas perangkat, pindai QR dan masukkan isi yang terbaca. GPS perangkat tetap wajib lolos geofence.">
+            {qrSession && qrSession.target !== 'MAPEL' ? (
+              <>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {qrSession.target === 'GURU' ? (
+                    <label className="block sm:col-span-2"><span className="form-label">Identitas guru</span><select value={selectedTeacher} onChange={(event) => setSelectedTeacher(event.target.value)} className="field-control">{teachers.map((item) => <option key={item.userId} value={item.userId}>{item.fullName}</option>)}</select></label>
+                  ) : (
+                    <label className="block sm:col-span-2"><span className="form-label">Identitas siswa pada perangkat pemindai</span><select value={selectedStudent} onChange={(event) => setSelectedStudent(event.target.value)} className="field-control">{students.map((item) => <option key={item.studentId} value={item.studentId}>{item.fullName} · {item.nis || 'Tanpa NIS'}</option>)}</select></label>
+                  )}
+                </div>
+                <label className="mt-3 block"><span className="form-label">Isi QR hasil scan</span><textarea rows={3} value={scanValue} onChange={(event) => setScanValue(event.target.value)} className="field-control font-mono text-[11px]" placeholder="Tempel data hasil scan QR dinamis di sini"/></label>
+                {scanError && <p role="alert" className="mt-2 rounded-lg bg-rose-50 p-2 text-xs text-rose-700">{scanError}</p>}
+                <button type="button" onClick={saveQrAttendance} disabled={scanBusy || !scanValue.trim()} className="button-primary mt-3 inline-flex min-h-10 items-center gap-2 disabled:opacity-50">{scanBusy ? <RefreshCw size={15} className="animate-spin"/> : <Check size={15}/>}Validasi GPS & catat presensi</button>
+              </>
+            ) : <p className="rounded-xl bg-canvas p-4 text-xs leading-5 text-muted">Buka sesi QR sekolah terlebih dahulu. Untuk presensi per mata pelajaran, gunakan tab Per Mata Pelajaran.</p>}
+          </SectionCard>
+
+          <SectionCard title="Lokasi sekolah" description="Ambil titik dari HP saat berada di gerbang/area sekolah. Koordinat hanya tersimpan di memori preview.">
+            <div className="flex flex-wrap items-center gap-2"><button type="button" disabled={locationBusy} onClick={() => captureLocation('titik sekolah').catch(() => {})} className="button-secondary inline-flex min-h-10 items-center gap-2"><LocateFixed size={15}/>{locationBusy ? 'Membaca GPS…' : 'Ambil GPS perangkat'}</button><button type="button" disabled={!lastPosition} onClick={configureSchoolFence} className="button-primary inline-flex min-h-10 items-center gap-2">Jadikan titik sekolah</button></div>
+            {schoolFence ? <div className="mt-3 rounded-lg bg-emerald-50 p-3 text-xs text-emerald-800"><p className="font-semibold">Geofence aktif untuk preview</p><p className="mt-1 tabular-nums">{schoolFence.latitude.toFixed(6)}, {schoolFence.longitude.toFixed(6)} · radius {schoolRadius} m</p></div> : <p className="mt-3 text-xs text-muted">Belum ada titik sekolah yang ditetapkan.</p>}
+            {lastPosition && <p className="mt-2 text-[10px] text-muted">GPS terakhir: {lastPosition.latitude.toFixed(6)}, {lastPosition.longitude.toFixed(6)} · akurasi ±{Math.round(lastPosition.accuracy)} m</p>}
+          </SectionCard>
+        </div>
+      )}
+
+      {module === 'lesson' && (
+        <div className="grid gap-4 xl:grid-cols-2">
+          <SectionCard title="Presensi per mata pelajaran / praktik bengkel" description="Guru membuka sesi sesuai penugasan. Siswa memindai QR pada jam pelajaran atau praktik.">
+            <label className="block"><span className="form-label">Penugasan kelas · mapel · guru</span><select value={selectedAssignment} onChange={(event) => setSelectedAssignment(event.target.value)} className="field-control">{assignmentChoices.map((item) => <option key={item.assignmentId} value={item.assignmentId}>{item.className} · {item.subjectName} · {item.teacherName}</option>)}</select></label>
+            {assignmentRecord && <div className="mt-3 grid gap-2 rounded-xl bg-canvas p-3 text-xs sm:grid-cols-3"><div><p className="text-[10px] text-muted">Kelas</p><p className="mt-1 font-semibold text-ink">{assignmentRecord.className}</p></div><div><p className="text-[10px] text-muted">Mapel</p><p className="mt-1 font-semibold text-ink">{assignmentRecord.subjectName}</p></div><div><p className="text-[10px] text-muted">Guru</p><p className="mt-1 font-semibold text-ink">{assignmentRecord.teacherName}</p></div></div>}
+            <div className="mt-4 flex flex-wrap gap-2"><button type="button" disabled={!assignmentRecord} onClick={() => openQrSession('MAPEL', 'HADIR', assignmentRecord?.classId, { subjectId: assignmentRecord?.subjectId, subjectName: assignmentRecord?.subjectName, className: assignmentRecord?.className, teacherName: assignmentRecord?.teacherName })} className="button-primary inline-flex min-h-10 items-center gap-2"><QrCode size={15}/>Buka QR sesi pelajaran</button><button type="button" onClick={() => setQrSession(null)} className="button-secondary">Akhiri sesi</button></div>
+            {!assignments.length && <p className="mt-3 rounded-lg border border-amber-100 bg-amber-50 p-3 text-xs leading-5 text-amber-800">Data penugasan belum tersedia. Sesi mapel tidak dapat dibuat sampai penugasan kelas dan guru dibaca dari master.</p>}
+            <p className="mt-3 text-[11px] leading-5 text-muted">Jadwal blok, jam ke-berapa, ruang, dan status praktik perlu diambil dari modul Jadwal KBM yang belum memiliki kontrak API terstruktur pada GAS saat ini.</p>
+          </SectionCard>
+
+          <SectionCard title="QR sesi pelajaran" description="QR berisi identitas sesi dan penugasan. Perubahan token tiap 15 detik.">
+            {qrSession?.target === 'MAPEL' ? (
+              <div className="flex flex-col items-center text-center">
+                <div className="rounded-2xl border border-line bg-white p-3"><QRCodeSVG value={activeQrValue} size={220} level="M" title="QR sesi mata pelajaran preview"/></div>
+                <p className="mt-3 text-sm font-semibold text-ink">{qrSession.className} · {qrSession.subjectName}</p>
+                <p className="mt-1 text-xs text-muted">Guru: {qrSession.teacherName} · QR berganti dalam {qrExpiredText}</p>
+              </div>
+            ) : <div className="rounded-xl bg-canvas px-4 py-12 text-center"><QrCode size={26} className="mx-auto text-slate-300"/><p className="mt-2 text-sm font-semibold text-ink">Sesi belum dibuka</p><p className="mt-1 text-xs text-muted">Pilih penugasan, lalu buka QR sesi pelajaran.</p></div>}
+          </SectionCard>
+
+          <SectionCard title="Simulasi pemindaian siswa" description="Daftar siswa dibatasi otomatis ke kelas yang sedang menjalankan sesi.">
+            {qrSession?.target === 'MAPEL' ? (
+              <>
+                <label className="block"><span className="form-label">Siswa</span><select value={selectedStudent} onChange={(event) => setSelectedStudent(event.target.value)} className="field-control">{students.filter((item) => String(item.classId) === String(qrSession.classId)).map((item) => <option key={item.studentId} value={item.studentId}>{item.fullName} · {item.nis || 'Tanpa NIS'}</option>)}</select></label>
+                <label className="mt-3 block"><span className="form-label">Isi QR hasil scan</span><textarea rows={3} value={scanValue} onChange={(event) => setScanValue(event.target.value)} className="field-control font-mono text-[11px]" placeholder="Tempel data hasil scan QR dari layar guru"/></label>
+                {scanError && <p role="alert" className="mt-2 rounded-lg bg-rose-50 p-2 text-xs text-rose-700">{scanError}</p>}
+                <button type="button" onClick={saveQrAttendance} disabled={scanBusy || !scanValue.trim()} className="button-primary mt-3 inline-flex min-h-10 items-center gap-2 disabled:opacity-50">{scanBusy ? <RefreshCw size={15} className="animate-spin"/> : <Check size={15}/>}Validasi GPS & catat kehadiran</button>
+              </>
+            ) : <p className="rounded-xl bg-canvas p-4 text-xs leading-5 text-muted">Belum ada sesi mapel yang aktif.</p>}
+          </SectionCard>
+
+          <SectionCard title="Presensi sesi mata pelajaran" description="Catatan QR mapel tersimpan dalam daftar preview dan dapat diekspor.">
+            <div className="max-h-72 space-y-2 overflow-y-auto">
+              {records.filter((item) => item.channel === 'QR MAPEL + GPS' && item.date === date).length ? records.filter((item) => item.channel === 'QR MAPEL + GPS' && item.date === date).map((item) => <div key={item.id} className="flex items-center justify-between gap-3 rounded-lg bg-canvas p-3"><div className="min-w-0"><p className="truncate text-xs font-semibold text-ink">{item.personName}</p><p className="mt-1 truncate text-[10px] text-muted">{item.className} · {item.detail}</p></div><div className="shrink-0 text-right"><StatusPill status={item.status}/><p className="mt-1 text-[10px] text-muted">{formatTime(item.timestamp)}</p></div></div>) : <p className="py-7 text-center text-xs text-muted">Belum ada presensi mapel pada tanggal ini.</p>}
+            </div>
+          </SectionCard>
+        </div>
+      )}
+
+      {module === 'pkl' && (
+        <div className="grid gap-4 xl:grid-cols-2">
+          <SectionCard title="Lokasi mitra industri / bengkel" description="Set titik geofence dari perangkat yang berada di lokasi perusahaan.">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="block sm:col-span-2"><span className="form-label">Nama mitra / perusahaan</span><input value={partnerName} onChange={(event) => setPartnerName(event.target.value)} className="field-control" placeholder="Contoh: Nama perusahaan tempat PKL"/></label>
+              <label className="block sm:col-span-2"><span className="form-label">Alamat (opsional)</span><input value={partnerAddress} onChange={(event) => setPartnerAddress(event.target.value)} className="field-control" placeholder="Alamat lokasi PKL"/></label>
+            </div>
+            <div className="mt-3 flex flex-wrap gap-2"><button type="button" disabled={locationBusy} onClick={() => captureLocation('lokasi mitra PKL').catch(() => {})} className="button-secondary inline-flex min-h-10 items-center gap-2"><LocateFixed size={15}/>Ambil GPS di mitra</button><button type="button" disabled={!lastPosition || !partnerName.trim()} onClick={configurePartnerFence} className="button-primary inline-flex min-h-10 items-center gap-2">Simpan titik mitra</button></div>
+            {partnerFence && <div className="mt-3 rounded-lg bg-emerald-50 p-3 text-xs text-emerald-800"><p className="font-semibold">{partnerFence.name}</p><p className="mt-1 tabular-nums">{partnerFence.latitude.toFixed(6)}, {partnerFence.longitude.toFixed(6)} · radius {partnerRadius} m</p></div>}
+          </SectionCard>
+
+          <SectionCard title="Presensi siswa PKL" description="Masuk/pulang di lokasi mitra wajib melewati geofence dan melampirkan selfie.">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="block sm:col-span-2"><span className="form-label">Siswa peserta PKL</span><select value={selectedStudent} onChange={(event) => setSelectedStudent(event.target.value)} className="field-control">{students.map((item) => <option key={item.studentId} value={item.studentId}>{item.fullName} · {item.nis || 'Tanpa NIS'}</option>)}</select></label>
+              <label className="block"><span className="form-label">Jenis presensi</span><select value={pklAction} onChange={(event) => setPklAction(event.target.value)} className="field-control"><option value="MASUK">Masuk</option><option value="PULANG">Pulang</option></select></label>
+              <label className="block"><span className="form-label">Durasi kerja (jam)</span><input type="number" min="1" max="16" value={pklHours} onChange={(event) => setPklHours(event.target.value)} className="field-control"/></label>
+              <label className="block sm:col-span-2"><span className="form-label">Catatan kegiatan singkat</span><textarea rows={2} value={pklNote} onChange={(event) => setPklNote(event.target.value)} className="field-control" placeholder="Contoh: pemeriksaan sistem rem dan servis berkala"/></label>
+            </div>
+            <label className="mt-3 flex min-h-24 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 bg-canvas p-3 text-center hover:border-brand-300">
+              {pklPhoto ? <img src={pklPhoto} alt="Selfie bukti presensi PKL" className="max-h-36 rounded-lg object-cover"/> : <Camera size={22} className="text-brand-700"/>}
+              <span className="text-xs font-semibold text-ink">{pklPhoto ? 'Ganti selfie' : 'Ambil selfie / pilih dari galeri'}</span>
+              <span className="text-[10px] text-muted">JPG/PNG/WebP · maksimal 5 MB · hanya preview</span>
+              <input type="file" accept="image/*" capture="user" onChange={(event) => handlePhoto(event, 'pkl')} className="sr-only"/>
+            </label>
+            <button type="button" onClick={recordPklAttendance} disabled={!partnerFence || !pklPhoto || !selectedStudentRecord} className="button-primary mt-3 inline-flex min-h-10 items-center gap-2 disabled:opacity-50"><CheckCircle2 size={15}/>Validasi GPS + selfie & catat</button>
+            {!partnerFence && <p className="mt-2 text-[10px] text-amber-700">Tentukan titik mitra lebih dahulu.</p>}
+          </SectionCard>
+
+          <SectionCard title="Jurnal kegiatan harian PKL" description="Siswa menulis pekerjaan, pembelajaran, dan dokumentasi yang dapat dipantau guru pembimbing.">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="block sm:col-span-2"><span className="form-label">Kegiatan / pekerjaan yang dilakukan</span><textarea rows={3} value={journalActivity} onChange={(event) => setJournalActivity(event.target.value)} className="field-control" placeholder="Uraikan pekerjaan hari ini"/></label>
+              <label className="block sm:col-span-2"><span className="form-label">Hasil / kompetensi yang dipelajari</span><textarea rows={3} value={journalLearning} onChange={(event) => setJournalLearning(event.target.value)} className="field-control" placeholder="Tuliskan hasil pembelajaran atau kendala"/></label>
+            </div>
+            <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-line px-3 text-xs font-semibold text-ink"><Camera size={15} className="text-brand-700"/>Tambah foto dokumentasi (opsional)<input type="file" accept="image/*" capture="environment" onChange={(event) => handlePhoto(event, 'journal')} className="sr-only"/></label>
+            {journalPhotoName && <p className="mt-2 text-[10px] text-muted">Foto dipilih: {journalPhotoName}</p>}
+            <button type="button" onClick={savePklJournal} className="button-primary mt-3 inline-flex min-h-10 items-center gap-2"><FileCheck2 size={15}/>Simpan jurnal preview</button>
+            <div className="mt-4 space-y-2">
+              {journalEntries.filter((item) => item.date === date).map((item) => <div key={item.id} className="rounded-lg bg-canvas p-3"><p className="text-xs font-semibold text-ink">{item.studentName} · {item.className}</p><p className="mt-1 text-xs text-slate-700">{item.activity}</p><p className="mt-1 text-[10px] text-muted">Hasil: {item.learning}</p></div>)}
+              {!journalEntries.some((item) => item.date === date) && <p className="py-4 text-center text-xs text-muted">Belum ada jurnal PKL pada tanggal ini.</p>}
+            </div>
+          </SectionCard>
+
+          <SectionCard title="Pemantauan pembimbing" description="Rekap presensi dan jurnal yang tercatat selama simulasi.">
+            <div className="grid grid-cols-2 gap-3"><div className="rounded-xl bg-canvas p-3"><p className="text-[10px] text-muted">Presensi PKL</p><p className="mt-1 text-xl font-bold text-ink">{records.filter((item) => item.channel === 'GPS MITRA + SELFIE' && item.date === date).length}</p></div><div className="rounded-xl bg-canvas p-3"><p className="text-[10px] text-muted">Jurnal</p><p className="mt-1 text-xl font-bold text-ink">{journalEntries.filter((item) => item.date === date).length}</p></div></div>
+            <div className="mt-3 space-y-2">{records.filter((item) => item.channel === 'GPS MITRA + SELFIE' && item.date === date).map((item) => <div key={item.id} className="flex items-center justify-between gap-2 rounded-lg border border-line p-3"><div><p className="text-xs font-semibold text-ink">{item.personName}</p><p className="mt-1 text-[10px] text-muted">{item.detail}</p></div><span className="text-[10px] font-semibold text-emerald-700">{item.action}</span></div>)}</div>
+          </SectionCard>
+        </div>
+      )}
+
+      {module === 'dinas' && (
+        <div className="grid gap-4 xl:grid-cols-[1fr_1fr]">
+          <SectionCard title="Presensi dinas luar guru" description="Guru mencatat tujuan dan keperluan, lalu lokasi perangkat dicatat sebagai bukti kunjungan.">
+            <div className="space-y-3">
+              <label className="block"><span className="form-label">Nama guru</span><select value={selectedTeacher} onChange={(event) => setSelectedTeacher(event.target.value)} className="field-control">{teachers.map((item) => <option key={item.userId} value={item.userId}>{item.fullName}</option>)}</select></label>
+              <label className="block"><span className="form-label">Tujuan / lokasi dinas</span><input value={tripDestination} onChange={(event) => setTripDestination(event.target.value)} className="field-control" placeholder="Contoh: kunjungan industri / MGMP"/></label>
+              <label className="block"><span className="form-label">Keperluan / agenda</span><textarea value={tripPurpose} onChange={(event) => setTripPurpose(event.target.value)} rows={3} className="field-control" placeholder="Uraikan tugas dinas luar"/></label>
+              <button type="button" onClick={recordTeacherTrip} disabled={!tripDestination.trim() || !tripPurpose.trim()} className="button-primary inline-flex min-h-10 items-center gap-2 disabled:opacity-50"><MapPin size={15}/>Ambil GPS & catat dinas</button>
+            </div>
+          </SectionCard>
+          <SectionCard title="Riwayat dinas luar" description="Catatan ini dapat diperiksa Admin atau Kepala Sekolah setelah backend disiapkan.">
+            <div className="space-y-2">{records.filter((item) => item.action === 'DINAS LUAR' && item.date === date).map((item) => <div key={item.id} className="rounded-lg bg-canvas p-3"><div className="flex items-center justify-between gap-2"><p className="text-xs font-semibold text-ink">{item.personName}</p><p className="text-[10px] text-muted">{formatTime(item.timestamp)}</p></div><p className="mt-1 text-xs text-slate-700">{item.detail}</p><p className="mt-1 text-[10px] text-muted">GPS: {item.latitude?.toFixed(5)}, {item.longitude?.toFixed(5)}</p></div>)}{!records.some((item) => item.action === 'DINAS LUAR' && item.date === date) && <p className="py-8 text-center text-xs text-muted">Belum ada catatan dinas luar.</p>}</div>
+          </SectionCard>
+        </div>
+      )}
+
+      {module === 'piket' && (
+        <div className="grid gap-4 xl:grid-cols-2">
+          <SectionCard title="Absenkan siswa (perangkat cadangan)" description="Dipakai bila HP siswa bermasalah atau kondisi khusus. Setiap perubahan harus mencatat petugas dan alasan.">
+            <div className="space-y-3">
+              <label className="block"><span className="form-label">Petugas piket</span><select value={manualPicket} onChange={(event) => setManualPicket(event.target.value)} className="field-control">{teachers.map((item) => <option key={item.userId} value={item.userId}>{item.fullName}</option>)}</select></label>
+              <label className="block"><span className="form-label">Siswa</span><select value={manualStudent} onChange={(event) => setManualStudent(event.target.value)} className="field-control">{students.map((item) => <option key={item.studentId} value={item.studentId}>{item.fullName} · {item.nis || 'Tanpa NIS'} · {classNames[String(item.classId)] || '—'}</option>)}</select></label>
+              <label className="block"><span className="form-label">Status</span><select value={manualStatus} onChange={(event) => setManualStatus(event.target.value)} className="field-control">{STATUS_OPTIONS.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
+              <label className="block"><span className="form-label">Alasan / catatan petugas</span><textarea rows={3} value={manualReason} onChange={(event) => setManualReason(event.target.value)} className="field-control" placeholder="Contoh: HP siswa rusak, surat izin diserahkan ke piket"/></label>
+              <button type="button" onClick={addManualAttendance} className="button-primary inline-flex min-h-10 items-center gap-2"><UserCheck size={15}/>Catat presensi manual</button>
+            </div>
+          </SectionCard>
+          <SectionCard title="Riwayat input petugas" description="Sumber dan petugas selalu ditampilkan untuk kebutuhan audit.">
+            <div className="space-y-2">{records.filter((item) => item.channel === 'INPUT MANUAL PETUGAS' && item.date === date).map((item) => <div key={item.id} className="rounded-lg border border-line p-3"><div className="flex items-center justify-between gap-2"><p className="text-xs font-semibold text-ink">{item.personName}</p><StatusPill status={item.status}/></div><p className="mt-1 text-[10px] text-muted">{item.className} · oleh {item.actor} · {formatTime(item.timestamp)}</p><p className="mt-1 text-xs text-slate-600">{item.detail}</p></div>)}{!records.some((item) => item.channel === 'INPUT MANUAL PETUGAS' && item.date === date) && <p className="py-8 text-center text-xs text-muted">Belum ada pencatatan manual.</p>}</div>
+          </SectionCard>
+        </div>
+      )}
+
+      {module === 'reports' && (
+        <div className="space-y-4">
+          <SectionCard title="Rekap presensi" description="Gunakan tanggal, pencarian, dan kelas untuk memeriksa catatan harian.">
+            <div className="grid gap-3 sm:grid-cols-[1fr_1fr_1.3fr]">
+              <label className="block"><span className="form-label">Tanggal</span><input type="date" value={date} onChange={(event) => setDate(event.target.value)} className="field-control"/></label>
+              <label className="block"><span className="form-label">Kelas</span><select value={reportClass} onChange={(event) => setReportClass(event.target.value)} className="field-control"><option value="ALL">Semua kelas</option>{classes.map((item) => <option key={item.classId} value={item.classId}>{item.className}</option>)}</select></label>
+              <label className="block"><span className="form-label">Cari nama / NIS / metode</span><div className="relative"><Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/><input value={reportQuery} onChange={(event) => setReportQuery(event.target.value)} className="field-control pl-9" placeholder="Cari data presensi"/></div></label>
+            </div>
+            <div className="mt-4 flex flex-wrap gap-2"><button type="button" onClick={exportDailyRecords} className="button-secondary inline-flex min-h-10 items-center gap-2"><ArrowDownToLine size={15}/>Ekspor CSV presensi</button><button type="button" onClick={exportERaporSummary} className="button-primary inline-flex min-h-10 items-center gap-2"><FileSpreadsheet size={15}/>Ekspor format Absensi e-Rapor</button></div>
+            <div className="mt-4 overflow-x-auto">
+              <table className="w-full min-w-[780px] text-left text-xs">
+                <thead className="bg-slate-50 text-[10px] font-bold uppercase tracking-wide text-slate-500"><tr><th className="px-3 py-3">Waktu</th><th className="px-3 py-3">Nama</th><th className="px-3 py-3">Kelas</th><th className="px-3 py-3">Kegiatan</th><th className="px-3 py-3">Metode</th><th className="px-3 py-3">Status</th></tr></thead>
+                <tbody className="divide-y divide-line">{filteredRecords.map((item) => <tr key={item.id}><td className="px-3 py-3 tabular-nums text-muted">{formatTime(item.timestamp)}</td><td className="px-3 py-3 font-semibold text-ink">{item.personName}</td><td className="px-3 py-3 text-muted">{item.className}</td><td className="px-3 py-3 text-muted">{item.action} · {item.detail}</td><td className="px-3 py-3 text-muted">{item.channel}</td><td className="px-3 py-3"><StatusPill status={item.status}/></td></tr>)}{!filteredRecords.length && <tr><td colSpan={6} className="px-3 py-10 text-center text-muted">Tidak ada data presensi pada filter ini.</td></tr>}</tbody>
+              </table>
+            </div>
+          </SectionCard>
+          <SectionCard title="Pemetaan ke e-Rapor SMK" description="Struktur sheet Absensi yang tersedia saat ini hanya menyimpan akumulasi sakit, izin, dan alfa.">
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div className="rounded-xl bg-canvas p-3"><p className="text-xs font-semibold text-ink">SAKIT</p><p className="mt-1 text-[10px] text-muted">sakitDays</p></div>
+              <div className="rounded-xl bg-canvas p-3"><p className="text-xs font-semibold text-ink">IZIN</p><p className="mt-1 text-[10px] text-muted">izinDays</p></div>
+              <div className="rounded-xl bg-canvas p-3"><p className="text-xs font-semibold text-ink">ALPA</p><p className="mt-1 text-[10px] text-muted">alphaDays</p></div>
+            </div>
+            <p className="mt-3 text-xs leading-5 text-muted">Ekspor CSV menyiapkan kolom studentId, classId, tahun ajaran, semester, sakitDays, izinDays, dan alphaDays. Sinkronisasi langsung belum aman dilakukan sebelum endpoint GAS khusus, aturan agregasi bulanan/semester, serta audit perubahan disiapkan.</p>
+          </SectionCard>
+        </div>
+      )}
+
+      {module === 'settings' && (
+        <div className="grid gap-4 xl:grid-cols-2">
+          <SectionCard title="Geofence sekolah" description="Titik lokasi dan radius berlaku untuk presensi siswa serta guru di lingkungan sekolah.">
+            <div className="flex flex-wrap gap-2"><button type="button" onClick={() => captureLocation('lokasi sekolah').catch(() => {})} disabled={locationBusy} className="button-secondary inline-flex min-h-10 items-center gap-2"><LocateFixed size={15}/>{locationBusy ? 'Membaca lokasi…' : 'Ambil lokasi perangkat'}</button><button type="button" disabled={!lastPosition} onClick={configureSchoolFence} className="button-primary inline-flex min-h-10 items-center gap-2">Simpan titik sekolah</button></div>
+            <label className="mt-4 block"><span className="form-label">Radius geofence (meter)</span><input type="number" min="30" max="1000" step="10" value={schoolRadius} onChange={(event) => setSchoolRadius(Number(event.target.value) || DEFAULT_RADIUS_METERS)} className="field-control"/></label>
+            <div className="mt-3 rounded-xl bg-canvas p-3 text-xs">{schoolFence ? <><p className="font-semibold text-emerald-700">Titik sekolah terpasang pada preview</p><p className="mt-1 tabular-nums text-muted">{schoolFence.latitude.toFixed(6)}, {schoolFence.longitude.toFixed(6)}</p></> : <p className="text-muted">Titik sekolah belum diatur. Ambil GPS saat berada di sekolah.</p>}</div>
+          </SectionCard>
+          <SectionCard title="Geofence mitra PKL" description="Setelah penempatan PKL disinkronkan, setiap mitra memiliki koordinat dan radius masing-masing.">
+            <label className="block"><span className="form-label">Nama lokasi mitra</span><input value={partnerName} onChange={(event) => setPartnerName(event.target.value)} className="field-control" placeholder="Nama tempat PKL"/></label>
+            <label className="mt-3 block"><span className="form-label">Alamat</span><input value={partnerAddress} onChange={(event) => setPartnerAddress(event.target.value)} className="field-control" placeholder="Alamat mitra"/></label>
+            <label className="mt-3 block"><span className="form-label">Radius mitra (meter)</span><input type="number" min="30" max="1000" step="10" value={partnerRadius} onChange={(event) => setPartnerRadius(Number(event.target.value) || 120)} className="field-control"/></label>
+            <div className="mt-3 flex flex-wrap gap-2"><button type="button" onClick={() => captureLocation('lokasi mitra').catch(() => {})} disabled={locationBusy} className="button-secondary inline-flex min-h-10 items-center gap-2"><LocateFixed size={15}/>Ambil GPS di mitra</button><button type="button" onClick={configurePartnerFence} disabled={!lastPosition || !partnerName.trim()} className="button-primary inline-flex min-h-10 items-center gap-2">Simpan geofence</button></div>
+            {partnerFence && <p className="mt-3 rounded-lg bg-emerald-50 p-3 text-xs text-emerald-800">{partnerFence.name} · {partnerFence.latitude.toFixed(6)}, {partnerFence.longitude.toFixed(6)}</p>}
+          </SectionCard>
+          <SectionCard title="Kebijakan validasi yang disarankan" description="Nilai berikut merupakan rekomendasi awal dan perlu disesuaikan dengan kondisi sekolah/mitra.">
+            <div className="space-y-3 text-xs">
+              <div className="flex items-start justify-between gap-3"><span className="text-muted">Masa berlaku QR</span><strong className="text-ink">{QR_ROTATION_SECONDS} detik</strong></div>
+              <div className="flex items-start justify-between gap-3"><span className="text-muted">Radius sekolah awal</span><strong className="text-ink">{schoolRadius} meter</strong></div>
+              <div className="flex items-start justify-between gap-3"><span className="text-muted">Radius mitra awal</span><strong className="text-ink">{partnerRadius} meter</strong></div>
+              <div className="flex items-start justify-between gap-3"><span className="text-muted">Akurasi GPS maksimum produksi</span><strong className="text-ink">Perlu ditetapkan</strong></div>
+              <div className="flex items-start justify-between gap-3"><span className="text-muted">Selfie pada presensi PKL</span><strong className="text-emerald-700">Wajib</strong></div>
+            </div>
+          </SectionCard>
+          <SectionCard title="Keamanan saat menuju produksi" description="Validasi yang harus dipindahkan dan ditegakkan di Apps Script, bukan di browser.">
+            <ul className="list-disc space-y-2 pl-5 text-xs leading-5 text-muted">
+              <li>Token QR ditandatangani server (HMAC), sekali pakai, memiliki batas waktu, dan terikat pada sesi/lokasi.</li>
+              <li>Server menghitung ulang geofence dari koordinat yang diterima, memeriksa akurasi GPS, kecepatan/lompatan lokasi, dan mencegah duplikasi.</li>
+              <li>Setiap akun siswa dipetakan ke satu studentId; siswa tidak dapat memilih identitas sendiri atau melihat catatan siswa lain.</li>
+              <li>Foto selfie dikirim melalui upload endpoint terbatas, disimpan dengan izin akses terbatas, dan memiliki kebijakan retensi.</li>
+              <li>Input manual dan perubahan status tercatat dalam log audit dengan alasan, petugas, waktu, dan nilai sebelum/sesudah.</li>
+            </ul>
+          </SectionCard>
+        </div>
+      )}
+    </div>
+  );
+}
