@@ -224,7 +224,10 @@ export default function DigitalAttendancePreviewPage() {
   const [selectedTeacher, setSelectedTeacher] = useState('');
   const [scanValue, setScanValue] = useState('');
   const [qrSession, setQrSession] = useState(null);
-  const [scanBusy, setScanBusy] = useState(false);\n  const [scanCameraOpen, setScanCameraOpen] = useState(false);\n  const [scannerStatus, setScannerStatus] = useState('');\n  const scanVideoRef = useRef(null);
+  const [scanBusy, setScanBusy] = useState(false);
+  const [scanCameraOpen, setScanCameraOpen] = useState(false);
+  const [scannerStatus, setScannerStatus] = useState('');
+  const scanVideoRef = useRef(null);
   const [scanError, setScanError] = useState('');
   const [locationBusy, setLocationBusy] = useState(false);
   const [lastPosition, setLastPosition] = useState(null);
@@ -289,6 +292,68 @@ export default function DigitalAttendancePreviewPage() {
     const timer = window.setInterval(() => setClock(Date.now()), 1000);
     return () => window.clearInterval(timer);
   }, []);
+
+
+  useEffect(() => {
+    if (!scanCameraOpen) return undefined;
+    let stopped = false;
+    let stream = null;
+    let scanTimer = null;
+
+    const startScanner = async () => {
+      if (!navigator.mediaDevices?.getUserMedia) {
+        setScannerStatus('Kamera tidak tersedia pada browser/perangkat ini. Tempel isi QR secara manual.');
+        return;
+      }
+      if (!('BarcodeDetector' in window)) {
+        setScannerStatus('Browser belum mendukung pembacaan QR langsung. Gunakan aplikasi kamera HP, lalu tempel isi QR.');
+        return;
+      }
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' } },
+          audio: false
+        });
+        if (stopped) {
+          stream.getTracks().forEach((track) => track.stop());
+          return;
+        }
+        const video = scanVideoRef.current;
+        if (!video) return;
+        video.srcObject = stream;
+        await video.play();
+        const detector = new window.BarcodeDetector({ formats: ['qr_code'] });
+        const scanFrame = async () => {
+          if (stopped) return;
+          try {
+            const found = await detector.detect(video);
+            if (found?.[0]?.rawValue) {
+              setScanValue(found[0].rawValue);
+              setScannerStatus('QR berhasil dibaca. Lanjutkan validasi lokasi.');
+              setScanCameraOpen(false);
+              setNotice('QR berhasil dibaca dari kamera.');
+              return;
+            }
+          } catch {
+            // Frame belum siap; lanjutkan pemindaian.
+          }
+          scanTimer = window.setTimeout(scanFrame, 250);
+        };
+        setScannerStatus('Arahkan kamera belakang ke QR yang tampil pada layar piket/guru.');
+        scanFrame();
+      } catch (cameraError) {
+        setScannerStatus(cameraError.message || 'Kamera tidak dapat diakses. Periksa izin kamera browser.');
+      }
+    };
+
+    startScanner();
+    return () => {
+      stopped = true;
+      if (scanTimer) window.clearTimeout(scanTimer);
+      stream?.getTracks().forEach((track) => track.stop());
+      if (scanVideoRef.current) scanVideoRef.current.srcObject = null;
+    };
+  }, [scanCameraOpen]);
 
   const students = master.students;
   const teachers = master.teachers;
@@ -831,7 +896,8 @@ export default function DigitalAttendancePreviewPage() {
                   <video ref={scanVideoRef} autoPlay playsInline muted className="max-h-64 w-full rounded-lg object-cover"/>
                   <p className="mt-2 text-center text-[10px] leading-5 text-white/80">{scannerStatus || 'Menyiapkan kamera…'}</p>
                 </div>}
-                {!scanCameraOpen && scannerStatus && <p role="status" className="mt-2 text-[10px] leading-5 text-muted">{scannerStatus}</p>}\n                <label className="mt-3 block"><span className="form-label">Isi QR hasil scan</span><textarea rows={3} value={scanValue} onChange={(event) => setScanValue(event.target.value)} className="field-control font-mono text-[11px]" placeholder="Tempel data hasil scan QR dinamis di sini"/></label>
+                {!scanCameraOpen && scannerStatus && <p role="status" className="mt-2 text-[10px] leading-5 text-muted">{scannerStatus}</p>}
+                <label className="mt-3 block"><span className="form-label">Isi QR hasil scan</span><textarea rows={3} value={scanValue} onChange={(event) => setScanValue(event.target.value)} className="field-control font-mono text-[11px]" placeholder="Tempel data hasil scan QR dinamis di sini"/></label>
                 {scanError && <p role="alert" className="mt-2 rounded-lg bg-rose-50 p-2 text-xs text-rose-700">{scanError}</p>}
                 <button type="button" onClick={saveQrAttendance} disabled={scanBusy || !scanValue.trim()} className="button-primary mt-3 inline-flex min-h-10 items-center gap-2 disabled:opacity-50">{scanBusy ? <RefreshCw size={15} className="animate-spin"/> : <Check size={15}/>}Validasi GPS & catat presensi</button>
               </>
@@ -878,7 +944,8 @@ export default function DigitalAttendancePreviewPage() {
                   <video ref={scanVideoRef} autoPlay playsInline muted className="max-h-64 w-full rounded-lg object-cover"/>
                   <p className="mt-2 text-center text-[10px] leading-5 text-white/80">{scannerStatus || 'Menyiapkan kamera…'}</p>
                 </div>}
-                {!scanCameraOpen && scannerStatus && <p role="status" className="mt-2 text-[10px] leading-5 text-muted">{scannerStatus}</p>}\n                <label className="mt-3 block"><span className="form-label">Isi QR hasil scan</span><textarea rows={3} value={scanValue} onChange={(event) => setScanValue(event.target.value)} className="field-control font-mono text-[11px]" placeholder="Tempel data hasil scan QR dari layar guru"/></label>
+                {!scanCameraOpen && scannerStatus && <p role="status" className="mt-2 text-[10px] leading-5 text-muted">{scannerStatus}</p>}
+                <label className="mt-3 block"><span className="form-label">Isi QR hasil scan</span><textarea rows={3} value={scanValue} onChange={(event) => setScanValue(event.target.value)} className="field-control font-mono text-[11px]" placeholder="Tempel data hasil scan QR dari layar guru"/></label>
                 {scanError && <p role="alert" className="mt-2 rounded-lg bg-rose-50 p-2 text-xs text-rose-700">{scanError}</p>}
                 <button type="button" onClick={saveQrAttendance} disabled={scanBusy || !scanValue.trim()} className="button-primary mt-3 inline-flex min-h-10 items-center gap-2 disabled:opacity-50">{scanBusy ? <RefreshCw size={15} className="animate-spin"/> : <Check size={15}/>}Validasi GPS & catat kehadiran</button>
               </>
