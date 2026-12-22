@@ -233,7 +233,6 @@ export default function DigitalAttendancePreviewPage() {
   const [partnerAddress, setPartnerAddress] = useState('');
   const [partnerFence, setPartnerFence] = useState(null);
   const [partnerRadius, setPartnerRadius] = useState(120);
-  const [schoolQrTarget, setSchoolQrTarget] = useState('SISWA');
   const [schoolQrAction, setSchoolQrAction] = useState('MASUK');
   const [selectedAssignment, setSelectedAssignment] = useState('');
   const [selectedStudent, setSelectedStudent] = useState('');
@@ -914,12 +913,12 @@ export default function DigitalAttendancePreviewPage() {
 
       {module === 'school' && (
         <div className="grid gap-4 xl:grid-cols-2">
-          <SectionCard title="Buka QR presensi sekolah" description="QR ditampilkan pada monitor piket atau perangkat guru. Siswa/guru memindai dari HP masing-masing.">
+          <SectionCard title="Buka QR presensi siswa" description="QR siswa ditampilkan untuk presensi masuk dan pulang. QR guru serta pegawai hanya dibuat dari menu Waka Kurikulum.">
             <div className="grid gap-3 sm:grid-cols-2">
-              <label className="block"><span className="form-label">Untuk siapa</span><select value={schoolQrTarget} onChange={(event) => setSchoolQrTarget(event.target.value)} className="field-control"><option value="SISWA">Siswa masuk / pulang</option><option value="GURU">Guru masuk / pulang</option></select></label>
+              <div className="rounded-lg bg-canvas px-3 py-2"><span className="form-label">Untuk siapa</span><p className="mt-1 text-sm font-semibold text-ink">Siswa</p></div>
               <label className="block"><span className="form-label">Jenis presensi</span><select value={schoolQrAction} onChange={(event) => setSchoolQrAction(event.target.value)} className="field-control"><option value="MASUK">Masuk</option><option value="PULANG">Pulang</option></select></label>
             </div>
-            <div className="mt-4 flex flex-wrap gap-2"><button type="button" onClick={() => openQrSession(schoolQrTarget, schoolQrAction)} className="button-primary inline-flex items-center gap-2"><QrCode size={16}/>Tampilkan QR dinamis</button><button type="button" onClick={() => { setQrSession(null); setScanValue(''); }} className="button-secondary">Akhiri sesi</button></div>
+            <div className="mt-4 flex flex-wrap gap-2"><button type="button" onClick={() => openQrSession('SISWA', schoolQrAction)} className="button-primary inline-flex items-center gap-2"><QrCode size={16}/>Tampilkan QR dinamis</button><button type="button" onClick={() => { setQrSession(null); setScanValue(''); }} className="button-secondary">Akhiri sesi</button></div>
             <div className="mt-4 rounded-xl bg-canvas p-3 text-xs leading-5 text-muted"><p className="font-semibold text-ink">Aturan yang digunakan</p><p className="mt-1">QR berputar tiap {QR_ROTATION_SECONDS} detik · validasi sesi · identitas dari akun login · satu akun tidak boleh memakai sesi yang sama dua kali.</p></div>
           </SectionCard>
 
@@ -1019,33 +1018,49 @@ export default function DigitalAttendancePreviewPage() {
 
       {module === 'pkl' && (
         <div className="grid gap-4 xl:grid-cols-2">
-          <SectionCard title="Buka QR presensi PKL · kelas XII" description="QR ini dipindai oleh akun siswa kelas XII yang terdaftar sebagai peserta PKL. Presensi tidak menggunakan GPS atau selfie.">
-            <div className="space-y-3">
-              <label className="block"><span className="form-label">Nama mitra / perusahaan</span><input value={partnerName} onChange={(event) => setPartnerName(event.target.value)} className="field-control" placeholder="Contoh: nama perusahaan tempat PKL"/></label>
-              <label className="block"><span className="form-label">Jenis presensi</span><select value={pklAction} onChange={(event) => setPklAction(event.target.value)} className="field-control"><option value="MASUK">Masuk PKL</option><option value="PULANG">Pulang PKL</option></select></label>
-              <div className="rounded-xl bg-canvas p-3 text-xs leading-5 text-muted"><p className="font-semibold text-ink">Pembatasan peserta</p><p className="mt-1">{pklStudents.length} siswa kelas XII terdeteksi pada master. Akun pemindai juga harus terverifikasi kelas XII.</p></div>
-              <div className="flex flex-wrap gap-2"><button type="button" onClick={() => openQrSession('PKL', pklAction, '', { partnerName: partnerName.trim() })} className="button-primary inline-flex min-h-10 items-center gap-2"><QrCode size={15}/>Tampilkan QR PKL</button><button type="button" onClick={() => { if (qrSession?.target === 'PKL') setQrSession(null); }} className="button-secondary">Akhiri sesi</button></div>
+          <SectionCard title="Lokasi mitra industri / bengkel" description="Set titik geofence dari perangkat yang berada di lokasi perusahaan.">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="block sm:col-span-2"><span className="form-label">Nama mitra / perusahaan</span><input value={partnerName} onChange={(event) => setPartnerName(event.target.value)} className="field-control" placeholder="Contoh: Nama perusahaan tempat PKL"/></label>
+              <label className="block sm:col-span-2"><span className="form-label">Alamat (opsional)</span><input value={partnerAddress} onChange={(event) => setPartnerAddress(event.target.value)} className="field-control" placeholder="Alamat lokasi PKL"/></label>
             </div>
-          </SectionCard>
-          <SectionCard title="QR aktif presensi PKL" description="Mitra menampilkan QR ini di lokasi kerja. Siswa kelas XII memindai dengan akun masing-masing.">
-            {qrSession?.target === 'PKL' ? <div className="flex flex-col items-center text-center"><div className="attendance-qr-frame"><QRCodeSVG value={activeQrValue} size={220} level="M" title="QR presensi PKL preview"/></div><p className="mt-3 text-sm font-semibold text-ink">{qrSession.partnerName || 'Presensi PKL'} · {qrSession.action === 'MASUK' ? 'Masuk' : 'Pulang'}</p><p className="mt-1 text-xs text-muted">QR berubah dalam <strong className="tabular-nums text-brand-700">{qrExpiredText}</strong></p><code className="mt-3 block w-full break-all rounded-lg bg-canvas p-2 text-left text-[10px] text-ink">{activeQrValue}</code><button type="button" onClick={() => navigator.clipboard?.writeText(activeQrValue).then(() => setNotice('Isi QR PKL disalin.')).catch(() => setError('Clipboard tidak tersedia.'))} className="button-secondary mt-3 inline-flex items-center gap-2"><Download size={14}/>Salin isi QR</button></div> : <div className="rounded-xl bg-canvas px-4 py-12 text-center"><QrCode size={26} className="mx-auto text-slate-300"/><p className="mt-2 text-sm font-semibold text-ink">QR PKL belum aktif</p><p className="mt-1 text-xs text-muted">Atur mitra dan jenis presensi, lalu tampilkan QR.</p></div>}
+            <div className="mt-3 flex flex-wrap gap-2"><button type="button" disabled={locationBusy} onClick={() => captureLocation('lokasi mitra PKL').catch(() => {})} className="button-secondary inline-flex min-h-10 items-center gap-2"><LocateFixed size={15}/>Ambil GPS di mitra</button><button type="button" disabled={!lastPosition || !partnerName.trim()} onClick={configurePartnerFence} className="button-primary inline-flex min-h-10 items-center gap-2">Simpan titik mitra</button></div>
+            {partnerFence && <div className="mt-3 rounded-lg bg-emerald-50 p-3 text-xs text-emerald-800"><p className="font-semibold">{partnerFence.name}</p><p className="mt-1 tabular-nums">{partnerFence.latitude.toFixed(6)}, {partnerFence.longitude.toFixed(6)} · radius {partnerRadius} m</p></div>}
           </SectionCard>
 
-          <SectionCard title="Jurnal kegiatan harian PKL" description="Jurnal tetap memuat kegiatan, hasil pembelajaran, dan dokumentasi untuk siswa kelas XII.">
+          <SectionCard title="Presensi siswa PKL" description="Masuk/pulang di lokasi mitra wajib melewati geofence dan melampirkan selfie.">
             <div className="grid gap-3 sm:grid-cols-2">
-              <label className="block sm:col-span-2"><span className="form-label">Siswa peserta PKL · kelas XII</span><select value={pklStudentRecord?.studentId || ''} onChange={(event) => setSelectedPklStudent(event.target.value)} className="field-control" disabled={!pklStudents.length}><option value="" disabled>{pklStudents.length ? 'Pilih siswa kelas XII' : 'Belum ada data siswa kelas XII'}</option>{pklStudents.map((item) => <option key={item.studentId} value={item.studentId}>{item.fullName} · {item.nis || 'Tanpa NIS'} · {classNames[String(item.classId)] || item.className || 'Kelas XII'}</option>)}</select></label>
+              <label className="block sm:col-span-2"><span className="form-label">Siswa peserta PKL · kelas XII</span><select value={pklStudentRecord?.studentId || ''} onChange={(event) => setSelectedPklStudent(event.target.value)} className="field-control" disabled={!pklStudents.length}><option value="" disabled>{pklStudents.length ? 'Pilih siswa kelas XII' : 'Belum ada data siswa kelas XII'}</option>{pklStudents.map((item) => <option key={item.studentId} value={item.studentId}>{item.fullName} · {item.nis || 'Tanpa NIS'} · {classNames[String(item.classId)] || item.className || 'Kelas XII'}</option>)}</select><span className="mt-1 block text-[10px] text-muted">{pklStudents.length ? pklStudents.length + ' siswa kelas XII tersedia untuk PKL.' : 'Daftar PKL hanya menampilkan kelas XII. Periksa master kelas/siswa jika data belum tersedia.'}</span></label>
+              <label className="block"><span className="form-label">Jenis presensi</span><select value={pklAction} onChange={(event) => setPklAction(event.target.value)} className="field-control"><option value="MASUK">Masuk</option><option value="PULANG">Pulang</option></select></label>
+              <label className="block"><span className="form-label">Durasi kerja (jam)</span><input type="number" min="1" max="16" value={pklHours} onChange={(event) => setPklHours(event.target.value)} className="field-control"/></label>
+              <label className="block sm:col-span-2"><span className="form-label">Catatan kegiatan singkat</span><textarea rows={2} value={pklNote} onChange={(event) => setPklNote(event.target.value)} className="field-control" placeholder="Contoh: pemeriksaan sistem rem dan servis berkala"/></label>
+            </div>
+            <label className="mt-3 flex min-h-24 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 bg-canvas p-3 text-center hover:border-brand-300">
+              {pklPhoto ? <img src={pklPhoto} alt="Selfie bukti presensi PKL" className="max-h-36 rounded-lg object-cover"/> : <Camera size={22} className="text-brand-700"/>}
+              <span className="text-xs font-semibold text-ink">{pklPhoto ? 'Ganti selfie' : 'Ambil selfie / pilih dari galeri'}</span>
+              <span className="text-[10px] text-muted">JPG/PNG/WebP · maksimal 5 MB · hanya preview</span>
+              <input type="file" accept="image/*" capture="user" onChange={(event) => handlePhoto(event, 'pkl')} className="sr-only"/>
+            </label>
+            <button type="button" onClick={recordPklAttendance} disabled={!partnerFence || !pklPhoto || !pklStudentRecord} className="button-primary mt-3 inline-flex min-h-10 items-center gap-2 disabled:opacity-50"><CheckCircle2 size={15}/>Validasi GPS + selfie & catat</button>
+            {!partnerFence && <p className="mt-2 text-[10px] text-amber-700">Tentukan titik mitra lebih dahulu.</p>}
+          </SectionCard>
+
+          <SectionCard title="Jurnal kegiatan harian PKL" description="Siswa menulis pekerjaan, pembelajaran, dan dokumentasi yang dapat dipantau guru pembimbing.">
+            <div className="grid gap-3 sm:grid-cols-2">
               <label className="block sm:col-span-2"><span className="form-label">Kegiatan / pekerjaan yang dilakukan</span><textarea rows={3} value={journalActivity} onChange={(event) => setJournalActivity(event.target.value)} className="field-control" placeholder="Uraikan pekerjaan hari ini"/></label>
               <label className="block sm:col-span-2"><span className="form-label">Hasil / kompetensi yang dipelajari</span><textarea rows={3} value={journalLearning} onChange={(event) => setJournalLearning(event.target.value)} className="field-control" placeholder="Tuliskan hasil pembelajaran atau kendala"/></label>
             </div>
             <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-line px-3 text-xs font-semibold text-ink"><Camera size={15} className="text-brand-700"/>Tambah foto dokumentasi (opsional)<input type="file" accept="image/*" capture="environment" onChange={(event) => handlePhoto(event, 'journal')} className="sr-only"/></label>
             {journalPhotoName && <p className="mt-2 text-[10px] text-muted">Foto dipilih: {journalPhotoName}</p>}
             <button type="button" onClick={savePklJournal} className="button-primary mt-3 inline-flex min-h-10 items-center gap-2"><FileCheck2 size={15}/>Simpan jurnal preview</button>
-            <div className="mt-4 space-y-2">{journalEntries.filter((item) => item.date === date).map((item) => <div key={item.id} className="rounded-lg bg-canvas p-3"><p className="text-xs font-semibold text-ink">{item.studentName} · {item.className}</p><p className="mt-1 text-xs text-slate-700">{item.activity}</p><p className="mt-1 text-[10px] text-muted">Hasil: {item.learning}</p></div>)}{!journalEntries.some((item) => item.date === date) && <p className="py-4 text-center text-xs text-muted">Belum ada jurnal PKL pada tanggal ini.</p>}</div>
+            <div className="mt-4 space-y-2">
+              {journalEntries.filter((item) => item.date === date).map((item) => <div key={item.id} className="rounded-lg bg-canvas p-3"><p className="text-xs font-semibold text-ink">{item.studentName} · {item.className}</p><p className="mt-1 text-xs text-slate-700">{item.activity}</p><p className="mt-1 text-[10px] text-muted">Hasil: {item.learning}</p></div>)}
+              {!journalEntries.some((item) => item.date === date) && <p className="py-4 text-center text-xs text-muted">Belum ada jurnal PKL pada tanggal ini.</p>}
+            </div>
           </SectionCard>
 
-          <SectionCard title="Pemantauan pembimbing" description="Rekap presensi QR dan jurnal PKL yang tercatat dalam simulasi.">
-            <div className="grid grid-cols-2 gap-3"><div className="rounded-xl bg-canvas p-3"><p className="text-[10px] text-muted">Presensi QR PKL</p><p className="mt-1 text-xl font-bold text-ink">{records.filter((item) => item.target === 'PKL' && item.date === date).length}</p></div><div className="rounded-xl bg-canvas p-3"><p className="text-[10px] text-muted">Jurnal</p><p className="mt-1 text-xl font-bold text-ink">{journalEntries.filter((item) => item.date === date).length}</p></div></div>
-            <div className="mt-3 space-y-2">{records.filter((item) => item.target === 'PKL' && item.date === date).map((item) => <div key={item.id} className="flex items-center justify-between gap-2 rounded-lg border border-line p-3"><div><p className="text-xs font-semibold text-ink">{item.personName}</p><p className="mt-1 text-[10px] text-muted">{item.detail} · {formatTime(item.timestamp)}</p></div><span className="text-[10px] font-semibold text-emerald-700">{item.action}</span></div>)}</div>
+          <SectionCard title="Pemantauan pembimbing" description="Pantau presensi GPS + selfie dan jurnal harian siswa kelas XII.">
+            <div className="grid grid-cols-2 gap-3"><div className="rounded-xl bg-canvas p-3"><p className="text-[10px] text-muted">Presensi PKL</p><p className="mt-1 text-xl font-bold text-ink">{records.filter((item) => item.channel === 'GPS MITRA + SELFIE' && item.date === date).length}</p></div><div className="rounded-xl bg-canvas p-3"><p className="text-[10px] text-muted">Jurnal</p><p className="mt-1 text-xl font-bold text-ink">{journalEntries.filter((item) => item.date === date).length}</p></div></div>
+            <div className="mt-3 space-y-2">{records.filter((item) => item.channel === 'GPS MITRA + SELFIE' && item.date === date).map((item) => <div key={item.id} className="flex items-center justify-between gap-2 rounded-lg border border-line p-3"><div><p className="text-xs font-semibold text-ink">{item.personName}</p><p className="mt-1 text-[10px] text-muted">{item.detail}</p></div><span className="text-[10px] font-semibold text-emerald-700">{item.action}</span></div>)}</div>
           </SectionCard>
         </div>
       )}
@@ -1114,20 +1129,20 @@ export default function DigitalAttendancePreviewPage() {
 
       {module === 'settings' && (
         <div className="grid gap-4 xl:grid-cols-2">
-          <SectionCard title="Kebijakan QR presensi" description="Semua jenis kehadiran dicatat dengan pemindaian QR dinamis. GPS dan geofence tidak digunakan pada alur ini.">
+          <SectionCard title="Metode presensi" description="Metode dibedakan berdasarkan kebutuhan siswa, pegawai, pembelajaran, dan PKL.">
             <div className="space-y-3 text-xs">
-              <div className="flex items-center justify-between gap-3"><span className="text-muted">Masa rotasi QR</span><strong className="text-ink">{QR_ROTATION_SECONDS} detik</strong></div>
-              <div className="flex items-center justify-between gap-3"><span className="text-muted">Presensi sekolah siswa & pegawai</span><strong className="text-emerald-700">QR Code</strong></div>
-              <div className="flex items-center justify-between gap-3"><span className="text-muted">Presensi per mata pelajaran</span><strong className="text-emerald-700">QR Code</strong></div>
-              <div className="flex items-center justify-between gap-3"><span className="text-muted">Presensi PKL</span><strong className="text-emerald-700">QR · kelas XII</strong></div>
-              <div className="flex items-center justify-between gap-3"><span className="text-muted">Presensi dinas luar</span><strong className="text-emerald-700">QR Code</strong></div>
+              <div className="flex items-center justify-between gap-3"><span className="text-muted">Siswa masuk / pulang</span><strong className="text-emerald-700">QR dinamis</strong></div>
+              <div className="flex items-center justify-between gap-3"><span className="text-muted">Guru & pegawai masuk / pulang</span><strong className="text-emerald-700">QR di Waka Kurikulum</strong></div>
+              <div className="flex items-center justify-between gap-3"><span className="text-muted">Presensi mata pelajaran</span><strong className="text-emerald-700">QR dinamis</strong></div>
+              <div className="flex items-center justify-between gap-3"><span className="text-muted">PKL kelas XII</span><strong className="text-emerald-700">GPS mitra + selfie</strong></div>
+              <div className="flex items-center justify-between gap-3"><span className="text-muted">Presensi dinas luar</span><strong className="text-emerald-700">QR dinamis</strong></div>
             </div>
           </SectionCard>
           <SectionCard title="Syarat sebelum digunakan resmi" description="Server GAS harus menjadi otoritas validasi ketika presensi benar-benar diaktifkan.">
             <div className="space-y-3 text-xs leading-5 text-muted">
               <p>QR harus ditandatangani oleh server GAS dan kedaluwarsa setelah waktu yang ditentukan.</p>
               <p>Setiap sesi dan akun hanya boleh dicatat satu kali; penolakan duplikat harus dilakukan di server.</p>
-              <p>Akun siswa harus terhubung ke NIS, kelas, dan status peserta PKL kelas XII.</p>
+              <p>Data penempatan PKL kelas XII harus terhubung ke titik koordinat mitra dan radius geofence.</p>
               <p>Riwayat presensi harus masuk ke Google Sheets melalui API dengan pemeriksaan role dan audit petugas.</p>
             </div>
           </SectionCard>
