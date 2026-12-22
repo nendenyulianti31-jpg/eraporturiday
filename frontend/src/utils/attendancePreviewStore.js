@@ -1,0 +1,191 @@
+const STORAGE_KEY = 'erapor.preview.attendanceStore.v1';
+
+export const DEFAULT_ATTENDANCE_RULES = {
+  schoolStartTime: '07:00',
+  lateToleranceMinutes: 10,
+  schoolEndTime: '15:00',
+  qrRotationSeconds: 15,
+  pklGpsMaxAccuracy: 100,
+  defaultGeofenceRadius: 120
+};
+
+function blankStore() {
+  return {
+    version: 1,
+    events: [],
+    requests: [],
+    audit: [],
+    rules: { ...DEFAULT_ATTENDANCE_RULES },
+    pklSite: null
+  };
+}
+
+export function localDateValue(value = new Date()) {
+  return [value.getFullYear(), String(value.getMonth() + 1).padStart(2, '0'), String(value.getDate()).padStart(2, '0')].join('-');
+}
+
+export function readAttendancePreviewStore() {
+  if (typeof window === 'undefined') return blankStore();
+  try {
+    const stored = JSON.parse(window.localStorage.getItem(STORAGE_KEY) || '{}');
+    return {
+      ...blankStore(),
+      ...stored,
+      events: Array.isArray(stored.events) ? stored.events : [],
+      requests: Array.isArray(stored.requests) ? stored.requests : [],
+      audit: Array.isArray(stored.audit) ? stored.audit : [],
+      rules: { ...DEFAULT_ATTENDANCE_RULES, ...(stored.rules || {}) },
+      pklSite: stored.pklSite || null
+    };
+  } catch {
+    return blankStore();
+  }
+}
+
+export function writeAttendancePreviewStore(patch = {}) {
+  const current = readAttendancePreviewStore();
+  const next = {
+    ...current,
+    ...patch,
+    rules: patch.rules ? { ...current.rules, ...patch.rules } : current.rules
+  };
+  if (typeof window !== 'undefined') {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      window.dispatchEvent(new CustomEvent('erapor:attendance-preview-updated', { detail: next }));
+    } catch {
+      throw new Error('Penyimpanan preview browser penuh atau tidak tersedia.');
+    }
+  }
+  return next;
+}
+
+export function addAttendanceAudit(action, actor, detail = {}) {
+  const store = readAttendancePreviewStore();
+  const entry = {
+    id: 'AUD-' + (globalThis.crypto?.randomUUID?.() || Math.random().toString(36).slice(2)),
+    at: new Date().toISOString(),
+    action: String(action || 'Perubahan'),
+    actor: String(actor || 'Pengguna preview'),
+    detail: typeof detail === 'string' ? detail : JSON.stringify(detail)
+  };
+  writeAttendancePreviewStore({ audit: [entry, ...store.audit].slice(0, 500) });
+  return entry;
+}
+
+export function addAttendanceRecord(record, actor = 'Pemindai QR') {
+  const store = readAttendancePreviewStore();
+  const date = record.date || localDateValue();
+  const duplicate = store.events.some((item) =>
+    (record.sessionId && item.sessionId === record.sessionId && item.username === record.username) ||
+    (item.username && record.username && item.username === record.username &&
+      item.date === date && item.target === record.target && item.action === record.action)
+  );
+  if (duplicate) return { saved: false, reason: 'duplicate' };
+  const entry = {
+    ...record,
+    id: record.id || 'ATT-' + (globalThis.crypto?.randomUUID?.() || Math.random().toString(36).slice(2)),
+    date,
+    at: record.at || record.timestamp || new Date().toISOString()
+  };
+  writeAttendancePreviewStore({
+    events: [entry, ...store.events].slice(0, 5000),
+    audit: [{
+      id: 'AUD-' + (globalThis.crypto?.randomUUID?.() || Math.random().toString(36).slice(2)),
+      at: new Date().toISOString(),
+      action: 'Presensi tercatat',
+      actor,
+      detail: JSON.stringify({ personName: entry.personName || entry.fullName, target: entry.target, action: entry.action, status: entry.status })
+    }, ...store.audit].slice(0, 500)
+  });
+  return { saved: true, entry };
+}
+
+export function addAttendanceRequest(request) {
+  const store = readAttendancePreviewStore();
+  const duplicate = store.requests.some((item) =>
+    item.username === request.username && item.dateFrom === request.dateFrom &&
+    item.dateTo === request.dateTo && item.status === 'Menunggu Verifikasi'
+  );
+  if (duplicate) return { saved: false, reason: 'duplicate' };
+  const entry = {
+    ...request,
+    id: 'IZN-' + (globalThis.crypto?.randomUUID?.() || Math.random().toString(36).slice(2)),
+    createdAt: new Date().toISOString(),
+    status: 'Menunggu Verifikasi'
+  };
+  writeAttendancePreviewStore({
+    requests: [entry, ...store.requests].slice(0, 1000),
+    audit: [{
+      id: 'AUD-' + (globalThis.crypto?.randomUUID?.() || Math.random().toString(36).slice(2)),
+      at: new Date().toISOString(),
+      action: 'Pengajuan presensi',
+      actor: entry.fullName || entry.username,
+      detail: JSON.stringify({ requestId: entry.id, type: entry.type, dateFrom: entry.dateFrom, dateTo: entry.dateTo })
+    }, ...store.audit].slice(0, 500)
+  });
+  return { saved: true, entry };
+}
+
+export function reviewAttendanceRequest(requestId, status, reviewer, note = '') {
+  const store = readAttendancePreviewStore();
+  const target = store.requests.find((item) => item.id === requestId);
+  if (!target) return false;
+  const nextRequests = store.requests.map((item) => item.id === requestId ? {
+    ...item,
+    status,
+    reviewNote: String(note || '').trim(),
+    reviewedBy: reviewer || 'Petugas',
+    reviewedAt: new Date().toISOString()
+  } : item);
+  const audit = [{
+    id: 'AUD-' + (globalThis.crypto?.randomUUID?.() || Math.random().toString(36).slice(2)),
+    at: new Date().toISOString(),
+    action: status === 'Disetujui' ? 'Pengajuan disetujui' : 'Pengajuan ditolak',
+    actor: reviewer || 'Petugas',
+    detail: JSON.stringify({ requestId, name: target.fullName, type: target.type, note })
+  }, ...store.audit].slice(0, 500);
+  writeAttendancePreviewStore({ requests: nextRequests, audit });
+  return true;
+}
+
+export function correctAttendanceRecord(recordId, status, reason, actor) {
+  const store = readAttendancePreviewStore();
+  const target = store.events.find((item) => item.id === recordId);
+  if (!target) return false;
+  const events = store.events.map((item) => item.id === recordId ? {
+    ...item,
+    status,
+    correctionReason: String(reason || '').trim(),
+    correctedBy: actor || 'Admin',
+    correctedAt: new Date().toISOString()
+  } : item);
+  const audit = [{
+    id: 'AUD-' + (globalThis.crypto?.randomUUID?.() || Math.random().toString(36).slice(2)),
+    at: new Date().toISOString(),
+    action: 'Koreksi presensi',
+    actor: actor || 'Admin',
+    detail: JSON.stringify({ recordId, personName: target.personName, before: target.status, after: status, reason })
+  }, ...store.audit].slice(0, 500);
+  writeAttendancePreviewStore({ events, audit });
+  return true;
+}
+
+export function saveAttendanceRules(rules, actor = 'Waka Kurikulum') {
+  const current = readAttendancePreviewStore();
+  const nextRules = { ...current.rules, ...rules };
+  writeAttendancePreviewStore({ rules: nextRules });
+  addAttendanceAudit('Aturan presensi diperbarui', actor, nextRules);
+  return nextRules;
+}
+
+export function savePklSite(site, actor = 'Admin') {
+  const current = readAttendancePreviewStore();
+  writeAttendancePreviewStore({ pklSite: site });
+  addAttendanceAudit('Lokasi mitra PKL diperbarui', actor, {
+    name: site?.name,
+    radius: site?.radius,
+    address: site?.address
+  });
+  return site;
+}
