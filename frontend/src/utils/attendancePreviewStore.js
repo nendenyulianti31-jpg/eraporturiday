@@ -131,21 +131,65 @@ export function reviewAttendanceRequest(requestId, status, reviewer, note = '') 
   const store = readAttendancePreviewStore();
   const target = store.requests.find((item) => item.id === requestId);
   if (!target) return false;
+  const reviewedAt = new Date().toISOString();
   const nextRequests = store.requests.map((item) => item.id === requestId ? {
     ...item,
     status,
     reviewNote: String(note || '').trim(),
     reviewedBy: reviewer || 'Petugas',
-    reviewedAt: new Date().toISOString()
+    reviewedAt
   } : item);
+  let nextEvents = store.events;
+  let generatedAbsenceRows = 0;
+  const absenceStatus = target.type === 'Sakit' ? 'SAKIT'
+    : target.type === 'Dispensasi' ? 'DISPENSASI'
+      : target.type === 'Izin' ? 'IZIN' : '';
+  if (status === 'Disetujui' && absenceStatus && target.dateFrom && target.dateTo) {
+    const cursor = new Date(target.dateFrom + 'T00:00:00');
+    const end = new Date(target.dateTo + 'T00:00:00');
+    let days = 0;
+    while (cursor <= end && days < 31) {
+      const date = localDateValue(cursor);
+      const hasRecord = nextEvents.some((item) =>
+        item.date === date && item.username && target.username &&
+        String(item.username).toLowerCase() === String(target.username).toLowerCase() &&
+        (item.target === (target.personType === 'SISWA' ? 'SISWA' : 'GURU') || item.target === 'PKL')
+      );
+      if (!hasRecord) {
+        nextEvents = [{
+          id: 'ABS-' + (globalThis.crypto?.randomUUID?.() || Math.random().toString(36).slice(2)),
+          at: reviewedAt,
+          date,
+          target: target.personType === 'SISWA' ? 'SISWA' : 'GURU',
+          action: 'HARIAN',
+          personType: target.personType,
+          personId: target.personId || '',
+          personName: target.fullName || target.username || 'Pengguna',
+          fullName: target.fullName || '',
+          username: target.username || '',
+          nis: target.nis || '',
+          classId: target.classId || '',
+          className: target.className || '',
+          roleLabel: target.roleLabel || '',
+          status: absenceStatus,
+          channel: 'PERSETUJUAN IZIN',
+          detail: target.type + ' disetujui' + (target.reason ? ' · ' + target.reason : ''),
+          requestId
+        }, ...nextEvents];
+        generatedAbsenceRows += 1;
+      }
+      cursor.setDate(cursor.getDate() + 1);
+      days += 1;
+    }
+  }
   const audit = [{
     id: 'AUD-' + (globalThis.crypto?.randomUUID?.() || Math.random().toString(36).slice(2)),
-    at: new Date().toISOString(),
+    at: reviewedAt,
     action: status === 'Disetujui' ? 'Pengajuan disetujui' : 'Pengajuan ditolak',
     actor: reviewer || 'Petugas',
-    detail: JSON.stringify({ requestId, name: target.fullName, type: target.type, note })
+    detail: JSON.stringify({ requestId, name: target.fullName, type: target.type, note, generatedAbsenceRows })
   }, ...store.audit].slice(0, 500);
-  writeAttendancePreviewStore({ requests: nextRequests, audit });
+  writeAttendancePreviewStore({ requests: nextRequests, events: nextEvents.slice(0, 5000), audit });
   return true;
 }
 
