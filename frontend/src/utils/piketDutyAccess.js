@@ -45,11 +45,18 @@ export function writePiketDutyAssignments(assignments) {
   return normalized;
 }
 
-export function isAssignedPiket(username, assignments = readPiketDutyAssignments(), date = localDateValue()) {
+export function isAssignedPiket(username, assignments = readPiketDutyAssignments(), date = localDateValue(), now = new Date()) {
   const normalized = normalizePiketUsername(username);
+  const currentMinute = now.getHours() * 60 + now.getMinutes();
+  const toMinutes = (value) => {
+    const [hour, minute] = String(value || '00:00').split(':').map(Number);
+    return (hour || 0) * 60 + (minute || 0);
+  };
   return Boolean(normalized) && assignments.some((item) =>
     normalizePiketUsername(item.username) === normalized &&
     item.status === 'Aktif' &&
-    (item.date === 'ALL' || item.date === date)
+    (item.date === 'ALL' || item.date === date) &&
+    currentMinute >= toMinutes(item.startTime) &&
+    currentMinute <= toMinutes(item.endTime)
   );
 }
