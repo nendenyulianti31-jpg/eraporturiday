@@ -182,7 +182,8 @@ export default function EmployeeAttendancePage() {
       const scannedAt = new Date();
       const lateThreshold = toMinutes(qrRules.schoolStartTime) + Number(qrRules.lateToleranceMinutes || 0);
       const scanMinute = scannedAt.getHours() * 60 + scannedAt.getMinutes();
-      const attendanceStatus = action === 'MASUK' && (target === 'SISWA' || target === 'GURU') && scanMinute > lateThreshold ? 'TERLAMBAT' : 'HADIR';
+      const earlyLeave = action === 'PULANG' && (target === 'SISWA' || target === 'GURU') && scanMinute < toMinutes(qrRules.schoolEndTime);
+      const attendanceStatus = action === 'MASUK' && (target === 'SISWA' || target === 'GURU') && scanMinute > lateThreshold ? 'TERLAMBAT' : earlyLeave ? 'PULANG_AWAL' : 'HADIR';
       const entry = {
         sessionId: payload.sessionId,
         at: scannedAt.toISOString(),
@@ -205,7 +206,7 @@ export default function EmployeeAttendancePage() {
       const result = addAttendanceRecord(entry, fullName);
       if (!result.saved) throw new Error('Presensi untuk tindakan ini sudah tercatat pada hari ini.');
       setPreviewStore(readAttendancePreviewStore());
-      setMessage(attendanceStatus === 'TERLAMBAT' ? 'Presensi tercatat dengan status Terlambat sesuai aturan preview.' : 'Presensi berhasil diverifikasi pada preview ini.');
+      setMessage(attendanceStatus === 'TERLAMBAT' ? 'Presensi tercatat dengan status Terlambat sesuai aturan preview.' : attendanceStatus === 'PULANG_AWAL' ? 'Presensi pulang tercatat sebelum jam pulang yang ditetapkan.' : 'Presensi berhasil diverifikasi pada preview ini.');
       setScanValue('');
     } catch (scanError) { setError(scanError.message || 'QR belum dapat diverifikasi.'); }
     finally { setScanBusy(false); }
@@ -321,7 +322,7 @@ export default function EmployeeAttendancePage() {
     finally { setPklBusy(false); }
   }
 
-  const statusLabel = (value) => value === 'TERLAMBAT' ? 'Terlambat' : value === 'HADIR' ? 'Hadir' : value;
+  const statusLabel = (value) => value === 'TERLAMBAT' ? 'Terlambat' : value === 'PULANG_AWAL' ? 'Pulang Awal' : value === 'HADIR' ? 'Hadir' : value;
   const myRecentEvents = accountEvents.slice(0, 12);
 
   return <div className="employee-attendance-page space-y-5 pb-8 sm:space-y-6">
@@ -392,7 +393,7 @@ export default function EmployeeAttendancePage() {
       <div className="mt-4 border-t border-line pt-4"><h3 className="text-xs font-bold text-ink">Status pengajuan saya</h3><div className="mt-2 space-y-2">{myRequests.slice(0,5).map((item)=><div key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-canvas p-3"><div><p className="text-xs font-semibold text-ink">{item.type} · {item.dateFrom}{item.dateTo!==item.dateFrom?' – '+item.dateTo:''}</p><p className="mt-1 text-[10px] text-muted">{item.reason}</p></div><span className={'rounded-full px-2 py-1 text-[10px] font-semibold '+(item.status==='Disetujui'?'bg-emerald-50 text-emerald-700':item.status==='Ditolak'?'bg-rose-50 text-rose-700':'bg-amber-50 text-amber-800')}>{item.status}</span></div>)}{!myRequests.length&&<p className="py-5 text-center text-xs text-muted">Belum ada pengajuan.</p>}</div></div>
     </section>
 
-    <section data-attendance-reveal className="overflow-hidden rounded-2xl border border-line bg-white shadow-card"><div className="flex items-center justify-between gap-3 border-b border-line p-4 sm:p-5"><div className="flex items-center gap-2"><Clock3 size={17} className="text-brand-700"/><h2 className="text-sm font-bold text-ink">Riwayat presensi</h2></div><span className="text-[10px] font-semibold text-muted">{myRecentEvents.length} catatan terakhir</span></div><div className="divide-y divide-line">{myRecentEvents.length ? myRecentEvents.map((item) => <div key={item.id} className="flex items-center justify-between gap-3 p-4"><div className="flex min-w-0 items-center gap-3"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700">{item.target==='PKL'?<MapPin size={17}/>:<QrCode size={17}/>}</span><div className="min-w-0"><p className="truncate text-sm font-semibold text-ink">{item.target==='PKL'?'Presensi PKL':item.label || 'Presensi Sekolah'}</p><p className="mt-1 truncate text-[11px] text-muted">{item.detail || item.action}</p><p className="mt-1 text-[10px] text-muted">{item.date}</p></div></div><div className="shrink-0 text-right"><p className="text-sm font-semibold tabular-nums text-ink">{fmtTime(new Date(item.at || item.timestamp))}</p><p className={'mt-1 text-[10px] font-semibold '+(item.status==='TERLAMBAT'?'text-amber-700':item.status==='HADIR'?'text-emerald-700':'text-muted')}>{item.status==='TERLAMBAT'?'Terlambat':item.status==='HADIR'?'Hadir':item.status}</p></div></div>) : <p className="py-8 text-center text-xs text-muted">Belum ada presensi pada akun ini.</p>}</div></section>
+    <section data-attendance-reveal className="overflow-hidden rounded-2xl border border-line bg-white shadow-card"><div className="flex items-center justify-between gap-3 border-b border-line p-4 sm:p-5"><div className="flex items-center gap-2"><Clock3 size={17} className="text-brand-700"/><h2 className="text-sm font-bold text-ink">Riwayat presensi</h2></div><span className="text-[10px] font-semibold text-muted">{myRecentEvents.length} catatan terakhir</span></div><div className="divide-y divide-line">{myRecentEvents.length ? myRecentEvents.map((item) => <div key={item.id} className="flex items-center justify-between gap-3 p-4"><div className="flex min-w-0 items-center gap-3"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700">{item.target==='PKL'?<MapPin size={17}/>:<QrCode size={17}/>}</span><div className="min-w-0"><p className="truncate text-sm font-semibold text-ink">{item.target==='PKL'?'Presensi PKL':item.label || 'Presensi Sekolah'}</p><p className="mt-1 truncate text-[11px] text-muted">{item.detail || item.action}</p><p className="mt-1 text-[10px] text-muted">{item.date}</p></div></div><div className="shrink-0 text-right"><p className="text-sm font-semibold tabular-nums text-ink">{fmtTime(new Date(item.at || item.timestamp))}</p><p className={'mt-1 text-[10px] font-semibold '+(item.status==='TERLAMBAT'||item.status==='PULANG_AWAL'?'text-amber-700':item.status==='HADIR'?'text-emerald-700':'text-muted')}>{item.status==='TERLAMBAT'?'Terlambat':item.status==='HADIR'?'Hadir':item.status}</p></div></div>) : <p className="py-8 text-center text-xs text-muted">Belum ada presensi pada akun ini.</p>}</div></section>
     <div className="flex gap-2 rounded-xl border border-amber-200 bg-amber-50 p-4 text-[11px] leading-5 text-amber-900"><AlertCircle size={16} className="mt-0.5 shrink-0"/><p><strong>Mode preview:</strong> data berada pada browser ini dan belum tersimpan di Google Sheets. Token QR belum ditandatangani GAS; validasi server, anti-pemakaian ulang lintas perangkat, serta penyimpanan lampiran permanen belum aktif.</p></div>
   </div>;
 }
