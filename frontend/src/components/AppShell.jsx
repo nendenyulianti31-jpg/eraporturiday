@@ -95,7 +95,8 @@ const iconMap = {
     { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint }
   ],
   SISWA: [
-    { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard }
+    { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
+    { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint }
   ],
   WALI_KELAS: [
     { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
