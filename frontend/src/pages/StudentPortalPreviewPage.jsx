@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useAuth } from '../AuthContext.jsx';
 import {
   Bell, BookOpen, CalendarDays, CheckCircle2, ChevronRight, Clock3,
   CreditCard, FileText, GraduationCap, MapPin, ShieldCheck, TrendingUp,
@@ -137,12 +138,28 @@ function DataRow({ label, value }) {
 }
 
 export default function StudentPortalPreviewPage() {
+  const { user } = useAuth();
+  const accountRoles = Array.isArray(user?.roles) ? user.roles : [];
+  const isAdminPreview = accountRoles.includes('ADMIN');
+  const studentName = user?.fullName || user?.name || user?.username || 'Peserta Didik';
+  const studentClass = user?.className || user?.class || user?.kelas || 'Kelas belum ditetapkan';
+  const studentNis = user?.nis || user?.NIS || 'Belum diisi';
+  const studentNisn = user?.nisn || user?.NISN || 'Belum diisi';
+  const studentBirthInfo = [user?.birthPlace || user?.birthplace, user?.birthDate || user?.tanggalLahir].filter(Boolean).join(', ') || 'Belum diisi';
+  const studentGender = ['P', 'PEREMPUAN', 'F', 'FEMALE'].includes(String(user?.gender || '').toUpperCase()) ? 'Perempuan'
+    : ['L', 'LAKI-LAKI', 'M', 'MALE'].includes(String(user?.gender || '').toUpperCase()) ? 'Laki-laki' : 'Belum diisi';
+  const studentProgram = user?.jurusanName || user?.programKeahlian || user?.majorName || 'Belum ditetapkan';
+  const homeroomTeacher = user?.homeroomTeacherName || user?.waliKelasName || 'Belum ditetapkan';
+  const activeStatus = user?.isActive === false ? 'Tidak aktif' : 'Aktif';
+  const classLevel = String(studentClass).toUpperCase().match(/(^|[^A-Z])(XII|XI|X)([^A-Z]|$)/)?.[2] || '';
+  const phaseLabel = user?.fase || (classLevel === 'X' ? 'E' : classLevel ? 'F' : 'Belum ditetapkan');
   const [activeSection, setActiveSection] = useState('ringkasan');
   const [selectedDay, setSelectedDay] = useState('Senin');
   const [selectedAnnouncement, setSelectedAnnouncement] = useState(null);
   const [showPaymentDetails, setShowPaymentDetails] = useState(false);
   const currentNav = navItems.find((item) => item.id === activeSection) || navItems[0];
   const schedule = useMemo(() => timetable[selectedDay] || [], [selectedDay]);
+  const displaySchedule = useMemo(() => schedule.map(([time, subject, room, teacher]) => [time, subject, room.replace('X-RPL.1', studentClass), teacher]), [schedule, studentClass]);
   const average = useMemo(() => (grades.reduce((sum, item) => sum + item.score, 0) / grades.length).toFixed(1), []);
 
   const renderOverview = () => (
@@ -153,12 +170,12 @@ export default function StudentPortalPreviewPage() {
             <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[11px] font-semibold text-blue-100">
               <GraduationCap size={14} /> Portal Siswa · Tahun Ajaran 2026/2027
             </div>
-            <h2 className="mt-4 text-2xl font-bold tracking-tight sm:text-3xl">Selamat pagi, Rafi!</h2>
+            <h2 className="mt-4 text-2xl font-bold tracking-tight sm:text-3xl">Selamat belajar, {studentName}!</h2>
             <p className="mt-2 max-w-xl text-sm leading-6 text-blue-100">Semangat belajar hari ini. Pantau jadwal, kehadiran, hasil belajar, dan informasi sekolah dari satu tempat.</p>
             <div className="mt-4 flex flex-wrap gap-2 text-xs">
-              <span className="rounded-full bg-white/10 px-3 py-1.5">X-RPL.1</span>
-              <span className="rounded-full bg-white/10 px-3 py-1.5">NIS 260001</span>
-              <span className="rounded-full bg-emerald-400/20 px-3 py-1.5 text-emerald-100">Status Aktif</span>
+              <span className="rounded-full bg-white/10 px-3 py-1.5">{studentClass}</span>
+              <span className="rounded-full bg-white/10 px-3 py-1.5">NIS {studentNis}</span>
+              <span className="rounded-full bg-emerald-400/20 px-3 py-1.5 text-emerald-100">Status {activeStatus}</span>
             </div>
           </div>
           <div className="flex h-20 w-20 shrink-0 items-center justify-center self-start rounded-3xl border border-white/15 bg-white/10 sm:h-24 sm:w-24">
@@ -224,22 +241,22 @@ export default function StudentPortalPreviewPage() {
         <SectionTitle eyebrow="Identitas peserta didik" title="Profil Saya" description="Informasi identitas yang tercatat di sekolah." />
         <div className="mb-5 flex items-center gap-4 rounded-2xl bg-canvas p-4">
           <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-100 text-brand-700"><UserRound size={28} /></div>
-          <div><p className="font-semibold text-ink">Rafi Aditya Pratama</p><p className="mt-1 text-xs text-muted">Siswa aktif · X-RPL.1</p></div>
+          <div><p className="font-semibold text-ink">{studentName}</p><p className="mt-1 text-xs text-muted">Siswa · {studentClass}</p></div>
         </div>
-        <DataRow label="NIS" value="260001" />
-        <DataRow label="NISN" value="0098765432" />
-        <DataRow label="Tempat, tanggal lahir" value="Cimahi, 14 Februari 2011" />
-        <DataRow label="Jenis kelamin" value="Laki-laki" />
-        <DataRow label="Program Keahlian" value="Rekayasa Perangkat Lunak" />
-        <DataRow label="Wali Kelas" value="Rina Andayani, S.Pd." />
+        <DataRow label="NIS" value={studentNis} />
+        <DataRow label="NISN" value={studentNisn} />
+        <DataRow label="Tempat, tanggal lahir" value={studentBirthInfo} />
+        <DataRow label="Jenis kelamin" value={studentGender} />
+        <DataRow label="Program Keahlian" value={studentProgram} />
+        <DataRow label="Wali Kelas" value={homeroomTeacher} />
       </section>
       <section className="rounded-2xl border border-line bg-white p-5 shadow-card">
         <SectionTitle title="Informasi Akademik" description="Penempatan dan periode belajar saat ini." />
-        <DataRow label="Kelas" value="X-RPL.1" />
-        <DataRow label="Fase" value="E" />
-        <DataRow label="Tahun Pelajaran" value="2026/2027" />
-        <DataRow label="Semester" value="Ganjil" />
-        <DataRow label="Status Siswa" value="Aktif" />
+        <DataRow label="Kelas" value={studentClass} />
+        <DataRow label="Fase" value={phaseLabel} />
+        <DataRow label="Tahun Pelajaran" value={user?.academicYear || "2026/2027"} />
+        <DataRow label="Semester" value={user?.semester || "Ganjil"} />
+        <DataRow label="Status Siswa" value={activeStatus} />
         <div className="mt-4 rounded-xl border border-blue-100 bg-blue-50 p-3 text-xs leading-5 text-blue-800">Perubahan identitas siswa dilakukan melalui petugas Tata Usaha. Hubungi wali kelas apabila terdapat data yang perlu diperbaiki.</div>
       </section>
     </div>
@@ -247,14 +264,14 @@ export default function StudentPortalPreviewPage() {
 
   const renderSchedule = () => (
     <section className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
-      <SectionTitle eyebrow="Kegiatan belajar mengajar" title="Jadwal Pelajaran" description="Jadwal mingguan kelas X-RPL.1." />
+      <SectionTitle eyebrow="Kegiatan belajar mengajar" title="Jadwal Pelajaran" description={`Contoh jadwal mingguan untuk ${studentClass}. Jadwal resmi belum terhubung ke data sekolah.`} />
       <div className="mb-5 flex gap-2 overflow-x-auto pb-1">
         {weekDays.map((day) => (
           <button type="button" key={day} onClick={() => setSelectedDay(day)} className={`min-h-10 shrink-0 rounded-xl border px-4 text-sm font-semibold transition ${selectedDay === day ? 'border-brand-600 bg-brand-600 text-white' : 'border-line bg-white text-slate-600 hover:bg-canvas'}`}>{day}</button>
         ))}
       </div>
       <div className="space-y-3">
-        {schedule.map((item, index) => (
+        {displaySchedule.map((item, index) => (
           <div key={item[0] + item[1]} className="grid grid-cols-[auto_minmax(0,1fr)] gap-3 rounded-xl border border-line p-3 sm:grid-cols-[120px_minmax(0,1fr)_auto] sm:items-center">
             <div className="flex items-center gap-2 text-xs font-semibold text-brand-700"><Clock3 size={15} />{item[0]}</div>
             <div className="min-w-0">
@@ -409,13 +426,13 @@ export default function StudentPortalPreviewPage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl font-bold tracking-tight text-ink">Preview Portal Siswa</h1>
+            <h1 className="text-2xl font-bold tracking-tight text-ink">Portal Siswa</h1>
             <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-amber-800">Simulasi</span>
           </div>
           <p className="mt-1 text-sm text-muted">Pratinjau menu dan informasi yang dapat diakses siswa.</p>
         </div>
         <div className="inline-flex items-center gap-2 self-start rounded-xl border border-line bg-white px-3 py-2 text-xs font-medium text-muted">
-          <ShieldCheck size={15} className="text-emerald-600" /> Mode uji coba Admin
+          <ShieldCheck size={15} className="text-emerald-600" /> {isAdminPreview ? "Mode uji coba Admin" : "Mode akun Siswa"}
         </div>
       </div>
 
@@ -437,7 +454,7 @@ export default function StudentPortalPreviewPage() {
         {renderContent()}
       </div>
       <div className="rounded-xl border border-dashed border-amber-300 bg-amber-50/70 px-4 py-3 text-xs leading-5 text-amber-900">
-        <span className="font-semibold">Catatan preview:</span> Semua nama, nilai, jadwal, kehadiran, dan tagihan pada halaman ini adalah data contoh. Belum ada data yang dibaca atau disimpan ke Google Sheets/GAS.
+        <span className="font-semibold">Catatan preview:</span> Identitas dasar ditampilkan dari akun yang sedang login. Jadwal, nilai, kehadiran, tagihan, dan pengumuman masih data simulasi dan belum terhubung ke Google Sheets/GAS.
       </div>
     </div>
   );
