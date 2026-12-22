@@ -7,6 +7,7 @@ const RoleAccessPage = lazy(() => import('./pages/RoleAccessPage.jsx'));
 const AdminPage = lazy(() => import('./pages/AdminPage.jsx'));
 const TeacherPage = lazy(() => import('./pages/TeacherPage.jsx'));
 const TeacherAttendanceJournalPage = lazy(() => import('./pages/TeacherAttendanceJournalPage.jsx'));
+const TeacherLearningMaterialsPage = lazy(() => import('./pages/TeacherLearningMaterialsPage.jsx'));
 const OverviewPage = lazy(() => import('./pages/OverviewPage.jsx'));
 const HomeroomModulePage = lazy(() => import('./pages/HomeroomModulePage.jsx'));
 const HomeroomPrintPage = lazy(() => import('./pages/HomeroomPrintPage.jsx'));
@@ -125,6 +126,7 @@ export default function App() {
       <Route element={<ProtectedLayout roles={['GURU_MAPEL']} />}>
         <Route path="/teacher" element={<TeacherPage />} />
         <Route path="/teacher/attendance-journal" element={<TeacherAttendanceJournalPage />} />
+        <Route path="/teacher/learning" element={<TeacherLearningMaterialsPage />} />
         <Route path="/teacher/overview" element={<Navigate to="/dashboard" replace />} />
       </Route>
       <Route element={<ProtectedLayout roles={['WALI_KELAS']} />}>
