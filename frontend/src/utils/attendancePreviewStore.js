@@ -16,7 +16,8 @@ function blankStore() {
     requests: [],
     audit: [],
     rules: { ...DEFAULT_ATTENDANCE_RULES },
-    pklSite: null
+    pklSite: null,
+    pklSites: []
   };
 }
 
@@ -35,7 +36,8 @@ export function readAttendancePreviewStore() {
       requests: Array.isArray(stored.requests) ? stored.requests : [],
       audit: Array.isArray(stored.audit) ? stored.audit : [],
       rules: { ...DEFAULT_ATTENDANCE_RULES, ...(stored.rules || {}) },
-      pklSite: stored.pklSite || null
+      pklSite: stored.pklSite || null,
+      pklSites: Array.isArray(stored.pklSites) ? stored.pklSites : (stored.pklSite ? [stored.pklSite] : [])
     };
   } catch {
     return blankStore();
@@ -225,7 +227,10 @@ export function saveAttendanceRules(rules, actor = 'Waka Kurikulum') {
 
 export function savePklSite(site, actor = 'Admin') {
   const current = readAttendancePreviewStore();
-  writeAttendancePreviewStore({ pklSite: site });
+  const normalize = (value) => String(value || '').trim().toLowerCase();
+  const sites = current.pklSites.filter((item) => normalize(item.name) !== normalize(site?.name));
+  sites.push(site);
+  writeAttendancePreviewStore({ pklSite: site, pklSites: sites });
   addAttendanceAudit('Lokasi mitra PKL diperbarui', actor, {
     name: site?.name,
     radius: site?.radius,
