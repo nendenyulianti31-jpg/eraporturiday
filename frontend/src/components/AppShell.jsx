@@ -345,9 +345,8 @@ export default function AppShell() {
     };
   }, []);
   const currentPiketUsername = normalizePiketUsername(user?.username);
-  const isAssignedStudentPiket = roles.includes('GURU_MAPEL') || roles.includes('WALI_KELAS')
-    ? isAssignedPiket(currentPiketUsername, piketDutyAssignments)
-    : false;
+  const canBeAssignedPiket = roles.some((role) => ['GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'KAPROG', 'WAKASEK_HUBIN', 'WAKA_KESISWAAN'].includes(role));
+  const isAssignedStudentPiket = canBeAssignedPiket && isAssignedPiket(currentPiketUsername, piketDutyAssignments);
   const isAdmin = roles.includes('ADMIN');
   const routeParams = new URLSearchParams(location.search);
   const isAdminOverview = location.pathname === '/admin' && (!routeParams.get('section') || routeParams.get('section') === 'overview');
