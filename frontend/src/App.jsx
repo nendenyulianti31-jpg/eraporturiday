@@ -89,7 +89,7 @@ export default function App() {
       <Route element={<ProtectedLayout roles={['KAPROG', 'ADMIN']} />}>
         <Route path="/kaprog/bengkel-lab" element={<BengkelLabPage />} />
       </Route>
-      <Route element={<ProtectedLayout roles={['GURU_BK']} />}>
+      <Route element={<ProtectedLayout roles={['GURU_BK', 'ADMIN']} />}>
         <Route path="/guru-bk" element={<GuruBKPage />} />
       </Route>
       <Route element={<ProtectedLayout roles={['ADMIN']} />}>
