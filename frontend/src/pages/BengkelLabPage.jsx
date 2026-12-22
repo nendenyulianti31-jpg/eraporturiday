@@ -356,6 +356,15 @@ export default function BengkelLabPage() {
     );
   }
 
+  if (allowedProgramCodes.length === 0) {
+    return (
+      <div className="mx-auto w-full max-w-3xl rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900">
+        <h2 className="font-bold">Program Keahlian belum ditetapkan</h2>
+        <p className="mt-1 leading-6">Hubungi Admin untuk menetapkan satu atau lebih program keahlian pada akun Kaprog ini. Data bengkel/lab belum ditampilkan sebelum penetapan disimpan.</p>
+      </div>
+    );
+  }
+
   return (
     <div className="mx-auto w-full max-w-7xl space-y-5">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -382,7 +391,7 @@ export default function BengkelLabPage() {
       {activeSection === 'pos' && <div className="space-y-4">{renderPosK3lh()}</div>}
       {activeSection === 'maintenance' && <div className="space-y-4">{renderMaintenance()}</div>}
       {activeSection === 'production' && <div className="space-y-4">{renderProduction()}</div>}
-      {allowedProgramCodes.length === 0 ? <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"><strong>Program Keahlian belum ditetapkan.</strong><p className="mt-1 leading-5">Hubungi Admin untuk menetapkan cakupan jurusan pada akun Kaprog ini. Data bengkel/lab belum dapat ditampilkan sebelum cakupan ditentukan.</p></div> : <div className="border-t border-line pt-3 text-[10px] leading-5 text-muted">Data bengkel/lab pada preview sudah dibatasi ke program: {allowedProgramCodes.join(', ')}. Data masih berupa simulasi browser. Usulan pengadaan belum dikirim ke Google Sheets atau modul Bendahara.</div>}
+      <div className="border-t border-line pt-3 text-[10px] leading-5 text-muted">Cakupan program akun ini: {allowedProgramCodes.join(', ')}. Data masih berupa simulasi browser. Usulan pengadaan belum dikirim ke Google Sheets atau modul Bendahara.</div>
       {modal && <Modal key={modal.kind + ':' + (editingId || 'new')} title={modal.title} description="Data contoh untuk simulasi preview." fields={modal.fields} record={modal.record} choices={{ programs: programOptions }} onClose={()=>{setModal(null);setEditingId(null);}} onSubmit={saveModal} submitLabel="Simpan data"/>}
     </div>
   );
