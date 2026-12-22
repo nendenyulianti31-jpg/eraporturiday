@@ -335,6 +335,11 @@ export default function AppShell() {
     normalizePklMentorUsername(item.username) === currentUsername && item.status === 'Aktif'
   );
   const [piketDutyAssignments, setPiketDutyAssignments] = useState(() => readPiketDutyAssignments());
+  const [piketAccessClock, setPiketAccessClock] = useState(Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setPiketAccessClock(Date.now()), 30000);
+    return () => window.clearInterval(timer);
+  }, []);
   useEffect(() => {
     const refreshPiketAssignments = () => setPiketDutyAssignments(readPiketDutyAssignments());
     window.addEventListener('storage', refreshPiketAssignments);
@@ -346,7 +351,7 @@ export default function AppShell() {
   }, []);
   const currentPiketUsername = normalizePiketUsername(user?.username);
   const canBeAssignedPiket = roles.some((role) => ['GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'KAPROG', 'WAKASEK_HUBIN', 'WAKA_KESISWAAN'].includes(role));
-  const isAssignedStudentPiket = canBeAssignedPiket && isAssignedPiket(currentPiketUsername, piketDutyAssignments);
+  const isAssignedStudentPiket = canBeAssignedPiket && isAssignedPiket(currentPiketUsername, piketDutyAssignments, undefined, new Date(piketAccessClock));
   const isAdmin = roles.includes('ADMIN');
   const routeParams = new URLSearchParams(location.search);
   const isAdminOverview = location.pathname === '/admin' && (!routeParams.get('section') || routeParams.get('section') === 'overview');
