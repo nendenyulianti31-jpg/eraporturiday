@@ -5,6 +5,7 @@ import {
   Users, X, Save
 } from 'lucide-react';
 import { readStudentMasterPreview, STUDENT_MASTER_UPDATED_EVENT } from '../utils/studentMasterPreviewStore.js';
+import AcademicCalendarMini from '../components/AcademicCalendarMini.jsx';
 
 const STORAGE_KEY = 'erapor.dapodik.preview.v1';
 const APPROVALS_STORAGE_KEY = 'siakad.kepala-tu.approvals.preview.v1';
@@ -527,7 +528,8 @@ export default function OperatorDapodikPage() {
       </nav>
 
       {activeModule === 'overview' ? (
-        <div className="space-y-4">
+        <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start">
+          <div className="space-y-4">
           <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             {[
               ['Peserta Didik', data.siswa.length],
@@ -566,6 +568,8 @@ export default function OperatorDapodikPage() {
               </div>
             </div>
           </section>
+          </div>
+          <aside className="min-w-0 lg:sticky lg:top-4"><AcademicCalendarMini/></aside>
         </div>
       ) : activeModule === 'bridge' ? (
         <div className="space-y-4">
