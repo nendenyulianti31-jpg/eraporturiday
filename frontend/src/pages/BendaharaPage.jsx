@@ -537,7 +537,7 @@ export default function BendaharaPage() {
   }
 
   function startPayrollComposer() {
-    setPayrollForm({ employeeName: '', identity: '', position: '', period: currentMonth(), notes: '', jp: '0', allowances: [], arisan: false, jajan: '0' });
+    setPayrollForm({ employeeName: '', identity: '', position: '', period: currentMonth(), notes: '', jp: '0', allowances: [], arisan: false, jajan: String(honorRates.find((item) => item.id === 'jajan')?.rate || 0) });
     setPayrollComposerOpen(true);
   }
 
