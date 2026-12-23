@@ -8,7 +8,7 @@ import {
   Pencil, Plus, Search, ShieldCheck, Users, X, XCircle
 } from 'lucide-react';
 import Modal from '../components/Modal.jsx';
-import { readGtkDirectoryPreview, writeGtkDirectoryPreview } from '../utils/gtkPreviewStore.js';
+import { DEFAULT_GTK_DIRECTORY, readGtkDirectoryPreview, writeGtkDirectoryPreview } from '../utils/gtkPreviewStore.js';
 
 const MODULES = [
   { id: 'master', title: 'Data Master', subtitle: 'Data siswa dan guru', icon: Users, tone: 'blue' },
@@ -31,12 +31,7 @@ const INITIAL_STUDENTS = [
   { id: 'S-006', nis: '2601006', nisn: '0098123406', fullName: 'Fitri Handayani', className: 'X-TKR.1', major: 'TKR', gender: 'P', status: 'Aktif' }
 ];
 
-const INITIAL_TEACHERS = [
-  { id: 'G-001', nip: '198505102010011003', fullName: 'Dra. Ratna Sari', role: 'Guru Matematika', phone: '081234567801', status: 'Aktif' },
-  { id: 'G-002', nip: '198703152012121002', fullName: 'Asep Hidayat, S.Pd.', role: 'Guru Produktif RPL', phone: '081234567802', status: 'Aktif' },
-  { id: 'G-003', nip: '199001202016032001', fullName: 'Dedi Kurniawan, S.T.', role: 'Guru Produktif TKR', phone: '081234567803', status: 'Aktif' },
-  { id: 'G-004', nip: '198812122014042005', fullName: 'Siti Nurhaliza, S.Pd.', role: 'Guru Bahasa Indonesia', phone: '081234567804', status: 'Aktif' }
-];
+const INITIAL_TEACHERS = DEFAULT_GTK_DIRECTORY;
 
 const INITIAL_MUTATIONS = [
   { id: 'MTS-026', date: '2026-12-18', student: 'Bagas Saputra', nis: '2502022', className: 'XI-RPL.1', type: 'Pindah Keluar', destination: 'SMK Negeri 1 Bandung', reason: 'Mengikuti orang tua', status: 'Menunggu Verifikasi' },
