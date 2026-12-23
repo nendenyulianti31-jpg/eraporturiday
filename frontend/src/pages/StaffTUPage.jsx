@@ -14,7 +14,10 @@ const MODULES = [
   { id: 'mutasi', title: 'Mutasi Siswa', subtitle: 'Pindah masuk, pindah keluar, dan kelulusan', icon: ArrowLeftRight, tone: 'violet' },
   { id: 'surat', title: 'Surat Menyurat', subtitle: 'Surat masuk, surat keluar, dan arsip', icon: Mail, tone: 'amber' },
   { id: 'inventaris', title: 'Inventaris Bengkel', subtitle: 'Peralatan, kondisi, dan stok sarana', icon: BriefcaseBusiness, tone: 'emerald' },
-  { id: 'ppdb', title: 'Verifikasi PPDB/SPMB', subtitle: 'Pendaftar, dokumen, dan hasil verifikasi', icon: FileCheck2, tone: 'rose' }
+  { id: 'ppdb', title: 'PPDB / SPMB', subtitle: 'Biodata, dokumen, dan penerimaan siswa baru', icon: FileCheck2, tone: 'rose' },
+  { id: 'gtk', title: 'Data GTK', subtitle: 'Biodata, pendidikan, dan SK guru / tendik', icon: Users, tone: 'blue' },
+  { id: 'presensi', title: 'Rekap Presensi', subtitle: 'Impor mesin, izin, sakit, dan rekap bulanan', icon: CalendarDays, tone: 'violet' },
+  { id: 'buku', title: 'Rekap Buku', subtitle: 'Buku induk, mutasi, agenda surat, dan inventaris', icon: Archive, tone: 'amber' }
 ];
 
 const INITIAL_STUDENTS = [
@@ -72,7 +75,10 @@ const STATUS_TONES = {
   'Pindah': 'bg-slate-100 text-slate-600',
   'Perlu Perbaikan': 'bg-amber-50 text-amber-700',
   'Rusak': 'bg-rose-50 text-rose-700',
-  'Ditolak': 'bg-rose-50 text-rose-700'
+  'Ditolak': 'bg-rose-50 text-rose-700',
+  'Disetujui': 'bg-emerald-50 text-emerald-700',
+  'Menunggu Persetujuan': 'bg-amber-50 text-amber-700',
+  'Menunggu Verifikasi': 'bg-amber-50 text-amber-700'
 };
 
 const MASTER_FIELDS = {
@@ -86,10 +92,18 @@ const MASTER_FIELDS = {
     { name: 'status', label: 'Status', type: 'select', options: [{ value: 'Aktif', label: 'Aktif' }, { value: 'Pindah', label: 'Pindah' }, { value: 'Lulus', label: 'Lulus' }] }
   ],
   guru: [
-    { name: 'nip', label: 'NIP / NUPTK' },
+    { name: 'nik', label: 'NIK' },
+    { name: 'nip', label: 'NIP' },
+    { name: 'nuptk', label: 'NUPTK' },
     { name: 'fullName', label: 'Nama lengkap', required: true },
     { name: 'role', label: 'Jabatan / tugas', required: true },
+    { name: 'birthPlace', label: 'Tempat lahir' },
+    { name: 'birthDate', label: 'Tanggal lahir', type: 'date' },
+    { name: 'education', label: 'Pendidikan terakhir' },
+    { name: 'appointmentDate', label: 'Tanggal mulai bertugas', type: 'date' },
     { name: 'phone', label: 'Nomor HP' },
+    { name: 'appointmentFile', label: 'SK pengangkatan', type: 'file', accept: '.pdf,.jpg,.jpeg,.png' },
+    { name: 'educationFile', label: 'Ijazah terakhir', type: 'file', accept: '.pdf,.jpg,.jpeg,.png' },
     { name: 'status', label: 'Status', type: 'select', options: [{ value: 'Aktif', label: 'Aktif' }, { value: 'Nonaktif', label: 'Nonaktif' }] }
   ]
 };
@@ -126,16 +140,56 @@ const ASSET_FIELDS = [
 
 const APPLICANT_FIELDS = [
   { name: 'date', label: 'Tanggal daftar', type: 'date', required: true },
-  { name: 'fullName', label: 'Nama calon siswa', required: true },
+  { name: 'fullName', label: 'Nama lengkap calon siswa', required: true },
   { name: 'nisn', label: 'NISN', required: true },
+  { name: 'gender', label: 'Jenis kelamin', type: 'select', required: true, options: [{ value: 'L', label: 'Laki-laki' }, { value: 'P', label: 'Perempuan' }] },
+  { name: 'birthPlace', label: 'Tempat lahir' },
+  { name: 'birthDate', label: 'Tanggal lahir', type: 'date' },
+  { name: 'religion', label: 'Agama' },
   { name: 'origin', label: 'Asal sekolah', required: true },
   { name: 'major', label: 'Pilihan jurusan', type: 'select', required: true, options: [{ value: 'RPL', label: 'RPL' }, { value: 'TKR', label: 'TKR' }, { value: 'TPM', label: 'TPM' }] },
+  { name: 'fatherName', label: 'Nama ayah' },
+  { name: 'motherName', label: 'Nama ibu' },
   { name: 'phone', label: 'Nomor HP orang tua', required: true },
-  { name: 'address', label: 'Alamat' },
+  { name: 'address', label: 'Alamat lengkap', type: 'textarea' },
   { name: 'kk', label: 'Kartu Keluarga diterima', type: 'checkbox', defaultValue: false },
+  { name: 'kkFile', label: 'Unggah scan Kartu Keluarga', type: 'file', accept: '.pdf,.jpg,.jpeg,.png' },
   { name: 'akta', label: 'Akta Kelahiran diterima', type: 'checkbox', defaultValue: false },
-  { name: 'ijazah', label: 'Ijazah / surat keterangan lulus diterima', type: 'checkbox', defaultValue: false },
+  { name: 'aktaFile', label: 'Unggah scan Akta Kelahiran', type: 'file', accept: '.pdf,.jpg,.jpeg,.png' },
+  { name: 'ijazah', label: 'Ijazah / SKL diterima', type: 'checkbox', defaultValue: false },
+  { name: 'ijazahFile', label: 'Unggah scan Ijazah SMP / SKL', type: 'file', accept: '.pdf,.jpg,.jpeg,.png' },
   { name: 'photo', label: 'Pas foto diterima', type: 'checkbox', defaultValue: false }
+];
+
+const ROOM_BOOKING_FIELDS = [
+  { name: 'date', label: 'Tanggal peminjaman', type: 'date', required: true },
+  { name: 'room', label: 'Ruangan', required: true, options: [{ value: 'Aula', label: 'Aula' }, { value: 'Lab RPL', label: 'Lab RPL' }, { value: 'Lab TKR', label: 'Lab TKR' }, { value: 'Lab TPM', label: 'Lab TPM' }, { value: 'Ruang Rapat', label: 'Ruang Rapat' }] },
+  { name: 'requester', label: 'Peminjam / penanggung jawab', required: true },
+  { name: 'activity', label: 'Kegiatan', required: true },
+  { name: 'startTime', label: 'Jam mulai', type: 'time', required: true },
+  { name: 'endTime', label: 'Jam selesai', type: 'time', required: true },
+  { name: 'status', label: 'Status', type: 'select', options: [{ value: 'Menunggu Persetujuan', label: 'Menunggu Persetujuan' }, { value: 'Disetujui', label: 'Disetujui' }, { value: 'Ditolak', label: 'Ditolak' }] }
+];
+
+const ATTENDANCE_FIELDS = [
+  { name: 'date', label: 'Tanggal', type: 'date', required: true },
+  { name: 'name', label: 'Nama', required: true },
+  { name: 'group', label: 'Kategori', type: 'select', required: true, options: [{ value: 'Siswa', label: 'Siswa' }, { value: 'Guru', label: 'Guru' }, { value: 'Staf', label: 'Staf' }] },
+  { name: 'className', label: 'Kelas / Unit' },
+  { name: 'status', label: 'Keterangan', type: 'select', required: true, options: [{ value: 'Sakit', label: 'Sakit' }, { value: 'Izin', label: 'Izin' }, { value: 'Dinas Luar', label: 'Dinas Luar' }, { value: 'Hadir', label: 'Hadir' }] },
+  { name: 'time', label: 'Jam / waktu' },
+  { name: 'reason', label: 'Catatan' }
+];
+
+const INITIAL_ROOM_BOOKINGS = [
+  { id: 'RU-001', date: '2026-12-23', room: 'Aula', requester: 'Waka Kesiswaan', activity: 'Rapat pembinaan siswa', startTime: '13:00', endTime: '15:00', status: 'Disetujui' },
+  { id: 'RU-002', date: '2026-12-24', room: 'Lab RPL', requester: 'Asep Hidayat', activity: 'Uji praktik', startTime: '08:00', endTime: '11:00', status: 'Menunggu Persetujuan' }
+];
+
+const INITIAL_ATTENDANCE = [
+  { id: 'PRS-001', date: '2026-12-23', name: 'Dra. Ratna Sari', group: 'Guru', className: 'Guru', status: 'Dinas Luar', time: '08:00', source: 'Input TU' },
+  { id: 'PRS-002', date: '2026-12-23', name: 'Aditya Pratama', group: 'Siswa', className: 'X-RPL.1', status: 'Sakit', time: '—', source: 'Input TU' },
+  { id: 'PRS-003', date: '2026-12-22', name: 'Asep Hidayat', group: 'Guru', className: 'Guru', status: 'Hadir', time: '07:05', source: 'Fingerprint' }
 ];
 
 function formatDate(value) {
@@ -217,6 +271,11 @@ export default function StaffTUPage() {
   const [letters, setLetters] = useState(INITIAL_LETTERS);
   const [assets, setAssets] = useState(INITIAL_ASSETS);
   const [applicants, setApplicants] = useState(INITIAL_APPLICANTS);
+  const [roomBookings, setRoomBookings] = useState(INITIAL_ROOM_BOOKINGS);
+  const [attendanceRecords, setAttendanceRecords] = useState(INITIAL_ATTENDANCE);
+  const [attendanceMonth, setAttendanceMonth] = useState('2026-12');
+  const [assetTab, setAssetTab] = useState('barang');
+  const [bookType, setBookType] = useState('induk');
   const [masterTab, setMasterTab] = useState('siswa');
   const [letterTab, setLetterTab] = useState('Keluar');
   const [query, setQuery] = useState('');
@@ -259,13 +318,26 @@ export default function StaffTUPage() {
     const id = current.record?.id || current.prefix + '-' + String(Date.now()).slice(-5);
     const record = { ...current.record, ...values, id };
     if (current.kind === 'student') setStudents((items) => current.mode === 'edit' ? items.map((item) => item.id === id ? record : item) : [record, ...items]);
-    if (current.kind === 'teacher') setTeachers((items) => current.mode === 'edit' ? items.map((item) => item.id === id ? record : item) : [record, ...items]);
+    if (current.kind === 'teacher' || current.kind === 'gtk') setTeachers((items) => current.mode === 'edit' ? items.map((item) => item.id === id ? record : item) : [record, ...items]);
     if (current.kind === 'mutation') setMutations((items) => current.mode === 'edit' ? items.map((item) => item.id === id ? record : item) : [{ ...record, status: 'Menunggu Verifikasi' }, ...items]);
     if (current.kind === 'letter') setLetters((items) => current.mode === 'edit' ? items.map((item) => item.id === id ? record : item) : [record, ...items]);
     if (current.kind === 'asset') setAssets((items) => current.mode === 'edit' ? items.map((item) => item.id === id ? record : item) : [record, ...items]);
+    if (current.kind === 'roomBooking') setRoomBookings((items) => current.mode === 'edit' ? items.map((item) => item.id === id ? record : item) : [record, ...items]);
+    if (current.kind === 'attendance') setAttendanceRecords((items) => current.mode === 'edit' ? items.map((item) => item.id === id ? record : item) : [{ ...record, source: 'Input TU' }, ...items]);
     if (current.kind === 'applicant') {
-      const applicant = { ...record, docs: { kk: Boolean(values.kk), akta: Boolean(values.akta), ijazah: Boolean(values.ijazah), photo: Boolean(values.photo) }, status: 'Menunggu Verifikasi' };
+      const applicant = {
+        ...record,
+        docFiles: { kk: values.kkFile || null, akta: values.aktaFile || null, ijazah: values.ijazahFile || null },
+        docs: {
+          kk: Boolean(values.kk || values.kkFile?.name),
+          akta: Boolean(values.akta || values.aktaFile?.name),
+          ijazah: Boolean(values.ijazah || values.ijazahFile?.name),
+          photo: Boolean(values.photo)
+        },
+        status: 'Menunggu Verifikasi'
+      };
       delete applicant.kk; delete applicant.akta; delete applicant.ijazah; delete applicant.photo;
+      delete applicant.kkFile; delete applicant.aktaFile; delete applicant.ijazahFile;
       setApplicants((items) => current.mode === 'edit' ? items.map((item) => item.id === id ? applicant : item) : [applicant, ...items]);
     }
     setModal(null);
@@ -276,10 +348,13 @@ export default function StaffTUPage() {
     const map = {
       siswa: { kind: 'student', prefix: 'S', title: 'Tambah data siswa', fields: MASTER_FIELDS.siswa },
       guru: { kind: 'teacher', prefix: 'G', title: 'Tambah data guru', fields: MASTER_FIELDS.guru },
+      gtk: { kind: 'gtk', prefix: 'GTK', title: 'Entri Data GTK Baru', fields: MASTER_FIELDS.guru },
       mutation: { kind: 'mutation', prefix: 'MTS', title: 'Catat mutasi siswa', fields: MUTATION_FIELDS },
       letter: { kind: 'letter', prefix: 'SK', title: 'Buat / catat surat', fields: LETTER_FIELDS },
       asset: { kind: 'asset', prefix: 'INV', title: 'Tambah inventaris', fields: ASSET_FIELDS },
-      applicant: { kind: 'applicant', prefix: 'PPDB', title: 'Tambah pendaftar', fields: APPLICANT_FIELDS }
+      applicant: { kind: 'applicant', prefix: 'PPDB', title: 'Entri Siswa Baru PPDB', fields: APPLICANT_FIELDS },
+      roomBooking: { kind: 'roomBooking', prefix: 'RU', title: 'Jadwalkan Peminjaman Ruangan', fields: ROOM_BOOKING_FIELDS },
+      attendance: { kind: 'attendance', prefix: 'PRS', title: 'Input Keterangan Presensi', fields: ATTENDANCE_FIELDS }
     };
     const config = map[kind];
     openForm({ ...config, mode: 'create', record: {} });
@@ -289,10 +364,13 @@ export default function StaffTUPage() {
     const map = {
       siswa: { kind: 'student', title: 'Edit data siswa', fields: MASTER_FIELDS.siswa, prefix: 'S' },
       guru: { kind: 'teacher', title: 'Edit data guru', fields: MASTER_FIELDS.guru, prefix: 'G' },
+      gtk: { kind: 'gtk', title: 'Edit data GTK', fields: MASTER_FIELDS.guru, prefix: 'GTK' },
       mutation: { kind: 'mutation', title: 'Edit data mutasi', fields: MUTATION_FIELDS, prefix: 'MTS' },
       letter: { kind: 'letter', title: 'Edit surat', fields: LETTER_FIELDS, prefix: 'SK' },
       asset: { kind: 'asset', title: 'Edit inventaris', fields: ASSET_FIELDS, prefix: 'INV' },
-      applicant: { kind: 'applicant', title: 'Edit data pendaftar', fields: APPLICANT_FIELDS, prefix: 'PPDB', record: { ...record, kk: record.docs?.kk, akta: record.docs?.akta, ijazah: record.docs?.ijazah, photo: record.docs?.photo } }
+      roomBooking: { kind: 'roomBooking', title: 'Edit peminjaman ruangan', fields: ROOM_BOOKING_FIELDS, prefix: 'RU' },
+      attendance: { kind: 'attendance', title: 'Edit rekap presensi', fields: ATTENDANCE_FIELDS, prefix: 'PRS' },
+      applicant: { kind: 'applicant', title: 'Edit data pendaftar', fields: APPLICANT_FIELDS, prefix: 'PPDB', record: { ...record, kk: record.docs?.kk, akta: record.docs?.akta, ijazah: record.docs?.ijazah, photo: record.docs?.photo, kkFile: record.docFiles?.kk, aktaFile: record.docFiles?.akta, ijazahFile: record.docFiles?.ijazah } }
     };
     const config = map[kind];
     openForm({ ...config, mode: 'edit', record: config.record || record });
@@ -305,6 +383,50 @@ export default function StaffTUPage() {
   const visibleAssets = useMemo(() => assets.filter((item) => [item.code, item.name, item.workshop, item.category].join(' ').toLowerCase().includes(query.toLowerCase()) && (assetCategory === 'Semua' || item.category === assetCategory) && (statusFilter === 'Semua' || item.condition === statusFilter)), [assets, query, assetCategory, statusFilter]);
   const visibleApplicants = useMemo(() => applicants.filter((item) => [item.id, item.fullName, item.nisn, item.origin, item.major].join(' ').toLowerCase().includes(query.toLowerCase()) && (applicantFilter === 'Semua' || item.status === applicantFilter)), [applicants, query, applicantFilter]);
 
+  function handleAttendanceImport(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const lines = String(reader.result || '').split(/\r?\n/).filter(Boolean);
+      if (lines.length < 2) { showNotice('File CSV tidak berisi baris data.'); return; }
+      const delimiter = lines[0].includes(';') ? ';' : ',';
+      const split = (line) => {
+        const values = []; let value = ''; let quoted = false;
+        for (let i = 0; i < line.length; i += 1) {
+          const char = line[i];
+          if (char === '"' && line[i + 1] === '"') { value += '"'; i += 1; }
+          else if (char === '"') quoted = !quoted;
+          else if (char === delimiter && !quoted) { values.push(value.trim()); value = ''; }
+          else value += char;
+        }
+        values.push(value.trim()); return values;
+      };
+      const headers = split(lines[0]).map((header) => header.toLowerCase().replace(/[^a-z0-9]/g, ''));
+      const indexOf = (...names) => headers.findIndex((header) => names.includes(header));
+      const idx = {
+        date: indexOf('tanggal', 'date'), name: indexOf('nama', 'name', 'pegawai', 'siswa'),
+        group: indexOf('kategori', 'jenis', 'group', 'role'), className: indexOf('kelas', 'class', 'unit'),
+        status: indexOf('status', 'kehadiran', 'keterangan'), time: indexOf('jammasuk', 'checkin', 'time', 'waktu')
+      };
+      const imported = lines.slice(1).map((line, i) => {
+        const cols = split(line);
+        const get = (key) => idx[key] >= 0 ? cols[idx[key]] || '' : '';
+        return {
+          id: 'IMP-' + Date.now() + '-' + i, date: get('date'), name: get('name'),
+          group: get('group') || 'Guru', className: get('className'), status: get('status') || 'Hadir',
+          time: get('time'), source: 'Impor mesin'
+        };
+      }).filter((row) => row.date && row.name);
+      if (!imported.length) { showNotice('Kolom tanggal dan nama tidak ditemukan. Periksa format CSV mesin.'); return; }
+      setAttendanceRecords((items) => [...imported, ...items]);
+      showNotice(imported.length + ' baris presensi diimpor ke simulasi preview.');
+    };
+    reader.onerror = () => showNotice('File CSV gagal dibaca.');
+    reader.readAsText(file);
+    event.target.value = '';
+  }
+
   function updateMutationStatus(record, status) {
     setMutations((items) => items.map((item) => item.id === record.id ? { ...item, status } : item));
     setDetail(null);
@@ -312,9 +434,19 @@ export default function StaffTUPage() {
   }
 
   function updateApplicantStatus(record, status) {
-    setApplicants((items) => items.map((item) => item.id === record.id ? { ...item, status } : item));
+    const generatedNis = status === 'Diterima'
+      ? (record.generatedNis || String(record.date || '2026-01-01').slice(2, 4) + String(applicants.length + 1).padStart(4, '0'))
+      : record.generatedNis;
+    const updated = { ...record, status, generatedNis };
+    setApplicants((items) => items.map((item) => item.id === record.id ? updated : item));
+    if (status === 'Diterima') {
+      setStudents((items) => items.some((item) => item.nis === generatedNis) ? items : [{
+        id: 'S-' + generatedNis, nis: generatedNis, nisn: record.nisn, fullName: record.fullName,
+        className: 'Belum ditempatkan', major: record.major, gender: record.gender || 'L', status: 'Aktif'
+      }, ...items]);
+    }
     setDetail(null);
-    showNotice('Status pendaftar diperbarui pada simulasi preview.');
+    showNotice(status === 'Diterima' ? 'Pendaftar diterima. NIS ' + generatedNis + ' dibuat pada simulasi preview.' : 'Status pendaftar diperbarui pada simulasi preview.');
   }
 
   function toggleDocument(record, key) {
@@ -375,11 +507,6 @@ export default function StaffTUPage() {
           </div>
           <button type="button" onClick={() => exportRows(masterTab === 'siswa' ? 'data-siswa-preview.csv' : 'data-guru-preview.csv', current)} className="button-secondary min-h-9 gap-2"><Download size={15}/>Ekspor CSV</button>
         </div>
-        <div className="grid gap-3 sm:grid-cols-3">
-          <StatCard label={masterTab === 'siswa' ? 'Total siswa' : 'Total guru'} value={total} helper="Data dalam simulasi" icon={Users}/>
-          <StatCard label="Aktif" value={(masterTab === 'siswa' ? students : teachers).filter((item) => item.status === 'Aktif').length} helper="Status aktif" icon={CheckCircle2} tone="emerald"/>
-          <StatCard label="Nonaktif / mutasi" value={(masterTab === 'siswa' ? students : teachers).filter((item) => item.status !== 'Aktif').length} helper="Perlu perhatian" icon={Filter} tone="amber"/>
-        </div>
         <div className="rounded-2xl border border-line bg-white p-4 shadow-sm">
           <div className="mb-3 flex flex-col gap-2 sm:flex-row">{searchBar(masterTab === 'siswa' ? 'Cari nama, NIS, NISN, atau kelas...' : 'Cari nama, NIP, atau tugas...')}<select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="field-control min-h-10 sm:w-40"><option>Semua</option><option>Aktif</option><option>{masterTab === 'siswa' ? 'Pindah' : 'Nonaktif'}</option>{masterTab === 'siswa' && <option>Lulus</option>}</select></div>
           <TableWrap>
@@ -402,7 +529,6 @@ export default function StaffTUPage() {
     return (
       <div className="space-y-4">
         {moduleHeader('Mutasi Siswa', 'Catat perpindahan siswa dan tindak lanjuti berkas administrasinya.', 'Catat Mutasi', () => startCreate('mutation'), ArrowLeftRight)}
-        <div className="grid gap-3 sm:grid-cols-3"><StatCard label="Total pengajuan" value={mutations.length} helper="Mutasi dalam daftar" icon={ClipboardList}/><StatCard label="Menunggu verifikasi" value={waitingMutations} helper="Perlu ditindaklanjuti" icon={CalendarDays} tone="amber"/><StatCard label="Selesai" value={mutations.filter((item) => item.status === 'Selesai').length} helper="Sudah diproses" icon={CheckCircle2} tone="emerald"/></div>
         <div className="rounded-2xl border border-line bg-white p-4 shadow-sm">
           <div className="mb-3 flex flex-col gap-2 sm:flex-row">{searchBar('Cari nama siswa atau nomor mutasi...')}<select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="field-control min-h-10 sm:w-52"><option>Semua</option><option>Menunggu Verifikasi</option><option>Selesai</option><option>Ditolak</option></select></div>
           <TableWrap><thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr>{['Nomor', 'Tanggal', 'Siswa', 'Jenis', 'Tujuan / asal', 'Status', 'Aksi'].map((x) => <th key={x} className="px-4 py-3">{x}</th>)}</tr></thead><tbody className="divide-y divide-line">{visibleMutations.map((item) => <tr key={item.id} className="hover:bg-slate-50/70"><td className="px-4 py-3 text-xs font-semibold text-slate-500">{item.id}</td><td className="px-4 py-3 whitespace-nowrap">{formatDate(item.date)}</td><td className="px-4 py-3 font-semibold text-ink">{item.student}<p className="text-[11px] font-normal text-muted">{item.nis} · {item.className}</p></td><td className="px-4 py-3">{item.type}</td><td className="px-4 py-3">{item.destination}</td><td className="px-4 py-3"><StatusPill value={item.status}/></td><td className="px-4 py-3 text-right"><button type="button" onClick={() => setDetail({ kind: 'mutation', record: item })} className="button-secondary min-h-8 gap-1 px-2.5 text-xs">Proses <ChevronRight size={13}/></button></td></tr>)}</tbody></TableWrap>
@@ -417,7 +543,6 @@ export default function StaffTUPage() {
       <div className="space-y-4">
         {moduleHeader('Surat Menyurat', 'Pencatatan surat masuk, surat keluar, dan status pengiriman.', 'Tambah Surat', () => { const today = '2026-12-21'; openForm({ kind: 'letter', prefix: letterTab === 'Masuk' ? 'SM' : 'SK', title: letterTab === 'Masuk' ? 'Catat surat masuk' : 'Buat surat keluar', mode: 'create', fields: LETTER_FIELDS, record: { direction: letterTab, date: today, number: letterTab === 'Masuk' ? '' : '421.5/033/SMK-TH/XII/2026', status: letterTab === 'Masuk' ? 'Diterima' : 'Draft' } }); }, Mail)}
         <div className="flex flex-wrap items-center justify-between gap-3"><div className="inline-flex rounded-xl border border-line bg-slate-50 p-1">{['Masuk', 'Keluar'].map((tab) => <button key={tab} type="button" onClick={() => { setLetterTab(tab); setQuery(''); setStatusFilter('Semua'); }} className={'rounded-lg px-4 py-2 text-xs font-semibold ' + (letterTab === tab ? 'bg-white text-brand-700 shadow-sm' : 'text-muted')}>Surat {tab}</button>)}</div><button type="button" onClick={() => exportRows('arsip-surat-' + letterTab.toLowerCase() + '.csv', visibleLetters)} className="button-secondary min-h-9 gap-2"><Download size={15}/>Ekspor CSV</button></div>
-        <div className="grid gap-3 sm:grid-cols-3"><StatCard label="Total surat" value={letters.filter((item) => item.direction === letterTab).length} helper={'Surat ' + letterTab.toLowerCase()} icon={Mail}/><StatCard label="Draft" value={letters.filter((item) => item.direction === letterTab && item.status === 'Draft').length} helper="Belum final" icon={FileText} tone="amber"/><StatCard label={letterTab === 'Masuk' ? 'Diterima' : 'Terkirim'} value={letters.filter((item) => item.direction === letterTab && item.status === (letterTab === 'Masuk' ? 'Diterima' : 'Terkirim')).length} helper="Sudah tercatat" icon={CheckCircle2} tone="emerald"/></div>
         <div className="rounded-2xl border border-line bg-white p-4 shadow-sm"><div className="mb-3 flex flex-col gap-2 sm:flex-row">{searchBar('Cari nomor surat, pengirim, atau perihal...')}<select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="field-control min-h-10 sm:w-40"><option>Semua</option><option>Draft</option><option>Diterima</option><option>Terkirim</option></select></div><TableWrap><thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr>{['Nomor surat', 'Tanggal', 'Jenis', letterTab === 'Masuk' ? 'Pengirim' : 'Tujuan', 'Perihal', 'Status', 'Aksi'].map((x) => <th key={x} className="px-4 py-3">{x}</th>)}</tr></thead><tbody className="divide-y divide-line">{visibleLetters.map((item) => <tr key={item.id} className="hover:bg-slate-50/70"><td className="px-4 py-3 text-xs font-semibold text-ink">{item.number}</td><td className="px-4 py-3 whitespace-nowrap">{formatDate(item.date)}</td><td className="px-4 py-3">{item.category}</td><td className="px-4 py-3">{item.sender}</td><td className="px-4 py-3 font-medium text-ink">{item.subject}</td><td className="px-4 py-3"><StatusPill value={item.status}/></td><td className="px-4 py-3 text-right"><div className="flex justify-end gap-1"><button type="button" onClick={() => setDetail({ kind: 'letter', record: item })} className="icon-button" title="Lihat surat"><Eye size={16}/></button><button type="button" onClick={() => editRecord('letter', item)} className="icon-button" title="Edit surat"><Pencil size={16}/></button></div></td></tr>)}</tbody></TableWrap>{!visibleLetters.length && <EmptyRows/>}</div>
       </div>
     );
@@ -427,7 +552,6 @@ export default function StaffTUPage() {
     return (
       <div className="space-y-4">
         {moduleHeader('Inventaris Bengkel', 'Catat barang, lokasi, jumlah, dan kondisi sarana praktik.', 'Tambah Barang', () => startCreate('asset'), BriefcaseBusiness)}
-        <div className="grid gap-3 sm:grid-cols-3"><StatCard label="Jenis inventaris" value={assets.length} helper="Item tercatat" icon={Package}/><StatCard label="Kondisi baik" value={assets.filter((item) => item.condition === 'Baik').length} helper="Siap digunakan" icon={CheckCircle2} tone="emerald"/><StatCard label="Perlu tindakan" value={damagedAssets} helper="Perbaikan / rusak" icon={ClipboardCheck} tone="amber"/></div>
         <div className="rounded-2xl border border-line bg-white p-4 shadow-sm"><div className="mb-3 flex flex-col gap-2 sm:flex-row">{searchBar('Cari kode, nama barang, atau lokasi...')}<select value={assetCategory} onChange={(event) => setAssetCategory(event.target.value)} className="field-control min-h-10 sm:w-48"><option>Semua</option>{['Komputer', 'Alat praktik', 'Mesin', 'Perangkat kantor', 'Perlengkapan'].map((v) => <option key={v}>{v}</option>)}</select><select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="field-control min-h-10 sm:w-48"><option>Semua</option><option>Baik</option><option>Perlu Perbaikan</option><option>Rusak</option></select></div><TableWrap><thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr>{['Kode', 'Nama barang', 'Kategori', 'Lokasi', 'Jumlah', 'Kondisi', 'Aksi'].map((x) => <th key={x} className="px-4 py-3">{x}</th>)}</tr></thead><tbody className="divide-y divide-line">{visibleAssets.map((item) => <tr key={item.id} className="hover:bg-slate-50/70"><td className="px-4 py-3 text-xs font-semibold text-slate-500">{item.code}</td><td className="px-4 py-3 font-semibold text-ink">{item.name}</td><td className="px-4 py-3">{item.category}</td><td className="px-4 py-3">{item.workshop}</td><td className="px-4 py-3 tabular-nums">{item.quantity} {item.unit}</td><td className="px-4 py-3"><StatusPill value={item.condition}/></td><td className="px-4 py-3 text-right"><div className="flex justify-end gap-1"><button type="button" onClick={() => setDetail({ kind: 'asset', record: item })} className="icon-button" title="Detail barang"><Eye size={16}/></button><button type="button" onClick={() => editRecord('asset', item)} className="icon-button" title="Edit barang"><Pencil size={16}/></button></div></td></tr>)}</tbody></TableWrap>{!visibleAssets.length && <EmptyRows/>}</div>
       </div>
     );
@@ -437,7 +561,6 @@ export default function StaffTUPage() {
     return (
       <div className="space-y-4">
         {moduleHeader('Verifikasi PPDB/SPMB', 'Periksa kelengkapan dokumen dan hasil verifikasi pendaftar.', 'Tambah Pendaftar', () => startCreate('applicant'), FileCheck2)}
-        <div className="grid gap-3 sm:grid-cols-3"><StatCard label="Total pendaftar" value={applicants.length} helper="Data simulasi" icon={Users}/><StatCard label="Belum lengkap" value={unfinishedApplicants} helper="Perlu pemeriksaan" icon={ClipboardCheck} tone="amber"/><StatCard label="Diterima" value={applicants.filter((item) => item.status === 'Diterima').length} helper="Hasil seleksi" icon={BadgeCheck} tone="emerald"/></div>
         <div className="rounded-2xl border border-line bg-white p-4 shadow-sm"><div className="mb-3 flex flex-col gap-2 sm:flex-row">{searchBar('Cari nama, nomor daftar, NISN, atau asal sekolah...')}<select value={applicantFilter} onChange={(event) => setApplicantFilter(event.target.value)} className="field-control min-h-10 sm:w-52"><option>Semua</option><option>Menunggu Verifikasi</option><option>Perlu Dilengkapi</option><option>Terverifikasi</option><option>Diterima</option><option>Ditolak</option></select></div><TableWrap><thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr>{['Nomor daftar', 'Calon siswa', 'Asal sekolah', 'Jurusan', 'Dokumen', 'Status', 'Aksi'].map((x) => <th key={x} className="px-4 py-3">{x}</th>)}</tr></thead><tbody className="divide-y divide-line">{visibleApplicants.map((item) => <tr key={item.id} className="hover:bg-slate-50/70"><td className="px-4 py-3 text-xs font-semibold text-slate-500">{item.id}<p className="mt-0.5 font-normal">{formatDate(item.date)}</p></td><td className="px-4 py-3 font-semibold text-ink">{item.fullName}<p className="text-[11px] font-normal text-muted">NISN {item.nisn}</p></td><td className="px-4 py-3">{item.origin}</td><td className="px-4 py-3">{item.major}</td><td className="px-4 py-3 text-xs">{Object.values(item.docs).filter(Boolean).length}/4 berkas</td><td className="px-4 py-3"><StatusPill value={item.status}/></td><td className="px-4 py-3 text-right"><button type="button" onClick={() => setDetail({ kind: 'applicant', record: item })} className="button-secondary min-h-8 gap-1 px-2.5 text-xs">Verifikasi <ChevronRight size={13}/></button></td></tr>)}</tbody></TableWrap>{!visibleApplicants.length && <EmptyRows/>}</div>
       </div>
     );
