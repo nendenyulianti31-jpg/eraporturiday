@@ -6,6 +6,14 @@ import {
 } from 'lucide-react';
 
 const APPROVALS_STORAGE_KEY = 'siakad.kepala-tu.approvals.preview.v1';
+const LETTER_BRANDING_STORAGE_KEY = 'siakad.kepala-tu.letter-branding.preview.v1';
+
+function readLetterBranding() {
+  try {
+    const value = JSON.parse(window.localStorage.getItem(LETTER_BRANDING_STORAGE_KEY) || '{}');
+    return value && typeof value === 'object' ? value : {};
+  } catch { return {}; }
+}
 const LETTER_CATEGORIES = [
   { label: 'Administrasi Kesiswaan', items: [
     ['Surat Keterangan Aktif Sekolah', true], ['Surat Keterangan Berkelakuan Baik', true],
@@ -117,9 +125,22 @@ export default function KepalaTUPage() {
   const [letterType,setLetterType]=useState(LETTER_CATEGORIES[0].items[0][0]);
   const [letterFields,setLetterFields]=useState({ date: '2026-12-23', recipient: '', identity: '', className: '', purpose: '', notes: '' });
   const [letterRequiresSignature,setLetterRequiresSignature]=useState(true);
+  const [letterBranding,setLetterBranding]=useState(readLetterBranding);
+  const [includeStamp,setIncludeStamp]=useState(false);
+  const [printLetter,setPrintLetter]=useState(null);
   const current=MODULES[module];
   const visible=useMemo(()=>rows.filter(r=>(!module||r.module===module)&&[r.id,r.title,r.owner,r.unit,r.letterCategory,r.letterType,r.number].join(' ').toLowerCase().includes(query.toLowerCase())&&(status==='Semua'||r.status===status)),[rows,module,query,status]);
   const pending=rows.filter(r=>r.status.includes('Menunggu')||r.status.includes('Pending')).length;
+  useEffect(() => {
+    if (!printLetter) return undefined;
+    const timer = window.setTimeout(() => window.print(), 180);
+    const afterPrint = () => setPrintLetter(null);
+    window.addEventListener('afterprint', afterPrint);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('afterprint', afterPrint);
+    };
+  }, [printLetter]);
   useEffect(() => {
     const refresh = () => {
       const shared = readOperatorApprovals();
@@ -149,11 +170,41 @@ export default function KepalaTUPage() {
     setSelected(null);
   };
   const open=(key)=>{setQuery('');setStatus('Semua');setParams(key?{module:key}:{});};
+  const saveBrandingAsset = (field, file) => {
+    if (!file) return;
+    if (!['image/png','image/jpeg','image/webp'].includes(file.type)) {
+      window.alert('Gunakan file gambar PNG, JPG, atau WebP.');
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      window.alert('Ukuran gambar maksimal 2 MB agar penyimpanan preview tetap ringan.');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const next = { ...letterBranding, [field]: { name: file.name, type: file.type, dataUrl: String(reader.result || '') } };
+      try {
+        window.localStorage.setItem(LETTER_BRANDING_STORAGE_KEY, JSON.stringify(next));
+        setLetterBranding(next);
+      } catch {
+        window.alert('Gambar tidak dapat disimpan di penyimpanan browser. Coba file yang lebih kecil.');
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+  const removeBrandingAsset = (field) => {
+    const next = { ...letterBranding, [field]: null };
+    try {
+      window.localStorage.setItem(LETTER_BRANDING_STORAGE_KEY, JSON.stringify(next));
+      setLetterBranding(next);
+    } catch { window.alert('Pengaturan gambar belum dapat diperbarui.'); }
+  };
   const openLetterComposer = () => {
     const category = LETTER_CATEGORIES.find((item) => item.label === letterCategory) || LETTER_CATEGORIES[0];
     const template = category.items.find((item) => item[0] === letterType) || category.items[0];
     setLetterRequiresSignature(Boolean(template[1]));
     setLetterFields({ date: '2026-12-23', recipient: '', identity: '', className: '', purpose: '', notes: '' });
+    setIncludeStamp(false);
     setLetterModal(true);
   };
   const saveLetter = (event) => {
@@ -170,7 +221,9 @@ export default function KepalaTUPage() {
       date: letterFields.date, due: letterFields.date, priority: 'Normal',
       status: 'Draft', requiresPrincipalSignature: Boolean(template[1]),
       recipient: letterFields.recipient, identity: letterFields.identity, className: letterFields.className,
-      purpose: letterFields.purpose, detail: [letterFields.recipient,letterFields.identity,letterFields.className,letterFields.purpose,letterFields.notes].filter(Boolean).join(' · ')
+      purpose: letterFields.purpose, notes: letterFields.notes,
+      stampEnabled: Boolean(includeStamp && letterBranding.schoolStamp?.dataUrl),
+      detail: [letterFields.recipient,letterFields.identity,letterFields.className,letterFields.purpose,letterFields.notes].filter(Boolean).join(' · ')
     };
     setRows((currentRows) => [record, ...currentRows]);
     setLetterModal(false);
@@ -199,6 +252,19 @@ export default function KepalaTUPage() {
         {NAV.map(([key,label])=><button key={key} onClick={()=>open(key)} className="flex min-h-16 items-center gap-3 rounded-xl border border-line bg-white p-4 text-left transition hover:border-brand-300 hover:bg-brand-50/30"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-50 text-brand-700"><ClipboardList size={18}/></span><span className="min-w-0 flex-1 text-sm font-semibold">{label}</span><ChevronRight size={16} className="text-muted"/></button>)}
       </section>
     </div> : <section className="rounded-2xl border border-line bg-white p-4">
+      {module==='surat'&&<section className="mb-4 rounded-xl border border-line bg-white p-4">
+        <div className="mb-3"><h2 className="text-sm font-bold text-ink">Pengaturan Kop & Atribut Surat</h2><p className="mt-1 text-xs text-muted">Unggah gambar yang akan digunakan pada hasil cetak surat. Format PNG, JPG, atau WebP, maksimal 2 MB per gambar.</p></div>
+        <div className="grid gap-4 md:grid-cols-3">
+          {[[ 'letterhead', 'Kop Surat', 'Gambar kop lengkap sekolah' ],[ 'principalSignature', 'Tanda Tangan Kepala Sekolah', 'Ditampilkan setelah surat disahkan' ],[ 'schoolStamp', 'Cap Sekolah', 'Opsional, dapat dipilih per surat' ]].map(([field,label,hint])=><div key={field} className="min-w-0 rounded-xl border border-line p-3">
+            <div className="text-sm font-semibold text-ink">{label}</div><p className="mt-1 min-h-8 text-[11px] text-muted">{hint}</p>
+            {letterBranding[field]?.dataUrl?<div className="mt-2 flex min-h-24 items-center justify-center rounded-lg bg-slate-50 p-2"><img src={letterBranding[field].dataUrl} alt={label} className="max-h-24 max-w-full object-contain"/></div>:<div className="mt-2 flex min-h-24 items-center justify-center rounded-lg border border-dashed border-slate-300 bg-slate-50 text-xs text-muted">Belum diunggah</div>}
+            {letterBranding[field]?.name&&<p className="mt-2 truncate text-[11px] text-muted" title={letterBranding[field].name}>{letterBranding[field].name}</p>}
+            <input type="file" accept="image/png,image/jpeg,image/webp" onChange={(event)=>{saveBrandingAsset(field,event.target.files?.[0]);event.target.value='';}} className="mt-3 block w-full text-xs file:mr-2 file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:font-semibold file:text-brand-700" aria-label={'Unggah '+label}/>
+            {letterBranding[field]?.dataUrl&&<button type="button" onClick={()=>removeBrandingAsset(field)} className="mt-2 text-xs font-semibold text-red-600">Hapus gambar</button>}
+          </div>)}
+        </div>
+        <p className="mt-3 text-[11px] text-muted">Aset tersimpan di browser pada perangkat ini untuk keperluan preview, belum masuk ke database atau Google Drive sekolah.</p>
+      </section>}
       {module==='surat'&&<div className="mb-4 rounded-xl border border-line bg-slate-50/70 p-3">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"><div><h2 className="text-sm font-semibold text-ink">Katalog Template Surat</h2><p className="mt-1 text-xs text-muted">24 jenis surat, dikelompokkan dalam empat kategori.</p></div><span className="text-xs font-semibold text-brand-700">4 kategori · 24 template</span></div>
         <div className="mt-3 flex flex-wrap gap-2">{LETTER_CATEGORIES.map((item)=><span key={item.label} className="rounded-full border border-line bg-white px-3 py-1.5 text-xs text-slate-600">{item.label} · {item.items.length}</span>)}</div>
@@ -223,7 +289,8 @@ export default function KepalaTUPage() {
           <label className="block"><span className="form-label">Kelas / Unit (opsional)</span><input value={letterFields.className} onChange={(event)=>setLetterFields((old)=>({...old,className:event.target.value}))} className="field-control min-h-10"/></label>
           <label className="block sm:col-span-2"><span className="form-label">Keperluan / Isi Pokok</span><textarea rows={3} value={letterFields.purpose} onChange={(event)=>setLetterFields((old)=>({...old,purpose:event.target.value}))} className="field-control min-h-24 resize-y"/></label>
           <label className="block sm:col-span-2"><span className="form-label">Catatan tambahan</span><textarea rows={2} value={letterFields.notes} onChange={(event)=>setLetterFields((old)=>({...old,notes:event.target.value}))} className="field-control min-h-20 resize-y"/></label>
-          <div className="rounded-xl bg-slate-50 p-3 text-xs text-muted sm:col-span-2">Nomor surat dibuat otomatis sebagai nomor draft preview. Perlu tanda tangan Kepala Sekolah: {letterRequiresSignature?'Ya':'Tidak'}.</div>
+          {letterBranding.schoolStamp?.dataUrl&&<label className="flex items-center gap-3 rounded-xl border border-line px-3 py-3 text-sm sm:col-span-2"><input type="checkbox" checked={includeStamp} onChange={(event)=>setIncludeStamp(event.target.checked)} className="h-4 w-4 rounded border-line text-brand-600"/><span><strong>Sertakan cap sekolah</strong><span className="mt-0.5 block text-xs text-muted">Opsional untuk surat ini saja.</span></span></label>}
+          <div className="rounded-xl bg-slate-50 p-3 text-xs text-muted sm:col-span-2">Nomor surat dibuat otomatis sebagai nomor draft preview. Perlu tanda tangan Kepala Sekolah: {letterRequiresSignature?'Ya':'Tidak'}. Kop surat dan tanda tangan akan digunakan pada hasil cetak; cap mengikuti pilihan di atas.</div>
         </div>
         <div className="flex justify-end gap-2 border-t border-line bg-slate-50 p-4"><button type="button" onClick={()=>setLetterModal(false)} className="button-secondary min-h-10">Batal</button><button type="submit" className="button-primary min-h-10">Simpan Draft Surat</button></div>
       </form>
@@ -234,10 +301,21 @@ export default function KepalaTUPage() {
         <div className="space-y-3 p-5 text-sm"><p><span className="text-muted">Penanggung jawab: </span><strong>{selected.owner}</strong></p><p><span className="text-muted">Unit: </span><strong>{selected.unit}</strong></p><p><span className="text-muted">Tanggal: </span><strong>{selected.date}</strong></p><p><span className="text-muted">Tenggat: </span><strong>{selected.due}</strong></p><p><span className="text-muted">Detail: </span>{selected.detail}</p>{selected.source==='operator-dapodik'&&<><p><span className="text-muted">NIS: </span><strong>{selected.nis||'—'}</strong></p><p><span className="text-muted">Nama orang tua / wali: </span><strong>{selected.parentName||'—'}</strong></p><p><span className="text-muted">Sekolah asal / tujuan: </span><strong>{selected.destination||'—'}</strong></p><p><span className="text-muted">Surat permohonan: </span><strong className="break-all">{selected.attachmentName||'Nama berkas tidak tercatat'}</strong></p></>}{selected.module==='surat'&&<><p><span className="text-muted">Kategori: </span><strong>{selected.letterCategory}</strong></p><p><span className="text-muted">Nomor draft: </span><strong>{selected.number}</strong></p><p><span className="text-muted">Penerima: </span><strong>{selected.recipient}</strong></p></>}<p><span className="text-muted">Status: </span><Pill value={selected.status}/></p></div>
         <div className="flex flex-wrap justify-end gap-2 border-t border-line bg-slate-50 p-4">
           <button onClick={()=>setSelected(null)} className="button-secondary min-h-10">Tutup</button>
-          {selected.module==='surat'&&selected.status==='Draft'&&<button onClick={()=>updateStatus(selected.id,selected.requiresPrincipalSignature?'Menunggu TTD Kepala Sekolah':'Terbit')} className="button-primary min-h-10 gap-2"><Check size={15}/>{selected.requiresPrincipalSignature?'Ajukan TTD Kepala Sekolah':'Terbitkan Surat'}</button>}{selected.module==='surat'&&selected.status==='Menunggu TTD Kepala Sekolah'&&<span className="self-center text-xs font-semibold text-amber-700">Menunggu tanda tangan Kepala Sekolah</span>}{selected.module==='surat'&&selected.status==='Terbit'&&<button onClick={()=>window.print()} className="button-secondary min-h-10 gap-2"><FileText size={15}/>Cetak Surat</button>}{(selected.status.includes('Menunggu')||selected.status.includes('Pending'))&&selected.module!=='surat'&&<><button onClick={()=>updateStatus(selected.id,'Ditolak')} className="button-secondary min-h-10 gap-2"><X size={15}/>Tolak / Kembalikan</button><button onClick={()=>updateStatus(selected.id,selected.module==='monitoring'?'Selesai':'Disetujui')} className="button-primary min-h-10 gap-2"><Check size={15}/>{selected.module==='monitoring'?'Tandai Selesai':'Setujui'}</button></>}
+          {selected.module==='surat'&&selected.status==='Draft'&&<button onClick={()=>updateStatus(selected.id,selected.requiresPrincipalSignature?'Menunggu TTD Kepala Sekolah':'Terbit')} className="button-primary min-h-10 gap-2"><Check size={15}/>{selected.requiresPrincipalSignature?'Ajukan TTD Kepala Sekolah':'Terbitkan Surat'}</button>}{selected.module==='surat'&&selected.status==='Menunggu TTD Kepala Sekolah'&&<><span className="self-center text-xs font-semibold text-amber-700">Menunggu tanda tangan Kepala Sekolah</span><button onClick={()=>updateStatus(selected.id,'Terbit')} className="button-primary min-h-10 gap-2"><Check size={15}/>Konfirmasi TTD & Terbitkan</button></>}{selected.module==='surat'&&selected.status==='Terbit'&&<button onClick={()=>setPrintLetter(selected)} className="button-secondary min-h-10 gap-2"><FileText size={15}/>Pratinjau & Cetak Surat</button>}{(selected.status.includes('Menunggu')||selected.status.includes('Pending'))&&selected.module!=='surat'&&<><button onClick={()=>updateStatus(selected.id,'Ditolak')} className="button-secondary min-h-10 gap-2"><X size={15}/>Tolak / Kembalikan</button><button onClick={()=>updateStatus(selected.id,selected.module==='monitoring'?'Selesai':'Disetujui')} className="button-primary min-h-10 gap-2"><Check size={15}/>{selected.module==='monitoring'?'Tandai Selesai':'Setujui'}</button></>}
           {!selected.status.includes('Menunggu')&&!selected.status.includes('Pending')&&selected.module!=='surat'&&<button onClick={()=>updateStatus(selected.id,'Selesai')} className="button-primary min-h-10 gap-2"><CheckCircle2 size={15}/>Tandai Selesai</button>}
         </div>
       </section>
     </div>}
+    {printLetter&&<>
+      <style>{`@page{size:A4;margin:20mm 25mm;} .letter-print-root{position:fixed;left:-120vw;top:0;width:210mm;background:#fff;color:#000;} .letter-print-document{font-family:'Times New Roman',Times,serif;font-size:12pt;line-height:1.5;color:#000;} .letter-print-document img{max-width:100%;} @media print{html,body{background:#fff!important;}body *{visibility:hidden!important;}.letter-print-root,.letter-print-root *{visibility:visible!important;}.letter-print-root{display:block!important;position:absolute!important;left:0!important;top:0!important;width:100%!important;margin:0!important;padding:0!important;background:#fff!important;}.letter-print-document{font-family:'Times New Roman',Times,serif!important;font-size:12pt!important;line-height:1.5!important;color:#000!important;}.letter-print-document .letter-body{white-space:pre-wrap;}.letter-print-document .letter-head-img{display:block;width:100%;max-height:38mm;object-fit:contain;margin:0 auto 8mm;}.letter-print-document .letter-signature{height:26mm;max-width:42mm;object-fit:contain;}.letter-print-document .letter-stamp{position:absolute;right:22mm;bottom:7mm;width:28mm;height:28mm;object-fit:contain;opacity:.9;}.letter-print-document .letter-sign-area{position:relative;min-height:55mm;page-break-inside:avoid;}}</style>
+      <div className="letter-print-root" aria-hidden="true"><article className="letter-print-document">
+        {letterBranding.letterhead?.dataUrl?<img src={letterBranding.letterhead.dataUrl} alt="Kop surat" className="letter-head-img"/>:<div className="mb-8 border-b-4 border-double border-black pb-3 text-center"><div className="text-xl font-bold uppercase">SMK TUTWURI HANDAYANI</div><div className="text-sm">Kop surat sekolah belum diunggah</div></div>}
+        <div className="mb-6 text-right">Cimahi, {new Date((printLetter.date||'2026-12-23')+'T00:00:00').toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'})}</div>
+        <div className="mb-5"><div>Nomor: {printLetter.number||'—'}</div><div>Perihal: {printLetter.letterType||printLetter.title}</div></div>
+        <div className="mb-5">Yth.<br/><strong>{printLetter.recipient||'Penerima Surat'}</strong>{printLetter.className?<><br/>{printLetter.className}</>:null}<br/>di Tempat</div>
+        <div className="letter-body text-justify">Dengan hormat,{'\n\n'}{printLetter.purpose||'Dengan ini kami menyampaikan keperluan sebagaimana perihal surat tersebut.'}{printLetter.identity?'\n\nIdentitas: '+printLetter.identity:''}{printLetter.notes?'\n\nCatatan: '+printLetter.notes:''}{'\n\n'}Demikian surat ini disampaikan. Atas perhatian dan kerja samanya, kami ucapkan terima kasih.</div>
+        <div className="letter-sign-area mt-8 flex justify-end"><div className="relative w-64 text-center">{printLetter.requiresPrincipalSignature&&<><div>Cimahi, {new Date((printLetter.date||'2026-12-23')+'T00:00:00').toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'})}</div><div>Kepala Sekolah,</div>{letterBranding.principalSignature?.dataUrl?<img src={letterBranding.principalSignature.dataUrl} alt="Tanda tangan Kepala Sekolah" className="letter-signature mx-auto"/>:<div className="h-14"/>}{printLetter.stampEnabled&&letterBranding.schoolStamp?.dataUrl&&<img src={letterBranding.schoolStamp.dataUrl} alt="Cap sekolah" className="letter-stamp"/>}<div><strong>( __________________________ )</strong></div></>}</div></div>
+      </article></div>
+    </>}
   </div>;
 }
