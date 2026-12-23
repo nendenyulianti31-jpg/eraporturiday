@@ -17,6 +17,7 @@ const MODULES = [
   { id: 'ppdb', title: 'PPDB / SPMB', subtitle: 'Biodata, dokumen, dan penerimaan siswa baru', icon: FileCheck2, tone: 'rose' },
   { id: 'gtk', title: 'Data GTK', subtitle: 'Biodata, pendidikan, dan SK guru / tendik', icon: Users, tone: 'blue' },
   { id: 'presensi', title: 'Rekap Presensi', subtitle: 'Impor mesin, izin, sakit, dan rekap bulanan', icon: CalendarDays, tone: 'violet' },
+  { id: 'ruangan', title: 'Peminjaman Ruangan', subtitle: 'Jadwal pemakaian aula, ruang rapat, dan lab', icon: Building2, tone: 'emerald' },
   { id: 'buku', title: 'Rekap Buku', subtitle: 'Buku induk, mutasi, agenda surat, dan inventaris', icon: Archive, tone: 'amber' }
 ];
 
@@ -525,6 +526,101 @@ export default function StaffTUPage() {
     );
   }
 
+  function renderGtk() {
+    return (
+      <div className="space-y-4">
+        {moduleHeader('Data GTK', 'Kelola biodata guru dan tenaga kependidikan beserta berkas kepegawaiannya.', 'Entri GTK Baru', () => startCreate('gtk'), Users)}
+        <div className="rounded-2xl border border-line bg-white p-4 shadow-sm">
+          <div className="mb-3 flex flex-col gap-2 sm:flex-row">
+            {searchBar('Cari nama, NIK, NIP, NUPTK, atau jabatan...')}
+            <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="field-control min-h-10 sm:w-40"><option>Semua</option><option>Aktif</option><option>Nonaktif</option></select>
+            <button type="button" onClick={() => exportRows('data-gtk-preview.csv', teachers)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button>
+          </div>
+          <TableWrap>
+            <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr>{['NIK','NIP / NUPTK','Nama GTK','Pendidikan','Jabatan','Berkas SK','Status','Aksi'].map((x) => <th key={x} className="px-4 py-3">{x}</th>)}</tr></thead>
+            <tbody className="divide-y divide-line">{teachers.filter((item) => [item.nik,item.nip,item.nuptk,item.fullName,item.role].join(' ').toLowerCase().includes(query.toLowerCase()) && (statusFilter === 'Semua' || item.status === statusFilter)).map((item) => <tr key={item.id} className="hover:bg-slate-50/70">
+              <td className="px-4 py-3 text-xs">{item.nik || '—'}</td><td className="px-4 py-3 text-xs">{item.nip || '—'}<p className="text-[11px] text-muted">NUPTK {item.nuptk || '—'}</p></td>
+              <td className="px-4 py-3 font-semibold text-ink">{item.fullName}</td><td className="px-4 py-3">{item.education || '—'}</td><td className="px-4 py-3">{item.role}</td>
+              <td className="px-4 py-3 text-xs">{item.appointmentFile?.name || 'Belum diunggah'}</td><td className="px-4 py-3"><StatusPill value={item.status}/></td>
+              <td className="px-4 py-3 text-right"><button type="button" onClick={() => editRecord('gtk', item)} className="icon-button" title="Edit data GTK"><Pencil size={16}/></button></td>
+            </tr>)}</tbody>
+          </TableWrap>
+          {!teachers.length && <EmptyRows/>}
+        </div>
+      </div>
+    );
+  }
+
+  function renderAttendance() {
+    const rows = attendanceRecords
+      .filter((item) => String(item.date || '').startsWith(attendanceMonth))
+      .filter((item) => attendanceCategory === 'Semua' || item.group === attendanceCategory)
+      .filter((item) => [item.name,item.className,item.status,item.source].join(' ').toLowerCase().includes(query.toLowerCase()));
+    return (
+      <div className="space-y-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div><h2 className="text-base font-bold text-ink">Rekap Presensi Harian dan Bulanan</h2></div>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => startCreate('attendance')} className="button-primary min-h-10 gap-2"><Plus size={15}/>Input Keterangan</button>
+            <label className="button-secondary min-h-10 cursor-pointer gap-2"><Download size={15}/>Impor CSV Mesin<input type="file" accept=".csv,text/csv" className="sr-only" onChange={handleAttendanceImport}/></label>
+            <button type="button" onClick={() => window.print()} className="button-secondary min-h-10 gap-2"><FileText size={15}/>Cetak Bulanan</button>
+            <button type="button" onClick={() => exportRows('rekap-presensi-' + attendanceMonth + '.csv', rows)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button>
+          </div>
+        </div>
+        <div className="rounded-2xl border border-line bg-white p-4 shadow-sm">
+          <div className="mb-3 grid gap-2 sm:grid-cols-[180px_180px_1fr]">
+            <label className="block"><span className="form-label">Bulan rekap</span><input type="month" value={attendanceMonth} onChange={(event) => setAttendanceMonth(event.target.value)} className="field-control min-h-10"/></label>
+            <label className="block"><span className="form-label">Kategori</span><select value={attendanceCategory} onChange={(event) => setAttendanceCategory(event.target.value)} className="field-control min-h-10"><option>Semua</option><option>Siswa</option><option>Guru</option><option>Staf</option></select></label>
+            {searchBar('Cari nama, kelas, status, atau sumber...')}
+          </div>
+          <TableWrap><thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr>{['Tanggal','Nama','Kategori','Kelas / Unit','Keterangan','Jam','Sumber'].map((x) => <th key={x} className="px-4 py-3">{x}</th>)}</tr></thead>
+            <tbody className="divide-y divide-line">{rows.map((item) => <tr key={item.id} className="hover:bg-slate-50/70"><td className="px-4 py-3 whitespace-nowrap">{formatDate(item.date)}</td><td className="px-4 py-3 font-semibold text-ink">{item.name}</td><td className="px-4 py-3">{item.group}</td><td className="px-4 py-3">{item.className || '—'}</td><td className="px-4 py-3"><StatusPill value={item.status}/></td><td className="px-4 py-3">{item.time || '—'}</td><td className="px-4 py-3 text-xs text-muted">{item.source || 'Input TU'}</td></tr>)}</tbody>
+          </TableWrap>
+          {!rows.length && <EmptyRows title="Tidak ada presensi pada periode ini"/>}
+          <p className="mt-3 text-xs text-muted">Format impor: tanggal, nama, kategori, kelas/unit, status, jam masuk. Preview menerima CSV; format mesin harus disesuaikan saat integrasi.</p>
+        </div>
+      </div>
+    );
+  }
+
+  function renderRoomBookings() {
+    const rows = roomBookings.filter((item) => [item.id,item.room,item.requester,item.activity].join(' ').toLowerCase().includes(query.toLowerCase()) && (statusFilter === 'Semua' || item.status === statusFilter));
+    return (
+      <div className="space-y-4">
+        {moduleHeader('Peminjaman Ruangan', 'Catat pemakaian aula, ruang rapat, dan laboratorium agar jadwal tidak bertabrakan.', 'Jadwalkan Ruangan', () => startCreate('roomBooking'), Building2)}
+        <div className="rounded-2xl border border-line bg-white p-4 shadow-sm">
+          <div className="mb-3 flex flex-col gap-2 sm:flex-row">{searchBar('Cari ruangan, peminjam, kegiatan...')}<select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="field-control min-h-10 sm:w-52"><option>Semua</option><option>Menunggu Persetujuan</option><option>Disetujui</option><option>Ditolak</option></select><button type="button" onClick={() => exportRows('peminjaman-ruangan-preview.csv', rows)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button></div>
+          <TableWrap><thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr>{['Tanggal','Ruangan','Peminjam','Kegiatan','Waktu','Status','Aksi'].map((x) => <th key={x} className="px-4 py-3">{x}</th>)}</tr></thead><tbody className="divide-y divide-line">{rows.map((item) => <tr key={item.id}><td className="px-4 py-3 whitespace-nowrap">{formatDate(item.date)}</td><td className="px-4 py-3 font-semibold">{item.room}</td><td className="px-4 py-3">{item.requester}</td><td className="px-4 py-3">{item.activity}</td><td className="px-4 py-3 whitespace-nowrap">{item.startTime}–{item.endTime}</td><td className="px-4 py-3"><StatusPill value={item.status}/></td><td className="px-4 py-3 text-right"><button type="button" onClick={() => editRecord('roomBooking', item)} className="icon-button" title="Edit jadwal"><Pencil size={16}/></button></td></tr>)}</tbody></TableWrap>
+          {!rows.length && <EmptyRows/>}
+        </div>
+      </div>
+    );
+  }
+
+  function renderBooks() {
+    const books = {
+      induk: { title:'Buku Induk Siswa', rows:students.map((item)=>({NIS:item.nis,NISN:item.nisn,Nama:item.fullName,Kelas:item.className,Jurusan:item.major,Status:item.status})) },
+      mutasi: { title:'Buku Mutasi Siswa', rows:mutations.map((item)=>({Nomor:item.id,Tanggal:item.date,Nama:item.student,NIS:item.nis,Jenis:item.type,Tujuan:item.destination,Status:item.status})) },
+      agenda: { title:'Buku Agenda Surat', rows:letters.map((item)=>({Nomor:item.number,Tanggal:item.date,Arah:item.direction,Jenis:item.category,Perihal:item.subject,Status:item.status})) },
+      inventaris: { title:'Buku Inventaris Sarpras', rows:assets.map((item)=>({Kode:item.code,Nama:item.name,Kategori:item.category,Lokasi:item.workshop,Jumlah:item.quantity,Kondisi:item.condition})) }
+    };
+    const selectedBook=books[bookType];
+    const rows=selectedBook.rows.filter((item)=>Object.values(item).join(' ').toLowerCase().includes(query.toLowerCase()));
+    return (
+      <div className="space-y-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div><h2 className="text-base font-bold text-ink">Rekap Buku Administrasi</h2></div>
+          <div className="flex flex-wrap gap-2"><button type="button" onClick={()=>exportRows('rekap-'+bookType+'-preview.csv',rows)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button><button type="button" onClick={()=>window.print()} className="button-secondary min-h-10 gap-2"><FileText size={15}/>Cetak</button></div>
+        </div>
+        <section className="rounded-2xl border border-line bg-white p-4 shadow-sm">
+          <div className="mb-3 grid gap-2 sm:grid-cols-[260px_1fr]"><label className="block"><span className="form-label">Jenis buku</span><select value={bookType} onChange={(event)=>{setBookType(event.target.value);setQuery('');}} className="field-control min-h-10"><option value="induk">Buku Induk Siswa</option><option value="mutasi">Buku Mutasi Siswa</option><option value="agenda">Buku Agenda Surat</option><option value="inventaris">Buku Inventaris Sarpras</option></select></label>{searchBar('Cari data dalam buku...')}</div>
+          <TableWrap><thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr>{Object.keys(rows[0]||selectedBook.rows[0]||{}).map((key)=><th key={key} className="px-4 py-3">{key}</th>)}</tr></thead><tbody className="divide-y divide-line">{rows.map((item,index)=><tr key={index}>{Object.values(item).map((value,i)=><td key={i} className="px-4 py-3">{value||'—'}</td>)}</tr>)}</tbody></TableWrap>
+          {!rows.length&&<EmptyRows/>}
+        </section>
+      </div>
+    );
+  }
+
   function renderMutations() {
     return (
       <div className="space-y-4">
@@ -561,7 +657,7 @@ export default function StaffTUPage() {
     return (
       <div className="space-y-4">
         {moduleHeader('Verifikasi PPDB/SPMB', 'Periksa kelengkapan dokumen dan hasil verifikasi pendaftar.', 'Tambah Pendaftar', () => startCreate('applicant'), FileCheck2)}
-        <div className="rounded-2xl border border-line bg-white p-4 shadow-sm"><div className="mb-3 flex flex-col gap-2 sm:flex-row">{searchBar('Cari nama, nomor daftar, NISN, atau asal sekolah...')}<select value={applicantFilter} onChange={(event) => setApplicantFilter(event.target.value)} className="field-control min-h-10 sm:w-52"><option>Semua</option><option>Menunggu Verifikasi</option><option>Perlu Dilengkapi</option><option>Terverifikasi</option><option>Diterima</option><option>Ditolak</option></select></div><TableWrap><thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr>{['Nomor daftar', 'Calon siswa', 'Asal sekolah', 'Jurusan', 'Dokumen', 'Status', 'Aksi'].map((x) => <th key={x} className="px-4 py-3">{x}</th>)}</tr></thead><tbody className="divide-y divide-line">{visibleApplicants.map((item) => <tr key={item.id} className="hover:bg-slate-50/70"><td className="px-4 py-3 text-xs font-semibold text-slate-500">{item.id}<p className="mt-0.5 font-normal">{formatDate(item.date)}</p></td><td className="px-4 py-3 font-semibold text-ink">{item.fullName}<p className="text-[11px] font-normal text-muted">NISN {item.nisn}</p></td><td className="px-4 py-3">{item.origin}</td><td className="px-4 py-3">{item.major}</td><td className="px-4 py-3 text-xs">{Object.values(item.docs).filter(Boolean).length}/4 berkas</td><td className="px-4 py-3"><StatusPill value={item.status}/></td><td className="px-4 py-3 text-right"><button type="button" onClick={() => setDetail({ kind: 'applicant', record: item })} className="button-secondary min-h-8 gap-1 px-2.5 text-xs">Verifikasi <ChevronRight size={13}/></button></td></tr>)}</tbody></TableWrap>{!visibleApplicants.length && <EmptyRows/>}</div>
+        <div className="rounded-2xl border border-line bg-white p-4 shadow-sm"><div className="mb-3 flex flex-col gap-2 sm:flex-row">{searchBar('Cari nama, nomor daftar, NISN, atau asal sekolah...')}<select value={applicantFilter} onChange={(event) => setApplicantFilter(event.target.value)} className="field-control min-h-10 sm:w-52"><option>Semua</option><option>Menunggu Verifikasi</option><option>Perlu Dilengkapi</option><option>Terverifikasi</option><option>Diterima</option><option>Ditolak</option></select></div><TableWrap><thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr>{['Nomor daftar', 'Calon siswa', 'Asal sekolah', 'Jurusan', 'Dokumen', 'Status', 'Aksi'].map((x) => <th key={x} className="px-4 py-3">{x}</th>)}</tr></thead><tbody className="divide-y divide-line">{visibleApplicants.map((item) => <tr key={item.id} className="hover:bg-slate-50/70"><td className="px-4 py-3 text-xs font-semibold text-slate-500">{item.id}<p className="mt-0.5 font-normal">{formatDate(item.date)}</p></td><td className="px-4 py-3 font-semibold text-ink">{item.fullName}<p className="text-[11px] font-normal text-muted">NISN {item.nisn}</p></td><td className="px-4 py-3">{item.origin}</td><td className="px-4 py-3">{item.major}</td><td className="px-4 py-3 text-xs">{Object.values(item.docs).filter(Boolean).length}/4 berkas{item.generatedNis && <p className="mt-0.5 font-semibold text-emerald-700">NIS {item.generatedNis}</p>}</td><td className="px-4 py-3"><StatusPill value={item.status}/></td><td className="px-4 py-3 text-right"><button type="button" onClick={() => setDetail({ kind: 'applicant', record: item })} className="button-secondary min-h-8 gap-1 px-2.5 text-xs">Verifikasi <ChevronRight size={13}/></button></td></tr>)}</tbody></TableWrap>{!visibleApplicants.length && <EmptyRows/>}</div>
       </div>
     );
   }
@@ -574,7 +670,7 @@ export default function StaffTUPage() {
     if (detail.kind === 'applicant') {
       const current = applicants.find((item) => item.id === record.id) || record;
       const docLabels = [{ key: 'kk', label: 'Kartu Keluarga' }, { key: 'akta', label: 'Akta Kelahiran' }, { key: 'ijazah', label: 'Ijazah / SKL' }, { key: 'photo', label: 'Pas foto' }];
-      return <DetailModal title={current.fullName} subtitle={current.id + ' · Pendaftar ' + formatDate(current.date)} onClose={close} footer={<><button type="button" onClick={() => updateApplicantStatus(current, 'Ditolak')} className="button-secondary min-h-10">Tolak</button><button type="button" onClick={() => updateApplicantStatus(current, Object.values(current.docs).every(Boolean) ? 'Diterima' : 'Perlu Dilengkapi')} className="button-primary min-h-10 gap-2"><Check size={15}/>Tetapkan hasil</button></>}><div className="grid gap-3 sm:grid-cols-2"><DetailLine label="NISN" value={current.nisn}/><DetailLine label="Asal sekolah" value={current.origin}/><DetailLine label="Pilihan jurusan" value={current.major}/><DetailLine label="No. HP orang tua" value={current.phone}/></div><DetailLine label="Alamat" value={current.address}/><div className="rounded-xl border border-line p-3"><p className="mb-2 text-xs font-bold text-ink">Checklist dokumen</p><div className="space-y-2">{docLabels.map((doc) => <label key={doc.key} className="flex min-h-10 items-center gap-3 rounded-lg px-2 hover:bg-slate-50"><input type="checkbox" checked={Boolean(current.docs?.[doc.key])} onChange={() => toggleDocument(current, doc.key)} className="h-4 w-4 rounded border-line text-brand-600"/><span className="flex-1 text-sm text-ink">{doc.label}</span>{current.docs?.[doc.key] ? <StatusPill value="Terverifikasi"/> : <StatusPill value="Perlu Dilengkapi"/>}</label>)}</div></div><DetailLine label="Status" value={<StatusPill value={current.status}/>}/></DetailModal>;
+      return <DetailModal title={current.fullName} subtitle={current.id + ' · Pendaftar ' + formatDate(current.date)} onClose={close} footer={<><button type="button" onClick={() => updateApplicantStatus(current, 'Ditolak')} className="button-secondary min-h-10">Tolak</button><button type="button" onClick={() => updateApplicantStatus(current, Object.values(current.docs).every(Boolean) ? 'Diterima' : 'Perlu Dilengkapi')} className="button-primary min-h-10 gap-2"><Check size={15}/>Tetapkan hasil</button></>}><div className="grid gap-3 sm:grid-cols-2"><DetailLine label="NISN" value={current.nisn}/><DetailLine label="NIS hasil generate" value={current.generatedNis || 'Dibuat saat diterima'}/><DetailLine label="Tempat / tanggal lahir" value={(current.birthPlace || '—') + ' / ' + formatDate(current.birthDate)}/><DetailLine label="Nama orang tua" value={(current.fatherName || '—') + ' / ' + (current.motherName || '—')}/><DetailLine label="Berkas scan" value={['kk','akta','ijazah'].map((key)=>current.docFiles?.[key]?.name || 'Belum ada').join(' · ')}/><DetailLine label="Asal sekolah" value={current.origin}/><DetailLine label="Pilihan jurusan" value={current.major}/><DetailLine label="No. HP orang tua" value={current.phone}/></div><DetailLine label="Alamat" value={current.address}/><div className="rounded-xl border border-line p-3"><p className="mb-2 text-xs font-bold text-ink">Checklist dokumen</p><div className="space-y-2">{docLabels.map((doc) => <label key={doc.key} className="flex min-h-10 items-center gap-3 rounded-lg px-2 hover:bg-slate-50"><input type="checkbox" checked={Boolean(current.docs?.[doc.key])} onChange={() => toggleDocument(current, doc.key)} className="h-4 w-4 rounded border-line text-brand-600"/><span className="flex-1 text-sm text-ink">{doc.label}</span>{current.docs?.[doc.key] ? <StatusPill value="Terverifikasi"/> : <StatusPill value="Perlu Dilengkapi"/>}</label>)}</div></div><DetailLine label="Status" value={<StatusPill value={current.status}/>}/></DetailModal>;
     }
     if (detail.kind === 'letter') return <DetailModal title={record.subject} subtitle={record.number} onClose={close} footer={<button type="button" onClick={() => { setDetail(null); editRecord('letter', record); }} className="button-primary min-h-10 gap-2"><Pencil size={15}/>Edit surat</button>}><DetailLine label="Tanggal" value={formatDate(record.date)}/><DetailLine label="Jenis surat" value={record.category}/><DetailLine label={record.direction === 'Masuk' ? 'Pengirim' : 'Tujuan'} value={record.sender}/><DetailLine label="Status" value={<StatusPill value={record.status}/>}/></DetailModal>;
     if (detail.kind === 'asset') return <DetailModal title={record.name} subtitle={record.code} onClose={close} footer={<button type="button" onClick={() => { setDetail(null); editRecord('asset', record); }} className="button-primary min-h-10 gap-2"><Pencil size={15}/>Edit inventaris</button>}><DetailLine label="Kategori" value={record.category}/><DetailLine label="Lokasi" value={record.workshop}/><DetailLine label="Jumlah" value={record.quantity + ' ' + record.unit}/><DetailLine label="Kondisi" value={<StatusPill value={record.condition}/>}/><DetailLine label="Pemeriksaan terakhir" value={formatDate(record.checkedAt)}/></DetailModal>;
@@ -617,6 +713,10 @@ export default function StaffTUPage() {
       ) : (
         <section>
           {activeModule === 'master' && renderMaster()}
+          {activeModule === 'gtk' && renderGtk()}
+          {activeModule === 'presensi' && renderAttendance()}
+          {activeModule === 'buku' && renderBooks()}
+          {activeModule === 'ruangan' && renderRoomBookings()}
           {activeModule === 'mutasi' && renderMutations()}
           {activeModule === 'surat' && renderLetters()}
           {activeModule === 'inventaris' && renderAssets()}
