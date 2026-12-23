@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
-  AlertTriangle, BarChart3, CalendarDays, Check, CheckCircle2, ChevronRight,
+  AlertTriangle, BarChart3, CalendarDays, Check, CheckCircle2, ChevronRight, Settings2,
   CreditCard, Download, Eye, FileText, Pencil, Plus, Power, Printer,
   Receipt, Search, ShieldCheck, Users, Wallet, XCircle
 } from 'lucide-react';
