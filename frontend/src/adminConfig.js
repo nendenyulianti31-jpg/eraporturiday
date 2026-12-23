@@ -82,6 +82,7 @@ export const USER_ROLE_GROUPS = [
     description: 'Pengelolaan sistem, layanan tata usaha, dan administrasi keuangan.',
     roles: [
       { value: 'ADMIN', label: 'Super Admin / Operator Dapodik', description: 'Pengaturan sistem, akun, hak akses, data pokok sekolah, validasi, dan integrasi Dapodik.' },
+      { value: 'KEPALA_TU', label: 'Kepala Tata Usaha (Kepala TU)', description: 'Mengawasi pekerjaan Staf TU, memeriksa dan menyetujui administrasi, memberi disposisi surat, serta memantau arsip dan sarpras.' },
       { value: 'STAF_TU', label: 'Staf Tata Usaha (TU)', description: 'Data master, mutasi siswa, surat-menyurat, sarpras bengkel, dan verifikasi PPDB/SPMB.' },
       { value: 'BENDAHARA', label: 'Bendahara Sekolah', description: 'Tarif, tagihan, verifikasi pembayaran, kuitansi, dan laporan keuangan.' }
     ]
@@ -125,6 +126,7 @@ export const USER_FIELDS = [
   { name: 'roles', label: 'Hak akses', type: 'multicheck', options: [
     { value: 'ADMIN', label: 'Super Admin / Operator Dapodik' },
     { value: 'STAF_TU', label: 'Staf TU' },
+    { value: 'KEPALA_TU', label: 'Kepala TU' },
     { value: 'BENDAHARA', label: 'Bendahara' },
     { value: 'KEPALA_SEKOLAH', label: 'Kepala Sekolah' },
     { value: 'WAKA_KURIKULUM', label: 'Waka Kurikulum' },
