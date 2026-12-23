@@ -177,6 +177,15 @@ function dispatchAuthenticated_(action, data, user) {
     case 'admin.elective.groups.delete':
       requireRole_(user, ['ADMIN']);
       return deleteElectiveGroup_(data, user);
+    case 'stafftu.students.list':
+      requireRole_(user, ['STAF_TU']);
+      return adminListEntity_({ entity: 'Siswa' });
+    case 'stafftu.students.create':
+      requireRole_(user, ['STAF_TU']);
+      return adminCreateEntity_({ entity: 'Siswa', record: data.record || {} }, user);
+    case 'stafftu.students.update':
+      requireRole_(user, ['STAF_TU']);
+      return adminUpdateEntity_({ entity: 'Siswa', id: data.id, record: data.record || {} }, user);
     case 'admin.crud.list':
       requireRole_(user, ['ADMIN']);
       return adminListEntity_(data);
