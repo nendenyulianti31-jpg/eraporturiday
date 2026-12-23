@@ -83,7 +83,7 @@ export const USER_ROLE_GROUPS = [
     roles: [
       { value: 'ADMIN', label: 'Super Admin / Operator Dapodik', description: 'Pengaturan sistem, akun, hak akses, data pokok sekolah, validasi, dan integrasi Dapodik.' },
       { value: 'KEPALA_TU', label: 'Kepala Tata Usaha (Kepala TU)', description: 'Mengawasi pekerjaan Staf TU, mengelola template persuratan, memberi disposisi, dan memeriksa pengajuan administrasi.' },
-      { value: 'STAF_TU', label: 'Staf Tata Usaha (TU)', description: 'Entri siswa PPDB dan GTK, dokumen, mutasi, presensi harian/bulanan, inventaris sarpras, peminjaman ruangan, dan rekap buku.' },
+      { value: 'STAF_TU', label: 'Staf Tata Usaha (TU)', description: 'Mengelola data induk siswa, dokumen persyaratan, pembuatan NIS, data GTK, inventaris, presensi administratif, peminjaman ruangan, dan arsip.' },
       { value: 'BENDAHARA', label: 'Bendahara Sekolah', description: 'Tarif, tagihan, verifikasi pembayaran, kuitansi, dan laporan keuangan.' }
     ]
   },
