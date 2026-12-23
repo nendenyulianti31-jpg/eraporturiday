@@ -14,7 +14,9 @@ const MODULES = [
   { id: 'rombel', label: 'Rombongan Belajar', icon: Database },
   { id: 'pembelajaran', label: 'Pembelajaran', icon: BookOpen },
   { id: 'validasi', label: 'Validasi Data', icon: ClipboardCheck },
-  { id: 'riwayat', label: 'Riwayat Pemeriksaan', icon: History }
+  { id: 'bridge', label: 'Koneksi Bridge Lokal', icon: Database },
+  { id: 'sinkronisasi', label: 'Sinkronisasi', icon: ArrowDownToLine },
+  { id: 'riwayat', label: 'Riwayat Aktivitas', icon: History }
 ];
 
 const CONFIG = {
@@ -173,6 +175,9 @@ export default function OperatorDapodikPage() {
   const [sort, setSort] = useState({ key: '', direction: 'asc' });
   const [modal, setModal] = useState(null);
   const [notice, setNotice] = useState('');
+  const [bridgeHelpOpen, setBridgeHelpOpen] = useState(false);
+  const [syncScope, setSyncScope] = useState(['sekolah', 'siswa', 'ptk', 'rombel', 'pembelajaran']);
+  const [syncMode, setSyncMode] = useState('manual');
 
   useEffect(() => {
     try {
@@ -330,6 +335,23 @@ export default function OperatorDapodikPage() {
 
   const title = MODULES.find((module) => module.id === activeModule)?.label || 'Operator Dapodik';
 
+  function createSyncPreview() {
+    const entry = {
+      id: 'sync-preview-' + Date.now(),
+      date: new Date().toLocaleString('id-ID'),
+      action: 'Simulasi penarikan data dari Bridge Lokal',
+      result: 'Simulasi preview — tidak ada koneksi ke Dapodik',
+      status: 'Simulasi'
+    };
+    setData((current) => ({ ...current, riwayat: [entry, ...current.riwayat].slice(0, 100) }));
+    setActiveModule('riwayat');
+    setNotice('Catatan simulasi dibuat. Bridge belum terpasang dan tidak ada data Dapodik yang ditarik.');
+  }
+
+  function toggleSyncScope(id) {
+    setSyncScope((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id]);
+  }
+
   return (
     <div className="mx-auto w-full max-w-7xl space-y-5">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -361,6 +383,89 @@ export default function OperatorDapodikPage() {
         })}
       </nav>
 
+      {activeModule === 'bridge' ? (
+        <div className="space-y-4">
+          <section className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm">
+            <div className="flex flex-col gap-3 border-b border-line p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+              <div>
+                <h2 className="text-sm font-semibold text-ink">Bridge Lokal Sekolah</h2>
+                <p className="mt-1 text-xs text-muted">Aplikasi penghubung di komputer operator yang mengambil data dari Dapodik lokal dan mengirimkannya ke SIAKAD melalui koneksi keluar yang aman.</p>
+              </div>
+              <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800"><AlertTriangle size={13}/>Belum terpasang</span>
+            </div>
+            <div className="grid gap-4 p-4 sm:grid-cols-2 sm:p-5">
+              <div className="rounded-xl border border-line bg-slate-50 p-4">
+                <p className="text-xs font-semibold text-muted">Status agen lokal</p>
+                <p className="mt-2 text-lg font-bold text-ink">Tidak terdeteksi</p>
+                <p className="mt-1 text-xs leading-5 text-muted">Preview ini belum menjalankan agen di komputer sekolah. Status tidak melakukan pemeriksaan jaringan sungguhan.</p>
+              </div>
+              <div className="rounded-xl border border-line bg-slate-50 p-4">
+                <p className="text-xs font-semibold text-muted">Identitas perangkat</p>
+                <p className="mt-2 break-all font-mono text-sm font-semibold text-ink">Belum dipasangkan</p>
+                <p className="mt-1 text-xs leading-5 text-muted">ID perangkat dan kode pairing akan diterbitkan oleh backend saat layanan bridge siap.</p>
+              </div>
+            </div>
+            <div className="border-t border-line p-4 sm:p-5">
+              <h3 className="text-sm font-semibold text-ink">Alur pemasangan</h3>
+              <ol className="mt-3 grid gap-3 sm:grid-cols-3">
+                <li className="rounded-xl border border-line p-3"><span className="text-xs font-bold text-brand-700">01</span><p className="mt-1 text-sm font-semibold text-ink">Pasang agen</p><p className="mt-1 text-xs leading-5 text-muted">Instal aplikasi Bridge pada komputer operator yang menjalankan Dapodik.</p></li>
+                <li className="rounded-xl border border-line p-3"><span className="text-xs font-bold text-brand-700">02</span><p className="mt-1 text-sm font-semibold text-ink">Pasangkan perangkat</p><p className="mt-1 text-xs leading-5 text-muted">Operator memasukkan kode pairing sekali pakai dari SIAKAD ke agen lokal.</p></li>
+                <li className="rounded-xl border border-line p-3"><span className="text-xs font-bold text-brand-700">03</span><p className="mt-1 text-sm font-semibold text-ink">Uji koneksi</p><p className="mt-1 text-xs leading-5 text-muted">Agen memeriksa Web Service Dapodik lokal dan mengirim status ke SIAKAD.</p></li>
+              </ol>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <button type="button" onClick={() => setBridgeHelpOpen(true)} className="button-primary min-h-10 gap-2"><ShieldCheck size={15}/>Lihat persiapan koneksi</button>
+                <button type="button" disabled title="Installer bridge belum dibuat" className="button-secondary min-h-10 cursor-not-allowed gap-2 opacity-60"><Download size={15}/>Unduh Bridge (belum tersedia)</button>
+              </div>
+            </div>
+          </section>
+          <section className="rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-xs leading-5 text-amber-900">
+            <strong>Batas preview:</strong> belum ada installer, service lokal, pairing, penyimpanan token, maupun komunikasi jaringan. Jangan memasukkan token Web Service Dapodik ke halaman ini.
+          </section>
+        </div>
+      ) : activeModule === 'sinkronisasi' ? (
+        <div className="space-y-4">
+          <section className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm">
+            <div className="border-b border-line p-4 sm:p-5">
+              <h2 className="text-sm font-semibold text-ink">Pengaturan penarikan data</h2>
+              <p className="mt-1 text-xs text-muted">Arah integrasi tahap awal: Dapodik lokal → Bridge Lokal → SIAKAD. Data Dapodik tidak akan diubah.</p>
+            </div>
+            <div className="grid gap-4 p-4 sm:grid-cols-2 sm:p-5">
+              <div>
+                <label className="form-label" htmlFor="dapodik-sync-mode">Jadwal pemeriksaan</label>
+                <select id="dapodik-sync-mode" value={syncMode} onChange={(event) => setSyncMode(event.target.value)} className="field-control">
+                  <option value="manual">Manual oleh Operator</option>
+                  <option value="daily">Otomatis setiap hari (setelah bridge aktif)</option>
+                  <option value="weekly">Otomatis setiap minggu (setelah bridge aktif)</option>
+                </select>
+              </div>
+              <div className="rounded-xl border border-line bg-slate-50 p-3">
+                <p className="text-xs font-semibold text-ink">Mode integrasi</p>
+                <p className="mt-1 text-sm font-semibold text-brand-700">Tarik satu arah (read-only)</p>
+                <p className="mt-1 text-xs leading-5 text-muted">SIAKAD hanya membaca dan memperbarui salinan data setelah persetujuan operator.</p>
+              </div>
+            </div>
+            <div className="border-t border-line p-4 sm:p-5">
+              <h3 className="text-sm font-semibold text-ink">Pilih kelompok data</h3>
+              <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                {[['sekolah','Identitas Sekolah'],['siswa','Peserta Didik'],['ptk','PTK'],['rombel','Rombongan Belajar'],['pembelajaran','Pembelajaran']].map(([id,label]) => (
+                  <label key={id} className="flex min-h-11 items-center gap-3 rounded-lg border border-line px-3 py-2 text-sm text-ink">
+                    <input type="checkbox" checked={syncScope.includes(id)} onChange={() => toggleSyncScope(id)} className="h-4 w-4 accent-brand-600"/>
+                    {label}
+                  </label>
+                ))}
+              </div>
+              <div className="mt-4 flex flex-wrap items-center gap-2">
+                <button type="button" disabled title="Bridge Lokal belum terpasang" onClick={createSyncPreview} className="button-primary min-h-10 gap-2 opacity-60"><ArrowDownToLine size={15}/>Jalankan sinkronisasi</button>
+                <button type="button" onClick={createSyncPreview} className="button-secondary min-h-10 gap-2">Buat simulasi alur</button>
+                <span className="text-xs text-muted">{syncScope.length} kelompok data dipilih · {syncMode === 'manual' ? 'Manual' : syncMode === 'daily' ? 'Harian' : 'Mingguan'}</span>
+              </div>
+            </div>
+          </section>
+          <section className="rounded-xl border border-line bg-slate-50 p-4 text-xs leading-5 text-muted">
+            <strong className="text-ink">Alur persetujuan:</strong> tarik data → bandingkan data lama dan baru → tampilkan data baru, berubah, dan tidak cocok → Operator menyetujui → simpan ke SIAKAD → catat audit log. Tidak ada perubahan otomatis pada database Dapodik.
+          </section>
+        </div>
+      ) : (
       <section className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm">
         <div className="flex flex-col gap-3 border-b border-line p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
           <div className="min-w-0">
@@ -424,6 +529,21 @@ export default function OperatorDapodikPage() {
         Pemeriksaan ini hanya mengecek kelengkapan dasar data contoh. Struktur field, validasi resmi, dan proses pertukaran data harus dicocokkan dengan format serta mekanisme Dapodik yang berlaku sebelum integrasi produksi.
       </div>
 
+
+      )}
+      {bridgeHelpOpen && (
+        <div className="modal-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) setBridgeHelpOpen(false); }}>
+          <section role="dialog" aria-modal="true" aria-labelledby="bridge-help-title" className="modal-panel modal-panel-enter !max-w-xl">
+            <div className="modal-header"><h2 id="bridge-help-title" className="font-bold text-ink">Persiapan Bridge Lokal</h2><button type="button" onClick={() => setBridgeHelpOpen(false)} aria-label="Tutup" className="icon-button"><X size={17}/></button></div>
+            <div className="modal-content space-y-3 text-sm leading-6 text-muted">
+              <p className="font-semibold text-ink">Yang perlu disiapkan di komputer sekolah:</p>
+              <ul className="list-disc space-y-1 pl-5"><li>Aplikasi Dapodik terpasang dan dapat dibuka secara lokal.</li><li>Web Service Dapodik diaktifkan oleh Operator sesuai petunjuk versi Dapodik yang digunakan.</li><li>Token Web Service disimpan hanya pada agen lokal atau secret store backend, bukan browser.</li><li>Komputer bridge memiliki koneksi internet keluar HTTPS ke SIAKAD.</li></ul>
+              <p className="rounded-lg border border-line bg-slate-50 p-3 text-xs">Alamat, port, autentikasi, serta struktur endpoint akan ditentukan setelah versi Dapodik dan dokumentasi Web Service yang aktif diverifikasi. Preview ini belum mencoba koneksi apa pun.</p>
+            </div>
+            <div className="modal-footer"><button type="button" onClick={() => setBridgeHelpOpen(false)} className="button-primary">Mengerti</button></div>
+          </section>
+        </div>
+      )}
       {modal && isDataModule && (
         <div className="modal-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) setModal(null); }}>
           <section role="dialog" aria-modal="true" aria-labelledby="dapodik-modal-title" className="modal-panel modal-panel-enter !max-w-lg">
