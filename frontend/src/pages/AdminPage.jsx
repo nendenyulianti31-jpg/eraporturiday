@@ -1172,7 +1172,7 @@ export default function AdminPage() {
             <div className="modal-header">
               <div className="min-w-0">
                 <h2 id="homeroom-profile-title" className="font-bold text-ink">Identitas Wali Kelas</h2>
-                <p className="mt-1 truncate text-xs text-muted">{modal.fullName} · @{modal.username}</p>
+                <p className="mt-1 whitespace-normal break-words text-xs leading-4 text-muted">{modal.fullName} · @{modal.username}</p>
               </div>
               <button type="button" onClick={() => setModal(null)} disabled={busy} aria-label="Tutup" className="icon-button"><X size={17}/></button>
             </div>
