@@ -11,7 +11,7 @@ import {
 
 const MODULES = [
   { id: 'kerjasama', title: 'Kerja Sama Induk (MoU / PKS)', group: 'Hubungan Industri · Sekolah', icon: Handshake },
-  { id: 'administrasi-pkl', title: 'Pedoman, Kalender & Surat PKL', group: 'Hubungan Industri · Sekolah', icon: CalendarDays },
+  { id: 'administrasi-pkl', title: 'Pedoman & Kalender PKL', group: 'Hubungan Industri · Sekolah', icon: CalendarDays },
   { id: 'sinkronisasi', title: 'Sinkronisasi Kurikulum & Guru Tamu', group: 'Hubungan Industri · Sekolah', icon: Users },
   { id: 'mitra', title: 'Direktori Mitra DUDI', group: 'Hubungan Industri · Sekolah', icon: Building2 },
   { id: 'bkk', title: 'BKK & Tracer Study Sekolah', group: 'Hubungan Industri · Sekolah', icon: Activity },
@@ -183,7 +183,7 @@ const PKL_ADMIN_FIELDS = [
   { name: 'guideline', label: 'Pedoman / agenda PKL', required: true },
   { name: 'startDate', label: 'Tanggal mulai', type: 'date', required: true },
   { name: 'endDate', label: 'Tanggal selesai', type: 'date', required: true },
-  { name: 'letter', label: 'Nomor surat / dokumen pengantar', required: true },
+  { name: 'letter', label: 'Referensi pengajuan surat pengantar ke Kepala TU', required: true },
   { name: 'status', label: 'Status', type: 'select', required: true, options: ['Berlaku', 'Berjalan', 'Selesai', 'Perlu Revisi'].map((value) => ({ value, label: value })) }
 ];
 
@@ -478,7 +478,7 @@ export default function WakaHumastriPage() {
       clean.partner = clean.partner.trim();
       clean.reference = clean.reference.trim();
     } else if (modal.kind === 'pklAdmin') {
-      if (!clean.year?.trim() || !clean.guideline?.trim() || !clean.letter?.trim() || !clean.startDate || !clean.endDate) throw new Error('Lengkapi tahun ajaran, pedoman, surat pengantar, dan rentang tanggal PKL.');
+      if (!clean.year?.trim() || !clean.guideline?.trim() || !clean.letter?.trim() || !clean.startDate || !clean.endDate) throw new Error('Lengkapi tahun ajaran, pedoman, referensi pengajuan surat, dan rentang tanggal PKL.');
       if (clean.endDate < clean.startDate) throw new Error('Tanggal akhir tidak boleh mendahului tanggal mulai.');
     } else if (modal.kind === 'synchronization') {
       if (!clean.activity?.trim() || !clean.topic?.trim() || !clean.industrySpeaker?.trim() || !clean.date) throw new Error('Lengkapi nama kegiatan, topik, narasumber, dan tanggal.');
@@ -631,12 +631,12 @@ export default function WakaHumastriPage() {
     return (
       <div className="space-y-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div><h2 className="text-base font-bold text-ink">Pedoman dan administrasi PKL sekolah</h2><p className="mt-1 text-xs text-muted">Hubin mengatur pedoman umum, kalender PKL seluruh jurusan, serta surat pengantar resmi atas nama sekolah.</p></div>
+          <div><h2 className="text-base font-bold text-ink">Pedoman dan kalender PKL sekolah</h2><p className="mt-1 text-xs text-muted">Hubin mengatur pedoman umum dan kalender PKL seluruh jurusan serta menyiapkan data pengajuan surat pengantar untuk diproses Kepala TU.</p></div>
           <div className="flex gap-2"><button type="button" onClick={()=>exportCsv('administrasi-pkl-sekolah-preview.csv',filteredPklAdmin)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button><button type="button" onClick={()=>openCreate('pklAdmin')} className="button-primary min-h-10 gap-2"><Plus size={15}/>Tambah Agenda</button></div>
         </div>
-        {tableTools('Cari tahun ajaran, pedoman, nomor surat, atau program...',['Berlaku','Berjalan','Selesai','Perlu Revisi'])}
+        {tableTools('Cari tahun ajaran, pedoman, referensi pengajuan, atau program...',['Berlaku','Berjalan','Selesai','Perlu Revisi'])}
         <DataTable label="Tabel pedoman dan kalender PKL sekolah" minWidth="1060px">
-          <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr><th className="px-3 py-3">No.</th><th className="px-3 py-3">Tahun Ajaran</th><th className="px-3 py-3">Cakupan</th><th className="px-3 py-3">Pedoman / Agenda</th><th className="px-3 py-3">Mulai</th><th className="px-3 py-3">Selesai</th><th className="px-3 py-3">Surat Pengantar</th><th className="px-3 py-3">Status</th><th className="px-3 py-3">Aksi</th></tr></thead>
+          <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr><th className="px-3 py-3">No.</th><th className="px-3 py-3">Tahun Ajaran</th><th className="px-3 py-3">Cakupan</th><th className="px-3 py-3">Pedoman / Agenda</th><th className="px-3 py-3">Mulai</th><th className="px-3 py-3">Selesai</th><th className="px-3 py-3">Pengajuan ke Kepala TU</th><th className="px-3 py-3">Status</th><th className="px-3 py-3">Aksi</th></tr></thead>
           <tbody className="divide-y divide-line">{filteredPklAdmin.map((item,index)=><tr key={item.id} className="hover:bg-slate-50/70"><td className="px-3 py-3 text-muted">{index+1}</td><td className="px-3 py-3">{item.year}</td><td className="px-3 py-3">{item.program}</td><td className="px-3 py-3 font-semibold text-ink">{item.guideline}</td><td className="px-3 py-3 whitespace-nowrap">{formatDate(item.startDate)}</td><td className="px-3 py-3 whitespace-nowrap">{formatDate(item.endDate)}</td><td className="px-3 py-3">{item.letter}</td><td className="px-3 py-3"><Status value={item.status}/></td><td className="px-3 py-3"><button type="button" onClick={()=>openEdit('pklAdmin',item)} className="font-semibold text-brand-700 hover:underline">Edit</button></td></tr>)}{!filteredPklAdmin.length&&<TableEmpty colSpan={9}>Agenda PKL tidak ditemukan.</TableEmpty>}</tbody>
         </DataTable>
       </div>
