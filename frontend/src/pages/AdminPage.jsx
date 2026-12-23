@@ -314,59 +314,10 @@ export default function AdminPage() {
     [completeness?.classes, completenessPage, completenessPageSize]
   );
 
-  const classOverview = useMemo(() => {
-    const activeClasses = records.Kelas.filter((item) => isActive(item.isActive));
-    const activeStudents = records.Siswa.filter((item) => isActive(item.isActive));
-    const activeHomeroomIds = new Set(
-      users
-        .filter((item) => isActive(item.isActive) && item.roles?.includes('WALI_KELAS'))
-        .map((item) => String(item.userId))
-    );
-    const withHomeroom = activeClasses.filter((item) => item.homeroomTeacherId && activeHomeroomIds.has(String(item.homeroomTeacherId)));
-    const withoutHomeroom = activeClasses.length - withHomeroom.length;
-    const withMajor = activeClasses.filter((item) => item.jurusanId && records.Jurusan.some((major) => String(major.jurusanId) === String(item.jurusanId))).length;
-    const studentsByClass = new Map();
-    activeStudents.forEach((student) => {
-      const key = String(student.classId || '');
-      studentsByClass.set(key, (studentsByClass.get(key) || 0) + 1);
-    });
-    const byLevel = ['X', 'XI', 'XII'].map((level) => {
-      const levelClasses = activeClasses.filter((item) => String(item.tingkat || '').toUpperCase() === level);
-      const studentCount = levelClasses.reduce((sum, item) => sum + (studentsByClass.get(String(item.classId)) || 0), 0);
-      return {
-        label: `Tingkat ${level} · ${studentCount.toLocaleString('id-ID')} siswa`,
-        value: levelClasses.length
-      };
-    });
-    const unknownLevelClasses = activeClasses.filter((item) => !['X', 'XI', 'XII'].includes(String(item.tingkat || '').toUpperCase())).length;
-    if (unknownLevelClasses) byLevel.push({ label: 'Tingkat belum diisi', value: unknownLevelClasses });
-
-    return {
-      activeClassCount: activeClasses.length,
-      activeStudentCount: activeStudents.length,
-      withHomeroomCount: withHomeroom.length,
-      withoutHomeroomCount: withoutHomeroom,
-      withoutMajorCount: activeClasses.length - withMajor,
-      byLevel
-    };
-  }, [records, users]);
-
-  const jurusanOverview = useMemo(() => {
-    const activeMajors = records.Jurusan.filter((item) => isActive(item.isActive));
-    const activeClasses = records.Kelas.filter((item) => isActive(item.isActive));
-    const activeSubjects = records.Mapel.filter((item) => isActive(item.isActive));
-    const assignedClasses = activeClasses.filter((item) => item.jurusanId && records.Jurusan.some((major) => String(major.jurusanId) === String(item.jurusanId))).length;
-    const majorSubjects = activeSubjects.filter((item) => item.jurusanId && records.Jurusan.some((major) => String(major.jurusanId) === String(item.jurusanId))).length;
-    const kaprogUsers = users.filter((item) => isActive(item.isActive) && item.roles?.some((role) => ['KAPROG', 'WAKA_HUMASTRI_KAPROG'].includes(role)));
-    return {
-      activeCount: activeMajors.length,
-      inactiveCount: Math.max(0, records.Jurusan.length - activeMajors.length),
-      classCount: assignedClasses,
-      subjectCount: majorSubjects,
-      unassignedClassCount: activeClasses.length - assignedClasses,
-      kaprogUsers
-    };
-  }, [records, users]);
+  const activeKaprogUsers = useMemo(
+    () => users.filter((item) => isActive(item.isActive) && item.roles?.some((role) => ['KAPROG', 'WAKA_HUMASTRI_KAPROG'].includes(role))),
+    [users]
+  );
 
   const adminOverview = useMemo(() => {
     const activeStudents = records.Siswa.filter((item) => isActive(item.isActive));
@@ -1442,19 +1393,11 @@ export default function AdminPage() {
       {section === 'elective' && <ElectiveGroupsPage token={token} />}
 
       {section === 'Jurusan' && (
-        <section className="min-w-0 space-y-4">
-          <div className="grid min-w-0 grid-cols-2 gap-3 xl:grid-cols-4">
-            <StatCard label="Program aktif" value={jurusanOverview.activeCount} helper="Program keahlian tersedia" icon={GraduationCap}/>
-            <StatCard label="Kelas terhubung" value={jurusanOverview.classCount} helper="Rombongan belajar aktif" icon={School} tone="green"/>
-            <StatCard label="Mapel jurusan" value={jurusanOverview.subjectCount} helper="Mata pelajaran khusus program" icon={BookOpen} tone="amber"/>
-            <StatCard label="Kelas belum terpetakan" value={jurusanOverview.unassignedClassCount} helper="Kelas aktif tanpa jurusan valid" icon={AlertCircle} tone="slate"/>
-          </div>
-
+        <section className="min-w-0">
           <section className="overflow-hidden rounded-xl border border-line bg-white shadow-sm">
             <div className="flex flex-col gap-3 border-b border-line p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
               <div className="min-w-0">
                 <h2 className="text-sm font-bold text-ink">Program Keahlian</h2>
-                <p className="mt-1 text-[11px] text-muted">{records.Jurusan.length} program terdaftar · {jurusanOverview.kaprogUsers.length} akun Kaprog aktif</p>
               </div>
               <button type="button" onClick={() => openCreate('Jurusan')} className="button-primary inline-flex min-h-10 items-center justify-center gap-2">
                 <Plus size={15}/> Tambah Jurusan
@@ -1501,7 +1444,7 @@ export default function AdminPage() {
                       {entityPageRows.map((major) => {
                         const relatedClasses = records.Kelas.filter((item) => isActive(item.isActive) && String(item.jurusanId) === String(major.jurusanId));
                         const relatedSubjects = records.Mapel.filter((item) => isActive(item.isActive) && String(item.jurusanId) === String(major.jurusanId));
-                        const assignedKaprog = jurusanOverview.kaprogUsers.filter((item) => (item.jurusanIds || []).some((id) => String(id) === String(major.jurusanId)));
+                        const assignedKaprog = activeKaprogUsers.filter((item) => (item.jurusanIds || []).some((id) => String(id) === String(major.jurusanId)));
                         return (
                           <tr key={major.jurusanId} className="hover:bg-slate-50/70">
                             <td data-label="Program Keahlian" className="min-w-0 px-4 py-3">
@@ -1537,58 +1480,16 @@ export default function AdminPage() {
                 <Pagination page={page} pageSize={pageSize} total={filteredEntityRows.length} onPageChange={setPage} onPageSizeChange={(size) => {setPageSize(size);setPage(1);}}/>
               </>
             )}
-            <div className="flex flex-wrap items-center gap-2 border-t border-line px-4 py-3 text-[10px] text-muted sm:px-5">
-              <span>{jurusanOverview.inactiveCount} jurusan nonaktif</span>
-              <span className="text-slate-300">·</span>
-              <span>{jurusanOverview.unassignedClassCount} kelas aktif belum terpetakan</span>
-            </div>
           </section>
         </section>
       )}
 
       {section === 'Kelas' && (
-        <section className="min-w-0 space-y-4">
-          <div className="grid min-w-0 grid-cols-2 gap-3 xl:grid-cols-4">
-            <StatCard label="Kelas aktif" value={classOverview.activeClassCount} helper="Rombongan belajar aktif" icon={School}/>
-            <StatCard label="Siswa aktif" value={classOverview.activeStudentCount} helper="Peserta didik terdaftar" icon={Users} tone="green"/>
-            <StatCard label="Sudah ada wali" value={classOverview.withHomeroomCount} helper="Wali kelas aktif terhubung" icon={UserRound} tone="green"/>
-            <StatCard label="Belum ada wali" value={classOverview.withoutHomeroomCount} helper="Perlu penetapan wali kelas" icon={AlertCircle} tone="amber"/>
-          </div>
-
-          <div className="grid min-w-0 gap-4 xl:grid-cols-12">
-            <section className="min-w-0 rounded-xl border border-line bg-white p-4 shadow-sm sm:p-5 xl:col-span-5">
-              <div className="mb-4">
-                <h2 className="text-sm font-bold text-ink">Sebaran kelas per tingkat</h2>
-                <p className="mt-1 text-[11px] text-muted">Jumlah rombongan belajar aktif</p>
-              </div>
-              <AdminBarList items={classOverview.byLevel} emptyLabel="Belum ada data kelas aktif."/>
-            </section>
-            <section className="min-w-0 rounded-xl border border-line bg-white p-4 shadow-sm sm:p-5 xl:col-span-7">
-              <h2 className="text-sm font-bold text-ink">Pemeriksaan penempatan</h2>
-              <div className="mt-3 divide-y divide-line">
-                <div className="flex items-center justify-between gap-3 py-3 first:pt-0">
-                  <div className="min-w-0">
-                    <p className="text-xs font-semibold text-ink">Wali kelas belum ditetapkan</p>
-                    <p className="mt-1 text-[10px] text-muted">Akun wali belum dipilih atau tidak aktif.</p>
-                  </div>
-                  <strong className="shrink-0 text-sm tabular-nums text-amber-700">{classOverview.withoutHomeroomCount}</strong>
-                </div>
-                <div className="flex items-center justify-between gap-3 py-3">
-                  <div className="min-w-0">
-                    <p className="text-xs font-semibold text-ink">Jurusan belum terhubung</p>
-                    <p className="mt-1 text-[10px] text-muted">Kelas belum memiliki jurusan yang valid.</p>
-                  </div>
-                  <strong className="shrink-0 text-sm tabular-nums text-amber-700">{classOverview.withoutMajorCount}</strong>
-                </div>
-              </div>
-            </section>
-          </div>
-
+        <section className="min-w-0">
           <section className="overflow-hidden rounded-xl border border-line bg-white shadow-sm">
             <div className="flex flex-col gap-3 border-b border-line p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
               <div className="min-w-0">
                 <h2 className="text-sm font-bold text-ink">Daftar Kelas & Wali Kelas</h2>
-                <p className="mt-1 text-[11px] text-muted">{records.Kelas.length} kelas terdaftar · data siswa dihitung berdasarkan penempatan kelas</p>
               </div>
               <button type="button" onClick={() => openCreate('Kelas')} className="button-primary inline-flex min-h-10 items-center justify-center gap-2">
                 <Plus size={15}/> Tambah Kelas
