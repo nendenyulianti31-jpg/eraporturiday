@@ -488,12 +488,6 @@ export default function StudentPortalPreviewPage() {
 
   const renderAttendance = () => (
     <div className="space-y-5">
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <SummaryCard label="Hadir" value="52 hari" note="96,2% dari hari belajar" icon={CheckCircle2} tone="green" />
-        <SummaryCard label="Sakit" value="2 hari" note="Dengan keterangan" icon={ShieldCheck} tone="blue" />
-        <SummaryCard label="Izin" value="1 hari" note="Dengan keterangan" icon={FileText} tone="amber" />
-        <SummaryCard label="Tanpa Keterangan" value="0 hari" note="Tidak ada alpa" icon={Bell} tone="violet" />
-      </div>
       <section className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
         <SectionTitle title="Riwayat Kehadiran" description="Contoh rekap kehadiran semester ganjil 2026/2027." />
         <div className="overflow-x-auto">
@@ -521,11 +515,6 @@ export default function StudentPortalPreviewPage() {
 
   const renderGrades = () => (
     <div className="space-y-5">
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <SummaryCard label="Rata-rata Nilai" value={average} note="Semester ganjil 2026/2027" icon={TrendingUp} tone="blue" />
-        <SummaryCard label="Mata Pelajaran" value="6" note="Contoh nilai yang ditampilkan" icon={BookOpen} tone="violet" />
-        <SummaryCard label="Status Rapor" value="Dalam proses" note="Menunggu finalisasi sekolah" icon={FileText} tone="amber" />
-      </div>
       <section className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
         <SectionTitle title="Hasil Belajar" description="Nilai contoh untuk semester ganjil 2026/2027." />
         <div className="overflow-x-auto">
@@ -550,10 +539,6 @@ export default function StudentPortalPreviewPage() {
 
   const renderPayments = () => (
     <div className="space-y-5">
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <SummaryCard label="Tagihan Aktif" value="Rp225.000" note="Perlu ditindaklanjuti" icon={Wallet} tone="amber" />
-        <SummaryCard label="Pembayaran Terverifikasi" value="Rp150.000" note="Pada periode contoh" icon={CheckCircle2} tone="green" />
-      </div>
       <section className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
         <SectionTitle title="Tagihan Saya" description="Informasi tagihan yang tercatat pada simulasi." action={<button type="button" onClick={() => setShowPaymentDetails((value) => !value)} className="min-h-9 rounded-lg border border-line px-3 text-xs font-semibold text-slate-600 hover:bg-canvas">{showPaymentDetails ? 'Sembunyikan rincian' : 'Lihat rincian'}</button>} />
         <div className="space-y-3">
