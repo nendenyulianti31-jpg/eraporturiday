@@ -620,8 +620,8 @@ export default function AppShell() {
               {schoolBranding.logo ? <img src={schoolBranding.logo} alt="Logo sekolah" className="h-full w-full bg-white object-contain p-1" /> : <GraduationCap size={22} />}
             </div>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold tracking-tight text-ink">{schoolBranding.systemName}</p>
-              <p className="truncate text-[11px] text-muted">{schoolBranding.schoolName}</p>
+              <p className="whitespace-normal break-words text-sm font-semibold leading-4 tracking-tight text-ink">{schoolBranding.systemName}</p>
+              <p className="whitespace-normal break-words text-[11px] leading-4 text-muted">{schoolBranding.schoolName}</p>
             </div>
             {!mobileDrawer && (
               <button
@@ -700,7 +700,7 @@ export default function AppShell() {
                     <Link key={item.id} to={adminMenuPath(item.id)} viewTransition onClick={() => setMobileOpen(false)} aria-current={active ? "page" : undefined}
                       className={"flex min-h-11 items-center gap-3 rounded-xl border px-3 py-2.5 text-sm font-medium transition-all " + (active ? "border-[#D8E4FF] bg-[#EFF4FF] text-[#214BC4] shadow-sm" : "border-transparent text-slate-600 hover:bg-slate-100 hover:text-ink")}>
                       <Icon size={17} strokeWidth={1.8}/>
-                      <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                      <span className="min-w-0 flex-1 whitespace-normal break-words leading-4">{item.label}</span>
                     </Link>
                   );
                 }
@@ -744,7 +744,7 @@ export default function AppShell() {
                               className={"group flex min-h-11 items-center gap-3 rounded-xl border px-3 py-2.5 text-sm font-medium transition-all " + (active ? "border-[#D8E4FF] bg-[#EFF4FF] text-[#214BC4] shadow-sm" : "border-transparent text-slate-600 hover:bg-slate-100 hover:text-ink")}
                             >
                               <Icon size={17} strokeWidth={1.8}/>
-                              <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                              <span className="min-w-0 flex-1 whitespace-normal break-words leading-4">{item.label}</span>
                             </Link>
                           );
                         })}
@@ -802,7 +802,7 @@ export default function AppShell() {
                     <Link key={item.to} to={item.to} viewTransition onClick={() => setMobileOpen(false)} aria-current={active ? "page" : undefined}
                       className={"flex min-h-11 items-center gap-3 rounded-xl border px-3 py-2.5 text-sm font-medium transition-all " + (active ? "border-[#D8E4FF] bg-[#EFF4FF] text-[#214BC4] shadow-sm" : "border-transparent text-slate-600 hover:bg-slate-100 hover:text-ink")}>
                       <Icon size={17} strokeWidth={1.8}/>
-                      <span className="min-w-0 truncate">{item.label}</span>
+                      <span className="min-w-0 whitespace-normal break-words leading-4">{item.label}</span>
                     </Link>
                   );
                 }
@@ -815,7 +815,7 @@ export default function AppShell() {
                       onClick={() => toggleStaffGroup(group.label)}
                       className={"flex min-h-10 w-full items-center justify-between gap-2 rounded-lg px-3 text-left transition hover:bg-slate-50 " + (groupActive ? "text-brand-700" : "text-slate-600")}
                     >
-                      <span className="truncate text-[11px] font-bold uppercase tracking-[.12em]">{group.label}</span>
+                      <span className="min-w-0 whitespace-normal break-words text-[11px] font-bold leading-4 uppercase tracking-[.12em]">{group.label}</span>
                       <span className="flex shrink-0 items-center gap-2">
                         <span className="text-[10px] tabular-nums text-slate-400">{group.items.length}</span>
                         <ChevronDown size={14} className={"transition-transform duration-200 " + (expanded ? "rotate-0" : "-rotate-90")}/>
@@ -836,7 +836,7 @@ export default function AppShell() {
                             className={"flex min-h-11 items-center gap-3 rounded-xl border px-3 py-2.5 text-sm font-medium transition-all " + (active ? "border-[#D8E4FF] bg-[#EFF4FF] text-[#214BC4] shadow-sm" : "border-transparent text-slate-600 hover:bg-slate-100 hover:text-ink")}
                           >
                             <Icon size={17} strokeWidth={1.8}/>
-                            <span className="min-w-0 truncate">{item.label}</span>
+                            <span className="min-w-0 whitespace-normal break-words leading-4">{item.label}</span>
                           </Link>
                         );
                       })}
@@ -866,8 +866,8 @@ export default function AppShell() {
             <div className="mb-3 flex items-center gap-3 rounded-xl bg-canvas p-3">
               <div className="h-9 w-9 shrink-0 overflow-hidden rounded-full bg-white"><ProfileAvatar gender={user?.gender} roles={user?.roles} className="h-9 w-9"/></div>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-xs font-semibold text-ink">{user?.fullName}</p>
-                <p className="truncate text-[11px] text-muted">{roleLabel(user?.roles)}</p>
+                <p className="whitespace-normal break-words text-xs font-semibold leading-4 text-ink">{user?.fullName}</p>
+                <p className="whitespace-normal break-words text-[11px] leading-4 text-muted">{roleLabel(user?.roles)}</p>
               </div>
               <ChevronDown size={14} className="text-slate-400"/>
             </div>
@@ -894,7 +894,7 @@ export default function AppShell() {
         <header className="sticky top-0 z-20 flex h-[68px] items-center justify-between border-b border-line bg-white/90 px-4 backdrop-blur-xl sm:px-7">
           <div className="mobile-header-left flex items-center gap-3">
             <button type="button" onClick={() => setMobileOpen((open) => !open)} className="rounded-xl p-2 text-muted hover:bg-canvas lg:hidden" aria-label={mobileOpen ? "Tutup menu" : "Buka menu"} aria-expanded={mobileOpen}><span aria-hidden="true" className={"menu-morph " + (mobileOpen ? "is-open" : "")}><i /><i /><i /></span></button>
-            <div className="mobile-header-title"><p className="truncate text-sm font-semibold text-ink" style={{ viewTransitionName: "active-page-label" }}>{activeLabel}</p><p className="hidden text-[11px] text-muted sm:block">{schoolBranding.schoolName}</p></div>
+            <div className="mobile-header-title"><p className="whitespace-normal break-words text-sm font-semibold leading-4 text-ink" style={{ viewTransitionName: "active-page-label" }}>{activeLabel}</p><p className="hidden text-[11px] text-muted sm:block">{schoolBranding.schoolName}</p></div>
           </div>
           <div className="mobile-header-meta flex items-center gap-2">
             {activeTerm.academicYear && <div className="mobile-term-pill max-w-[145px] whitespace-nowrap rounded-full border border-line bg-white px-2 py-1.5 text-[10px] text-muted sm:max-w-none sm:px-3 sm:text-xs"><span className="font-semibold text-ink">{activeTerm.academicYear}</span><span className="mx-1 text-slate-300">·</span>{activeTerm.semester === "GANJIL" ? "Ganjil" : activeTerm.semester === "GENAP" ? "Genap" : activeTerm.semester}</div>}
@@ -1060,8 +1060,8 @@ export default function AppShell() {
                 >
                   <span className="command-result-icon"><Icon size={17}/></span>
                   <span className="min-w-0 flex-1 text-left">
-                    <span className="block truncate text-sm font-semibold">{item.label}</span>
-                    <span className="mt-0.5 block truncate text-[11px] text-muted">{item.description}</span>
+                    <span className="block whitespace-normal break-words text-sm leading-4 font-semibold">{item.label}</span>
+                    <span className="mt-0.5 block whitespace-normal break-words text-[11px] leading-4 text-muted">{item.description}</span>
                   </span>
                   {commandActiveIndex === index && <CornerDownLeft size={15} className="text-brand-600"/>}
                 </button>
