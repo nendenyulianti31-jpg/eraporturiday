@@ -97,7 +97,10 @@ function loadStore() {
 }
 
 function saveStore(value) {
-  if (typeof window !== 'undefined') window.localStorage.setItem(STORE_KEY, JSON.stringify(value));
+  if (typeof window !== 'undefined') {
+    window.localStorage.setItem(STORE_KEY, JSON.stringify(value));
+    window.dispatchEvent(new CustomEvent('siakad:bk-recommendations-updated'));
+  }
 }
 
 function dateLabel(value) {
