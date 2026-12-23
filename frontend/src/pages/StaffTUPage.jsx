@@ -639,14 +639,6 @@ export default function StaffTUPage() {
     const updated = { ...record, status, generatedNis };
     setApplicants((items) => items.map((item) => item.id === record.id ? updated : item));
     updateAdminApprovalPreview(record.id, { status, decisionNote: status === 'Ditolak' ? 'Pendaftaran tidak diterima oleh Staf TU.' : '' });
-    if (status === 'Diterima') {
-      setStudents((items) => items.some((item) => item.nis === generatedNis) ? items : [{
-        id: 'S-' + generatedNis, nis: generatedNis, nisn: record.nisn, fullName: record.fullName,
-        className: 'Belum ditempatkan', major: record.major, gender: record.gender || 'L', status: 'Aktif',
-        documents: { ...(record.docs || {}) }, docFiles: { ...(record.docFiles || {}) },
-        dapodikStatus: 'Siap diambil Operator'
-      }, ...items]);
-    }
     setDetail(null);
     showNotice(status === 'Diterima' ? 'Pendaftar diterima. NIS ' + generatedNis + ' dibuat pada simulasi preview.' : 'Status pendaftar diperbarui pada simulasi preview.');
   }
@@ -707,7 +699,13 @@ export default function StaffTUPage() {
     const total = masterTab === 'siswa' ? students.length : teachers.length;
     return (
       <div className="space-y-4">
-        {moduleHeader('Data Master', 'Kelola data identitas siswa dan guru.', 'Tambah ' + (masterTab === 'siswa' ? 'Siswa' : 'Guru'), () => startCreate(masterTab), Users)}
+        {moduleHeader('Data Master', 'Kelola data identitas siswa dan guru.', 'Tambah ' + (masterTab === 'siswa' ? 'Siswa' : 'Guru'), () => {
+          if (masterTab === 'siswa' && (studentDataStatus !== 'ready' || !studentClasses.some((item) => item.isActive))) {
+            showNotice('Data siswa atau daftar kelas aktif belum tersedia dari Google Sheets.');
+            return;
+          }
+          startCreate(masterTab);
+        }, Users)}
         {masterTab === 'siswa' && <div role="status" className={'rounded-xl border px-4 py-3 text-xs ' + (studentDataStatus === 'error' ? 'border-rose-200 bg-rose-50 text-rose-800' : 'border-blue-100 bg-blue-50 text-blue-800')}>
           {studentDataStatus === 'loading' ? 'Memuat data siswa dari Google Sheets…' : studentDataStatus === 'error' ? 'Data siswa gagal dimuat: ' + studentDataError + ' Tidak ada data contoh yang ditampilkan.' : 'Terhubung ke Google Sheets · ' + studentClasses.length + ' kelas tersedia untuk penempatan siswa.'}
         </div>}
