@@ -78,8 +78,7 @@ const STATUS_TONES = {
   'Rusak': 'bg-rose-50 text-rose-700',
   'Ditolak': 'bg-rose-50 text-rose-700',
   'Disetujui': 'bg-emerald-50 text-emerald-700',
-  'Menunggu Persetujuan': 'bg-amber-50 text-amber-700',
-  'Menunggu Verifikasi': 'bg-amber-50 text-amber-700'
+  'Menunggu Persetujuan': 'bg-amber-50 text-amber-700'
 };
 
 const MASTER_FIELDS = {
