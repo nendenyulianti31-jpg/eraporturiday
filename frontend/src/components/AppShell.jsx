@@ -29,6 +29,19 @@ const iconMap = {
     { to: '/teacher/attendance-journal', label: 'Administrasi Guru Harian', icon: CalendarDays },
     { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint }
   ],
+  KEPALA_TU: [
+    { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
+    { to: '/kepala-tu?module=monitoring', label: 'Monitoring Pekerjaan TU', icon: ClipboardList },
+    { to: '/kepala-tu?module=persetujuan', label: 'Persetujuan Administrasi', icon: ShieldCheck },
+    { to: '/kepala-tu?module=master', label: 'Data Master Siswa & PTK', icon: Users },
+    { to: '/kepala-tu?module=mutasi', label: 'Mutasi Siswa', icon: ArrowLeftRight },
+    { to: '/kepala-tu?module=surat', label: 'Surat Menyurat & Disposisi', icon: FilePenLine },
+    { to: '/kepala-tu?module=arsip', label: 'Kepegawaian & Arsip', icon: Archive },
+    { to: '/kepala-tu?module=inventaris', label: 'Inventaris & Sarpras', icon: BriefcaseBusiness },
+    { to: '/kepala-tu?module=ppdb', label: 'PPDB / SPMB', icon: GraduationCap },
+    { to: '/kepala-tu?module=laporan', label: 'Laporan Administrasi', icon: FileText },
+    { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint }
+  ],
   STAF_TU: [
     { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
     { to: '/tu?module=master', label: 'Data Master', icon: Users },
@@ -143,6 +156,7 @@ const adminMenuGroups = [
   { label: 'Pengendalian', items: [{ id: 'lock', label: 'Kunci Semester', icon: Lock }] },
   { label: 'Uji Coba', items: [
     { id: 'previewTU', label: 'Preview Staf TU', icon: BriefcaseBusiness },
+    { id: 'previewKepalaTU', label: 'Preview Kepala TU', icon: ClipboardCheck },
     { id: 'previewBendahara', label: 'Preview Bendahara', icon: Wallet },
     { id: 'previewKepalaSekolah', label: 'Preview Kepala Sekolah', icon: GraduationCap },
     { id: 'previewWakaKurikulum', label: 'Preview Waka Kurikulum', icon: BookOpen },
@@ -160,6 +174,7 @@ const adminMenuGroups = [
 const adminPreviewPaths = {
   operatorDapodik: '/operator-dapodik',
   previewTU: '/tu',
+  previewKepalaTU: '/kepala-tu',
   previewBendahara: '/bendahara',
   previewKepalaSekolah: '/kepala-sekolah',
   previewWakaKurikulum: '/waka-kurikulum',
@@ -359,7 +374,7 @@ export default function AppShell() {
   const isAdmin = roles.includes('ADMIN');
   const routeParams = new URLSearchParams(location.search);
   const isAdminOverview = location.pathname === '/admin' && (!routeParams.get('section') || routeParams.get('section') === 'overview');
-  const isRoleOverview = ['/dashboard', '/tu', '/bendahara', '/kepala-sekolah', '/waka-kurikulum', '/waka-kesiswaan', '/waka-humastri'].includes(location.pathname)
+  const isRoleOverview = ['/dashboard', '/tu', '/kepala-tu', '/bendahara', '/kepala-sekolah', '/waka-kurikulum', '/waka-kesiswaan', '/waka-humastri'].includes(location.pathname)
     && !routeParams.has('module') && !routeParams.has('tab') && !routeParams.has('section');
   const showAcademicCalendarMini = isAdminOverview || isRoleOverview;
   const adminSection = location.pathname === '/operator-dapodik' ? 'operatorDapodik'
@@ -369,6 +384,7 @@ export default function AppShell() {
     : location.pathname === '/preview-presensi' ? 'previewPresensi'
     : location.pathname === '/preview-siswa' ? 'previewSiswa'
     : location.pathname === '/guru-bk' ? 'previewGuruBK'
+     : location.pathname === '/kepala-tu' ? 'previewKepalaTU'
     : location.pathname === '/tu' ? 'previewTU'
     : location.pathname === '/bendahara' ? 'previewBendahara'
     : location.pathname === '/kepala-sekolah' ? 'previewKepalaSekolah'
@@ -438,7 +454,7 @@ export default function AppShell() {
       { label: 'Presensi', match: (item) => ['/presensi-online', '/presensi-monitoring', '/presensi-siswa-piket'].includes(item.to) },
       { label: 'Kesiswaan & BK', match: (item) => item.to.startsWith('/waka-kesiswaan') || item.to.startsWith('/guru-bk') },
       { label: 'Hubungan Industri & Program Keahlian', match: (item) => item.to.startsWith('/waka-humastri') || item.to.startsWith('/kaprog/') },
-      { label: 'Manajemen Sekolah', match: (item) => ['/tu', '/kepala-sekolah', '/waka-kurikulum'].some((path) => item.to === path || item.to.startsWith(path + '?')) },
+      { label: 'Manajemen Sekolah', match: (item) => ['/tu', '/kepala-tu', '/kepala-sekolah', '/waka-kurikulum'].some((path) => item.to === path || item.to.startsWith(path + '?')) },
       { label: 'Keuangan', match: (item) => item.to.startsWith('/bendahara') },
       { label: 'Portal Siswa', match: (item) => item.to === '/siswa' }
     ];
