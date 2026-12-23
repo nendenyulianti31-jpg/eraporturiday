@@ -13,7 +13,7 @@ const MODULES = [
   { id: 'master', title: 'Data Master', subtitle: 'Data siswa dan guru', icon: Users, tone: 'blue' },
   { id: 'mutasi', title: 'Mutasi Siswa', subtitle: 'Pindah masuk, pindah keluar, dan kelulusan', icon: ArrowLeftRight, tone: 'violet' },
   { id: 'surat', title: 'Surat Menyurat', subtitle: 'Surat masuk, surat keluar, dan arsip', icon: Mail, tone: 'amber' },
-  { id: 'inventaris', title: 'Inventaris Bengkel', subtitle: 'Peralatan, kondisi, dan stok sarana', icon: BriefcaseBusiness, tone: 'emerald' },
+  { id: 'inventaris', title: 'Inventaris Sarpras', subtitle: 'Barang masuk, kondisi alat bengkel/lab, dan stok', icon: BriefcaseBusiness, tone: 'emerald' },
   { id: 'ppdb', title: 'PPDB / SPMB', subtitle: 'Biodata, dokumen, dan penerimaan siswa baru', icon: FileCheck2, tone: 'rose' },
   { id: 'gtk', title: 'Data GTK', subtitle: 'Biodata, pendidikan, dan SK guru / tendik', icon: Users, tone: 'blue' },
   { id: 'presensi', title: 'Rekap Presensi', subtitle: 'Impor mesin, izin, sakit, dan rekap bulanan', icon: CalendarDays, tone: 'violet' },
@@ -50,11 +50,11 @@ const INITIAL_LETTERS = [
 ];
 
 const INITIAL_ASSETS = [
-  { id: 'INV-001', code: 'RPL-KOM-001', name: 'Komputer PC', category: 'Komputer', workshop: 'Lab RPL', condition: 'Baik', quantity: 24, unit: 'Unit', checkedAt: '2026-12-02' },
-  { id: 'INV-002', code: 'TKR-TOO-014', name: 'Dongkrak buaya', category: 'Alat praktik', workshop: 'Bengkel TKR', condition: 'Perlu Perbaikan', quantity: 3, unit: 'Unit', checkedAt: '2026-11-28' },
-  { id: 'INV-003', code: 'TPM-MSN-008', name: 'Mesin bubut', category: 'Mesin', workshop: 'Bengkel TPM', condition: 'Baik', quantity: 2, unit: 'Unit', checkedAt: '2026-12-03' },
-  { id: 'INV-004', code: 'TKR-TOO-021', name: 'Kunci momen', category: 'Alat praktik', workshop: 'Bengkel TKR', condition: 'Rusak', quantity: 1, unit: 'Unit', checkedAt: '2026-11-28' },
-  { id: 'INV-005', code: 'UM-PRT-002', name: 'Printer laser', category: 'Perangkat kantor', workshop: 'Ruang TU', condition: 'Baik', quantity: 2, unit: 'Unit', checkedAt: '2026-12-01' }
+  { id: 'INV-001', code: 'RPL-KOM-001', name: 'Komputer PC', category: 'Komputer', workshop: 'Lab RPL', receivedAt: '2026-07-10', source: 'Pengadaan sekolah', condition: 'Baik', quantity: 24, unit: 'Unit', checkedAt: '2026-12-02' },
+  { id: 'INV-002', code: 'TKR-TOO-014', name: 'Dongkrak buaya', category: 'Alat praktik', workshop: 'Bengkel TKR', receivedAt: '2026-08-05', source: 'Bantuan sarpras', condition: 'Perlu Perbaikan', quantity: 3, unit: 'Unit', checkedAt: '2026-11-28' },
+  { id: 'INV-003', code: 'TPM-MSN-008', name: 'Mesin bubut', category: 'Mesin', workshop: 'Bengkel TPM', receivedAt: '2025-07-14', source: 'Hibah mitra industri', condition: 'Baik', quantity: 2, unit: 'Unit', checkedAt: '2026-12-03' },
+  { id: 'INV-004', code: 'TKR-TOO-021', name: 'Kunci momen', category: 'Alat praktik', workshop: 'Bengkel TKR', receivedAt: '2026-09-03', source: 'Pengadaan sekolah', condition: 'Rusak', quantity: 1, unit: 'Unit', checkedAt: '2026-11-28' },
+  { id: 'INV-005', code: 'UM-PRT-002', name: 'Printer laser', category: 'Perangkat kantor', workshop: 'Ruang TU', receivedAt: '2026-06-19', source: 'Pengadaan sekolah', condition: 'Baik', quantity: 2, unit: 'Unit', checkedAt: '2026-12-01' }
 ];
 
 const INITIAL_APPLICANTS = [
@@ -131,7 +131,9 @@ const ASSET_FIELDS = [
   { name: 'code', label: 'Kode inventaris', required: true },
   { name: 'name', label: 'Nama barang', required: true },
   { name: 'category', label: 'Kategori', type: 'select', required: true, options: [{ value: 'Komputer', label: 'Komputer' }, { value: 'Alat praktik', label: 'Alat praktik' }, { value: 'Mesin', label: 'Mesin' }, { value: 'Perangkat kantor', label: 'Perangkat kantor' }, { value: 'Perlengkapan', label: 'Perlengkapan' }] },
-  { name: 'workshop', label: 'Lokasi', required: true },
+  { name: 'workshop', label: 'Lokasi bengkel / lab / ruang', required: true },
+  { name: 'receivedAt', label: 'Tanggal barang masuk', type: 'date', required: true },
+  { name: 'source', label: 'Asal / sumber barang', required: true },
   { name: 'condition', label: 'Kondisi', type: 'select', options: [{ value: 'Baik', label: 'Baik' }, { value: 'Perlu Perbaikan', label: 'Perlu Perbaikan' }, { value: 'Rusak', label: 'Rusak' }] },
   { name: 'quantity', label: 'Jumlah', type: 'number', min: 0, required: true },
   { name: 'unit', label: 'Satuan', defaultValue: 'Unit' },
@@ -647,8 +649,8 @@ export default function StaffTUPage() {
   function renderAssets() {
     return (
       <div className="space-y-4">
-        {moduleHeader('Inventaris Bengkel', 'Catat barang, lokasi, jumlah, dan kondisi sarana praktik.', 'Tambah Barang', () => startCreate('asset'), BriefcaseBusiness)}
-        <div className="rounded-2xl border border-line bg-white p-4 shadow-sm"><div className="mb-3 flex flex-col gap-2 sm:flex-row">{searchBar('Cari kode, nama barang, atau lokasi...')}<select value={assetCategory} onChange={(event) => setAssetCategory(event.target.value)} className="field-control min-h-10 sm:w-48"><option>Semua</option>{['Komputer', 'Alat praktik', 'Mesin', 'Perangkat kantor', 'Perlengkapan'].map((v) => <option key={v}>{v}</option>)}</select><select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="field-control min-h-10 sm:w-48"><option>Semua</option><option>Baik</option><option>Perlu Perbaikan</option><option>Rusak</option></select></div><TableWrap><thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr>{['Kode', 'Nama barang', 'Kategori', 'Lokasi', 'Jumlah', 'Kondisi', 'Aksi'].map((x) => <th key={x} className="px-4 py-3">{x}</th>)}</tr></thead><tbody className="divide-y divide-line">{visibleAssets.map((item) => <tr key={item.id} className="hover:bg-slate-50/70"><td className="px-4 py-3 text-xs font-semibold text-slate-500">{item.code}</td><td className="px-4 py-3 font-semibold text-ink">{item.name}</td><td className="px-4 py-3">{item.category}</td><td className="px-4 py-3">{item.workshop}</td><td className="px-4 py-3 tabular-nums">{item.quantity} {item.unit}</td><td className="px-4 py-3"><StatusPill value={item.condition}/></td><td className="px-4 py-3 text-right"><div className="flex justify-end gap-1"><button type="button" onClick={() => setDetail({ kind: 'asset', record: item })} className="icon-button" title="Detail barang"><Eye size={16}/></button><button type="button" onClick={() => editRecord('asset', item)} className="icon-button" title="Edit barang"><Pencil size={16}/></button></div></td></tr>)}</tbody></TableWrap>{!visibleAssets.length && <EmptyRows/>}</div>
+        {moduleHeader('Inventaris Sarpras', 'Catat barang masuk, asal barang, lokasi, jumlah, dan kondisi alat praktik.', 'Tambah Barang', () => startCreate('asset'), BriefcaseBusiness)}
+        <div className="rounded-2xl border border-line bg-white p-4 shadow-sm"><div className="mb-3 flex flex-col gap-2 sm:flex-row">{searchBar('Cari kode, nama barang, atau lokasi...')}<select value={assetCategory} onChange={(event) => setAssetCategory(event.target.value)} className="field-control min-h-10 sm:w-48"><option>Semua</option>{['Komputer', 'Alat praktik', 'Mesin', 'Perangkat kantor', 'Perlengkapan'].map((v) => <option key={v}>{v}</option>)}</select><select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="field-control min-h-10 sm:w-48"><option>Semua</option><option>Baik</option><option>Perlu Perbaikan</option><option>Rusak</option></select></div><TableWrap><thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr>{['Kode', 'Nama barang', 'Kategori', 'Lokasi', 'Tanggal masuk', 'Sumber', 'Jumlah', 'Kondisi', 'Aksi'].map((x) => <th key={x} className="px-4 py-3">{x}</th>)}</tr></thead><tbody className="divide-y divide-line">{visibleAssets.map((item) => <tr key={item.id} className="hover:bg-slate-50/70"><td className="px-4 py-3 text-xs font-semibold text-slate-500">{item.code}</td><td className="px-4 py-3 font-semibold text-ink">{item.name}</td><td className="px-4 py-3">{item.category}</td><td className="px-4 py-3">{item.workshop}</td><td className="px-4 py-3 whitespace-nowrap">{formatDate(item.receivedAt)}</td><td className="px-4 py-3">{item.source || '—'}</td><td className="px-4 py-3 tabular-nums">{item.quantity} {item.unit}</td><td className="px-4 py-3"><StatusPill value={item.condition}/></td><td className="px-4 py-3 text-right"><div className="flex justify-end gap-1"><button type="button" onClick={() => setDetail({ kind: 'asset', record: item })} className="icon-button" title="Detail barang"><Eye size={16}/></button><button type="button" onClick={() => editRecord('asset', item)} className="icon-button" title="Edit barang"><Pencil size={16}/></button></div></td></tr>)}</tbody></TableWrap>{!visibleAssets.length && <EmptyRows/>}</div>
       </div>
     );
   }
