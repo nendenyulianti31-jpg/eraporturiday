@@ -46,6 +46,7 @@ const iconMap = {
     { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
     { to: '/tu?module=master', label: 'Data Master', icon: Users },
     { to: '/tu?module=gtk', label: 'Data GTK', icon: Users },
+    { to: '/tu?module=tugas', label: 'Tugas dari Kepala TU', icon: ClipboardList },
     { to: '/tu?module=ppdb', label: 'PPDB / SPMB', icon: GraduationCap },
     { to: '/tu?module=mutasi', label: 'Mutasi Siswa', icon: ArrowLeftRight },
     { to: '/tu?module=surat', label: 'Surat Menyurat', icon: FilePenLine },
