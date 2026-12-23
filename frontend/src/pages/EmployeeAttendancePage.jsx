@@ -10,7 +10,7 @@ import {
   addAttendanceRecord, addAttendanceRequest, localDateValue, readAttendancePreviewStore
 } from '../utils/attendancePreviewStore.js';
 
-const ROLE_LABELS = { ADMIN: 'Administrator', STAF_TU: 'Staf Tata Usaha', BENDAHARA: 'Bendahara', KEPALA_SEKOLAH: 'Kepala Sekolah', WAKA_KURIKULUM: 'Wakil Kepala Sekolah Bidang Kurikulum', WAKA_KESISWAAN: 'Wakil Kepala Sekolah Bidang Kesiswaan', WAKASEK_HUBIN: 'Wakil Kepala Sekolah Bidang Hubin', KAPROG: 'Kepala Program Keahlian', GURU_MAPEL: 'Guru', WALI_KELAS: 'Wali Kelas', GURU_BK: 'Guru BK', SISWA: 'Siswa' };
+const ROLE_LABELS = { ADMIN: 'Administrator', KEPALA_TU: 'Kepala Tata Usaha', STAF_TU: 'Staf Tata Usaha', BENDAHARA: 'Bendahara', KEPALA_SEKOLAH: 'Kepala Sekolah', WAKA_KURIKULUM: 'Wakil Kepala Sekolah Bidang Kurikulum', WAKA_KESISWAAN: 'Wakil Kepala Sekolah Bidang Kesiswaan', WAKASEK_HUBIN: 'Wakil Kepala Sekolah Bidang Hubin', KAPROG: 'Kepala Program Keahlian', GURU_MAPEL: 'Guru', WALI_KELAS: 'Wali Kelas', GURU_BK: 'Guru BK', SISWA: 'Siswa' };
 const fmtDate = (value) => new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(value);
 const fmtTime = (value) => new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(value);
 const QR_ROTATION_SECONDS = 15;
