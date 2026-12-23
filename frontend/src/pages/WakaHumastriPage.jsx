@@ -778,7 +778,7 @@ export default function WakaHumastriPage() {
     return (
       <div className="space-y-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div><h2 className="text-base font-bold text-ink">Penempatan PKL per Program Keahlian</h2><p className="mt-1 text-xs text-muted">Kaprog memetakan siswa ke mitra yang sesuai kompetensi dan mengusulkan pembimbing produktif. Surat pengantar resmi sekolah tetap dikelola Hubin.</p></div>
+          <div><h2 className="text-base font-bold text-ink">Penempatan PKL per Program Keahlian</h2><p className="mt-1 text-xs text-muted">Kaprog memetakan siswa ke mitra yang sesuai kompetensi dan mengusulkan pembimbing produktif. Hubin menyiapkan data pengajuan; surat pengantar resmi diterbitkan oleh Kepala TU.</p></div>
           <div className="flex flex-wrap gap-2"><button type="button" onClick={() => exportCsv('penempatan-pkl-preview.csv', filteredPlacements)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button><button type="button" onClick={() => openCreate('placement')} className="button-primary min-h-10 gap-2"><Plus size={15}/>Tambah Penempatan</button></div>
         </div>
         {tableTools('Cari nama siswa, NIS, kelas, atau mitra...', ['Menunggu Penempatan', 'Berjalan', 'Selesai', 'Perlu Penempatan Ulang'])}
