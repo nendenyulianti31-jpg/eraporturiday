@@ -152,6 +152,19 @@ export default function GuruBKPage() {
   const [editingId, setEditingId] = useState(null);
   const [notice, setNotice] = useState('');
 
+  useEffect(() => {
+    const refreshRecommendations = () => {
+      const latest = loadStore();
+      if (Array.isArray(latest?.warnings)) setWarnings(latest.warnings);
+    };
+    window.addEventListener('storage', refreshRecommendations);
+    window.addEventListener('siakad:bk-recommendations-updated', refreshRecommendations);
+    return () => {
+      window.removeEventListener('storage', refreshRecommendations);
+      window.removeEventListener('siakad:bk-recommendations-updated', refreshRecommendations);
+    };
+  }, []);
+
   function persist(next) {
     saveStore(next);
   }
