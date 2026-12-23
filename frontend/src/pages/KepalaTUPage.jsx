@@ -19,7 +19,7 @@ function readLetterBranding() {
 }
 const LETTER_CATEGORIES = [
   { label: 'Administrasi Kesiswaan', items: [
-    ['Surat Keterangan Aktif Sekolah', true], ['Surat Keterangan Berkelakuan Baik', true],
+    ['Surat Penerimaan Siswa Baru', true], ['Surat Keterangan Aktif Sekolah', true], ['Surat Keterangan Berkelakuan Baik', true],
     ['Surat Keterangan Pindah Sekolah', true], ['Surat Keterangan Menerima Siswa Pindahan', true],
     ['Surat Panggilan Orang Tua / Wali', true], ['Surat Keterangan Lulus (SKL)', true],
     ['Surat Keterangan Pengganti Ijazah / Rapor Hilang atau Rusak', true],
@@ -56,7 +56,7 @@ const SEED = [
   { id:'TU-0262', module:'monitoring', title:'Arsip surat masuk dari Cabang Dinas', owner:'Dedi Kurnia', unit:'Surat Menyurat', date:'2026-12-23', due:'2026-12-23', status:'Menunggu Pemeriksaan', priority:'Tinggi', detail:'Surat perlu dicatat, diberi disposisi, dan diteruskan kepada unit terkait.' },
   { id:'ADM-014', module:'persetujuan', title:'Perubahan alamat peserta didik', owner:'Rina Amelia', unit:'Data Master', date:'2026-12-22', due:'2026-12-24', status:'Menunggu Persetujuan', priority:'Normal', detail:'Permohonan perubahan alamat disertai dokumen pendukung.' },
   { id:'ADM-015', module:'persetujuan', title:'Pengajuan pengadaan perlengkapan bengkel', owner:'Agus Setiawan', unit:'Inventaris', date:'2026-12-22', due:'2026-12-26', status:'Menunggu Persetujuan', priority:'Tinggi', detail:'Pengajuan kebutuhan alat praktik untuk kegiatan pembelajaran.' },
-  { id:'MUT-008', module:'mutasi', title:'Mutasi masuk - Fajar Ramadhan', owner:'Rina Amelia', unit:'Kelas XI RPL.1', date:'2026-12-20', due:'2026-12-24', status:'Menunggu Persetujuan', priority:'Normal', detail:'Berkas pindah masuk telah diperiksa oleh Staf TU.' },
+  { id:'MUT-008', module:'mutasi', title:'Mutasi masuk - Fajar Ramadhan', owner:'Operator Dapodik', unit:'Kelas XI RPL.1', date:'2026-12-20', due:'2026-12-24', status:'Menunggu Persetujuan', priority:'Normal', detail:'Pengajuan surat mutasi dari Operator Dapodik. Perubahan status resmi siswa tetap dikelola Operator pada Dapodik.' },
   { id:'SUR-031', module:'surat', title:'Surat permohonan kerja sama', owner:'Dedi Kurnia', unit:'Surat Keluar', date:'2026-12-23', due:'2026-12-24', status:'Menunggu Disposisi', priority:'Normal', detail:'Surat perlu ditelaah dan diarahkan kepada unit penanggung jawab.' },
   { id:'ARS-012', module:'arsip', title:'Pembaruan arsip kepegawaian', owner:'Siti Nurhaliza', unit:'Kepegawaian', date:'2026-12-19', due:'2026-12-27', status:'Menunggu Pemeriksaan', priority:'Normal', detail:'Pemeriksaan kelengkapan berkas kepegawaian dan masa berlaku dokumen.' },
   { id:'INV-019', module:'inventaris', title:'Perbaikan mesin praktik TKR', owner:'Agus Setiawan', unit:'Bengkel TKR', date:'2026-12-21', due:'2026-12-26', status:'Menunggu Persetujuan', priority:'Tinggi', detail:'Usulan perbaikan aset dan estimasi kebutuhan pemeliharaan.' },
@@ -82,11 +82,11 @@ const MODULES = {
   monitoring:{ title:'Monitoring Pekerjaan TU', description:'Pantau pembagian tugas, penanggung jawab, tenggat, dan penyelesaian pekerjaan.', action:'Tugaskan Pekerjaan', columns:['ID Tugas','Pekerjaan','Penanggung Jawab','Unit','Tenggat','Status'] },
   persetujuan:{ title:'Persetujuan Administrasi', description:'Periksa pengajuan administrasi sebelum diteruskan ke modul terkait.', action:'', columns:['Nomor','Pengajuan','Diajukan Oleh','Tanggal','Prioritas','Status'] },
   master:{ title:'Data Master Siswa & PTK', description:'Tinjau kelengkapan dan konsistensi data administrasi siswa serta PTK.', action:'', columns:['Nomor','Catatan Pemeriksaan','Petugas','Unit','Tanggal','Status'] },
-  mutasi:{ title:'Mutasi Siswa', description:'Tinjau permohonan mutasi masuk, mutasi keluar, dan perubahan status siswa.', action:'', columns:['Nomor Mutasi','Nama / Pengajuan','Diproses Oleh','Kelas / Unit','Tanggal','Status'] },
+  mutasi:{ title:'Pengajuan Mutasi dari Operator Dapodik', description:'Tinjau berkas dan proses surat mutasi yang diajukan Operator. Pembaruan status resmi siswa di Dapodik tetap menjadi tugas Operator.', action:'', columns:['Nomor Pengajuan','Nama / Pengajuan','Diajukan Oleh','Kelas / Unit','Tanggal','Status'] },
   surat:{ title:'Surat Menyurat & Disposisi', description:'Tinjau surat masuk dan keluar, lalu berikan disposisi kepada unit terkait.', action:'', columns:['Nomor Surat','Perihal','Petugas','Jenis','Tanggal','Status'] },
   arsip:{ title:'Kepegawaian & Arsip', description:'Awasi kelengkapan arsip administrasi kepegawaian dan dokumen sekolah.', action:'', columns:['Nomor','Dokumen','Petugas','Unit','Tanggal','Status'] },
   inventaris:{ title:'Inventaris & Sarpras', description:'Tinjau kondisi aset, kebutuhan pemeliharaan, dan pengajuan sarana prasarana.', action:'', columns:['Nomor','Pengajuan / Aset','Petugas','Lokasi','Tanggal','Status'] },
-  ppdb:{ title:'PPDB / SPMB', description:'Pantau hasil pemeriksaan dokumen pendaftar dan validasi administrasi.', action:'', columns:['Nomor','Pendaftar / Proses','Petugas','Periode','Tanggal','Status'] },
+  ppdb:{ title:'Penerimaan Siswa Baru', description:'Tinjau kelengkapan berkas dan hasil verifikasi Staf TU sebelum surat penerimaan diterbitkan.', action:'', columns:['Nomor','Pendaftar / Proses','Petugas','Periode','Tanggal','Status'] },
   laporan:{ title:'Laporan Administrasi', description:'Rekap pekerjaan dan hasil layanan administrasi berdasarkan periode.', action:'', columns:['Kategori','Periode','Penanggung Jawab','Jumlah Catatan','Status'] }
 };
 
@@ -103,7 +103,7 @@ function rowCells(row, module) {
 
 const NAV = [
   ['monitoring','Monitoring Pekerjaan TU'],['persetujuan','Persetujuan Administrasi'],
-  ['master','Data Master Siswa & PTK'],['mutasi','Mutasi Siswa'],['surat','Surat Menyurat & Disposisi'],
+  ['master','Data Master Siswa & PTK'],['mutasi','Pengajuan Mutasi Operator'],['surat','Surat Menyurat & Disposisi'],
   ['arsip','Kepegawaian & Arsip'],['inventaris','Inventaris & Sarpras'],['ppdb','PPDB / SPMB'],['laporan','Laporan Administrasi']
 ];
 
