@@ -1,0 +1,109 @@
+import { useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import {
+  Search, ClipboardList, CheckCircle2, Clock3, FileText, Users, ArrowLeftRight,
+  Package, GraduationCap, Archive, Eye, Check, X, Download, Filter, ChevronRight
+} from 'lucide-react';
+
+const SEED = [
+  { id:'TU-0261', module:'monitoring', title:'Pembaruan data siswa kelas X RPL.1', owner:'Rina Amelia', unit:'Data Master', date:'2026-12-23', due:'2026-12-24', status:'Berjalan', priority:'Normal', detail:'Pemeriksaan kesesuaian identitas dan penempatan kelas.' },
+  { id:'TU-0262', module:'monitoring', title:'Arsip surat masuk dari Cabang Dinas', owner:'Dedi Kurnia', unit:'Surat Menyurat', date:'2026-12-23', due:'2026-12-23', status:'Menunggu Pemeriksaan', priority:'Tinggi', detail:'Surat perlu dicatat, diberi disposisi, dan diteruskan kepada unit terkait.' },
+  { id:'ADM-014', module:'persetujuan', title:'Perubahan alamat peserta didik', owner:'Rina Amelia', unit:'Data Master', date:'2026-12-22', due:'2026-12-24', status:'Menunggu Persetujuan', priority:'Normal', detail:'Permohonan perubahan alamat disertai dokumen pendukung.' },
+  { id:'ADM-015', module:'persetujuan', title:'Pengajuan pengadaan perlengkapan bengkel', owner:'Agus Setiawan', unit:'Inventaris', date:'2026-12-22', due:'2026-12-26', status:'Menunggu Persetujuan', priority:'Tinggi', detail:'Pengajuan kebutuhan alat praktik untuk kegiatan pembelajaran.' },
+  { id:'MUT-008', module:'mutasi', title:'Mutasi masuk - Fajar Ramadhan', owner:'Rina Amelia', unit:'Kelas XI RPL.1', date:'2026-12-20', due:'2026-12-24', status:'Menunggu Persetujuan', priority:'Normal', detail:'Berkas pindah masuk telah diperiksa oleh Staf TU.' },
+  { id:'SUR-031', module:'surat', title:'Surat permohonan kerja sama', owner:'Dedi Kurnia', unit:'Surat Keluar', date:'2026-12-23', due:'2026-12-24', status:'Menunggu Disposisi', priority:'Normal', detail:'Surat perlu ditelaah dan diarahkan kepada unit penanggung jawab.' },
+  { id:'ARS-012', module:'arsip', title:'Pembaruan arsip kepegawaian', owner:'Siti Nurhaliza', unit:'Kepegawaian', date:'2026-12-19', due:'2026-12-27', status:'Menunggu Pemeriksaan', priority:'Normal', detail:'Pemeriksaan kelengkapan berkas kepegawaian dan masa berlaku dokumen.' },
+  { id:'INV-019', module:'inventaris', title:'Perbaikan mesin praktik TKR', owner:'Agus Setiawan', unit:'Bengkel TKR', date:'2026-12-21', due:'2026-12-26', status:'Menunggu Persetujuan', priority:'Tinggi', detail:'Usulan perbaikan aset dan estimasi kebutuhan pemeliharaan.' },
+  { id:'PPDB-041', module:'ppdb', title:'Verifikasi berkas calon peserta didik', owner:'Rina Amelia', unit:'SPMB 2027/2028', date:'2026-12-22', due:'2026-12-25', status:'Menunggu Pemeriksaan', priority:'Normal', detail:'Pemeriksaan akhir hasil verifikasi berkas pendaftar.' },
+  { id:'MST-021', module:'master', title:'Data peserta didik - NIS 26041', owner:'Rina Amelia', unit:'X TKR.1', date:'2026-12-23', due:'2026-12-25', status:'Perlu Dilengkapi', priority:'Normal', detail:'Terdapat satu kolom administrasi yang perlu dilengkapi.' }
+];
+
+const MODULES = {
+  monitoring:{ title:'Monitoring Pekerjaan TU', description:'Pantau pembagian tugas, penanggung jawab, tenggat, dan penyelesaian pekerjaan.', action:'Tugaskan Pekerjaan', columns:['ID Tugas','Pekerjaan','Penanggung Jawab','Unit','Tenggat','Status'] },
+  persetujuan:{ title:'Persetujuan Administrasi', description:'Periksa pengajuan administrasi sebelum diteruskan ke modul terkait.', action:'', columns:['Nomor','Pengajuan','Diajukan Oleh','Tanggal','Prioritas','Status'] },
+  master:{ title:'Data Master Siswa & PTK', description:'Tinjau kelengkapan dan konsistensi data administrasi siswa serta PTK.', action:'', columns:['Nomor','Catatan Pemeriksaan','Petugas','Unit','Tanggal','Status'] },
+  mutasi:{ title:'Mutasi Siswa', description:'Tinjau permohonan mutasi masuk, mutasi keluar, dan perubahan status siswa.', action:'', columns:['Nomor Mutasi','Nama / Pengajuan','Diproses Oleh','Kelas / Unit','Tanggal','Status'] },
+  surat:{ title:'Surat Menyurat & Disposisi', description:'Tinjau surat masuk dan keluar, lalu berikan disposisi kepada unit terkait.', action:'', columns:['Nomor Surat','Perihal','Petugas','Jenis','Tanggal','Status'] },
+  arsip:{ title:'Kepegawaian & Arsip', description:'Awasi kelengkapan arsip administrasi kepegawaian dan dokumen sekolah.', action:'', columns:['Nomor','Dokumen','Petugas','Unit','Tanggal','Status'] },
+  inventaris:{ title:'Inventaris & Sarpras', description:'Tinjau kondisi aset, kebutuhan pemeliharaan, dan pengajuan sarana prasarana.', action:'', columns:['Nomor','Pengajuan / Aset','Petugas','Lokasi','Tanggal','Status'] },
+  ppdb:{ title:'PPDB / SPMB', description:'Pantau hasil pemeriksaan dokumen pendaftar dan validasi administrasi.', action:'', columns:['Nomor','Pendaftar / Proses','Petugas','Periode','Tanggal','Status'] },
+  laporan:{ title:'Laporan Administrasi', description:'Rekap pekerjaan dan hasil layanan administrasi berdasarkan periode.', action:'', columns:['Kategori','Periode','Penanggung Jawab','Jumlah Catatan','Status'] }
+};
+
+const NAV = [
+  ['monitoring','Monitoring Pekerjaan TU'],['persetujuan','Persetujuan Administrasi'],
+  ['master','Data Master Siswa & PTK'],['mutasi','Mutasi Siswa'],['surat','Surat Menyurat & Disposisi'],
+  ['arsip','Kepegawaian & Arsip'],['inventaris','Inventaris & Sarpras'],['ppdb','PPDB / SPMB'],['laporan','Laporan Administrasi']
+];
+
+function Pill({ value }) {
+  const tone = value?.includes('Menunggu') || value === 'Perlu Dilengkapi' ? 'bg-amber-50 text-amber-700 border-amber-200'
+    : value === 'Disetujui' || value === 'Selesai' ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+    : value === 'Ditolak' ? 'bg-red-50 text-red-700 border-red-200' : 'bg-slate-50 text-slate-600 border-slate-200';
+  return <span className={'inline-flex rounded-full border px-2.5 py-1 text-[11px] font-semibold '+tone}>{value}</span>;
+}
+
+function exportCsv(rows) {
+  const header=['ID','Judul','Penanggung Jawab','Unit','Tanggal','Tenggat','Status'];
+  const body=rows.map(r=>[r.id,r.title,r.owner,r.unit,r.date,r.due,r.status]);
+  const csv=[header,...body].map(row=>row.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(',')).join('\r\n');
+  const url=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'}));
+  const a=document.createElement('a'); a.href=url; a.download='laporan-administrasi-kepala-tu.csv'; a.click(); URL.revokeObjectURL(url);
+}
+
+export default function KepalaTUPage() {
+  const [params,setParams]=useSearchParams();
+  const module=params.get('module')||'';
+  const [rows,setRows]=useState(SEED);
+  const [query,setQuery]=useState('');
+  const [status,setStatus]=useState('Semua');
+  const [selected,setSelected]=useState(null);
+  const current=MODULES[module];
+  const visible=useMemo(()=>rows.filter(r=>(!module||r.module===module)&&[r.id,r.title,r.owner,r.unit].join(' ').toLowerCase().includes(query.toLowerCase())&&(status==='Semua'||r.status===status)),[rows,module,query,status]);
+  const pending=rows.filter(r=>r.status.includes('Menunggu')).length;
+  const updateStatus=(id,next)=>{setRows(old=>old.map(r=>r.id===id?{...r,status:next}:r));setSelected(null);};
+  const open=(key)=>{setQuery('');setStatus('Semua');setParams(key?{module:key}:{});};
+  const title=current?.title||'Ringkasan Kepala TU';
+
+  return <div className="mx-auto w-full max-w-7xl space-y-5">
+    <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <div><p className="text-xs font-semibold text-brand-700">KEPALA TATA USAHA</p><h1 className="mt-1 text-2xl font-bold tracking-tight text-ink">{title}</h1></div>
+      {current&&<button onClick={()=>open('')} className="button-secondary min-h-10 self-start">Kembali ke Ringkasan</button>}
+    </header>
+    <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900"><strong>Mode preview.</strong> Data dan persetujuan masih simulasi di browser, belum tersimpan ke database SIAKAD.</div>
+    {!current ? <div className="space-y-5">
+      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="rounded-2xl border border-line bg-white p-4"><p className="text-xs text-muted">Total pekerjaan</p><p className="mt-2 text-2xl font-bold tabular-nums">{rows.length}</p></div>
+        <div className="rounded-2xl border border-line bg-white p-4"><p className="text-xs text-muted">Menunggu tindak lanjut</p><p className="mt-2 text-2xl font-bold tabular-nums">{pending}</p></div>
+        <div className="rounded-2xl border border-line bg-white p-4"><p className="text-xs text-muted">Staf terlibat</p><p className="mt-2 text-2xl font-bold tabular-nums">{new Set(rows.map(r=>r.owner)).size}</p></div>
+        <div className="rounded-2xl border border-line bg-white p-4"><p className="text-xs text-muted">Selesai / disetujui</p><p className="mt-2 text-2xl font-bold tabular-nums">{rows.filter(r=>['Selesai','Disetujui'].includes(r.status)).length}</p></div>
+      </section>
+      <section className="rounded-2xl border border-line bg-white p-4">
+        <div className="mb-3 flex items-center justify-between gap-2"><div><h2 className="text-sm font-bold text-ink">Perlu ditindaklanjuti</h2></div><Pill value={pending+' menunggu'}/></div>
+        <div className="overflow-x-auto"><table className="w-full min-w-[720px] text-left text-sm"><thead className="bg-slate-50 text-[11px] uppercase text-muted"><tr>{['ID','Pekerjaan','Penanggung Jawab','Tenggat','Status','Aksi'].map(x=><th key={x} className="px-3 py-3">{x}</th>)}</tr></thead><tbody className="divide-y divide-line">{rows.filter(r=>r.status.includes('Menunggu')).map(r=><tr key={r.id}><td className="px-3 py-3 text-xs font-semibold">{r.id}</td><td className="px-3 py-3 font-medium">{r.title}</td><td className="px-3 py-3">{r.owner}</td><td className="px-3 py-3 whitespace-nowrap">{r.due}</td><td className="px-3 py-3"><Pill value={r.status}/></td><td className="px-3 py-3"><button onClick={()=>setSelected(r)} className="icon-button" title="Tinjau"><Eye size={16}/></button></td></tr>)}</tbody></table></div>
+      </section>
+      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        {NAV.map(([key,label])=><button key={key} onClick={()=>open(key)} className="flex min-h-16 items-center gap-3 rounded-xl border border-line bg-white p-4 text-left transition hover:border-brand-300 hover:bg-brand-50/30"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-50 text-brand-700"><ClipboardList size={18}/></span><span className="min-w-0 flex-1 text-sm font-semibold">{label}</span><ChevronRight size={16} className="text-muted"/></button>)}
+      </section>
+    </div> : <section className="rounded-2xl border border-line bg-white p-4">
+      <div className="mb-3 flex flex-col gap-2 lg:flex-row">
+        <label className="relative min-w-0 flex-1"><Search size={16} className="absolute left-3 top-3 text-muted"/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Cari nomor, pekerjaan, petugas, atau unit..." className="field-control min-h-10 pl-9"/></label>
+        <select value={status} onChange={e=>setStatus(e.target.value)} className="field-control min-h-10 lg:w-56"><option>Semua</option>{[...new Set(rows.filter(r=>r.module===module).map(r=>r.status))].map(v=><option key={v}>{v}</option>)}</select>
+        <button onClick={()=>exportCsv(visible)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button>
+      </div>
+      <div className="overflow-x-auto"><table className="w-full min-w-[760px] text-left text-sm"><thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-muted"><tr>{(current.columns||[]).map(x=><th key={x} className="px-3 py-3">{x}</th>)}<th className="px-3 py-3 text-right">Aksi</th></tr></thead><tbody className="divide-y divide-line">{visible.map(r=><tr key={r.id} className="hover:bg-slate-50/70"><td className="px-3 py-3 text-xs font-semibold">{r.id}</td><td className="px-3 py-3 font-medium">{r.title}</td><td className="px-3 py-3">{r.owner}</td><td className="px-3 py-3">{r.unit}</td><td className="px-3 py-3 whitespace-nowrap">{r.date}</td><td className="px-3 py-3"><Pill value={r.status}/></td><td className="px-3 py-3 text-right"><button onClick={()=>setSelected(r)} className="icon-button" title="Tinjau detail"><Eye size={16}/></button></td></tr>)}</tbody></table></div>
+      {!visible.length&&<div className="py-12 text-center text-sm text-muted">Tidak ada data yang cocok.</div>}
+    </section>}
+    {selected&&<div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/50 p-4" onMouseDown={e=>{if(e.target===e.currentTarget)setSelected(null);}}>
+      <section role="dialog" aria-modal="true" className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
+        <div className="flex items-start justify-between border-b border-line p-5"><div><p className="text-xs font-semibold text-brand-700">{selected.id}</p><h2 className="mt-1 text-lg font-bold">{selected.title}</h2></div><button onClick={()=>setSelected(null)} className="icon-button" aria-label="Tutup"><X size={18}/></button></div>
+        <div className="space-y-3 p-5 text-sm"><p><span className="text-muted">Penanggung jawab: </span><strong>{selected.owner}</strong></p><p><span className="text-muted">Unit: </span><strong>{selected.unit}</strong></p><p><span className="text-muted">Tanggal: </span><strong>{selected.date}</strong></p><p><span className="text-muted">Tenggat: </span><strong>{selected.due}</strong></p><p><span className="text-muted">Detail: </span>{selected.detail}</p><p><span className="text-muted">Status: </span><Pill value={selected.status}/></p></div>
+        <div className="flex flex-wrap justify-end gap-2 border-t border-line bg-slate-50 p-4">
+          <button onClick={()=>setSelected(null)} className="button-secondary min-h-10">Tutup</button>
+          {selected.status.includes('Menunggu')&&<><button onClick={()=>updateStatus(selected.id,'Ditolak')} className="button-secondary min-h-10 gap-2"><X size={15}/>Tolak / Kembalikan</button><button onClick={()=>updateStatus(selected.id,'Disetujui')} className="button-primary min-h-10 gap-2"><Check size={15}/>Setujui</button></>}
+          {!selected.status.includes('Menunggu')&&<button onClick={()=>updateStatus(selected.id,'Selesai')} className="button-primary min-h-10 gap-2"><CheckCircle2 size={15}/>Tandai Selesai</button>}
+        </div>
+      </section>
+    </div>}
+  </div>;
+}
