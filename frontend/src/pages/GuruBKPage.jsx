@@ -11,7 +11,7 @@ const MODULES = [
   { id: 'pembinaan', title: 'Catatan Pembinaan', icon: UserRoundCheck },
   { id: 'konseling', title: 'Riwayat Konseling (Rahasia)', icon: ClipboardList },
   { id: 'poin', title: 'Poin Pelanggaran & Prestasi', icon: Award },
-  { id: 'peringatan', title: 'Surat Peringatan', icon: FilePenLine }
+  { id: 'peringatan', title: 'Rekomendasi Peringatan', icon: FilePenLine }
 ];
 
 const STORE_KEY = 'erapor.preview.guruBK.v1';
@@ -34,8 +34,8 @@ const INITIAL_POINTS = [
 ];
 
 const INITIAL_WARNINGS = [
-  { id: 'BK-SP-001', letterNo: '421.5/015/BK/SMK-TH/XII/2026', date: '2026-12-18', student: 'Rafi Maulana', nis: '26018', className: 'X-RPL.1', level: 'Peringatan I', reason: 'Akumulasi catatan kedisiplinan', recommendation: 'Pembinaan lanjutan dan komunikasi dengan wali kelas', status: 'Menunggu Persetujuan Waka Kesiswaan' },
-  { id: 'BK-SP-002', letterNo: '421.5/011/BK/SMK-TH/XII/2026', date: '2026-12-10', student: 'Fajar Ramadhan', nis: '25011', className: 'XI-TPM.1', level: 'Teguran Tertulis', reason: 'Ketidakhadiran tanpa keterangan', recommendation: 'Pemantauan kehadiran bersama wali kelas', status: 'Disampaikan' }
+  { id: 'BK-SP-001', letterNo: 'BK-RKM-001', date: '2026-12-18', student: 'Rafi Maulana', nis: '26018', className: 'X-RPL.1', level: 'Peringatan I', reason: 'Akumulasi catatan kedisiplinan', recommendation: 'Pembinaan lanjutan dan komunikasi dengan wali kelas', status: 'Menunggu Persetujuan Waka Kesiswaan' },
+  { id: 'BK-SP-002', letterNo: 'BK-RKM-002', date: '2026-12-10', student: 'Fajar Ramadhan', nis: '25011', className: 'XI-TPM.1', level: 'Teguran Tertulis', reason: 'Ketidakhadiran tanpa keterangan', recommendation: 'Pemantauan kehadiran bersama wali kelas', status: 'Disampaikan' }
 ];
 
 const GUIDANCE_FIELDS = [
@@ -76,7 +76,7 @@ const POINT_FIELDS = [
 ];
 
 const WARNING_FIELDS = [
-  { name: 'letterNo', label: 'Nomor surat', required: true },
+  { name: 'letterNo', label: 'Nomor rekomendasi internal', required: true },
   { name: 'date', label: 'Tanggal surat', type: 'date', required: true },
   { name: 'student', label: 'Nama siswa', required: true },
   { name: 'nis', label: 'NIS', required: true },
@@ -207,7 +207,7 @@ export default function GuruBKPage() {
       guidance: { title: 'Tambah catatan pembinaan', fields: GUIDANCE_FIELDS, record: { date: today, student: '', nis: '', className: '', category: 'Akademik', reason: '', action: '', status: 'Perlu Tindak Lanjut', nextDate: '' } },
       counseling: { title: 'Tambah riwayat konseling rahasia', fields: COUNSELING_FIELDS, record: { date: today, student: '', nis: '', className: '', sessionType: 'Individu', topic: 'Akademik', privateNote: '', followUp: '', nextDate: '', status: 'Berjalan' } },
       point: { title: 'Catat poin pelanggaran / prestasi', fields: POINT_FIELDS, record: { date: today, student: '', nis: '', className: '', kind: 'Pelanggaran', category: '', points: 0, source: 'Catatan Kesiswaan', note: '' } },
-      warning: { title: 'Buat draft surat peringatan', fields: WARNING_FIELDS, record: { letterNo: '', date: today, student: '', nis: '', className: '', level: 'Teguran Tertulis', reason: '', recommendation: '', status: 'Draft' } }
+      warning: { title: 'Buat rekomendasi peringatan', fields: WARNING_FIELDS, record: { letterNo: '', date: today, student: '', nis: '', className: '', level: 'Teguran Tertulis', reason: '', recommendation: '', status: 'Draft' } }
     };
     if (configs[kind]) setModal({ kind, ...configs[kind] });
   }
@@ -218,7 +218,7 @@ export default function GuruBKPage() {
       guidance: { title: 'Edit catatan pembinaan', fields: GUIDANCE_FIELDS },
       counseling: { title: 'Edit riwayat konseling rahasia', fields: COUNSELING_FIELDS },
       point: { title: 'Edit catatan poin', fields: POINT_FIELDS },
-      warning: { title: 'Edit draft surat peringatan', fields: WARNING_FIELDS }
+      warning: { title: 'Edit rekomendasi peringatan', fields: WARNING_FIELDS }
     };
     setModal({ kind, ...configs[kind], record: { ...record } });
   }
@@ -240,8 +240,8 @@ export default function GuruBKPage() {
       if (!requiredText('student') || !requiredText('nis') || !requiredText('className') || !requiredText('category') || Number(clean.points) < 0) throw new Error('Lengkapi identitas siswa, kategori, dan jumlah poin yang valid.');
       clean.points = Number(clean.points);
     } else if (modal.kind === 'warning') {
-      if (!requiredText('letterNo') || !requiredText('student') || !requiredText('nis') || !requiredText('className') || !requiredText('reason') || !requiredText('recommendation') || !clean.date) throw new Error('Lengkapi nomor surat, identitas siswa, tanggal, dasar, dan rekomendasi.');
-      if (warnings.some((item) => item.id !== editingId && item.letterNo.toLowerCase() === requiredText('letterNo').toLowerCase())) throw new Error('Nomor surat sudah digunakan.');
+      if (!requiredText('letterNo') || !requiredText('student') || !requiredText('nis') || !requiredText('className') || !requiredText('reason') || !requiredText('recommendation') || !clean.date) throw new Error('Lengkapi nomor rekomendasi internal, identitas siswa, tanggal, dasar, dan rekomendasi.');
+      if (warnings.some((item) => item.id !== editingId && item.letterNo.toLowerCase() === requiredText('letterNo').toLowerCase())) throw new Error('Nomor rekomendasi sudah digunakan.');
       clean.letterNo = requiredText('letterNo');
       clean.status = editingId ? (warnings.find((item) => item.id === editingId)?.status || 'Draft') : 'Draft';
     }
@@ -372,20 +372,20 @@ export default function GuruBKPage() {
     const next = warnings.map((item) => item.id === id ? { ...item, status: 'Menunggu Persetujuan Waka Kesiswaan' } : item);
     setWarnings(next);
     persist({ guidance, counseling, points, warnings: next });
-    notify('Draft surat dikirim ke antrean persetujuan Waka Kesiswaan pada simulasi preview.');
+    notify('Rekomendasi dikirim ke antrean Waka Kesiswaan pada simulasi preview. Surat resmi tetap diterbitkan Kepala TU.');
   }
 
   function renderWarnings() {
     return (
       <div className="space-y-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div><h2 className="text-base font-bold text-ink">Surat Peringatan</h2><p className="mt-1 text-xs text-muted">Guru BK menyiapkan rekomendasi dan draft; persetujuan serta penyampaian dikoordinasikan dengan Waka Kesiswaan.</p></div>
-          <div className="flex gap-2"><button type="button" onClick={() => exportCsv('surat-peringatan-preview.csv',filteredWarnings)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button><button type="button" onClick={() => openCreate('warning')} className="button-primary min-h-10 gap-2"><Plus size={15}/>Buat Draft Surat</button></div>
+          <div><h2 className="text-base font-bold text-ink">Rekomendasi Peringatan</h2><p className="mt-1 text-xs text-muted">Guru BK menyusun rekomendasi dan dasar pembinaan. Waka Kesiswaan meninjau rekomendasi; penomoran dan penerbitan surat resmi ditangani Kepala TU.</p></div>
+          <div className="flex gap-2"><button type="button" onClick={() => exportCsv('rekomendasi-peringatan-preview.csv',filteredWarnings)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button><button type="button" onClick={() => openCreate('warning')} className="button-primary min-h-10 gap-2"><Plus size={15}/>Buat Rekomendasi</button></div>
         </div>
-        {tools('Cari nomor surat, nama siswa, NIS, atau alasan...', ['Draft', 'Menunggu Persetujuan Waka Kesiswaan', 'Disetujui', 'Disampaikan', 'Dibatalkan'])}
-        <DataTable label="Tabel surat peringatan" minWidth="1150px">
-          <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr><th className="px-3 py-3">No.</th><th className="px-3 py-3">Nomor Surat</th><th className="px-3 py-3">Tanggal</th><th className="px-3 py-3">Peserta Didik</th><th className="px-3 py-3">NIS / Kelas</th><th className="px-3 py-3">Jenis</th><th className="px-3 py-3">Dasar Surat</th><th className="px-3 py-3">Status</th><th className="px-3 py-3">Aksi</th></tr></thead>
-          <tbody className="divide-y divide-line">{filteredWarnings.map((item,index)=><tr key={item.id} className="align-top hover:bg-slate-50/70"><td className="px-3 py-3 text-muted">{index+1}</td><td className="px-3 py-3 font-semibold text-ink">{item.letterNo}</td><td className="px-3 py-3 whitespace-nowrap">{dateLabel(item.date)}</td><td className="px-3 py-3">{item.student}</td><td className="px-3 py-3">{item.nis}<span className="block text-[10px] text-muted">{item.className}</span></td><td className="px-3 py-3">{item.level}</td><td className="max-w-[200px] whitespace-normal px-3 py-3">{item.reason}</td><td className="px-3 py-3"><Status value={item.status}/></td><td className="px-3 py-3 whitespace-nowrap"><button type="button" onClick={() => openEdit('warning',item)} className="font-semibold text-brand-700 hover:underline">Edit</button>{item.status === 'Draft' && <button type="button" onClick={() => sendWarningForApproval(item.id)} className="ml-3 font-semibold text-emerald-700 hover:underline">Kirim persetujuan</button>}</td></tr>)}{!filteredWarnings.length&&<EmptyRow colSpan={9}>Surat peringatan tidak ditemukan.</EmptyRow>}</tbody>
+        {tools('Cari nomor rekomendasi, nama siswa, NIS, atau alasan...', ['Draft', 'Menunggu Persetujuan Waka Kesiswaan', 'Disetujui', 'Disampaikan', 'Dibatalkan'])}
+        <DataTable label="Tabel rekomendasi peringatan" minWidth="1150px">
+          <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr><th className="px-3 py-3">No.</th><th className="px-3 py-3">Nomor Rekomendasi</th><th className="px-3 py-3">Tanggal</th><th className="px-3 py-3">Peserta Didik</th><th className="px-3 py-3">NIS / Kelas</th><th className="px-3 py-3">Jenis</th><th className="px-3 py-3">Dasar Rekomendasi</th><th className="px-3 py-3">Status</th><th className="px-3 py-3">Aksi</th></tr></thead>
+          <tbody className="divide-y divide-line">{filteredWarnings.map((item,index)=><tr key={item.id} className="align-top hover:bg-slate-50/70"><td className="px-3 py-3 text-muted">{index+1}</td><td className="px-3 py-3 font-semibold text-ink">{item.letterNo}</td><td className="px-3 py-3 whitespace-nowrap">{dateLabel(item.date)}</td><td className="px-3 py-3">{item.student}</td><td className="px-3 py-3">{item.nis}<span className="block text-[10px] text-muted">{item.className}</span></td><td className="px-3 py-3">{item.level}</td><td className="max-w-[200px] whitespace-normal px-3 py-3">{item.reason}</td><td className="px-3 py-3"><Status value={item.status}/></td><td className="px-3 py-3 whitespace-nowrap"><button type="button" onClick={() => openEdit('warning',item)} className="font-semibold text-brand-700 hover:underline">Edit</button>{item.status === 'Draft' && <button type="button" onClick={() => sendWarningForApproval(item.id)} className="ml-3 font-semibold text-emerald-700 hover:underline">Kirim persetujuan</button>}</td></tr>)}{!filteredWarnings.length&&<EmptyRow colSpan={9}>Rekomendasi peringatan tidak ditemukan.</EmptyRow>}</tbody>
         </DataTable>
       </div>
     );
