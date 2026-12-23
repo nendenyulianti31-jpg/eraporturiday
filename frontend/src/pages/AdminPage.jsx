@@ -1172,79 +1172,136 @@ export default function AdminPage() {
       )}
 
       {section === 'settings' && (
-        <form onSubmit={saveSettings} className="max-w-4xl space-y-5">
-          <div className="rounded-2xl border border-line bg-white p-5 shadow-sm sm:p-6"><div className="mb-5"><h2 className="text-sm font-semibold text-ink">Identitas sekolah</h2><p className="mt-1 text-xs text-muted">Data ini digunakan pada bagian identitas rapor.</p></div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div><label className="form-label">Nama sekolah</label><input name="schoolName" required defaultValue={settings?.schoolName || 'SMK Tutwuri Handayani'} className="field-control" /></div>
-              <div><label className="form-label">Nama sistem</label><input name="systemName" defaultValue={settings?.systemName || 'e-Rapor'} className="field-control" placeholder="Contoh: e-Rapor SMK" /><p className="mt-1 text-[11px] text-muted">Ditampilkan pada identitas aplikasi di menu samping.</p></div>
-              <div><label className="form-label">Nama kepala sekolah</label><input name="principalName" defaultValue={settings?.principalName || ''} className="field-control" /></div>
-              <div className="sm:col-span-2"><label className="form-label">Alamat sekolah</label><textarea name="schoolAddress" rows={2} defaultValue={settings?.schoolAddress || ''} className="field-control" /></div>
-              <div><label className="form-label">Kota penandatanganan rapor</label><input name="city" defaultValue={settings?.city || ''} className="field-control" placeholder="Contoh: Bandung" /></div>
-              <div><label className="form-label">Tanggal rapor</label><input name="reportDate" type="date" defaultValue={settings?.reportDate || ''} className="field-control" /></div>
-              <div><label className="form-label">Jenis nomor identitas kepala sekolah</label><select name="principalIdType" defaultValue={settings?.principalIdType || 'NIP'} className="field-control"><option value="NIP">NIP</option><option value="NUPTK">NUPTK</option></select></div>
-              <div><label className="form-label">Nomor identitas kepala sekolah</label><input name="principalId" defaultValue={settings?.principalId || settings?.principalNip || ''} className="field-control" placeholder="Isi NIP atau NUPTK sesuai pilihan" /></div>
-              <div className="sm:col-span-2">
-                <label className="form-label">Logo sekolah</label>
-                <div className="flex flex-col gap-4 rounded-xl border border-dashed border-line bg-canvas/60 p-4 sm:flex-row sm:items-center">
-                  <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-line bg-white">
-                    {logoData ? <img src={logoData} alt="Pratinjau logo sekolah" className="h-full w-full object-contain p-2" /> : <School size={30} className="text-slate-300" />}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <input type="file" accept="image/png,image/jpeg,image/webp" onChange={handleLogoUpload} className="block w-full text-xs text-muted file:mr-3 file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-brand-700 hover:file:bg-brand-100" />
-                    <p className="mt-2 text-[11px] leading-5 text-muted">Pilih PNG, JPG, atau WebP. Gambar otomatis diperkecil dan dioptimalkan agar ringan. Maksimal 8 MB sebelum diproses.</p>
-                    <div className="mt-3 flex flex-wrap gap-2">
-                      {logoData && <button type="button" onClick={requestLogoRemoval} className="button-secondary min-h-8 px-3 text-xs">Hapus logo</button>}
-                      {logoBusy && <span className="text-xs text-muted">Mengoptimalkan gambar…</span>}
+        <form onSubmit={saveSettings} className="min-w-0 space-y-4">
+          <div className="grid min-w-0 gap-4 xl:grid-cols-12">
+            <section className="min-w-0 rounded-xl border border-line bg-white p-4 shadow-sm sm:p-5 xl:col-span-7">
+              <div className="mb-4">
+                <h2 className="text-sm font-bold text-ink">Identitas Sekolah</h2>
+              </div>
+              <div className="grid min-w-0 gap-3 sm:grid-cols-2">
+                <div className="min-w-0">
+                  <label className="form-label">Nama sekolah</label>
+                  <input name="schoolName" required defaultValue={settings?.schoolName || 'SMK Tutwuri Handayani'} className="field-control"/>
+                </div>
+                <div className="min-w-0">
+                  <label className="form-label">Nama sistem</label>
+                  <input name="systemName" defaultValue={settings?.systemName || 'e-Rapor'} className="field-control"/>
+                </div>
+                <div className="min-w-0">
+                  <label className="form-label">Nama kepala sekolah</label>
+                  <input name="principalName" defaultValue={settings?.principalName || ''} className="field-control"/>
+                </div>
+                <div className="min-w-0">
+                  <label className="form-label">Kota penandatanganan</label>
+                  <input name="city" defaultValue={settings?.city || ''} className="field-control"/>
+                </div>
+                <div className="min-w-0 sm:col-span-2">
+                  <label className="form-label">Alamat sekolah</label>
+                  <textarea name="schoolAddress" rows={2} defaultValue={settings?.schoolAddress || ''} className="field-control"/>
+                </div>
+                <div className="min-w-0">
+                  <label className="form-label">Jenis identitas kepala sekolah</label>
+                  <select name="principalIdType" defaultValue={settings?.principalIdType || 'NIP'} className="field-control">
+                    <option value="NIP">NIP</option>
+                    <option value="NUPTK">NUPTK</option>
+                  </select>
+                </div>
+                <div className="min-w-0">
+                  <label className="form-label">Nomor identitas</label>
+                  <input name="principalId" defaultValue={settings?.principalId || settings?.principalNip || ''} className="field-control"/>
+                </div>
+                <div className="min-w-0 sm:col-span-2">
+                  <label className="form-label">Tanggal rapor</label>
+                  <input name="reportDate" type="date" defaultValue={settings?.reportDate || ''} className="field-control sm:max-w-xs"/>
+                </div>
+              </div>
+            </section>
+
+            <section className="min-w-0 rounded-xl border border-line bg-white p-4 shadow-sm sm:p-5 xl:col-span-5">
+              <h2 className="mb-4 text-sm font-bold text-ink">Tampilan & Logo</h2>
+              <div className="space-y-4">
+                <div className="min-w-0">
+                  <label className="form-label">Logo sekolah</label>
+                  <div className="flex min-w-0 flex-col gap-3 rounded-lg border border-line bg-canvas/50 p-3 sm:flex-row sm:items-center">
+                    <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-line bg-white">
+                      {logoData ? <img src={logoData} alt="Pratinjau logo sekolah" className="h-full w-full object-contain p-2"/> : <School size={28} className="text-slate-300"/>}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <input type="file" accept="image/png,image/jpeg,image/webp" onChange={handleLogoUpload} className="block w-full max-w-full text-xs text-muted file:mr-2 file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-brand-700"/>
+                      <p className="mt-2 text-[10px] text-muted">PNG, JPG, WebP · Maksimal 8 MB</p>
+                      <div className="mt-2 flex flex-wrap items-center gap-2">
+                        {logoData && <button type="button" onClick={requestLogoRemoval} className="button-secondary min-h-8 px-3 text-xs">Hapus logo</button>}
+                        {logoBusy && <span role="status" className="text-[10px] text-muted">Mengoptimalkan…</span>}
+                      </div>
                     </div>
                   </div>
                 </div>
-              </div>
-              <div className="sm:col-span-2">
-                <label className="form-label">Gambar sisi kanan halaman login</label>
-                <div className="rounded-xl border border-dashed border-line bg-canvas/60 p-4">
-                  <div className="mb-4 flex min-h-36 items-center justify-center overflow-hidden rounded-lg border border-line bg-white">
-                    {(loginImagePreview || loginImageUrl)
-                      ? <img src={loginImagePreview || loginImageUrl} alt="Pratinjau gambar sisi kanan halaman login" className="max-h-64 w-full object-cover" />
-                      : <div className="px-5 py-10 text-center"><School className="mx-auto mb-2 text-slate-300" size={28} /><p className="text-xs text-muted">Belum ada gambar. Area kanan login akan menampilkan latar biru.</p></div>}
+
+                <div className="min-w-0">
+                  <label className="form-label">Gambar halaman login</label>
+                  <div className="min-w-0 rounded-lg border border-line bg-canvas/50 p-3">
+                    <div className="mb-3 flex min-h-28 items-center justify-center overflow-hidden rounded-lg border border-line bg-white">
+                      {(loginImagePreview || loginImageUrl)
+                        ? <img src={loginImagePreview || loginImageUrl} alt="Pratinjau gambar halaman login" className="max-h-44 w-full object-cover"/>
+                        : <div className="px-4 py-7 text-center"><School size={24} className="mx-auto text-slate-300"/><p className="mt-2 text-[11px] text-muted">Belum ada gambar</p></div>}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <label className={`inline-flex min-h-9 max-w-full cursor-pointer items-center gap-2 rounded-lg bg-brand-50 px-3 py-2 text-xs font-semibold text-brand-700 transition hover:bg-brand-100 ${loginImageBusy ? 'pointer-events-none opacity-60' : ''}`}>
+                        <Upload size={14}/>
+                        {loginImageBusy ? 'Mengunggah…' : loginImageUrl ? 'Ganti gambar' : 'Unggah gambar'}
+                        <input type="file" accept="image/png,image/jpeg,image/webp" onChange={handleLoginImageUpload} disabled={loginImageBusy} className="sr-only"/>
+                      </label>
+                      {loginImageUrl && !loginImagePreview && <button type="button" onClick={removeLoginImage} disabled={loginImageBusy} className="button-secondary min-h-9 px-3 text-xs">Hapus</button>}
+                      {loginImagePreview && <button type="button" onClick={() => {setLoginImagePreview('');setLoginImageError('');}} disabled={loginImageBusy} className="button-secondary min-h-9 px-3 text-xs">Batalkan</button>}
+                    </div>
+                    {loginImagePreview && <p className="mt-2 whitespace-normal break-words text-[10px] leading-4 text-amber-800">{loginImageBusy ? 'Gambar sedang diunggah.' : 'Pratinjau belum tersimpan. Pilih ulang gambar untuk mengunggah.'}</p>}
+                    {loginImageError && <p role="alert" className="mt-2 whitespace-normal break-words text-xs text-rose-700">{loginImageError}</p>}
+                    <p className="mt-2 text-[10px] text-muted">PNG, JPG, WebP · Maksimal 8 MB</p>
                   </div>
-                  <div className="flex flex-wrap items-center gap-3">
-                    <label className={`inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg bg-brand-50 px-4 py-2 text-xs font-semibold text-brand-700 transition hover:bg-brand-100 ${loginImageBusy ? 'pointer-events-none opacity-60' : ''}`}>
-                      <Upload size={15} />
-                      {loginImageBusy ? 'Mengunggah…' : loginImageUrl ? 'Ganti gambar' : 'Unggah gambar'}
-                      <input type="file" accept="image/png,image/jpeg,image/webp" onChange={handleLoginImageUpload} disabled={loginImageBusy} className="sr-only" />
-                    </label>
-                    {loginImageUrl && !loginImagePreview && <button type="button" onClick={removeLoginImage} disabled={loginImageBusy} className="button-secondary min-h-10 px-4 text-xs">Hapus gambar</button>}
-                    {loginImagePreview && <button type="button" onClick={() => { setLoginImagePreview(''); setLoginImageError(''); }} disabled={loginImageBusy} className="button-secondary min-h-10 px-4 text-xs">Batalkan pratinjau</button>}
-                  </div>
-                  {loginImagePreview && (
-                    <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-[11px] leading-5 text-amber-800">
-                      {loginImageBusy ? 'Pratinjau sementara sedang diunggah. Gambar baru belum aktif sampai server mengonfirmasi penyimpanan.' : 'Pratinjau sementara ini belum tersimpan. Pilih ulang gambar untuk mencoba mengunggah kembali.'}
-                    </p>
-                  )}
-                  {loginImageError && (
-                    <p role="alert" className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs leading-5 text-red-700">
-                      {loginImageError}
-                    </p>
-                  )}
-                  <p className="mt-3 text-[11px] leading-5 text-muted">Gunakan foto atau ilustrasi berkualitas tinggi. PNG, JPG, atau WebP maksimal 8 MB; gambar dioptimalkan hingga lebar 2.000 piksel dan disimpan di Google Drive. Perubahan langsung aktif pada halaman login.</p>
                 </div>
               </div>
-            </div>
+            </section>
+
+            <section className="min-w-0 rounded-xl border border-line bg-white p-4 shadow-sm sm:p-5 xl:col-span-7">
+              <h2 className="mb-4 text-sm font-bold text-ink">Periode Akademik</h2>
+              <div className="grid min-w-0 gap-3 sm:grid-cols-2">
+                <div className="min-w-0 sm:col-span-2">
+                  <label className="form-label">Daftar tahun ajaran</label>
+                  <input name="academicYears" defaultValue={(settings?.academicYears || [activeYear]).join(', ')} className="field-control"/>
+                  <p className="mt-1 text-[10px] text-muted">Pisahkan dengan koma.</p>
+                </div>
+                <div className="min-w-0">
+                  <label className="form-label">Tahun ajaran aktif</label>
+                  <input name="activeAcademicYear" required defaultValue={activeYear} className="field-control" placeholder="2026/2027"/>
+                </div>
+                <div className="min-w-0">
+                  <label className="form-label">Semester aktif</label>
+                  <select name="activeSemester" defaultValue={activeSemester} className="field-control">
+                    <option value="GANJIL">Ganjil</option>
+                    <option value="GENAP">Genap</option>
+                  </select>
+                </div>
+              </div>
+            </section>
+
+            <section className="min-w-0 rounded-xl border border-line bg-white p-4 shadow-sm sm:p-5 xl:col-span-5">
+              <h2 className="mb-4 text-sm font-bold text-ink">Komposisi Nilai Akhir</h2>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-2">
+                {['Formatif','Sumatif','ASTS','ASAS'].map((label) => (
+                  <div key={label} className="rounded-lg bg-canvas px-3 py-3 text-center">
+                    <p className="text-xs font-medium text-muted">{label}</p>
+                    <p className="mt-1 text-xl font-bold tabular-nums text-ink">25%</p>
+                  </div>
+                ))}
+              </div>
+            </section>
           </div>
-          <div className="rounded-2xl border border-line bg-white p-5 shadow-sm sm:p-6"><div className="mb-5"><h2 className="text-sm font-semibold text-ink">Tahun ajaran & semester</h2><p className="mt-1 text-xs text-muted">Pilih periode aktif yang menjadi acuan input dan pemantauan nilai.</p></div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="sm:col-span-2"><label className="form-label">Daftar tahun ajaran</label><input name="academicYears" defaultValue={(settings?.academicYears || [activeYear]).join(', ')} className="field-control" /><p className="mt-1.5 text-[11px] text-muted">Pisahkan setiap tahun ajaran dengan koma, misalnya 2025/2026, 2026/2027.</p></div>
-              <div><label className="form-label">Tahun ajaran aktif</label><input name="activeAcademicYear" required defaultValue={activeYear} className="field-control" placeholder="2026/2027" /></div>
-              <div><label className="form-label">Semester aktif</label><select name="activeSemester" defaultValue={activeSemester} className="field-control"><option value="GANJIL">Ganjil</option><option value="GENAP">Genap</option></select></div>
-            </div>
+
+          <div className="flex flex-col-reverse gap-2 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-end">
+            <button type="submit" disabled={busy} className="button-primary min-h-11 w-full gap-2 sm:w-auto">
+              {busy ? <><LoaderCircle size={15} className="animate-spin"/> Menyimpan…</> : <><Check size={15}/> Simpan pengaturan</>}
+            </button>
           </div>
-          <div className="rounded-2xl border border-line bg-white p-5 shadow-sm sm:p-6">
-            <div className="mb-4"><h2 className="text-sm font-semibold text-ink">Komposisi nilai akhir</h2><p className="mt-1 text-xs leading-5 text-muted">Komposisi ditetapkan sama untuk semua mata pelajaran. Nilai akhir dihitung dari rata-rata empat komponen; Admin tidak perlu mengatur bobot secara manual.</p></div>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              {['Formatif','Sumatif','ASTS','ASAS'].map((label) => <div key={label} className="rounded-xl bg-canvas px-3 py-3 text-center"><p className="text-xs font-medium text-muted">{label}</p><p className="mt-1 text-xl font-semibold tabular-nums text-ink">25%</p></div>)}
-            </div>
-          </div>
-          <div className="flex justify-end"><button type="submit" disabled={busy} title={busy ? 'Pengaturan sedang disimpan.' : 'Simpan perubahan pengaturan sekolah'} className="button-primary">{busy ? 'Menyimpan…' : 'Simpan pengaturan'}</button></div>
         </form>
       )}
 
