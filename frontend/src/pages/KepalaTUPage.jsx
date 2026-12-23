@@ -2,11 +2,14 @@ import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   Search, ClipboardList, CheckCircle2, Clock3, FileText, Users, ArrowLeftRight,
-  Package, GraduationCap, Archive, Eye, Check, X, Download, Filter, ChevronRight
+  Package, GraduationCap, Archive, Eye, Check, X, Download, Filter, ChevronRight, Plus
 } from 'lucide-react';
 
 const APPROVALS_STORAGE_KEY = 'siakad.kepala-tu.approvals.preview.v1';
 const LETTER_BRANDING_STORAGE_KEY = 'siakad.kepala-tu.letter-branding.preview.v1';
+const HEAD_TU_WORKSPACE_KEY = 'siakad.kepala-tu.workspace.preview.v1';
+
+import { readTuTaskPreview, writeTuTaskPreview } from '../utils/tuTaskPreviewStore.js';
 
 function readLetterBranding() {
   try {
@@ -65,6 +68,19 @@ const SEED = [
   { id:'LAP-001', module:'laporan', title:'Rekap pekerjaan administrasi', owner:'Kepala TU', unit:'Semua unit', date:'2026-12-23', due:'2026-12-23', status:'Tersedia', priority:'—', detail:'Rekap ringkas aktivitas administrasi periode berjalan.' }
 ];
 
+function readHeadTuRows() {
+  try {
+    const stored = JSON.parse(window.localStorage.getItem(HEAD_TU_WORKSPACE_KEY) || '[]');
+    const byId = new Map();
+    SEED.filter((item) => item.module !== 'monitoring').forEach((item) => byId.set(item.id, item));
+    (Array.isArray(stored) ? stored : []).forEach((item) => byId.set(item.id, item));
+    readOperatorApprovals().forEach((item) => byId.set(item.id, item));
+    return [...byId.values()];
+  } catch {
+    return [...SEED.filter((item) => item.module !== 'monitoring'), ...readOperatorApprovals()];
+  }
+}
+
 const MODULES = {
   monitoring:{ title:'Monitoring Pekerjaan TU', description:'Pantau pembagian tugas, penanggung jawab, tenggat, dan penyelesaian pekerjaan.', action:'Tugaskan Pekerjaan', columns:['ID Tugas','Pekerjaan','Penanggung Jawab','Unit','Tenggat','Status'] },
   persetujuan:{ title:'Persetujuan Administrasi', description:'Periksa pengajuan administrasi sebelum diteruskan ke modul terkait.', action:'', columns:['Nomor','Pengajuan','Diajukan Oleh','Tanggal','Prioritas','Status'] },
@@ -112,14 +128,13 @@ function exportCsv(rows) {
 export default function KepalaTUPage() {
   const [params,setParams]=useSearchParams();
   const module=params.get('module')||'';
-  const [rows,setRows]=useState(() => {
-    const shared = readOperatorApprovals();
-    const ids = new Set(shared.map((item) => item.id));
-    return [...shared, ...SEED.filter((item) => !ids.has(item.id))];
-  });
+  const [rows,setRows]=useState(readHeadTuRows);
+  const [tasks,setTasks]=useState(readTuTaskPreview);
   const [query,setQuery]=useState('');
   const [status,setStatus]=useState('Semua');
   const [selected,setSelected]=useState(null);
+  const [taskModal,setTaskModal]=useState(false);
+  const [taskForm,setTaskForm]=useState({ title:'', assignee:'Staf TU', unit:'Data Master', due:'', priority:'Normal', detail:'' });
   const [letterModal,setLetterModal]=useState(false);
   const [letterCategory,setLetterCategory]=useState(LETTER_CATEGORIES[0].label);
   const [letterType,setLetterType]=useState(LETTER_CATEGORIES[0].items[0][0]);
@@ -129,8 +144,10 @@ export default function KepalaTUPage() {
   const [includeStamp,setIncludeStamp]=useState(false);
   const [printLetter,setPrintLetter]=useState(null);
   const current=MODULES[module];
-  const visible=useMemo(()=>rows.filter(r=>(!module||r.module===module)&&[r.id,r.title,r.owner,r.unit,r.letterCategory,r.letterType,r.number].join(' ').toLowerCase().includes(query.toLowerCase())&&(status==='Semua'||r.status===status)),[rows,module,query,status]);
-  const pending=rows.filter(r=>r.status.includes('Menunggu')||r.status.includes('Pending')).length;
+  const activeRows = module === 'monitoring' ? tasks : rows;
+  const visible=useMemo(()=>activeRows.filter(r=>(!module||r.module===module)&&[r.id,r.title,r.owner,r.assignee,r.unit,r.letterCategory,r.letterType,r.number].join(' ').toLowerCase().includes(query.toLowerCase())&&(status==='Semua'||r.status===status)),[activeRows,module,query,status]);
+  const pending=rows.filter(r=>r.status.includes('Menunggu')||r.status.includes('Pending')).length
+    + tasks.filter((task)=>!['Selesai','Dibatalkan'].includes(task.status)).length;
   useEffect(() => {
     if (!printLetter) return undefined;
     const timer = window.setTimeout(() => window.print(), 180);
@@ -142,23 +159,39 @@ export default function KepalaTUPage() {
     };
   }, [printLetter]);
   useEffect(() => {
-    const refresh = () => {
-      const shared = readOperatorApprovals();
-      setRows((currentRows) => {
-        const ids = new Set(currentRows.map((item) => item.id));
-        const byId = new Map(shared.map((item) => [item.id, item]));
-        return [...shared.filter((item) => !ids.has(item.id)), ...currentRows.map((item) => byId.get(item.id) || item)];
-      });
-    };
-    window.addEventListener('storage', refresh);
-    window.addEventListener('siakad:approval-updated', refresh);
+    try {
+      const savedRows = rows.filter((item) => item.source !== 'operator-dapodik');
+      window.localStorage.setItem(HEAD_TU_WORKSPACE_KEY, JSON.stringify(savedRows));
+    } catch { /* local preview storage may be unavailable */ }
+  }, [rows]);
+
+  useEffect(() => {
+    const refreshRows = () => setRows(readHeadTuRows());
+    const refreshTasks = () => setTasks(readTuTaskPreview());
+    window.addEventListener('storage', refreshRows);
+    window.addEventListener('siakad:approval-updated', refreshRows);
+    window.addEventListener('storage', refreshTasks);
+    window.addEventListener('siakad:tu-tasks-updated', refreshTasks);
     return () => {
-      window.removeEventListener('storage', refresh);
-      window.removeEventListener('siakad:approval-updated', refresh);
+      window.removeEventListener('storage', refreshRows);
+      window.removeEventListener('siakad:approval-updated', refreshRows);
+      window.removeEventListener('storage', refreshTasks);
+      window.removeEventListener('siakad:tu-tasks-updated', refreshTasks);
     };
   }, []);
+
   const updateStatus=(id,next)=>{
-    setRows((old)=>old.map((r)=>r.id===id?{...r,status:next}:r));
+    const task = tasks.find((item) => item.id === id);
+    if (task) {
+      const updated = tasks.map((item) => item.id === id
+        ? { ...item, status: next, updatedAt: new Date().toISOString(), lastUpdatedBy: 'Kepala TU' }
+        : item);
+      setTasks(updated);
+      writeTuTaskPreview(updated);
+      setSelected(null);
+      return;
+    }
+    setRows((old)=>old.map((r)=>r.id===id?{...r,status:next,updatedAt:new Date().toISOString()}:r));
     const target=rows.find((r)=>r.id===id);
     if(target?.source==='operator-dapodik'){
       try {
@@ -168,6 +201,34 @@ export default function KepalaTUPage() {
       } catch { /* preview storage may be unavailable */ }
     }
     setSelected(null);
+  };
+
+  const openTaskComposer = () => {
+    setTaskForm({ title:'', assignee:'Staf TU', unit:'Data Master', due:'', priority:'Normal', detail:'' });
+    setTaskModal(true);
+  };
+
+  const saveTask = (event) => {
+    event.preventDefault();
+    if (!taskForm.title.trim() || !taskForm.assignee.trim() || !taskForm.due) return;
+    const record = {
+      ...taskForm,
+      id: 'TUG-' + String(Date.now()).slice(-7),
+      module: 'monitoring',
+      owner: taskForm.assignee,
+      date: new Date().toISOString().slice(0,10),
+      status: 'Ditugaskan',
+      assignedBy: 'Kepala TU',
+      createdAt: new Date().toISOString()
+    };
+    const updated = [record, ...tasks];
+    setTasks(updated);
+    if (!writeTuTaskPreview(updated)) {
+      window.alert('Tugas belum dapat disimpan di penyimpanan preview browser.');
+      return;
+    }
+    setTaskModal(false);
+    setSelected(record);
   };
   const open=(key)=>{setQuery('');setStatus('Semua');setParams(key?{module:key}:{});};
   const saveBrandingAsset = (field, file) => {
@@ -234,15 +295,15 @@ export default function KepalaTUPage() {
   return <div className="mx-auto w-full max-w-7xl space-y-5">
     <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div><p className="text-xs font-semibold text-brand-700">KEPALA TATA USAHA</p><h1 className="mt-1 text-2xl font-bold tracking-tight text-ink">{title}</h1></div>
-      <div className="flex flex-wrap gap-2">{module==='surat'&&<button onClick={openLetterComposer} className="button-primary min-h-10 gap-2"><FileText size={15}/>Buat Surat</button>}{current&&<button onClick={()=>open('')} className="button-secondary min-h-10 self-start">Kembali ke Ringkasan</button>}</div>
+      <div className="flex flex-wrap gap-2">{module==='monitoring'&&<button onClick={openTaskComposer} className="button-primary min-h-10 gap-2"><Plus size={15}/>Tugaskan Pekerjaan</button>}{module==='surat'&&<button onClick={openLetterComposer} className="button-primary min-h-10 gap-2"><FileText size={15}/>Buat Surat</button>}{current&&<button onClick={()=>open('')} className="button-secondary min-h-10 self-start">Kembali ke Ringkasan</button>}</div>
     </header>
     <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900"><strong>Mode preview.</strong> Data dan persetujuan masih simulasi di browser, belum tersimpan ke database SIAKAD.</div>
     {!current ? <div className="space-y-5">
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="rounded-2xl border border-line bg-white p-4"><p className="text-xs text-muted">Total pekerjaan</p><p className="mt-2 text-2xl font-bold tabular-nums">{rows.length}</p></div>
+        <div className="rounded-2xl border border-line bg-white p-4"><p className="text-xs text-muted">Total pekerjaan</p><p className="mt-2 text-2xl font-bold tabular-nums">{rows.length + tasks.length}</p></div>
         <div className="rounded-2xl border border-line bg-white p-4"><p className="text-xs text-muted">Menunggu tindak lanjut</p><p className="mt-2 text-2xl font-bold tabular-nums">{pending}</p></div>
-        <div className="rounded-2xl border border-line bg-white p-4"><p className="text-xs text-muted">Staf terlibat</p><p className="mt-2 text-2xl font-bold tabular-nums">{new Set(rows.map(r=>r.owner)).size}</p></div>
-        <div className="rounded-2xl border border-line bg-white p-4"><p className="text-xs text-muted">Selesai / disetujui</p><p className="mt-2 text-2xl font-bold tabular-nums">{rows.filter(r=>['Selesai','Disetujui'].includes(r.status)).length}</p></div>
+        <div className="rounded-2xl border border-line bg-white p-4"><p className="text-xs text-muted">Staf terlibat</p><p className="mt-2 text-2xl font-bold tabular-nums">{new Set([...rows.map(r=>r.owner), ...tasks.map((task)=>task.assignee)]).size}</p></div>
+        <div className="rounded-2xl border border-line bg-white p-4"><p className="text-xs text-muted">Selesai / disetujui</p><p className="mt-2 text-2xl font-bold tabular-nums">{rows.filter(r=>['Selesai','Disetujui'].includes(r.status)).length + tasks.filter((task)=>task.status==='Selesai').length}</p></div>
       </section>
       <section className="rounded-2xl border border-line bg-white p-4">
         <div className="mb-3 flex items-center justify-between gap-2"><div><h2 className="text-sm font-bold text-ink">Perlu ditindaklanjuti</h2></div><Pill value={pending+' menunggu'}/></div>
@@ -269,6 +330,7 @@ export default function KepalaTUPage() {
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"><div><h2 className="text-sm font-semibold text-ink">Katalog Template Surat</h2><p className="mt-1 text-xs text-muted">24 jenis surat, dikelompokkan dalam empat kategori.</p></div><span className="text-xs font-semibold text-brand-700">4 kategori · 24 template</span></div>
         <div className="mt-3 flex flex-wrap gap-2">{LETTER_CATEGORIES.map((item)=><span key={item.label} className="rounded-full border border-line bg-white px-3 py-1.5 text-xs text-slate-600">{item.label} · {item.items.length}</span>)}</div>
       </div>}
+      {module==='monitoring'&&<div className="mb-4 rounded-xl border border-line bg-slate-50 p-3 text-xs text-muted">Tugas yang dibuat di sini akan langsung muncul pada menu <strong>Tugas dari Kepala TU</strong> di akun Staf TU. Status yang dikirim untuk pemeriksaan akan kembali ke daftar ini.</div>}
       <div className="mb-3 flex flex-col gap-2 lg:flex-row">
         <label className="relative min-w-0 flex-1"><Search size={16} className="absolute left-3 top-3 text-muted"/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Cari nomor, pekerjaan, petugas, atau unit..." className="field-control min-h-10 pl-9"/></label>
         <select value={status} onChange={e=>setStatus(e.target.value)} className="field-control min-h-10 lg:w-56"><option>Semua</option>{[...new Set(rows.filter(r=>r.module===module).map(r=>r.status))].map(v=><option key={v}>{v}</option>)}</select>
@@ -277,6 +339,20 @@ export default function KepalaTUPage() {
       <div className="overflow-x-auto"><table className="w-full min-w-[760px] text-left text-sm"><thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-muted"><tr>{(current.columns||[]).map(x=><th key={x} className="px-3 py-3">{x}</th>)}<th className="px-3 py-3 text-right">Aksi</th></tr></thead><tbody className="divide-y divide-line">{visible.map(r=><tr key={r.id} className="hover:bg-slate-50/70">{rowCells(r,module).map((cell,i)=><td key={i} className="px-3 py-3">{i===rowCells(r,module).length-1?<Pill value={cell}/>:cell}</td>)}<td className="px-3 py-3 text-right"><button onClick={()=>setSelected(r)} className="icon-button" title="Tinjau detail"><Eye size={16}/></button></td></tr>)}</tbody></table></div>
       {!visible.length&&<div className="py-12 text-center text-sm text-muted">Tidak ada data yang cocok.</div>}
     </section>}
+    {taskModal&&<div className="fixed inset-0 z-[86] flex items-center justify-center bg-slate-950/50 p-4" onMouseDown={(event)=>{if(event.target===event.currentTarget)setTaskModal(false);}}>
+      <form onSubmit={saveTask} className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
+        <div className="flex items-center justify-between border-b border-line p-5"><div><p className="text-xs font-semibold text-brand-700">MONITORING TATA USAHA</p><h2 className="mt-1 text-lg font-bold">Tugaskan Pekerjaan</h2></div><button type="button" onClick={()=>setTaskModal(false)} className="icon-button" aria-label="Tutup"><X size={18}/></button></div>
+        <div className="grid gap-3 p-5 sm:grid-cols-2">
+          <label className="block sm:col-span-2"><span className="form-label">Nama pekerjaan *</span><input required value={taskForm.title} onChange={(event)=>setTaskForm((old)=>({...old,title:event.target.value}))} className="field-control min-h-10" placeholder="Contoh: Verifikasi kelengkapan berkas mutasi"/></label>
+          <label className="block"><span className="form-label">Penanggung jawab *</span><select value={taskForm.assignee} onChange={(event)=>setTaskForm((old)=>({...old,assignee:event.target.value}))} className="field-control min-h-10"><option>Staf TU</option><option>Operator Dapodik</option><option>Petugas Persuratan</option><option>Petugas Inventaris</option><option>Petugas SPMB</option></select></label>
+          <label className="block"><span className="form-label">Unit pekerjaan</span><select value={taskForm.unit} onChange={(event)=>setTaskForm((old)=>({...old,unit:event.target.value}))} className="field-control min-h-10">{['Data Master','Data GTK','Mutasi Siswa','Surat Menyurat','Inventaris Sarpras','PPDB / SPMB','Kepegawaian & Arsip','Lainnya'].map((unit)=><option key={unit}>{unit}</option>)}</select></label>
+          <label className="block"><span className="form-label">Tenggat *</span><input required type="date" value={taskForm.due} onChange={(event)=>setTaskForm((old)=>({...old,due:event.target.value}))} className="field-control min-h-10"/></label>
+          <label className="block"><span className="form-label">Prioritas</span><select value={taskForm.priority} onChange={(event)=>setTaskForm((old)=>({...old,priority:event.target.value}))} className="field-control min-h-10"><option>Normal</option><option>Tinggi</option><option>Mendesak</option></select></label>
+          <label className="block sm:col-span-2"><span className="form-label">Instruksi pekerjaan</span><textarea rows={3} value={taskForm.detail} onChange={(event)=>setTaskForm((old)=>({...old,detail:event.target.value}))} className="field-control min-h-24 resize-y" placeholder="Tuliskan instruksi, berkas yang harus diperiksa, atau hasil yang diharapkan."/></label>
+        </div>
+        <div className="flex justify-end gap-2 border-t border-line bg-slate-50 p-4"><button type="button" onClick={()=>setTaskModal(false)} className="button-secondary min-h-10">Batal</button><button type="submit" className="button-primary min-h-10">Simpan & Tugaskan</button></div>
+      </form>
+    </div>}
     {letterModal&&<div className="fixed inset-0 z-[85] flex items-center justify-center bg-slate-950/50 p-4" onMouseDown={(event)=>{if(event.target===event.currentTarget)setLetterModal(false);}}>
       <form onSubmit={saveLetter} className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
         <div className="flex items-center justify-between border-b border-line p-5"><div><p className="text-xs font-semibold text-brand-700">PERSURATAN KEPALA TU</p><h2 className="mt-1 text-lg font-bold">Buat Surat dari Template</h2></div><button type="button" onClick={()=>setLetterModal(false)} className="icon-button" aria-label="Tutup"><X size={18}/></button></div>
@@ -298,10 +374,12 @@ export default function KepalaTUPage() {
     {selected&&<div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/50 p-4" onMouseDown={e=>{if(e.target===e.currentTarget)setSelected(null);}}>
       <section role="dialog" aria-modal="true" className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
         <div className="flex items-start justify-between border-b border-line p-5"><div><p className="text-xs font-semibold text-brand-700">{selected.id}</p><h2 className="mt-1 text-lg font-bold">{selected.title}</h2></div><button onClick={()=>setSelected(null)} className="icon-button" aria-label="Tutup"><X size={18}/></button></div>
-        <div className="space-y-3 p-5 text-sm"><p><span className="text-muted">Penanggung jawab: </span><strong>{selected.owner}</strong></p><p><span className="text-muted">Unit: </span><strong>{selected.unit}</strong></p><p><span className="text-muted">Tanggal: </span><strong>{selected.date}</strong></p><p><span className="text-muted">Tenggat: </span><strong>{selected.due}</strong></p><p><span className="text-muted">Detail: </span>{selected.detail}</p>{selected.source==='operator-dapodik'&&<><p><span className="text-muted">NIS: </span><strong>{selected.nis||'—'}</strong></p><p><span className="text-muted">Nama orang tua / wali: </span><strong>{selected.parentName||'—'}</strong></p><p><span className="text-muted">Sekolah asal / tujuan: </span><strong>{selected.destination||'—'}</strong></p><p><span className="text-muted">Surat permohonan: </span><strong className="break-all">{selected.attachmentName||'Nama berkas tidak tercatat'}</strong></p></>}{selected.module==='surat'&&<><p><span className="text-muted">Kategori: </span><strong>{selected.letterCategory}</strong></p><p><span className="text-muted">Nomor draft: </span><strong>{selected.number}</strong></p><p><span className="text-muted">Penerima: </span><strong>{selected.recipient}</strong></p></>}<p><span className="text-muted">Status: </span><Pill value={selected.status}/></p></div>
+        <div className="space-y-3 p-5 text-sm"><p><span className="text-muted">Penanggung jawab: </span><strong>{selected.assignee || selected.owner}</strong></p><p><span className="text-muted">Unit: </span><strong>{selected.unit}</strong></p><p><span className="text-muted">Tanggal: </span><strong>{selected.date}</strong></p><p><span className="text-muted">Tenggat: </span><strong>{selected.due}</strong></p>{selected.module==='monitoring'&&<><p><span className="text-muted">Prioritas: </span><strong>{selected.priority}</strong></p><p><span className="text-muted">Ditugaskan oleh: </span><strong>{selected.assignedBy || 'Kepala TU'}</strong></p></>}<p><span className="text-muted">Detail: </span>{selected.detail}</p>{selected.source==='operator-dapodik'&&<><p><span className="text-muted">NIS: </span><strong>{selected.nis||'—'}</strong></p><p><span className="text-muted">Nama orang tua / wali: </span><strong>{selected.parentName||'—'}</strong></p><p><span className="text-muted">Sekolah asal / tujuan: </span><strong>{selected.destination||'—'}</strong></p><p><span className="text-muted">Surat permohonan: </span><strong className="break-all">{selected.attachmentName||'Nama berkas tidak tercatat'}</strong></p></>}{selected.module==='surat'&&<><p><span className="text-muted">Kategori: </span><strong>{selected.letterCategory}</strong></p><p><span className="text-muted">Nomor draft: </span><strong>{selected.number}</strong></p><p><span className="text-muted">Penerima: </span><strong>{selected.recipient}</strong></p></>}<p><span className="text-muted">Status: </span><Pill value={selected.status}/></p></div>
         <div className="flex flex-wrap justify-end gap-2 border-t border-line bg-slate-50 p-4">
           <button onClick={()=>setSelected(null)} className="button-secondary min-h-10">Tutup</button>
           {selected.module==='surat'&&selected.status==='Draft'&&<button onClick={()=>updateStatus(selected.id,selected.requiresPrincipalSignature?'Menunggu TTD Kepala Sekolah':'Terbit')} className="button-primary min-h-10 gap-2"><Check size={15}/>{selected.requiresPrincipalSignature?'Ajukan TTD Kepala Sekolah':'Terbitkan Surat'}</button>}{selected.module==='surat'&&selected.status==='Menunggu TTD Kepala Sekolah'&&<><span className="self-center text-xs font-semibold text-amber-700">Menunggu tanda tangan Kepala Sekolah</span><button onClick={()=>updateStatus(selected.id,'Terbit')} className="button-primary min-h-10 gap-2"><Check size={15}/>Konfirmasi TTD & Terbitkan</button></>}{selected.module==='surat'&&selected.status==='Terbit'&&<button onClick={()=>setPrintLetter(selected)} className="button-secondary min-h-10 gap-2"><FileText size={15}/>Pratinjau & Cetak Surat</button>}{(selected.status.includes('Menunggu')||selected.status.includes('Pending'))&&selected.module!=='surat'&&<><button onClick={()=>updateStatus(selected.id,'Ditolak')} className="button-secondary min-h-10 gap-2"><X size={15}/>Tolak / Kembalikan</button><button onClick={()=>updateStatus(selected.id,selected.module==='monitoring'?'Selesai':'Disetujui')} className="button-primary min-h-10 gap-2"><Check size={15}/>{selected.module==='monitoring'?'Tandai Selesai':'Setujui'}</button></>}
+          {selected.module==='monitoring'&&selected.status==='Menunggu Pemeriksaan'&&<><button onClick={()=>updateStatus(selected.id,'Revisi')} className="button-secondary min-h-10 gap-2"><X size={15}/>Kembalikan Revisi</button><button onClick={()=>updateStatus(selected.id,'Selesai')} className="button-primary min-h-10 gap-2"><CheckCircle2 size={15}/>Setujui Penyelesaian</button></>}
+          {selected.module==='monitoring'&&['Ditugaskan','Berjalan','Revisi'].includes(selected.status)&&<button onClick={()=>updateStatus(selected.id,'Dibatalkan')} className="button-secondary min-h-10">Batalkan Tugas</button>}
           {!selected.status.includes('Menunggu')&&!selected.status.includes('Pending')&&selected.module!=='surat'&&<button onClick={()=>updateStatus(selected.id,'Selesai')} className="button-primary min-h-10 gap-2"><CheckCircle2 size={15}/>Tandai Selesai</button>}
         </div>
       </section>
