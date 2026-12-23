@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { api } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
 import { useSearchParams } from 'react-router-dom';
 import {
@@ -10,7 +11,6 @@ import {
 import Modal from '../components/Modal.jsx';
 import { DEFAULT_GTK_DIRECTORY, readGtkDirectoryPreview, writeGtkDirectoryPreview } from '../utils/gtkPreviewStore.js';
 import { readTuTaskPreview, writeTuTaskPreview } from '../utils/tuTaskPreviewStore.js';
-import { readStudentMasterPreview, writeStudentMasterPreview } from '../utils/studentMasterPreviewStore.js';
 import { readAdminApprovalPreview, upsertAdminApprovalPreview, updateAdminApprovalPreview } from '../utils/adminApprovalPreviewStore.js';
 
 const MUTATIONS_STORAGE_KEY = 'siakad.staff-tu.mutations.preview.v1';
@@ -49,15 +49,6 @@ const MODULES = [
   { id: 'buku', title: 'Rekap Buku', subtitle: 'Buku induk, mutasi, agenda surat, dan inventaris', icon: Archive, tone: 'amber' }
 ];
 
-const INITIAL_STUDENTS = [
-  { id: 'S-001', nis: '2601001', nisn: '0098123401', fullName: 'Aditya Pratama', className: 'X-RPL.1', major: 'RPL', gender: 'L', status: 'Aktif' },
-  { id: 'S-002', nis: '2601002', nisn: '0098123402', fullName: 'Aulia Rahma', className: 'X-RPL.1', major: 'RPL', gender: 'P', status: 'Aktif' },
-  { id: 'S-003', nis: '2502015', nisn: '0087654321', fullName: 'Bagas Saputra', className: 'XI-TKR.1', major: 'TKR', gender: 'L', status: 'Aktif' },
-  { id: 'S-004', nis: '2403011', nisn: '0076543210', fullName: 'Citra Lestari', className: 'XII-TPM.1', major: 'TPM', gender: 'P', status: 'Aktif' },
-  { id: 'S-005', nis: '2502022', nisn: '0087654399', fullName: 'Dimas Firmansyah', className: 'XI-RPL.1', major: 'RPL', gender: 'L', status: 'Pindah' },
-  { id: 'S-006', nis: '2601006', nisn: '0098123406', fullName: 'Fitri Handayani', className: 'X-TKR.1', major: 'TKR', gender: 'P', status: 'Aktif' }
-];
-
 const INITIAL_TEACHERS = DEFAULT_GTK_DIRECTORY;
 
 const INITIAL_MUTATIONS = [
@@ -87,6 +78,18 @@ const INITIAL_APPLICANTS = [
   { id: 'PPDB-0258', date: '2026-12-17', fullName: 'Salma Nabila', nisn: '0101234504', origin: 'SMP Negeri 5 Bandung', major: 'RPL', phone: '081223450004', address: 'Bandung', docs: { kk: true, akta: true, ijazah: true, photo: true }, status: 'Diterima' }
 ];
 
+function mapStaffTuStudent(record, classes = []) {
+  const classInfo = classes.find((item) => String(item.classId) === String(record.classId));
+  const isActive = record.isActive === true || String(record.isActive).toUpperCase() === 'TRUE';
+  return {
+    ...record,
+    id: record.studentId,
+    className: classInfo?.className || record.className || 'Belum ditempatkan',
+    major: classInfo?.majorCode || classInfo?.majorName || record.major || '—',
+    status: isActive ? 'Aktif' : 'Nonaktif'
+  };
+}
+
 const STATUS_TONES = {
   'Aktif': 'bg-emerald-50 text-emerald-700',
   'Selesai': 'bg-emerald-50 text-emerald-700',
@@ -111,10 +114,9 @@ const MASTER_FIELDS = {
     { name: 'nis', label: 'NIS', required: true },
     { name: 'nisn', label: 'NISN' },
     { name: 'fullName', label: 'Nama lengkap', required: true },
-    { name: 'className', label: 'Kelas', required: true },
-    { name: 'major', label: 'Jurusan', type: 'select', required: true, options: [{ value: 'RPL', label: 'RPL' }, { value: 'TKR', label: 'TKR' }, { value: 'TPM', label: 'TPM' }] },
+    { name: 'classId', label: 'Kelas', type: 'select', required: true },
     { name: 'gender', label: 'Jenis kelamin', type: 'select', required: true, options: [{ value: 'L', label: 'Laki-laki' }, { value: 'P', label: 'Perempuan' }] },
-    { name: 'status', label: 'Status', type: 'select', options: [{ value: 'Aktif', label: 'Aktif' }, { value: 'Pindah', label: 'Pindah' }, { value: 'Lulus', label: 'Lulus' }] }
+    { name: 'status', label: 'Status', type: 'select', defaultValue: 'Aktif', options: [{ value: 'Aktif', label: 'Aktif' }, { value: 'Nonaktif', label: 'Nonaktif' }] }
   ],
   guru: [
     { name: 'nik', label: 'NIK' },
@@ -288,11 +290,14 @@ function DetailModal({ title, subtitle, children, onClose, footer }) {
 }
 
 export default function StaffTUPage() {
-  const { user } = useAuth();
+  const { user, token } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const activeModule = searchParams.get('module') || '';
   const selected = useMemo(() => MODULES.find((item) => item.id === activeModule), [activeModule]);
-  const [students, setStudents] = useState(() => readStudentMasterPreview(INITIAL_STUDENTS));
+  const [students, setStudents] = useState([]);
+  const [studentClasses, setStudentClasses] = useState([]);
+  const [studentDataStatus, setStudentDataStatus] = useState('loading');
+  const [studentDataError, setStudentDataError] = useState('');
   const [teachers, setTeachers] = useState(() => readGtkDirectoryPreview(INITIAL_TEACHERS));
   const [tuTasks, setTuTasks] = useState(readTuTaskPreview);
   const [mutations, setMutations] = useState(() => readStaffTuCollection(MUTATIONS_STORAGE_KEY, INITIAL_MUTATIONS));
@@ -314,12 +319,41 @@ export default function StaffTUPage() {
   const [notice, setNotice] = useState('');
   const [assetCategory, setAssetCategory] = useState('Semua');
   const [applicantFilter, setApplicantFilter] = useState('Semua');
+  const studentFormFields = useMemo(() => MASTER_FIELDS.siswa.map((field) => field.name === 'classId'
+    ? {
+        ...field,
+        options: studentClasses.map((item) => ({
+          value: item.classId,
+          label: `${item.className} · ${item.majorCode || item.majorName || 'Tanpa jurusan'}${item.isActive ? '' : ' (Nonaktif)'}`
+        }))
+      }
+    : field), [studentClasses]);
 
   useEffect(() => {
-    if (!writeStudentMasterPreview(students)) {
-      showNotice('Data induk siswa belum dapat disimpan pada penyimpanan preview browser.');
+    let active = true;
+    if (!token) {
+      setStudentDataStatus('error');
+      setStudentDataError('Sesi login tidak tersedia. Silakan login ulang.');
+      return () => { active = false; };
     }
-  }, [students]);
+    setStudentDataStatus('loading');
+    setStudentDataError('');
+    api.staffTuStudents(token).then((result) => {
+      if (!active) return;
+      const classes = Array.isArray(result?.classes) ? result.classes : [];
+      const records = Array.isArray(result?.records) ? result.records : [];
+      setStudentClasses(classes);
+      setStudents(records.map((record) => mapStaffTuStudent(record, classes)));
+      setStudentDataStatus('ready');
+    }).catch((error) => {
+      if (!active) return;
+      setStudents([]);
+      setStudentClasses([]);
+      setStudentDataError(error.message || 'Data siswa gagal dimuat dari Google Sheets.');
+      setStudentDataStatus('error');
+    });
+    return () => { active = false; };
+  }, [token]);
 
   useEffect(() => {
     if (!writeGtkDirectoryPreview(teachers)) {
@@ -400,9 +434,28 @@ export default function StaffTUPage() {
   async function saveForm(values) {
     const current = modal;
     if (!current) return;
+    if (current.kind === 'student') {
+      const payload = {
+        nis: String(values.nis || '').trim(),
+        nisn: String(values.nisn || '').trim(),
+        fullName: String(values.fullName || '').trim(),
+        gender: String(values.gender || '').toUpperCase(),
+        classId: String(values.classId || ''),
+        isActive: values.status === 'Aktif'
+      };
+      const result = current.mode === 'edit'
+        ? await api.updateStaffTuStudent(current.record.studentId || current.record.id, payload, token)
+        : await api.createStaffTuStudent(payload, token);
+      const savedStudent = mapStaffTuStudent(result?.record || result, studentClasses);
+      setStudents((items) => current.mode === 'edit'
+        ? items.map((item) => String(item.id) === String(savedStudent.id) ? savedStudent : item)
+        : [savedStudent, ...items]);
+      setModal(null);
+      showNotice(current.mode === 'edit' ? 'Data siswa berhasil diperbarui di Google Sheets.' : 'Data siswa berhasil ditambahkan ke Google Sheets.');
+      return;
+    }
     const id = current.record?.id || current.prefix + '-' + String(Date.now()).slice(-5);
     const record = { ...current.record, ...values, id };
-    if (current.kind === 'student') setStudents((items) => current.mode === 'edit' ? items.map((item) => item.id === id ? record : item) : [record, ...items]);
     if (current.kind === 'teacher' || current.kind === 'gtk') setTeachers((items) => current.mode === 'edit' ? items.map((item) => item.id === id ? record : item) : [record, ...items]);
     if (current.kind === 'mutation') {
       const mutation = { ...record, status: 'Menunggu Persetujuan Kepala TU' };
@@ -452,7 +505,7 @@ export default function StaffTUPage() {
   }
   function startCreate(kind) {
     const map = {
-      siswa: { kind: 'student', prefix: 'S', title: 'Tambah data siswa', fields: MASTER_FIELDS.siswa },
+      siswa: { kind: 'student', prefix: 'S', title: 'Tambah data siswa', fields: studentFormFields },
       guru: { kind: 'teacher', prefix: 'G', title: 'Tambah data guru', fields: MASTER_FIELDS.guru },
       gtk: { kind: 'gtk', prefix: 'GTK', title: 'Entri Data GTK Baru', fields: MASTER_FIELDS.guru },
       mutation: { kind: 'mutation', prefix: 'MTS', title: 'Catat mutasi siswa', fields: MUTATION_FIELDS },
@@ -468,7 +521,7 @@ export default function StaffTUPage() {
 
   function editRecord(kind, record) {
     const map = {
-      siswa: { kind: 'student', title: 'Edit data siswa', fields: MASTER_FIELDS.siswa, prefix: 'S' },
+      siswa: { kind: 'student', title: 'Edit data siswa', fields: studentFormFields, prefix: 'S' },
       guru: { kind: 'teacher', title: 'Edit data guru', fields: MASTER_FIELDS.guru, prefix: 'G' },
       gtk: { kind: 'gtk', title: 'Edit data GTK', fields: MASTER_FIELDS.guru, prefix: 'GTK' },
       mutation: { kind: 'mutation', title: 'Edit data mutasi', fields: MUTATION_FIELDS, prefix: 'MTS' },
@@ -621,7 +674,7 @@ export default function StaffTUPage() {
     const url = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' }));
     const anchor = document.createElement('a');
     anchor.href = url; anchor.download = filename; anchor.click(); URL.revokeObjectURL(url);
-    showNotice('File CSV berhasil dibuat dari data simulasi.');
+    showNotice('File CSV berhasil dibuat.');
   }
 
   function moduleHeader(title, description, actionLabel, onAction, Icon = FilePlus2) {
@@ -655,14 +708,17 @@ export default function StaffTUPage() {
     return (
       <div className="space-y-4">
         {moduleHeader('Data Master', 'Kelola data identitas siswa dan guru.', 'Tambah ' + (masterTab === 'siswa' ? 'Siswa' : 'Guru'), () => startCreate(masterTab), Users)}
+        {masterTab === 'siswa' && <div role="status" className={'rounded-xl border px-4 py-3 text-xs ' + (studentDataStatus === 'error' ? 'border-rose-200 bg-rose-50 text-rose-800' : 'border-blue-100 bg-blue-50 text-blue-800')}>
+          {studentDataStatus === 'loading' ? 'Memuat data siswa dari Google Sheets…' : studentDataStatus === 'error' ? 'Data siswa gagal dimuat: ' + studentDataError + ' Tidak ada data contoh yang ditampilkan.' : 'Terhubung ke Google Sheets · ' + studentClasses.length + ' kelas tersedia untuk penempatan siswa.'}
+        </div>}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="inline-flex rounded-xl border border-line bg-slate-50 p-1">
             {['siswa', 'guru'].map((tab) => <button key={tab} type="button" onClick={() => { setMasterTab(tab); setQuery(''); setStatusFilter('Semua'); }} className={'rounded-lg px-4 py-2 text-xs font-semibold ' + (masterTab === tab ? 'bg-white text-brand-700 shadow-sm' : 'text-muted')}>{tab === 'siswa' ? 'Data Siswa' : 'Data Guru'}</button>)}
           </div>
-          <button type="button" onClick={() => exportRows(masterTab === 'siswa' ? 'data-siswa-preview.csv' : 'data-guru-preview.csv', current)} className="button-secondary min-h-9 gap-2"><Download size={15}/>Ekspor CSV</button>
+          <button type="button" onClick={() => exportRows(masterTab === 'siswa' ? 'data-siswa.csv' : 'data-guru-preview.csv', current)} className="button-secondary min-h-9 gap-2"><Download size={15}/>Ekspor CSV</button>
         </div>
         <div className="rounded-2xl border border-line bg-white p-4 shadow-sm">
-          <div className="mb-3 flex flex-col gap-2 sm:flex-row">{searchBar(masterTab === 'siswa' ? 'Cari nama, NIS, NISN, atau kelas...' : 'Cari nama, NIP, atau tugas...')}<select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="field-control min-h-10 sm:w-40"><option>Semua</option><option>Aktif</option><option>{masterTab === 'siswa' ? 'Pindah' : 'Nonaktif'}</option>{masterTab === 'siswa' && <option>Lulus</option>}</select></div>
+          <div className="mb-3 flex flex-col gap-2 sm:flex-row">{searchBar(masterTab === 'siswa' ? 'Cari nama, NIS, NISN, atau kelas...' : 'Cari nama, NIP, atau tugas...')}<select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="field-control min-h-10 sm:w-40"><option>Semua</option><option>Aktif</option><option>Nonaktif</option></select></div>
           <TableWrap>
             <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr>{(masterTab === 'siswa' ? ['NIS', 'Nama siswa', 'Kelas', 'Jurusan', 'Status'] : ['NIP / NUPTK', 'Nama guru', 'Jabatan / tugas', 'No. HP', 'Status']).map((label) => <th key={label} className="px-4 py-3">{label}</th>)}<th className="px-4 py-3 text-right">Aksi</th></tr></thead>
             <tbody className="divide-y divide-line">
@@ -672,8 +728,8 @@ export default function StaffTUPage() {
               </tr>)}
             </tbody>
           </TableWrap>
-          {!current.length && <EmptyRows/>}
-          <p className="mt-3 text-xs text-muted">Menampilkan {current.length} dari {total} data contoh.</p>
+          {!current.length && <EmptyRows title={masterTab === 'siswa' && studentDataStatus === 'loading' ? 'Memuat data siswa…' : masterTab === 'siswa' && studentDataStatus === 'error' ? 'Data siswa tidak tersedia.' : undefined}/>}
+          <p className="mt-3 text-xs text-muted">Menampilkan {current.length} dari {total} {masterTab === 'siswa' ? 'data Google Sheets' : 'data preview'}.</p>
         </div>
       </div>
     );
@@ -917,7 +973,7 @@ export default function StaffTUPage() {
       </header>
 
       <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-900">
-        <strong>Mode preview.</strong> Semua data dan perubahan pada halaman ini adalah simulasi di browser. Tidak ada data Google Sheets yang dibaca atau diubah.
+        <strong>Status integrasi.</strong> Data Master Siswa sudah diarahkan ke Google Sheets melalui API GAS. Modul administrasi lainnya pada halaman ini masih berupa simulasi preview.
       </div>
 
       {notice && <div role="status" className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"><CheckCircle2 size={16}/>{notice}</div>}
@@ -956,7 +1012,7 @@ export default function StaffTUPage() {
         </section>
       )}
 
-      {modal && <Modal key={modal.kind + ':' + modal.mode + ':' + (modal.record?.id || 'new')} title={modal.title} description="Data contoh untuk simulasi preview." fields={modal.fields} record={modal.record} onClose={() => setModal(null)} onSubmit={saveForm} submitLabel="Simpan simulasi"/>}
+      {modal && <Modal key={modal.kind + ':' + modal.mode + ':' + (modal.record?.id || 'new')} title={modal.title} description={modal.kind === 'student' ? 'Data disimpan ke database sekolah melalui GAS.' : 'Modul ini masih dalam tahap simulasi preview.'} fields={modal.fields} record={modal.record} onClose={() => setModal(null)} onSubmit={saveForm} submitLabel={modal.kind === 'student' ? 'Simpan ke database' : 'Simpan simulasi'}/>}
       {renderDetail()}
     </div>
   );
