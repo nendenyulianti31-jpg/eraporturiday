@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 
 const STORAGE_KEY = 'erapor.dapodik.preview.v1';
+const APPROVALS_STORAGE_KEY = 'siakad.kepala-tu.approvals.preview.v1';
 
 const MODULES = [
   { id: 'overview', label: 'Ringkasan', icon: Building2 },
@@ -13,6 +14,9 @@ const MODULES = [
   { id: 'siswa', label: 'Peserta Didik', icon: GraduationCap },
   { id: 'ptk', label: 'PTK', icon: Users },
   { id: 'rombel', label: 'Rombongan Belajar', icon: Database },
+  { id: 'penempatan', label: 'Penempatan Rombel', icon: GraduationCap },
+  { id: 'periodik', label: 'Pembaruan Data Periodik', icon: Users },
+  { id: 'mutasi', label: 'Pengajuan Mutasi', icon: ClipboardCheck },
   { id: 'pembelajaran', label: 'Pembelajaran', icon: BookOpen },
   { id: 'validasi', label: 'Validasi Data', icon: ClipboardCheck },
   { id: 'bridge', label: 'Koneksi Bridge Lokal', icon: Database },
@@ -90,6 +94,63 @@ const CONFIG = {
       { key: 'homeroomTeacher', label: 'Wali kelas' }
     ]
   },
+  penempatan: {
+    title: 'Penempatan Rombel',
+    key: 'id',
+    columns: [
+      { key: 'nis', label: 'NIS' }, { key: 'studentName', label: 'Nama Siswa' },
+      { key: 'className', label: 'Rombel' }, { key: 'major', label: 'Program Keahlian' },
+      { key: 'academicYear', label: 'Tahun Ajaran' }, { key: 'status', label: 'Status' }
+    ],
+    fields: [
+      { key: 'studentName', label: 'Nama siswa', required: true, options: ['Aditya Pratama', 'Aulia Rahma', 'Bagas Saputra', 'Citra Lestari', 'Fitri Handayani'] },
+      { key: 'nis', label: 'NIS', required: true },
+      { key: 'className', label: 'Rombel tujuan', required: true, options: ['X-RPL.1', 'X-TKR.1', 'X-TPM.1', 'XI-RPL.1', 'XI-TKR.1', 'XI-TPM.1', 'XII-RPL.1', 'XII-TKR.1', 'XII-TPM.1'] },
+      { key: 'major', label: 'Program Keahlian', required: true, options: ['RPL', 'TKR', 'TPM'] },
+      { key: 'academicYear', label: 'Tahun ajaran', required: true },
+      { key: 'placementNote', label: 'Catatan penempatan' }
+    ]
+  },
+  periodik: {
+    title: 'Pembaruan Data Periodik',
+    key: 'id',
+    columns: [
+      { key: 'nis', label: 'NIS' }, { key: 'fullName', label: 'Nama Siswa' },
+      { key: 'address', label: 'Alamat' }, { key: 'parentPhone', label: 'HP Orang Tua' },
+      { key: 'assistance', label: 'PIP / KIP' }, { key: 'updatedAt', label: 'Tanggal Pembaruan' }
+    ],
+    fields: [
+      { key: 'nis', label: 'NIS', required: true },
+      { key: 'fullName', label: 'Nama siswa', required: true },
+      { key: 'address', label: 'Alamat terbaru', type: 'textarea', required: true },
+      { key: 'parentPhone', label: 'Nomor HP orang tua / wali' },
+      { key: 'assistance', label: 'Status bantuan', required: true, options: ['Tidak menerima', 'PIP', 'KIP', 'PIP dan KIP'] },
+      { key: 'height', label: 'Tinggi badan (cm)', type: 'number' },
+      { key: 'weight', label: 'Berat badan (kg)', type: 'number' },
+      { key: 'updatedAt', label: 'Tanggal pembaruan', type: 'date', required: true },
+      { key: 'supportingFile', label: 'Dokumen pendukung (opsional)', type: 'file', accept: '.pdf,.jpg,.jpeg,.png' }
+    ]
+  },
+  mutasi: {
+    title: 'Pengajuan Mutasi',
+    key: 'id',
+    columns: [
+      { key: 'date', label: 'Tanggal' }, { key: 'studentName', label: 'Nama Siswa' },
+      { key: 'nis', label: 'NIS' }, { key: 'type', label: 'Jenis Mutasi' },
+      { key: 'destination', label: 'Sekolah Tujuan / Asal' }, { key: 'status', label: 'Status Persetujuan' }
+    ],
+    fields: [
+      { key: 'date', label: 'Tanggal pengajuan', type: 'date', required: true },
+      { key: 'studentName', label: 'Nama siswa', required: true },
+      { key: 'nis', label: 'NIS' },
+      { key: 'className', label: 'Rombel saat ini' },
+      { key: 'type', label: 'Jenis mutasi', required: true, options: ['Mutasi Masuk', 'Mutasi Keluar', 'Keluar / DO'] },
+      { key: 'destination', label: 'Sekolah asal / tujuan', required: true },
+      { key: 'parentName', label: 'Nama orang tua / wali', required: true },
+      { key: 'reason', label: 'Alasan pengajuan', type: 'textarea', required: true },
+      { key: 'parentLetter', label: 'Surat permohonan orang tua', type: 'file', accept: '.pdf,.jpg,.jpeg,.png', required: true }
+    ]
+  },
   pembelajaran: {
     title: 'Pembelajaran',
     key: 'id',
@@ -134,6 +195,15 @@ function initialData() {
       { id: 'p-001', className: 'X-RPL.1', subject: 'Pemrograman Dasar', teacher: '', hours: 4, status: 'Belum diperiksa' },
       { id: 'p-002', className: 'X-TKR.1', subject: 'Teknik Dasar Otomotif', teacher: 'Contoh PTK 01', hours: 6, status: 'Belum diperiksa' }
     ],
+    penempatan: [
+      { id: 'pl-001', nis: '2601001', studentName: 'Aditya Pratama', className: 'X-RPL.1', major: 'RPL', academicYear: '2026/2027', status: 'Sudah ditempatkan' },
+      { id: 'pl-002', nis: '2601006', studentName: 'Fitri Handayani', className: 'X-TKR.1', major: 'TKR', academicYear: '2026/2027', status: 'Sudah ditempatkan' }
+    ],
+    periodik: [
+      { id: 'pd-001', nis: '2601001', fullName: 'Aditya Pratama', address: 'Cimahi', parentPhone: '081234567801', assistance: 'PIP', height: 165, weight: 54, updatedAt: '2026-12-10', status: 'Diperbarui' },
+      { id: 'pd-002', nis: '2601006', fullName: 'Fitri Handayani', address: 'Cimahi Selatan', parentPhone: '081234567806', assistance: 'Tidak menerima', height: 158, weight: 48, updatedAt: '2026-12-12', status: 'Diperbarui' }
+    ],
+    mutasi: [],
     validasi: [],
     riwayat: []
   };
@@ -233,19 +303,38 @@ export default function OperatorDapodikPage() {
   function saveRecord(event) {
     event.preventDefault();
     if (!modal) return;
-    const missing = config.fields.find((field) => field.required && !String(modal.record[field.key] || '').trim());
+    const missing = config.fields.find((field) => field.required && (field.type === 'file' ? !modal.record[field.key]?.name : !String(modal.record[field.key] || '').trim()));
     if (missing) {
       setNotice('Kolom ' + missing.label + ' wajib diisi.');
       return;
     }
     const records = [...(data[activeModule] || [])];
+    const nextStatus = activeModule === 'mutasi' ? 'Pending Approval' : activeModule === 'penempatan' ? 'Sudah ditempatkan' : 'Belum diperiksa';
+    const savedRecord = { ...modal.record, status: nextStatus };
     if (modal.mode === 'edit') {
       const index = records.findIndex((item) => item.id === modal.record.id);
-      if (index >= 0) records[index] = { ...modal.record, status: 'Belum diperiksa' };
+      if (index >= 0) records[index] = savedRecord;
     } else {
-      records.unshift({ ...modal.record, id: activeModule + '-' + Date.now(), status: 'Belum diperiksa' });
+      savedRecord.id = activeModule + '-' + Date.now();
+      records.unshift(savedRecord);
     }
     setData((current) => ({ ...current, [activeModule]: records }));
+    if (activeModule === 'mutasi') {
+      try {
+        const existing = JSON.parse(window.localStorage.getItem(APPROVALS_STORAGE_KEY) || '[]');
+        const approval = {
+          id: savedRecord.id, module: 'mutasi', source: 'operator-dapodik',
+          title: savedRecord.type + ' · ' + savedRecord.studentName,
+          owner: 'Operator Dapodik', unit: savedRecord.className || 'Data siswa',
+          date: savedRecord.date, due: savedRecord.date, status: 'Pending Approval',
+          priority: 'Normal', detail: savedRecord.reason,
+          nis: savedRecord.nis, destination: savedRecord.destination,
+          parentName: savedRecord.parentName, attachmentName: savedRecord.parentLetter?.name || ''
+        };
+        window.localStorage.setItem(APPROVALS_STORAGE_KEY, JSON.stringify([approval, ...existing.filter((item) => item.id !== approval.id)]));
+        window.dispatchEvent(new CustomEvent('siakad:approval-updated'));
+      } catch { /* preview storage may be unavailable */ }
+    }
     setModal(null);
     setNotice('Perubahan disimpan pada simulasi preview di browser ini.');
   }
@@ -293,6 +382,7 @@ export default function OperatorDapodikPage() {
     check('siswa', 'Peserta Didik', data.siswa, [{ key: 'nis', label: 'NIS' }, { key: 'nisn', label: 'NISN' }, { key: 'fullName', label: 'Nama lengkap' }, { key: 'className', label: 'Rombel' }]);
     check('ptk', 'PTK', data.ptk, [{ key: 'fullName', label: 'Nama PTK' }, { key: 'identityNo', label: 'NIP / NUPTK' }]);
     check('rombel', 'Rombongan Belajar', data.rombel, [{ key: 'className', label: 'Nama rombel' }, { key: 'dapodikCode', label: 'Kode rombel Dapodik' }, { key: 'homeroomTeacher', label: 'Wali kelas' }]);
+    check('penempatan', 'Penempatan Rombel', data.penempatan, [{ key: 'nis', label: 'NIS' }, { key: 'className', label: 'Rombel tujuan' }, { key: 'major', label: 'Program Keahlian' }]);
     check('pembelajaran', 'Pembelajaran', data.pembelajaran, [{ key: 'className', label: 'Rombel' }, { key: 'subject', label: 'Mata pelajaran' }, { key: 'teacher', label: 'PTK pengampu' }, { key: 'hours', label: 'Jam per minggu' }]);
 
     const completedAt = new Date().toLocaleString('id-ID');
@@ -598,13 +688,23 @@ export default function OperatorDapodikPage() {
                 {config.fields.map((field) => (
                   <label key={field.key} className="block">
                     <span className="form-label">{field.label}{field.required ? ' *' : ''}</span>
-                    {field.options ? (
+                    {field.type === 'file' ? (
+                      <div className="space-y-1">
+                        <input type="file" accept={field.accept || undefined} onChange={(event) => {
+                          const file = event.target.files?.[0];
+                          updateModalField(field.key, file ? { name: file.name, size: file.size, type: file.type } : null);
+                        }} className="field-control file:mr-3 file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-brand-700"/>
+                        {modal.record[field.key]?.name && <p className="break-all text-[11px] text-muted">{modal.record[field.key].name}</p>}
+                      </div>
+                    ) : field.type === 'textarea' ? (
+                      <textarea rows={3} value={modal.record[field.key] || ''} onChange={(event) => updateModalField(field.key, event.target.value)} className="field-control min-h-24 resize-y" required={field.required}/>
+                    ) : field.options ? (
                       <select value={modal.record[field.key] || ''} onChange={(event) => updateModalField(field.key, event.target.value)} className="field-control">
                         <option value="">Pilih {field.label.toLowerCase()}</option>
                         {field.options.map((option) => <option key={option}>{option}</option>)}
                       </select>
                     ) : (
-                      <input type={field.type === 'number' ? 'number' : 'text'} min={field.type === 'number' ? '0' : undefined} value={modal.record[field.key] ?? ''} onChange={(event) => updateModalField(field.key, event.target.value)} className="field-control" required={field.required}/>
+                      <input type={field.type || 'text'} min={field.type === 'number' ? '0' : undefined} value={modal.record[field.key] ?? ''} onChange={(event) => updateModalField(field.key, event.target.value)} className="field-control" required={field.required}/>
                     )}
                   </label>
                 ))}
