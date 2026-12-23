@@ -18,9 +18,6 @@ import SiswaAvatar from './siswa-avatar.svg';
 import SiswiAvatar from './siswi-avatar.svg';
 
 const iconMap = {
-  OPERATOR_DAPODIK: [
-    { to: '/operator-dapodik', label: 'Ringkasan', icon: LayoutDashboard }
-  ],
   ADMIN: [
     { to: '/admin', label: 'Administrasi', icon: LayoutDashboard }
   ],
@@ -362,7 +359,7 @@ export default function AppShell() {
   const isAdmin = roles.includes('ADMIN');
   const routeParams = new URLSearchParams(location.search);
   const isAdminOverview = location.pathname === '/admin' && (!routeParams.get('section') || routeParams.get('section') === 'overview');
-  const isRoleOverview = ['/dashboard', '/tu', '/bendahara', '/kepala-sekolah', '/waka-kurikulum', '/waka-kesiswaan', '/waka-humastri', '/operator-dapodik'].includes(location.pathname)
+  const isRoleOverview = ['/dashboard', '/tu', '/bendahara', '/kepala-sekolah', '/waka-kurikulum', '/waka-kesiswaan', '/waka-humastri'].includes(location.pathname)
     && !routeParams.has('module') && !routeParams.has('tab') && !routeParams.has('section');
   const showAcademicCalendarMini = isAdminOverview || isRoleOverview;
   const adminSection = location.pathname === '/operator-dapodik' ? 'operatorDapodik'
@@ -442,7 +439,6 @@ export default function AppShell() {
       { label: 'Kesiswaan & BK', match: (item) => item.to.startsWith('/waka-kesiswaan') || item.to.startsWith('/guru-bk') },
       { label: 'Hubungan Industri & Program Keahlian', match: (item) => item.to.startsWith('/waka-humastri') || item.to.startsWith('/kaprog/') },
       { label: 'Manajemen Sekolah', match: (item) => ['/tu', '/bendahara', '/kepala-sekolah', '/waka-kurikulum'].some((path) => item.to === path || item.to.startsWith(path + '?')) },
-      { label: 'Data & Integrasi', match: (item) => item.to.startsWith('/operator-dapodik') },
       { label: 'Portal Siswa', match: (item) => item.to === '/siswa' }
     ];
     const resolved = definitions.map((group) => ({
