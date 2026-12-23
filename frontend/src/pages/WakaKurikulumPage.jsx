@@ -59,6 +59,20 @@ const AGENDA = [
   { id: 'K-004', date: '2026-12-28', title: 'Pembagian rapor', category: 'Kegiatan Sekolah', description: 'Pelaksanaan pembagian hasil belajar semester.' }
 ];
 
+const TEACHING_SCHEDULE_STORAGE_KEY = 'siakad.waka-kurikulum.schedule.preview.v1';
+
+function readTeachingSchedulePreview() {
+  try {
+    const saved = JSON.parse(window.localStorage.getItem(TEACHING_SCHEDULE_STORAGE_KEY) || 'null');
+    return {
+      schedules: Array.isArray(saved?.schedules) ? saved.schedules : SCHEDULES,
+      teacherLoads: Array.isArray(saved?.teacherLoads) ? saved.teacherLoads : TEACHER_LOADS
+    };
+  } catch {
+    return { schedules: SCHEDULES, teacherLoads: TEACHER_LOADS };
+  }
+}
+
 const DAYS = ['Semua Hari', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat'];
 
 const SCHEDULE_EDIT_FIELDS = [
@@ -121,8 +135,8 @@ export default function WakaKurikulumPage() {
   const [staffQrNow, setStaffQrNow] = useState(Date.now());
   const [attendanceRules, setAttendanceRules] = useState(() => readAttendancePreviewStore().rules);
   const selected = useMemo(() => MODULES.find((item) => item.id === activeModule), [activeModule]);
-  const [schedules, setSchedules] = useState(SCHEDULES);
-  const [teacherLoads, setTeacherLoads] = useState(TEACHER_LOADS);
+  const [schedules, setSchedules] = useState(() => readTeachingSchedulePreview().schedules);
+  const [teacherLoads, setTeacherLoads] = useState(() => readTeachingSchedulePreview().teacherLoads);
   const [day, setDay] = useState('Semua Hari');
   const [scheduleFormOpen, setScheduleFormOpen] = useState(false);
   const [scheduleEditModal, setScheduleEditModal] = useState(null);
@@ -152,6 +166,18 @@ export default function WakaKurikulumPage() {
     const timer = window.setInterval(() => setStaffQrNow(Date.now()), 250);
     return () => window.clearInterval(timer);
   }, [staffQrSession]);
+
+  useEffect(() => {
+    try {
+      const payload = { schedules, teacherLoads };
+      window.localStorage.setItem(TEACHING_SCHEDULE_STORAGE_KEY, JSON.stringify(payload));
+      window.dispatchEvent(new CustomEvent('siakad:teaching-schedule-updated', { detail: payload }));
+    } catch {
+      notify('Jadwal preview tidak dapat disimpan pada browser ini.');
+    }
+  }, [schedules, teacherLoads]);
+
+
 
   const plannedJp = teacherLoads.reduce((total, item) => total + Number(item.jp || 0), 0);
   const classesReady = RAPOR_PROGRESS.filter((item) => item.input === item.subjectCount).length;
