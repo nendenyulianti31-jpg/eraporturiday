@@ -61,7 +61,7 @@ function MetricCard({ icon: Icon, label, value, hint, tone = 'blue' }) {
           <Icon size={19} strokeWidth={1.9} />
         </span>
       </div>
-      <p className="mt-2 truncate text-[11px] text-muted">{hint}</p>
+      <p className="mt-2 whitespace-normal break-words text-[11px] leading-4 text-muted">{hint}</p>
     </section>
   );
 }
@@ -94,8 +94,8 @@ function HorizontalBars({ items = [], valueKey = 'count', maxValue, emptyText = 
       {items.map((item) => {
         const value = Number(item[valueKey] || 0);
         return (
-          <div key={item.label} className="grid grid-cols-[92px_minmax(0,1fr)_34px] items-center gap-2.5 text-xs sm:grid-cols-[110px_minmax(0,1fr)_40px]">
-            <span className="truncate text-muted">{item.label}</span>
+          <div key={item.label} className="grid min-w-0 grid-cols-[minmax(0,92px)_minmax(0,1fr)_34px] items-center gap-2.5 text-xs sm:grid-cols-[minmax(0,110px)_minmax(0,1fr)_40px]">
+            <span className="min-w-0 whitespace-normal break-words leading-4 text-muted">{item.label}</span>
             <div className="h-3 overflow-hidden rounded-full bg-slate-100">
               <div data-chart-fill className="h-full origin-left rounded-full bg-gradient-to-r from-brand-600 to-brand-400" style={{ width: `${Math.max(0, Math.min(100, value / max * 100))}%` }}/>
             </div>
@@ -153,7 +153,7 @@ function DonutLegend({ values }) {
         {entries.map(([label, count], index) => (
           <div key={label} className="flex items-center gap-2">
             <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: colors[index % colors.length] }}/>
-            <div className="min-w-0"><p className="truncate text-[11px] text-muted">{label}</p><p className="text-sm font-bold tabular-nums text-ink">{count}</p></div>
+            <div className="min-w-0"><p className="whitespace-normal break-words text-[11px] leading-4 text-muted">{label}</p><p className="text-sm font-bold tabular-nums text-ink">{count}</p></div>
           </div>
         ))}
       </div>
@@ -548,7 +548,7 @@ export default function OverviewPage() {
                   ['Terendah', teacherStats.lowest]
                 ].map(([label, value]) => (
                   <div key={label} className="min-w-0 px-2 first:pl-0 last:pr-0">
-                    <p className="truncate text-[10px] text-muted">{label}</p>
+                    <p className="whitespace-normal break-words text-[10px] leading-4 text-muted">{label}</p>
                     <p className="mt-1 text-lg font-bold tabular-nums text-ink">{fmt(value)}</p>
                   </div>
                 ))}
