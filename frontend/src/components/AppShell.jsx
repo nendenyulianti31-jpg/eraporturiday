@@ -438,7 +438,8 @@ export default function AppShell() {
       { label: 'Presensi', match: (item) => ['/presensi-online', '/presensi-monitoring', '/presensi-siswa-piket'].includes(item.to) },
       { label: 'Kesiswaan & BK', match: (item) => item.to.startsWith('/waka-kesiswaan') || item.to.startsWith('/guru-bk') },
       { label: 'Hubungan Industri & Program Keahlian', match: (item) => item.to.startsWith('/waka-humastri') || item.to.startsWith('/kaprog/') },
-      { label: 'Manajemen Sekolah', match: (item) => ['/tu', '/bendahara', '/kepala-sekolah', '/waka-kurikulum'].some((path) => item.to === path || item.to.startsWith(path + '?')) },
+      { label: 'Manajemen Sekolah', match: (item) => ['/tu', '/kepala-sekolah', '/waka-kurikulum'].some((path) => item.to === path || item.to.startsWith(path + '?')) },
+      { label: 'Keuangan', match: (item) => item.to.startsWith('/bendahara') },
       { label: 'Portal Siswa', match: (item) => item.to === '/siswa' }
     ];
     const resolved = definitions.map((group) => ({
@@ -794,7 +795,9 @@ export default function AppShell() {
                   const [path, query] = item.to.split("?");
                   return location.pathname === path && (query ? location.search === "?" + query : !location.search);
                 });
-                const expanded = expandedStaffGroup === null ? groupActive : expandedStaffGroup === group.label;
+                const expanded = expandedStaffGroup === null
+                  ? (groupActive || (roles.includes('BENDAHARA') && group.label === 'Keuangan'))
+                  : expandedStaffGroup === group.label;
                 const groupId = 'staff-menu-' + group.label.toLowerCase().replace(/[^a-z0-9]+/g, '-');
                 if (group.items.length === 1) {
                   const item = group.items[0];
