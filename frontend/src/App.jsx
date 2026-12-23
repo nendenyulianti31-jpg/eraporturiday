@@ -5,6 +5,7 @@ import AppShell from './components/AppShell.jsx';
 const LoginPage = lazy(() => import('./pages/LoginPage.jsx'));
 const RoleAccessPage = lazy(() => import('./pages/RoleAccessPage.jsx'));
 const AdminPage = lazy(() => import('./pages/AdminPage.jsx'));
+const OperatorDapodikPage = lazy(() => import('./pages/OperatorDapodikPage.jsx'));
 const TeacherPage = lazy(() => import('./pages/TeacherPage.jsx'));
 const TeacherAttendanceJournalPage = lazy(() => import('./pages/TeacherAttendanceJournalPage.jsx'));
 const TeacherLearningMaterialsPage = lazy(() => import('./pages/TeacherLearningMaterialsPage.jsx'));
@@ -120,6 +121,7 @@ export default function App() {
       </Route>
       <Route element={<ProtectedLayout roles={['ADMIN']} />}>
         <Route path="/admin" element={<AdminPage />} />
+        <Route path="/operator-dapodik" element={<OperatorDapodikPage />} />
       </Route>
       <Route element={<ProtectedLayout roles={['STAF_TU', 'BENDAHARA', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'KAPROG', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'SISWA']} />}>
         <Route path="/dashboard" element={<OverviewPage />} />
