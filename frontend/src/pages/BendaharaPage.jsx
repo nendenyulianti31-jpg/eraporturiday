@@ -78,6 +78,12 @@ function currentMonth() {
   return todayISO().slice(0, 7);
 }
 
+function dateAfterDays(days) {
+  const date = new Date();
+  date.setDate(date.getDate() + days);
+  return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
+}
+
 function readFinancePreview() {
   try {
     const saved = JSON.parse(window.localStorage.getItem(STORAGE_KEY) || 'null');
@@ -189,7 +195,7 @@ export default function BendaharaPage() {
 
   const pendingPayments = payments.filter((item) => item.status === 'Menunggu Verifikasi');
   const unpaidBills = bills.filter((item) => remainingAmount(item) > 0);
-  const overdueBills = bills.filter((item) => billStatus(item, payments).includes('Terlambat'));
+  const overdueBills = bills.filter((item) => remainingAmount(item) > 0 && item.dueDate && item.dueDate < todayISO());
   const verifiedIncome = receipts.reduce((sum, item) => sum + Number(item.amount || 0), 0);
   const pendingAmount = pendingPayments.reduce((sum, item) => sum + Number(item.amount || 0), 0);
   const unpaidAmount = unpaidBills.reduce((sum, item) => sum + remainingAmount(item), 0);
@@ -224,8 +230,7 @@ export default function BendaharaPage() {
     if (!activeTariffs.length) { notify('Aktifkan minimal satu tarif sebelum membuat tagihan.'); return; }
     const month = new Date();
     const periodLabel = new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric' }).format(month);
-    const due = new Date();
-    due.setDate(due.getDate() + 7);
+    const dueDate = dateAfterDays(7);
     setModal({
       kind: 'bill',
       title: 'Buat tagihan siswa',
@@ -236,7 +241,7 @@ export default function BendaharaPage() {
         { name: 'amount', label: 'Nominal (Rp)', type: 'number', min: 1, required: true },
         { name: 'dueDate', label: 'Jatuh tempo', type: 'date', required: true }
       ],
-      record: { student: STUDENT_DIRECTORY[0].student, item: activeTariffs[0].name, period: periodLabel, amount: String(activeTariffs[0].amount), dueDate: due.toISOString().slice(0, 10) }
+      record: { student: STUDENT_DIRECTORY[0].student, item: activeTariffs[0].name, period: periodLabel, amount: String(activeTariffs[0].amount), dueDate }
     });
   }
 
@@ -244,8 +249,7 @@ export default function BendaharaPage() {
     const activeTariffs = tariffs.filter((item) => item.status === 'Aktif');
     if (!activeTariffs.length) { notify('Aktifkan minimal satu tarif sebelum membuat tagihan.'); return; }
     const classes = [...new Set(STUDENT_DIRECTORY.map((item) => item.className))];
-    const due = new Date();
-    due.setDate(due.getDate() + 7);
+    const dueDate = dateAfterDays(7);
     setModal({
       kind: 'bulkBill',
       title: 'Buat tagihan per kelas',
@@ -256,12 +260,12 @@ export default function BendaharaPage() {
         { name: 'amount', label: 'Nominal per siswa (Rp)', type: 'number', min: 1, required: true },
         { name: 'dueDate', label: 'Jatuh tempo', type: 'date', required: true }
       ],
-      record: { className: classes[0] || '', item: activeTariffs[0].name, period: '', amount: String(activeTariffs[0].amount), dueDate: due.toISOString().slice(0, 10) }
+      record: { className: classes[0] || '', item: activeTariffs[0].name, period: '', amount: String(activeTariffs[0].amount), dueDate }
     });
   }
 
   function createPayment(bill = null) {
-    const eligibleBills = bills.filter((item) => remainingAmount(item) > 0);
+    const eligibleBills = bills.filter((item) => remainingAmount(item) > 0 && !payments.some((payment) => payment.billId === item.id && payment.status === 'Menunggu Verifikasi'));
     if (!eligibleBills.length) { notify('Tidak ada tagihan dengan sisa pembayaran.'); return; }
     const options = eligibleBills.map((item) => ({
       value: item.id,
@@ -336,8 +340,8 @@ export default function BendaharaPage() {
         notify('Nominal pembayaran harus lebih dari nol dan tidak boleh melebihi sisa tagihan.');
         return;
       }
-      const linkedPending = payments.some((item) => item.billId === bill.id && item.status === 'Menunggu Verifikasi' && item.reference === String(values.reference || '').trim());
-      if (linkedPending) { notify('Transaksi dengan referensi tersebut sudah tercatat.'); return; }
+      const duplicateReference = payments.some((item) => item.reference && item.reference.toLowerCase() === String(values.reference || '').trim().toLowerCase());
+      if (duplicateReference) { notify('Nomor referensi transaksi sudah pernah digunakan.'); return; }
       setPayments((current) => [{
         id: 'BYR-' + String(values.date || todayISO()).slice(0, 4) + '-' + String(Date.now()).slice(-6),
         billId: bill.id, student: bill.student, nis: bill.nis, className: bill.className,
