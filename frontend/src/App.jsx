@@ -58,7 +58,6 @@ function defaultPath(user) {
   const rawRoles = Array.isArray(user?.roles) ? user.roles : [];
   const roles = rawRoles.map((role) => role === 'WAKA_HUMASTRI_KAPROG' ? 'KAPROG' : role);
   if (roles.includes('ADMIN')) return '/admin';
-  if (roles.length === 1 && roles.includes('OPERATOR_DAPODIK')) return '/operator-dapodik';
   if (roles.length === 1 && roles.includes('SISWA')) return '/siswa';
   if (roles.length) return '/dashboard';
   return '/role-access';
@@ -123,7 +122,7 @@ export default function App() {
       <Route element={<ProtectedLayout roles={['ADMIN']} />}>
         <Route path="/admin" element={<AdminPage />} />
       </Route>
-      <Route element={<ProtectedLayout roles={['ADMIN', 'OPERATOR_DAPODIK']} />}>
+      <Route element={<ProtectedLayout roles={['ADMIN']} />}>
         <Route path="/operator-dapodik" element={<OperatorDapodikPage />} />
       </Route>
       <Route element={<ProtectedLayout roles={['STAF_TU', 'BENDAHARA', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'KAPROG', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'SISWA']} />}>
