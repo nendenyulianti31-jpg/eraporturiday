@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { readTuTaskPreview, writeTuTaskPreview } from '../utils/tuTaskPreviewStore.js';
+import { readAdminApprovalPreview, updateAdminApprovalPreview } from '../utils/adminApprovalPreviewStore.js';
 import {
   Search, ClipboardList, CheckCircle2, Clock3, FileText, Users, ArrowLeftRight,
   Package, GraduationCap, Archive, Eye, Check, X, Download, Filter, ChevronRight, Plus
@@ -42,10 +43,7 @@ const LETTER_CATEGORIES = [
 ];
 
 function readOperatorApprovals() {
-  try {
-    const value = JSON.parse(window.localStorage.getItem(APPROVALS_STORAGE_KEY) || '[]');
-    return Array.isArray(value) ? value : [];
-  } catch { return []; }
+  return readAdminApprovalPreview();
 }
 
 function currentRomanMonth(value) {
@@ -146,7 +144,7 @@ export default function KepalaTUPage() {
   const activeRows = module === 'monitoring' ? tasks : rows;
   const visible=useMemo(()=>activeRows.filter(r=>(!module||r.module===module)&&[r.id,r.title,r.owner,r.assignee,r.unit,r.letterCategory,r.letterType,r.number].join(' ').toLowerCase().includes(query.toLowerCase())&&(status==='Semua'||r.status===status)),[activeRows,module,query,status]);
   const pendingItems = [
-    ...rows.filter((row)=>row.status.includes('Menunggu')||row.status.includes('Pending')),
+    ...rows.filter((row)=>row.status.includes('Menunggu')||row.status.includes('Pending')||row.status==='Perlu Dilengkapi'),
     ...tasks.filter((task)=>!['Selesai','Dibatalkan'].includes(task.status))
   ];
   const pending=pendingItems.length;
@@ -193,15 +191,30 @@ export default function KepalaTUPage() {
       setSelected(null);
       return;
     }
-    setRows((old)=>old.map((r)=>r.id===id?{...r,status:next,updatedAt:new Date().toISOString()}:r));
     const target=rows.find((r)=>r.id===id);
-    if(target?.source==='operator-dapodik'){
-      try {
-        const shared=readOperatorApprovals().map((item)=>item.id===id?{...item,status:next}:item);
-        window.localStorage.setItem(APPROVALS_STORAGE_KEY,JSON.stringify(shared));
-        window.dispatchEvent(new CustomEvent('siakad:approval-updated'));
-      } catch { /* preview storage may be unavailable */ }
+    if (target?.source === 'operator-dapodik' || target?.source === 'staff-tu') {
+      let decisionNote = '';
+      if (target.source === 'staff-tu' && ['Perlu Dilengkapi','Ditolak'].includes(next)) {
+        decisionNote = window.prompt(next === 'Perlu Dilengkapi'
+          ? 'Tuliskan dokumen atau perbaikan yang diperlukan:'
+          : 'Catatan penolakan (opsional):', '') ?? null;
+        if (decisionNote === null) return;
+      }
+      const saved = updateAdminApprovalPreview(id, {
+        status: next,
+        decisionNote: decisionNote.trim(),
+        decidedBy: 'Kepala TU',
+        decidedAt: new Date().toISOString()
+      });
+      if (!saved) {
+        window.alert('Keputusan belum dapat disimpan ke antrean persetujuan preview.');
+        return;
+      }
+      setRows(readHeadTuRows());
+      setSelected(null);
+      return;
     }
+    setRows((old)=>old.map((r)=>r.id===id?{...r,status:next,updatedAt:new Date().toISOString()}:r));
     setSelected(null);
   };
 
@@ -376,13 +389,17 @@ export default function KepalaTUPage() {
     {selected&&<div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/50 p-4" onMouseDown={e=>{if(e.target===e.currentTarget)setSelected(null);}}>
       <section role="dialog" aria-modal="true" className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
         <div className="flex items-start justify-between border-b border-line p-5"><div><p className="text-xs font-semibold text-brand-700">{selected.id}</p><h2 className="mt-1 text-lg font-bold">{selected.title}</h2></div><button onClick={()=>setSelected(null)} className="icon-button" aria-label="Tutup"><X size={18}/></button></div>
-        <div className="space-y-3 p-5 text-sm"><p><span className="text-muted">Penanggung jawab: </span><strong>{selected.assignee || selected.owner}</strong></p><p><span className="text-muted">Unit: </span><strong>{selected.unit}</strong></p><p><span className="text-muted">Tanggal: </span><strong>{selected.date}</strong></p><p><span className="text-muted">Tenggat: </span><strong>{selected.due}</strong></p>{selected.module==='monitoring'&&<><p><span className="text-muted">Prioritas: </span><strong>{selected.priority}</strong></p><p><span className="text-muted">Ditugaskan oleh: </span><strong>{selected.assignedBy || 'Kepala TU'}</strong></p></>}<p><span className="text-muted">Detail: </span>{selected.detail}</p>{selected.source==='operator-dapodik'&&<><p><span className="text-muted">NIS: </span><strong>{selected.nis||'—'}</strong></p><p><span className="text-muted">Nama orang tua / wali: </span><strong>{selected.parentName||'—'}</strong></p><p><span className="text-muted">Sekolah asal / tujuan: </span><strong>{selected.destination||'—'}</strong></p><p><span className="text-muted">Surat permohonan: </span><strong className="break-all">{selected.attachmentName||'Nama berkas tidak tercatat'}</strong></p></>}{selected.module==='surat'&&<><p><span className="text-muted">Kategori: </span><strong>{selected.letterCategory}</strong></p><p><span className="text-muted">Nomor draft: </span><strong>{selected.number}</strong></p><p><span className="text-muted">Penerima: </span><strong>{selected.recipient}</strong></p></>}<p><span className="text-muted">Status: </span><Pill value={selected.status}/></p></div>
+        <div className="space-y-3 p-5 text-sm"><p><span className="text-muted">Penanggung jawab: </span><strong>{selected.assignee || selected.owner}</strong></p><p><span className="text-muted">Unit: </span><strong>{selected.unit}</strong></p><p><span className="text-muted">Tanggal: </span><strong>{selected.date}</strong></p><p><span className="text-muted">Tenggat: </span><strong>{selected.due}</strong></p>{selected.module==='monitoring'&&<><p><span className="text-muted">Prioritas: </span><strong>{selected.priority}</strong></p><p><span className="text-muted">Ditugaskan oleh: </span><strong>{selected.assignedBy || 'Kepala TU'}</strong></p></>}<p><span className="text-muted">Detail: </span>{selected.detail}</p>{selected.source==='operator-dapodik'&&<><p><span className="text-muted">NIS: </span><strong>{selected.nis||'—'}</strong></p><p><span className="text-muted">Nama orang tua / wali: </span><strong>{selected.parentName||'—'}</strong></p><p><span className="text-muted">Sekolah asal / tujuan: </span><strong>{selected.destination||'—'}</strong></p><p><span className="text-muted">Surat permohonan: </span><strong className="break-all">{selected.attachmentName||'Nama berkas tidak tercatat'}</strong></p></>}
+          {selected.source==='staff-tu'&&selected.requestType==='mutasi'&&<><p><span className="text-muted">Nama siswa: </span><strong>{selected.student||'—'}</strong></p><p><span className="text-muted">NIS / Kelas: </span><strong>{(selected.nis||'—')+' · '+(selected.className||'—')}</strong></p><p><span className="text-muted">Jenis mutasi: </span><strong>{selected.type||'—'}</strong></p><p><span className="text-muted">Sekolah tujuan / asal: </span><strong>{selected.destination||'—'}</strong></p><p><span className="text-muted">Alasan: </span><strong>{selected.reason||'—'}</strong></p></>}
+          {selected.source==='staff-tu'&&selected.requestType==='ppdb'&&<><p><span className="text-muted">NISN: </span><strong>{selected.nisn||'—'}</strong></p><p><span className="text-muted">Asal sekolah: </span><strong>{selected.origin||'—'}</strong></p><p><span className="text-muted">Pilihan jurusan: </span><strong>{selected.major||'—'}</strong></p><p><span className="text-muted">Kontak orang tua: </span><strong>{selected.phone||'—'}</strong></p><p><span className="text-muted">Checklist berkas: </span><strong>{['kk','akta','ijazah','photo'].filter((key)=>selected.docs?.[key]).length}/4 lengkap</strong></p><p><span className="text-muted">Berkas: </span><strong>{['kk','akta','ijazah'].map((key)=>selected.documentNames?.[key]?.name||'Belum tercatat').join(' · ')}</strong></p></>}
+          {selected.source==='staff-tu'&&selected.decisionNote&&<p className="rounded-lg bg-amber-50 p-3 text-xs text-amber-800"><strong>Catatan keputusan:</strong> {selected.decisionNote}</p>}{selected.module==='surat'&&<><p><span className="text-muted">Kategori: </span><strong>{selected.letterCategory}</strong></p><p><span className="text-muted">Nomor draft: </span><strong>{selected.number}</strong></p><p><span className="text-muted">Penerima: </span><strong>{selected.recipient}</strong></p></>}<p><span className="text-muted">Status: </span><Pill value={selected.status}/></p></div>
         <div className="flex flex-wrap justify-end gap-2 border-t border-line bg-slate-50 p-4">
           <button onClick={()=>setSelected(null)} className="button-secondary min-h-10">Tutup</button>
-          {selected.module==='surat'&&selected.status==='Draft'&&<button onClick={()=>updateStatus(selected.id,selected.requiresPrincipalSignature?'Menunggu TTD Kepala Sekolah':'Terbit')} className="button-primary min-h-10 gap-2"><Check size={15}/>{selected.requiresPrincipalSignature?'Ajukan TTD Kepala Sekolah':'Terbitkan Surat'}</button>}{selected.module==='surat'&&selected.status==='Menunggu TTD Kepala Sekolah'&&<><span className="self-center text-xs font-semibold text-amber-700">Menunggu tanda tangan Kepala Sekolah</span><button onClick={()=>updateStatus(selected.id,'Terbit')} className="button-primary min-h-10 gap-2"><Check size={15}/>Konfirmasi TTD & Terbitkan</button></>}{selected.module==='surat'&&selected.status==='Terbit'&&<button onClick={()=>setPrintLetter(selected)} className="button-secondary min-h-10 gap-2"><FileText size={15}/>Pratinjau & Cetak Surat</button>}{(selected.status.includes('Menunggu')||selected.status.includes('Pending'))&&selected.module!=='surat'&&selected.module!=='monitoring'&&<><button onClick={()=>updateStatus(selected.id,'Ditolak')} className="button-secondary min-h-10 gap-2"><X size={15}/>Tolak / Kembalikan</button><button onClick={()=>updateStatus(selected.id,selected.module==='monitoring'?'Selesai':'Disetujui')} className="button-primary min-h-10 gap-2"><Check size={15}/>{selected.module==='monitoring'?'Tandai Selesai':'Setujui'}</button></>}
+          {selected.module==='surat'&&selected.status==='Draft'&&<button onClick={()=>updateStatus(selected.id,selected.requiresPrincipalSignature?'Menunggu TTD Kepala Sekolah':'Terbit')} className="button-primary min-h-10 gap-2"><Check size={15}/>{selected.requiresPrincipalSignature?'Ajukan TTD Kepala Sekolah':'Terbitkan Surat'}</button>}{selected.module==='surat'&&selected.status==='Menunggu TTD Kepala Sekolah'&&<><span className="self-center text-xs font-semibold text-amber-700">Menunggu tanda tangan Kepala Sekolah</span><button onClick={()=>updateStatus(selected.id,'Terbit')} className="button-primary min-h-10 gap-2"><Check size={15}/>Konfirmasi TTD & Terbitkan</button></>}{selected.module==='surat'&&selected.status==='Terbit'&&<button onClick={()=>setPrintLetter(selected)} className="button-secondary min-h-10 gap-2"><FileText size={15}/>Pratinjau & Cetak Surat</button>}{selected.source==='staff-tu'&&selected.module==='persetujuan'&&(selected.status.includes('Menunggu')||selected.status.includes('Pending'))&&<><button onClick={()=>updateStatus(selected.id,'Perlu Dilengkapi')} className="button-secondary min-h-10 gap-2"><X size={15}/>Minta Perbaikan</button>{selected.requestType==='mutasi'&&<button onClick={()=>updateStatus(selected.id,'Ditolak')} className="button-secondary min-h-10">Tolak</button>}<button onClick={()=>updateStatus(selected.id,'Disetujui')} className="button-primary min-h-10 gap-2"><Check size={15}/>{selected.requestType==='ppdb'?'Setujui Verifikasi':'Setujui Mutasi'}</button></>}
+          {selected.source!=='staff-tu'&&{(selected.status.includes('Menunggu')||selected.status.includes('Pending'))&&selected.module!=='surat'&&selected.module!=='monitoring'&&<><button onClick={()=>updateStatus(selected.id,'Ditolak')} className="button-secondary min-h-10 gap-2"><X size={15}/>Tolak / Kembalikan</button><button onClick={()=>updateStatus(selected.id,selected.module==='monitoring'?'Selesai':'Disetujui')} className="button-primary min-h-10 gap-2"><Check size={15}/>{selected.module==='monitoring'?'Tandai Selesai':'Setujui'}</button></>}}
           {selected.module==='monitoring'&&selected.status==='Menunggu Pemeriksaan'&&<><button onClick={()=>updateStatus(selected.id,'Revisi')} className="button-secondary min-h-10 gap-2"><X size={15}/>Kembalikan Revisi</button><button onClick={()=>updateStatus(selected.id,'Selesai')} className="button-primary min-h-10 gap-2"><CheckCircle2 size={15}/>Setujui Penyelesaian</button></>}
           {selected.module==='monitoring'&&['Ditugaskan','Berjalan','Revisi'].includes(selected.status)&&<button onClick={()=>updateStatus(selected.id,'Dibatalkan')} className="button-secondary min-h-10">Batalkan Tugas</button>}
-          {!selected.status.includes('Menunggu')&&!selected.status.includes('Pending')&&selected.module!=='surat'&&selected.module!=='monitoring'&&<button onClick={()=>updateStatus(selected.id,'Selesai')} className="button-primary min-h-10 gap-2"><CheckCircle2 size={15}/>Tandai Selesai</button>}
+          {!selected.status.includes('Menunggu')&&!selected.status.includes('Pending')&&selected.module!=='surat'&&selected.module!=='monitoring'&&selected.module!=='persetujuan'&&<button onClick={()=>updateStatus(selected.id,'Selesai')} className="button-primary min-h-10 gap-2"><CheckCircle2 size={15}/>Tandai Selesai</button>}
         </div>
       </section>
     </div>}
