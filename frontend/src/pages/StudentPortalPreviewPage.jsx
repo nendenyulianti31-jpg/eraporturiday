@@ -6,6 +6,18 @@ import {
   UserRound, Wallet, ClipboardList, Download, Send
 } from 'lucide-react';
 import { readLearningPreviewStore, saveLearningSubmission, learningPreviewUpdateEvent } from '../utils/learningPreviewStore.js';
+import AcademicCalendarMini from '../components/AcademicCalendarMini.jsx';
+
+const PKL_JOURNAL_STORAGE_KEY = 'siakad.student.pkl-journal.preview.v1';
+
+function readStudentPklJournal() {
+  try {
+    const rows = JSON.parse(window.localStorage.getItem(PKL_JOURNAL_STORAGE_KEY) || '[]');
+    return Array.isArray(rows) ? rows : [];
+  } catch {
+    return [];
+  }
+}
 
 const navItems = [
   { id: 'ringkasan', label: 'Ringkasan', icon: GraduationCap },
@@ -154,16 +166,23 @@ export default function StudentPortalPreviewPage() {
   const homeroomTeacher = user?.homeroomTeacherName || user?.waliKelasName || 'Belum ditetapkan';
   const activeStatus = user?.isActive === false ? 'Tidak aktif' : 'Aktif';
   const classLevel = String(studentClass).toUpperCase().match(/(^|[^A-Z])(XII|XI|X)([^A-Z]|$)/)?.[2] || '';
+  const visibleNavItems = classLevel === 'XII'
+    ? [...navItems, { id: 'jurnal-pkl', label: 'Jurnal Harian PKL', icon: ClipboardList }]
+    : navItems;
   const phaseLabel = user?.fase || (classLevel === 'X' ? 'E' : classLevel ? 'F' : 'Belum ditetapkan');
   const [activeSection, setActiveSection] = useState('ringkasan');
   const [selectedDay, setSelectedDay] = useState('Senin');
   const [selectedAnnouncement, setSelectedAnnouncement] = useState(null);
   const [showPaymentDetails, setShowPaymentDetails] = useState(false);
   const [learningStore, setLearningStore] = useState(() => readLearningPreviewStore());
+  const [pklJournalEntries, setPklJournalEntries] = useState(() => readStudentPklJournal());
+  const [pklJournalForm, setPklJournalForm] = useState({ date: new Date().toLocaleDateString('en-CA'), activity: '', competency: '', hours: '8', reflection: '' });
+  const [pklJournalNotice, setPklJournalNotice] = useState('');
+  const [pklJournalError, setPklJournalError] = useState('');
   const [learningAnswers, setLearningAnswers] = useState({});
   const [learningMessage, setLearningMessage] = useState('');
   const [learningError, setLearningError] = useState('');
-  const currentNav = navItems.find((item) => item.id === activeSection) || navItems[0];
+  const currentNav = visibleNavItems.find((item) => item.id === activeSection) || visibleNavItems[0];
   const schedule = useMemo(() => timetable[selectedDay] || [], [selectedDay]);
   const displaySchedule = useMemo(() => schedule.map(([time, subject, room, teacher]) => [time, subject, room.replace('X-RPL.1', studentClass), teacher]), [schedule, studentClass]);
   const average = useMemo(() => (grades.reduce((sum, item) => sum + item.score, 0) / grades.length).toFixed(1), []);
@@ -178,9 +197,20 @@ export default function StudentPortalPreviewPage() {
     });
   }, [learningStore.items, user?.classId, studentClass]);
   const studentIdentity = String(user?.studentId || user?.userId || user?.username || '').toLowerCase();
+  const studentPklJournal = useMemo(() => pklJournalEntries
+    .filter((item) => String(item.studentIdentity || '').toLowerCase() === studentIdentity)
+    .sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(b.createdAt).localeCompare(String(a.createdAt))), [pklJournalEntries, studentIdentity]);
   const studentSubmissions = useMemo(() => learningStore.submissions.filter((item) =>
     String(item.studentId || item.username || '').toLowerCase() === studentIdentity
   ), [learningStore.submissions, studentIdentity]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(PKL_JOURNAL_STORAGE_KEY, JSON.stringify(pklJournalEntries));
+    } catch {
+      setPklJournalError('Jurnal belum dapat disimpan pada penyimpanan browser ini.');
+    }
+  }, [pklJournalEntries]);
 
   useEffect(() => {
     const refresh = () => setLearningStore(readLearningPreviewStore());
@@ -271,6 +301,63 @@ export default function StudentPortalPreviewPage() {
         </div>
       )}
       <p className="text-[10px] leading-5 text-muted">Data ini berasal dari penyimpanan preview pada browser yang sama. Pengumpulan tugas belum tersinkron ke server sekolah.</p>
+    </div>
+  );
+
+  function submitPklJournal(event) {
+    event.preventDefault();
+    const activity = pklJournalForm.activity.trim();
+    const competency = pklJournalForm.competency.trim();
+    if (!pklJournalForm.date || activity.length < 5 || competency.length < 3 || Number(pklJournalForm.hours) <= 0) {
+      setPklJournalError('Lengkapi tanggal, kegiatan, kompetensi yang dipelajari, dan durasi dengan benar.');
+      setPklJournalNotice('');
+      return;
+    }
+    const entry = {
+      id: 'JPKL-' + String(Date.now()),
+      studentIdentity,
+      studentName,
+      className: studentClass,
+      date: pklJournalForm.date,
+      activity,
+      competency,
+      hours: Number(pklJournalForm.hours),
+      reflection: pklJournalForm.reflection.trim(),
+      createdAt: new Date().toISOString()
+    };
+    setPklJournalEntries((rows) => [entry, ...rows]);
+    setPklJournalForm((current) => ({ ...current, activity: '', competency: '', reflection: '' }));
+    setPklJournalError('');
+    setPklJournalNotice('Jurnal kegiatan PKL tersimpan pada preview browser ini.');
+  }
+
+  const renderPklJournal = () => (
+    <div className="space-y-4">
+      <section className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
+        <SectionTitle title="Jurnal Harian PKL" description="Catat kegiatan, kompetensi yang dipelajari, dan durasi kegiatan di tempat PKL." />
+        {pklJournalError && <p role="alert" className="mb-3 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-800">{pklJournalError}</p>}
+        {pklJournalNotice && <p role="status" className="mb-3 rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-800">{pklJournalNotice}</p>}
+        <form onSubmit={submitPklJournal} className="grid gap-3 sm:grid-cols-2">
+          <label className="block"><span className="form-label">Tanggal kegiatan</span><input required type="date" value={pklJournalForm.date} onChange={(event) => setPklJournalForm((current) => ({ ...current, date: event.target.value }))} className="field-control"/></label>
+          <label className="block"><span className="form-label">Durasi (jam)</span><input required type="number" min="1" max="24" value={pklJournalForm.hours} onChange={(event) => setPklJournalForm((current) => ({ ...current, hours: event.target.value }))} className="field-control"/></label>
+          <label className="block sm:col-span-2"><span className="form-label">Kegiatan yang dilakukan</span><textarea required rows={3} value={pklJournalForm.activity} onChange={(event) => setPklJournalForm((current) => ({ ...current, activity: event.target.value }))} className="field-control" placeholder="Uraikan pekerjaan atau kegiatan hari ini."/></label>
+          <label className="block sm:col-span-2"><span className="form-label">Kompetensi yang dipelajari</span><textarea required rows={2} value={pklJournalForm.competency} onChange={(event) => setPklJournalForm((current) => ({ ...current, competency: event.target.value }))} className="field-control" placeholder="Tuliskan keterampilan atau pengetahuan yang diperoleh."/></label>
+          <label className="block sm:col-span-2"><span className="form-label">Refleksi / kendala (opsional)</span><textarea rows={2} value={pklJournalForm.reflection} onChange={(event) => setPklJournalForm((current) => ({ ...current, reflection: event.target.value }))} className="field-control" placeholder="Catatan singkat untuk pembimbing."/></label>
+          <div className="flex justify-end sm:col-span-2"><button type="submit" className="button-primary min-h-10 gap-2"><Send size={15}/>Simpan Jurnal</button></div>
+        </form>
+      </section>
+      <section className="overflow-hidden rounded-2xl border border-line bg-white shadow-card">
+        <div className="border-b border-line p-4"><h3 className="text-sm font-bold text-ink">Riwayat Jurnal Saya</h3></div>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[850px] text-left text-sm">
+            <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-muted"><tr>{['Tanggal','Kegiatan','Kompetensi','Durasi','Refleksi'].map((label) => <th key={label} className="px-4 py-3">{label}</th>)}</tr></thead>
+            <tbody className="divide-y divide-line">
+              {studentPklJournal.map((item) => <tr key={item.id} className="align-top hover:bg-slate-50/70"><td className="whitespace-nowrap px-4 py-3">{item.date}</td><td className="max-w-[260px] whitespace-normal px-4 py-3">{item.activity}</td><td className="max-w-[240px] whitespace-normal px-4 py-3">{item.competency}</td><td className="px-4 py-3 tabular-nums">{item.hours} jam</td><td className="max-w-[220px] whitespace-normal px-4 py-3">{item.reflection || '—'}</td></tr>)}
+              {!studentPklJournal.length && <tr><td colSpan={5} className="px-4 py-10 text-center text-xs text-muted">Belum ada jurnal PKL yang dicatat.</td></tr>}
+            </tbody>
+          </table>
+        </div>
+      </section>
     </div>
   );
 
@@ -530,7 +617,13 @@ export default function StudentPortalPreviewPage() {
       case 'nilai': return renderGrades();
       case 'pembayaran': return renderPayments();
       case 'pengumuman': return renderAnnouncements();
-      default: return renderOverview();
+      case 'jurnal-pkl': return classLevel === 'XII' ? renderPklJournal() : renderOverview();
+      default: return (
+        <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_300px] xl:items-start">
+          <div className="min-w-0">{renderOverview()}</div>
+          <aside className="min-w-0 xl:sticky xl:top-4"><AcademicCalendarMini/></aside>
+        </div>
+      );
     }
   };
 
@@ -551,7 +644,7 @@ export default function StudentPortalPreviewPage() {
 
       <div className="rounded-2xl border border-line bg-white p-2 shadow-card">
         <div className="flex gap-1 overflow-x-auto pb-1" role="tablist" aria-label="Menu portal siswa">
-          {navItems.map((item) => {
+          {visibleNavItems.map((item) => {
             const Icon = item.icon;
             const active = item.id === activeSection;
             return (
