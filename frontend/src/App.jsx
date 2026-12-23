@@ -15,6 +15,7 @@ const HomeroomCompletenessPage = lazy(() => import('./pages/HomeroomCompleteness
 const HomeroomPrintPage = lazy(() => import('./pages/HomeroomPrintPage.jsx'));
 const HomeroomPKLPage = lazy(() => import('./pages/HomeroomPKLPage.jsx'));
 const StaffTUPage = lazy(() => import('./pages/StaffTUPage.jsx'));
+const KepalaTUPage = lazy(() => import('./pages/KepalaTUPage.jsx'));
 const BendaharaPage = lazy(() => import('./pages/BendaharaPage.jsx'));
 const KepalaSekolahPage = lazy(() => import('./pages/KepalaSekolahPage.jsx'));
 const WakaKurikulumPage = lazy(() => import('./pages/WakaKurikulumPage.jsx'));
@@ -76,6 +77,9 @@ export default function App() {
       <Route path="/" element={<HomeRedirect />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/role-access" element={<RoleAccessPage />} />
+      <Route element={<ProtectedLayout roles={['KEPALA_TU', 'ADMIN']} />}>
+        <Route path="/kepala-tu" element={<KepalaTUPage />} />
+      </Route>
       <Route element={<ProtectedLayout roles={['STAF_TU', 'ADMIN']} />}>
         <Route path="/tu" element={<StaffTUPage />} />
       </Route>
@@ -107,7 +111,7 @@ export default function App() {
       <Route element={<ProtectedLayout roles={['SISWA', 'ADMIN']} />}>
         <Route path="/siswa" element={<StudentPortalPreviewPage />} />
       </Route>
-      <Route element={<ProtectedLayout roles={['ADMIN', 'STAF_TU', 'BENDAHARA', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'KAPROG', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'SISWA']} />}>
+      <Route element={<ProtectedLayout roles={['ADMIN', 'STAF_TU', 'KEPALA_TU', 'BENDAHARA', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'KAPROG', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'SISWA']} />}>
         <Route path="/presensi-online" element={<EmployeeAttendancePage />} />
       </Route>
       <Route element={<ProtectedLayout roles={['ADMIN', 'WAKA_KURIKULUM', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'KAPROG', 'WAKASEK_HUBIN', 'WAKA_KESISWAAN']} />}>
