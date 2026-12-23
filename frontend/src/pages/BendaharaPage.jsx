@@ -8,6 +8,7 @@ import {
 import Modal from '../components/Modal.jsx';
 import { readAttendancePreviewStore } from '../utils/attendancePreviewStore.js';
 import { readGtkDirectoryPreview } from '../utils/gtkPreviewStore.js';
+import { getAcademicCalendarEvents } from '../components/academicCalendarData.js';
 
 const STORAGE_KEY = 'siakad.bendahara.preview.v2';
 const PAYROLL_STORAGE_KEY = 'siakad.bendahara.payroll.preview.v1';
@@ -345,6 +346,7 @@ export default function BendaharaPage() {
   const [attendanceDecisions, setAttendanceDecisions] = useState(() => payrollSeed.attendanceDecisions);
   const [attendancePreview, setAttendancePreview] = useState(readAttendancePreviewStore);
   const [teachingPreview, setTeachingPreview] = useState(readTeachingSchedulePreview);
+  const [calendarEvents, setCalendarEvents] = useState(() => getAcademicCalendarEvents());
   const [gtkEmployees, setGtkEmployees] = useState(() => readGtkDirectoryPreview());
   const [employeeSearch, setEmployeeSearch] = useState('');
   const [employeeDropdownOpen, setEmployeeDropdownOpen] = useState(false);
@@ -376,15 +378,18 @@ export default function BendaharaPage() {
       setAttendancePreview(readAttendancePreviewStore());
       setTeachingPreview(readTeachingSchedulePreview());
       setGtkEmployees(readGtkDirectoryPreview());
+      setCalendarEvents(getAcademicCalendarEvents());
     };
     window.addEventListener('erapor:attendance-preview-updated', refreshPreviewSources);
     window.addEventListener('siakad:teaching-schedule-updated', refreshPreviewSources);
     window.addEventListener('siakad:gtk-directory-updated', refreshPreviewSources);
+    window.addEventListener('academic-calendar-updated', refreshPreviewSources);
     window.addEventListener('storage', refreshPreviewSources);
     return () => {
       window.removeEventListener('erapor:attendance-preview-updated', refreshPreviewSources);
       window.removeEventListener('siakad:teaching-schedule-updated', refreshPreviewSources);
       window.removeEventListener('siakad:gtk-directory-updated', refreshPreviewSources);
+      window.removeEventListener('academic-calendar-updated', refreshPreviewSources);
       window.removeEventListener('storage', refreshPreviewSources);
     };
   }, []);
@@ -395,6 +400,11 @@ export default function BendaharaPage() {
     return () => window.clearTimeout(timer);
   }, [notice]);
 
+  const holidayEvents = useMemo(() => calendarEvents.filter((item) => {
+    const label = String((item.category || '') + ' ' + (item.title || '')).toLowerCase();
+    return /libur|cuti|hari raya|hari besar keagamaan/.test(label);
+  }), [calendarEvents]);
+
   const attendanceReviewRows = useMemo(() => {
     const unique = new Map();
     (attendancePreview.events || []).forEach((event) => {
@@ -402,7 +412,14 @@ export default function BendaharaPage() {
       if (!['MASUK', 'HARIAN'].includes(String(event.action || '').toUpperCase())) return;
       const employeeName = event.fullName || event.personName || event.username || '';
       if (!employeeName || !event.date) return;
-      const key = String(event.date) + '|' + normalizePersonName(employeeName);
+      const eventDate = String(event.date).slice(0, 10);
+      const weekday = new Date(eventDate + 'T00:00:00').getDay();
+      const isWeekday = weekday >= 1 && weekday <= 5;
+      const isSchoolHoliday = holidayEvents.some((holiday) =>
+        String(holiday.startDate || '') <= eventDate && String(holiday.endDate || '') >= eventDate
+      );
+      if (!isWeekday || isSchoolHoliday) return;
+      const key = eventDate + '|' + normalizePersonName(employeeName);
       const prior = unique.get(key);
       if (prior && String(prior.at || '') >= String(event.at || '')) return;
       const day = weekdayName(event.date);
@@ -424,7 +441,7 @@ export default function BendaharaPage() {
       });
     });
     return [...unique.values()].sort((a, b) => String(b.date).localeCompare(String(a.date)) || a.employeeName.localeCompare(b.employeeName));
-  }, [attendancePreview, teachingPreview, attendanceDecisions]);
+  }, [attendancePreview, teachingPreview, attendanceDecisions, holidayEvents]);
 
   const pendingPayments = payments.filter((item) => item.status === 'Menunggu Verifikasi');
   const unpaidBills = bills.filter((item) => remainingAmount(item) > 0);
@@ -1066,7 +1083,7 @@ export default function BendaharaPage() {
           </tr>)}</tbody></Table>
           {!selectedRows.length && <Empty>Tidak ada data presensi pegawai pada periode ini. Data akan muncul setelah presensi tercatat di menu Presensi Online.</Empty>}
       </div>
-      <div className="rounded-xl border border-line bg-slate-50 p-3 text-xs leading-5 text-muted">Jika guru memiliki jadwal mengajar yang cocok pada hari tersebut, sistem menandainya sebagai layak sementara. Jika tidak ada jadwal, Bendahara memutuskan kelayakannya. Presensi manual yang sudah diverifikasi juga dapat dinilai dengan cara yang sama.</div>
+      <div className="rounded-xl border border-line bg-slate-50 p-3 text-xs leading-5 text-muted">Perhitungan honor hanya memakai presensi pada hari kerja efektif Senin–Jumat. Tanggal akhir pekan, libur nasional, cuti bersama, libur semester, dan libur khusus sekolah pada Kalender Akademik dikecualikan. Jadwal mengajar hanya menjadi bukti pendukung; bila tidak ditemukan, status menjadi Perlu Verifikasi Bendahara. Presensi manual yang sudah disetujui tetap dapat diverifikasi.</div>
     </div>;
   }
 
