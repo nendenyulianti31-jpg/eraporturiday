@@ -123,7 +123,7 @@ export const USER_FIELDS = [
     { value: 'P', label: 'Perempuan' }
   ] },
   { name: 'roles', label: 'Hak akses', type: 'multicheck', options: [
-    { value: 'ADMIN', label: 'Admin' },
+    { value: 'ADMIN', label: 'Super Admin / Operator Dapodik' },
     { value: 'STAF_TU', label: 'Staf TU' },
     { value: 'BENDAHARA', label: 'Bendahara' },
     { value: 'KEPALA_SEKOLAH', label: 'Kepala Sekolah' },
