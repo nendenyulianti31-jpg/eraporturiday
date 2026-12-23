@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import Modal from '../components/Modal.jsx';
 import { readAttendancePreviewStore } from '../utils/attendancePreviewStore.js';
+import { readGtkDirectoryPreview } from '../utils/gtkPreviewStore.js';
 
 const STORAGE_KEY = 'siakad.bendahara.preview.v2';
 const PAYROLL_STORAGE_KEY = 'siakad.bendahara.payroll.preview.v1';
@@ -207,7 +208,7 @@ const TARIFF_FIELDS = [
     { value: 'Administrasi', label: 'Administrasi' }, { value: 'Kegiatan', label: 'Kegiatan' },
     { value: 'Lainnya', label: 'Lainnya' }
   ] },
-  { name: 'amount', label: 'Nominal (Rp)', type: 'number', min: 1, required: true },
+  { name: 'amount', label: 'Nominal (Rp)', type: 'currency', min: 1, required: true },
   { name: 'period', label: 'Periode', type: 'select', required: true, options: [
     { value: 'Bulanan', label: 'Bulanan' }, { value: 'Per Semester', label: 'Per Semester' },
     { value: 'Tahunan', label: 'Tahunan' }, { value: 'Per Kegiatan', label: 'Per Kegiatan' }
@@ -247,8 +248,18 @@ function readFinancePreview() {
   return { tariffs: INITIAL_TARIFFS, bills: INITIAL_BILLS, payments: INITIAL_PAYMENTS, receipts: INITIAL_RECEIPTS };
 }
 
+function digitValue(value) {
+  return String(value ?? '').replace(/[^0-9]/g, '');
+}
+
+function formatThousands(value) {
+  const digits = digitValue(value);
+  return digits ? new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Number(digits)) : '';
+}
+
 function money(value) {
-  return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(Number(value || 0));
+  const formatted = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Number(value || 0));
+  return 'Rp ' + formatted + ',-';
 }
 
 function dateLabel(value) {
@@ -334,8 +345,11 @@ export default function BendaharaPage() {
   const [attendanceDecisions, setAttendanceDecisions] = useState(() => payrollSeed.attendanceDecisions);
   const [attendancePreview, setAttendancePreview] = useState(readAttendancePreviewStore);
   const [teachingPreview, setTeachingPreview] = useState(readTeachingSchedulePreview);
+  const [gtkEmployees, setGtkEmployees] = useState(() => readGtkDirectoryPreview());
+  const [employeeSearch, setEmployeeSearch] = useState('');
+  const [employeeDropdownOpen, setEmployeeDropdownOpen] = useState(false);
   const [payrollComposerOpen, setPayrollComposerOpen] = useState(false);
-  const [payrollForm, setPayrollForm] = useState({ employeeName: '', identity: '', position: '', period: currentMonth(), notes: '', jp: '0', allowances: [], arisan: false, jajan: '0' });
+  const [payrollForm, setPayrollForm] = useState({ employeeId: '', employeeName: '', identity: '', identityType: '', position: '', period: currentMonth(), notes: '', jp: '0', allowances: [], arisan: false, jajan: '0' });
   const [pokjaComposerOpen, setPokjaComposerOpen] = useState(false);
   const [pokjaForm, setPokjaForm] = useState({ typeId: 'pokja-asts-asas', eventName: '', date: todayISO(), employeeName: '', duty: '', quantity: '1', rate: '0' });
 
@@ -361,13 +375,16 @@ export default function BendaharaPage() {
     const refreshPreviewSources = () => {
       setAttendancePreview(readAttendancePreviewStore());
       setTeachingPreview(readTeachingSchedulePreview());
+      setGtkEmployees(readGtkDirectoryPreview());
     };
     window.addEventListener('erapor:attendance-preview-updated', refreshPreviewSources);
     window.addEventListener('siakad:teaching-schedule-updated', refreshPreviewSources);
+    window.addEventListener('siakad:gtk-directory-updated', refreshPreviewSources);
     window.addEventListener('storage', refreshPreviewSources);
     return () => {
       window.removeEventListener('erapor:attendance-preview-updated', refreshPreviewSources);
       window.removeEventListener('siakad:teaching-schedule-updated', refreshPreviewSources);
+      window.removeEventListener('siakad:gtk-directory-updated', refreshPreviewSources);
       window.removeEventListener('storage', refreshPreviewSources);
     };
   }, []);
@@ -454,7 +471,7 @@ export default function BendaharaPage() {
         { name: 'student', label: 'Nama siswa', type: 'select', required: true, options: STUDENT_DIRECTORY.map((item) => ({ value: item.student, label: item.student + ' · ' + item.nis + ' · ' + item.className })) },
         { name: 'item', label: 'Jenis tagihan', type: 'select', required: true, options: activeTariffs.map((item) => ({ value: item.name, label: item.name + ' · ' + money(item.amount) })) },
         { name: 'period', label: 'Periode tagihan', required: true },
-        { name: 'amount', label: 'Nominal (Rp)', type: 'number', min: 1, required: true },
+        { name: 'amount', label: 'Nominal (Rp)', type: 'currency', min: 1, required: true },
         { name: 'dueDate', label: 'Jatuh tempo', type: 'date', required: true }
       ],
       record: { student: STUDENT_DIRECTORY[0].student, item: activeTariffs[0].name, period: periodLabel, amount: String(activeTariffs[0].amount), dueDate }
@@ -473,7 +490,7 @@ export default function BendaharaPage() {
         { name: 'className', label: 'Rombongan belajar', type: 'select', required: true, options: classes.map((value) => ({ value, label: value })) },
         { name: 'item', label: 'Jenis tagihan', type: 'select', required: true, options: activeTariffs.map((item) => ({ value: item.name, label: item.name + ' · ' + money(item.amount) })) },
         { name: 'period', label: 'Periode tagihan', required: true },
-        { name: 'amount', label: 'Nominal per siswa (Rp)', type: 'number', min: 1, required: true },
+        { name: 'amount', label: 'Nominal per siswa (Rp)', type: 'currency', min: 1, required: true },
         { name: 'dueDate', label: 'Jatuh tempo', type: 'date', required: true }
       ],
       record: { className: classes[0] || '', item: activeTariffs[0].name, period: '', amount: String(activeTariffs[0].amount), dueDate }
@@ -494,7 +511,7 @@ export default function BendaharaPage() {
       fields: [
         { name: 'billId', label: 'Tagihan siswa', type: 'select', required: true, options },
         { name: 'date', label: 'Tanggal pembayaran', type: 'date', required: true },
-        { name: 'amount', label: 'Nominal diterima (Rp)', type: 'number', min: 1, required: true },
+        { name: 'amount', label: 'Nominal diterima (Rp)', type: 'currency', min: 1, required: true },
         { name: 'method', label: 'Metode pembayaran', type: 'select', required: true, options: [
           { value: 'Tunai', label: 'Tunai' }, { value: 'Transfer bank', label: 'Transfer bank' },
           { value: 'Transfer QRIS', label: 'Transfer QRIS' }, { value: 'Lainnya', label: 'Lainnya' }
@@ -523,9 +540,54 @@ export default function BendaharaPage() {
     });
   }
 
+  const activeGtkEmployees = useMemo(() => gtkEmployees
+    .filter((item) => item && item.fullName && item.status !== 'Nonaktif')
+    .sort((a, b) => String(a.fullName).localeCompare(String(b.fullName), 'id')), [gtkEmployees]);
+
+  const matchingGtkEmployees = useMemo(() => {
+    const query = employeeSearch.trim().toLowerCase();
+    if (!query) return activeGtkEmployees.slice(0, 8);
+    return activeGtkEmployees.filter((item) => [
+      item.fullName, item.nuptk, item.nip, item.nik, item.role
+    ].join(' ').toLowerCase().includes(query)).slice(0, 10);
+  }, [activeGtkEmployees, employeeSearch]);
+
   function getTeacherLoad(name) {
     return teachingPreview.teacherLoads.find((item) => samePersonName(item.teacher, name)) || null;
   }
+
+  function selectPayrollEmployee(employee) {
+    const identityType = employee.nuptk ? 'NUPTK' : employee.nip ? 'NIP' : employee.nik ? 'NIK' : 'NUPTK / NIP / NIK';
+    const identity = employee.nuptk || employee.nip || employee.nik || '';
+    const load = getTeacherLoad(employee.fullName);
+    setPayrollForm((current) => ({
+      ...current,
+      employeeId: employee.id || '',
+      employeeName: employee.fullName,
+      identity,
+      identityType,
+      position: employee.role || 'Pegawai',
+      jp: load ? String(load.jp || 0) : '0'
+    }));
+    setEmployeeSearch(employee.fullName);
+    setEmployeeDropdownOpen(false);
+  }
+
+  function updateEmployeeSearch(value) {
+    setEmployeeSearch(value);
+    setEmployeeDropdownOpen(true);
+    setPayrollForm((current) => ({
+      ...current,
+      employeeId: '',
+      employeeName: '',
+      identity: '',
+      identityType: '',
+      position: '',
+      jp: '0'
+    }));
+  }
+
+
 
   function getEmployeeAttendanceSummary(name, period) {
     const rows = attendanceReviewRows.filter((item) => samePersonName(item.employeeName, name) && String(item.date).startsWith(period));
@@ -537,7 +599,9 @@ export default function BendaharaPage() {
   }
 
   function startPayrollComposer() {
-    setPayrollForm({ employeeName: '', identity: '', position: '', period: currentMonth(), notes: '', jp: '0', allowances: [], arisan: false, jajan: String(honorRates.find((item) => item.id === 'jajan')?.rate || 0) });
+    setPayrollForm({ employeeId: '', employeeName: '', identity: '', identityType: '', position: '', period: currentMonth(), notes: '', jp: '0', allowances: [], arisan: false, jajan: String(honorRates.find((item) => item.id === 'jajan')?.rate || 0) });
+    setEmployeeSearch('');
+    setEmployeeDropdownOpen(false);
     setPayrollComposerOpen(true);
   }
 
@@ -593,7 +657,7 @@ export default function BendaharaPage() {
     if (duplicate) { notify('Penggajian pegawai tersebut untuk periode ini sudah dibuat.'); return; }
     setPayrolls((current) => [{
       id: 'PGJ-' + payrollForm.period.replace('-', '') + '-' + String(Date.now()).slice(-6),
-      employeeName, identity: payrollForm.identity.trim(), position: payrollForm.position.trim(),
+      employeeName, employeeId: payrollForm.employeeId, identity: payrollForm.identity.trim(), identityType: payrollForm.identityType, position: payrollForm.position.trim(),
       period: payrollForm.period, notes: payrollForm.notes.trim(), lines,
       earnings, deductions, net: earnings - deductions, status: 'Menunggu Pembayaran',
       paymentDate: '', paymentMethod: '', receiptStatus: 'Belum Ditandatangani', createdAt: todayISO(),
@@ -944,7 +1008,7 @@ export default function BendaharaPage() {
             <tbody className="divide-y divide-line">{rows.map((item) => <tr key={item.id}>
               <td className="px-4 py-3 font-semibold text-ink">{item.name}</td>
               <td className="px-4 py-3 whitespace-nowrap text-muted">{item.unit}</td>
-              <td className="w-48 px-4 py-3"><label className="relative block"><span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs text-muted">Rp</span><input aria-label={'Tarif ' + item.name} type="number" min="0" step="1000" value={item.rate} onChange={(event) => setHonorRates((current) => current.map((rate) => rate.id === item.id ? { ...rate, rate: event.target.value } : rate))} className="field-control min-h-10 pl-9 text-right tabular-nums"/></label></td>
+              <td className="w-48 px-4 py-3"><label className="relative block"><span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs text-muted">Rp</span><input aria-label={'Tarif ' + item.name} type="text" inputMode="numeric" value={formatThousands(item.rate)} onChange={(event) => setHonorRates((current) => current.map((rate) => rate.id === item.id ? { ...rate, rate: digitValue(event.target.value) } : rate))} className="field-control min-h-10 pl-9 text-right tabular-nums"/></label></td>
               <td className="min-w-56 px-4 py-3 text-xs leading-5 text-muted">{item.formula}</td>
             </tr>)}</tbody>
           </table></div>
@@ -1026,7 +1090,7 @@ export default function BendaharaPage() {
           <label><span className="form-label">Nama pegawai</span><input value={pokjaForm.employeeName} onChange={(event) => setPokjaForm((current) => ({ ...current, employeeName: event.target.value }))} className="field-control min-h-10" placeholder="Nama guru / staf"/></label>
           <label><span className="form-label">Peran / tugas</span><input value={pokjaForm.duty} onChange={(event) => setPokjaForm((current) => ({ ...current, duty: event.target.value }))} className="field-control min-h-10" placeholder="Ketua, sekretaris, pengawas, dll."/></label>
           <label><span className="form-label">Volume / jumlah tugas</span><input type="number" min="1" value={pokjaForm.quantity} onChange={(event) => setPokjaForm((current) => ({ ...current, quantity: event.target.value }))} className="field-control min-h-10"/></label>
-          <label><span className="form-label">Tarif per orang / event</span><input type="number" min="0" value={pokjaForm.rate} onChange={(event) => setPokjaForm((current) => ({ ...current, rate: event.target.value }))} className="field-control min-h-10"/></label>
+          <label><span className="form-label">Tarif per orang / event</span><input type="text" inputMode="numeric" value={formatThousands(pokjaForm.rate)} onChange={(event) => setPokjaForm((current) => ({ ...current, rate: digitValue(event.target.value) }))} className="field-control min-h-10"/></label>
           <div className="rounded-xl bg-slate-50 p-3 sm:col-span-2"><span className="text-xs text-muted">Perkiraan honor</span><strong className="mt-1 block text-lg tabular-nums text-ink">{money(Number(pokjaForm.quantity || 0) * Number(pokjaForm.rate || 0))}</strong></div>
         </div>
         <footer className="flex justify-end gap-2 border-t border-line px-5 py-4"><button type="button" onClick={() => setPokjaComposerOpen(false)} className="button-secondary min-h-10">Batal</button><button type="button" onClick={savePokjaPayment} className="button-primary min-h-10">Simpan Pokja</button></footer>
@@ -1189,9 +1253,9 @@ export default function BendaharaPage() {
           <header className="modal-header"><div><h2 id="payroll-composer-title" className="text-lg font-bold text-ink">Hitung Gaji Bulanan</h2><p className="mt-1 text-xs text-muted">Tarif diambil dari pengaturan. JP dan presensi dibaca dari modul terkait.</p></div><button type="button" onClick={() => setPayrollComposerOpen(false)} className="icon-button" aria-label="Tutup">×</button></header>
           <div className="modal-content space-y-4">
             <div className="grid gap-3 sm:grid-cols-2">
-              <label className="block"><span className="form-label">Nama pegawai *</span><input required list="payroll-teacher-options" value={payrollForm.employeeName} onChange={(event) => { const name = event.target.value; const load = getTeacherLoad(name); setPayrollForm((current) => ({ ...current, employeeName: name, jp: load ? String(load.jp || 0) : current.jp })); }} className="field-control min-h-10" placeholder="Nama guru / staf"/><datalist id="payroll-teacher-options">{teachingPreview.teacherLoads.map((item) => <option key={item.id} value={item.teacher}/>)}</datalist></label>
-              <label className="block"><span className="form-label">NIP / NUPTK / Identitas</span><input value={payrollForm.identity} onChange={(event) => setPayrollForm((current) => ({ ...current, identity: event.target.value }))} className="field-control min-h-10" placeholder="Nomor identitas pegawai"/></label>
-              <label className="block"><span className="form-label">Jabatan / Tugas</span><input value={payrollForm.position} onChange={(event) => setPayrollForm((current) => ({ ...current, position: event.target.value }))} className="field-control min-h-10" placeholder="Guru, Wali Kelas, Bendahara, dll."/></label>
+              <label className="relative block"><span className="form-label">Nama pegawai *</span><input required autoComplete="off" role="combobox" aria-autocomplete="list" aria-expanded={employeeDropdownOpen} aria-controls="payroll-employee-options" value={employeeSearch} onFocus={() => setEmployeeDropdownOpen(true)} onBlur={() => window.setTimeout(() => setEmployeeDropdownOpen(false), 120)} onChange={(event) => updateEmployeeSearch(event.target.value)} className="field-control min-h-10" placeholder="Cari nama pegawai..."/>{employeeDropdownOpen && <div id="payroll-employee-options" role="listbox" className="absolute inset-x-0 top-full z-30 mt-1 max-h-60 overflow-y-auto rounded-xl border border-line bg-white p-1 shadow-xl">{matchingGtkEmployees.length ? matchingGtkEmployees.map((employee) => <button key={employee.id || employee.fullName} type="button" role="option" aria-selected={payrollForm.employeeId === employee.id} onMouseDown={(event) => event.preventDefault()} onClick={() => selectPayrollEmployee(employee)} className="flex w-full flex-col gap-0.5 rounded-lg px-3 py-2.5 text-left transition hover:bg-brand-50"><span className="text-sm font-semibold text-ink">{employee.fullName}</span><span className="text-[11px] text-muted">{employee.nuptk ? 'NUPTK ' + employee.nuptk : employee.nip ? 'NIP ' + employee.nip : 'Nomor identitas belum diisi'} · {employee.role || 'Jabatan belum diisi'}</span></button>) : <p className="px-3 py-4 text-xs text-muted">{activeGtkEmployees.length ? 'Pegawai tidak ditemukan.' : 'Belum ada Data GTK aktif. Lengkapi data pegawai di menu Staf TU → Data GTK.'}</p>}</div>}</label>
+              <label className="block"><span className="form-label">{payrollForm.identityType || 'NUPTK / NIP / NIK'}</span><input readOnly value={payrollForm.identity} className="field-control min-h-10 bg-slate-50 text-slate-600" placeholder="Terisi otomatis setelah memilih pegawai"/></label>
+              <label className="block"><span className="form-label">Jabatan / Tugas</span><input readOnly value={payrollForm.position} className="field-control min-h-10 bg-slate-50 text-slate-600" placeholder="Terisi otomatis dari Data GTK"/></label>
               <label className="block"><span className="form-label">Periode gaji *</span><input type="month" required value={payrollForm.period} onChange={(event) => setPayrollForm((current) => ({ ...current, period: event.target.value }))} className="field-control min-h-10"/></label>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
@@ -1206,7 +1270,7 @@ export default function BendaharaPage() {
             <div className="rounded-xl border border-line p-3">
               <h3 className="text-sm font-bold text-ink">Potongan</h3>
               <div className="mt-2 flex flex-wrap items-center gap-3 text-xs"><span className="rounded-lg bg-slate-50 px-3 py-2">Kerukunan otomatis: <strong>{money(honorRates.find((item) => item.id === 'kerukunan')?.rate || 0)}</strong></span><label className="flex min-h-10 items-center gap-2 rounded-lg border border-line px-3"><input type="checkbox" checked={payrollForm.arisan} onChange={(event) => setPayrollForm((current) => ({ ...current, arisan: event.target.checked }))}/>Ikut arisan ({money(honorRates.find((item) => item.id === 'arisan')?.rate || 0)})</label></div>
-              <label className="mt-3 block sm:max-w-xs"><span className="form-label">Potongan jajan opsional (Rp)</span><input type="number" min="0" value={payrollForm.jajan} onChange={(event) => setPayrollForm((current) => ({ ...current, jajan: event.target.value }))} className="field-control min-h-10"/></label>
+              <label className="mt-3 block sm:max-w-xs"><span className="form-label">Potongan jajan opsional (Rp)</span><input type="text" inputMode="numeric" value={formatThousands(payrollForm.jajan)} onChange={(event) => setPayrollForm((current) => ({ ...current, jajan: digitValue(event.target.value) }))} className="field-control min-h-10"/></label>
             </div>
             <label className="block"><span className="form-label">Catatan penggajian</span><textarea rows={2} value={payrollForm.notes} onChange={(event) => setPayrollForm((current) => ({ ...current, notes: event.target.value }))} className="field-control resize-y" placeholder="Catatan periode atau referensi penugasan"/></label>
             <div className="rounded-xl border border-line bg-slate-50 p-4">
