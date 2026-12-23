@@ -338,7 +338,7 @@ export default function StudentPortalPreviewPage() {
               <button type="button" key={item.id} onClick={() => { setSelectedAnnouncement(item.id); setActiveSection('pengumuman'); }} className="block w-full rounded-xl border border-line p-3 text-left transition hover:border-brand-200 hover:bg-blue-50/40">
                 <p className="text-[11px] font-semibold text-brand-700">{item.category} · {item.date}</p>
                 <p className="mt-1 text-sm font-semibold text-ink">{item.title}</p>
-                <p className="mt-1 line-clamp-2 text-xs leading-5 text-muted">{item.summary}</p>
+                <p className="mt-1 whitespace-normal break-words text-xs leading-5 text-muted">{item.summary}</p>
               </button>
             ))}
           </div>
