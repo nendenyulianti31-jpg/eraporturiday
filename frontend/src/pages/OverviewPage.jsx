@@ -2,10 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { gsap } from 'gsap';
 import {
   Activity, Award, BarChart3, BookOpen, BriefcaseBusiness, CalendarDays, CheckCircle2, ClipboardList,
-  FileText, GraduationCap, Handshake, Printer, RefreshCw, TrendingDown, TrendingUp, Users, Wallet
+  FileText, GraduationCap, Handshake, Printer, RefreshCw, TrendingDown, TrendingUp, Users, Wallet, ArrowUpRight
 } from 'lucide-react';
 import { api } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
+import { Link } from 'react-router-dom';
 import { DashboardSkeleton, EmptyState, ErrorState } from '../components/FeedbackStates.jsx';
 
 const fmt = (value) => value === null || value === undefined || value === '' || !Number.isFinite(Number(value))
@@ -48,15 +49,15 @@ function MetricCard({ icon: Icon, label, value, hint, tone = 'blue' }) {
     violet: 'bg-violet-50 text-violet-700'
   };
   return (
-    <section data-kpi className="min-w-0 rounded-2xl border border-line bg-white p-4 shadow-card transition-shadow hover:shadow-md sm:p-5">
+    <section data-kpi className="min-w-0 rounded-xl border border-line bg-white p-3.5 shadow-card sm:p-4">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="text-xs font-medium text-muted">{label}</p>
-          <p className="mt-2 text-2xl font-bold tabular-nums tracking-tight text-ink sm:text-[28px]">
+          <p className="mt-1.5 text-2xl font-bold tabular-nums tracking-tight text-ink sm:text-[26px]">
             <AnimatedNumber value={value} fallback={value === null || value === undefined ? '—' : String(value)} />
           </p>
         </div>
-        <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${tones[tone] || tones.blue}`}>
+        <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${tones[tone] || tones.blue}`}>
           <Icon size={19} strokeWidth={1.9} />
         </span>
       </div>
@@ -402,9 +403,53 @@ export default function OverviewPage() {
   const periodLabel = term
     ? `${term.academicYear} · ${String(term.semester).toUpperCase() === 'GENAP' ? 'Genap' : 'Ganjil'}`
     : 'Periode aktif';
+  const teacherPending = teacherStats.draftCount + teacherStats.missingCount;
+  const homeroomPending = Number(homeroom?.drafts || 0) + Number(homeroom?.missing || 0);
+
+  const overviewMetrics = isHomeroom && homeroom ? [
+    { label: 'Peserta didik', value: homeroom.studentCount, hint: 'Pada kelas tanggung jawab', icon: GraduationCap, tone: 'blue' },
+    { label: 'Kelas wali', value: homeroom.classCount, hint: 'Kelas yang ditangani', icon: Users, tone: 'violet' },
+    { label: 'Penugasan mapel', value: homeroom.subjectAssignmentCount, hint: 'Kombinasi kelas dan mapel', icon: BookOpen, tone: 'blue' },
+    { label: 'Kelengkapan rapor', value: homeroom.completionPercent, hint: `${fmt(homeroom.finalized)} dari ${fmt(homeroom.totalGradeEntries)} entri FINAL`, icon: CheckCircle2, tone: 'green' }
+  ] : isTeacher ? [
+    { label: 'Penugasan aktif', value: teacherAssignments.length, hint: 'Kelas dan mata pelajaran', icon: BookOpen, tone: 'blue' },
+    { label: 'Siswa terdata', value: teacherStats.uniqueStudents, hint: `${fmt(teacherStats.entries.length)} entri siswa–mapel`, icon: Users, tone: 'violet' },
+    { label: 'Rata-rata FINAL', value: teacherStats.average, hint: `${fmt(teacherStats.finalCount)} nilai telah final`, icon: Activity, tone: 'green' },
+    { label: 'Belum FINAL', value: teacherPending, hint: 'Draft dan belum diinput', icon: ClipboardList, tone: 'amber' }
+  ] : roleSummaryGroups.flatMap((group) => group.stats.map((item) => ({
+    ...item,
+    hint: `${group.label.replace('Statistik ', '')} · ${item.hint}`
+  }))).slice(0, 4);
+
+  const followUps = [
+    ...(isTeacher && teacherPending > 0 ? [{
+      key: 'teacher',
+      label: 'Penilaian belum FINAL',
+      detail: `${fmt(teacherStats.draftCount)} draft · ${fmt(teacherStats.missingCount)} belum diinput`,
+      count: teacherPending,
+      to: '/teacher?tab=nilai'
+    }] : []),
+    ...(isHomeroom && homeroom && homeroomPending > 0 ? [{
+      key: 'homeroom',
+      label: 'Kelengkapan rapor kelas',
+      detail: `${fmt(homeroom.drafts)} draft · ${fmt(homeroom.missing)} belum diinput`,
+      count: homeroomPending,
+      to: '/homeroom/completeness'
+    }] : [])
+  ];
 
   return (
     <div ref={pageRef} className="space-y-5 sm:space-y-6">
+      <header data-dashboard-enter className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-bold tracking-tight text-ink sm:text-2xl">Ringkasan</h1>
+          <p className="mt-1 text-xs text-muted">{periodLabel}{roles.length > 1 ? ` · ${roles.length} peran aktif` : ''}</p>
+        </div>
+        <button type="button" onClick={() => load(true)} disabled={refreshing || loading}
+          className="button-secondary min-h-10 gap-2 px-3 text-xs disabled:opacity-50">
+          <RefreshCw size={14} className={refreshing ? 'animate-spin' : ''}/> Perbarui
+        </button>
+      </header>
 
       {errors.map((message, index) => <div key={index} role="alert" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-900">{message}</div>)}
 
@@ -425,12 +470,43 @@ export default function OverviewPage() {
         />
       ) : (
         <>
+          {overviewMetrics.length > 0 && (
+            <section data-dashboard-enter className="grid min-w-0 grid-cols-2 gap-3 xl:grid-cols-4">
+              {overviewMetrics.map((item) => (
+                <MetricCard key={item.label} icon={item.icon} label={item.label} value={item.value} hint={item.hint} tone={item.tone}/>
+              ))}
+            </section>
+          )}
+
+          {followUps.length > 0 && (
+            <section data-dashboard-enter className="rounded-xl border border-line bg-white p-4 shadow-card">
+              <div className="mb-3 flex items-center justify-between gap-3">
+                <h2 className="text-sm font-bold text-ink">Perlu ditindaklanjuti</h2>
+                <span className="text-[10px] text-muted">{followUps.length} bagian</span>
+              </div>
+              <div className="divide-y divide-line">
+                {followUps.map((item) => (
+                  <Link key={item.key} to={item.to} className="group flex min-h-14 items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold text-ink group-hover:text-brand-700">{item.label}</p>
+                      <p className="mt-1 text-[11px] text-muted">{item.detail}</p>
+                    </div>
+                    <span className="flex shrink-0 items-center gap-2">
+                      <strong className="rounded-lg bg-amber-50 px-2.5 py-1.5 text-xs tabular-nums text-amber-800">{fmt(item.count)}</strong>
+                      <ArrowUpRight size={15} className="text-slate-400 transition group-hover:text-brand-700"/>
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            </section>
+          )}
+
           {roleSummaryGroups.length > 0 && (
             <section data-dashboard-enter className="space-y-4">
               <div className="flex flex-wrap items-end justify-between gap-3">
                 <div>
-                  <h2 className="text-base font-bold text-ink">{roleSummaryGroups.length > 1 ? 'Statistik seluruh peran' : roleSummaryGroups[0].label}</h2>
-                  {roleSummaryGroups.length > 1 && <p className="mt-1 text-[11px] text-muted">Statistik dari semua hak akses yang aktif pada akun ini.</p>}
+                  <h2 className="text-sm font-bold text-ink">{roleSummaryGroups.length > 1 ? 'Statistik per peran' : roleSummaryGroups[0].label}</h2>
+                  {roleSummaryGroups.length > 1 && <p className="mt-1 text-[11px] text-muted">Seluruh indikator sesuai hak akses akun.</p>}
                 </div>
                 <span className="text-[11px] text-muted">{roles.length} role aktif</span>
               </div>
@@ -448,37 +524,40 @@ export default function OverviewPage() {
                 ))}
               </div>
               {roleSummaryGroups.some((group) => ['STAF_TU','BENDAHARA','KEPALA_SEKOLAH','WAKA_KURIKULUM','WAKA_KESISWAAN','WAKASEK_HUBIN','KAPROG','GURU_BK'].includes(group.role)) && (
-                <p className="text-[10px] text-muted">Indikator operasional non-akademik pada preview masih menggunakan data contoh. Angka akan mengikuti data sekolah setelah integrasi backend tiap role selesai.</p>
+                <p className="text-[10px] text-muted">Sebagian indikator bidang ini masih berupa data contoh pada preview.</p>
               )}
             </section>
           )}
 
           {isTeacher && (
-            <section className="space-y-3">
-              <div data-dashboard-enter className="flex items-end justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[0.15em] text-brand-700">Guru mata pelajaran</p><h2 className="mt-1 text-base font-bold text-ink">Statistik penilaian</h2></div><span className="text-[11px] text-muted">{teacherAssignments.length} penugasan aktif</span></div>
-              <div data-dashboard-enter className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-                <MetricCard icon={Activity} label="Rata-rata nilai final" value={teacherStats.average} hint={teacherStats.finalCount + ' nilai final'} tone="blue"/>
-                <MetricCard icon={Award} label="Nilai tertinggi" value={teacherStats.highest} hint="Dari penugasan Anda" tone="amber"/>
-                <MetricCard icon={TrendingDown} label="Nilai terendah" value={teacherStats.lowest} hint="Dari penugasan Anda" tone="red"/>
-                <MetricCard icon={Users} label="Siswa terdata" value={teacherStats.uniqueStudents} hint={teacherStats.entries.length + ' entri siswa–mapel'} tone="green"/>
+            <section data-dashboard-enter className="rounded-xl border border-line bg-white px-4 py-3.5 shadow-card">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-sm font-bold text-ink">Detail penilaian guru</h2>
+                <span className="text-[10px] text-muted">{teacherAssignments.length} penugasan aktif · {fmt(teacherStats.uniqueStudents)} siswa</span>
+              </div>
+              <div className="grid grid-cols-3 divide-x divide-line">
+                {[
+                  ['Rata-rata FINAL', teacherStats.average],
+                  ['Tertinggi', teacherStats.highest],
+                  ['Terendah', teacherStats.lowest]
+                ].map(([label, value]) => (
+                  <div key={label} className="min-w-0 px-2 first:pl-0 last:pr-0">
+                    <p className="truncate text-[10px] text-muted">{label}</p>
+                    <p className="mt-1 text-lg font-bold tabular-nums text-ink">{fmt(value)}</p>
+                  </div>
+                ))}
               </div>
             </section>
-          )}
+          )}          )}
 
           {isHomeroom && homeroom && (
-            <section className="space-y-3">
-              <div data-dashboard-enter className="flex items-end justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[0.15em] text-brand-700">Wali kelas</p><h2 className="mt-1 text-base font-bold text-ink">Statistik kelas dan rapor</h2></div><span className="text-[11px] text-muted">{homeroom.classCount} kelas tanggung jawab</span></div>
-              <div data-dashboard-enter className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-                <MetricCard icon={GraduationCap} label="Peserta didik" value={homeroom.studentCount} hint="Pada seluruh kelas wali" tone="blue"/>
-                <MetricCard icon={BookOpen} label="Penugasan mapel" value={homeroom.subjectAssignmentCount} hint="Kombinasi kelas–mapel" tone="violet"/>
-                <MetricCard icon={CheckCircle2} label="Kelengkapan nilai" value={homeroom.completionPercent} hint={`${homeroom.finalized}/${homeroom.totalGradeEntries} entri final`} tone="green"/>
-                <MetricCard icon={CalendarDays} label="Tanpa keterangan" value={attendance.alphaDays} hint={attendance.studentsAlphaThreePlus + ' siswa dengan ≥3 alpa'} tone="amber"/>
-              </div>
-            </section>
-          )}
+            <p className="px-1 text-[11px] text-muted">Cakupan wali kelas: {fmt(homeroom.studentCount)} siswa · {fmt(homeroom.subjectAssignmentCount)} penugasan mapel.</p>
+          )}          )}
 
           {(isTeacher || (isHomeroom && homeroom)) && (
-            <div data-dashboard-enter className="grid gap-4 xl:grid-cols-2">
+            <section className="space-y-3">
+              <h2 className="px-1 text-sm font-bold text-ink">Analisis penilaian</h2>
+              <div data-dashboard-enter className="grid gap-4 xl:grid-cols-2">
               <Panel title="Distribusi nilai final" icon={BarChart3} subtitle="Sebaran nilai berdasarkan entri yang sudah berstatus FINAL.">
               <HorizontalBars items={distribution} emptyText="Belum ada nilai FINAL untuk dibuat grafik."/>
               <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-canvas px-3.5 py-3">
@@ -522,11 +601,14 @@ export default function OverviewPage() {
                 </div>
               </Panel>
               )}
-            </div>
+              </div>
+            </section>
           )}
 
           {isHomeroom && homeroom && (
-            <>
+            <section className="space-y-3">
+              <h2 className="px-1 text-sm font-bold text-ink">Analisis kelas dan pengembangan</h2>
+              <>
               <div data-dashboard-enter className="grid gap-4 xl:grid-cols-2">
                 <Panel title="Rekap ketidakhadiran" icon={CalendarDays} subtitle="Akumulasi hari sakit, izin, dan tanpa keterangan seluruh kelas wali.">
                   <div className="grid grid-cols-3 gap-2">
@@ -605,7 +687,8 @@ export default function OverviewPage() {
                   </div>
                 </Panel>
               </div>
-            </>
+              </>
+            </section>
           )}
 
           {isTeacher && (
