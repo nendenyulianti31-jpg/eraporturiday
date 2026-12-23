@@ -8,6 +8,59 @@ import {
 import Modal from '../components/Modal.jsx';
 
 const STORAGE_KEY = 'siakad.bendahara.preview.v2';
+const PAYROLL_STORAGE_KEY = 'siakad.bendahara.payroll.preview.v1';
+
+const INITIAL_HONOR_COMPONENTS = [
+  { id: 'HON-001', name: 'Honor Tetap Bulanan', category: 'Honor Bulanan', type: 'Pendapatan', unit: 'per bulan', defaultAmount: 0, description: 'Honor rutin bulanan sesuai kesepakatan kerja atau keputusan sekolah.', status: 'Aktif' },
+  { id: 'HON-002', name: 'Honor Jam Mengajar Teori', category: 'Pembelajaran', type: 'Pendapatan', unit: 'per jam', defaultAmount: 0, description: 'Pembayaran beban tatap muka mata pelajaran teori di kelas.', status: 'Aktif' },
+  { id: 'HON-003', name: 'Honor Jam Mengajar Produktif', category: 'Pembelajaran', type: 'Pendapatan', unit: 'per jam', defaultAmount: 0, description: 'Pembayaran jam pembelajaran produktif atau praktik kejuruan.', status: 'Aktif' },
+  { id: 'HON-004', name: 'Honor Jam Tambahan / Kelebihan Mengajar', category: 'Pembelajaran', type: 'Pendapatan', unit: 'per jam', defaultAmount: 0, description: 'Jam mengajar tambahan di luar beban yang telah ditetapkan.', status: 'Aktif' },
+  { id: 'HON-005', name: 'Honor Wali Kelas', category: 'Tugas Tambahan', type: 'Pendapatan', unit: 'per bulan', defaultAmount: 0, description: 'Tugas pendampingan, administrasi, dan pembinaan satu rombongan belajar.', status: 'Aktif' },
+  { id: 'HON-006', name: 'Honor Guru Piket', category: 'Tugas Tambahan', type: 'Pendapatan', unit: 'per hari', defaultAmount: 0, description: 'Pelaksanaan tugas piket, pemantauan ketertiban, dan layanan harian sekolah.', status: 'Aktif' },
+  { id: 'HON-007', name: 'Honor Pembina Ekstrakurikuler', category: 'Tugas Tambahan', type: 'Pendapatan', unit: 'per kegiatan', defaultAmount: 0, description: 'Pembinaan dan pendampingan kegiatan ekstrakurikuler.', status: 'Aktif' },
+  { id: 'HON-008', name: 'Honor Pembina OSIS / MPK', category: 'Tugas Tambahan', type: 'Pendapatan', unit: 'per bulan', defaultAmount: 0, description: 'Pembinaan organisasi dan kegiatan kesiswaan.', status: 'Aktif' },
+  { id: 'HON-009', name: 'Honor Koordinator Kurikulum', category: 'Tugas Tambahan', type: 'Pendapatan', unit: 'per bulan', defaultAmount: 0, description: 'Tugas koordinasi administrasi dan pelaksanaan kurikulum.', status: 'Aktif' },
+  { id: 'HON-010', name: 'Honor Koordinator Kesiswaan', category: 'Tugas Tambahan', type: 'Pendapatan', unit: 'per bulan', defaultAmount: 0, description: 'Tugas koordinasi program pembinaan dan kegiatan kesiswaan.', status: 'Aktif' },
+  { id: 'HON-011', name: 'Honor Koordinator Hubin / PKL', category: 'Tugas Tambahan', type: 'Pendapatan', unit: 'per bulan', defaultAmount: 0, description: 'Koordinasi hubungan industri, kemitraan, dan administrasi PKL.', status: 'Aktif' },
+  { id: 'HON-012', name: 'Honor Kepala Program Keahlian', category: 'Tugas Tambahan', type: 'Pendapatan', unit: 'per bulan', defaultAmount: 0, description: 'Tugas pengelolaan program keahlian, perangkat praktik, dan koordinasi jurusan.', status: 'Aktif' },
+  { id: 'HON-013', name: 'Honor Kepala Bengkel / Laboratorium', category: 'Tugas Tambahan', type: 'Pendapatan', unit: 'per bulan', defaultAmount: 0, description: 'Pengelolaan ruang praktik, alat, keselamatan, dan jadwal penggunaan.', status: 'Aktif' },
+  { id: 'HON-014', name: 'Honor Laboran / Teknisi', category: 'Tugas Tambahan', type: 'Pendapatan', unit: 'per bulan', defaultAmount: 0, description: 'Penyiapan, pemeliharaan, dan dukungan teknis laboratorium atau bengkel.', status: 'Aktif' },
+  { id: 'HON-015', name: 'Honor Pengelola Perpustakaan', category: 'Tugas Tambahan', type: 'Pendapatan', unit: 'per bulan', defaultAmount: 0, description: 'Pengelolaan layanan, koleksi, dan administrasi perpustakaan.', status: 'Aktif' },
+  { id: 'HON-016', name: 'Honor Operator Dapodik / Data Sekolah', category: 'Tugas Tambahan', type: 'Pendapatan', unit: 'per bulan', defaultAmount: 0, description: 'Pemutakhiran, validasi, dan sinkronisasi data pokok pendidikan.', status: 'Aktif' },
+  { id: 'HON-017', name: 'Honor Operator ANBK / Asesmen', category: 'Asesmen & Ujian', type: 'Pendapatan', unit: 'per kegiatan', defaultAmount: 0, description: 'Persiapan perangkat, data peserta, dan administrasi asesmen.', status: 'Aktif' },
+  { id: 'HON-018', name: 'Honor Proktor / Teknisi Ujian', category: 'Asesmen & Ujian', type: 'Pendapatan', unit: 'per kegiatan', defaultAmount: 0, description: 'Dukungan teknis pelaksanaan ujian atau asesmen berbasis komputer.', status: 'Aktif' },
+  { id: 'HON-019', name: 'Honor Pengawas Ujian', category: 'Asesmen & Ujian', type: 'Pendapatan', unit: 'per sesi', defaultAmount: 0, description: 'Pengawasan peserta selama sesi ujian atau asesmen.', status: 'Aktif' },
+  { id: 'HON-020', name: 'Honor Penyusun Soal', category: 'Asesmen & Ujian', type: 'Pendapatan', unit: 'per paket', defaultAmount: 0, description: 'Penyusunan kisi-kisi, naskah soal, dan perangkat penilaian.', status: 'Aktif' },
+  { id: 'HON-021', name: 'Honor Koreksi / Pengolahan Nilai', category: 'Asesmen & Ujian', type: 'Pendapatan', unit: 'per paket', defaultAmount: 0, description: 'Pemeriksaan hasil ujian, analisis, dan pengolahan nilai.', status: 'Aktif' },
+  { id: 'HON-022', name: 'Honor Panitia PPDB / SPMB', category: 'Kepanitiaan & Kegiatan', type: 'Pendapatan', unit: 'per kegiatan', defaultAmount: 0, description: 'Tugas kepanitiaan penerimaan murid baru.', status: 'Aktif' },
+  { id: 'HON-023', name: 'Honor Panitia MPLS', category: 'Kepanitiaan & Kegiatan', type: 'Pendapatan', unit: 'per kegiatan', defaultAmount: 0, description: 'Persiapan dan pelaksanaan masa pengenalan lingkungan sekolah.', status: 'Aktif' },
+  { id: 'HON-024', name: 'Honor Panitia UKK', category: 'Kepanitiaan & Kegiatan', type: 'Pendapatan', unit: 'per kegiatan', defaultAmount: 0, description: 'Pelaksanaan uji kompetensi keahlian dan koordinasi penguji.', status: 'Aktif' },
+  { id: 'HON-025', name: 'Honor Penguji UKK Eksternal / Internal', category: 'Kepanitiaan & Kegiatan', type: 'Pendapatan', unit: 'per peserta / sesi', defaultAmount: 0, description: 'Jasa pengujian kompetensi keahlian sesuai penugasan.', status: 'Aktif' },
+  { id: 'HON-026', name: 'Honor Pembimbing PKL', category: 'PKL & Industri', type: 'Pendapatan', unit: 'per siswa / kunjungan', defaultAmount: 0, description: 'Pembimbingan, monitoring, dan evaluasi peserta didik selama PKL.', status: 'Aktif' },
+  { id: 'HON-027', name: 'Honor Panitia Kegiatan Sekolah', category: 'Kepanitiaan & Kegiatan', type: 'Pendapatan', unit: 'per kegiatan', defaultAmount: 0, description: 'Tugas kepanitiaan acara sekolah, lomba, peringatan, atau kegiatan khusus.', status: 'Aktif' },
+  { id: 'HON-028', name: 'Honor Rapat / Tugas Khusus', category: 'Kepanitiaan & Kegiatan', type: 'Pendapatan', unit: 'per kegiatan', defaultAmount: 0, description: 'Honor kegiatan rapat atau tugas khusus yang ditetapkan sekolah.', status: 'Aktif' },
+  { id: 'HON-029', name: 'Tunjangan Transport', category: 'Tunjangan', type: 'Pendapatan', unit: 'per hari / kegiatan', defaultAmount: 0, description: 'Penggantian transport sesuai kebijakan dan bukti penugasan sekolah.', status: 'Aktif' },
+  { id: 'HON-030', name: 'Tunjangan Komunikasi', category: 'Tunjangan', type: 'Pendapatan', unit: 'per bulan', defaultAmount: 0, description: 'Dukungan biaya komunikasi untuk pelaksanaan tugas tertentu.', status: 'Aktif' },
+  { id: 'POT-001', name: 'Potongan PPh 21', category: 'Potongan', type: 'Potongan', unit: 'per periode', defaultAmount: 0, description: 'Potongan pajak penghasilan yang diisi berdasarkan perhitungan atau arahan petugas pajak.', status: 'Aktif' },
+  { id: 'POT-002', name: 'Potongan BPJS Kesehatan', category: 'Potongan', type: 'Potongan', unit: 'per periode', defaultAmount: 0, description: 'Potongan iuran peserta sesuai kepesertaan dan ketentuan yang berlaku.', status: 'Aktif' },
+  { id: 'POT-003', name: 'Potongan BPJS Ketenagakerjaan', category: 'Potongan', type: 'Potongan', unit: 'per periode', defaultAmount: 0, description: 'Potongan iuran pekerja sesuai kepesertaan dan ketentuan yang berlaku.', status: 'Aktif' },
+  { id: 'POT-004', name: 'Potongan Kasbon / Pinjaman', category: 'Potongan', type: 'Potongan', unit: 'per periode', defaultAmount: 0, description: 'Angsuran kasbon atau pinjaman berdasarkan persetujuan tertulis.', status: 'Aktif' },
+  { id: 'POT-005', name: 'Potongan Ketidakhadiran', category: 'Potongan', type: 'Potongan', unit: 'per hari', defaultAmount: 0, description: 'Potongan sesuai aturan kehadiran dan kebijakan tertulis sekolah.', status: 'Aktif' },
+  { id: 'POT-006', name: 'Potongan Lainnya', category: 'Potongan', type: 'Potongan', unit: 'per periode', defaultAmount: 0, description: 'Potongan lain yang memiliki dasar dan persetujuan yang jelas.', status: 'Aktif' }
+];
+
+function readPayrollPreview() {
+  try {
+    const saved = JSON.parse(window.localStorage.getItem(PAYROLL_STORAGE_KEY) || 'null');
+    if (saved && typeof saved === 'object') {
+      return {
+        components: Array.isArray(saved.components) ? saved.components : INITIAL_HONOR_COMPONENTS,
+        payrolls: Array.isArray(saved.payrolls) ? saved.payrolls : []
+      };
+    }
+  } catch { /* use default payroll preview data */ }
+  return { components: INITIAL_HONOR_COMPONENTS, payrolls: [] };
+}
 
 const MODULES = [
   { id: 'tarif', title: 'Tarif Pembayaran', subtitle: 'Atur jenis dan nominal biaya sekolah', icon: Wallet },
@@ -15,7 +68,12 @@ const MODULES = [
   { id: 'tunggakan', title: 'Tunggakan', subtitle: 'Pantau tagihan yang melewati jatuh tempo', icon: AlertTriangle },
   { id: 'verifikasi', title: 'Verifikasi Pembayaran', subtitle: 'Catat dan periksa pembayaran masuk', icon: ShieldCheck },
   { id: 'kuitansi', title: 'Kuitansi', subtitle: 'Riwayat bukti penerimaan pembayaran', icon: Receipt },
-  { id: 'laporan', title: 'Laporan Keuangan', subtitle: 'Rekap penerimaan dan saldo tagihan', icon: BarChart3 }
+  { id: 'laporan', title: 'Laporan Keuangan', subtitle: 'Rekap penerimaan dan saldo tagihan', icon: BarChart3 },
+  { id: 'komponen-honor', title: 'Komponen Honor', subtitle: 'Atur jenis dan keterangan honor serta potongan', icon: Receipt },
+  { id: 'penggajian', title: 'Penggajian', subtitle: 'Susun penghasilan pegawai per periode', icon: Wallet },
+  { id: 'slip-gaji', title: 'Slip Gaji', subtitle: 'Lihat dan cetak rincian gaji / honor', icon: FileText },
+  { id: 'tanda-terima', title: 'Tanda Terima Honor', subtitle: 'Cetak dokumen pengambilan dan tanda tangan', icon: CheckCircle2 },
+  { id: 'laporan-penggajian', title: 'Laporan Penggajian', subtitle: 'Rekap beban honor dan pembayaran pegawai', icon: BarChart3 }
 ];
 
 const STUDENT_DIRECTORY = [
@@ -178,6 +236,12 @@ export default function BendaharaPage() {
   const [detail, setDetail] = useState(null);
   const [notice, setNotice] = useState('');
   const [reportMonth, setReportMonth] = useState(currentMonth);
+  const [payrollSeed] = useState(readPayrollPreview);
+  const [honorComponents, setHonorComponents] = useState(() => payrollSeed.components);
+  const [payrolls, setPayrolls] = useState(() => payrollSeed.payrolls);
+  const [payrollComposerOpen, setPayrollComposerOpen] = useState(false);
+  const [payrollForm, setPayrollForm] = useState({ employeeName: '', identity: '', position: '', period: currentMonth(), notes: '', lines: [] });
+  const [payrollLineChoice, setPayrollLineChoice] = useState('');
 
   useEffect(() => {
     try {
@@ -186,6 +250,14 @@ export default function BendaharaPage() {
       setNotice('Penyimpanan browser penuh atau tidak tersedia. Perubahan hanya bertahan selama halaman terbuka.');
     }
   }, [tariffs, bills, payments, receipts]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(PAYROLL_STORAGE_KEY, JSON.stringify({ components: honorComponents, payrolls }));
+    } catch {
+      setNotice('Penyimpanan penggajian browser penuh. Perubahan hanya bertahan selama halaman terbuka.');
+    }
+  }, [honorComponents, payrolls]);
 
   useEffect(() => {
     if (!notice) return undefined;
@@ -290,8 +362,143 @@ export default function BendaharaPage() {
     });
   }
 
+  function openHonorComponentEditor(component = null) {
+    setModal({
+      kind: component ? 'honorComponentEdit' : 'honorComponent',
+      title: component ? 'Ubah komponen honor' : 'Tambah komponen honor',
+      fields: [
+        { name: 'name', label: 'Nama komponen honor', required: true },
+        { name: 'category', label: 'Kelompok', required: true, type: 'select', options: ['Honor Bulanan','Pembelajaran','Tugas Tambahan','Asesmen & Ujian','Kepanitiaan & Kegiatan','PKL & Industri','Tunjangan','Potongan','Lainnya'].map((value) => ({ value, label: value })) },
+        { name: 'type', label: 'Jenis perhitungan', required: true, type: 'select', options: [{ value: 'Pendapatan', label: 'Pendapatan / tambahan' }, { value: 'Potongan', label: 'Potongan' }] },
+        { name: 'unit', label: 'Satuan', required: true, type: 'select', options: ['per bulan','per jam','per hari','per sesi','per kegiatan','per paket','per peserta','per lembar','per periode','sekali bayar'].map((value) => ({ value, label: value })) },
+        { name: 'defaultAmount', label: 'Tarif awal (Rp)', type: 'number', min: 0, required: true },
+        { name: 'description', label: 'Keterangan / dasar pemberian', type: 'textarea', required: true },
+        { name: 'status', label: 'Status', type: 'select', options: [{ value: 'Aktif', label: 'Aktif' }, { value: 'Nonaktif', label: 'Nonaktif' }] }
+      ],
+      record: component ? { ...component, defaultAmount: String(component.defaultAmount || 0) } : { category: 'Tugas Tambahan', type: 'Pendapatan', unit: 'per kegiatan', defaultAmount: '0', status: 'Aktif' }
+    });
+  }
+
+  function startPayrollComposer() {
+    setPayrollForm({ employeeName: '', identity: '', position: '', period: currentMonth(), notes: '', lines: [] });
+    setPayrollLineChoice('');
+    setPayrollComposerOpen(true);
+  }
+
+  function addPayrollLine() {
+    const component = honorComponents.find((item) => item.id === payrollLineChoice && item.status === 'Aktif');
+    if (!component) return;
+    setPayrollForm((current) => ({
+      ...current,
+      lines: [...current.lines, {
+        lineId: 'LINE-' + Date.now() + '-' + current.lines.length,
+        componentId: component.id, name: component.name, category: component.category,
+        type: component.type, unit: component.unit, description: component.description,
+        quantity: 1, rate: Number(component.defaultAmount || 0)
+      }]
+    }));
+    setPayrollLineChoice('');
+  }
+
+  function updatePayrollLine(lineId, patch) {
+    setPayrollForm((current) => ({
+      ...current,
+      lines: current.lines.map((line) => line.lineId === lineId ? { ...line, ...patch } : line)
+    }));
+  }
+
+  const payrollEarningsPreview = payrollForm.lines.filter((line) => line.type === 'Pendapatan')
+    .reduce((sum, line) => sum + Math.max(0, Number(line.quantity || 0)) * Math.max(0, Number(line.rate || 0)), 0);
+  const payrollDeductionsPreview = payrollForm.lines.filter((line) => line.type === 'Potongan')
+    .reduce((sum, line) => sum + Math.max(0, Number(line.quantity || 0)) * Math.max(0, Number(line.rate || 0)), 0);
+  const payrollNetPreview = payrollEarningsPreview - payrollDeductionsPreview;
+
+  function savePayroll() {
+    const employeeName = payrollForm.employeeName.trim();
+    if (!employeeName) { notify('Nama pegawai wajib diisi.'); return; }
+    if (!payrollForm.period) { notify('Periode penggajian wajib dipilih.'); return; }
+    if (!payrollForm.lines.length) { notify('Tambahkan minimal satu komponen pendapatan atau potongan.'); return; }
+    if (payrollEarningsPreview <= 0) { notify('Total pendapatan harus lebih dari nol.'); return; }
+    if (payrollDeductionsPreview > payrollEarningsPreview) { notify('Total potongan tidak boleh melebihi total pendapatan.'); return; }
+    const duplicate = payrolls.some((item) => item.employeeName.toLowerCase() === employeeName.toLowerCase() && item.period === payrollForm.period);
+    if (duplicate) { notify('Penggajian pegawai tersebut untuk periode ini sudah dibuat.'); return; }
+    const lines = payrollForm.lines.map((line) => ({
+      ...line, quantity: Number(line.quantity || 0), rate: Number(line.rate || 0),
+      amount: Number(line.quantity || 0) * Number(line.rate || 0)
+    }));
+    const earnings = lines.filter((line) => line.type === 'Pendapatan').reduce((sum, line) => sum + line.amount, 0);
+    const deductions = lines.filter((line) => line.type === 'Potongan').reduce((sum, line) => sum + line.amount, 0);
+    setPayrolls((current) => [{
+      id: 'PGJ-' + payrollForm.period.replace('-', '') + '-' + String(Date.now()).slice(-6),
+      employeeName, identity: payrollForm.identity.trim(), position: payrollForm.position.trim(),
+      period: payrollForm.period, notes: payrollForm.notes.trim(), lines,
+      earnings, deductions, net: earnings - deductions, status: 'Menunggu Pembayaran',
+      paymentDate: '', paymentMethod: '', receiptStatus: 'Belum Ditandatangani', createdAt: todayISO()
+    }, ...current]);
+    setPayrollComposerOpen(false);
+    notify('Daftar gaji berhasil disusun. Slip dan tanda terima sudah dapat dicetak.');
+  }
+
+  function markPayrollPaid(payroll) {
+    if (payroll.status === 'Sudah Dibayar') { notify('Penggajian ini sudah ditandai dibayar.'); return; }
+    const method = window.prompt('Metode pembayaran (Tunai / Transfer bank):', 'Transfer bank');
+    if (method === null) return;
+    const date = window.prompt('Tanggal pembayaran (YYYY-MM-DD):', todayISO());
+    if (date === null) return;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { notify('Format tanggal harus YYYY-MM-DD.'); return; }
+    setPayrolls((current) => current.map((item) => item.id === payroll.id
+      ? { ...item, status: 'Sudah Dibayar', paymentDate: date, paymentMethod: method.trim() || 'Tunai' }
+      : item));
+    notify('Status penggajian ditandai sudah dibayar.');
+  }
+
+  function markReceiptSigned(payroll) {
+    if (payroll.status !== 'Sudah Dibayar') { notify('Tanda terima baru dapat disahkan setelah pembayaran dilakukan.'); return; }
+    if (!window.confirm('Pastikan lembar tanda terima fisik sudah ditandatangani penerima dan dikembalikan. Tandai sudah diterima?')) return;
+    setPayrolls((current) => current.map((item) => item.id === payroll.id
+      ? { ...item, receiptStatus: 'Sudah Ditandatangani', receiptSignedAt: todayISO() }
+      : item));
+    notify('Status tanda terima diperbarui.');
+  }
+
+  function printPayrollDocument(payroll, kind = 'slip') {
+    const popup = window.open('', '_blank', 'width=850,height=920');
+    if (!popup) { notify('Izinkan pop-up browser untuk mencetak dokumen.'); return; }
+    const periodLabel = new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric' }).format(new Date(payroll.period + '-01T00:00:00'));
+    const isReceipt = kind === 'receipt';
+    const earnings = payroll.lines.filter((line) => line.type === 'Pendapatan');
+    const deductions = payroll.lines.filter((line) => line.type === 'Potongan');
+    const lineRows = (lines) => lines.map((line, index) =>
+      '<tr><td>' + (index + 1) + '</td><td><strong>' + escapeHtml(line.name) + '</strong><small>' + escapeHtml(line.description || '') + '</small></td><td class="num">' + escapeHtml(line.quantity) + ' ' + escapeHtml(line.unit) + '</td><td class="num">' + escapeHtml(money(line.rate)) + '</td><td class="num">' + escapeHtml(money(line.amount)) + '</td></tr>'
+    ).join('');
+    const totals = '<tr class="total"><td colspan="4">Total Pendapatan</td><td class="num">' + escapeHtml(money(payroll.earnings)) + '</td></tr><tr class="total"><td colspan="4">Total Potongan</td><td class="num">' + escapeHtml(money(payroll.deductions)) + '</td></tr><tr class="net"><td colspan="4">PENERIMAAN BERSIH</td><td class="num">' + escapeHtml(money(payroll.net)) + '</td></tr>';
+    const title = isReceipt ? 'TANDA TERIMA PENGAMBILAN HONORARIUM' : 'SLIP GAJI / HONORARIUM';
+    const intro = isReceipt
+      ? 'Saya yang bertanda tangan di bawah ini menyatakan telah menerima honorarium sesuai rincian berikut dari SMK Tutwuri Handayani.'
+      : 'Dokumen rincian pembayaran gaji dan honorarium pegawai untuk periode yang tercantum.';
+    const signArea = isReceipt
+      ? '<div class="sign-grid"><div>Yang menerima,<br><br><br><br><strong>' + escapeHtml(payroll.employeeName) + '</strong><br>Nama dan tanda tangan</div><div>Petugas Bendahara,<br><br><br><br><strong>( __________________ )</strong></div><div>Mengetahui,<br>Kepala Sekolah<br><br><br><strong>( __________________ )</strong></div></div>'
+      : '<div class="sign-grid"><div>Penerima,<br><br><br><br><strong>' + escapeHtml(payroll.employeeName) + '</strong></div><div>Bendahara Sekolah,<br><br><br><br><strong>( __________________ )</strong></div></div>';
+    popup.document.write('<!doctype html><html><head><meta charset="utf-8"><title>' + escapeHtml(title + ' - ' + payroll.employeeName) + '</title><style>@page{size:A4 portrait;margin:18mm 20mm}body{font-family:"Times New Roman",serif;color:#111;font-size:12pt;line-height:1.45}.document{width:100%}.kop{text-align:center;border-bottom:3px double #111;padding-bottom:12px;margin-bottom:22px}.school{font-size:16pt;font-weight:bold;letter-spacing:.4px}.sub{font-size:10pt}.title{text-align:center;font-size:14pt;font-weight:bold;text-decoration:underline;margin:18px 0 4px}.number{text-align:center;font-size:10pt;margin-bottom:18px}.meta{width:100%;margin:12px 0 18px}.meta td{padding:3px 8px 3px 0;vertical-align:top}.intro{margin:14px 0;text-align:justify}.group{font-size:11pt;font-weight:bold;margin:14px 0 4px}table{width:100%;border-collapse:collapse;font-size:10.5pt}th,td{border:1px solid #555;padding:7px 6px;vertical-align:top}th{background:#f1f1f1;text-align:center}.num{text-align:right;white-space:nowrap}.total td{font-weight:bold}.net td{font-size:12pt;font-weight:bold;border-top:2px solid #111}.sign-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:48px;text-align:center;font-size:10.5pt;line-height:1.35}.sign-grid.two{grid-template-columns:repeat(2,1fr)}.note{margin-top:22px;font-size:9pt;color:#444}.footer{margin-top:26px;border-top:1px solid #999;padding-top:8px;font-size:9pt;color:#555}@media print{body{print-color-adjust:exact;-webkit-print-color-adjust:exact}}</style></head><body><main class="document"><header class="kop"><div class="school">SMK TUTWURI HANDAYANI</div><div class="sub">DOKUMEN ADMINISTRASI PENGGAJIAN DAN HONORARIUM</div></header><div class="title">' + title + '</div><div class="number">Nomor dokumen: ' + escapeHtml(payroll.id) + '</div><table class="meta"><tr><td width="22%">Nama pegawai</td><td>: <strong>' + escapeHtml(payroll.employeeName) + '</strong></td><td width="18%">Periode</td><td>: ' + escapeHtml(periodLabel) + '</td></tr><tr><td>NIP / Identitas</td><td>: ' + escapeHtml(payroll.identity || '—') + '</td><td>Jabatan / Tugas</td><td>: ' + escapeHtml(payroll.position || '—') + '</td></tr></table><p class="intro">' + intro + '</p><div class="group">A. RINCIAN PENDAPATAN / HONOR</div><table><thead><tr><th width="5%">No</th><th>Uraian komponen dan keterangan</th><th width="17%">Volume</th><th width="18%">Tarif</th><th width="20%">Jumlah</th></tr></thead><tbody>' + lineRows(earnings) + '</tbody></table><div class="group">B. RINCIAN POTONGAN</div><table><thead><tr><th width="5%">No</th><th>Uraian komponen dan keterangan</th><th width="17%">Volume</th><th width="18%">Tarif</th><th width="20%">Jumlah</th></tr></thead><tbody>' + lineRows(deductions) + totals + '</tbody></table><p class="intro">' + (isReceipt ? 'Dengan ini saya menyatakan jumlah tersebut telah saya terima sesuai metode pembayaran yang dicatat oleh Bendahara.' : 'Catatan: ' + escapeHtml(payroll.notes || '—')) + '</p><p class="intro">Tanggal pembayaran: ' + escapeHtml(payroll.paymentDate ? dateLabel(payroll.paymentDate) : 'Belum dibayarkan') + ' &nbsp; | &nbsp; Metode: ' + escapeHtml(payroll.paymentMethod || '—') + '</p>' + signArea + '<div class="footer">Dokumen preview SIAKAD · Simpan salinan untuk arsip Bendahara dan pegawai. Dokumen ini bukan bukti transfer bank.</div></main><script>window.onload=function(){window.print();};</script></body></html>');
+    popup.document.close();
+  }
+
   async function saveModal(values) {
     if (!modal) return;
+    if (modal.kind === 'honorComponent' || modal.kind === 'honorComponentEdit') {
+      const name = String(values.name || '').trim();
+      const duplicate = honorComponents.some((item) => item.name.toLowerCase() === name.toLowerCase() && item.id !== modal.record?.id);
+      if (duplicate) { notify('Nama komponen honor sudah ada.'); return; }
+      const next = { ...values, name, defaultAmount: Number(values.defaultAmount || 0) };
+      if (modal.kind === 'honorComponent') {
+        setHonorComponents((current) => [{ ...next, id: 'HON-' + String(Date.now()).slice(-6) }, ...current]);
+        notify('Komponen honor ditambahkan.');
+      } else {
+        setHonorComponents((current) => current.map((item) => item.id === modal.record.id ? { ...item, ...next } : item));
+        notify('Komponen honor diperbarui.');
+      }
+    }
+
     if (modal.kind === 'tariff' || modal.kind === 'tariffEdit') {
       const name = String(values.name || '').trim();
       const duplicate = tariffs.some((item) => item.name.toLowerCase() === name.toLowerCase() && item.id !== modal.record?.id);
@@ -388,6 +595,12 @@ export default function BendaharaPage() {
     setDetail(null);
   }
 
+  function toggleHonorComponent(component) {
+    const nextStatus = component.status === 'Aktif' ? 'Nonaktif' : 'Aktif';
+    setHonorComponents((current) => current.map((item) => item.id === component.id ? { ...item, status: nextStatus } : item));
+    notify('Komponen honor ' + nextStatus.toLowerCase() + '.');
+  }
+
   function toggleTariff(tariff) {
     const nextStatus = tariff.status === 'Aktif' ? 'Nonaktif' : 'Aktif';
     setTariffs((current) => current.map((item) => item.id === tariff.id ? { ...item, status: nextStatus } : item));
@@ -472,6 +685,7 @@ export default function BendaharaPage() {
           <StatCard label="Menunggu verifikasi" value={money(pendingAmount)} helper={waitingCount + ' transaksi menunggu'} icon={ShieldCheck} tone="amber"/>
           <StatCard label="Sisa tagihan" value={money(unpaidAmount)} helper={unpaidBills.length + ' tagihan belum lunas'} icon={CreditCard} tone="violet"/>
           <StatCard label="Tunggakan jatuh tempo" value={money(overdueAmount)} helper={overdueBills.length + ' tagihan melewati jatuh tempo'} icon={AlertTriangle} tone="amber"/>
+          <StatCard label="Total honor periode ini" value={money(payrolls.filter((item) => item.period === currentMonth()).reduce((sum, item) => sum + item.net, 0))} helper={payrolls.filter((item) => item.period === currentMonth()).length + ' penggajian disusun'} icon={Wallet} tone="blue"/>
         </section>
         <section className="grid gap-4 lg:grid-cols-2">
           <div className="rounded-2xl border border-line bg-white p-4 shadow-sm">
@@ -499,6 +713,76 @@ export default function BendaharaPage() {
         </section>
       </div>
     );
+  }
+
+  const filteredHonorComponents = useMemo(() => honorComponents.filter((item) =>
+    [item.id, item.name, item.category, item.type, item.description].join(' ').toLowerCase().includes(search.toLowerCase()) &&
+    (statusFilter === 'Semua' || item.status === statusFilter)
+  ), [honorComponents, search, statusFilter]);
+
+  const filteredPayrolls = useMemo(() => payrolls.filter((item) =>
+    [item.id, item.employeeName, item.identity, item.position, item.period].join(' ').toLowerCase().includes(search.toLowerCase())
+  ), [payrolls, search]);
+
+  function renderHonorComponents() {
+    return <div className="space-y-4">
+      {moduleHeader('Komponen Honor & Potongan', 'Tambah Komponen', () => openHonorComponentEditor(), Plus)}
+      <div className="rounded-2xl border border-line bg-white p-4 shadow-sm">
+        <div className="mb-3 flex flex-col gap-2 sm:flex-row">{searchBar('Cari nama honor atau keterangannya...')}<select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="field-control min-h-10 sm:w-40"><option>Semua</option><option>Aktif</option><option>Nonaktif</option></select><button type="button" onClick={() => exportCsv('komponen-honor-preview.csv', filteredHonorComponents)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor</button></div>
+        <Table><thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr>{['Nama komponen', 'Kelompok', 'Jenis', 'Satuan', 'Tarif awal', 'Keterangan', 'Status', 'Aksi'].map((x) => <th key={x} className="px-4 py-3">{x}</th>)}</tr></thead><tbody className="divide-y divide-line">{filteredHonorComponents.map((item) => <tr key={item.id}><td className="px-4 py-3 font-semibold text-ink">{item.name}<p className="text-[11px] font-normal text-muted">{item.id}</p></td><td className="px-4 py-3">{item.category}</td><td className="px-4 py-3"><Status value={item.type}/></td><td className="px-4 py-3 whitespace-nowrap">{item.unit}</td><td className="px-4 py-3 font-semibold tabular-nums">{money(item.defaultAmount)}</td><td className="min-w-56 px-4 py-3 text-xs leading-5 text-muted">{item.description}</td><td className="px-4 py-3"><Status value={item.status}/></td><td className="px-4 py-3"><div className="flex gap-1"><button type="button" onClick={() => openHonorComponentEditor(item)} className="icon-button" title="Ubah komponen"><Pencil size={15}/></button><button type="button" onClick={() => toggleHonorComponent(item)} className="icon-button" title={item.status === 'Aktif' ? 'Nonaktifkan' : 'Aktifkan'}><Power size={15}/></button></div></td></tr>)}</tbody></Table>{!filteredHonorComponents.length && <Empty/>}
+      </div>
+      <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">Tarif awal seluruh komponen dimulai dari Rp0 dan perlu diisi sesuai keputusan sekolah. Pajak, BPJS, kasbon, dan potongan lain tidak dihitung otomatis; Bendahara mengisi nominal sesuai dasar dan dokumen yang berlaku.</div>
+    </div>;
+  }
+
+  function renderPayroll() {
+    return <div className="space-y-4">
+      {moduleHeader('Penggajian Pegawai', 'Susun Penggajian', startPayrollComposer, Plus)}
+      <div className="rounded-2xl border border-line bg-white p-4 shadow-sm">
+        <div className="mb-3 flex flex-col gap-2 sm:flex-row">{searchBar('Cari nama pegawai, identitas, jabatan, atau periode...')}<button type="button" onClick={() => exportCsv('daftar-penggajian-preview.csv', filteredPayrolls)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor</button></div>
+        <Table><thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr>{['Pegawai', 'Jabatan / Tugas', 'Periode', 'Pendapatan', 'Potongan', 'Diterima Bersih', 'Status', 'Aksi'].map((x) => <th key={x} className="px-4 py-3">{x}</th>)}</tr></thead><tbody className="divide-y divide-line">{filteredPayrolls.map((item) => <tr key={item.id}><td className="px-4 py-3 font-semibold text-ink">{item.employeeName}<p className="text-[11px] font-normal text-muted">{item.identity || item.id}</p></td><td className="px-4 py-3">{item.position || '—'}</td><td className="px-4 py-3 whitespace-nowrap">{item.period}</td><td className="px-4 py-3 tabular-nums">{money(item.earnings)}</td><td className="px-4 py-3 tabular-nums">{money(item.deductions)}</td><td className="px-4 py-3 font-bold tabular-nums">{money(item.net)}</td><td className="px-4 py-3"><Status value={item.status}/></td><td className="px-4 py-3"><div className="flex flex-wrap gap-1"><button type="button" onClick={() => printPayrollDocument(item, 'slip')} className="button-secondary min-h-8 gap-1 px-2 text-xs"><FileText size={13}/>Slip</button>{item.status !== 'Sudah Dibayar'&&<button type="button" onClick={() => markPayrollPaid(item)} className="button-primary min-h-8 px-2 text-xs">Bayar</button>}</div></td></tr>)}</tbody></Table>{!filteredPayrolls.length && <Empty>Belum ada penggajian. Gunakan tombol Susun Penggajian untuk membuat daftar per pegawai.</Empty>}
+      </div>
+    </div>;
+  }
+
+  function renderPayslips() {
+    return <div className="space-y-4">
+      {moduleHeader('Slip Gaji / Honorarium', null, null)}
+      <div className="rounded-2xl border border-line bg-white p-4 shadow-sm">
+        <div className="mb-3 flex flex-col gap-2 sm:flex-row">{searchBar('Cari pegawai atau nomor dokumen...')}<button type="button" onClick={() => exportCsv('slip-gaji-preview.csv', filteredPayrolls.map((item) => ({ id: item.id, employeeName: item.employeeName, identity: item.identity, position: item.position, period: item.period, earnings: item.earnings, deductions: item.deductions, net: item.net, status: item.status })))} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor</button></div>
+        <Table><thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr>{['Nomor', 'Nama pegawai', 'Periode', 'Total pendapatan', 'Total potongan', 'Diterima bersih', 'Status', 'Cetak'].map((x) => <th key={x} className="px-4 py-3">{x}</th>)}</tr></thead><tbody className="divide-y divide-line">{filteredPayrolls.map((item) => <tr key={item.id}><td className="px-4 py-3 text-xs font-semibold text-muted">{item.id}</td><td className="px-4 py-3 font-semibold text-ink">{item.employeeName}<p className="text-[11px] font-normal text-muted">{item.position || '—'}</p></td><td className="px-4 py-3">{item.period}</td><td className="px-4 py-3 tabular-nums">{money(item.earnings)}</td><td className="px-4 py-3 tabular-nums">{money(item.deductions)}</td><td className="px-4 py-3 font-bold tabular-nums">{money(item.net)}</td><td className="px-4 py-3"><Status value={item.status}/></td><td className="px-4 py-3"><button type="button" onClick={() => printPayrollDocument(item, 'slip')} className="button-secondary min-h-8 gap-1 px-2.5 text-xs"><Printer size={14}/>Cetak slip</button></td></tr>)}</tbody></Table>{!filteredPayrolls.length && <Empty/>}
+      </div>
+    </div>;
+  }
+
+  function renderAcknowledgements() {
+    return <div className="space-y-4">
+      {moduleHeader('Tanda Terima Pengambilan Honor', null, null)}
+      <div className="rounded-2xl border border-line bg-white p-4 shadow-sm">
+        <div className="mb-3 flex flex-col gap-2 sm:flex-row">{searchBar('Cari nama pegawai atau periode...')}<select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="field-control min-h-10 sm:w-56"><option>Semua</option><option>Sudah Dibayar</option><option>Menunggu Pembayaran</option></select></div>
+        <Table><thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr>{['Pegawai', 'Periode', 'Jumlah diterima', 'Pembayaran', 'Status tanda tangan', 'Dokumen'].map((x) => <th key={x} className="px-4 py-3">{x}</th>)}</tr></thead><tbody className="divide-y divide-line">{filteredPayrolls.filter((item) => statusFilter === 'Semua' || item.status === statusFilter).map((item) => <tr key={item.id}><td className="px-4 py-3 font-semibold text-ink">{item.employeeName}<p className="text-[11px] font-normal text-muted">{item.identity || '—'}</p></td><td className="px-4 py-3">{item.period}</td><td className="px-4 py-3 font-bold tabular-nums">{money(item.net)}</td><td className="px-4 py-3"><Status value={item.status}/></td><td className="px-4 py-3"><Status value={item.receiptStatus || 'Belum Ditandatangani'}/></td><td className="px-4 py-3"><div className="flex flex-wrap gap-1"><button type="button" onClick={() => printPayrollDocument(item, 'receipt')} className="button-secondary min-h-8 gap-1 px-2 text-xs"><Printer size={13}/>Cetak lembar</button>{item.status === 'Sudah Dibayar' && item.receiptStatus !== 'Sudah Ditandatangani'&&<button type="button" onClick={() => markReceiptSigned(item)} className="button-primary min-h-8 px-2 text-xs">Tandai bertanda tangan</button>}</div></td></tr>)}</tbody></Table>{!filteredPayrolls.length && <Empty>Belum ada dokumen tanda terima. Susun penggajian terlebih dahulu.</Empty>}
+      </div>
+      <div className="rounded-xl border border-line bg-slate-50 p-3 text-xs leading-5 text-muted">Lembar tanda terima dicetak untuk ditandatangani langsung oleh pegawai penerima, Bendahara, dan pejabat yang mengetahui. Tombol “Tandai bertanda tangan” hanya digunakan setelah dokumen fisik benar-benar dikembalikan.</div>
+    </div>;
+  }
+
+  function renderPayrollReport() {
+    const rows = payrolls.filter((item) => item.period === reportMonth);
+    const gross = rows.reduce((sum, item) => sum + Number(item.earnings || 0), 0);
+    const deductions = rows.reduce((sum, item) => sum + Number(item.deductions || 0), 0);
+    const net = rows.reduce((sum, item) => sum + Number(item.net || 0), 0);
+    const paid = rows.filter((item) => item.status === 'Sudah Dibayar').length;
+    const componentSummary = honorComponents.map((component) => ({
+      name: component.name,
+      type: component.type,
+      amount: rows.reduce((sum, payroll) => sum + payroll.lines.filter((line) => line.componentId === component.id).reduce((lineSum, line) => lineSum + Number(line.amount || 0), 0), 0)
+    })).filter((item) => item.amount > 0);
+    return <div className="space-y-4">
+      {moduleHeader('Laporan Penggajian', null, null)}
+      <div className="flex flex-col gap-2 rounded-2xl border border-line bg-white p-4 sm:flex-row sm:items-center sm:justify-between"><label className="flex items-center gap-2 text-xs font-semibold text-muted"><CalendarDays size={16}/>Periode gaji</label><input type="month" value={reportMonth} onChange={(event) => setReportMonth(event.target.value)} className="field-control min-h-10 sm:w-52"/><button type="button" onClick={() => exportCsv('laporan-penggajian-preview.csv', rows.map((item) => ({ pegawai: item.employeeName, identitas: item.identity, jabatan: item.position, periode: item.period, pendapatan: item.earnings, potongan: item.deductions, bersih: item.net, status: item.status, tanggal_bayar: item.paymentDate })))} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor laporan</button></div>
+      <div className="rounded-2xl border border-line bg-white p-4 shadow-sm"><h3 className="mb-3 text-sm font-bold text-ink">Rekap periode {reportMonth}</h3><Table><tbody className="divide-y divide-line"><tr><td className="px-4 py-3 text-muted">Jumlah pegawai digaji</td><td className="px-4 py-3 text-right font-semibold">{rows.length}</td></tr><tr><td className="px-4 py-3 text-muted">Sudah dibayar</td><td className="px-4 py-3 text-right font-semibold">{paid}</td></tr><tr><td className="px-4 py-3 text-muted">Total pendapatan / honor</td><td className="px-4 py-3 text-right font-semibold tabular-nums">{money(gross)}</td></tr><tr><td className="px-4 py-3 text-muted">Total potongan</td><td className="px-4 py-3 text-right font-semibold tabular-nums">{money(deductions)}</td></tr><tr><td className="px-4 py-3 font-bold text-ink">Total bersih yang dibayarkan / harus dibayarkan</td><td className="px-4 py-3 text-right text-base font-bold tabular-nums">{money(net)}</td></tr></tbody></Table></div>
+      <div className="rounded-2xl border border-line bg-white p-4 shadow-sm"><h3 className="mb-3 text-sm font-bold text-ink">Rincian per komponen</h3><Table><thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr>{['Komponen honor / potongan', 'Jenis', 'Total periode'].map((x) => <th key={x} className="px-4 py-3">{x}</th>)}</tr></thead><tbody className="divide-y divide-line">{componentSummary.map((item) => <tr key={item.name}><td className="px-4 py-3 font-semibold text-ink">{item.name}</td><td className="px-4 py-3">{item.type}</td><td className="px-4 py-3 text-right font-semibold tabular-nums">{money(item.amount)}</td></tr>)}</tbody></Table>{!componentSummary.length&&<Empty>Tidak ada penggajian pada periode ini.</Empty>}</div>
+    </div>;
   }
 
   function renderTariffs() {
@@ -594,8 +878,54 @@ export default function BendaharaPage() {
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between"><h1 className="text-2xl font-bold tracking-tight text-ink">{selected?.title || 'Ringkasan Keuangan'}</h1>{selected && <button type="button" onClick={() => openModule('')} className="button-secondary min-h-10 self-start">Kembali ke ringkasan</button>}</header>
       <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-900"><strong>Mode preview.</strong> Data keuangan bersifat simulasi dan disimpan pada browser/perangkat ini, belum terhubung ke database, rekening, sistem pembayaran, atau Google Sheets sekolah. Data siswa yang dapat dipilih juga masih data contoh.</div>
       {notice && <div role="status" className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"><CheckCircle2 size={16}/>{notice}</div>}
-      {!selected ? renderDashboard() : <section>{activeModule === 'tarif' && renderTariffs()}{activeModule === 'tagihan' && renderBills()}{activeModule === 'tunggakan' && renderOverdue()}{activeModule === 'verifikasi' && renderVerifications()}{activeModule === 'kuitansi' && renderReceipts()}{activeModule === 'laporan' && renderReport()}</section>}
+      {!selected ? renderDashboard() : <section>
+        {activeModule === 'tarif' && renderTariffs()}
+        {activeModule === 'tagihan' && renderBills()}
+        {activeModule === 'tunggakan' && renderOverdue()}
+        {activeModule === 'verifikasi' && renderVerifications()}
+        {activeModule === 'kuitansi' && renderReceipts()}
+        {activeModule === 'laporan' && renderReport()}
+        {activeModule === 'komponen-honor' && renderHonorComponents()}
+        {activeModule === 'penggajian' && renderPayroll()}
+        {activeModule === 'slip-gaji' && renderPayslips()}
+        {activeModule === 'tanda-terima' && renderAcknowledgements()}
+        {activeModule === 'laporan-penggajian' && renderPayrollReport()}
+      </section>}
       {modal && <Modal key={modal.kind + (modal.record?.id || '')} title={modal.title} description="Data simulasi untuk preview. Lampiran yang dipilih hanya menyimpan nama berkas." fields={modal.fields} record={modal.record} onClose={() => setModal(null)} onSubmit={saveModal} submitLabel="Simpan"/>}
+      {payrollComposerOpen && <div className="modal-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) setPayrollComposerOpen(false); }}>
+        <section role="dialog" aria-modal="true" aria-labelledby="payroll-composer-title" className="modal-panel modal-panel-enter max-h-[92vh] w-full max-w-4xl overflow-y-auto">
+          <header className="modal-header"><div><h2 id="payroll-composer-title" className="text-lg font-bold text-ink">Susun Gaji / Honor Pegawai</h2><p className="mt-1 text-xs text-muted">Masukkan identitas pegawai, periode, lalu tambahkan setiap komponen honor dan potongan.</p></div><button type="button" onClick={() => setPayrollComposerOpen(false)} className="icon-button" aria-label="Tutup">×</button></header>
+          <div className="modal-content space-y-4">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="block"><span className="form-label">Nama pegawai *</span><input required value={payrollForm.employeeName} onChange={(event) => setPayrollForm((current) => ({ ...current, employeeName: event.target.value }))} className="field-control min-h-10" placeholder="Nama lengkap guru / staf"/></label>
+              <label className="block"><span className="form-label">NIP / NUPTK / Identitas</span><input value={payrollForm.identity} onChange={(event) => setPayrollForm((current) => ({ ...current, identity: event.target.value }))} className="field-control min-h-10" placeholder="Nomor identitas pegawai"/></label>
+              <label className="block"><span className="form-label">Jabatan / Tugas</span><input value={payrollForm.position} onChange={(event) => setPayrollForm((current) => ({ ...current, position: event.target.value }))} className="field-control min-h-10" placeholder="Guru Produktif, Wali Kelas, Staf TU, dll."/></label>
+              <label className="block"><span className="form-label">Periode penggajian *</span><input type="month" required value={payrollForm.period} onChange={(event) => setPayrollForm((current) => ({ ...current, period: event.target.value }))} className="field-control min-h-10"/></label>
+            </div>
+            <div className="rounded-xl border border-line p-3">
+              <div className="flex flex-col gap-2 sm:flex-row"><select value={payrollLineChoice} onChange={(event) => setPayrollLineChoice(event.target.value)} className="field-control min-h-10 flex-1"><option value="">Pilih komponen honor / potongan...</option>{honorComponents.filter((item) => item.status === 'Aktif').map((item) => <option key={item.id} value={item.id}>{item.type} · {item.name}</option>)}</select><button type="button" onClick={addPayrollLine} disabled={!payrollLineChoice} className="button-secondary min-h-10 gap-2 disabled:opacity-50"><Plus size={15}/>Tambah komponen</button></div>
+              <p className="mt-2 text-[11px] text-muted">Komponen yang sama boleh ditambahkan lebih dari sekali untuk mencatat beberapa kegiatan atau penugasan berbeda.</p>
+              {payrollForm.lines.length ? <div className="mt-3 space-y-3">{payrollForm.lines.map((line, index) => <div key={line.lineId} className="rounded-xl border border-line p-3">
+                <div className="mb-2 flex items-center justify-between gap-2"><div className="min-w-0"><p className="text-sm font-semibold text-ink">{index + 1}. {line.name}</p><p className="text-[11px] text-muted">{line.type} · {line.unit}</p></div><button type="button" onClick={() => setPayrollForm((current) => ({ ...current, lines: current.lines.filter((item) => item.lineId !== line.lineId) }))} className="icon-button text-rose-600" aria-label="Hapus komponen"><XCircle size={16}/></button></div>
+                <p className="mb-2 text-xs leading-5 text-muted">{line.description}</p>
+                <div className="grid gap-2 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end">
+                  <label><span className="form-label">Volume</span><input type="number" min="0" step="0.01" value={line.quantity} onChange={(event) => updatePayrollLine(line.lineId, { quantity: event.target.value })} className="field-control min-h-10"/></label>
+                  <label><span className="form-label">Tarif per satuan (Rp)</span><input type="number" min="0" value={line.rate} onChange={(event) => updatePayrollLine(line.lineId, { rate: event.target.value })} className="field-control min-h-10"/></label>
+                  <label><span className="form-label">Keterangan khusus</span><input value={line.note || ''} onChange={(event) => updatePayrollLine(line.lineId, { note: event.target.value })} className="field-control min-h-10" placeholder="Opsional"/></label>
+                  <div className="pb-2 text-right"><span className="block text-[11px] text-muted">Jumlah</span><strong className="text-sm tabular-nums">{money(Number(line.quantity || 0) * Number(line.rate || 0))}</strong></div>
+                </div>
+              </div>)}</div> : <div className="py-8 text-center text-sm text-muted">Belum ada komponen. Pilih komponen dari daftar di atas.</div>}
+            </div>
+            <label className="block"><span className="form-label">Catatan penggajian</span><textarea rows={2} value={payrollForm.notes} onChange={(event) => setPayrollForm((current) => ({ ...current, notes: event.target.value }))} className="field-control resize-y" placeholder="Catatan periode, nomor SK penugasan, atau referensi lainnya"/></label>
+            <div className="grid gap-3 rounded-xl bg-slate-50 p-4 sm:grid-cols-3">
+              <div><p className="text-xs text-muted">Total pendapatan</p><p className="mt-1 text-base font-bold tabular-nums text-emerald-700">{money(payrollEarningsPreview)}</p></div>
+              <div><p className="text-xs text-muted">Total potongan</p><p className="mt-1 text-base font-bold tabular-nums text-rose-700">{money(payrollDeductionsPreview)}</p></div>
+              <div><p className="text-xs text-muted">Diterima bersih</p><p className="mt-1 text-lg font-bold tabular-nums text-ink">{money(payrollNetPreview)}</p></div>
+            </div>
+          </div>
+          <footer className="flex flex-wrap justify-end gap-2 border-t border-line px-5 py-4"><button type="button" onClick={() => setPayrollComposerOpen(false)} className="button-secondary min-h-10">Batal</button><button type="button" onClick={savePayroll} className="button-primary min-h-10 gap-2"><Check size={15}/>Simpan penggajian</button></footer>
+        </section>
+      </div>}
       {renderDetail()}
     </div>
   );
