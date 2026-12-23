@@ -218,8 +218,8 @@ export default function TeacherAttendanceJournalPage() {
                     <div className="flex min-w-0 items-center gap-2.5">
                       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-50 text-[11px] font-bold text-brand-700">{String(index + 1).padStart(2, '0')}</span>
                       <div className="min-w-0">
-                        <p className="truncate text-xs font-semibold text-ink sm:text-sm">{student.fullName}</p>
-                        <p className="mt-0.5 truncate text-[10px] text-muted">NIS {student.nis || '—'}</p>
+                        <p className="whitespace-normal break-words text-xs font-semibold leading-4 text-ink sm:text-sm">{student.fullName}</p>
+                        <p className="mt-0.5 whitespace-normal break-words text-[10px] leading-4 text-muted">NIS {student.nis || '—'}</p>
                       </div>
                     </div>
                     <div className="flex items-center gap-1">
@@ -286,7 +286,7 @@ export default function TeacherAttendanceJournalPage() {
                   {attachments.map((file, index) => (
                     <div key={file.name + file.lastModified + index} className="flex items-center gap-2 rounded-lg border border-line px-3 py-2">
                       <FileText size={15} className="shrink-0 text-brand-700"/>
-                      <span className="min-w-0 flex-1 truncate text-xs font-medium text-ink">{file.name}</span>
+                      <span className="min-w-0 flex-1 whitespace-normal break-all text-xs font-medium leading-4 text-ink">{file.name}</span>
                       <span className="shrink-0 text-[10px] text-muted">{formatFileSize(file.size)}</span>
                       <button type="button" onClick={() => removeAttachment(index)} aria-label={'Hapus ' + file.name} className="icon-button !h-7 !w-7"><X size={13}/></button>
                     </div>
