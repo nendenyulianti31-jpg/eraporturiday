@@ -1157,7 +1157,7 @@ export default function TeacherPage() {
                   className={`flex min-h-[64px] items-center justify-between gap-3 rounded-lg border px-3 py-2.5 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 ${selected ? 'border-brand-300 bg-brand-50' : 'border-line bg-white hover:border-slate-300 hover:bg-slate-50'}`}
                 >
                   <span className="min-w-0">
-                    <span className="block truncate text-sm font-semibold text-ink">{assignment.subject?.subjectName || 'Mapel'}</span>
+                    <span className="block whitespace-normal break-words text-sm font-semibold leading-5 text-ink">{assignment.subject?.subjectName || 'Mapel'}</span>
                     <span className="mt-0.5 block text-xs text-muted">{assignment.class?.className || 'Kelas belum tersedia'}</span>
                   </span>
                   {selected ? (
