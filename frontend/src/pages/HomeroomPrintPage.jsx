@@ -30,7 +30,7 @@ function StudentItem({ student, index, selected, onPreview, loading }) {
       <button type="button" onClick={onPreview} className="flex min-w-0 flex-1 items-center gap-3 text-left">
         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-[11px] font-bold text-brand-700">{index + 1}</span>
         <span className="min-w-0">
-          <span className="block truncate text-sm font-semibold text-ink">{student.fullName}</span>
+          <span className="block whitespace-normal break-words text-sm font-semibold leading-4 text-ink">{student.fullName}</span>
           <span className="mt-0.5 block text-[11px] text-muted">NIS {student.nis || '—'}</span>
         </span>
       </button>
