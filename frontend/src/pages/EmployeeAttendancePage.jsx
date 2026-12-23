@@ -336,7 +336,7 @@ export default function EmployeeAttendancePage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <p className="text-xs font-semibold text-brand-700">Presensi Online</p>
-          <h1 className="mt-1 truncate text-xl font-bold tracking-tight text-ink">{fullName}</h1>
+          <h1 className="mt-1 whitespace-normal break-words text-xl font-bold tracking-tight leading-6 text-ink">{fullName}</h1>
           <p className="mt-1 text-xs text-muted">{roleLabel}{isStudent && gradeTwelve ? ' · Kelas XII' : ''}</p>
         </div>
         <div className="flex items-center gap-2 rounded-xl bg-canvas px-3 py-2 text-sm tabular-nums text-ink sm:shrink-0">
