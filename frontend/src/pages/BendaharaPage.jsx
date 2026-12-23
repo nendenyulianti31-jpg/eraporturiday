@@ -1001,7 +1001,6 @@ export default function BendaharaPage() {
             <td className="px-4 py-3"><div className="flex flex-wrap gap-1">{item.present && <><button type="button" onClick={() => decideAttendance(item, 'LAYAK')} className="button-primary min-h-8 px-2 text-xs">Layak</button><button type="button" onClick={() => decideAttendance(item, 'TIDAK_LAYAK')} className="button-secondary min-h-8 px-2 text-xs">Tidak</button></>}</div></td>
           </tr>)}</tbody></Table>
           {!selectedRows.length && <Empty>Tidak ada data presensi pegawai pada periode ini. Data akan muncul setelah presensi tercatat di menu Presensi Online.</Empty>}
-        </Table>
       </div>
       <div className="rounded-xl border border-line bg-slate-50 p-3 text-xs leading-5 text-muted">Jika guru memiliki jadwal mengajar yang cocok pada hari tersebut, sistem menandainya sebagai layak sementara. Jika tidak ada jadwal, Bendahara memutuskan kelayakannya. Presensi manual yang sudah diverifikasi juga dapat dinilai dengan cara yang sama.</div>
     </div>;
