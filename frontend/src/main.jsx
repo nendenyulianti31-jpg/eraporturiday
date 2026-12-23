@@ -6,6 +6,7 @@ import { AuthProvider } from './AuthContext.jsx';
 import AppErrorBoundary from './components/AppErrorBoundary.jsx';
 import './index.css';
 import './print.css';
+import './reference-layout-preview.css';
 
 const Router = import.meta.env.VITE_ROUTER_MODE === 'hash' ? HashRouter : BrowserRouter;
 
