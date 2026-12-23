@@ -4,6 +4,7 @@ import {
   ClipboardCheck, Database, Download, GraduationCap, History, Search, ShieldCheck,
   Users, X, Save
 } from 'lucide-react';
+import { readStudentMasterPreview, STUDENT_MASTER_UPDATED_EVENT } from '../utils/studentMasterPreviewStore.js';
 
 const STORAGE_KEY = 'erapor.dapodik.preview.v1';
 const APPROVALS_STORAGE_KEY = 'siakad.kepala-tu.approvals.preview.v1';
@@ -48,6 +49,7 @@ const CONFIG = {
       { key: 'nisn', label: 'NISN' },
       { key: 'fullName', label: 'Nama Peserta Didik' },
       { key: 'className', label: 'Rombel' },
+      { key: 'source', label: 'Sumber Data' },
       { key: 'status', label: 'Status Pemetaan' }
     ],
     fields: [
@@ -251,6 +253,31 @@ export default function OperatorDapodikPage() {
   const [syncMode, setSyncMode] = useState('manual');
 
   useEffect(() => {
+    const syncStudentMaster = () => {
+      const masterRows = readStudentMasterPreview([]);
+      const mappedRows = masterRows
+        .filter((item) => !['Pindah', 'Lulus', 'Nonaktif'].includes(String(item.status || 'Aktif')))
+        .map((item) => ({
+          id: item.id || 'tu-' + item.nis,
+          nis: item.nis || '',
+          nisn: item.nisn || '',
+          fullName: item.fullName || '',
+          className: item.className || '',
+          source: 'Data induk Staf TU',
+          status: item.dapodikStatus || 'Siap dipetakan'
+        }));
+      setData((current) => ({ ...current, siswa: mappedRows }));
+    };
+    syncStudentMaster();
+    window.addEventListener('storage', syncStudentMaster);
+    window.addEventListener(STUDENT_MASTER_UPDATED_EVENT, syncStudentMaster);
+    return () => {
+      window.removeEventListener('storage', syncStudentMaster);
+      window.removeEventListener(STUDENT_MASTER_UPDATED_EVENT, syncStudentMaster);
+    };
+  }, []);
+
+  useEffect(() => {
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
     } catch {
@@ -290,13 +317,38 @@ export default function OperatorDapodikPage() {
     setActiveModule(id);
   }
 
+  function pullStudentsFromTu() {
+    const masterRows = readStudentMasterPreview([]);
+    const mappedRows = masterRows
+      .filter((item) => !['Pindah', 'Lulus', 'Nonaktif'].includes(String(item.status || 'Aktif')))
+      .map((item) => ({
+        id: item.id || 'tu-' + item.nis,
+        nis: item.nis || '',
+        nisn: item.nisn || '',
+        fullName: item.fullName || '',
+        className: item.className || '',
+        source: 'Data induk Staf TU',
+        status: item.dapodikStatus || 'Siap dipetakan'
+      }));
+    setData((current) => ({ ...current, siswa: mappedRows }));
+    setNotice(mappedRows.length + ' data siswa berhasil ditarik dari Data Induk Staf TU pada preview.');
+  }
+
   function openCreate() {
+    if (activeModule === 'siswa') {
+      setNotice('Data identitas siswa dikelola Staf TU. Operator hanya mengambil dan memetakan data ke Dapodik.');
+      return;
+    }
     const record = {};
     config.fields.forEach((field) => { record[field.key] = ''; });
     setModal({ mode: 'create', record: { ...record, status: 'Belum diperiksa' } });
   }
 
   function openEdit(record) {
+    if (activeModule === 'siswa') {
+      setNotice('Perubahan identitas siswa harus dilakukan Staf TU pada Data Induk Siswa.');
+      return;
+    }
     setModal({ mode: 'edit', record: { ...record } });
   }
 
@@ -603,9 +655,10 @@ export default function OperatorDapodikPage() {
         <div className="flex flex-col gap-3 border-b border-line p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
           <div className="min-w-0">
             <h2 className="text-sm font-semibold text-ink">{title}</h2>
+            {activeModule === 'siswa' && <p className="mt-1 text-[11px] text-muted">Data bersumber dari Data Induk Staf TU. Operator tidak mengubah identitas siswa di halaman ini.</p>}
           </div>
           <div className="flex flex-wrap gap-2">
-            {isDataModule && activeModule !== 'sekolah' && <button type="button" onClick={openCreate} className="button-primary min-h-10 gap-2"><ArrowDownToLine size={15}/>Tambah Data</button>}
+            {activeModule === 'siswa' ? <button type="button" onClick={pullStudentsFromTu} className="button-primary min-h-10 gap-2"><ArrowDownToLine size={15}/>Ambil Data dari Staf TU</button> : isDataModule && activeModule !== 'sekolah' && <button type="button" onClick={openCreate} className="button-primary min-h-10 gap-2"><ArrowDownToLine size={15}/>Tambah Data</button>}
             {activeModule === 'sekolah' && <button type="button" onClick={() => openEdit(data.sekolah[0])} className="button-secondary min-h-10 gap-2">Edit Identitas</button>}
             <button type="button" onClick={() => exportCsv(filteredRows, 'dapodik-' + activeModule + '-preview.csv', columns)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button>
           </div>
@@ -632,7 +685,7 @@ export default function OperatorDapodikPage() {
                     </button>
                   </th>
                 ))}
-                {isDataModule && <th className="whitespace-nowrap px-4 py-3 text-right">Aksi</th>}
+                {isDataModule && activeModule !== 'siswa' && <th className="whitespace-nowrap px-4 py-3 text-right">Aksi</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
@@ -645,7 +698,7 @@ export default function OperatorDapodikPage() {
                         : (row[column.key] || '—')}
                     </td>
                   ))}
-                  {isDataModule && <td data-label="Aksi" className="whitespace-nowrap px-4 py-3 text-right"><button type="button" onClick={() => openEdit(row)} className="font-semibold text-brand-700 hover:underline">Edit</button></td>}
+                  {isDataModule && activeModule !== 'siswa' && <td data-label="Aksi" className="whitespace-nowrap px-4 py-3 text-right"><button type="button" onClick={() => openEdit(row)} className="font-semibold text-brand-700 hover:underline">Edit</button></td>}
                 </tr>
               ))}
               {!filteredRows.length && <tr><td colSpan={columns.length + (isDataModule ? 1 : 0)} className="px-4 py-12 text-center text-sm text-muted">{activeModule === 'validasi' ? 'Belum ada hasil. Jalankan Validasi Data untuk memeriksa kelengkapan.' : activeModule === 'riwayat' ? 'Belum ada aktivitas pemeriksaan pada browser ini.' : 'Data tidak ditemukan.'}</td></tr>}
