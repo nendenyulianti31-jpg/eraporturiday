@@ -93,7 +93,7 @@ export const USER_ROLE_GROUPS = [
     roles: [
       { value: 'KEPALA_SEKOLAH', label: 'Kepala Sekolah', description: 'Dashboard eksekutif dan persetujuan atau tanda tangan dokumen resmi.' },
       { value: 'WAKA_KURIKULUM', label: 'Waka Kurikulum', description: 'Jadwal KBM/bengkel, pembagian jam mengajar, dan progres e-Rapor.' },
-      { value: 'WAKA_KESISWAAN', label: 'Waka Kesiswaan', description: 'Kedisiplinan, poin pelanggaran, ekstrakurikuler, dan PPDB.' },
+      { value: 'WAKA_KESISWAAN', label: 'Waka Kesiswaan', description: 'Kedisiplinan, poin pelanggaran, ekstrakurikuler, PPDB, dan persetujuan rekomendasi pembinaan dari Guru BK.' },
       { value: 'WAKASEK_HUBIN', label: 'Wakasek Hubungan Industri', description: 'Mengelola MoU induk, administrasi PKL sekolah, sinkronisasi, Guru Tamu, BKK, dan Job Fair.' },
       { value: 'KAPROG', label: 'Kepala Program Keahlian (Kaprog)', description: 'Mengelola penempatan PKL jurusan, usulan mitra/PKS teknis, jurnal dan nilai PKL, Teaching Factory, serta program keahlian.' }
     ]
