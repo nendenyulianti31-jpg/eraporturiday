@@ -3,7 +3,7 @@ import { gsap } from 'gsap';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowLeftRight, BookOpen, ChevronDown, Fingerprint, QrCode, GraduationCap, LayoutDashboard, LogOut, Menu, School, Search, Command, CornerDownLeft,
-  Settings2, Users, UserRoundCheck, X, LockKeyhole, ShieldCheck, ContactRound, ClipboardList, ClipboardCheck, FilePenLine, Eye, Lock, Printer, CalendarDays, Award, PanelLeftClose, PanelLeftOpen, WifiOff, Wifi, BriefcaseBusiness, Wallet, CreditCard, Receipt, BarChart3, FileCheck2, Handshake, Building2
+  Settings2, Users, UserRoundCheck, X, LockKeyhole, ShieldCheck, ContactRound, ClipboardList, ClipboardCheck, FilePenLine, Eye, Lock, Printer, CalendarDays, Award, PanelLeftClose, PanelLeftOpen, WifiOff, Wifi, BriefcaseBusiness, Wallet, CreditCard, Receipt, BarChart3, FileCheck2, Handshake, Building2, Database
 } from 'lucide-react';
 import { useAuth } from '../AuthContext.jsx';
 import { USER_ROLE_LABELS } from '../adminConfig.js';
@@ -129,6 +129,9 @@ const adminMenuGroups = [
     { id: 'Kelas', label: 'Kelas & Wali', icon: School },
     { id: 'Siswa', label: 'Siswa', icon: ContactRound }
   ] },
+  { label: 'Data & Integrasi', items: [
+    { id: 'operatorDapodik', label: 'Operator Dapodik', icon: Database }
+  ] },
   { label: 'Akademik', items: [
     { id: 'Mapel', label: 'Mata Pelajaran', icon: BookOpen },
     { id: 'Pengampu', label: 'Penugasan', icon: ClipboardList },
@@ -157,6 +160,7 @@ const adminMenuGroups = [
 ];
 
 const adminPreviewPaths = {
+  operatorDapodik: '/operator-dapodik',
   previewTU: '/tu',
   previewBendahara: '/bendahara',
   previewKepalaSekolah: '/kepala-sekolah',
@@ -360,7 +364,8 @@ export default function AppShell() {
   const isRoleOverview = ['/dashboard', '/tu', '/bendahara', '/kepala-sekolah', '/waka-kurikulum', '/waka-kesiswaan', '/waka-humastri'].includes(location.pathname)
     && !routeParams.has('module') && !routeParams.has('tab') && !routeParams.has('section');
   const showAcademicCalendarMini = isAdminOverview || isRoleOverview;
-  const adminSection = location.pathname === '/presensi-online' ? 'previewPresensiPegawai'
+  const adminSection = location.pathname === '/operator-dapodik' ? 'operatorDapodik'
+    : location.pathname === '/presensi-online' ? 'previewPresensiPegawai'
     : location.pathname === '/presensi-monitoring' ? 'previewPresensiMonitoring'
     : location.pathname === '/presensi-siswa-piket' ? 'previewQrSiswa'
     : location.pathname === '/preview-presensi' ? 'previewPresensi'
@@ -665,7 +670,7 @@ export default function AppShell() {
                   <div className="space-y-1">
                     {group.items.map((item) => {
                       const Icon = item.icon;
-                      const active = (location.pathname.startsWith("/admin") && adminSection === item.id) || (location.pathname === "/tu" && item.id === "previewTU") || (location.pathname === "/bendahara" && item.id === "previewBendahara") || (location.pathname === "/kepala-sekolah" && item.id === "previewKepalaSekolah") || (location.pathname === "/waka-kurikulum" && item.id === "previewWakaKurikulum") || (location.pathname === "/waka-kesiswaan" && item.id === "previewWakaKesiswaan") || (location.pathname === "/waka-humastri" && item.id === "previewWakaHumastri") || (location.pathname === "/guru-bk" && item.id === "previewGuruBK") || (location.pathname === "/preview-siswa" && item.id === "previewSiswa");
+                      const active = (location.pathname.startsWith("/admin") && adminSection === item.id) || (location.pathname === "/operator-dapodik" && item.id === "operatorDapodik") || (location.pathname === "/tu" && item.id === "previewTU") || (location.pathname === "/bendahara" && item.id === "previewBendahara") || (location.pathname === "/kepala-sekolah" && item.id === "previewKepalaSekolah") || (location.pathname === "/waka-kurikulum" && item.id === "previewWakaKurikulum") || (location.pathname === "/waka-kesiswaan" && item.id === "previewWakaKesiswaan") || (location.pathname === "/waka-humastri" && item.id === "previewWakaHumastri") || (location.pathname === "/guru-bk" && item.id === "previewGuruBK") || (location.pathname === "/preview-siswa" && item.id === "previewSiswa");
                       const to = adminMenuPath(item.id);
                       return (
                         <Link
@@ -695,7 +700,7 @@ export default function AppShell() {
                 if (group.items.length === 1) {
                   const item = group.items[0];
                   const Icon = item.icon;
-                  const active = (location.pathname.startsWith("/admin") && adminSection === item.id) || (location.pathname === "/tu" && item.id === "previewTU") || (location.pathname === "/bendahara" && item.id === "previewBendahara") || (location.pathname === "/kepala-sekolah" && item.id === "previewKepalaSekolah") || (location.pathname === "/waka-kurikulum" && item.id === "previewWakaKurikulum") || (location.pathname === "/waka-kesiswaan" && item.id === "previewWakaKesiswaan") || (location.pathname === "/waka-humastri" && item.id === "previewWakaHumastri") || (location.pathname === "/guru-bk" && item.id === "previewGuruBK") || (location.pathname === "/preview-siswa" && item.id === "previewSiswa");
+                  const active = (location.pathname.startsWith("/admin") && adminSection === item.id) || (location.pathname === "/operator-dapodik" && item.id === "operatorDapodik") || (location.pathname === "/tu" && item.id === "previewTU") || (location.pathname === "/bendahara" && item.id === "previewBendahara") || (location.pathname === "/kepala-sekolah" && item.id === "previewKepalaSekolah") || (location.pathname === "/waka-kurikulum" && item.id === "previewWakaKurikulum") || (location.pathname === "/waka-kesiswaan" && item.id === "previewWakaKesiswaan") || (location.pathname === "/waka-humastri" && item.id === "previewWakaHumastri") || (location.pathname === "/guru-bk" && item.id === "previewGuruBK") || (location.pathname === "/preview-siswa" && item.id === "previewSiswa");
                   return (
                     <Link key={item.id} to={adminMenuPath(item.id)} viewTransition onClick={() => setMobileOpen(false)} aria-current={active ? "page" : undefined}
                       className={"flex min-h-11 items-center gap-3 rounded-xl border px-3 py-2.5 text-sm font-medium transition-all " + (active ? "border-[#D8E4FF] bg-[#EFF4FF] text-[#214BC4] shadow-sm" : "border-transparent text-slate-600 hover:bg-slate-100 hover:text-ink")}>
@@ -731,7 +736,7 @@ export default function AppShell() {
                       <div className="admin-nav-collapse-inner space-y-1 pb-1">
                         {group.items.map((item) => {
                           const Icon = item.icon;
-                          const active = (location.pathname.startsWith("/admin") && adminSection === item.id) || (location.pathname === "/tu" && item.id === "previewTU") || (location.pathname === "/bendahara" && item.id === "previewBendahara") || (location.pathname === "/kepala-sekolah" && item.id === "previewKepalaSekolah") || (location.pathname === "/waka-kurikulum" && item.id === "previewWakaKurikulum") || (location.pathname === "/waka-kesiswaan" && item.id === "previewWakaKesiswaan") || (location.pathname === "/waka-humastri" && item.id === "previewWakaHumastri") || (location.pathname === "/guru-bk" && item.id === "previewGuruBK") || (location.pathname === "/preview-siswa" && item.id === "previewSiswa");
+                          const active = (location.pathname.startsWith("/admin") && adminSection === item.id) || (location.pathname === "/operator-dapodik" && item.id === "operatorDapodik") || (location.pathname === "/tu" && item.id === "previewTU") || (location.pathname === "/bendahara" && item.id === "previewBendahara") || (location.pathname === "/kepala-sekolah" && item.id === "previewKepalaSekolah") || (location.pathname === "/waka-kurikulum" && item.id === "previewWakaKurikulum") || (location.pathname === "/waka-kesiswaan" && item.id === "previewWakaKesiswaan") || (location.pathname === "/waka-humastri" && item.id === "previewWakaHumastri") || (location.pathname === "/guru-bk" && item.id === "previewGuruBK") || (location.pathname === "/preview-siswa" && item.id === "previewSiswa");
                           const to = adminMenuPath(item.id);
                           return (
                             <Link
