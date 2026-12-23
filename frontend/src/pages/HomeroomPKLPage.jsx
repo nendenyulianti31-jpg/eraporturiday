@@ -472,7 +472,7 @@ export default function HomeroomPKLPage() {
             <header className="flex flex-col gap-3 border-b border-line bg-white px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
               <div className="min-w-0">
                 <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-brand-700">Penilaian PKL · {selectedClass?.className || 'Kelas XII'}</p>
-                <h2 id="pkl-modal-title" className="mt-1 truncate text-lg font-semibold text-ink">{activeStudentRow.student.fullName}</h2>
+                <h2 id="pkl-modal-title" className="mt-1 whitespace-normal break-words text-lg font-semibold leading-5 text-ink">{activeStudentRow.student.fullName}</h2>
                 <p className="mt-0.5 text-xs text-muted">NIS {activeStudentRow.student.nis || '—'} · Siswa {activeStudentIndex + 1} dari {filteredRows.length}</p>
               </div>
               <div className="flex items-center gap-2">
@@ -608,7 +608,7 @@ export default function HomeroomPKLPage() {
             </div>
 
             <footer className="pkl-modal-footer flex items-center justify-between gap-4 border-t border-line bg-white px-4 py-3 sm:px-6">
-              <div className="min-w-0 flex-1 truncate text-[11px] leading-5 text-muted" aria-live="polite">
+              <div className="min-w-0 flex-1 whitespace-normal break-words text-[11px] leading-5 text-muted" aria-live="polite">
                 {activeStudentDraft.dirty ? 'Ada perubahan yang belum disimpan.' : activeStudentRow.pkl ? 'Penilaian terakhir sudah tersimpan.' : 'Belum ada penilaian tersimpan.'}
               </div>
               <div className="flex shrink-0 items-center justify-end gap-2">
