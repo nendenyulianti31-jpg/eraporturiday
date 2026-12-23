@@ -508,6 +508,7 @@ export default function OperatorDapodikPage() {
           </section>
         </div>
       ) : (
+      <>
       <section className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm">
         <div className="flex flex-col gap-3 border-b border-line p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
           <div className="min-w-0">
@@ -570,8 +571,7 @@ export default function OperatorDapodikPage() {
       <div className="rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-xs leading-5 text-amber-900">
         Pemeriksaan ini hanya mengecek kelengkapan dasar data contoh. Struktur field, validasi resmi, dan proses pertukaran data harus dicocokkan dengan format serta mekanisme Dapodik yang berlaku sebelum integrasi produksi.
       </div>
-
-
+      </>
       )}
       {bridgeHelpOpen && (
         <div className="modal-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) setBridgeHelpOpen(false); }}>
