@@ -1,15 +1,39 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import Modal from '../components/Modal.jsx';
+import { upsertAdminApprovalPreview } from '../utils/adminApprovalPreviewStore.js';
 import {
   AlertCircle, Award, CalendarDays, CheckCircle2, ChevronDown, ChevronUp,
-  ClipboardCheck, Clock3, Download, Plus, Search, ShieldAlert, Users
+  ClipboardCheck, Clock3, Download, FileText, Plus, Search, ShieldAlert, Users
 } from 'lucide-react';
+
+const BK_RECOMMENDATION_STORE_KEY = 'erapor.preview.guruBK.v1';
+
+function readBkRecommendations() {
+  try {
+    const value = JSON.parse(window.localStorage.getItem(BK_RECOMMENDATION_STORE_KEY) || '{}');
+    return Array.isArray(value.warnings) ? value.warnings : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeBkRecommendations(warnings) {
+  try {
+    const value = JSON.parse(window.localStorage.getItem(BK_RECOMMENDATION_STORE_KEY) || '{}');
+    window.localStorage.setItem(BK_RECOMMENDATION_STORE_KEY, JSON.stringify({ ...value, warnings }));
+    window.dispatchEvent(new CustomEvent('siakad:bk-recommendations-updated'));
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 const MODULES = [
   { id: 'kedisiplinan', title: 'Kedisiplinan & Poin', icon: ShieldAlert },
   { id: 'ekstrakurikuler', title: 'Ekstrakurikuler', icon: Award },
-  { id: 'ppdb', title: 'PPDB / SPMB', icon: ClipboardCheck }
+  { id: 'ppdb', title: 'PPDB / SPMB', icon: ClipboardCheck },
+  { id: 'rekomendasi-bk', title: 'Rekomendasi Peringatan BK', icon: FileText }
 ];
 
 const INITIAL_DISCIPLINE = [
@@ -68,11 +92,11 @@ function dateLabel(value) {
 }
 
 function Status({ value }) {
-  const tone = ['Selesai', 'Aktif', 'Diterima', 'Daftar Ulang'].includes(value)
+  const tone = ['Selesai', 'Aktif', 'Diterima', 'Daftar Ulang', 'Disetujui'].includes(value)
     ? 'bg-emerald-50 text-emerald-700'
-    : ['Perlu Tindak Lanjut', 'Menunggu Keputusan', 'Menunggu Dokumen TU', 'Persiapan'].includes(value)
+    : ['Perlu Tindak Lanjut', 'Menunggu Keputusan', 'Menunggu Dokumen TU', 'Persiapan', 'Menunggu Persetujuan Waka Kesiswaan', 'Perlu Revisi'].includes(value)
       ? 'bg-amber-50 text-amber-800'
-      : ['Tidak Diterima', 'Tidak Aktif'].includes(value)
+      : ['Ditolak', 'Tidak Diterima', 'Tidak Aktif'].includes(value)
         ? 'bg-rose-50 text-rose-700'
         : 'bg-blue-50 text-blue-700';
   return <span className={'inline-flex max-w-full rounded-full px-2.5 py-1 text-[10px] font-semibold ' + tone}>{value}</span>;
@@ -109,12 +133,23 @@ export default function WakaKesiswaanPage() {
   const [discipline, setDiscipline] = useState(INITIAL_DISCIPLINE);
   const [activities, setActivities] = useState(INITIAL_EXTRACURRICULAR);
   const [applicants, setApplicants] = useState(INITIAL_APPLICANTS);
+  const [bkRecommendations, setBkRecommendations] = useState(() => readBkRecommendations());
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('Semua Status');
   const [sort, setSort] = useState({ key: 'date', direction: 'desc' });
   const [notice, setNotice] = useState('');
   const [modal, setModal] = useState(null);
   const [editingId, setEditingId] = useState(null);
+
+  useEffect(() => {
+    const refreshRecommendations = () => setBkRecommendations(readBkRecommendations());
+    window.addEventListener('storage', refreshRecommendations);
+    window.addEventListener('siakad:bk-recommendations-updated', refreshRecommendations);
+    return () => {
+      window.removeEventListener('storage', refreshRecommendations);
+      window.removeEventListener('siakad:bk-recommendations-updated', refreshRecommendations);
+    };
+  }, []);
 
   const openCases = discipline.filter((item) => item.status !== 'Selesai').length;
   const totalPoints = discipline.reduce((sum, item) => sum + Number(item.points || 0), 0);
@@ -142,6 +177,13 @@ export default function WakaKesiswaanPage() {
       (statusFilter === 'Semua Status' || item.status === statusFilter)
     ), sort
   ), [applicants, query, statusFilter, sort]);
+
+  const filteredBkRecommendations = useMemo(() => sortRows(
+    bkRecommendations.filter((item) =>
+      [item.letterNo, item.student, item.nis, item.className, item.level, item.reason, item.recommendation, item.status].join(' ').toLowerCase().includes(query.toLowerCase()) &&
+      (statusFilter === 'Semua Status' || item.status === statusFilter)
+    ), sort
+  ), [bkRecommendations, query, statusFilter, sort]);
 
   function sortRows(rows, options) {
     const sorted = [...rows];
@@ -178,6 +220,62 @@ export default function WakaKesiswaanPage() {
       key,
       direction: current.key === key && current.direction === 'asc' ? 'desc' : 'asc'
     }));
+  }
+
+  function reviewBkRecommendation(record, decision) {
+    const note = decision === 'Perlu Revisi'
+      ? window.prompt('Catatan perbaikan untuk Guru BK:', '')
+      : decision === 'Ditolak'
+        ? window.prompt('Alasan penolakan (opsional):', '')
+        : '';
+    if (note === null) return;
+
+    if (decision === 'Disetujui') {
+      const request = {
+        id: 'BK-REQ-' + record.id,
+        module: 'persetujuan',
+        requestType: 'rekomendasi-bk',
+        source: 'waka-kesiswaan',
+        title: 'Penerbitan surat peringatan · ' + record.student,
+        owner: 'Waka Kesiswaan',
+        unit: 'Administrasi Kesiswaan',
+        date: record.date,
+        due: record.date,
+        priority: 'Normal',
+        status: 'Menunggu Penerbitan Kepala TU',
+        detail: 'Rekomendasi Guru BK telah disetujui Waka Kesiswaan. Kepala TU diminta menerbitkan surat resmi.',
+        student: record.student,
+        nis: record.nis,
+        className: record.className,
+        type: record.level,
+        recommendationNo: record.letterNo,
+        reason: record.reason,
+        recommendation: record.recommendation
+      };
+      if (!upsertAdminApprovalPreview(request)) {
+        notify('Pengajuan penerbitan surat ke Kepala TU belum berhasil disimpan.');
+        return;
+      }
+    }
+
+    const next = bkRecommendations.map((item) => item.id === record.id ? {
+      ...item,
+      status: decision,
+      reviewNote: note.trim(),
+      reviewedBy: 'Waka Kesiswaan',
+      reviewedAt: new Date().toISOString(),
+      forwardedToHeadTu: decision === 'Disetujui' ? true : item.forwardedToHeadTu
+    } : item);
+    if (!writeBkRecommendations(next)) {
+      notify('Keputusan belum dapat disimpan pada penyimpanan preview browser.');
+      return;
+    }
+    setBkRecommendations(next);
+    notify(decision === 'Disetujui'
+      ? 'Rekomendasi disetujui dan diteruskan ke Kepala TU untuk penerbitan surat resmi.'
+      : decision === 'Perlu Revisi'
+        ? 'Rekomendasi dikembalikan kepada Guru BK untuk diperbaiki.'
+        : 'Rekomendasi ditolak.');
   }
 
   function openCreate(kind) {
@@ -432,6 +530,54 @@ export default function WakaKesiswaanPage() {
     );
   }
 
+  function renderBkRecommendations() {
+    const pendingCount = bkRecommendations.filter((item) => item.status === 'Menunggu Persetujuan Waka Kesiswaan').length;
+    return (
+      <div className="space-y-4">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="text-base font-bold text-ink">Rekomendasi Peringatan dari Guru BK</h2>
+            <p className="mt-1 text-xs text-muted">Waka Kesiswaan memeriksa dan menyetujui rekomendasi. Surat resmi, penomoran, serta arsip tetap ditangani Kepala TU.</p>
+          </div>
+          <span className="rounded-full bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800">{pendingCount} menunggu pemeriksaan</span>
+        </div>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <label className="relative min-w-0 flex-1"><Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Cari siswa, nomor rekomendasi, atau alasan..." className="field-control min-h-10 w-full pl-9 text-xs"/></label>
+          <select aria-label="Filter status rekomendasi BK" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="field-control min-h-10 sm:w-64">
+            <option>Semua Status</option>
+            {['Draft','Menunggu Persetujuan Waka Kesiswaan','Disetujui','Perlu Revisi','Ditolak'].map((status) => <option key={status}>{status}</option>)}
+          </select>
+          <button type="button" onClick={() => exportCsv('rekomendasi-bk-preview.csv', filteredBkRecommendations)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button>
+        </div>
+        <DataTable label="Tabel rekomendasi peringatan BK" minWidth="1180px">
+          <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+            <tr>{['Nomor Rekomendasi','Tanggal','Nama Siswa','NIS / Kelas','Jenis','Dasar','Rekomendasi','Status','Aksi'].map((label) => <th key={label} className="px-3 py-3">{label}</th>)}</tr>
+          </thead>
+          <tbody className="divide-y divide-line">
+            {filteredBkRecommendations.map((item) => <tr key={item.id} className="align-top hover:bg-slate-50/70">
+              <td className="whitespace-nowrap px-3 py-3 font-semibold text-ink">{item.letterNo}</td>
+              <td className="whitespace-nowrap px-3 py-3">{dateLabel(item.date)}</td>
+              <td className="px-3 py-3 font-semibold text-ink">{item.student}</td>
+              <td className="px-3 py-3">{item.nis}<span className="block text-[10px] text-muted">{item.className}</span></td>
+              <td className="px-3 py-3">{item.level}</td>
+              <td className="max-w-[200px] whitespace-normal px-3 py-3">{item.reason}</td>
+              <td className="max-w-[220px] whitespace-normal px-3 py-3">{item.recommendation}</td>
+              <td className="px-3 py-3"><Status value={item.status}/>{item.forwardedToHeadTu && <span className="mt-1 block text-[10px] font-semibold text-emerald-700">Diteruskan ke Kepala TU</span>}{item.reviewNote && <span className="mt-1 block text-[10px] text-muted">{item.reviewNote}</span>}</td>
+              <td className="px-3 py-3">
+                {item.status === 'Menunggu Persetujuan Waka Kesiswaan' ? <div className="flex flex-col gap-1">
+                  <button type="button" onClick={() => reviewBkRecommendation(item, 'Disetujui')} className="button-primary min-h-8 px-2 text-[11px]">Setujui & teruskan</button>
+                  <button type="button" onClick={() => reviewBkRecommendation(item, 'Perlu Revisi')} className="button-secondary min-h-8 px-2 text-[11px]">Minta revisi</button>
+                  <button type="button" onClick={() => reviewBkRecommendation(item, 'Ditolak')} className="button-secondary min-h-8 px-2 text-[11px] text-rose-700">Tolak</button>
+                </div> : <span className="text-[10px] text-muted">Tidak ada tindakan</span>}
+              </td>
+            </tr>)}
+            {!filteredBkRecommendations.length && <TableEmpty colSpan={9}>Belum ada rekomendasi BK yang sesuai.</TableEmpty>}
+          </tbody>
+        </DataTable>
+      </div>
+    );
+  }
+
   function renderPpdb() {
     return (
       <div className="space-y-4">
@@ -484,7 +630,7 @@ export default function WakaKesiswaanPage() {
         {selected && <button type="button" onClick={() => setModule('')} className="button-secondary min-h-10 self-start">Kembali</button>}
       </header>
       {notice && <div role="status" className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"><CheckCircle2 size={16}/>{notice}</div>}
-      {!selected ? renderDashboard() : <section>{activeModule === 'kedisiplinan' && renderDiscipline()}{activeModule === 'ekstrakurikuler' && renderExtracurricular()}{activeModule === 'ppdb' && renderPpdb()}</section>}
+      {!selected ? renderDashboard() : <section>{activeModule === 'kedisiplinan' && renderDiscipline()}{activeModule === 'ekstrakurikuler' && renderExtracurricular()}{activeModule === 'ppdb' && renderPpdb()}{activeModule === 'rekomendasi-bk' && renderBkRecommendations()}</section>}
       <div className="border-t border-line pt-3 text-[10px] leading-5 text-muted">Mode preview: seluruh data pada modul ini masih berupa simulasi di browser dan belum tersimpan ke Google Sheets.</div>
       {modal && <Modal key={modal.kind + ':' + (editingId || 'new')} title={modal.title} description="Data contoh untuk simulasi preview." fields={modal.fields} record={modal.record} onClose={() => { setModal(null); setEditingId(null); }} onSubmit={saveModal} submitLabel="Simpan perubahan"/>}
     </div>
