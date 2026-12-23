@@ -10,6 +10,7 @@ import {
 import Modal from '../components/Modal.jsx';
 import { DEFAULT_GTK_DIRECTORY, readGtkDirectoryPreview, writeGtkDirectoryPreview } from '../utils/gtkPreviewStore.js';
 import { readTuTaskPreview, writeTuTaskPreview } from '../utils/tuTaskPreviewStore.js';
+import { readStudentMasterPreview, writeStudentMasterPreview } from '../utils/studentMasterPreviewStore.js';
 import { readAdminApprovalPreview, upsertAdminApprovalPreview, updateAdminApprovalPreview } from '../utils/adminApprovalPreviewStore.js';
 
 const MUTATIONS_STORAGE_KEY = 'siakad.staff-tu.mutations.preview.v1';
@@ -38,10 +39,10 @@ function writeStaffTuCollection(key, rows) {
 const MODULES = [
   { id: 'master', title: 'Data Master', subtitle: 'Data siswa dan guru', icon: Users, tone: 'blue' },
   { id: 'tugas', title: 'Tugas dari Kepala TU', subtitle: 'Daftar tugas, tenggat, dan pemeriksaan hasil pekerjaan', icon: ClipboardCheck, tone: 'amber' },
-  { id: 'mutasi', title: 'Mutasi Siswa', subtitle: 'Pindah masuk, pindah keluar, dan kelulusan', icon: ArrowLeftRight, tone: 'violet' },
-  { id: 'surat', title: 'Surat Menyurat', subtitle: 'Surat masuk, surat keluar, dan arsip', icon: Mail, tone: 'amber' },
   { id: 'inventaris', title: 'Inventaris Sarpras', subtitle: 'Barang masuk, kondisi alat bengkel/lab, dan stok', icon: BriefcaseBusiness, tone: 'emerald' },
-  { id: 'ppdb', title: 'PPDB / SPMB', subtitle: 'Biodata, dokumen, dan penerimaan siswa baru', icon: FileCheck2, tone: 'rose' },
+  { id: 'ppdb', title: 'Penerimaan Siswa Baru', subtitle: 'Input data calon siswa dan verifikasi berkas', icon: FileCheck2, tone: 'rose' },
+  { id: 'dokumen', title: 'Dokumen Siswa', subtitle: 'Kelola kelengkapan dokumen siswa aktif', icon: FileText, tone: 'blue' },
+  { id: 'arsip-dokumen', title: 'Arsip Dokumen Siswa', subtitle: 'Arsip berkas siswa pindah dan lulus', icon: Archive, tone: 'amber' },
   { id: 'gtk', title: 'Data GTK', subtitle: 'Biodata, pendidikan, dan SK guru / tendik', icon: Users, tone: 'blue' },
   { id: 'presensi', title: 'Rekap Presensi', subtitle: 'Impor mesin, izin, sakit, dan rekap bulanan', icon: CalendarDays, tone: 'violet' },
   { id: 'ruangan', title: 'Peminjaman Ruangan', subtitle: 'Jadwal pemakaian aula, ruang rapat, dan lab', icon: Building2, tone: 'emerald' },
@@ -291,7 +292,7 @@ export default function StaffTUPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const activeModule = searchParams.get('module') || '';
   const selected = useMemo(() => MODULES.find((item) => item.id === activeModule), [activeModule]);
-  const [students, setStudents] = useState(INITIAL_STUDENTS);
+  const [students, setStudents] = useState(() => readStudentMasterPreview(INITIAL_STUDENTS));
   const [teachers, setTeachers] = useState(() => readGtkDirectoryPreview(INITIAL_TEACHERS));
   const [tuTasks, setTuTasks] = useState(readTuTaskPreview);
   const [mutations, setMutations] = useState(() => readStaffTuCollection(MUTATIONS_STORAGE_KEY, INITIAL_MUTATIONS));
@@ -313,6 +314,12 @@ export default function StaffTUPage() {
   const [notice, setNotice] = useState('');
   const [assetCategory, setAssetCategory] = useState('Semua');
   const [applicantFilter, setApplicantFilter] = useState('Semua');
+
+  useEffect(() => {
+    if (!writeStudentMasterPreview(students)) {
+      showNotice('Data induk siswa belum dapat disimpan pada penyimpanan preview browser.');
+    }
+  }, [students]);
 
   useEffect(() => {
     if (!writeGtkDirectoryPreview(teachers)) {
@@ -559,9 +566,22 @@ export default function StaffTUPage() {
     showNotice('Status mutasi diperbarui pada simulasi preview.');
   }
 
+  function generateNextStudentNis(dateValue) {
+    const year = String(dateValue || new Date().toISOString().slice(0, 10)).slice(2, 4);
+    const used = new Set([...students.map((item) => String(item.nis || '')), ...applicants.map((item) => String(item.generatedNis || ''))]);
+    const serials = [...used].filter((nis) => nis.startsWith(year) && /^\d+$/.test(nis.slice(2))).map((nis) => Number(nis.slice(2)));
+    let serial = Math.max(0, ...serials) + 1;
+    let candidate = year + String(serial).padStart(5, '0');
+    while (used.has(candidate)) {
+      serial += 1;
+      candidate = year + String(serial).padStart(5, '0');
+    }
+    return candidate;
+  }
+
   function updateApplicantStatus(record, status) {
     const generatedNis = status === 'Diterima'
-      ? (record.generatedNis || String(record.date || '2026-01-01').slice(2, 4) + String(applicants.length + 1).padStart(4, '0'))
+      ? (record.generatedNis || generateNextStudentNis(record.date))
       : record.generatedNis;
     const updated = { ...record, status, generatedNis };
     setApplicants((items) => items.map((item) => item.id === record.id ? updated : item));
@@ -569,7 +589,9 @@ export default function StaffTUPage() {
     if (status === 'Diterima') {
       setStudents((items) => items.some((item) => item.nis === generatedNis) ? items : [{
         id: 'S-' + generatedNis, nis: generatedNis, nisn: record.nisn, fullName: record.fullName,
-        className: 'Belum ditempatkan', major: record.major, gender: record.gender || 'L', status: 'Aktif'
+        className: 'Belum ditempatkan', major: record.major, gender: record.gender || 'L', status: 'Aktif',
+        documents: { ...(record.docs || {}) }, docFiles: { ...(record.docFiles || {}) },
+        dapodikStatus: 'Siap diambil Operator'
       }, ...items]);
     }
     setDetail(null);
@@ -835,6 +857,42 @@ export default function StaffTUPage() {
     );
   }
 
+  function renderStudentDocuments(archived = false) {
+    const archivedStatuses = ['Pindah', 'Lulus', 'Nonaktif'];
+    const rows = students
+      .filter((item) => archived ? archivedStatuses.includes(item.status) : !archivedStatuses.includes(item.status))
+      .filter((item) => [item.nis, item.nisn, item.fullName, item.className, item.major].join(' ').toLowerCase().includes(query.toLowerCase()));
+    const documentValue = (item, key) => item.docFiles?.[key]?.name || (item.documents?.[key] ? 'Terverifikasi' : 'Belum ada');
+    const title = archived ? 'Arsip Dokumen Siswa' : 'Dokumen Siswa';
+    return (
+      <div className="space-y-4">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <h2 className="text-base font-bold text-ink">{title}</h2>
+          <button type="button" onClick={() => exportRows(archived ? 'arsip-dokumen-siswa-preview.csv' : 'dokumen-siswa-preview.csv', rows)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button>
+        </div>
+        <div className="rounded-2xl border border-line bg-white p-4 shadow-sm">
+          <div className="mb-3">{searchBar('Cari nama siswa, NIS, kelas, atau jurusan...')}</div>
+          <TableWrap>
+            <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr>{['NIS','Nama Siswa','Kelas','KK','Akta','Ijazah / SKL','Pas Foto','Status'].map((label) => <th key={label} className="px-4 py-3">{label}</th>)}</tr></thead>
+            <tbody className="divide-y divide-line">
+              {rows.map((item) => <tr key={item.id} className="hover:bg-slate-50/70">
+                <td className="px-4 py-3 text-xs tabular-nums text-muted">{item.nis || '—'}</td>
+                <td className="px-4 py-3 font-semibold text-ink">{item.fullName}<span className="mt-0.5 block text-[10px] font-normal text-muted">NISN {item.nisn || '—'}</span></td>
+                <td className="px-4 py-3">{item.className || 'Belum ditempatkan'}</td>
+                <td className="px-4 py-3 text-xs">{documentValue(item, 'kk')}</td>
+                <td className="px-4 py-3 text-xs">{documentValue(item, 'akta')}</td>
+                <td className="px-4 py-3 text-xs">{documentValue(item, 'ijazah')}</td>
+                <td className="px-4 py-3 text-xs">{item.documents?.photo ? 'Terverifikasi' : 'Belum ada'}</td>
+                <td className="px-4 py-3"><StatusPill value={item.status}/></td>
+              </tr>)}
+            </tbody>
+          </TableWrap>
+          {!rows.length && <EmptyRows title={archived ? 'Belum ada arsip dokumen siswa.' : 'Belum ada dokumen siswa aktif.'}/>}
+        </div>
+      </div>
+    );
+  }
+
   function renderDetail() {
     if (!detail) return null;
     const record = detail.record;
@@ -868,8 +926,8 @@ export default function StaffTUPage() {
         <div className="space-y-5">
           <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard label="Data siswa & guru" value={allCount} helper={students.length + ' siswa · ' + teachers.length + ' guru'} icon={Users}/>
-            <StatCard label="Mutasi menunggu" value={waitingMutations} helper="Perlu verifikasi TU" icon={ArrowLeftRight} tone="amber"/>
-            <StatCard label="Surat dalam draft" value={draftLetters} helper="Belum final / terkirim" icon={Mail} tone="violet"/>
+            <StatCard label="Berkas PPDB belum lengkap" value={unfinishedApplicants} helper="Perlu pemeriksaan Staf TU" icon={FileCheck2} tone="amber"/>
+            <StatCard label="Dokumen siswa aktif" value={students.filter((item) => item.status === 'Aktif').length} helper="Data induk dikelola Staf TU" icon={Archive} tone="violet"/>
             <StatCard label="Inventaris perlu tindakan" value={damagedAssets} helper="Perbaikan atau rusak" icon={Package} tone="rose"/>
           </section>
           <section>
@@ -879,8 +937,8 @@ export default function StaffTUPage() {
             </div>
           </section>
           <section className="grid gap-4 lg:grid-cols-2">
-            <div className="rounded-2xl border border-line bg-white p-4 shadow-sm"><div className="mb-3 flex items-center gap-2"><ClipboardList size={18} className="text-brand-700"/><h2 className="text-sm font-bold text-ink">Perlu ditindaklanjuti</h2></div><div className="space-y-3">{waitingMutations > 0 && <QuickTask title={waitingMutations + ' pengajuan mutasi menunggu verifikasi'} description="Periksa berkas dan tentukan hasil proses." onClick={() => openModule('mutasi')}/>} {unfinishedApplicants > 0 && <QuickTask title={unfinishedApplicants + ' pendaftar perlu pemeriksaan dokumen'} description="Lengkapi checklist dokumen PPDB/SPMB." onClick={() => openModule('ppdb')}/>} {damagedAssets > 0 && <QuickTask title={damagedAssets + ' inventaris perlu tindakan'} description="Tinjau kondisi sarana bengkel." onClick={() => openModule('inventaris')}/>}</div></div>
-            <div className="rounded-2xl border border-line bg-white p-4 shadow-sm"><div className="mb-3 flex items-center gap-2"><LayoutDashboard size={18} className="text-brand-700"/><h2 className="text-sm font-bold text-ink">Fungsi yang tersedia di preview</h2></div><div className="grid gap-2 sm:grid-cols-2">{['Tambah dan edit data contoh', 'Pencarian dan filter tabel', 'Lihat detail setiap catatan', 'Proses status mutasi', 'Checklist dokumen PPDB', 'Ekspor tabel ke CSV'].map((x) => <div key={x} className="flex items-center gap-2 text-xs text-slate-600"><CheckCircle2 size={15} className="shrink-0 text-emerald-600"/>{x}</div>)}</div></div>
+            <div className="rounded-2xl border border-line bg-white p-4 shadow-sm"><div className="mb-3 flex items-center gap-2"><ClipboardList size={18} className="text-brand-700"/><h2 className="text-sm font-bold text-ink">Perlu ditindaklanjuti</h2></div><div className="space-y-3">{unfinishedApplicants > 0 && <QuickTask title={unfinishedApplicants + ' pendaftar perlu pemeriksaan dokumen'} description="Lengkapi checklist dokumen PPDB/SPMB." onClick={() => openModule('ppdb')}/>} {damagedAssets > 0 && <QuickTask title={damagedAssets + ' inventaris perlu tindakan'} description="Tinjau kondisi sarana bengkel." onClick={() => openModule('inventaris')}/>}</div></div>
+            <div className="rounded-2xl border border-line bg-white p-4 shadow-sm"><div className="mb-3 flex items-center gap-2"><LayoutDashboard size={18} className="text-brand-700"/><h2 className="text-sm font-bold text-ink">Fungsi yang tersedia di preview</h2></div><div className="grid gap-2 sm:grid-cols-2">{['Entri data induk siswa dan GTK', 'Pemeriksaan dokumen siswa', 'Pembuatan NIS siswa diterima', 'Tugas dari Kepala TU', 'Ekspor tabel ke CSV'].map((x) => <div key={x} className="flex items-center gap-2 text-xs text-slate-600"><CheckCircle2 size={15} className="shrink-0 text-emerald-600"/>{x}</div>)}</div></div>
           </section>
         </div>
       ) : (
@@ -891,8 +949,8 @@ export default function StaffTUPage() {
           {activeModule === 'presensi' && renderAttendance()}
           {activeModule === 'buku' && renderBooks()}
           {activeModule === 'ruangan' && renderRoomBookings()}
-          {activeModule === 'mutasi' && renderMutations()}
-          {activeModule === 'surat' && renderLetters()}
+          {activeModule === 'dokumen' && renderStudentDocuments(false)}
+          {activeModule === 'arsip-dokumen' && renderStudentDocuments(true)}
           {activeModule === 'inventaris' && renderAssets()}
           {activeModule === 'ppdb' && renderApplicants()}
         </section>
