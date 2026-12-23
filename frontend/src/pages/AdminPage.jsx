@@ -323,7 +323,6 @@ export default function AdminPage() {
       (!item.academicYear || String(item.academicYear) === String(activeYear)) &&
       (!item.semester || String(item.semester).toUpperCase() === String(activeSemester).toUpperCase())
     );
-    const classById = new Map(activeClasses.map((item) => [String(item.classId), item]));
     const gradeLevels = ['X', 'XI', 'XII'].map((level) => {
       const levelClasses = activeClasses.filter((item) => String(item.tingkat || '').toUpperCase() === level);
       const ids = new Set(levelClasses.map((item) => String(item.classId)));
@@ -361,8 +360,7 @@ export default function AdminPage() {
       totalDrafts,
       totalMissing,
       completionPercent,
-      attentionClasses,
-      classById
+      attentionClasses
     };
   }, [records, users, activeYear, activeSemester, completeness?.classes]);
   useEffect(() => {
