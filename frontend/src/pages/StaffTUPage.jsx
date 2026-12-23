@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../AuthContext.jsx';
 import { useSearchParams } from 'react-router-dom';
 import {
@@ -8,6 +8,7 @@ import {
   Pencil, Plus, Search, ShieldCheck, Users, X, XCircle
 } from 'lucide-react';
 import Modal from '../components/Modal.jsx';
+import { readGtkDirectoryPreview, writeGtkDirectoryPreview } from '../utils/gtkPreviewStore.js';
 
 const MODULES = [
   { id: 'master', title: 'Data Master', subtitle: 'Data siswa dan guru', icon: Users, tone: 'blue' },
@@ -268,7 +269,7 @@ export default function StaffTUPage() {
   const activeModule = searchParams.get('module') || '';
   const selected = useMemo(() => MODULES.find((item) => item.id === activeModule), [activeModule]);
   const [students, setStudents] = useState(INITIAL_STUDENTS);
-  const [teachers, setTeachers] = useState(INITIAL_TEACHERS);
+  const [teachers, setTeachers] = useState(() => readGtkDirectoryPreview(INITIAL_TEACHERS));
   const [mutations, setMutations] = useState(INITIAL_MUTATIONS);
   const [letters, setLetters] = useState(INITIAL_LETTERS);
   const [assets, setAssets] = useState(INITIAL_ASSETS);
@@ -288,6 +289,12 @@ export default function StaffTUPage() {
   const [notice, setNotice] = useState('');
   const [assetCategory, setAssetCategory] = useState('Semua');
   const [applicantFilter, setApplicantFilter] = useState('Semua');
+
+  useEffect(() => {
+    if (!writeGtkDirectoryPreview(teachers)) {
+      showNotice('Data GTK belum dapat dibagikan ke modul lain pada browser ini.');
+    }
+  }, [teachers]);
 
   const allCount = students.length + teachers.length;
   const waitingMutations = mutations.filter((item) => item.status === 'Menunggu Verifikasi').length;
