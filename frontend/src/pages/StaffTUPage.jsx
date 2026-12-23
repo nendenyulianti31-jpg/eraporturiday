@@ -275,6 +275,7 @@ export default function StaffTUPage() {
   const [roomBookings, setRoomBookings] = useState(INITIAL_ROOM_BOOKINGS);
   const [attendanceRecords, setAttendanceRecords] = useState(INITIAL_ATTENDANCE);
   const [attendanceMonth, setAttendanceMonth] = useState('2026-12');
+  const [attendanceCategory, setAttendanceCategory] = useState('Semua');
   const [assetTab, setAssetTab] = useState('barang');
   const [bookType, setBookType] = useState('induk');
   const [masterTab, setMasterTab] = useState('siswa');
