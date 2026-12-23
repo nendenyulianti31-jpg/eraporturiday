@@ -81,16 +81,9 @@ export const USER_ROLE_GROUPS = [
     label: 'Manajemen & Administrasi Sekolah',
     description: 'Pengelolaan sistem, layanan tata usaha, dan administrasi keuangan.',
     roles: [
-      { value: 'ADMIN', label: 'Admin Sistem', description: 'Pengaturan sistem, akun, hak akses, periode aktif, dan pengendalian aplikasi.' },
+      { value: 'ADMIN', label: 'Super Admin / Operator Dapodik', description: 'Pengaturan sistem, akun, hak akses, data pokok sekolah, validasi, dan integrasi Dapodik.' },
       { value: 'STAF_TU', label: 'Staf Tata Usaha (TU)', description: 'Data master, mutasi siswa, surat-menyurat, sarpras bengkel, dan verifikasi PPDB/SPMB.' },
       { value: 'BENDAHARA', label: 'Bendahara Sekolah', description: 'Tarif, tagihan, verifikasi pembayaran, kuitansi, dan laporan keuangan.' }
-    ]
-  },
-  {
-    label: 'Data & Integrasi',
-    description: 'Pengelolaan data pokok sekolah dan pertukaran data dengan Dapodik.',
-    roles: [
-      { value: 'OPERATOR_DAPODIK', label: 'Operator Dapodik', description: 'Mengelola pemetaan, validasi, penarikan data melalui Bridge Lokal, dan riwayat integrasi Dapodik.' }
     ]
   },
   {
@@ -130,8 +123,7 @@ export const USER_FIELDS = [
     { value: 'P', label: 'Perempuan' }
   ] },
   { name: 'roles', label: 'Hak akses', type: 'multicheck', options: [
-    { value: 'ADMIN', label: 'Admin Sistem' },
-    { value: 'OPERATOR_DAPODIK', label: 'Operator Dapodik' },
+    { value: 'ADMIN', label: 'Super Admin / Operator Dapodik' },
     { value: 'STAF_TU', label: 'Staf TU' },
     { value: 'BENDAHARA', label: 'Bendahara' },
     { value: 'KEPALA_SEKOLAH', label: 'Kepala Sekolah' },
