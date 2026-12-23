@@ -953,7 +953,7 @@ export default function AppShell() {
                 onClick={() => { navigate(to, { viewTransition: true }); setMobileOpen(false); }}
                 className={"mobile-bottom-link relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-lg px-1 py-1.5 text-[10px] font-semibold transition-colors " + (active ? "text-brand-700" : "text-slate-500 hover:bg-canvas")}>
                 {active && <span aria-hidden="true" className="nav-bottom-shared-pill" style={{ viewTransitionName: "active-bottom-nav" }} />}
-                <span className="relative z-10 flex flex-col items-center justify-center gap-1"><Icon size={19} strokeWidth={active ? 2.2 : 1.8} /><span className="max-w-full truncate">{item.label}</span></span>
+                <span className="relative z-10 flex flex-col items-center justify-center gap-1"><Icon size={19} strokeWidth={active ? 2.2 : 1.8} /><span className="max-w-full whitespace-normal break-words text-center leading-3">{item.label}</span></span>
               </button>
             );
           })}
