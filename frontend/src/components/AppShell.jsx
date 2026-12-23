@@ -45,10 +45,14 @@ const iconMap = {
   STAF_TU: [
     { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
     { to: '/tu?module=master', label: 'Data Master', icon: Users },
+    { to: '/tu?module=gtk', label: 'Data GTK', icon: Users },
+    { to: '/tu?module=ppdb', label: 'PPDB / SPMB', icon: GraduationCap },
     { to: '/tu?module=mutasi', label: 'Mutasi Siswa', icon: ArrowLeftRight },
     { to: '/tu?module=surat', label: 'Surat Menyurat', icon: FilePenLine },
-    { to: '/tu?module=inventaris', label: 'Inventaris Bengkel', icon: BriefcaseBusiness },
-    { to: '/tu?module=ppdb', label: 'Verifikasi PPDB/SPMB', icon: ShieldCheck },
+    { to: '/tu?module=inventaris', label: 'Inventaris Sarpras', icon: BriefcaseBusiness },
+    { to: '/tu?module=ruangan', label: 'Peminjaman Ruangan', icon: Building2 },
+    { to: '/tu?module=presensi', label: 'Rekap Presensi', icon: CalendarDays },
+    { to: '/tu?module=buku', label: 'Rekap Buku', icon: Archive },
     { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint }
   ],
   BENDAHARA: [
