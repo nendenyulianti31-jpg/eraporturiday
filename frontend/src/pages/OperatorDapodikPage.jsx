@@ -8,6 +8,7 @@ import {
 const STORAGE_KEY = 'erapor.dapodik.preview.v1';
 
 const MODULES = [
+  { id: 'overview', label: 'Ringkasan', icon: Building2 },
   { id: 'sekolah', label: 'Identitas Sekolah', icon: Building2 },
   { id: 'siswa', label: 'Peserta Didik', icon: GraduationCap },
   { id: 'ptk', label: 'PTK', icon: Users },
@@ -169,7 +170,7 @@ function csvCell(value) {
 
 export default function OperatorDapodikPage() {
   const [data, setData] = useState(readSavedData);
-  const [activeModule, setActiveModule] = useState('sekolah');
+  const [activeModule, setActiveModule] = useState('overview');
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('Semua Status');
   const [sort, setSort] = useState({ key: '', direction: 'asc' });
@@ -383,7 +384,48 @@ export default function OperatorDapodikPage() {
         })}
       </nav>
 
-      {activeModule === 'bridge' ? (
+      {activeModule === 'overview' ? (
+        <div className="space-y-4">
+          <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            {[
+              ['Peserta Didik', data.siswa.length],
+              ['PTK', data.ptk.length],
+              ['Rombongan Belajar', data.rombel.length],
+              ['Pembelajaran', data.pembelajaran.length]
+            ].map(([label, value]) => (
+              <div key={label} className="rounded-xl border border-line bg-white p-4 shadow-sm">
+                <p className="text-xs font-medium text-muted">{label}</p>
+                <p className="mt-2 text-2xl font-bold tabular-nums text-ink">{value}</p>
+              </div>
+            ))}
+          </section>
+          <section className="grid gap-4 lg:grid-cols-[1.2fr_.8fr]">
+            <div className="rounded-2xl border border-line bg-white p-4 shadow-sm sm:p-5">
+              <h2 className="text-sm font-semibold text-ink">Modul Operator Dapodik</h2>
+              <div className="mt-3 divide-y divide-line">
+                {MODULES.filter((module) => module.id !== 'overview').map((module) => {
+                  const Icon = module.icon;
+                  return <button key={module.id} type="button" onClick={() => setModule(module.id)} className="flex min-h-12 w-full items-center gap-3 py-2 text-left text-sm text-ink hover:text-brand-700">
+                    <Icon size={17} className="shrink-0 text-brand-700"/><span className="flex-1">{module.label}</span><span className="text-xs text-muted">Buka</span>
+                  </button>;
+                })}
+              </div>
+            </div>
+            <div className="space-y-3">
+              <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4">
+                <div className="flex items-center gap-2 text-amber-900"><AlertTriangle size={16}/><h2 className="text-sm font-semibold">Bridge Lokal belum terpasang</h2></div>
+                <p className="mt-2 text-xs leading-5 text-amber-900">Koneksi ke Dapodik sekolah belum aktif. Angka di halaman ini berasal dari data simulasi preview, bukan data Dapodik langsung.</p>
+                <button type="button" onClick={() => setModule('bridge')} className="mt-3 text-xs font-semibold text-amber-950 underline underline-offset-2">Siapkan koneksi Bridge</button>
+              </div>
+              <div className="rounded-2xl border border-line bg-white p-4">
+                <h2 className="text-sm font-semibold text-ink">Aktivitas terakhir</h2>
+                <p className="mt-2 text-xs text-muted">{data.riwayat[0]?.date || 'Belum ada aktivitas pemeriksaan atau sinkronisasi.'}</p>
+                <button type="button" onClick={() => setModule('riwayat')} className="mt-3 text-xs font-semibold text-brand-700">Lihat riwayat</button>
+              </div>
+            </div>
+          </section>
+        </div>
+      ) : activeModule === 'bridge' ? (
         <div className="space-y-4">
           <section className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm">
             <div className="flex flex-col gap-3 border-b border-line p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
