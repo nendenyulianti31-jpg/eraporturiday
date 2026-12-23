@@ -10,6 +10,30 @@ import {
 import Modal from '../components/Modal.jsx';
 import { DEFAULT_GTK_DIRECTORY, readGtkDirectoryPreview, writeGtkDirectoryPreview } from '../utils/gtkPreviewStore.js';
 import { readTuTaskPreview, writeTuTaskPreview } from '../utils/tuTaskPreviewStore.js';
+import { readAdminApprovalPreview, upsertAdminApprovalPreview, updateAdminApprovalPreview } from '../utils/adminApprovalPreviewStore.js';
+
+const MUTATIONS_STORAGE_KEY = 'siakad.staff-tu.mutations.preview.v1';
+const APPLICANTS_STORAGE_KEY = 'siakad.staff-tu.applicants.preview.v1';
+
+function readStaffTuCollection(key, fallback) {
+  if (typeof window === 'undefined') return fallback;
+  try {
+    const stored = JSON.parse(window.localStorage.getItem(key) || 'null');
+    return Array.isArray(stored) ? stored : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function writeStaffTuCollection(key, rows) {
+  if (typeof window === 'undefined') return false;
+  try {
+    window.localStorage.setItem(key, JSON.stringify(rows));
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 const MODULES = [
   { id: 'master', title: 'Data Master', subtitle: 'Data siswa dan guru', icon: Users, tone: 'blue' },
@@ -268,10 +292,10 @@ export default function StaffTUPage() {
   const [students, setStudents] = useState(INITIAL_STUDENTS);
   const [teachers, setTeachers] = useState(() => readGtkDirectoryPreview(INITIAL_TEACHERS));
   const [tuTasks, setTuTasks] = useState(readTuTaskPreview);
-  const [mutations, setMutations] = useState(INITIAL_MUTATIONS);
+  const [mutations, setMutations] = useState(() => readStaffTuCollection(MUTATIONS_STORAGE_KEY, INITIAL_MUTATIONS));
   const [letters, setLetters] = useState(INITIAL_LETTERS);
   const [assets, setAssets] = useState(INITIAL_ASSETS);
-  const [applicants, setApplicants] = useState(INITIAL_APPLICANTS);
+  const [applicants, setApplicants] = useState(() => readStaffTuCollection(APPLICANTS_STORAGE_KEY, INITIAL_APPLICANTS));
   const [roomBookings, setRoomBookings] = useState(INITIAL_ROOM_BOOKINGS);
   const [attendanceRecords, setAttendanceRecords] = useState(INITIAL_ATTENDANCE);
   const [attendanceMonth, setAttendanceMonth] = useState('2026-12');
@@ -301,6 +325,40 @@ export default function StaffTUPage() {
     return () => {
       window.removeEventListener('storage', refreshTasks);
       window.removeEventListener('siakad:tu-tasks-updated', refreshTasks);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!writeStaffTuCollection(MUTATIONS_STORAGE_KEY, mutations)) {
+      showNotice('Data mutasi belum dapat disimpan pada penyimpanan browser.');
+    }
+  }, [mutations]);
+
+  useEffect(() => {
+    if (!writeStaffTuCollection(APPLICANTS_STORAGE_KEY, applicants)) {
+      showNotice('Data PPDB/SPMB belum dapat disimpan pada penyimpanan browser.');
+    }
+  }, [applicants]);
+
+  useEffect(() => {
+    const refreshApprovals = () => {
+      const approvals = readAdminApprovalPreview().filter((item) => item.source === 'staff-tu');
+      const byId = new Map(approvals.map((item) => [item.id, item]));
+      setMutations((items) => items.map((item) => {
+        const approval = byId.get(item.id);
+        return approval ? { ...item, status: approval.status, approvalNote: approval.decisionNote || '' } : item;
+      }));
+      setApplicants((items) => items.map((item) => {
+        const approval = byId.get(item.id);
+        return approval ? { ...item, status: approval.status, approvalNote: approval.decisionNote || '' } : item;
+      }));
+    };
+    refreshApprovals();
+    window.addEventListener('storage', refreshApprovals);
+    window.addEventListener('siakad:approval-updated', refreshApprovals);
+    return () => {
+      window.removeEventListener('storage', refreshApprovals);
+      window.removeEventListener('siakad:approval-updated', refreshApprovals);
     };
   }, []);
 
@@ -337,31 +395,52 @@ export default function StaffTUPage() {
     const record = { ...current.record, ...values, id };
     if (current.kind === 'student') setStudents((items) => current.mode === 'edit' ? items.map((item) => item.id === id ? record : item) : [record, ...items]);
     if (current.kind === 'teacher' || current.kind === 'gtk') setTeachers((items) => current.mode === 'edit' ? items.map((item) => item.id === id ? record : item) : [record, ...items]);
-    if (current.kind === 'mutation') setMutations((items) => current.mode === 'edit' ? items.map((item) => item.id === id ? record : item) : [{ ...record, status: 'Menunggu Verifikasi' }, ...items]);
+    if (current.kind === 'mutation') {
+      const mutation = { ...record, status: 'Menunggu Persetujuan Kepala TU' };
+      setMutations((items) => current.mode === 'edit' ? items.map((item) => item.id === id ? mutation : item) : [mutation, ...items]);
+      const approval = {
+        id, module: 'persetujuan', requestType: 'mutasi', source: 'staff-tu',
+        title: mutation.type + ' · ' + mutation.student,
+        owner: 'Staf TU', unit: 'Mutasi Siswa', date: mutation.date, due: mutation.date,
+        priority: 'Normal', status: 'Menunggu Persetujuan Kepala TU',
+        detail: mutation.reason || 'Pengajuan mutasi siswa dari Staf TU.',
+        student: mutation.student, nis: mutation.nis, className: mutation.className,
+        type: mutation.type, destination: mutation.destination, reason: mutation.reason || ''
+      };
+      if (!upsertAdminApprovalPreview(approval)) showNotice('Pengajuan mutasi gagal dikirim ke Kepala TU. Coba simpan kembali.');
+    }
     if (current.kind === 'letter') setLetters((items) => current.mode === 'edit' ? items.map((item) => item.id === id ? record : item) : [record, ...items]);
     if (current.kind === 'asset') setAssets((items) => current.mode === 'edit' ? items.map((item) => item.id === id ? record : item) : [record, ...items]);
     if (current.kind === 'roomBooking') setRoomBookings((items) => current.mode === 'edit' ? items.map((item) => item.id === id ? record : item) : [record, ...items]);
     if (current.kind === 'attendance') setAttendanceRecords((items) => current.mode === 'edit' ? items.map((item) => item.id === id ? record : item) : [{ ...record, source: 'Input TU' }, ...items]);
     if (current.kind === 'applicant') {
+      const docs = {
+        kk: Boolean(values.kk || values.kkFile?.name),
+        akta: Boolean(values.akta || values.aktaFile?.name),
+        ijazah: Boolean(values.ijazah || values.ijazahFile?.name),
+        photo: Boolean(values.photo)
+      };
       const applicant = {
         ...record,
-        docFiles: { kk: values.kkFile || null, akta: values.aktaFile || null, ijazah: values.ijazahFile || null },
-        docs: {
-          kk: Boolean(values.kk || values.kkFile?.name),
-          akta: Boolean(values.akta || values.aktaFile?.name),
-          ijazah: Boolean(values.ijazah || values.ijazahFile?.name),
-          photo: Boolean(values.photo)
+        docFiles: {
+          kk: values.kkFile?.name ? { name: values.kkFile.name } : null,
+          akta: values.aktaFile?.name ? { name: values.aktaFile.name } : null,
+          ijazah: values.ijazahFile?.name ? { name: values.ijazahFile.name } : null
         },
-        status: 'Menunggu Verifikasi'
+        docs,
+        status: Object.values(docs).every(Boolean) ? 'Siap Diajukan' : 'Perlu Dilengkapi'
       };
       delete applicant.kk; delete applicant.akta; delete applicant.ijazah; delete applicant.photo;
       delete applicant.kkFile; delete applicant.aktaFile; delete applicant.ijazahFile;
       setApplicants((items) => current.mode === 'edit' ? items.map((item) => item.id === id ? applicant : item) : [applicant, ...items]);
     }
     setModal(null);
-    showNotice(current.mode === 'edit' ? 'Perubahan tersimpan pada simulasi preview.' : 'Data ditambahkan ke simulasi preview.');
+    if (current.kind === 'mutation') {
+      showNotice('Pengajuan mutasi dikirim ke menu Persetujuan Administrasi Kepala TU.');
+    } else {
+      showNotice(current.mode === 'edit' ? 'Perubahan tersimpan pada simulasi preview.' : 'Data ditambahkan ke simulasi preview.');
+    }
   }
-
   function startCreate(kind) {
     const map = {
       siswa: { kind: 'student', prefix: 'S', title: 'Tambah data siswa', fields: MASTER_FIELDS.siswa },
@@ -445,6 +524,33 @@ export default function StaffTUPage() {
     event.target.value = '';
   }
 
+  function submitApplicantForApproval(record) {
+    const requiredDocs = ['kk', 'akta', 'ijazah', 'photo'];
+    const complete = requiredDocs.every((key) => Boolean(record.docs?.[key]));
+    if (!complete) {
+      showNotice('Lengkapi checklist KK, Akta, Ijazah/SKL, dan pas foto terlebih dahulu.');
+      return;
+    }
+    const approval = {
+      id: record.id, module: 'persetujuan', requestType: 'ppdb', source: 'staff-tu',
+      title: 'Verifikasi PPDB · ' + record.fullName,
+      owner: 'Staf TU', unit: 'PPDB / SPMB', date: record.date, due: record.date,
+      priority: 'Normal', status: 'Menunggu Persetujuan Kepala TU',
+      detail: 'Pemeriksaan administrasi pendaftar PPDB/SPMB. Seluruh dokumen wajib telah dicentang oleh Staf TU.',
+      fullName: record.fullName, nisn: record.nisn, origin: record.origin, major: record.major,
+      phone: record.phone, address: record.address, docs: record.docs,
+      documentNames: record.docFiles || {}
+    };
+    if (!upsertAdminApprovalPreview(approval)) {
+      showNotice('Pengajuan PPDB/SPMB gagal dikirim ke Kepala TU. Coba kembali.');
+      return;
+    }
+    const updated = { ...record, status: 'Menunggu Persetujuan Kepala TU', approvalNote: '' };
+    setApplicants((items) => items.map((item) => item.id === record.id ? updated : item));
+    setDetail({ kind: 'applicant', record: updated });
+    showNotice('Berkas PPDB/SPMB dikirim ke Persetujuan Administrasi Kepala TU.');
+  }
+
   function updateMutationStatus(record, status) {
     setMutations((items) => items.map((item) => item.id === record.id ? { ...item, status } : item));
     setDetail(null);
@@ -457,6 +563,7 @@ export default function StaffTUPage() {
       : record.generatedNis;
     const updated = { ...record, status, generatedNis };
     setApplicants((items) => items.map((item) => item.id === record.id ? updated : item));
+    updateAdminApprovalPreview(record.id, { status, decisionNote: status === 'Ditolak' ? 'Pendaftaran tidak diterima oleh Staf TU.' : '' });
     if (status === 'Diterima') {
       setStudents((items) => items.some((item) => item.nis === generatedNis) ? items : [{
         id: 'S-' + generatedNis, nis: generatedNis, nisn: record.nisn, fullName: record.fullName,
@@ -468,13 +575,18 @@ export default function StaffTUPage() {
   }
 
   function toggleDocument(record, key) {
+    let updatedRecord = record;
     setApplicants((items) => items.map((item) => {
       if (item.id !== record.id) return item;
       const docs = { ...item.docs, [key]: !item.docs?.[key] };
       const complete = Object.values(docs).every(Boolean);
-      return { ...item, docs, status: complete ? 'Terverifikasi' : 'Perlu Dilengkapi' };
+      const status = ['Diterima', 'Ditolak', 'Disetujui', 'Menunggu Persetujuan Kepala TU'].includes(item.status)
+        ? item.status
+        : complete ? 'Siap Diajukan' : 'Perlu Dilengkapi';
+      updatedRecord = { ...item, docs, status };
+      return updatedRecord;
     }));
-    setDetail((current) => current?.id === record.id ? { ...current, docs: { ...current.docs, [key]: !current.docs?.[key] } } : current);
+    setDetail((current) => current?.id === record.id ? { ...current, ...updatedRecord } : current);
   }
 
   function exportRows(filename, rows) {
@@ -685,7 +797,7 @@ export default function StaffTUPage() {
       <div className="space-y-4">
         {moduleHeader('Mutasi Siswa', 'Catat perpindahan siswa dan tindak lanjuti berkas administrasinya.', 'Catat Mutasi', () => startCreate('mutation'), ArrowLeftRight)}
         <div className="rounded-2xl border border-line bg-white p-4 shadow-sm">
-          <div className="mb-3 flex flex-col gap-2 sm:flex-row">{searchBar('Cari nama siswa atau nomor mutasi...')}<select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="field-control min-h-10 sm:w-52"><option>Semua</option><option>Menunggu Verifikasi</option><option>Selesai</option><option>Ditolak</option></select></div>
+          <div className="mb-3 flex flex-col gap-2 sm:flex-row">{searchBar('Cari nama siswa atau nomor mutasi...')}<select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="field-control min-h-10 sm:w-52"><option>Semua</option><option>Menunggu Persetujuan Kepala TU</option><option>Disetujui</option><option>Perlu Dilengkapi</option><option>Ditolak</option></select></div>
           <TableWrap><thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr>{['Nomor', 'Tanggal', 'Siswa', 'Jenis', 'Tujuan / asal', 'Status', 'Aksi'].map((x) => <th key={x} className="px-4 py-3">{x}</th>)}</tr></thead><tbody className="divide-y divide-line">{visibleMutations.map((item) => <tr key={item.id} className="hover:bg-slate-50/70"><td className="px-4 py-3 text-xs font-semibold text-slate-500">{item.id}</td><td className="px-4 py-3 whitespace-nowrap">{formatDate(item.date)}</td><td className="px-4 py-3 font-semibold text-ink">{item.student}<p className="text-[11px] font-normal text-muted">{item.nis} · {item.className}</p></td><td className="px-4 py-3">{item.type}</td><td className="px-4 py-3">{item.destination}</td><td className="px-4 py-3"><StatusPill value={item.status}/></td><td className="px-4 py-3 text-right"><button type="button" onClick={() => setDetail({ kind: 'mutation', record: item })} className="button-secondary min-h-8 gap-1 px-2.5 text-xs">Proses <ChevronRight size={13}/></button></td></tr>)}</tbody></TableWrap>
           {!visibleMutations.length && <EmptyRows/>}
         </div>
@@ -725,11 +837,11 @@ export default function StaffTUPage() {
     if (!detail) return null;
     const record = detail.record;
     const close = () => setDetail(null);
-    if (detail.kind === 'mutation') return <DetailModal title={record.student} subtitle={record.id + ' · ' + record.type} onClose={close} footer={<><button type="button" onClick={() => updateMutationStatus(record, 'Ditolak')} className="button-secondary min-h-10">Tolak</button><button type="button" onClick={() => updateMutationStatus(record, 'Selesai')} className="button-primary min-h-10 gap-2"><Check size={15}/>Selesaikan</button></>}><DetailLine label="Tanggal" value={formatDate(record.date)}/><DetailLine label="NIS / Kelas" value={record.nis + ' · ' + record.className}/><DetailLine label="Sekolah tujuan / asal" value={record.destination}/><DetailLine label="Alasan" value={record.reason}/><DetailLine label="Status" value={<StatusPill value={record.status}/>}/></DetailModal>;
+    if (detail.kind === 'mutation') return <DetailModal title={record.student} subtitle={record.id + ' · ' + record.type} onClose={close} footer={<>{!['Menunggu Persetujuan Kepala TU','Disetujui','Ditolak'].includes(record.status)&&<button type="button" onClick={() => { setDetail(null); editRecord('mutation', record); }} className="button-secondary min-h-10 gap-2"><Pencil size={15}/>Edit pengajuan</button>}<button type="button" onClick={close} className="button-primary min-h-10">Tutup</button></>}><DetailLine label="Tanggal" value={formatDate(record.date)}/><DetailLine label="NIS / Kelas" value={record.nis + ' · ' + record.className}/><DetailLine label="Sekolah tujuan / asal" value={record.destination}/><DetailLine label="Alasan" value={record.reason}/><DetailLine label="Catatan Kepala TU" value={record.approvalNote}/><DetailLine label="Status" value={<StatusPill value={record.status}/>}/></DetailModal>;
     if (detail.kind === 'applicant') {
       const current = applicants.find((item) => item.id === record.id) || record;
       const docLabels = [{ key: 'kk', label: 'Kartu Keluarga' }, { key: 'akta', label: 'Akta Kelahiran' }, { key: 'ijazah', label: 'Ijazah / SKL' }, { key: 'photo', label: 'Pas foto' }];
-      return <DetailModal title={current.fullName} subtitle={current.id + ' · Pendaftar ' + formatDate(current.date)} onClose={close} footer={<><button type="button" onClick={() => updateApplicantStatus(current, 'Ditolak')} className="button-secondary min-h-10">Tolak</button><button type="button" onClick={() => updateApplicantStatus(current, Object.values(current.docs).every(Boolean) ? 'Diterima' : 'Perlu Dilengkapi')} className="button-primary min-h-10 gap-2"><Check size={15}/>Tetapkan hasil</button></>}><div className="grid gap-3 sm:grid-cols-2"><DetailLine label="NISN" value={current.nisn}/><DetailLine label="NIS hasil generate" value={current.generatedNis || 'Dibuat saat diterima'}/><DetailLine label="Tempat / tanggal lahir" value={(current.birthPlace || '—') + ' / ' + formatDate(current.birthDate)}/><DetailLine label="Nama orang tua" value={(current.fatherName || '—') + ' / ' + (current.motherName || '—')}/><DetailLine label="Berkas scan" value={['kk','akta','ijazah'].map((key)=>current.docFiles?.[key]?.name || 'Belum ada').join(' · ')}/><DetailLine label="Asal sekolah" value={current.origin}/><DetailLine label="Pilihan jurusan" value={current.major}/><DetailLine label="No. HP orang tua" value={current.phone}/></div><DetailLine label="Alamat" value={current.address}/><div className="rounded-xl border border-line p-3"><p className="mb-2 text-xs font-bold text-ink">Checklist dokumen</p><div className="space-y-2">{docLabels.map((doc) => <label key={doc.key} className="flex min-h-10 items-center gap-3 rounded-lg px-2 hover:bg-slate-50"><input type="checkbox" checked={Boolean(current.docs?.[doc.key])} onChange={() => toggleDocument(current, doc.key)} className="h-4 w-4 rounded border-line text-brand-600"/><span className="flex-1 text-sm text-ink">{doc.label}</span>{current.docs?.[doc.key] ? <StatusPill value="Terverifikasi"/> : <StatusPill value="Perlu Dilengkapi"/>}</label>)}</div></div><DetailLine label="Status" value={<StatusPill value={current.status}/>}/></DetailModal>;
+      return <DetailModal title={current.fullName} subtitle={current.id + ' · Pendaftar ' + formatDate(current.date)} onClose={close} footer={<>{current.status === 'Disetujui' ? <><button type="button" onClick={() => updateApplicantStatus(current, 'Ditolak')} className="button-secondary min-h-10">Tidak diterima</button><button type="button" onClick={() => updateApplicantStatus(current, 'Diterima')} className="button-primary min-h-10 gap-2"><Check size={15}/>Tetapkan diterima</button></> : current.status === 'Menunggu Persetujuan Kepala TU' ? <span className="self-center text-xs font-semibold text-amber-700">Menunggu keputusan Kepala TU</span> : ['Diterima','Ditolak'].includes(current.status) ? <StatusPill value={current.status}/> : Object.values(current.docs || {}).every(Boolean) ? <button type="button" onClick={() => submitApplicantForApproval(current)} className="button-primary min-h-10 gap-2"><Check size={15}/>{current.status === 'Perlu Dilengkapi' ? 'Ajukan Ulang ke Kepala TU' : 'Ajukan ke Kepala TU'}</button> : <span className="self-center text-xs text-amber-700">Lengkapi semua dokumen sebelum mengajukan.</span>}<button type="button" onClick={close} className="button-secondary min-h-10">Tutup</button></>}><div className="grid gap-3 sm:grid-cols-2"><DetailLine label="NISN" value={current.nisn}/><DetailLine label="NIS hasil generate" value={current.generatedNis || 'Dibuat saat diterima'}/><DetailLine label="Tempat / tanggal lahir" value={(current.birthPlace || '—') + ' / ' + formatDate(current.birthDate)}/><DetailLine label="Nama orang tua" value={(current.fatherName || '—') + ' / ' + (current.motherName || '—')}/><DetailLine label="Berkas scan" value={['kk','akta','ijazah'].map((key)=>current.docFiles?.[key]?.name || 'Belum ada').join(' · ')}/><DetailLine label="Asal sekolah" value={current.origin}/><DetailLine label="Pilihan jurusan" value={current.major}/><DetailLine label="No. HP orang tua" value={current.phone}/></div><DetailLine label="Alamat" value={current.address}/><DetailLine label="Catatan Kepala TU" value={current.approvalNote}/><div className="rounded-xl border border-line p-3"><p className="mb-2 text-xs font-bold text-ink">Checklist dokumen</p><div className="space-y-2">{docLabels.map((doc) => <label key={doc.key} className="flex min-h-10 items-center gap-3 rounded-lg px-2 hover:bg-slate-50"><input type="checkbox" checked={Boolean(current.docs?.[doc.key])} onChange={() => toggleDocument(current, doc.key)} className="h-4 w-4 rounded border-line text-brand-600"/><span className="flex-1 text-sm text-ink">{doc.label}</span>{current.docs?.[doc.key] ? <StatusPill value="Terverifikasi"/> : <StatusPill value="Perlu Dilengkapi"/>}</label>)}</div></div><DetailLine label="Status" value={<StatusPill value={current.status}/>}/></DetailModal>;
     }
     if (detail.kind === 'letter') return <DetailModal title={record.subject} subtitle={record.number} onClose={close} footer={<button type="button" onClick={() => { setDetail(null); editRecord('letter', record); }} className="button-primary min-h-10 gap-2"><Pencil size={15}/>Edit surat</button>}><DetailLine label="Tanggal" value={formatDate(record.date)}/><DetailLine label="Jenis surat" value={record.category}/><DetailLine label={record.direction === 'Masuk' ? 'Pengirim' : 'Tujuan'} value={record.sender}/><DetailLine label="Status" value={<StatusPill value={record.status}/>}/></DetailModal>;
     if (detail.kind === 'asset') return <DetailModal title={record.name} subtitle={record.code} onClose={close} footer={<button type="button" onClick={() => { setDetail(null); editRecord('asset', record); }} className="button-primary min-h-10 gap-2"><Pencil size={15}/>Edit inventaris</button>}><DetailLine label="Kategori" value={record.category}/><DetailLine label="Lokasi" value={record.workshop}/><DetailLine label="Jumlah" value={record.quantity + ' ' + record.unit}/><DetailLine label="Kondisi" value={<StatusPill value={record.condition}/>}/><DetailLine label="Pemeriksaan terakhir" value={formatDate(record.checkedAt)}/></DetailModal>;
