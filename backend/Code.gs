@@ -179,7 +179,7 @@ function dispatchAuthenticated_(action, data, user) {
       return deleteElectiveGroup_(data, user);
     case 'stafftu.students.list':
       requireRole_(user, ['STAF_TU']);
-      return adminListEntity_({ entity: 'Siswa' });
+      return staffTuListStudents_();
     case 'stafftu.students.create':
       requireRole_(user, ['STAF_TU']);
       return adminCreateEntity_({ entity: 'Siswa', record: data.record || {} }, user);
@@ -1743,6 +1743,36 @@ function resetUserPassword_(data, actor) {
 
 function assertAdminEntity_(entity) {
   if (ADMIN_CRUD_ENTITIES.indexOf(entity) === -1) throw apiError_('BAD_REQUEST', 'Entitas tidak tersedia pada CRUD admin.');
+}
+
+function staffTuListStudents_() {
+  const majors = getRows_('Jurusan');
+  const classes = getRows_('Kelas');
+  const majorById = Object.create(null);
+  const classById = Object.create(null);
+  majors.forEach(function (major) { majorById[String(major.jurusanId)] = major; });
+  const classOptions = classes.map(function (classRecord) {
+    const major = majorById[String(classRecord.jurusanId)] || {};
+    const item = {
+      classId: classRecord.classId,
+      className: classRecord.className,
+      jurusanId: classRecord.jurusanId,
+      majorCode: major.code || '',
+      majorName: major.name || '',
+      isActive: toBoolean_(classRecord.isActive)
+    };
+    classById[String(item.classId)] = item;
+    return item;
+  });
+  const records = getRows_('Siswa').map(function (student) {
+    const item = Object.assign({}, student);
+    delete item._rowNumber;
+    const classInfo = classById[String(item.classId)] || {};
+    item.className = classInfo.className || 'Belum ditempatkan';
+    item.major = classInfo.majorCode || classInfo.majorName || '—';
+    return item;
+  });
+  return { entity: 'Siswa', primaryKey: 'studentId', records: records, classes: classOptions };
 }
 
 function adminListEntity_(data) {
