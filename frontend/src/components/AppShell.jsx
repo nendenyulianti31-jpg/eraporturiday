@@ -123,13 +123,11 @@ const iconMap = {
 
 const adminMenuGroups = [
   { label: 'Ringkasan', items: [{ id: 'overview', label: 'Ringkasan', icon: LayoutDashboard }] },
-  { label: 'Data Sekolah', items: [
+  { label: 'Data Sekolah & Integrasi', items: [
     { id: 'settings', label: 'Sekolah & Periode', icon: Settings2 },
     { id: 'Jurusan', label: 'Jurusan', icon: GraduationCap },
     { id: 'Kelas', label: 'Kelas & Wali', icon: School },
-    { id: 'Siswa', label: 'Siswa', icon: ContactRound }
-  ] },
-  { label: 'Data & Integrasi', items: [
+    { id: 'Siswa', label: 'Siswa', icon: ContactRound },
     { id: 'operatorDapodik', label: 'Operator Dapodik', icon: Database }
   ] },
   { label: 'Akademik', items: [
