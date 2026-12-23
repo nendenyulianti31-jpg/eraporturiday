@@ -71,6 +71,22 @@ function FieldControl({ field, value, onChange, choices = [] }) {
       </div>
     );
   }
+  if (field.type === 'currency') {
+    const digits = String(value ?? '').replace(/[^0-9]/g, '');
+    const formatted = digits ? new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Number(digits)) : '';
+    return (
+      <input
+        type="text"
+        inputMode="numeric"
+        value={formatted}
+        onChange={(event) => onChange(event.target.value.replace(/[^0-9]/g, ''))}
+        required={field.required}
+        placeholder={field.placeholder || '0'}
+        className="field-control"
+        aria-label={field.label}
+      />
+    );
+  }
   if (field.type === 'select') {
     return (
       <select value={value ?? ''} onChange={(event) => onChange(event.target.value)} required={field.required} className="field-control">
