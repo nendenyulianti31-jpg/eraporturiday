@@ -31,7 +31,18 @@ const MODULES = {
   laporan:{ title:'Laporan Administrasi', description:'Rekap pekerjaan dan hasil layanan administrasi berdasarkan periode.', action:'', columns:['Kategori','Periode','Penanggung Jawab','Jumlah Catatan','Status'] }
 };
 
-function rowCells(row, module) {\n  if (module === 'monitoring') return [row.id,row.title,row.owner,row.unit,row.due,row.status];\n  if (module === 'persetujuan') return [row.id,row.title,row.owner,row.date,row.priority,row.status];\n  if (module === 'laporan') return [row.unit,row.date,row.owner,'1 catatan',row.status];\n  if (module === 'surat') return [row.id,row.title,row.owner,'Surat',row.date,row.status];\n  if (module === 'mutasi') return [row.id,row.title,row.owner,row.unit,row.date,row.status];\n  if (module === 'inventaris') return [row.id,row.title,row.owner,row.unit,row.date,row.status];\n  if (module === 'ppdb') return [row.id,row.title,row.owner,row.unit,row.date,row.status];\n  return [row.id,row.title,row.owner,row.unit,row.date,row.status];\n}\n\nconst NAV = [
+function rowCells(row, module) {
+  if (module === 'monitoring') return [row.id,row.title,row.owner,row.unit,row.due,row.status];
+  if (module === 'persetujuan') return [row.id,row.title,row.owner,row.date,row.priority,row.status];
+  if (module === 'laporan') return [row.unit,row.date,row.owner,'1 catatan',row.status];
+  if (module === 'surat') return [row.id,row.title,row.owner,'Surat',row.date,row.status];
+  if (module === 'mutasi') return [row.id,row.title,row.owner,row.unit,row.date,row.status];
+  if (module === 'inventaris') return [row.id,row.title,row.owner,row.unit,row.date,row.status];
+  if (module === 'ppdb') return [row.id,row.title,row.owner,row.unit,row.date,row.status];
+  return [row.id,row.title,row.owner,row.unit,row.date,row.status];
+}
+
+const NAV = [
   ['monitoring','Monitoring Pekerjaan TU'],['persetujuan','Persetujuan Administrasi'],
   ['master','Data Master Siswa & PTK'],['mutasi','Mutasi Siswa'],['surat','Surat Menyurat & Disposisi'],
   ['arsip','Kepegawaian & Arsip'],['inventaris','Inventaris & Sarpras'],['ppdb','PPDB / SPMB'],['laporan','Laporan Administrasi']
