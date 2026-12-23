@@ -41,7 +41,7 @@ export default function RoleAccessPage() {
             <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-brand-600 text-white"><BookOpen size={22}/></div>
             <div className="min-w-0">
               <p className="text-xs font-semibold text-brand-700">SMK Tutwuri Handayani · Cimahi</p>
-              <h1 className="mt-1 truncate text-lg font-bold tracking-tight text-ink">Ruang akses SIAKAD</h1>
+              <h1 className="mt-1 whitespace-normal break-words text-lg font-bold tracking-tight text-ink">Ruang akses SIAKAD</h1>
             </div>
           </div>
           <button type="button" onClick={handleLogout} disabled={loggingOut} className="button-secondary min-h-10 gap-2 self-start sm:self-auto">
