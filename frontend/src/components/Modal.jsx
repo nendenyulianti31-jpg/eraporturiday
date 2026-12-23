@@ -21,6 +21,30 @@ function FieldControl({ field, value, onChange, choices = [] }) {
         return [...roleOptions.values()];
       })()
     : configuredOptions;
+  if (field.type === 'file') {
+    return (
+      <div className="space-y-2">
+        <input
+          type="file"
+          accept={field.accept || undefined}
+          multiple={Boolean(field.multiple)}
+          onChange={(event) => {
+            const files = Array.from(event.target.files || []).map((file) => ({
+              name: file.name, size: file.size, type: file.type, lastModified: file.lastModified
+            }));
+            onChange(field.multiple ? files : (files[0] || null));
+          }}
+          className="field-control file:mr-3 file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-brand-700"
+          aria-label={field.label}
+        />
+        {value && (Array.isArray(value) ? value.length > 0 : value.name) && (
+          <p className="break-all text-[11px] text-muted">
+            {Array.isArray(value) ? value.map((file) => file.name).join(', ') : value.name}
+          </p>
+        )}
+      </div>
+    );
+  }
   if (field.type === 'checkbox') {
     return (
       <label className="modal-checkbox-control flex items-center gap-3 rounded-xl border border-line px-3 py-3 text-sm text-ink">
@@ -130,6 +154,15 @@ export default function Modal({ title, description, fields, record, choices = {}
     setSubmitting(true);
     setFormError('');
     try {
+      const missing = fields.find((field) => field.required && (
+        field.type === 'file'
+          ? !(Array.isArray(values[field.name]) ? values[field.name].length : values[field.name]?.name)
+          : !String(values[field.name] ?? '').trim()
+      ));
+      if (missing) {
+        setFormError('Lengkapi ' + missing.label + ' terlebih dahulu.');
+        return;
+      }
       await onSubmit(values);
     } catch (error) {
       setFormError(error.message || 'Data belum dapat disimpan.');
