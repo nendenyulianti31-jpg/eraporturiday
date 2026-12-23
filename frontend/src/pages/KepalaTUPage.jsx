@@ -87,7 +87,7 @@ const NAV = [
 ];
 
 function Pill({ value }) {
-  const tone = value?.includes('Menunggu') || value === 'Perlu Dilengkapi' ? 'bg-amber-50 text-amber-700 border-amber-200'
+  const tone = value?.includes('Menunggu') || value?.includes('Pending') || value === 'Perlu Dilengkapi' ? 'bg-amber-50 text-amber-700 border-amber-200'
     : value === 'Disetujui' || value === 'Selesai' ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
     : value === 'Ditolak' ? 'bg-red-50 text-red-700 border-red-200' : 'bg-slate-50 text-slate-600 border-slate-200';
   return <span className={'inline-flex rounded-full border px-2.5 py-1 text-[11px] font-semibold '+tone}>{value}</span>;
