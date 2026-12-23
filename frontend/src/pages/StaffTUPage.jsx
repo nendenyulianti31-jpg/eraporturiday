@@ -9,9 +9,11 @@ import {
 } from 'lucide-react';
 import Modal from '../components/Modal.jsx';
 import { DEFAULT_GTK_DIRECTORY, readGtkDirectoryPreview, writeGtkDirectoryPreview } from '../utils/gtkPreviewStore.js';
+import { readTuTaskPreview, writeTuTaskPreview } from '../utils/tuTaskPreviewStore.js';
 
 const MODULES = [
   { id: 'master', title: 'Data Master', subtitle: 'Data siswa dan guru', icon: Users, tone: 'blue' },
+  { id: 'tugas', title: 'Tugas dari Kepala TU', subtitle: 'Daftar tugas, tenggat, dan pemeriksaan hasil pekerjaan', icon: ClipboardCheck, tone: 'amber' },
   { id: 'mutasi', title: 'Mutasi Siswa', subtitle: 'Pindah masuk, pindah keluar, dan kelulusan', icon: ArrowLeftRight, tone: 'violet' },
   { id: 'surat', title: 'Surat Menyurat', subtitle: 'Surat masuk, surat keluar, dan arsip', icon: Mail, tone: 'amber' },
   { id: 'inventaris', title: 'Inventaris Sarpras', subtitle: 'Barang masuk, kondisi alat bengkel/lab, dan stok', icon: BriefcaseBusiness, tone: 'emerald' },
@@ -265,6 +267,7 @@ export default function StaffTUPage() {
   const selected = useMemo(() => MODULES.find((item) => item.id === activeModule), [activeModule]);
   const [students, setStudents] = useState(INITIAL_STUDENTS);
   const [teachers, setTeachers] = useState(() => readGtkDirectoryPreview(INITIAL_TEACHERS));
+  const [tuTasks, setTuTasks] = useState(readTuTaskPreview);
   const [mutations, setMutations] = useState(INITIAL_MUTATIONS);
   const [letters, setLetters] = useState(INITIAL_LETTERS);
   const [assets, setAssets] = useState(INITIAL_ASSETS);
@@ -290,6 +293,16 @@ export default function StaffTUPage() {
       showNotice('Data GTK belum dapat dibagikan ke modul lain pada browser ini.');
     }
   }, [teachers]);
+
+  useEffect(() => {
+    const refreshTasks = () => setTuTasks(readTuTaskPreview());
+    window.addEventListener('storage', refreshTasks);
+    window.addEventListener('siakad:tu-tasks-updated', refreshTasks);
+    return () => {
+      window.removeEventListener('storage', refreshTasks);
+      window.removeEventListener('siakad:tu-tasks-updated', refreshTasks);
+    };
+  }, []);
 
   const allCount = students.length + teachers.length;
   const waitingMutations = mutations.filter((item) => item.status === 'Menunggu Verifikasi').length;
@@ -625,6 +638,48 @@ export default function StaffTUPage() {
     );
   }
 
+  function updateTuTaskStatus(task, nextStatus) {
+    const updated = tuTasks.map((item) => item.id === task.id
+      ? { ...item, status: nextStatus, updatedAt: new Date().toISOString(), lastUpdatedBy: user?.fullName || user?.name || user?.username || 'Staf TU' }
+      : item);
+    setTuTasks(updated);
+    if (!writeTuTaskPreview(updated)) {
+      showNotice('Status tugas belum dapat disimpan. Periksa ruang penyimpanan browser.');
+      return;
+    }
+    showNotice(nextStatus === 'Berjalan' ? 'Tugas dimulai.' : 'Pekerjaan dikirim untuk pemeriksaan Kepala TU.');
+  }
+
+  function renderTuTasks() {
+    const person = String(user?.fullName || user?.name || user?.username || '').toLowerCase();
+    const rows = tuTasks
+      .filter((item) => item.assignee === 'Staf TU' || !item.assignee || String(item.assignee).toLowerCase() === person)
+      .filter((item) => [item.id, item.title, item.unit, item.priority, item.status].join(' ').toLowerCase().includes(query.toLowerCase()));
+    return (
+      <div className="space-y-4">
+        <div className="rounded-2xl border border-line bg-white p-4 shadow-sm">
+          <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            {searchBar('Cari tugas, unit, atau status...')}
+            <button type="button" onClick={() => exportRows('tugas-kepala-tu-preview.csv', rows)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button>
+          </div>
+          <TableWrap>
+            <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr>{['ID Tugas','Pekerjaan','Unit','Tenggat','Prioritas','Status','Aksi'].map((label)=><th key={label} className="px-4 py-3">{label}</th>)}</tr></thead>
+            <tbody className="divide-y divide-line">{rows.map((item)=><tr key={item.id} className="hover:bg-slate-50/70">
+              <td className="px-4 py-3 text-xs font-semibold text-muted">{item.id}</td>
+              <td className="min-w-64 px-4 py-3 font-semibold text-ink">{item.title}<p className="mt-1 text-[11px] font-normal text-muted">{item.detail || 'Tidak ada instruksi tambahan.'}</p></td>
+              <td className="px-4 py-3">{item.unit}</td>
+              <td className="px-4 py-3 whitespace-nowrap">{formatDate(item.due)}</td>
+              <td className="px-4 py-3">{item.priority}</td>
+              <td className="px-4 py-3"><StatusPill value={item.status}/></td>
+              <td className="px-4 py-3"><div className="flex flex-wrap gap-1">{item.status === 'Ditugaskan' && <button type="button" onClick={() => updateTuTaskStatus(item,'Berjalan')} className="button-primary min-h-8 px-2.5 text-xs">Mulai</button>}{['Berjalan','Revisi'].includes(item.status) && <button type="button" onClick={() => updateTuTaskStatus(item,'Menunggu Pemeriksaan')} className="button-primary min-h-8 px-2.5 text-xs">Kirim pemeriksaan</button>}{item.status === 'Menunggu Pemeriksaan' && <span className="self-center text-[11px] text-amber-700">Menunggu Kepala TU</span>}{item.status === 'Selesai' && <StatusPill value="Selesai"/>}{item.status === 'Dibatalkan' && <StatusPill value="Dibatalkan"/>}</div></td>
+            </tr>)}</tbody>
+          </TableWrap>
+          {!rows.length && <EmptyRows/>}
+        </div>
+      </div>
+    );
+  }
+
   function renderMutations() {
     return (
       <div className="space-y-4">
@@ -704,7 +759,7 @@ export default function StaffTUPage() {
             <StatCard label="Inventaris perlu tindakan" value={damagedAssets} helper="Perbaikan atau rusak" icon={Package} tone="rose"/>
           </section>
           <section>
-            <div className="mb-3 flex items-center justify-between gap-2"><div><h2 className="text-base font-bold text-ink">Modul Tata Usaha</h2><p className="mt-1 text-xs text-muted">Pilih modul untuk melihat fungsi dan alur kerjanya.</p></div><span className="rounded-full bg-brand-50 px-3 py-1.5 text-[11px] font-semibold text-brand-700">5 modul</span></div>
+            <div className="mb-3 flex items-center justify-between gap-2"><div><h2 className="text-base font-bold text-ink">Modul Tata Usaha</h2><p className="mt-1 text-xs text-muted">Pilih modul untuk melihat fungsi dan alur kerjanya.</p></div><span className="rounded-full bg-brand-50 px-3 py-1.5 text-[11px] font-semibold text-brand-700">{MODULES.length} modul</span></div>
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {MODULES.map((item) => { const Icon = item.icon; return <button key={item.id} type="button" onClick={() => openModule(item.id)} className="group flex min-h-36 items-start gap-3 rounded-2xl border border-line bg-white p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"><span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700"><Icon size={20}/></span><span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-ink">{item.title}</span><span className="mt-1 block text-xs leading-5 text-muted">{item.subtitle}</span><span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-brand-700">Buka modul <ChevronRight size={14}/></span></span></button>; })}
             </div>
@@ -716,6 +771,7 @@ export default function StaffTUPage() {
         </div>
       ) : (
         <section>
+          {activeModule === 'tugas' && renderTuTasks()}
           {activeModule === 'master' && renderMaster()}
           {activeModule === 'gtk' && renderGtk()}
           {activeModule === 'presensi' && renderAttendance()}
