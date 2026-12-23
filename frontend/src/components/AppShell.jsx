@@ -63,6 +63,11 @@ const iconMap = {
     { to: '/bendahara?module=verifikasi', label: 'Verifikasi Pembayaran', icon: ShieldCheck },
     { to: '/bendahara?module=kuitansi', label: 'Kuitansi', icon: Receipt },
     { to: '/bendahara?module=laporan', label: 'Laporan Keuangan', icon: BarChart3 },
+    { to: '/bendahara?module=komponen-honor', label: 'Komponen Honor', icon: Receipt },
+    { to: '/bendahara?module=penggajian', label: 'Penggajian', icon: Wallet },
+    { to: '/bendahara?module=slip-gaji', label: 'Slip Gaji', icon: FileText },
+    { to: '/bendahara?module=tanda-terima', label: 'Tanda Terima Honor', icon: ClipboardCheck },
+    { to: '/bendahara?module=laporan-penggajian', label: 'Laporan Penggajian', icon: BarChart3 },
     { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint }
   ],
   WAKA_KURIKULUM: [
@@ -424,7 +429,7 @@ export default function AppShell() {
       '/teacher/learning',
       '/teacher/attendance-journal',
       '/tu', '/tu?module=master', '/tu?module=mutasi', '/tu?module=surat', '/tu?module=inventaris', '/tu?module=ppdb',
-      '/bendahara', '/bendahara?module=tarif', '/bendahara?module=tagihan', '/bendahara?module=tunggakan', '/bendahara?module=verifikasi', '/bendahara?module=kuitansi', '/bendahara?module=laporan',
+      '/bendahara', '/bendahara?module=tarif', '/bendahara?module=tagihan', '/bendahara?module=tunggakan', '/bendahara?module=verifikasi', '/bendahara?module=kuitansi', '/bendahara?module=laporan', '/bendahara?module=komponen-honor', '/bendahara?module=penggajian', '/bendahara?module=slip-gaji', '/bendahara?module=tanda-terima', '/bendahara?module=laporan-penggajian',
       '/kepala-sekolah', '/kepala-sekolah?module=persetujuan', '/kepala-sekolah?module=monitoring',
       '/waka-kurikulum', '/waka-kurikulum?module=jadwal', '/waka-kurikulum?module=beban', '/waka-kurikulum?module=erapor', '/waka-kurikulum?module=kalender',
       '/waka-kesiswaan', '/waka-kesiswaan?module=kedisiplinan', '/waka-kesiswaan?module=ekstrakurikuler', '/waka-kesiswaan?module=ppdb',
