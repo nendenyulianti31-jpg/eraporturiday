@@ -314,6 +314,23 @@ export default function AdminPage() {
     [completeness?.classes, completenessPage, completenessPageSize]
   );
 
+  const jurusanOverview = useMemo(() => {
+    const activeMajors = records.Jurusan.filter((item) => isActive(item.isActive));
+    const activeClasses = records.Kelas.filter((item) => isActive(item.isActive));
+    const activeSubjects = records.Mapel.filter((item) => isActive(item.isActive));
+    const assignedClasses = activeClasses.filter((item) => item.jurusanId && records.Jurusan.some((major) => String(major.jurusanId) === String(item.jurusanId))).length;
+    const majorSubjects = activeSubjects.filter((item) => item.jurusanId && records.Jurusan.some((major) => String(major.jurusanId) === String(item.jurusanId))).length;
+    const kaprogUsers = users.filter((item) => isActive(item.isActive) && item.roles?.some((role) => ['KAPROG', 'WAKA_HUMASTRI_KAPROG'].includes(role)));
+    return {
+      activeCount: activeMajors.length,
+      inactiveCount: Math.max(0, records.Jurusan.length - activeMajors.length),
+      classCount: assignedClasses,
+      subjectCount: majorSubjects,
+      unassignedClassCount: activeClasses.length - assignedClasses,
+      kaprogUsers
+    };
+  }, [records, users]);
+
   const adminOverview = useMemo(() => {
     const activeStudents = records.Siswa.filter((item) => isActive(item.isActive));
     const activeClasses = records.Kelas.filter((item) => isActive(item.isActive));
@@ -1387,7 +1404,112 @@ export default function AdminPage() {
 
       {section === 'elective' && <ElectiveGroupsPage token={token} />}
 
-      {ENTITY_KEYS.includes(section) && (
+      {section === 'Jurusan' && (
+        <section className="min-w-0 space-y-4">
+          <div className="grid min-w-0 grid-cols-2 gap-3 xl:grid-cols-4">
+            <StatCard label="Program aktif" value={jurusanOverview.activeCount} helper="Program keahlian tersedia" icon={GraduationCap}/>
+            <StatCard label="Kelas terhubung" value={jurusanOverview.classCount} helper="Rombongan belajar aktif" icon={School} tone="green"/>
+            <StatCard label="Mapel jurusan" value={jurusanOverview.subjectCount} helper="Mata pelajaran khusus program" icon={BookOpen} tone="amber"/>
+            <StatCard label="Kelas belum terpetakan" value={jurusanOverview.unassignedClassCount} helper="Kelas aktif tanpa jurusan valid" icon={AlertCircle} tone="slate"/>
+          </div>
+
+          <section className="overflow-hidden rounded-xl border border-line bg-white shadow-sm">
+            <div className="flex flex-col gap-3 border-b border-line p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+              <div className="min-w-0">
+                <h2 className="text-sm font-bold text-ink">Program Keahlian</h2>
+                <p className="mt-1 text-[11px] text-muted">{records.Jurusan.length} program terdaftar · {jurusanOverview.kaprogUsers.length} akun Kaprog aktif</p>
+              </div>
+              <button type="button" onClick={() => openCreate('Jurusan')} className="button-primary inline-flex min-h-10 items-center justify-center gap-2">
+                <Plus size={15}/> Tambah Jurusan
+              </button>
+            </div>
+
+            <div className="border-b border-line px-4 py-3 sm:px-5">
+              <AdvancedTableToolbar
+                search={search}
+                onSearch={(value) => {setSearch(value);setPage(1);}}
+                columns={entityFilterColumns}
+                filterKey={filterKey}
+                onFilterKey={(value) => {setFilterKey(value);setPage(1);}}
+                filterValue={filterValue}
+                onFilterValue={(value) => {setFilterValue(value);setPage(1);}}
+                sortKey={sortKey}
+                onSortKey={(value) => {setSortKey(value);setPage(1);}}
+                sortDirection={sortDirection}
+                onSortDirection={(value) => {setSortDirection(value);setPage(1);}}
+                onReset={() => {setSearch('');setFilterKey('');setFilterValue('');setSortKey('');setSortDirection('asc');setPage(1);}}
+              />
+            </div>
+
+            {records.Jurusan.length === 0 ? (
+              <EmptyState title="Belum ada jurusan" description="Tambahkan program keahlian pertama untuk mulai mengelola kelas dan mata pelajaran berdasarkan jurusan."/>
+            ) : filteredEntityRows.length === 0 ? (
+              <EmptyState title="Jurusan tidak ditemukan" description="Coba kata kunci atau filter yang berbeda."/>
+            ) : (
+              <>
+                <div className="w-full max-w-full overflow-x-auto" role="region" aria-label="Daftar program keahlian" tabIndex={0}>
+                  <table className="mobile-card-table mobile-card-table-admin-entity w-full min-w-[760px] table-auto text-left">
+                    <thead className="bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                      <tr>
+                        <th className="px-4 py-3">Program Keahlian</th>
+                        <th className="px-4 py-3">Kode</th>
+                        <th className="px-4 py-3 text-center">Kelas</th>
+                        <th className="px-4 py-3 text-center">Mapel</th>
+                        <th className="px-4 py-3">Kaprog</th>
+                        <th className="px-4 py-3">Status</th>
+                        <th className="px-4 py-3 text-right">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody key={page} className="divide-y divide-line pagination-content-enter">
+                      {entityPageRows.map((major) => {
+                        const relatedClasses = records.Kelas.filter((item) => isActive(item.isActive) && String(item.jurusanId) === String(major.jurusanId));
+                        const relatedSubjects = records.Mapel.filter((item) => isActive(item.isActive) && String(item.jurusanId) === String(major.jurusanId));
+                        const assignedKaprog = jurusanOverview.kaprogUsers.filter((item) => (item.jurusanIds || []).some((id) => String(id) === String(major.jurusanId)));
+                        return (
+                          <tr key={major.jurusanId} className="hover:bg-slate-50/70">
+                            <td data-label="Program Keahlian" className="min-w-0 px-4 py-3">
+                              <p className="whitespace-normal break-words text-sm font-semibold leading-5 text-ink">{major.name}</p>
+                            </td>
+                            <TableCell dataLabel="Kode">{major.code || '—'}</TableCell>
+                            <TableCell dataLabel="Kelas"><span className="font-semibold tabular-nums text-ink">{relatedClasses.length}</span></TableCell>
+                            <TableCell dataLabel="Mapel"><span className="font-semibold tabular-nums text-ink">{relatedSubjects.length}</span></TableCell>
+                            <td data-label="Kaprog" className="px-4 py-3">
+                              {assignedKaprog.length ? (
+                                <div className="flex flex-wrap gap-1">
+                                  {assignedKaprog.map((item) => <span key={item.userId} className="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-medium text-slate-600">{item.fullName}</span>)}
+                                </div>
+                              ) : <span className="text-xs text-muted">Belum ditetapkan</span>}
+                            </td>
+                            <td data-label="Status" className="px-4 py-3">
+                              <span className={'rounded-full px-2 py-1 text-[10px] font-semibold ' + (isActive(major.isActive) ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500')}>
+                                {isActive(major.isActive) ? 'Aktif' : 'Nonaktif'}
+                              </span>
+                            </td>
+                            <td data-label="Aksi" className="px-4 py-3">
+                              <div className="flex justify-end gap-1">
+                                <button type="button" onClick={() => openEdit('Jurusan', major)} title="Edit jurusan" aria-label={'Edit ' + major.name} className="icon-button"><Pencil size={15}/></button>
+                                <button type="button" onClick={() => deleteEntity('Jurusan', major)} title="Hapus jurusan" aria-label={'Hapus ' + major.name} className="icon-button text-slate-400 hover:bg-red-50 hover:text-red-600"><Trash2 size={15}/></button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+                <Pagination page={page} pageSize={pageSize} total={filteredEntityRows.length} onPageChange={setPage} onPageSizeChange={(size) => {setPageSize(size);setPage(1);}}/>
+              </>
+            )}
+            <div className="flex flex-wrap items-center gap-2 border-t border-line px-4 py-3 text-[10px] text-muted sm:px-5">
+              <span>{jurusanOverview.inactiveCount} jurusan nonaktif</span>
+              <span className="text-slate-300">·</span>
+              <span>{jurusanOverview.unassignedClassCount} kelas aktif belum terpetakan</span>
+            </div>
+          </section>
+        </section>
+      )}
+
+      {ENTITY_KEYS.includes(section) && section !== 'Jurusan' && (
         <section className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm">
           <div className="flex flex-col gap-3 border-b border-line p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5"><div><h2 className="text-sm font-semibold text-ink">{ENTITY_CONFIG[section].title}</h2><p className="mt-1 text-xs text-muted">{ENTITY_CONFIG[section].description}</p></div><div className="flex flex-col gap-2 sm:flex-row">
               {section === 'Siswa' ? <><button type="button" onClick={() => openCreate('Siswa')} className="button-secondary inline-flex items-center justify-center gap-2"><Plus size={15} />Tambah Siswa Manual</button><button type="button" onClick={() => setModal({ kind: 'student-tools' })} className="button-primary inline-flex items-center justify-center gap-2"><FileSpreadsheet size={15} />Impor / Unduh Excel</button></> : <button type="button" onClick={() => openCreate(section)} className="button-primary inline-flex items-center justify-center gap-2"><Plus size={16} />Tambah data</button>}
