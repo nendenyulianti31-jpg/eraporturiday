@@ -418,9 +418,11 @@ export default function OverviewPage() {
     { label: 'Belum FINAL', value: teacherPending, hint: 'Draft dan belum diinput', icon: ClipboardList, tone: 'amber' }
   ] : roleSummaryGroups.flatMap((group) => group.stats.map((item) => ({
     ...item,
+    key: `${group.role}:${item.label}`,
     hint: `${group.label.replace('Statistik ', '')} · ${item.hint}`
   }))).slice(0, 4);
 
+  const topRoleStatKeys = new Set(overviewMetrics.map((item) => item.key).filter(Boolean));
   const followUps = [
     ...(isTeacher && teacherPending > 0 ? [{
       key: 'teacher',
@@ -473,7 +475,7 @@ export default function OverviewPage() {
           {overviewMetrics.length > 0 && (
             <section data-dashboard-enter className="grid min-w-0 grid-cols-2 gap-3 xl:grid-cols-4">
               {overviewMetrics.map((item) => (
-                <MetricCard key={item.label} icon={item.icon} label={item.label} value={item.value} hint={item.hint} tone={item.tone}/>
+                <MetricCard key={item.key || item.label} icon={item.icon} label={item.label} value={item.value} hint={item.hint} tone={item.tone}/>
               ))}
             </section>
           )}
@@ -511,17 +513,21 @@ export default function OverviewPage() {
                 <span className="text-[11px] text-muted">{roles.length} role aktif</span>
               </div>
               <div className="space-y-4">
-                {roleSummaryGroups.map((group) => (
-                  <section key={group.role} className="space-y-2.5">
-                    {roleSummaryGroups.length > 1 && <h3 className="text-xs font-bold text-slate-600">{group.label}</h3>}
-                    {group.scopeLabel && <p className="text-[11px] text-muted">{group.scopeLabel}</p>}
-                    <div data-dashboard-enter className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-                      {group.stats.map((item) => (
-                        <MetricCard key={item.label} icon={item.icon} label={item.label} value={item.value} hint={item.hint} tone={item.tone}/>
-                      ))}
-                    </div>
-                  </section>
-                ))}
+                {roleSummaryGroups.map((group) => {
+                  const visibleStats = group.stats.filter((item) => !topRoleStatKeys.has(`${group.role}:${item.label}`));
+                  if (!visibleStats.length) return null;
+                  return (
+                    <section key={group.role} className="space-y-2.5">
+                      {roleSummaryGroups.length > 1 && <h3 className="text-xs font-bold text-slate-600">{group.label}</h3>}
+                      {group.scopeLabel && <p className="text-[11px] text-muted">{group.scopeLabel}</p>}
+                      <div data-dashboard-enter className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+                        {visibleStats.map((item) => (
+                          <MetricCard key={item.label} icon={item.icon} label={item.label} value={item.value} hint={item.hint} tone={item.tone}/>
+                        ))}
+                      </div>
+                    </section>
+                  );
+                })}
               </div>
               {roleSummaryGroups.some((group) => ['STAF_TU','BENDAHARA','KEPALA_SEKOLAH','WAKA_KURIKULUM','WAKA_KESISWAAN','WAKASEK_HUBIN','KAPROG','GURU_BK'].includes(group.role)) && (
                 <p className="text-[10px] text-muted">Sebagian indikator bidang ini masih berupa data contoh pada preview.</p>
@@ -548,11 +554,11 @@ export default function OverviewPage() {
                 ))}
               </div>
             </section>
-          )}          )}
+          )}
 
           {isHomeroom && homeroom && (
             <p className="px-1 text-[11px] text-muted">Cakupan wali kelas: {fmt(homeroom.studentCount)} siswa · {fmt(homeroom.subjectAssignmentCount)} penugasan mapel.</p>
-          )}          )}
+          )}
 
           {(isTeacher || (isHomeroom && homeroom)) && (
             <section className="space-y-3">
