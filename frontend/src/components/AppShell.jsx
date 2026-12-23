@@ -88,6 +88,7 @@ const iconMap = {
     { to: '/waka-kesiswaan?module=kedisiplinan', label: 'Kedisiplinan & Poin', icon: ShieldCheck },
     { to: '/waka-kesiswaan?module=ekstrakurikuler', label: 'Ekstrakurikuler', icon: Award },
     { to: '/waka-kesiswaan?module=ppdb', label: 'PPDB / SPMB', icon: ClipboardList },
+    { to: '/waka-kesiswaan?module=rekomendasi-bk', label: 'Rekomendasi Peringatan BK', icon: FileText },
     { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint },
     { to: '/presensi-monitoring', label: 'Monitoring Presensi Siswa', icon: ClipboardCheck }
   ],
