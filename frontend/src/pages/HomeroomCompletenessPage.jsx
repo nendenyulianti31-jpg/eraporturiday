@@ -90,7 +90,7 @@ function SubjectStatusModal({ row, onClose }) {
         <header className="modal-header">
           <div className="min-w-0">
             <h2 id={titleId} className="text-lg font-bold tracking-tight text-ink">Rincian mata pelajaran</h2>
-            <p className="mt-1 truncate text-sm text-muted">{row.student.fullName} · NIS {row.student.nis || '—'}</p>
+            <p className="mt-1 whitespace-normal break-words text-sm leading-5 text-muted">{row.student.fullName} · NIS {row.student.nis || '—'}</p>
           </div>
           <button ref={closeButtonRef} type="button" onClick={onClose} className="icon-button shrink-0" aria-label="Tutup rincian mata pelajaran">
             <X size={18}/>
