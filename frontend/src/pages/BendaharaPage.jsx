@@ -402,7 +402,7 @@ export default function BendaharaPage() {
 
   const holidayEvents = useMemo(() => calendarEvents.filter((item) => {
     const label = String((item.category || '') + ' ' + (item.title || '')).toLowerCase();
-    return /libur|cuti|hari raya|hari besar keagamaan/.test(label);
+    return !item.tentative && /libur|cuti|hari raya|hari besar keagamaan/.test(label);
   }), [calendarEvents]);
 
   const attendanceReviewRows = useMemo(() => {
