@@ -1,9 +1,47 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   Search, ClipboardList, CheckCircle2, Clock3, FileText, Users, ArrowLeftRight,
   Package, GraduationCap, Archive, Eye, Check, X, Download, Filter, ChevronRight
 } from 'lucide-react';
+
+const APPROVALS_STORAGE_KEY = 'siakad.kepala-tu.approvals.preview.v1';
+const LETTER_CATEGORIES = [
+  { label: 'Administrasi Kesiswaan', items: [
+    ['Surat Keterangan Aktif Sekolah', true], ['Surat Keterangan Berkelakuan Baik', true],
+    ['Surat Keterangan Pindah Sekolah', true], ['Surat Keterangan Menerima Siswa Pindahan', true],
+    ['Surat Panggilan Orang Tua / Wali', true], ['Surat Keterangan Lulus (SKL)', true],
+    ['Surat Keterangan Pengganti Ijazah / Rapor Hilang atau Rusak', true],
+    ['Surat Keterangan Penerima Bantuan PIP / KIP', true]
+  ]},
+  { label: 'Kejuruan & Hubin', items: [
+    ['Surat Permohonan PKL', true], ['Surat Pengantar Penyerahan Siswa PKL', true],
+    ['Surat Penarikan Siswa PKL', true], ['Surat Permohonan Kunjungan Industri', true],
+    ['Surat Permohonan Guru Tamu / Penguji Eksternal UKK', true], ['Draf MoU / PKS dengan IDUKA', true]
+  ]},
+  { label: 'Kepegawaian (GTK)', items: [
+    ['Surat Tugas', true], ['Surat Keterangan Aktif Mengajar / Bekerja', true],
+    ['SK Kepala Sekolah', true], ['Surat Rekomendasi / Izin Belajar', true],
+    ['Surat Keterangan Pengalaman Kerja (Paklaring)', true]
+  ]},
+  { label: 'Umum & Kedinasan', items: [
+    ['Surat Undangan Rapat', true], ['Surat Pengantar Laporan', true],
+    ['Surat Pemberitahuan / Edaran', true], ['Surat Peminjaman Tempat / Barang', true],
+    ['Surat Kuasa', true]
+  ]}
+];
+
+function readOperatorApprovals() {
+  try {
+    const value = JSON.parse(window.localStorage.getItem(APPROVALS_STORAGE_KEY) || '[]');
+    return Array.isArray(value) ? value : [];
+  } catch { return []; }
+}
+
+function currentRomanMonth(value) {
+  const month = Number(String(value || '').slice(5, 7)) || new Date().getMonth() + 1;
+  return ['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'][month - 1] || 'I';
+}
 
 const SEED = [
   { id:'TU-0261', module:'monitoring', title:'Pembaruan data siswa kelas X RPL.1', owner:'Rina Amelia', unit:'Data Master', date:'2026-12-23', due:'2026-12-24', status:'Berjalan', priority:'Normal', detail:'Pemeriksaan kesesuaian identitas dan penempatan kelas.' },
@@ -35,7 +73,7 @@ function rowCells(row, module) {
   if (module === 'monitoring') return [row.id,row.title,row.owner,row.unit,row.due,row.status];
   if (module === 'persetujuan') return [row.id,row.title,row.owner,row.date,row.priority,row.status];
   if (module === 'laporan') return [row.unit,row.date,row.owner,'1 catatan',row.status];
-  if (module === 'surat') return [row.id,row.title,row.owner,'Surat',row.date,row.status];
+  if (module === 'surat') return [row.number || row.id,row.title,row.owner,row.letterCategory || 'Surat',row.date,row.status];
   if (module === 'mutasi') return [row.id,row.title,row.owner,row.unit,row.date,row.status];
   if (module === 'inventaris') return [row.id,row.title,row.owner,row.unit,row.date,row.status];
   if (module === 'ppdb') return [row.id,row.title,row.owner,row.unit,row.date,row.status];
@@ -66,15 +104,78 @@ function exportCsv(rows) {
 export default function KepalaTUPage() {
   const [params,setParams]=useSearchParams();
   const module=params.get('module')||'';
-  const [rows,setRows]=useState(SEED);
+  const [rows,setRows]=useState(() => {
+    const shared = readOperatorApprovals();
+    const ids = new Set(shared.map((item) => item.id));
+    return [...shared, ...SEED.filter((item) => !ids.has(item.id))];
+  });
   const [query,setQuery]=useState('');
   const [status,setStatus]=useState('Semua');
   const [selected,setSelected]=useState(null);
+  const [letterModal,setLetterModal]=useState(false);
+  const [letterCategory,setLetterCategory]=useState(LETTER_CATEGORIES[0].label);
+  const [letterType,setLetterType]=useState(LETTER_CATEGORIES[0].items[0][0]);
+  const [letterFields,setLetterFields]=useState({ date: '2026-12-23', recipient: '', identity: '', className: '', purpose: '', notes: '' });
+  const [letterRequiresSignature,setLetterRequiresSignature]=useState(true);
   const current=MODULES[module];
-  const visible=useMemo(()=>rows.filter(r=>(!module||r.module===module)&&[r.id,r.title,r.owner,r.unit].join(' ').toLowerCase().includes(query.toLowerCase())&&(status==='Semua'||r.status===status)),[rows,module,query,status]);
-  const pending=rows.filter(r=>r.status.includes('Menunggu')).length;
-  const updateStatus=(id,next)=>{setRows(old=>old.map(r=>r.id===id?{...r,status:next}:r));setSelected(null);};
+  const visible=useMemo(()=>rows.filter(r=>(!module||r.module===module)&&[r.id,r.title,r.owner,r.unit,r.letterCategory,r.letterType,r.number].join(' ').toLowerCase().includes(query.toLowerCase())&&(status==='Semua'||r.status===status)),[rows,module,query,status]);
+  const pending=rows.filter(r=>r.status.includes('Menunggu')||r.status.includes('Pending')).length;
+  useEffect(() => {
+    const refresh = () => {
+      const shared = readOperatorApprovals();
+      setRows((currentRows) => {
+        const ids = new Set(currentRows.map((item) => item.id));
+        const byId = new Map(shared.map((item) => [item.id, item]));
+        return [...shared.filter((item) => !ids.has(item.id)), ...currentRows.map((item) => byId.get(item.id) || item)];
+      });
+    };
+    window.addEventListener('storage', refresh);
+    window.addEventListener('siakad:approval-updated', refresh);
+    return () => {
+      window.removeEventListener('storage', refresh);
+      window.removeEventListener('siakad:approval-updated', refresh);
+    };
+  }, []);
+  const updateStatus=(id,next)=>{
+    setRows((old)=>old.map((r)=>r.id===id?{...r,status:next}:r));
+    const target=rows.find((r)=>r.id===id);
+    if(target?.source==='operator-dapodik'){
+      try {
+        const shared=readOperatorApprovals().map((item)=>item.id===id?{...item,status:next}:item);
+        window.localStorage.setItem(APPROVALS_STORAGE_KEY,JSON.stringify(shared));
+        window.dispatchEvent(new CustomEvent('siakad:approval-updated'));
+      } catch { /* preview storage may be unavailable */ }
+    }
+    setSelected(null);
+  };
   const open=(key)=>{setQuery('');setStatus('Semua');setParams(key?{module:key}:{});};
+  const openLetterComposer = () => {
+    const category = LETTER_CATEGORIES.find((item) => item.label === letterCategory) || LETTER_CATEGORIES[0];
+    const template = category.items.find((item) => item[0] === letterType) || category.items[0];
+    setLetterRequiresSignature(Boolean(template[1]));
+    setLetterFields({ date: '2026-12-23', recipient: '', identity: '', className: '', purpose: '', notes: '' });
+    setLetterModal(true);
+  };
+  const saveLetter = (event) => {
+    event.preventDefault();
+    const category = LETTER_CATEGORIES.find((item) => item.label === letterCategory) || LETTER_CATEGORIES[0];
+    const template = category.items.find((item) => item[0] === letterType) || category.items[0];
+    if (!letterFields.recipient.trim()) return;
+    const year = String(letterFields.date || '2026-12-23').slice(0,4);
+    const count = rows.filter((item) => item.module === 'surat' && String(item.date || '').startsWith(year)).length + 1;
+    const number = '421.5/' + String(count).padStart(3,'0') + '/SMK-TH/' + currentRomanMonth(letterFields.date) + '/' + year;
+    const record = {
+      id: 'SUR-' + Date.now(), module: 'surat', title: letterType, letterType,
+      letterCategory, number, owner: 'Kepala TU', unit: letterCategory,
+      date: letterFields.date, due: letterFields.date, priority: 'Normal',
+      status: 'Draft', requiresPrincipalSignature: Boolean(template[1]),
+      recipient: letterFields.recipient, identity: letterFields.identity, className: letterFields.className,
+      purpose: letterFields.purpose, detail: [letterFields.recipient,letterFields.identity,letterFields.className,letterFields.purpose,letterFields.notes].filter(Boolean).join(' · ')
+    };
+    setRows((currentRows) => [record, ...currentRows]);
+    setLetterModal(false);
+    setSelected(record);
+  };
   const title=current?.title||'Ringkasan Kepala TU';
 
   return <div className="mx-auto w-full max-w-7xl space-y-5">
