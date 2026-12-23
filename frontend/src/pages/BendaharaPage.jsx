@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle, BarChart3, CalendarDays, Check, CheckCircle2, ChevronRight,
   CreditCard, Download, Eye, FileText, Pencil, Plus, Power, Printer,
-  Receipt, Search, ShieldCheck, Wallet, XCircle
+  Receipt, Search, ShieldCheck, Users, Wallet, XCircle
 } from 'lucide-react';
 import Modal from '../components/Modal.jsx';
 
