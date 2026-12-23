@@ -227,8 +227,8 @@ export default function StudentAccountsPreview({ students = [], classes = [], us
           </label>
         </div>
 
-        <div className="w-full">
-          <table className="mobile-card-table mobile-card-table-admin-entity w-full table-auto text-left">
+        <div className="w-full max-w-full overflow-x-auto" role="region" aria-label="Pemeriksaan siswa dan akun" tabIndex={0}>
+          <table className="mobile-card-table mobile-card-table-admin-entity w-full min-w-[620px] table-auto text-left">
             <thead className="bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-400">
               <tr><th className="px-4 py-3">Siswa</th><th className="px-4 py-3">Kelas</th><th className="px-4 py-3">Username</th><th className="px-4 py-3">Status pemeriksaan</th></tr>
             </thead>
@@ -258,8 +258,8 @@ export default function StudentAccountsPreview({ students = [], classes = [], us
               <div><h3 className="text-sm font-semibold text-ink">Kredensial simulasi</h3><p className="mt-1 text-xs leading-5 text-muted">Password hanya contoh dan tidak valid untuk masuk. Pada integrasi backend nanti, kredensial riil harus diserahkan satu kali secara aman.</p></div>
             </div>
           </div>
-          <div className="w-full">
-            <table className="mobile-card-table mobile-card-table-admin-users w-full table-auto text-left">
+          <div className="w-full max-w-full overflow-x-auto" role="region" aria-label="Kredensial akun simulasi" tabIndex={0}>
+            <table className="mobile-card-table mobile-card-table-admin-users w-full min-w-[680px] table-auto text-left">
               <thead className="bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-400">
                 <tr><th className="px-4 py-3">Siswa</th><th className="px-4 py-3">Username</th><th className="px-4 py-3">Password contoh</th><th className="px-4 py-3 text-right">Aksi</th></tr>
               </thead>
