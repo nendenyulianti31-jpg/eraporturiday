@@ -226,6 +226,12 @@ function dispatchAuthenticated_(action, data, user) {
     case 'stafftu.gtk.list':
       requireRole_(user, ['STAF_TU']);
       return staffTuListGtk_();
+    case 'bendahara.students.list':
+      requireRole_(user, ['BENDAHARA']);
+      return staffTuListStudents_();
+    case 'bendahara.gtk.list':
+      requireRole_(user, ['BENDAHARA']);
+      return staffTuListGtk_();
     case 'stafftu.students.create':
       requireRole_(user, ['STAF_TU']);
       return adminCreateEntity_({ entity: 'Siswa', record: data.record || {} }, user);
