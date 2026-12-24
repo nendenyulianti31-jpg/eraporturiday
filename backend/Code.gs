@@ -247,6 +247,9 @@ function dispatchAuthenticated_(action, data, user) {
     case 'kepalatu.workspace.letterBranding.delete':
       requireRole_(user, ['ADMIN', 'KEPALA_TU']);
       return deleteKepalaTULetterBranding_(data, user);
+    case 'learning.attachment.upload':
+      requireRole_(user, ['ADMIN', 'GURU_MAPEL']);
+      return uploadLearningAttachment_(data, user);
     case 'siakad.records.list':
       return listSIAKADRecords_(data, user);
     case 'siakad.records.save':
@@ -2161,6 +2164,38 @@ function staffTuListStudents_() {
     return item;
   });
   return { entity: 'Siswa', primaryKey: 'studentId', records: records, classes: classOptions };
+}
+
+function uploadLearningAttachment_(data, user) {
+  const assignmentId = requiredString_(data.assignmentId, 'Penugasan', 120);
+  if (normalizeRoleList_(user.roles).indexOf('ADMIN') === -1) {
+    const assignment = getRows_('Pengampu').find(function (item) {
+      return String(item.assignmentId) === assignmentId && String(item.teacherId) === String(user.userId);
+    });
+    if (!assignment) throw apiError_('FORBIDDEN', 'Lampiran hanya dapat diunggah untuk penugasan guru sendiri.');
+  }
+  const dataUrl = String(data.fileDataUrl || '');
+  if (dataUrl.length > 2200000) throw apiError_('PAYLOAD_TOO_LARGE', 'Lampiran terlalu besar. Batas maksimal 1,5 MB.');
+  const match = dataUrl.match(/^data:(application\/pdf|image\/(?:jpeg|png|webp)|text\/plain);base64,([A-Za-z0-9+/]+={0,2})$/);
+  if (!match) throw apiError_('VALIDATION_ERROR', 'Format lampiran tidak didukung. Gunakan PDF, JPG, PNG, WebP, atau teks.');
+  const bytes = Utilities.base64Decode(match[2]);
+  if (!bytes || !bytes.length || bytes.length > 1500000) throw apiError_('PAYLOAD_TOO_LARGE', 'Ukuran lampiran maksimal 1,5 MB.');
+  const rawName = String(data.fileName || 'materi-pembelajaran');
+  const safeName = rawName.replace(/[^A-Za-z0-9._ -]/g, '_').slice(0, 100) || 'materi-pembelajaran';
+  const blob = Utilities.newBlob(bytes, match[1], safeName);
+  let file;
+  try { file = getLoginImageFolder_().createFile(blob); }
+  catch (error) { throw apiError_('DRIVE_UPLOAD_FAILED', 'Lampiran gagal disimpan ke Google Drive.'); }
+  try {
+    addLog_(user, 'UPLOAD', 'LampiranPembelajaran', file.getId(), { assignmentId: assignmentId, fileName: safeName });
+  } catch (error) {
+    try { file.setTrashed(true); } catch (cleanupError) { console.warn('Lampiran gagal dibersihkan setelah audit gagal.'); }
+    throw error;
+  }
+  return {
+    name: safeName, type: match[1], size: bytes.length, fileId: file.getId(),
+    url: 'https://drive.google.com/uc?export=download&id=' + encodeURIComponent(file.getId())
+  };
 }
 
 function uploadKepalaTULetterBranding_(data, user) {
