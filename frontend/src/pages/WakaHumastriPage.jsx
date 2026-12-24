@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../AuthContext.jsx';
+import { useSheetCollection } from '../utils/useSheetCollection.js';
 import { normalizePklMentorUsername, readPklMentorAssignments, writePklMentorAssignments } from '../utils/pklMentorAccess.js';
 import Modal from '../components/Modal.jsx';
 import {
@@ -25,83 +26,30 @@ const MODULES = [
   { id: 'pembimbing-industri', title: 'Pembimbing Industri', group: 'Tugas Pembimbing PKL', icon: ClipboardCheck }
 ];
 
-const INITIAL_PLACEMENTS = [
-  { id: 'PKL-026-001', student: 'Muhammad Rizky', nis: '2401001', className: 'XII-RPL.1', program: 'RPL', company: 'PT Digital Solusi Nusantara', schoolMentor: 'Asep Hidayat', industryMentor: 'Rina Amelia', startDate: '2026-07-20', endDate: '2026-12-20', status: 'Selesai' },
-  { id: 'PKL-026-002', student: 'Nadia Putri', nis: '2401008', className: 'XII-TKR.1', program: 'TKR', company: 'PT Sinar Otomotif', schoolMentor: 'Dedi Kurniawan', industryMentor: 'Agus Setiawan', startDate: '2026-07-20', endDate: '2026-12-20', status: 'Selesai' },
-  { id: 'PKL-026-003', student: 'Fajar Ramadhan', nis: '2402012', className: 'XII-TPM.1', program: 'TPM', company: 'CV Mekanika Presisi', schoolMentor: 'Budi Santoso', industryMentor: 'Hendra Wijaya', startDate: '2026-08-03', endDate: '2026-12-30', status: 'Berjalan' },
-  { id: 'PKL-026-004', student: 'Aulia Rahma', nis: '2401022', className: 'XII-RPL.1', program: 'RPL', company: 'PT Aplikasi Mandiri', schoolMentor: 'Asep Hidayat', industryMentor: 'Dewi Kartika', startDate: '2026-08-03', endDate: '2026-12-30', status: 'Perlu Penempatan Ulang' },
-  { id: 'PKL-026-005', student: 'Bagas Pratama', nis: '2402018', className: 'XII-TKR.1', program: 'TKR', company: 'Bengkel Prima Motor', schoolMentor: 'Dedi Kurniawan', industryMentor: 'Yusuf Maulana', startDate: '2026-08-03', endDate: '2026-12-30', status: 'Berjalan' }
-];
-
-const INITIAL_PARTNERS = [
-  { id: 'DUDI-001', name: 'PT Digital Solusi Nusantara', sector: 'Teknologi Informasi', contactPerson: 'Rina Amelia', phone: '0812-3000-1001', address: 'Cimahi', programs: 'PKL, Kunjungan Industri', mouUntil: '2027-06-30', status: 'Aktif' },
-  { id: 'DUDI-002', name: 'PT Sinar Otomotif', sector: 'Otomotif', contactPerson: 'Agus Setiawan', phone: '0812-3000-1002', address: 'Bandung', programs: 'PKL, Guru Tamu', mouUntil: '2027-03-31', status: 'Aktif' },
-  { id: 'DUDI-003', name: 'CV Mekanika Presisi', sector: 'Manufaktur', contactPerson: 'Hendra Wijaya', phone: '0812-3000-1003', address: 'Kabupaten Bandung Barat', programs: 'PKL, Rekrutmen', mouUntil: '2026-12-31', status: 'Perlu Perpanjangan' },
-  { id: 'DUDI-004', name: 'PT Aplikasi Mandiri', sector: 'Teknologi Informasi', contactPerson: 'Dewi Kartika', phone: '0812-3000-1004', address: 'Bandung', programs: 'PKL', mouUntil: '2027-08-31', status: 'Aktif' },
-  { id: 'DUDI-005', name: 'Bengkel Prima Motor', sector: 'Otomotif', contactPerson: 'Yusuf Maulana', phone: '0812-3000-1005', address: 'Cimahi', programs: 'PKL, Uji Kompetensi', mouUntil: '2026-11-30', status: 'Perlu Perpanjangan' }
-];
-
-const INITIAL_MONITORING = [
-  { id: 'MON-001', date: '2026-12-18', student: 'Muhammad Rizky', nis: '2401001', program: 'RPL', className: 'XII-RPL.1', company: 'PT Digital Solusi Nusantara', logbook: 'Tervalidasi', schoolVisit: 'Sudah Dikunjungi', technicalCompetency: 'Pengembangan aplikasi web dan pengujian fitur', finalScore: 88, note: 'Progres pekerjaan sesuai rencana.' },
-  { id: 'MON-002', date: '2026-12-18', student: 'Nadia Putri', nis: '2401008', program: 'TKR', className: 'XII-TKR.1', company: 'PT Sinar Otomotif', logbook: 'Menunggu Validasi', schoolVisit: 'Sudah Dikunjungi', technicalCompetency: 'Servis berkala dan pemeriksaan sistem injeksi', finalScore: 84, note: 'Menunggu konfirmasi jurnal mingguan.' },
-  { id: 'MON-003', date: '2026-12-17', student: 'Fajar Ramadhan', nis: '2402012', program: 'TPM', className: 'XII-TPM.1', company: 'CV Mekanika Presisi', logbook: 'Tervalidasi', schoolVisit: 'Jadwal Kunjungan', technicalCompetency: 'Pengoperasian mesin CNC dan pengukuran', finalScore: 86, note: 'Kunjungan pembimbing dijadwalkan pekan berikutnya.' },
-  { id: 'MON-004', date: '2026-12-16', student: 'Aulia Rahma', nis: '2401022', program: 'RPL', className: 'XII-RPL.1', company: 'PT Aplikasi Mandiri', logbook: 'Belum Diisi', schoolVisit: 'Perlu Tindak Lanjut', technicalCompetency: 'Analisis kebutuhan dan basis data', finalScore: 0, note: 'Perlu koordinasi dengan mitra terkait pembimbingan.' },
-  { id: 'MON-005', date: '2026-12-15', student: 'Bagas Pratama', nis: '2402018', program: 'TKR', className: 'XII-TKR.1', company: 'Bengkel Prima Motor', logbook: 'Tervalidasi', schoolVisit: 'Sudah Dikunjungi', technicalCompetency: 'Perawatan mesin dan kelistrikan kendaraan', finalScore: 90, note: 'Keterampilan kerja berkembang dengan baik.' }
-];
-
-const INITIAL_JOBS = [
-  { id: 'BKK-001', title: 'Junior Web Developer', company: 'PT Digital Solusi Nusantara', program: 'RPL', type: 'Full-time', deadline: '2027-01-15', vacancies: 3, status: 'Aktif' },
-  { id: 'BKK-002', title: 'Teknisi Kendaraan Ringan', company: 'PT Sinar Otomotif', program: 'TKR', type: 'Full-time', deadline: '2027-01-20', vacancies: 4, status: 'Aktif' },
-  { id: 'BKK-003', title: 'Operator Produksi CNC', company: 'CV Mekanika Presisi', program: 'TPM', type: 'Kontrak', deadline: '2027-01-10', vacancies: 2, status: 'Aktif' }
-];
-
-const INITIAL_JOB_FAIRS = [
-  { id: 'JF-001', event: 'Rekrutmen Bersama Lulusan SMK', date: '2027-02-10', venue: 'Aula sekolah', companies: 8, vacancies: 32, participants: 56, status: 'Persiapan' },
-  { id: 'JF-002', event: 'Campus & Career Day', date: '2026-11-12', venue: 'Lapangan sekolah', companies: 6, vacancies: 18, participants: 74, status: 'Selesai' }
-];
-
-const INITIAL_ALUMNI = [
-  { id: 'TR-001', name: 'Dian Saputra', graduationYear: '2025', program: 'RPL', status: 'Bekerja', company: 'PT Aplikasi Mandiri', followUp: 'Terhubung' },
-  { id: 'TR-002', name: 'Siti Aminah', graduationYear: '2025', program: 'TKR', status: 'Wirausaha', company: 'Usaha mandiri', followUp: 'Terhubung' },
-  { id: 'TR-003', name: 'Rangga Pratama', graduationYear: '2024', program: 'TPM', status: 'Melanjutkan Kuliah', company: 'Politeknik Negeri Bandung', followUp: 'Terhubung' },
-  { id: 'TR-004', name: 'Nabila Putri', graduationYear: '2024', program: 'RPL', status: 'Belum Terlacak', company: '—', followUp: 'Perlu Dihubungi' }
-];
 
 
-const INITIAL_AGREEMENTS = [
-  { id: 'MOUS-001', partner: 'PT Digital Solusi Nusantara', documentType: 'MoU Induk Sekolah', reference: '421.5/001/SMK-TH/2026', signedDate: '2026-07-15', expires: '2027-07-14', archive: 'Tersimpan', status: 'Aktif' },
-  { id: 'MOUS-002', partner: 'PT Sinar Otomotif', documentType: 'MoU Induk Sekolah', reference: '421.5/002/SMK-TH/2026', signedDate: '2026-08-01', expires: '2027-07-31', archive: 'Tersimpan', status: 'Aktif' },
-  { id: 'MOUS-003', partner: 'CV Mekanika Presisi', documentType: 'PKS Sekolah', reference: '421.5/014/SMK-TH/2025', signedDate: '2025-11-01', expires: '2026-12-31', archive: 'Perlu Diperiksa', status: 'Perlu Perpanjangan' }
-];
 
-const INITIAL_PKL_ADMIN = [
-  { id: 'ADM-PKL-001', year: '2026/2027', program: 'Semua Program', guideline: 'Pedoman PKL SMK Tutwuri Handayani 2026/2027', startDate: '2026-07-20', endDate: '2026-12-30', letter: 'SK/PKL/2026/001', status: 'Berlaku' },
-  { id: 'ADM-PKL-002', year: '2026/2027', program: 'Semua Program', guideline: 'Jadwal monitoring dan evaluasi PKL', startDate: '2026-08-03', endDate: '2026-12-18', letter: 'Surat pengantar terdaftar', status: 'Berjalan' }
-];
 
-const INITIAL_SYNCHRONIZATION = [
-  { id: 'SINK-001', date: '2026-08-12', program: 'RPL', activity: 'Sinkronisasi Kurikulum', topic: 'Kebutuhan kompetensi pengembangan aplikasi dan cloud', industrySpeaker: 'PT Digital Solusi Nusantara', type: 'Sinkronisasi', budget: 'Diusulkan', report: 'Tersimpan', status: 'Selesai' },
-  { id: 'SINK-002', date: '2026-09-10', program: 'TKR', activity: 'Guru Tamu', topic: 'Teknologi kendaraan injeksi dan diagnosis elektronik', industrySpeaker: 'PT Sinar Otomotif', type: 'Guru Tamu', budget: 'Disetujui', report: 'Tersimpan', status: 'Selesai' },
-  { id: 'SINK-003', date: '2027-01-20', program: 'TPM', activity: 'Magang Guru', topic: 'Proses manufaktur dan CNC presisi', industrySpeaker: 'CV Mekanika Presisi', type: 'Magang Guru', budget: 'Menunggu', report: 'Belum Dibuat', status: 'Persiapan' }
-];
 
-const INITIAL_PROPOSALS = [
-  { id: 'PROP-001', program: 'RPL', company: 'PT Aplikasi Mandiri', sector: 'Teknologi Informasi', competency: 'Pengembangan aplikasi web dan basis data', proposedBy: 'Kaprog RPL', pksDraft: 'Draf Disiapkan', status: 'Menunggu Persetujuan Hubin' },
-  { id: 'PROP-002', program: 'TKR', company: 'Bengkel Prima Motor', sector: 'Otomotif', competency: 'Servis kendaraan ringan dan diagnosis', proposedBy: 'Kaprog TKR', pksDraft: 'Belum Dibuat', status: 'Usulan Baru' },
-  { id: 'PROP-003', program: 'TPM', company: 'CV Mekanika Presisi', sector: 'Manufaktur', competency: 'Pemesinan CNC dan pengukuran presisi', proposedBy: 'Kaprog TPM', pksDraft: 'Dalam Revisi', status: 'Revisi Teknis' }
-];
 
-const INITIAL_TEFA = [
-  { id: 'TEFA-001', program: 'RPL', unit: 'Software House Sekolah', product: 'Aplikasi inventaris dan surat digital', schedule: 'Senin–Rabu · 13.00–15.00', students: 8, quality: 'Pemeriksaan', status: 'Berjalan' },
-  { id: 'TEFA-002', program: 'TKR', unit: 'Bengkel Teaching Factory', product: 'Servis berkala kendaraan ringan', schedule: 'Selasa–Kamis · 13.00–15.00', students: 10, quality: 'Layak', status: 'Berjalan' },
-  { id: 'TEFA-003', program: 'TPM', unit: 'Unit Produksi Pemesinan', product: 'Komponen dudukan dan poros presisi', schedule: 'Rabu–Jumat · 13.00–15.00', students: 7, quality: 'Perlu Perbaikan', status: 'Perlu Tindak Lanjut' }
-];
 
-const INITIAL_PROGRAMS = [
-  { id: 'PROG-001', program: 'Rekayasa Perangkat Lunak', code: 'RPL', head: 'Asep Hidayat', students: 108, certification: '24 / 30', ukk: 'Dalam Persiapan', teachingFactory: 'Pengembangan aplikasi sekolah', status: 'Aktif' },
-  { id: 'PROG-002', program: 'Teknik Kendaraan Ringan', code: 'TKR', head: 'Dedi Kurniawan', students: 126, certification: '18 / 28', ukk: 'Dalam Persiapan', teachingFactory: 'Servis kendaraan ringan', status: 'Aktif' },
-  { id: 'PROG-003', program: 'Teknik Pemesinan', code: 'TPM', head: 'Budi Santoso', students: 96, certification: '16 / 24', ukk: 'Perlu Tindak Lanjut', teachingFactory: 'Pembuatan komponen presisi', status: 'Aktif' }
-];
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 const PLACEMENT_FIELDS = [
   { name: 'student', label: 'Nama siswa', required: true },
@@ -313,18 +261,18 @@ export default function WakaHumastriPage() {
     (selected?.group === 'Hubungan Industri · Sekolah' && isHubin) ||
     (selected?.group === 'Program Keahlian · Kaprog' && isKaprog && allowedKaprogPrograms.length > 0) ||
     (selected?.group === 'Tugas Pembimbing PKL' && isAssignedMentor);
-  const [placements, setPlacements] = useState(INITIAL_PLACEMENTS);
-  const [partners, setPartners] = useState(INITIAL_PARTNERS);
-  const [monitorings, setMonitorings] = useState(INITIAL_MONITORING);
-  const [jobs, setJobs] = useState(INITIAL_JOBS);
-  const [jobFairs, setJobFairs] = useState(INITIAL_JOB_FAIRS);
-  const [alumni, setAlumni] = useState(INITIAL_ALUMNI);
-  const [programs, setPrograms] = useState(INITIAL_PROGRAMS);
-  const [agreements, setAgreements] = useState(INITIAL_AGREEMENTS);
-  const [pklAdmin, setPklAdmin] = useState(INITIAL_PKL_ADMIN);
-  const [synchronizations, setSynchronizations] = useState(INITIAL_SYNCHRONIZATION);
-  const [proposals, setProposals] = useState(INITIAL_PROPOSALS);
-  const [tefa, setTefa] = useState(INITIAL_TEFA);
+  const { items: placements, setItems: setPlacements, error: placementsError } = useSheetCollection('hubin.placements', token);
+  const { items: partners, setItems: setPartners, error: partnersError } = useSheetCollection('hubin.partners', token);
+  const { items: monitorings, setItems: setMonitorings, error: monitoringsError } = useSheetCollection('hubin.monitorings', token);
+  const { items: jobs, setItems: setJobs, error: jobsError } = useSheetCollection('hubin.jobs', token);
+  const { items: jobFairs, setItems: setJobFairs, error: jobFairsError } = useSheetCollection('hubin.jobFairs', token);
+  const { items: alumni, setItems: setAlumni, error: alumniError } = useSheetCollection('hubin.alumni', token);
+  const { items: programs, setItems: setPrograms, error: programsError } = useSheetCollection('hubin.programs', token);
+  const { items: agreements, setItems: setAgreements, error: agreementsError } = useSheetCollection('hubin.agreements', token);
+  const { items: pklAdmin, setItems: setPklAdmin, error: pklAdminError } = useSheetCollection('hubin.pklAdmin', token);
+  const { items: synchronizations, setItems: setSynchronizations, error: synchronizationsError } = useSheetCollection('hubin.synchronizations', token);
+  const { items: proposals, setItems: setProposals, error: proposalsError } = useSheetCollection('hubin.proposals', token);
+  const { items: tefa, setItems: setTefa, error: tefaError } = useSheetCollection('hubin.tefa', token);
   const [bkkTab, setBkkTab] = useState('lowongan');
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('Semua Status');
