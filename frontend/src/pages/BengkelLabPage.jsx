@@ -1,40 +1,21 @@
 import { useMemo, useState } from 'react';
 import { useAuth } from '../AuthContext.jsx';
+import { useSheetCollection } from '../utils/useSheetCollection.js';
 import Modal from '../components/Modal.jsx';
 import {
   CheckCircle2, ChevronDown, ChevronUp, ClipboardCheck, ClipboardList, Download,
   FileText, Hammer, Package, Plus, Search, ShieldCheck, Wrench
 } from 'lucide-react';
 
-const INITIAL_ASSETS = [
-  { id: 'INV-RPL-001', code: 'RPL-PC-001', item: 'Komputer praktik', category: 'Komputer & jaringan', quantity: 30, unit: 'Unit', room: 'Lab RPL', program: 'RPL', condition: 'Baik', lastInspection: '2026-12-01' },
-  { id: 'INV-TKR-001', code: 'TKR-TOOL-01', item: 'Engine scanner', category: 'Alat ukur / diagnosis', quantity: 4, unit: 'Unit', room: 'Bengkel TKR', program: 'TKR', condition: 'Perlu Perawatan', lastInspection: '2026-11-18' },
-  { id: 'INV-TPM-001', code: 'TPM-CNC-01', item: 'Mesin CNC', category: 'Mesin produksi', quantity: 2, unit: 'Unit', room: 'Bengkel TPM', program: 'TPM', condition: 'Baik', lastInspection: '2026-12-02' },
-  { id: 'INV-TPM-002', code: 'TPM-MEAS-01', item: 'Jangka sorong', category: 'Alat ukur', quantity: 15, unit: 'Unit', room: 'Bengkel TPM', program: 'TPM', condition: 'Rusak Ringan', lastInspection: '2026-11-10' }
-];
 
-const INITIAL_PROCUREMENT = [
-  { id: 'PB-001', program: 'RPL', item: 'Filamen PLA 1 kg', category: 'Bahan habis pakai', quantity: 10, unit: 'Roll', reason: 'Praktik pencetakan 3D dan teaching factory RPL.', neededBy: '2027-01-20', urgency: 'Sedang', status: 'Menunggu Bendahara', usageReport: 'Belum Ada' },
-  { id: 'PB-002', program: 'TKR', item: 'Oli mesin praktik', category: 'Bahan habis pakai', quantity: 20, unit: 'Liter', reason: 'Perawatan berkala mesin praktik bengkel.', neededBy: '2027-01-15', urgency: 'Tinggi', status: 'Perlu Revisi', usageReport: 'Belum Ada' }
-];
 
-const INITIAL_SOPS = [
-  { id: 'POS-001', program: 'RPL', code: 'POS-RPL-01', title: 'POS penggunaan komputer dan jaringan', room: 'Lab RPL', scope: 'Pemeriksaan perangkat, penggunaan, dan penyimpanan alat', revision: 'Rev. 02', evidence: 'Foto briefing praktik', trainingDate: '2026-11-05', status: 'Berlaku' },
-  { id: 'POS-002', program: 'TKR', code: 'POS-TKR-01', title: 'POS penggunaan alat angkat kendaraan', room: 'Bengkel TKR', scope: 'Pemeriksaan alat sebelum dan sesudah penggunaan', revision: 'Rev. 01', evidence: 'Daftar hadir sosialisasi K3LH', trainingDate: '2026-10-20', status: 'Berlaku' },
-  { id: 'POS-003', program: 'TPM', code: 'K3LH-TPM-01', title: 'Dokumentasi K3LH area mesin potong', room: 'Bengkel TPM', scope: 'APD wajib, rambu bahaya, dan prosedur keadaan darurat', revision: 'Rev. 00', evidence: 'Dokumentasi inspeksi area', trainingDate: '2026-09-15', status: 'Perlu Pembaruan' }
-];
 
-const INITIAL_MAINTENANCE = [
-  { id: 'MT-001', program: 'TPM', asset: 'Mesin CNC TPM-CNC-01', maintenanceType: 'Preventif', lastService: '2026-11-12', nextService: '2027-02-12', damage: 'Pemeriksaan pelumasan dan spindle', action: 'Pembersihan dan pelumasan berkala', status: 'Terjadwal' },
-  { id: 'MT-002', program: 'TKR', asset: 'Engine scanner TKR-TOOL-01', maintenanceType: 'Korektif', lastService: '2026-12-02', nextService: '2026-12-28', damage: 'Kabel konektor tidak stabil', action: 'Pemeriksaan konektor dan kalibrasi', status: 'Dalam Perbaikan' },
-  { id: 'MT-003', program: 'TPM', asset: 'Jangka sorong TPM-MEAS-01', maintenanceType: 'Korektif', lastService: '2026-11-10', nextService: '2027-01-10', damage: 'Skala ukur aus pada satu unit', action: 'Pisahkan unit rusak dan usulkan penggantian', status: 'Menunggu Suku Cadang' }
-];
 
-const INITIAL_ORDERS = [
-  { id: 'UP-001', orderNo: 'ORD-2026-017', customer: 'Unit Sarpras Sekolah', program: 'TPM', product: 'Bracket dudukan perangkat', quantity: 12, studentCount: 4, orderDate: '2026-12-03', deadline: '2026-12-28', status: 'Dalam Produksi', note: 'Pemeriksaan ukuran sebelum finishing.' },
-  { id: 'UP-002', orderNo: 'ORD-2026-018', customer: 'Mitra DUDI', program: 'RPL', product: 'Aplikasi inventaris sederhana', quantity: 1, studentCount: 5, orderDate: '2026-12-05', deadline: '2027-01-25', status: 'Desain / Pengerjaan', note: 'Pekerjaan berbasis proyek siswa.' },
-  { id: 'UP-003', orderNo: 'ORD-2026-019', customer: 'Pelanggan umum', program: 'TKR', product: 'Servis berkala kendaraan', quantity: 2, studentCount: 3, orderDate: '2026-12-10', deadline: '2026-12-22', status: 'Selesai', note: 'Sudah dilakukan pemeriksaan akhir.' }
-];
+
+
+
+
+
 
 const ASSET_FIELDS = [
   { name: 'program', label: 'Program keahlian', type: 'select', source: 'programs', required: true },
@@ -139,11 +120,11 @@ export default function BengkelLabPage() {
   const defaultProgram = allowedProgramCodes[0] || '';
   const [activeSection, setActiveSection] = useState('inventaris');
   const [inventoryView, setInventoryView] = useState('assets');
-  const [assets, setAssets] = useState(INITIAL_ASSETS);
-  const [procurements, setProcurements] = useState(INITIAL_PROCUREMENT);
-  const [sops, setSops] = useState(INITIAL_SOPS);
-  const [maintenance, setMaintenance] = useState(INITIAL_MAINTENANCE);
-  const [orders, setOrders] = useState(INITIAL_ORDERS);
+  const { items: assets, setItems: setAssets, status: assetsStatus, error: assetsError } = useSheetCollection('kaprog.workshopAssets', token);
+  const { items: procurements, setItems: setProcurements, status: procurementsStatus, error: procurementsError } = useSheetCollection('kaprog.procurements', token);
+  const { items: sops, setItems: setSops, status: sopsStatus, error: sopsError } = useSheetCollection('kaprog.sops', token);
+  const { items: maintenance, setItems: setMaintenance, status: maintenanceStatus, error: maintenanceError } = useSheetCollection('kaprog.maintenance', token);
+  const { items: orders, setItems: setOrders, status: ordersStatus, error: ordersError } = useSheetCollection('kaprog.orders', token);
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('Semua Status');
   const [sort, setSort] = useState({ key: 'code', direction: 'asc' });
@@ -245,12 +226,12 @@ export default function BengkelLabPage() {
     const setter = setters[modal.kind];
     if (editingId) {
       setter((current) => current.map((item) => item.id === editingId ? { ...item, ...clean } : item));
-      notify(modal.kind === 'procurement' ? 'Usulan kebutuhan diperbarui pada simulasi preview.' : 'Data berhasil diperbarui pada simulasi preview.');
+      notify(modal.kind === 'procurement' ? 'Usulan kebutuhan diperbarui di Google Sheets.' : 'Data berhasil diperbarui di Google Sheets.');
     } else {
       const idPrefix = { asset: 'INV', procurement: 'PB', sop: 'POS', maintenance: 'MT', order: 'UP' }[modal.kind];
       const id = idPrefix + '-' + String(Date.now()).slice(-5);
       setter((current) => [{ ...clean, id }, ...current]);
-      notify(modal.kind === 'procurement' ? 'Usulan sudah masuk antrean Bendahara pada simulasi preview.' : 'Data baru ditambahkan pada simulasi preview.');
+      notify(modal.kind === 'procurement' ? 'Usulan tersimpan di Google Sheets dan tersedia untuk Bendahara.' : 'Data baru tersimpan di Google Sheets.');
     }
     setModal(null);
     setEditingId(null);
@@ -267,7 +248,7 @@ export default function BengkelLabPage() {
     anchor.download = filename;
     anchor.click();
     URL.revokeObjectURL(url);
-    notify('CSV dibuat dari data simulasi preview.');
+    notify('CSV berhasil diekspor.');
   }
 
   function tools(placeholder, options = []) {
@@ -391,8 +372,8 @@ export default function BengkelLabPage() {
       {activeSection === 'pos' && <div className="space-y-4">{renderPosK3lh()}</div>}
       {activeSection === 'maintenance' && <div className="space-y-4">{renderMaintenance()}</div>}
       {activeSection === 'production' && <div className="space-y-4">{renderProduction()}</div>}
-      <div className="border-t border-line pt-3 text-[10px] leading-5 text-muted">Cakupan program akun ini: {allowedProgramCodes.join(', ')}. Data masih berupa simulasi browser. Usulan pengadaan belum dikirim ke Google Sheets atau modul Bendahara.</div>
-      {modal && <Modal key={modal.kind + ':' + (editingId || 'new')} title={modal.title} description="Data contoh untuk simulasi preview." fields={modal.fields} record={modal.record} choices={{ programs: programOptions }} onClose={()=>{setModal(null);setEditingId(null);}} onSubmit={saveModal} submitLabel="Simpan data"/>}
+      <div className="border-t border-line pt-3 text-[10px] leading-5 text-muted">Cakupan program akun ini: {allowedProgramCodes.join(', ')}. Data inventaris, usulan, POS/K3LH, perawatan, dan order tersimpan di Google Sheets.</div>
+      {modal && <Modal key={modal.kind + ':' + (editingId || 'new')} title={modal.title} description="Data disimpan ke Google Sheets melalui GAS." fields={modal.fields} record={modal.record} choices={{ programs: programOptions }} onClose={()=>{setModal(null);setEditingId(null);}} onSubmit={saveModal} submitLabel="Simpan ke Google Sheets"/>}
     </div>
   );
 }
