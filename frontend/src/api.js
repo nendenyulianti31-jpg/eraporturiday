@@ -10,7 +10,7 @@ export class ApiError extends Error {
 
 const WRITE_ACTIONS = new Set([
   'auth.switchAccess.end',
-  'admin.settings.update', 'admin.loginImage.upload', 'admin.loginImage.delete', 'admin.users.create', 'admin.users.update', 'admin.users.resetPassword',
+  'admin.settings.update', 'admin.loginImage.upload', 'admin.loginImage.delete', 'admin.users.create', 'admin.users.update', 'admin.users.resetPassword', 'admin.students.accounts.provision',
   'admin.switchAccess.start', 'admin.crud.create', 'admin.crud.update', 'admin.crud.delete',
   'stafftu.students.create', 'stafftu.students.update', 'schedule.save', 'schedule.delete',
   'admin.students.importCsv', 'admin.semester.setLock', 'admin.elective.groups.save', 'admin.elective.groups.delete',
@@ -211,6 +211,15 @@ export const api = {
   deleteLoginImage: (token) => apiCall('admin.loginImage.delete', {}, token),
   updateSettings: (settings, token) => apiCall('admin.settings.update', { settings }, token),
   listUsers: (token) => apiCall('admin.users.list', {}, token),
+  provisionStudentAccounts: async (students, password, token) => {
+    const iterations = 120000;
+    const accounts = await Promise.all(students.map(async (student) => {
+      const credentials = await deriveStoredPassword(String(password), iterations);
+      return { studentId: student.studentId, nis: String(student.nis || '').trim(),
+        passwordSalt: credentials.salt, passwordStoredKey: credentials.storedKey, passwordIterations: iterations };
+    }));
+    return apiCall('admin.students.accounts.provision', { accounts }, token);
+  },
   createUser: async (payload, token) => {
     const iterations = 120000;
     const credentials = await deriveStoredPassword(String(payload.password || ''), iterations);
