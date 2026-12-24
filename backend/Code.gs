@@ -5886,18 +5886,6 @@ function seedStudent_(nis, fullName, classId, now) {
   return { studentId: makeId_(), nis: nis, nisn: '', fullName: fullName, gender: 'L', birthPlace: '', birthDate: '',
     address: 'Data dummy untuk pengujian', classId: classId, enrollmentYear: '2026', isActive: true, createdAt: now, updatedAt: now };
 }
- + iterations + '$32'
-      });
-      existingByUsername[nis.toLowerCase()] = records[records.length - 1];
-    });
-    if (records.length) {
-      appendRecords_('Users', records);
-      invalidateReferenceCache_('Users');
-      addLog_(actor, 'BULK_PROVISION', 'Users', '', { role: 'SISWA', createdCount: records.length, skippedCount: skipped.length });
-    }
-    return { createdCount: records.length, skippedCount: skipped.length, total: items.length, skipped: skipped };
-  });
-}
 
 /* Administrasi pengguna                                                       */
 
