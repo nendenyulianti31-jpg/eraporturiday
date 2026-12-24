@@ -1,33 +1,12 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { useAuth } from '../AuthContext.jsx';
+import { useSheetCollection } from '../utils/useSheetCollection.js';
 import Modal from '../components/Modal.jsx';
-import { upsertAdminApprovalPreview } from '../utils/adminApprovalPreviewStore.js';
 import {
   AlertCircle, Award, CalendarDays, CheckCircle2, ChevronDown, ChevronUp,
   ClipboardCheck, Clock3, Download, FileText, Plus, Search, ShieldAlert, Users
 } from 'lucide-react';
-
-const BK_RECOMMENDATION_STORE_KEY = 'erapor.preview.guruBK.v1';
-
-function readBkRecommendations() {
-  try {
-    const value = JSON.parse(window.localStorage.getItem(BK_RECOMMENDATION_STORE_KEY) || '{}');
-    return Array.isArray(value.warnings) ? value.warnings : [];
-  } catch {
-    return [];
-  }
-}
-
-function writeBkRecommendations(warnings) {
-  try {
-    const value = JSON.parse(window.localStorage.getItem(BK_RECOMMENDATION_STORE_KEY) || '{}');
-    window.localStorage.setItem(BK_RECOMMENDATION_STORE_KEY, JSON.stringify({ ...value, warnings }));
-    window.dispatchEvent(new CustomEvent('siakad:bk-recommendations-updated'));
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 const MODULES = [
   { id: 'kedisiplinan', title: 'Kedisiplinan & Poin', icon: ShieldAlert },
@@ -36,26 +15,11 @@ const MODULES = [
   { id: 'rekomendasi-bk', title: 'Rekomendasi Peringatan BK', icon: FileText }
 ];
 
-const INITIAL_DISCIPLINE = [
-  { id: 'KS-001', student: 'Rafi Maulana', nis: '26018', className: 'X-RPL.1', date: '2026-12-18', category: 'Terlambat', points: 5, followUp: 'Pembinaan awal', status: 'Perlu Tindak Lanjut', note: 'Siswa sudah diarahkan untuk hadir sebelum bel masuk.' },
-  { id: 'KS-002', student: 'Dinda Lestari', nis: '26024', className: 'X-TKR.1', date: '2026-12-17', category: 'Tidak memakai atribut lengkap', points: 3, followUp: 'Teguran', status: 'Selesai', note: 'Siswa sudah melengkapi atribut sekolah.' },
-  { id: 'KS-003', student: 'Fajar Ramadhan', nis: '25011', className: 'XI-TPM.1', date: '2026-12-16', category: 'Tidak mengikuti kegiatan tanpa keterangan', points: 8, followUp: 'Koordinasi wali kelas', status: 'Dalam Pembinaan', note: 'Perlu koordinasi lanjutan dengan wali kelas.' },
-  { id: 'KS-004', student: 'Nadia Putri', nis: '25027', className: 'XI-RPL.1', date: '2026-12-15', category: 'Terlambat', points: 5, followUp: 'Pembinaan awal', status: 'Selesai', note: 'Sudah dilakukan pengingat kedisiplinan.' }
-];
 
-const INITIAL_EXTRACURRICULAR = [
-  { id: 'EK-001', name: 'Pramuka', coach: 'Dedi Kurniawan', schedule: 'Jumat · 14.00–16.00', location: 'Lapangan sekolah', members: 48, status: 'Aktif', category: 'Wajib' },
-  { id: 'EK-002', name: 'Futsal', coach: 'Asep Hidayat', schedule: 'Rabu · 15.30–17.00', location: 'Lapangan futsal', members: 26, status: 'Aktif', category: 'Pilihan' },
-  { id: 'EK-003', name: 'Paskibra', coach: 'Siti Nurhaliza', schedule: 'Selasa · 15.30–17.00', location: 'Lapangan upacara', members: 22, status: 'Aktif', category: 'Pilihan' },
-  { id: 'EK-004', name: 'Robotika', coach: 'Budi Santoso', schedule: 'Kamis · 15.30–17.00', location: 'Lab RPL', members: 18, status: 'Persiapan', category: 'Pilihan' }
-];
 
-const INITIAL_APPLICANTS = [
-  { id: 'SPMB-0261', name: 'Aulia Rahma', origin: 'SMP Negeri 1 Cimahi', major: 'RPL', stage: 'Seleksi', status: 'Menunggu Keputusan', note: 'Berkas telah diperiksa oleh TU.' },
-  { id: 'SPMB-0262', name: 'Bagas Pratama', origin: 'SMP Negeri 3 Cimahi', major: 'TKR', stage: 'Hasil Seleksi', status: 'Diterima', note: 'Menunggu proses daftar ulang.' },
-  { id: 'SPMB-0263', name: 'Citra Maharani', origin: 'MTs Al-Hikmah', major: 'TPM', stage: 'Seleksi', status: 'Cadangan', note: 'Masuk daftar cadangan.' },
-  { id: 'SPMB-0264', name: 'Dimas Saputra', origin: 'SMP PGRI Cimahi', major: 'RPL', stage: 'Verifikasi', status: 'Menunggu Dokumen TU', note: 'Menunggu verifikasi kelengkapan dari TU.' }
-];
+
+
+
 
 const DISCIPLINE_FIELDS = [
   { name: 'student', label: 'Nama siswa', required: true },
@@ -127,13 +91,14 @@ function TableEmpty({ colSpan, children = 'Tidak ada data yang sesuai.' }) {
 }
 
 export default function WakaKesiswaanPage() {
+  const { user, token } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const activeModule = searchParams.get('module') || '';
   const selected = useMemo(() => MODULES.find((item) => item.id === activeModule), [activeModule]);
-  const [discipline, setDiscipline] = useState(INITIAL_DISCIPLINE);
-  const [activities, setActivities] = useState(INITIAL_EXTRACURRICULAR);
-  const [applicants, setApplicants] = useState(INITIAL_APPLICANTS);
-  const [bkRecommendations, setBkRecommendations] = useState(() => readBkRecommendations());
+  const { items: discipline, setItems: setDiscipline, error: disciplineError } = useSheetCollection('wakasis.discipline', token);
+  const { items: activities, setItems: setActivities, error: activitiesError } = useSheetCollection('wakasis.extracurricular', token);
+  const { items: applicants, setItems: setApplicants, error: applicantsError } = useSheetCollection('wakasis.applicants', token);
+  const { items: bkRecommendations, setItems: setBkRecommendations, error: bkError } = useSheetCollection('bk.warnings', token);
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('Semua Status');
   const [sort, setSort] = useState({ key: 'date', direction: 'desc' });
@@ -141,15 +106,7 @@ export default function WakaKesiswaanPage() {
   const [modal, setModal] = useState(null);
   const [editingId, setEditingId] = useState(null);
 
-  useEffect(() => {
-    const refreshRecommendations = () => setBkRecommendations(readBkRecommendations());
-    window.addEventListener('storage', refreshRecommendations);
-    window.addEventListener('siakad:bk-recommendations-updated', refreshRecommendations);
-    return () => {
-      window.removeEventListener('storage', refreshRecommendations);
-      window.removeEventListener('siakad:bk-recommendations-updated', refreshRecommendations);
-    };
-  }, []);
+
 
   const openCases = discipline.filter((item) => item.status !== 'Selesai').length;
   const totalPoints = discipline.reduce((sum, item) => sum + Number(item.points || 0), 0);
@@ -225,54 +182,16 @@ export default function WakaKesiswaanPage() {
   function reviewBkRecommendation(record, decision) {
     const note = decision === 'Perlu Revisi'
       ? window.prompt('Catatan perbaikan untuk Guru BK:', '')
-      : decision === 'Ditolak'
-        ? window.prompt('Alasan penolakan (opsional):', '')
-        : '';
+      : decision === 'Ditolak' ? window.prompt('Alasan penolakan (opsional):', '') : '';
     if (note === null) return;
-
-    if (decision === 'Disetujui') {
-      const request = {
-        id: 'BK-REQ-' + record.id,
-        module: 'persetujuan',
-        requestType: 'rekomendasi-bk',
-        source: 'waka-kesiswaan',
-        title: 'Penerbitan surat peringatan · ' + record.student,
-        owner: 'Waka Kesiswaan',
-        unit: 'Administrasi Kesiswaan',
-        date: record.date,
-        due: record.date,
-        priority: 'Normal',
-        status: 'Menunggu Penerbitan Kepala TU',
-        detail: 'Rekomendasi Guru BK telah disetujui Waka Kesiswaan. Kepala TU diminta menerbitkan surat resmi.',
-        student: record.student,
-        nis: record.nis,
-        className: record.className,
-        type: record.level,
-        recommendationNo: record.letterNo,
-        reason: record.reason,
-        recommendation: record.recommendation
-      };
-      if (!upsertAdminApprovalPreview(request)) {
-        notify('Pengajuan penerbitan surat ke Kepala TU belum berhasil disimpan.');
-        return;
-      }
-    }
-
-    const next = bkRecommendations.map((item) => item.id === record.id ? {
-      ...item,
-      status: decision,
-      reviewNote: note.trim(),
-      reviewedBy: 'Waka Kesiswaan',
+    setBkRecommendations((items) => items.map((item) => item.id === record.id ? {
+      ...item, status: decision, reviewNote: note.trim(),
+      reviewedBy: user?.fullName || user?.username || 'Waka Kesiswaan',
       reviewedAt: new Date().toISOString(),
       forwardedToHeadTu: decision === 'Disetujui' ? true : item.forwardedToHeadTu
-    } : item);
-    if (!writeBkRecommendations(next)) {
-      notify('Keputusan belum dapat disimpan pada penyimpanan preview browser.');
-      return;
-    }
-    setBkRecommendations(next);
+    } : item));
     notify(decision === 'Disetujui'
-      ? 'Rekomendasi disetujui dan diteruskan ke Kepala TU untuk penerbitan surat resmi.'
+      ? 'Rekomendasi disetujui dan tersimpan untuk proses surat.'
       : decision === 'Perlu Revisi'
         ? 'Rekomendasi dikembalikan kepada Guru BK untuk diperbaiki.'
         : 'Rekomendasi ditolak.');
@@ -321,10 +240,10 @@ export default function WakaKesiswaanPage() {
       }
       if (editingId) {
         setDiscipline((current) => current.map((item) => item.id === editingId ? { ...item, ...clean } : item));
-        notify('Catatan kedisiplinan diperbarui pada simulasi preview.');
+        notify('Catatan kedisiplinan diperbarui di Google Sheets.');
       } else {
         setDiscipline((current) => [{ ...clean, id: 'KS-' + String(Date.now()).slice(-5) }, ...current]);
-        notify('Catatan pelanggaran ditambahkan pada simulasi preview.');
+        notify('Catatan pelanggaran ditambahkan di Google Sheets.');
       }
     } else if (modal?.kind === 'activity') {
       const clean = {
@@ -340,10 +259,10 @@ export default function WakaKesiswaanPage() {
       }
       if (editingId) {
         setActivities((current) => current.map((item) => item.id === editingId ? { ...item, ...clean } : item));
-        notify('Data ekstrakurikuler diperbarui pada simulasi preview.');
+        notify('Data ekstrakurikuler diperbarui di Google Sheets.');
       } else {
         setActivities((current) => [{ ...clean, id: 'EK-' + String(Date.now()).slice(-5) }, ...current]);
-        notify('Ekstrakurikuler ditambahkan pada simulasi preview.');
+        notify('Ekstrakurikuler ditambahkan di Google Sheets.');
       }
     } else if (modal?.kind === 'applicant') {
       setApplicants((current) => current.map((item) => item.id === editingId ? {
@@ -352,7 +271,7 @@ export default function WakaKesiswaanPage() {
         status: values.status,
         note: String(values.note || '').trim()
       } : item));
-      notify('Tahapan PPDB / SPMB diperbarui pada simulasi preview.');
+      notify('Tahapan PPDB / SPMB diperbarui di Google Sheets.');
     }
     setModal(null);
     setEditingId(null);
@@ -426,7 +345,7 @@ export default function WakaKesiswaanPage() {
             </tbody>
           </DataTable>
         </section>
-        <p className="text-[10px] leading-5 text-muted">Seluruh data pada halaman ini adalah simulasi preview dan belum disimpan ke Google Sheets.</p>
+        <p className="text-[10px] leading-5 text-muted">Data halaman ini dibaca dan disimpan melalui Google Sheets.</p>
       </div>
     );
   }
@@ -632,7 +551,7 @@ export default function WakaKesiswaanPage() {
       {notice && <div role="status" className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"><CheckCircle2 size={16}/>{notice}</div>}
       {!selected ? renderDashboard() : <section>{activeModule === 'kedisiplinan' && renderDiscipline()}{activeModule === 'ekstrakurikuler' && renderExtracurricular()}{activeModule === 'ppdb' && renderPpdb()}{activeModule === 'rekomendasi-bk' && renderBkRecommendations()}</section>}
       <div className="border-t border-line pt-3 text-[10px] leading-5 text-muted">Mode preview: seluruh data pada modul ini masih berupa simulasi di browser dan belum tersimpan ke Google Sheets.</div>
-      {modal && <Modal key={modal.kind + ':' + (editingId || 'new')} title={modal.title} description="Data contoh untuk simulasi preview." fields={modal.fields} record={modal.record} onClose={() => { setModal(null); setEditingId(null); }} onSubmit={saveModal} submitLabel="Simpan perubahan"/>}
+      {modal && <Modal key={modal.kind + ':' + (editingId || 'new')} title={modal.title} description="Data disimpan ke Google Sheets." fields={modal.fields} record={modal.record} onClose={() => { setModal(null); setEditingId(null); }} onSubmit={saveModal} submitLabel="Simpan perubahan"/>}
     </div>
   );
 }
