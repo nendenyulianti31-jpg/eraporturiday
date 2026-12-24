@@ -176,7 +176,7 @@ function StatusPill({ status }) {
 export default function DigitalAttendancePreviewPage() {
   const { token, user } = useAuth();
   const { items: records, error: recordsError, refresh: refreshRecords } = useSheetCollection('presensi.records', token);
-  const { items: journalEntries, error: journalError } = useSheetCollection('siswa.pklJournal', token);
+  const { items: journalEntries, setItems: setJournalEntries, error: journalError } = useSheetCollection('siswa.pklJournal', token);
   const { items: pklSites, setItems: setPklSites, error: sitesError } = useSheetCollection('presensi.pklSites', token);
   const { items: attendanceConfig, setItems: setAttendanceConfig, error: configError } = useSheetCollection('presensi.config', token);
   const { items: sessions, error: sessionsError } = useSheetCollection('presensi.sessions', token);
@@ -253,7 +253,6 @@ export default function DigitalAttendancePreviewPage() {
       const teachers = users.filter((item) => isActive(item.isActive) &&
         (item.roles || []).some((role) => ['GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'KAPROG'].includes(role)));
       setMaster({ students: activeStudents, teachers, classes: activeClasses, subjects: activeSubjects, assignments });
-      setDemoMode(false);
       setMasterError(classesResult.status !== 'fulfilled' || subjectsResult.status !== 'fulfilled' || assignmentsResult.status !== 'fulfilled' || usersResult.status !== 'fulfilled'
         ? 'Sebagian master tidak berhasil dibaca. Daftar siswa tetap dimuat, tetapi jadwal/penugasan mungkin belum lengkap.'
         : '');
@@ -404,7 +403,7 @@ export default function DigitalAttendancePreviewPage() {
     partnerName: qrSession.partnerName || '',
     destination: qrSession.destination || '',
     purpose: qrSession.purpose || '',
-    attendanceRules: qrSession.attendanceRules || readAttendancePreviewStore().rules
+    classId: qrSession.classId || ''
   }) : '';
   const todayRecords = records.filter((item) => item.date === date);
   const presentCount = todayRecords.filter((item) => item.status === 'HADIR').length;
@@ -443,8 +442,16 @@ export default function DigitalAttendancePreviewPage() {
       setError('Ambil lokasi perangkat terlebih dahulu, lalu simpan sebagai titik sekolah.');
       return;
     }
-    setSchoolFence({ latitude: lastPosition.latitude, longitude: lastPosition.longitude });
-    setNotice('Titik sekolah tersimpan sementara pada sesi preview ini.');
+    const fence = {
+      latitude: Number(lastPosition.latitude),
+      longitude: Number(lastPosition.longitude),
+      radius: Number(schoolRadius || rules.defaultGeofenceRadius || DEFAULT_RADIUS_METERS),
+      updatedAt: new Date().toISOString()
+    };
+    const current = attendanceConfig[0] || { id: 'attendance-rules', rules };
+    setAttendanceConfig([{ ...current, id: 'attendance-rules', rules: current.rules || rules, schoolFence: fence, updatedAt: new Date().toISOString() }]);
+    setSchoolFence(fence);
+    setNotice('Geofence sekolah tersimpan ke Google Sheets.');
     setError('');
   }
 
@@ -457,23 +464,30 @@ export default function DigitalAttendancePreviewPage() {
       setError('Ambil lokasi perangkat dari titik perusahaan, lalu simpan sebagai titik mitra.');
       return;
     }
+    const existing = pklSites.find((item) => item.id === partnerFence?.id || String(item.name).toLowerCase() === partnerName.trim().toLowerCase());
     const site = {
+      id: existing?.id || idValue('SITE'),
       name: partnerName.trim(),
       address: partnerAddress.trim(),
-      latitude: lastPosition.latitude,
-      longitude: lastPosition.longitude,
-      radius: partnerRadius
+      latitude: Number(lastPosition.latitude),
+      longitude: Number(lastPosition.longitude),
+      radius: Number(partnerRadius),
+      status: 'Aktif',
+      updatedAt: new Date().toISOString(),
+      updatedBy: user?.fullName || user?.username || ''
     };
+    setPklSites((items) => existing
+      ? items.map((item) => item.id === existing.id ? site : item)
+      : [site, ...items]);
     setPartnerFence(site);
-    savePklSite(site, 'Admin Preview');
-    setNotice('Titik mitra PKL tersimpan pada preview browser ini.');
+    setNotice('Lokasi mitra PKL tersimpan ke Google Sheets.');
     setError('');
   }
 
   function selectPartnerFence(site) {
     setPartnerName(site.name || '');
     setPartnerAddress(site.address || '');
-    setPartnerRadius(Number(site.radius) || Number(readAttendancePreviewStore().rules.defaultGeofenceRadius) || 120);
+    setPartnerRadius(Number(site.radius) || Number(rules.defaultGeofenceRadius) || 120);
     setPartnerFence(site);
     setLastPosition({
       latitude: Number(site.latitude),
@@ -487,27 +501,30 @@ export default function DigitalAttendancePreviewPage() {
 
   function deletePartnerFence(site) {
     if (!window.confirm('Hapus titik lokasi mitra ' + site.name + '?')) return;
-    const remaining = removePklSite(site.name, 'Admin Preview');
-    const selected = remaining[remaining.length - 1] || null;
-    setPartnerFence(selected);
-    setPartnerName(selected?.name || '');
-    setPartnerAddress(selected?.address || '');
-    setPartnerRadius(Number(selected?.radius) || Number(readAttendancePreviewStore().rules.defaultGeofenceRadius) || 120);
-    setLastPosition(selected ? { latitude: Number(selected.latitude), longitude: Number(selected.longitude), accuracy: 0, capturedAt: new Date().toISOString() } : null);
-    setNotice('Lokasi mitra dihapus dari data preview.');
+    setPklSites((items) => items.filter((item) => item.id !== site.id));
+    setPartnerFence(null);
+    setPartnerName('');
+    setPartnerAddress('');
+    setPartnerRadius(Number(rules.defaultGeofenceRadius) || 120);
+    setLastPosition(null);
+    setNotice('Lokasi mitra dihapus dari Google Sheets.');
   }
 
-  function openQrSession(target, action, classId = '', extra = {}) {
+  async function openQrSession(target, action, classId = '', extra = {}) {
     if (target === 'MAPEL' && !classId) {
       setError('Pilih penugasan kelas dan mata pelajaran terlebih dahulu.');
       return;
     }
+    if (!globalThis.crypto?.getRandomValues) {
+      setError('Perangkat tidak mendukung pembuat kunci QR yang aman.');
+      return;
+    }
+    const bytes = new Uint8Array(16);
+    globalThis.crypto.getRandomValues(bytes);
+    const nonce = Array.from(bytes).map((value) => value.toString(16).padStart(2, '0')).join('');
+    const sessionId = idValue('SES');
     const session = {
-      sessionId: idValue('SES'),
-      nonce: globalThis.crypto?.getRandomValues ? Array.from(globalThis.crypto.getRandomValues(new Uint8Array(12))).map((n) => n.toString(16).padStart(2, '0')).join('') : Math.random().toString(36).slice(2),
-      target,
-      action,
-      classId,
+      id: sessionId, sessionId, nonce, target, action, classId,
       subjectId: extra.subjectId || '',
       subjectName: extra.subjectName || '',
       className: extra.className || '',
@@ -515,15 +532,33 @@ export default function DigitalAttendancePreviewPage() {
       partnerName: extra.partnerName || '',
       destination: extra.destination || '',
       purpose: extra.purpose || '',
-      attendanceRules: { ...readAttendancePreviewStore().rules },
-      startedAt: new Date().toISOString()
+      status: 'AKTIF',
+      createdAt: new Date().toISOString(),
+      expiresAt: Date.now() + (2 * 60 * 60 * 1000),
+      createdBy: user?.userId || ''
     };
-    setQrSession(session);
-    setScanValue('');
-    setScanError('');
-    setNotice('Sesi QR preview dibuka. Kode berubah otomatis setiap 15 detik.');
-    setError('');
-    setModule(target === 'MAPEL' ? 'lesson' : target === 'PKL' ? 'pkl' : target === 'DINAS' ? 'dinas' : 'school');
+    try {
+      await api.siakadRecordsSave('presensi.sessions', session, token);
+      setQrSession(session);
+      setScanValue('');
+      setScanError('');
+      setNotice('Sesi QR tersimpan di Google Sheets dan aktif selama 2 jam.');
+      setError('');
+      setModule(target === 'MAPEL' ? 'lesson' : target === 'PKL' ? 'pkl' : target === 'DINAS' ? 'dinas' : 'school');
+    } catch (saveError) {
+      setError(saveError.message || 'Sesi QR gagal dibuat.');
+    }
+  }
+
+  async function closeQrSession() {
+    if (!qrSession) return;
+    try {
+      await api.siakadRecordsSave('presensi.sessions', { ...qrSession, status: 'DITUTUP', closedAt: new Date().toISOString() }, token);
+      setQrSession(null);
+      setNotice('Sesi QR ditutup dan dicatat di Google Sheets.');
+    } catch (closeError) {
+      setError(closeError.message || 'Sesi QR belum dapat ditutup.');
+    }
   }
 
   async function saveQrAttendance() {
@@ -533,60 +568,24 @@ export default function DigitalAttendancePreviewPage() {
       if (!qrSession) throw new Error('Belum ada sesi QR yang aktif.');
       let payload;
       try { payload = JSON.parse(scanValue); } catch { throw new Error('Isi kode hasil scan bukan QR presensi yang valid.'); }
-      if (payload.app !== 'TH-PRESENSI-PREVIEW' || payload.sessionId !== qrSession.sessionId || payload.target !== qrSession.target) {
+      if (payload.app !== 'TH-PRESENSI' || payload.sessionId !== qrSession.sessionId || payload.target !== qrSession.target) {
         throw new Error('QR tidak sesuai dengan sesi yang sedang dibuka.');
       }
-      if (!Number.isFinite(Number(payload.slot)) || nowSlot - Number(payload.slot) < 0 || nowSlot - Number(payload.slot) > 1) {
-        throw new Error('QR sudah kedaluwarsa. Pindai kode terbaru yang tampil di layar.');
-      }
-      if (payload.nonce !== qrSession.nonce) throw new Error('Kunci QR tidak sesuai dengan sesi ini.');
-
       const isStaff = ['GURU', 'DINAS'].includes(qrSession.target);
-      const person = isStaff ? selectedTeacherRecord : qrSession.target === 'PKL' ? pklStudentRecord : selectedStudentRecord;
+      const person = isStaff ? selectedTeacherRecord : selectedStudentRecord;
       if (!person) throw new Error(isStaff ? 'Data pegawai belum tersedia.' : 'Data siswa belum tersedia.');
       if (qrSession.target === 'MAPEL' && String(person.classId) !== String(qrSession.classId)) {
         throw new Error('Siswa ini bukan anggota kelas pada sesi mata pelajaran tersebut.');
       }
-      if (qrSession.target === 'PKL' && !isGradeTwelve(person, classNames)) {
-        throw new Error('Presensi PKL hanya untuk siswa kelas XII.');
-      }
-
-      const now = new Date();
-      const scanMinute = now.getHours() * 60 + now.getMinutes();
-      const rules = { ...readAttendancePreviewStore().rules, ...(payload.attendanceRules || {}) };
-      const [startHour, startMinute] = String(rules.schoolStartTime || '07:00').split(':').map(Number);
-      const lateThreshold = (startHour * 60 + startMinute) + Number(rules.lateToleranceMinutes || 0);
-      const [endHour, endMinute] = String(rules.schoolEndTime || '15:00').split(':').map(Number);
-      const earlyLeave = qrSession.action === 'PULANG' && (qrSession.target === 'SISWA' || qrSession.target === 'GURU') && scanMinute < (endHour * 60 + endMinute);
-      const attendanceStatus = qrSession.action === 'MASUK' && (qrSession.target === 'SISWA' || qrSession.target === 'GURU') && scanMinute > lateThreshold ? 'TERLAMBAT' : earlyLeave ? 'PULANG_AWAL' : 'HADIR';
-      const record = {
-        id: idValue('ATT'),
-        sessionId: payload.sessionId,
-        subjectId: qrSession.subjectId || '',
-        date,
-        timestamp: now.toISOString(),
-        personType: isStaff ? 'GURU' : 'SISWA',
-        personId: isStaff ? person.userId : person.studentId,
-        personName: person.fullName,
-        nis: isStaff ? (person.username || '') : (person.nis || ''),
-        classId: isStaff ? '' : (person.classId || ''),
-        className: isStaff ? 'Pegawai' : (classNames[String(person.classId)] || '—'),
-        status: attendanceStatus,
-        action: qrSession.action,
-        target: qrSession.target,
-        channel: 'QR CODE',
-        detail: qrSession.target === 'MAPEL'
-          ? qrSession.subjectName + ' · ' + qrSession.className
-          : qrSession.target === 'PKL'
-            ? 'PKL kelas XII · ' + (qrSession.partnerName || 'Mitra industri')
-            : qrSession.target === 'DINAS'
-              ? (qrSession.destination || 'Dinas luar') + (qrSession.purpose ? ' · ' + qrSession.purpose : '')
-              : 'Presensi ' + (qrSession.action === 'MASUK' ? 'masuk sekolah' : 'pulang sekolah'),
-        actor: 'Pemindaian QR'
-      };
-      addAttendanceRecord({ ...record, at: record.timestamp, username: person.username || '', roleLabel: isStaff ? 'Pegawai' : 'Siswa' }, person.fullName);
-      setRecords((current) => [record, ...current]);
-      setNotice('Presensi ' + person.fullName + ' berhasil dicatat melalui QR.');
+      const position = await captureLocation('presensi QR');
+      const response = await api.presensiQrSubmit(
+        scanValue,
+        isStaff ? person.userId : person.studentId,
+        { latitude: position.latitude, longitude: position.longitude, accuracy: position.accuracy },
+        token
+      );
+      await refreshRecords();
+      setNotice('Presensi ' + (response?.record?.personName || person.fullName) + ' berhasil divalidasi server dan disimpan ke Google Sheets.');
       setScanValue('');
     } catch (scanFailure) {
       setScanError(scanFailure.message || 'Presensi belum dapat dicatat.');
@@ -595,8 +594,7 @@ export default function DigitalAttendancePreviewPage() {
     }
   }
 
-
-  function addManualAttendance() {
+  async function addManualAttendance() {
     setError('');
     const student = students.find((item) => String(item.studentId) === String(manualStudent));
     if (!student) {
@@ -607,27 +605,20 @@ export default function DigitalAttendancePreviewPage() {
       setError('Alasan wajib diisi untuk status selain Hadir.');
       return;
     }
-    const actor = selectedPicketRecord?.fullName || 'Petugas Piket';
-    const entry = {
-      id: idValue('MAN'),
-      date,
-      timestamp: new Date().toISOString(),
-      personType: 'SISWA',
-      personId: student.studentId,
-      personName: student.fullName,
-      nis: student.nis || '',
-      classId: student.classId || '',
-      className: classNames[String(student.classId)] || '—',
-      status: manualStatus,
-      action: 'HARIAN',
-      channel: 'INPUT MANUAL PETUGAS',
-      detail: manualReason.trim() || 'Bantuan presensi oleh petugas piket',
-      actor
-    };
-    addAttendanceRecord({ ...entry, at: entry.timestamp, username: '' }, actor);
-    setRecords((current) => [entry, ...current]);
-    setNotice('Presensi manual ' + student.fullName + ' dicatat oleh ' + actor + '.');
-    setManualReason('');
+    const actor = selectedPicketRecord?.fullName || user?.fullName || 'Petugas Piket';
+    try {
+      await api.presensiManualSubmit({
+        target: 'SISWA', personId: student.studentId, date,
+        status: manualStatus, action: 'HARIAN',
+        reason: manualReason.trim() || 'Bantuan presensi petugas piket',
+        classId: student.classId, className: classNames[String(student.classId)] || ''
+      }, token);
+      await refreshRecords();
+      setNotice('Presensi manual ' + student.fullName + ' tersimpan di Google Sheets oleh ' + actor + '.');
+      setManualReason('');
+    } catch (saveError) {
+      setError(saveError.message || 'Presensi manual belum dapat disimpan.');
+    }
   }
 
   async function recordPklAttendance() {
@@ -636,7 +627,7 @@ export default function DigitalAttendancePreviewPage() {
       setError('Pilih siswa peserta PKL.');
       return;
     }
-    if (!partnerFence) {
+    if (!partnerFence?.id) {
       setError('Titik mitra PKL belum diatur. Atur melalui bagian Lokasi Mitra PKL.');
       return;
     }
@@ -646,35 +637,19 @@ export default function DigitalAttendancePreviewPage() {
     }
     try {
       const position = await captureLocation('presensi PKL');
-      const meters = distanceMeters(position, partnerFence);
-      if (meters > partnerRadius) {
-        throw new Error('Lokasi berada di luar geofence mitra (' + Math.round(meters) + ' m; batas ' + partnerRadius + ' m).');
-      }
-      const entry = {
-        id: idValue('PKL'),
-        date,
-        timestamp: new Date().toISOString(),
-        personType: 'SISWA',
+      const uploaded = await api.presensiSelfieUpload(pklPhoto, token);
+      await api.presensiPklSubmit({
         personId: pklStudentRecord.studentId,
-        personName: pklStudentRecord.fullName,
-        nis: pklStudentRecord.nis || '',
-        classId: pklStudentRecord.classId || '',
-        className: classNames[String(pklStudentRecord.classId)] || '—',
-        status: 'HADIR',
-        action: pklAction,
-        channel: 'GPS MITRA + SELFIE',
-        detail: partnerFence.name + ' · ' + pklNote.trim(),
+        siteId: partnerFence.id,
         latitude: position.latitude,
         longitude: position.longitude,
         accuracy: position.accuracy,
-        distanceMeters: Math.round(meters),
-        photo: pklPhoto,
-        hours: pklHours
-      };
-      addAttendanceRecord({ ...entry, at: entry.timestamp, username: '' }, pklStudentRecord.fullName);
-      setRecords((current) => [entry, ...current]);
-      setNotice('Presensi PKL ' + pklAction.toLowerCase() + ' berhasil dicatat pada simulasi.');
+        selfieFileId: uploaded.fileId
+      }, token);
+      await refreshRecords();
+      setNotice('Presensi PKL ' + pklAction.toLowerCase() + ' divalidasi server dan tersimpan di Google Sheets.');
       setPklNote('');
+      setPklPhoto('');
     } catch (pklFailure) {
       setError(pklFailure.message || 'Presensi PKL belum dapat dicatat.');
     }
@@ -688,8 +663,8 @@ export default function DigitalAttendancePreviewPage() {
       setError('Lampiran harus berupa foto atau gambar.');
       return;
     }
-    if (file.size > 5 * 1024 * 1024) {
-      setError('Ukuran foto maksimal 5 MB untuk preview.');
+    if (file.size > 1200 * 1024) {
+      setError('Ukuran selfie maksimal 1,2 MB. Pilih foto yang sudah dikompres.');
       return;
     }
     const reader = new FileReader();
@@ -697,7 +672,7 @@ export default function DigitalAttendancePreviewPage() {
       if (target === 'pkl') setPklPhoto(String(reader.result || ''));
       if (target === 'journal') setJournalPhotoName(file.name);
       setError('');
-      setNotice('Foto berhasil dipilih. Foto hanya disimpan sementara di preview.');
+      setNotice('Foto berhasil dibaca. Foto akan diunggah ke Google Drive saat presensi disimpan.');
     };
     reader.onerror = () => setError('Foto tidak dapat dibaca oleh browser.');
     reader.readAsDataURL(file);
@@ -714,13 +689,17 @@ export default function DigitalAttendancePreviewPage() {
     }
     const entry = {
       id: idValue('JRN'),
-      date,
+      username: pklStudentRecord.nis || '',
+      studentIdentity: pklStudentRecord.nis || '',
       studentId: pklStudentRecord.studentId,
       studentName: pklStudentRecord.fullName,
       nis: pklStudentRecord.nis || '',
       className: classNames[String(pklStudentRecord.classId)] || '—',
+      date,
       activity: journalActivity.trim(),
-      learning: journalLearning.trim(),
+      competency: journalLearning.trim(),
+      hours: Number(pklHours || 8),
+      reflection: '',
       photoName: journalPhotoName,
       createdAt: new Date().toISOString()
     };
@@ -728,7 +707,7 @@ export default function DigitalAttendancePreviewPage() {
     setJournalActivity('');
     setJournalLearning('');
     setJournalPhotoName('');
-    setNotice('Jurnal harian PKL disimpan pada sesi preview.');
+    setNotice('Jurnal harian PKL disimpan ke Google Sheets.');
     setError('');
   }
 
