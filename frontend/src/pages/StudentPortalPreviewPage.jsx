@@ -92,23 +92,23 @@ export default function StudentPortalPreviewPage() {
     return () => { active = false; };
   }, [token]);
   const studentProfile = portalData.profile || {};
-  const studentName = user?.fullName || user?.name || user?.username || 'Peserta Didik';
-  const studentClass = user?.className || user?.class || user?.kelas || 'Kelas belum ditetapkan';
-  const studentNis = user?.nis || user?.NIS || 'Belum diisi';
-  const studentNisn = user?.nisn || user?.NISN || 'Belum diisi';
-  const studentBirthInfo = [user?.birthPlace || user?.birthplace, user?.birthDate || user?.tanggalLahir].filter(Boolean).join(', ') || 'Belum diisi';
-  const studentGender = ['P', 'PEREMPUAN', 'F', 'FEMALE'].includes(String(user?.gender || '').toUpperCase()) ? 'Perempuan'
-    : ['L', 'LAKI-LAKI', 'M', 'MALE'].includes(String(user?.gender || '').toUpperCase()) ? 'Laki-laki' : 'Belum diisi';
-  const studentProgram = user?.jurusanName || user?.programKeahlian || user?.majorName || 'Belum ditetapkan';
-  const homeroomTeacher = user?.homeroomTeacherName || user?.waliKelasName || 'Belum ditetapkan';
-  const activeStatus = user?.isActive === false ? 'Tidak aktif' : 'Aktif';
+  const studentName = studentProfile.fullName || user?.fullName || user?.name || user?.username || 'Peserta Didik';
+  const studentClass = studentProfile.className || user?.className || user?.class || user?.kelas || 'Kelas belum ditetapkan';
+  const studentNis = studentProfile.nis || user?.nis || user?.NIS || 'Belum diisi';
+  const studentNisn = studentProfile.nisn || user?.nisn || user?.NISN || 'Belum diisi';
+  const studentBirthInfo = [studentProfile.birthPlace || user?.birthPlace || user?.birthplace, studentProfile.birthDate || user?.birthDate || user?.tanggalLahir].filter(Boolean).join(', ') || 'Belum diisi';
+  const studentGender = ['P', 'PEREMPUAN', 'F', 'FEMALE'].includes(String(studentProfile.gender || user?.gender || '').toUpperCase()) ? 'Perempuan'
+    : ['L', 'LAKI-LAKI', 'M', 'MALE'].includes(String(studentProfile.gender || user?.gender || '').toUpperCase()) ? 'Laki-laki' : 'Belum diisi';
+  const studentProgram = studentProfile.majorName || user?.jurusanName || user?.programKeahlian || user?.majorName || 'Belum ditetapkan';
+  const homeroomTeacher = studentProfile.homeroomTeacherName || user?.homeroomTeacherName || user?.waliKelasName || 'Belum ditetapkan';
+  const activeStatus = studentProfile.isActive === false || user?.isActive === false ? 'Tidak aktif' : 'Aktif';
   const classLevel = String(studentClass).toUpperCase().match(/(^|[^A-Z])(XII|XI|X)([^A-Z]|$)/)?.[2] || '';
   const visibleNavItems = classLevel === 'XII'
     ? [...navItems, { id: 'jurnal-pkl', label: 'Jurnal Harian PKL', icon: ClipboardList }]
     : navItems;
-  const phaseLabel = user?.fase || (classLevel === 'X' ? 'E' : classLevel ? 'F' : 'Belum ditetapkan');
+  const phaseLabel = studentProfile.fase || user?.fase || (classLevel === 'X' ? 'E' : classLevel ? 'F' : 'Belum ditetapkan');
   const [activeSection, setActiveSection] = useState('ringkasan');
-  const [selectedDay, setSelectedDay] = useState('Senin');
+  const [selectedDay, setSelectedDay] = useState(['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'][new Date().getDay()]);
   const [selectedAnnouncement, setSelectedAnnouncement] = useState(null);
   const [showPaymentDetails, setShowPaymentDetails] = useState(false);
   const [pklJournalForm, setPklJournalForm] = useState({ date: new Date().toLocaleDateString('en-CA'), activity: '', competency: '', hours: '8', reflection: '' });
@@ -152,24 +152,26 @@ export default function StudentPortalPreviewPage() {
       setLearningMessage('');
       return;
     }
-    try {
-      saveLearningSubmission({
+    const existing = learningSubmissions.find((row) => row.itemId === item.id && String(row.username || '').toLowerCase() === studentIdentity);
+    setLearningSubmissions((rows) => {
+      const submission = {
+        id: existing?.id || undefined,
         itemId: item.id,
-        studentId: user?.studentId || user?.userId || '',
         username: user?.username || '',
         studentName,
-        classId: user?.classId || '',
         className: studentClass,
-        answer
-      });
-      setLearningStore(readLearningPreviewStore());
-      setLearningError('');
-      setLearningMessage('Jawaban tugas berhasil dikirim pada preview.');
-    } catch (failure) {
-      setLearningError(failure.message || 'Jawaban belum dapat disimpan.');
-      setLearningMessage('');
-    }
+        answer,
+        teacherUsername: item.teacherUsername,
+        submittedAt: new Date().toISOString()
+      };
+      return existing
+        ? rows.map((row) => row.id === existing.id ? { ...row, ...submission } : row)
+        : [submission, ...rows];
+    });
+    setLearningError('');
+    setLearningMessage('Jawaban tugas dikirim ke Google Sheets.');
   }
+
 
   const renderLearning = () => (
     <div className="space-y-4">
@@ -202,7 +204,7 @@ export default function StudentPortalPreviewPage() {
                 <h3 className="mt-2 text-sm font-bold text-ink">{item.title}</h3>
                 {item.description && <p className="mt-1 whitespace-pre-wrap text-xs leading-5 text-slate-600">{item.description}</p>}
                 {item.type === 'TUGAS' && <p className="mt-2 text-xs font-semibold text-amber-800">Tenggat: {item.dueDate ? new Intl.DateTimeFormat('id-ID', { day: '2-digit', month: 'long', year: 'numeric' }).format(new Date(item.dueDate + 'T00:00:00')) : 'Tidak ditentukan'}</p>}
-                {item.attachment?.dataUrl && <a href={item.attachment.dataUrl} download={item.attachment.name} className="mt-3 inline-flex items-center gap-2 text-xs font-semibold text-brand-700 hover:text-brand-900"><Download size={14}/>{item.attachment.name}</a>}
+                {item.attachment?.url && <a href={item.attachment.url} target="_blank" rel="noreferrer" download={item.attachment.name} className="mt-3 inline-flex items-center gap-2 text-xs font-semibold text-brand-700 hover:text-brand-900"><Download size={14}/>{item.attachment.name}</a>}
                 {item.type === 'TUGAS' && (
                   <form onSubmit={(event) => submitLearningAnswer(event, item)} className="mt-4 border-t border-line pt-3">
                     <label className="block">
@@ -220,7 +222,7 @@ export default function StudentPortalPreviewPage() {
           })}
         </div>
       )}
-      <p className="text-[10px] leading-5 text-muted">Data ini berasal dari penyimpanan preview pada browser yang sama. Pengumpulan tugas belum tersinkron ke server sekolah.</p>
+      <p className="text-[10px] leading-5 text-muted">Materi dan jawaban tersimpan di Google Sheets. Lampiran dibuka dari Google Drive sekolah.</p>
     </div>
   );
 
@@ -229,14 +231,16 @@ export default function StudentPortalPreviewPage() {
     const activity = pklJournalForm.activity.trim();
     const competency = pklJournalForm.competency.trim();
     if (!pklJournalForm.date || activity.length < 5 || competency.length < 3 || Number(pklJournalForm.hours) <= 0) {
-      setPklJournalError('Lengkapi tanggal, kegiatan, kompetensi yang dipelajari, dan durasi dengan benar.');
+      setPklJournalError('Lengkapi tanggal, kegiatan, kompetensi yang dipelajari, dan durasi kegiatan.');
       setPklJournalNotice('');
       return;
     }
     const entry = {
       id: 'JPKL-' + String(Date.now()),
+      username: user?.username || '',
       studentIdentity,
       studentName,
+      nis: studentNis,
       className: studentClass,
       date: pklJournalForm.date,
       activity,
@@ -248,14 +252,15 @@ export default function StudentPortalPreviewPage() {
     setPklJournalEntries((rows) => [entry, ...rows]);
     setPklJournalForm((current) => ({ ...current, activity: '', competency: '', reflection: '' }));
     setPklJournalError('');
-    setPklJournalNotice('Jurnal kegiatan PKL tersimpan pada preview browser ini.');
+    setPklJournalNotice('Jurnal kegiatan PKL tersimpan ke Google Sheets.');
   }
+
 
   const renderPklJournal = () => (
     <div className="space-y-4">
       <section className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
         <SectionTitle title="Jurnal Harian PKL" description="Catat kegiatan, kompetensi yang dipelajari, dan durasi kegiatan di tempat PKL." />
-        {pklJournalError && <p role="alert" className="mb-3 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-800">{pklJournalError}</p>}
+        {(pklJournalError || pklJournalErrorFromServer) && <p role="alert" className="mb-3 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-800">{pklJournalError || pklJournalErrorFromServer}</p>}
         {pklJournalNotice && <p role="status" className="mb-3 rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-800">{pklJournalNotice}</p>}
         <form onSubmit={submitPklJournal} className="grid gap-3 sm:grid-cols-2">
           <label className="block"><span className="form-label">Tanggal kegiatan</span><input required type="date" value={pklJournalForm.date} onChange={(event) => setPklJournalForm((current) => ({ ...current, date: event.target.value }))} className="field-control"/></label>
