@@ -363,7 +363,7 @@ function saveTeachingSchedule_(data, user) {
   const validDays = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
   const validTypes = ['Teori', 'Praktik'];
   if (validDays.indexOf(day) === -1 || validTypes.indexOf(learningType) === -1 ||
-      !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(startTime) || !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(endTime)) {
+      !/^([01]\d|2[0-3]):[0-5]\d$/.test(startTime) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(endTime)) {
     throw apiError_('VALIDATION_ERROR', 'Hari, jam, atau jenis pembelajaran tidak valid.');
   }
   const start = Number(startTime.slice(0, 2)) * 60 + Number(startTime.slice(3));
