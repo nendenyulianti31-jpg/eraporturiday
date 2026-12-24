@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../AuthContext.jsx';
+import { api } from '../api.js';
 import { useSheetCollection } from '../utils/useSheetCollection.js';
 import {
   Search, ClipboardList, CheckCircle2, Clock3, FileText, Users, ArrowLeftRight,
@@ -90,6 +91,7 @@ export default function KepalaTUPage() {
   const { items: tasks, setItems: setTasks, status: tasksStatus, error: tasksError } = useSheetCollection('stafftu.tasks', token);
   const { items: mutations, setItems: setMutations, error: mutationsError } = useSheetCollection('stafftu.mutations', token);
   const { items: applicants, setItems: setApplicants, error: applicantsError } = useSheetCollection('stafftu.applicants', token);
+  const { items: brandingRows, error: brandingError } = useSheetCollection('kepalatu.letterBranding', token);
   const [query,setQuery]=useState('');
   const [status,setStatus]=useState('Semua');
   const [selected,setSelected]=useState(null);
@@ -101,6 +103,9 @@ export default function KepalaTUPage() {
   const [letterFields,setLetterFields]=useState({ date: '2026-12-23', recipient: '', identity: '', className: '', purpose: '', notes: '' });
   const [letterRequiresSignature,setLetterRequiresSignature]=useState(true);
   const [letterBranding,setLetterBranding]=useState({});
+  useEffect(() => {
+    setLetterBranding(Object.fromEntries(brandingRows.map((item) => [item.field || item.id, item])));
+  }, [brandingRows]);
   const [includeStamp,setIncludeStamp]=useState(false);
   const [printLetter,setPrintLetter]=useState(null);
   const current=MODULES[module];
@@ -162,34 +167,36 @@ export default function KepalaTUPage() {
     setSelected(record);
   };
   const open=(key)=>{setQuery('');setStatus('Semua');setParams(key?{module:key}:{});};
-  const saveBrandingAsset = (field, file) => {
+  const saveBrandingAsset = async (field, file) => {
     if (!file) return;
     if (!['image/png','image/jpeg','image/webp'].includes(file.type)) {
       window.alert('Gunakan file gambar PNG, JPG, atau WebP.');
       return;
     }
-    if (file.size > 2 * 1024 * 1024) {
-      window.alert('Ukuran gambar maksimal 2 MB agar penyimpanan preview tetap ringan.');
+    if (file.size > 600 * 1024) {
+      window.alert('Ukuran gambar maksimal 600 KB.');
       return;
     }
     const reader = new FileReader();
-    reader.onload = () => {
-      const next = { ...letterBranding, [field]: { name: file.name, type: file.type, dataUrl: String(reader.result || '') } };
+    reader.onerror = () => window.alert('Berkas gambar gagal dibaca.');
+    reader.onload = async () => {
       try {
-        window.localStorage.setItem(LETTER_BRANDING_STORAGE_KEY, JSON.stringify(next));
-        setLetterBranding(next);
-      } catch {
-        window.alert('Gambar tidak dapat disimpan di penyimpanan browser. Coba file yang lebih kecil.');
+        const previousFileId = letterBranding[field]?.fileId || '';
+        const saved = await api.uploadKepalaTULetterBranding(field, String(reader.result || ''), file.name, previousFileId, token);
+        setLetterBranding((current) => ({ ...current, [field]: saved }));
+      } catch (error) {
+        window.alert(error.message || 'Gambar gagal disimpan ke Google Drive.');
       }
     };
     reader.readAsDataURL(file);
   };
-  const removeBrandingAsset = (field) => {
-    const next = { ...letterBranding, [field]: null };
+  const removeBrandingAsset = async (field) => {
     try {
-      window.localStorage.setItem(LETTER_BRANDING_STORAGE_KEY, JSON.stringify(next));
-      setLetterBranding(next);
-    } catch { window.alert('Pengaturan gambar belum dapat diperbarui.'); }
+      await api.deleteKepalaTULetterBranding(field, token);
+      setLetterBranding((current) => ({ ...current, [field]: null }));
+    } catch (error) {
+      window.alert(error.message || 'Gambar gagal dihapus dari Google Drive.');
+    }
   };
   const openLetterComposer = () => {
     const category = LETTER_CATEGORIES.find((item) => item.label === letterCategory) || LETTER_CATEGORIES[0];
@@ -229,7 +236,7 @@ export default function KepalaTUPage() {
       <div className="flex flex-wrap gap-2">{module==='monitoring'&&<button onClick={openTaskComposer} className="button-primary min-h-10 gap-2"><Plus size={15}/>Tugaskan Pekerjaan</button>}{module==='surat'&&<button onClick={openLetterComposer} className="button-primary min-h-10 gap-2"><FileText size={15}/>Buat Surat</button>}{current&&<button onClick={()=>open('')} className="button-secondary min-h-10 self-start">Kembali ke Ringkasan</button>}</div>
     </header>
     <div className="rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-xs text-blue-800">Monitoring tugas, persetujuan mutasi/SPMB, dan administrasi Kepala TU terhubung ke Google Sheets melalui GAS.</div>
-     {[rowsError,tasksError,mutationsError,applicantsError].filter(Boolean).length>0&&<div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800">{[rowsError,tasksError,mutationsError,applicantsError].filter(Boolean).join(' · ')}</div>}
+     {[rowsError,tasksError,mutationsError,applicantsError,brandingError].filter(Boolean).length>0&&<div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800">{[rowsError,tasksError,mutationsError,applicantsError,brandingError].filter(Boolean).join(' · ')}</div>}
     {!current ? <div className="space-y-5">
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <div className="rounded-2xl border border-line bg-white p-4"><p className="text-xs text-muted">Total pekerjaan</p><p className="mt-2 text-2xl font-bold tabular-nums">{rows.length + tasks.length}</p></div>
