@@ -2591,3 +2591,23 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     max-height: 44px;
   }
 }
+
+
+/* Force identical header geometry so the sidebar divider and topbar divider share one baseline. */
+.siakad-reference-sidebar .siakad-reference-sidebar-brand,
+.siakad-reference-topbar {
+  height: 68px !important;
+  min-height: 68px !important;
+  max-height: 68px !important;
+  box-sizing: border-box !important;
+}
+.siakad-reference-sidebar .siakad-reference-sidebar-brand {
+  flex: 0 0 68px !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+}
+.siakad-reference-topbar {
+  flex: 0 0 68px !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+}
