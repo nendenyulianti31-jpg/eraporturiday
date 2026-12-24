@@ -309,7 +309,7 @@ export default function StaffTUPage() {
   const [attendanceMonth, setAttendanceMonth] = useState('2026-12');
   const [attendanceCategory, setAttendanceCategory] = useState('Semua');
   const [assetTab, setAssetTab] = useState('barang');
-  const [bookType, setBookType] = useState('induk');
+  const [bookType, setBookType] = useState('pelajaran');
   const [masterTab, setMasterTab] = useState('siswa');
   const [letterTab, setLetterTab] = useState('Keluar');
   const [query, setQuery] = useState('');
@@ -809,24 +809,17 @@ export default function StaffTUPage() {
   }
 
   function renderBooks() {
-    const books = {
-      induk: { title:'Buku Induk Siswa', rows:students.map((item)=>({NIS:item.nis,NISN:item.nisn,Nama:item.fullName,Kelas:item.className,Jurusan:item.major,Status:item.status})) },
-      mutasi: { title:'Buku Mutasi Siswa', rows:mutations.map((item)=>({Nomor:item.id,Tanggal:item.date,Nama:item.student,NIS:item.nis,Jenis:item.type,Tujuan:item.destination,Status:item.status})) },
-      agenda: { title:'Buku Agenda Surat', rows:letters.map((item)=>({Nomor:item.number,Tanggal:item.date,Arah:item.direction,Jenis:item.category,Perihal:item.subject,Status:item.status})) },
-      inventaris: { title:'Buku Inventaris Sarpras', rows:assets.map((item)=>({Kode:item.code,Nama:item.name,Kategori:item.category,Lokasi:item.workshop,Jumlah:item.quantity,Kondisi:item.condition})) }
-    };
-    const selectedBook=books[bookType];
-    const rows=selectedBook.rows.filter((item)=>Object.values(item).join(' ').toLowerCase().includes(query.toLowerCase()));
+    const rows = [];
     return (
       <div className="space-y-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div><h2 className="text-base font-bold text-ink">Rekap Buku Administrasi</h2></div>
-          <div className="flex flex-wrap gap-2"><button type="button" onClick={()=>exportRows('rekap-'+bookType+'-preview.csv',rows)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button><button type="button" onClick={()=>window.print()} className="button-secondary min-h-10 gap-2"><FileText size={15}/>Cetak</button></div>
+          <div><h2 className="text-base font-bold text-ink">Rekap Buku Pelajaran</h2></div>
+          <div className="flex flex-wrap gap-2"><button type="button" onClick={() => exportRows('rekap-buku-pelajaran.csv', rows)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button><button type="button" onClick={() => window.print()} className="button-secondary min-h-10 gap-2"><FileText size={15}/>Cetak</button></div>
         </div>
         <section className="rounded-2xl border border-line bg-white p-4 shadow-sm">
-          <div className="mb-3 grid gap-2 sm:grid-cols-[260px_1fr]"><label className="block"><span className="form-label">Jenis buku</span><select value={bookType} onChange={(event)=>{setBookType(event.target.value);setQuery('');}} className="field-control min-h-10"><option value="induk">Buku Induk Siswa</option><option value="mutasi">Buku Mutasi Siswa</option><option value="agenda">Buku Agenda Surat</option><option value="inventaris">Buku Inventaris Sarpras</option></select></label>{searchBar('Cari data dalam buku...')}</div>
-          <TableWrap><thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr>{Object.keys(rows[0]||selectedBook.rows[0]||{}).map((key)=><th key={key} className="px-4 py-3">{key}</th>)}</tr></thead><tbody className="divide-y divide-line">{rows.map((item,index)=><tr key={index}>{Object.values(item).map((value,i)=><td key={i} className="px-4 py-3">{value||'—'}</td>)}</tr>)}</tbody></TableWrap>
-          {!rows.length&&<EmptyRows/>}
+          <div className="mb-3">{searchBar('Cari judul, penulis, mata pelajaran, atau kode buku...')}</div>
+          <TableWrap><thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr>{['Kode Buku','Judul Buku','Mata Pelajaran','Penulis','Jumlah','Kondisi','Lokasi'].map((key)=><th key={key} className="px-4 py-3">{key}</th>)}</tr></thead><tbody className="divide-y divide-line"></tbody></TableWrap>
+          <EmptyRows title="Belum ada data koleksi buku pelajaran."/>
         </section>
       </div>
     );
