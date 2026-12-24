@@ -606,7 +606,7 @@ export default function AppShell() {
 
   const renderSidebar = (collapsed = false, mobileDrawer = false) => (
     <>
-      <div className={"relative flex h-[68px] shrink-0 items-center border-b border-line transition-all duration-300 " + (collapsed ? "justify-center px-2" : "gap-3 px-4")}>
+      <div className={"siakad-reference-sidebar-brand relative flex shrink-0 items-center border-b border-line transition-all duration-300 " + (collapsed ? "justify-center px-2" : "gap-3 px-4")}>
         {collapsed && !mobileDrawer ? (
           <button
             type="button"
