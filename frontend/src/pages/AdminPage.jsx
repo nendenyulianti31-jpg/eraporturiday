@@ -1079,8 +1079,8 @@ export default function AdminPage() {
             <StatCard label="Penugasan" value={adminOverview.activeAssignments} helper={`${activeYear} · ${activeSemester === 'GANJIL' ? 'Ganjil' : 'Genap'}`} icon={ClipboardList}/>
           </div>
 
-          <div className="grid min-w-0 gap-4 xl:grid-cols-12">
-            <section className="min-w-0 rounded-xl border border-line bg-white p-4 shadow-sm sm:p-5 xl:col-span-7">
+          <div className="grid min-w-0 gap-4 xl:grid-cols-[11fr_9fr]">
+            <section className="min-w-0 rounded-xl border border-line bg-white p-4 shadow-sm sm:p-5">
               <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h2 className="text-sm font-bold text-ink">Kelengkapan e-Rapor</h2>
@@ -1104,7 +1104,7 @@ export default function AdminPage() {
               )}
             </section>
 
-            <section className="min-w-0 rounded-xl border border-line bg-white p-4 shadow-sm sm:p-5 xl:col-span-5">
+            <section className="min-w-0 rounded-xl border border-line bg-white p-4 shadow-sm sm:p-5">
               <div className="flex items-center gap-2">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-700"><Activity size={17}/></span>
                 <div className="min-w-0">
@@ -1115,7 +1115,7 @@ export default function AdminPage() {
               <div className="mt-4 grid grid-cols-2 gap-2">
                 <div className="rounded-lg bg-canvas p-3">
                   <p className="text-[10px] font-semibold uppercase tracking-wide text-muted">Tahun ajaran</p>
-                  <p className="mt-1 text-lg font-bold tabular-nums text-ink">{activeYear}</p>
+                  <p className="mt-1 whitespace-nowrap text-lg font-bold tabular-nums text-ink">{activeYear}</p>
                 </div>
                 <div className="rounded-lg bg-canvas p-3">
                   <p className="text-[10px] font-semibold uppercase tracking-wide text-muted">Semester</p>
