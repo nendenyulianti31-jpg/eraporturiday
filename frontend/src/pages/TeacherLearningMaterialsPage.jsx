@@ -284,7 +284,7 @@ export default function TeacherLearningMaterialsPage() {
         </button>
       </div>
 
-      {(error || materialsError || submissionsError).trim?.() && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{error || materialsError || submissionsError}</div>}
+      {Boolean(error || materialsError || submissionsError) && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{error || materialsError || submissionsError}</div>}
       {notice && <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{notice}</div>}
 
       <Panel>
