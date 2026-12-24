@@ -740,13 +740,13 @@ export default function AppShell() {
                 }
                 return (
                   <div key={group.label} className="px-1">
-                    <div className="mb-2 flex items-center justify-between gap-2 px-1">
+                    <div className="mb-2 flex items-center justify-start gap-2 px-1">
                       <button
                         type="button"
                         aria-expanded={expanded}
                         aria-controls={groupId}
                         onClick={() => toggleAdminGroup(group.label)}
-                        className="sidebar-section-label flex min-w-0 flex-1 items-center whitespace-nowrap"
+                        className="sidebar-section-label inline-flex w-fit max-w-full flex-none items-center justify-start whitespace-nowrap text-left"
                       >
                         <span className="block min-w-0 flex-1 truncate whitespace-nowrap">{group.label}</span>
                       </button>
