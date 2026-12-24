@@ -10,7 +10,7 @@ import { USER_ROLE_LABELS } from '../adminConfig.js';
 import { api } from '../api.js';
 import { useSheetCollection } from '../utils/useSheetCollection.js';
 import { normalizePklMentorUsername } from '../utils/pklMentorAccess.js';
-import { isAssignedPiket, normalizePiketUsername, readPiketDutyAssignments } from '../utils/piketDutyAccess.js';
+
 import { DeleteManagerProvider } from './DeleteManager.jsx';
 import { ToastProvider } from './ui/Toast.jsx';
 import Modal from './ui/Modal.jsx';
@@ -353,24 +353,32 @@ export default function AppShell() {
   const isAssignedPklMentor = roles.includes('GURU_MAPEL') && Boolean(currentUsername) && pklMentorAssignments.some((item) =>
     normalizePklMentorUsername(item.username) === currentUsername && item.status === 'Aktif'
   );
-  const [piketDutyAssignments, setPiketDutyAssignments] = useState(() => readPiketDutyAssignments());
   const [piketAccessClock, setPiketAccessClock] = useState(Date.now());
+  const canBeAssignedPiket = roles.some((role) => ['GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'KAPROG', 'WAKASEK_HUBIN', 'WAKA_KESISWAAN'].includes(role));
+  const { items: piketDutyAssignments } = useSheetCollection(
+    'presensi.piketAssignments',
+    token,
+    roles.some((role) => ['ADMIN', 'WAKA_KURIKULUM', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK'].includes(role))
+  );
   useEffect(() => {
     const timer = window.setInterval(() => setPiketAccessClock(Date.now()), 30000);
     return () => window.clearInterval(timer);
   }, []);
-  useEffect(() => {
-    const refreshPiketAssignments = () => setPiketDutyAssignments(readPiketDutyAssignments());
-    window.addEventListener('storage', refreshPiketAssignments);
-    window.addEventListener('erapor:piket-duty-assignments', refreshPiketAssignments);
-    return () => {
-      window.removeEventListener('storage', refreshPiketAssignments);
-      window.removeEventListener('erapor:piket-duty-assignments', refreshPiketAssignments);
-    };
-  }, []);
-  const currentPiketUsername = normalizePiketUsername(user?.username);
-  const canBeAssignedPiket = roles.some((role) => ['GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'KAPROG', 'WAKASEK_HUBIN', 'WAKA_KESISWAAN'].includes(role));
-  const isAssignedStudentPiket = canBeAssignedPiket && isAssignedPiket(currentPiketUsername, piketDutyAssignments, undefined, new Date(piketAccessClock));
+  const currentPiketUsername = String(user?.username || '').trim().toLowerCase();
+  const currentPiketDate = new Date(piketAccessClock);
+  const piketDateKey = [currentPiketDate.getFullYear(), String(currentPiketDate.getMonth() + 1).padStart(2, '0'), String(currentPiketDate.getDate()).padStart(2, '0')].join('-');
+  const piketMinute = currentPiketDate.getHours() * 60 + currentPiketDate.getMinutes();
+  const piketToMinutes = (value) => {
+    const [hour, minute] = String(value || '00:00').split(':').map(Number);
+    return (hour || 0) * 60 + (minute || 0);
+  };
+  const isAssignedStudentPiket = canBeAssignedPiket && piketDutyAssignments.some((item) =>
+    String(item.username || '').trim().toLowerCase() === currentPiketUsername &&
+    item.status === 'Aktif' &&
+    (item.date === 'ALL' || item.date === piketDateKey) &&
+    piketMinute >= piketToMinutes(item.startTime || '06:30') &&
+    piketMinute <= piketToMinutes(item.endTime || '15:30')
+  );
   const isAdmin = roles.includes('ADMIN');
   const routeParams = new URLSearchParams(location.search);
   const isAdminOverview = location.pathname === '/admin' && (!routeParams.get('section') || routeParams.get('section') === 'overview');
