@@ -454,10 +454,10 @@ export default function AppShell() {
     const definitions = roles.includes('STAF_TU') ? [
       { label: 'Ringkasan', match: (item) => item.to === '/dashboard' },
       { label: 'Presensi Online', match: (item) => item.to === '/presensi-online' },
+      { label: 'Tugas dari Kepala TU', match: (item) => item.to === '/tu?module=tugas' },
       { label: 'Data Siswa & GTK', match: (item) => ['/tu?module=master','/tu?module=gtk','/tu?module=dokumen','/tu?module=arsip-dokumen'].includes(item.to) },
       { label: 'Penerimaan Siswa', match: (item) => item.to === '/tu?module=ppdb' },
-      { label: 'Administrasi & Rekap', match: (item) => ['/tu?module=presensi','/tu?module=buku'].includes(item.to) },
-      { label: 'Tugas', match: (item) => item.to === '/tu?module=tugas' }
+      { label: 'Administrasi & Rekap', match: (item) => ['/tu?module=presensi','/tu?module=buku'].includes(item.to) }
     ] : roles.includes('KEPALA_TU') ? [
       { label: 'Ringkasan', match: (item) => item.to === '/dashboard' },
       { label: 'Presensi Online', match: (item) => item.to === '/presensi-online' },
