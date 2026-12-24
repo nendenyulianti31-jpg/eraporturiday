@@ -617,7 +617,7 @@ export default function OverviewPage() {
                 })}
               </div>
               {roleSummaryGroups.some((group) => ['STAF_TU','BENDAHARA','KEPALA_SEKOLAH','WAKA_KURIKULUM','WAKA_KESISWAAN','WAKASEK_HUBIN','KAPROG','GURU_BK'].includes(group.role)) && (
-                <p className="text-[10px] text-muted">Sebagian indikator bidang ini masih berupa data contoh pada preview.</p>
+                <p className="text-[10px] text-muted">Sebagian indikator belum memiliki catatan pada Google Sheets.</p>
               )}
             </section>
           )}
