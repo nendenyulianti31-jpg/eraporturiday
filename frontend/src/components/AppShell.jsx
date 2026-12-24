@@ -12,6 +12,7 @@ import { normalizePklMentorUsername, readPklMentorAssignments } from '../utils/p
 import { isAssignedPiket, normalizePiketUsername, readPiketDutyAssignments } from '../utils/piketDutyAccess.js';
 import { DeleteManagerProvider } from './DeleteManager.jsx';
 import { ToastProvider } from './ui/Toast.jsx';
+import Modal from './ui/Modal.jsx';
 import AcademicCalendarMini from './AcademicCalendarMini.jsx';
 import BuGuruAvatar from './bu-guru-avatar.svg';
 import PakGuruAvatar from './pak-guru-avatar.svg';
@@ -967,21 +968,15 @@ export default function AppShell() {
         </div>
       </nav>
       </div>
-      {logoutConfirmOpen && (
-        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-sm" onMouseDown={(event) => { if (event.target === event.currentTarget && !loggingOut) setLogoutConfirmOpen(false); }}>
-          <section role="alertdialog" aria-modal="true" aria-labelledby="logout-dialog-title" aria-describedby="logout-dialog-description" className="w-full max-w-sm overflow-hidden rounded-2xl border border-white/70 bg-white shadow-2xl animate-[modal-in_180ms_ease-out]">
-            <div className="p-6">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-red-50 text-red-600"><LogOut size={22} /></div>
-              <h2 id="logout-dialog-title" className="mt-4 text-lg font-semibold tracking-tight text-ink">Keluar dari akun?</h2>
-              <p id="logout-dialog-description" className="mt-2 text-sm leading-6 text-muted">Anda akan mengakhiri sesi aplikasi. Pastikan perubahan data sudah tersimpan sebelum keluar.</p>
-            </div>
-            <div className="flex flex-col-reverse gap-2 border-t border-line bg-slate-50/80 p-4 sm:flex-row sm:justify-end">
-              <button type="button" disabled={loggingOut} onClick={() => setLogoutConfirmOpen(false)} className="button-secondary min-h-10 justify-center">Batal</button>
-              <button type="button" disabled={loggingOut} onClick={handleLogout} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-red-600 px-4 text-sm font-semibold text-white transition hover:bg-red-700 active:scale-[0.98] disabled:cursor-wait disabled:opacity-60">{loggingOut ? 'Sedang keluar…' : 'Ya, keluar'}{!loggingOut && <LogOut size={15} />}</button>
-            </div>
-          </section>
-        </div>
-      )}
+      <Modal open={logoutConfirmOpen} onClose={() => setLogoutConfirmOpen(false)} title="Keluar dari akun?"
+        description="Anda akan mengakhiri sesi aplikasi. Pastikan perubahan data sudah tersimpan sebelum keluar."
+        variant="alert" size="sm" busy={loggingOut}
+        footer={<>
+          <button type="button" disabled={loggingOut} onClick={() => setLogoutConfirmOpen(false)} className="button-secondary min-h-10 justify-center">Batal</button>
+          <button type="button" disabled={loggingOut} onClick={handleLogout} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-red-600 px-4 text-sm font-semibold text-white transition hover:bg-red-700 active:scale-[0.98] disabled:cursor-wait disabled:opacity-60">{loggingOut ? 'Sedang keluar…' : 'Ya, keluar'}{!loggingOut && <LogOut size={15} />}</button>
+        </>}>
+        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-red-50 text-red-600"><LogOut size={22}/></div>
+      </Modal>
       {user?.mustChangePassword && (
         <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-sm">
           <form onSubmit={submitPasswordChange} className="w-full max-w-md rounded-3xl bg-white p-6 shadow-menu sm:p-8">
