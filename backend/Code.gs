@@ -2378,10 +2378,16 @@ function savePresensiRecord_(record, user) {
 function getAttendancePerson_(data, user, target) {
   const roles = normalizeRoleList_(user.roles);
   const userIsAdmin = roles.indexOf('ADMIN') !== -1;
+  const mayManageOthers = userIsAdmin ||
+    roles.indexOf('WAKA_KURIKULUM') !== -1 ||
+    roles.indexOf('STAF_TU') !== -1;
+
   if (roles.indexOf('SISWA') !== -1 && !userIsAdmin) {
     const student = getStudentRecordForAccount_(user);
     if (!student) throw apiError_('NOT_FOUND', 'Data siswa untuk akun ini belum ditemukan.');
-    if (data.personId && String(data.personId) !== String(student.studentId)) throw apiError_('FORBIDDEN', 'Akun siswa hanya dapat mengisi presensi dirinya sendiri.');
+    if (data.personId && String(data.personId) !== String(student.studentId)) {
+      throw apiError_('FORBIDDEN', 'Akun siswa hanya dapat mengisi presensi dirinya sendiri.');
+    }
     const classRow = getRows_('Kelas').find(function (row) { return String(row.classId) === String(student.classId); }) || {};
     return {
       personType: 'SISWA', personId: student.studentId, personName: student.fullName,
@@ -2390,19 +2396,30 @@ function getAttendancePerson_(data, user, target) {
       enrollmentYear: student.enrollmentYear, target: target
     };
   }
-  const employeeSelfRoles = ['GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'KEPALA_TU', 'BENDAHARA', 'KEPALA_SEKOLAH', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'KAPROG'];
-  if (employeeSelfRoles.some(function (role) { return roles.indexOf(role) !== -1; }) && !userIsAdmin && roles.indexOf('WAKA_KURIKULUM') === -1) {
-    if (target !== 'GURU' && target !== 'DINAS') throw apiError_('FORBIDDEN', 'Akun pegawai hanya dapat mengisi sesi presensi pegawai.');
-    const staff = getRows_('Users').find(function (row) { return String(row.userId) === String(user.userId); }) || {};
+
+  // QR self-check-in for any employee role uses the authenticated account.
+  // Privileged operators may provide a personId for assisted/manual attendance.
+  if (['GURU', 'DINAS'].indexOf(target) !== -1 && !data.personId) {
+    const employeeRoles = [
+      'ADMIN', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'STAF_TU', 'KEPALA_TU',
+      'BENDAHARA', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN',
+      'WAKASEK_HUBIN', 'KAPROG'
+    ];
+    if (!employeeRoles.some(function (role) { return roles.indexOf(role) !== -1; })) {
+      throw apiError_('FORBIDDEN', 'Akun ini tidak memiliki akses presensi pegawai.');
+    }
+    const employee = getRows_('Users').find(function (row) { return String(row.userId) === String(user.userId); }) || {};
+    if (!employee.userId) throw apiError_('NOT_FOUND', 'Akun pegawai tidak ditemukan pada master Users.');
     return {
-      personType: 'GURU', personId: user.userId, personName: user.fullName || staff.fullName || user.username,
-      fullName: user.fullName || staff.fullName || user.username, username: user.username,
-      roleLabel: roles.join(', '), target: target
+      personType: 'GURU', personId: employee.userId,
+      personName: employee.fullName || user.fullName || user.username,
+      fullName: employee.fullName || user.fullName || user.username,
+      username: employee.username || user.username,
+      roleLabel: parseJsonArray_(employee.roles).join(', '), target: target
     };
   }
-  if (!userIsAdmin && roles.indexOf('WAKA_KURIKULUM') === -1 && roles.indexOf('STAF_TU') === -1) {
-    throw apiError_('FORBIDDEN', 'Akun ini tidak memiliki kewenangan memilih orang lain untuk presensi.');
-  }
+
+  if (!mayManageOthers) throw apiError_('FORBIDDEN', 'Akun ini tidak memiliki kewenangan memilih orang lain untuk presensi.');
   const personId = requiredString_(data.personId, 'Identitas orang', 100);
   if (target === 'SISWA' || target === 'MAPEL' || target === 'PKL') {
     const student = getRows_('Siswa').find(function (row) { return String(row.studentId) === personId; });
@@ -2419,7 +2436,8 @@ function getAttendancePerson_(data, user, target) {
   if (!staff) throw apiError_('NOT_FOUND', 'Data pegawai tidak ditemukan pada master akun Google Sheets.');
   return {
     personType: 'GURU', personId: staff.userId, personName: staff.fullName,
-    fullName: staff.fullName, username: staff.username, roleLabel: parseJsonArray_(staff.roles).join(', '), target: target
+    fullName: staff.fullName, username: staff.username,
+    roleLabel: parseJsonArray_(staff.roles).join(', '), target: target
   };
 }
 
@@ -2596,6 +2614,7 @@ function submitPklPresensi_(data, user) {
     latitude: lat, longitude: lng, locationAccuracy: Number.isFinite(accuracy) ? accuracy : null,
     distanceMeters: Math.round(distance), selfieFileId: selfieFileId,
     selfieUrl: 'https://drive.google.com/uc?export=view&id=' + encodeURIComponent(selfieFileId),
+    activityNote: String(data.note || '').slice(0, 500),
     locationVerified: true, actorUserId: user.userId
   });
   return savePresensiRecord_(record, user);
