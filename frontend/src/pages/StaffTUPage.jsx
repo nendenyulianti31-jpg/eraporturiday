@@ -79,8 +79,6 @@ const MASTER_FIELDS = {
     { name: 'education', label: 'Pendidikan terakhir' },
     { name: 'appointmentDate', label: 'Tanggal mulai bertugas', type: 'date' },
     { name: 'phone', label: 'Nomor HP' },
-    { name: 'appointmentFile', label: 'SK pengangkatan', type: 'file', accept: '.pdf,.jpg,.jpeg,.png' },
-    { name: 'educationFile', label: 'Ijazah terakhir', type: 'file', accept: '.pdf,.jpg,.jpeg,.png' },
     { name: 'status', label: 'Status', type: 'select', options: [{ value: 'Aktif', label: 'Aktif' }, { value: 'Nonaktif', label: 'Nonaktif' }] }
   ]
 };
