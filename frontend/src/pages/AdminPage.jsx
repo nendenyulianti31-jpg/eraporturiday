@@ -169,8 +169,7 @@ export default function AdminPage() {
   const [modal, setModal] = useState(null);
   const [busy, setBusy] = useState(false);
   const [studentAccountsBusy, setStudentAccountsBusy] = useState(false);
-  const [userAccountTab, setUserAccountTab] = useState(searchParams.get('account') === 'students' ? 'students' : 'staff');
-  useEffect(() => { if (section === 'users') setUserAccountTab(searchParams.get('account') === 'students' ? 'students' : 'staff'); }, [section, searchParams]);
+  const userAccountView = searchParams.get('account') === 'students' ? 'students' : 'staff';
   const [studentAccountsPage, setStudentAccountsPage] = useState(1);
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
@@ -1436,11 +1435,7 @@ export default function AdminPage() {
 
       {section === 'users' && (
         <div className="space-y-4">
-          <div className="flex w-full gap-2 rounded-xl border border-line bg-slate-100 p-1 sm:w-fit" role="tablist" aria-label="Jenis akun">
-            <button type="button" role="tab" aria-selected={userAccountTab === 'staff'} onClick={() => { setUserAccountTab('staff'); const next = new URLSearchParams(searchParams); next.set('section','users'); next.set('account','staff'); setSearchParams(next); }} className={`min-h-10 flex-1 rounded-lg px-4 text-sm font-semibold transition-colors sm:flex-none ${userAccountTab === 'staff' ? 'bg-white text-ink shadow-sm' : 'text-muted hover:text-ink'}`}>Guru &amp; Staf</button>
-            <button type="button" role="tab" aria-selected={userAccountTab === 'students'} onClick={() => { setUserAccountTab('students'); const next = new URLSearchParams(searchParams); next.set('section','users'); next.set('account','students'); setSearchParams(next); }} className={`min-h-10 flex-1 rounded-lg px-4 text-sm font-semibold transition-colors sm:flex-none ${userAccountTab === 'students' ? 'bg-white text-ink shadow-sm' : 'text-muted hover:text-ink'}`}>Siswa</button>
-          </div>
-          {userAccountTab === 'staff' && (
+          {userAccountView === 'staff' && (
             <section className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm">
               <div className="flex flex-col gap-3 border-b border-line p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5"><div><h2 className="text-sm font-semibold text-ink">Akun Guru & Staf</h2></div><button type="button" onClick={() => openUserModal()} className="button-primary inline-flex items-center justify-center gap-2"><Plus size={16} />Tambah akun</button></div>
               <div className="border-b border-line px-4 py-3 sm:px-5"><AdvancedTableToolbar search={search} onSearch={(v)=>{setSearch(v);setPage(1);setStudentAccountsPage(1);}} columns={userFilterColumns} filterKey={filterKey} onFilterKey={(v)=>{setFilterKey(v);setPage(1);setStudentAccountsPage(1);}} filterValue={filterValue} onFilterValue={(v)=>{setFilterValue(v);setPage(1);setStudentAccountsPage(1);}} sortKey={sortKey} onSortKey={(v)=>{setSortKey(v);setPage(1);setStudentAccountsPage(1);}} sortDirection={sortDirection} onSortDirection={setSortDirection} onReset={()=>{setSearch('');setFilterKey('');setFilterValue('');setSortKey('');setSortDirection('asc');setPage(1);setStudentAccountsPage(1);}} /></div>
@@ -1449,7 +1444,7 @@ export default function AdminPage() {
               {filteredUsers.length === 0 && <EmptyState title="Belum ada akun guru atau staf" description="Tambahkan akun tenaga pendidik atau kependidikan." />}
             </section>
           )}
-          {userAccountTab === 'students' && (
+          {userAccountView === 'students' && (
             <section className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm">
               <div className="flex flex-col gap-3 border-b border-line p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5"><div><h2 className="text-sm font-semibold text-ink">Akun Siswa</h2><p className="mt-1 text-xs text-muted">Nama dan NIS diambil otomatis dari Master Siswa.</p></div><button type="button" onClick={handleProvisionStudentAccounts} disabled={studentAccountsBusy || loading} className="button-secondary inline-flex items-center justify-center gap-2 disabled:opacity-60"><GraduationCap size={16} />{studentAccountsBusy ? 'Membuat akun…' : 'Buat akun siswa'}</button></div>
               <div className="w-full max-w-full overflow-x-auto" role="region" aria-label="Daftar akun siswa" tabIndex={0}><table className="mobile-card-table mobile-card-table-admin-users w-full min-w-[620px] table-auto text-left"><thead className="bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-400"><tr><th className="px-5 py-3">Nama siswa</th><th className="px-4 py-3">NIS / Username</th><th className="px-4 py-3">Status akun</th><th className="px-5 py-3 text-right">Aksi</th></tr></thead><tbody key={studentAccountsPage} className="divide-y divide-line pagination-content-enter">{studentUserPageRows.map((item) => <tr key={item.userId} className="hover:bg-slate-50/70"><td data-label="Nama siswa" className="px-5 py-3"><p className="text-sm font-semibold text-ink">{item.displayStudentName}</p>{!item.masterStudent && <p className="text-[10px] text-amber-700">Tidak ditemukan di Master Siswa</p>}</td><td data-label="NIS / Username" className="px-4 py-3 text-xs tabular-nums text-muted">{item.displayStudentNis}</td><td data-label="Status akun" className="px-4 py-3"><span className={isActive(item.isActive) ? 'rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-semibold text-emerald-700' : 'rounded-full bg-slate-100 px-2 py-1 text-[10px] font-semibold text-slate-500'}>{displayBoolean(item.isActive)}</span></td><td data-label="Aksi" className="px-5 py-3"><div className="flex justify-end gap-1"><button type="button" title="Edit akun siswa" onClick={() => openUserModal(item)} className="icon-button"><Pencil size={15}/></button><button type="button" title="Reset password siswa" onClick={() => handleResetPassword(item)} className="icon-button"><KeyRound size={15}/></button></div></td></tr>)}</tbody></table></div>
