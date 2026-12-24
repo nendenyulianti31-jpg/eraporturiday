@@ -242,6 +242,7 @@ export const api = {
   staffTuGtk: (token) => apiCall('stafftu.gtk.list', {}, token),
   bendaharaStudents: (token) => apiCall('bendahara.students.list', {}, token),
   bendaharaGtk: (token) => apiCall('bendahara.gtk.list', {}, token),
+  studentPortalData: (token) => apiCall('student.portal.data', {}, token),
   siakadRecordsList: (moduleKey, token) => apiCall('siakad.records.list', { moduleKey }, token),
   siakadRecordsSave: (moduleKey, record, token) => apiCall('siakad.records.save', { moduleKey, record }, token),
   siakadRecordsDelete: (moduleKey, id, token) => apiCall('siakad.records.delete', { moduleKey, id }, token),
