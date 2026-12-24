@@ -6,9 +6,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../AuthContext.jsx';
 import { api } from '../api.js';
-import {
-  deleteLearningItem, readLearningPreviewStore, saveLearningItem, learningPreviewUpdateEvent
-} from '../utils/learningPreviewStore.js';
+import { useSheetCollection } from '../utils/useSheetCollection.js';
 
 const EMPTY_FORM = {
   type: 'MATERI',
@@ -23,7 +21,7 @@ function readAttachment(file) {
   return new Promise((resolve, reject) => {
     if (!file) return resolve(null);
     if (file.size > MAX_FILE_BYTES) {
-      reject(new Error('Ukuran lampiran maksimal 1,5 MB untuk preview browser.'));
+      reject(new Error('Ukuran lampiran maksimal 1,5 MB.'));
       return;
     }
     const allowed = /^(application\/pdf|image\/(png|jpeg|webp)|application\/(vnd\.|msword)|text\/plain)/i.test(file.type);
@@ -59,7 +57,9 @@ export default function TeacherLearningMaterialsPage() {
   const { token, user } = useAuth();
   const [assignments, setAssignments] = useState([]);
   const [selectedAssignmentId, setSelectedAssignmentId] = useState('');
-  const [store, setStore] = useState(() => readLearningPreviewStore());
+  const { items: materials, setItems: setMaterials, status: materialsStatus, error: materialsError } = useSheetCollection('siswa.learningMaterials', token);
+  const { items: submissions, status: submissionsStatus, error: submissionsError } = useSheetCollection('siswa.learningSubmissions', token);
+  const store = { items: materials, submissions };
   const [form, setForm] = useState(EMPTY_FORM);
   const [attachment, setAttachment] = useState(null);
   const [editingId, setEditingId] = useState('');
@@ -77,7 +77,6 @@ export default function TeacherLearningMaterialsPage() {
   savingRef.current = saving;
 
   const teacherName = user?.fullName || user?.name || user?.username || 'Guru';
-  const refreshStore = useCallback(() => setStore(readLearningPreviewStore()), []);
 
   useEffect(() => {
     let active = true;
@@ -138,17 +137,6 @@ export default function TeacherLearningMaterialsPage() {
       createButtonRef.current?.focus();
     };
   }, [showForm]);
-
-  useEffect(() => {
-    refreshStore();
-    const eventName = learningPreviewUpdateEvent();
-    window.addEventListener(eventName, refreshStore);
-    window.addEventListener('storage', refreshStore);
-    return () => {
-      window.removeEventListener(eventName, refreshStore);
-      window.removeEventListener('storage', refreshStore);
-    };
-  }, [refreshStore]);
 
   const selectedAssignment = useMemo(
     () => assignments.find((item) => String(item.assignmentId) === String(selectedAssignmentId)) || null,
@@ -215,7 +203,7 @@ export default function TeacherLearningMaterialsPage() {
     }
   }
 
-  function handleSave(event) {
+  async function handleSave(event) {
     event.preventDefault();
     if (saving) return;
     if (!selectedAssignment) {
@@ -235,7 +223,13 @@ export default function TeacherLearningMaterialsPage() {
     setError('');
     setNotice('');
     try {
-      saveLearningItem({
+      let savedAttachment = attachment;
+      if (attachment?.dataUrl) {
+        savedAttachment = await api.uploadLearningAttachment(
+          selectedAssignment.assignmentId, attachment.dataUrl, attachment.name, token
+        );
+      }
+      const record = {
         id: editingId || undefined,
         assignmentId: selectedAssignment.assignmentId,
         classId: selectedAssignment.class.classId,
@@ -243,16 +237,22 @@ export default function TeacherLearningMaterialsPage() {
         subjectId: selectedAssignment.subject.subjectId,
         subjectName: selectedAssignment.subject.subjectName || selectedAssignment.subject.name || 'Mata Pelajaran',
         teacherUsername: user?.username || '',
+        teacherUserId: user?.userId || '',
         teacherName,
         type: form.type,
         title: form.title.trim(),
         description: form.description.trim(),
         dueDate: form.type === 'TUGAS' ? form.dueDate : '',
-        attachment,
+        attachment: savedAttachment ? {
+          name: savedAttachment.name, type: savedAttachment.type, size: savedAttachment.size,
+          fileId: savedAttachment.fileId || '', url: savedAttachment.url || ''
+        } : null,
         status: form.status
-      });
-      refreshStore();
-      setNotice(editingId ? 'Materi/tugas berhasil diperbarui pada preview.' : 'Materi/tugas berhasil dibagikan pada preview.');
+      };
+      setMaterials((current) => editingId
+        ? current.map((item) => item.id === editingId ? { ...item, ...record } : item)
+        : [record, ...current]);
+      setNotice(editingId ? 'Materi/tugas berhasil diperbarui di Google Sheets.' : 'Materi/tugas berhasil dibagikan melalui Google Sheets.');
       resetForm();
     } catch (failure) {
       setFormError(failure.message || 'Materi/tugas belum dapat disimpan.');
@@ -262,15 +262,10 @@ export default function TeacherLearningMaterialsPage() {
   }
 
   function handleDelete(item) {
-    if (!window.confirm('Hapus "' + item.title + '" beserta jawaban siswa pada data preview?')) return;
-    try {
-      deleteLearningItem(item.id);
-      refreshStore();
-      setNotice('Materi/tugas dihapus dari preview.');
-      setError('');
-    } catch (failure) {
-      setError(failure.message);
-    }
+    if (!window.confirm('Hapus materi/tugas "' + item.title + '"?')) return;
+    setMaterials((items) => items.filter((entry) => entry.id !== item.id));
+    setNotice('Materi/tugas dihapus dari Google Sheets.');
+    setError('');
   }
 
   function countSubmissions(itemId) {
@@ -289,7 +284,7 @@ export default function TeacherLearningMaterialsPage() {
         </button>
       </div>
 
-      {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</div>}
+      {(error || materialsError || submissionsError).trim?.() && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{error || materialsError || submissionsError}</div>}
       {notice && <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{notice}</div>}
 
       <Panel>
