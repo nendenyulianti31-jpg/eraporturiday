@@ -11,6 +11,7 @@ import { api } from '../api.js';
 import { normalizePklMentorUsername, readPklMentorAssignments } from '../utils/pklMentorAccess.js';
 import { isAssignedPiket, normalizePiketUsername, readPiketDutyAssignments } from '../utils/piketDutyAccess.js';
 import { DeleteManagerProvider } from './DeleteManager.jsx';
+import { ToastProvider } from './ui/Toast.jsx';
 import AcademicCalendarMini from './AcademicCalendarMini.jsx';
 import BuGuruAvatar from './bu-guru-avatar.svg';
 import PakGuruAvatar from './pak-guru-avatar.svg';
@@ -881,6 +882,7 @@ export default function AppShell() {
 
   return (
     <DeleteManagerProvider>
+    <ToastProvider>
     <>
     <div className="min-h-screen bg-canvas siakad-reference-shell">
       <aside className={`siakad-reference-sidebar fixed inset-y-0 left-0 z-30 hidden flex-col border-r border-line bg-white transition-[width] duration-200 ease-out lg:flex ${desktopSidebarCollapsed ? 'w-[76px]' : 'w-[252px]'}`}>
@@ -1084,6 +1086,7 @@ export default function AppShell() {
       </div>
     )}
     </>
+    </ToastProvider>
     </DeleteManagerProvider>
   );
 }
