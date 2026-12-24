@@ -48,7 +48,8 @@ const SCHEMAS = Object.freeze({
     'disiplin', 'kreatifMotivasi', 'tanggungJawab', 'keselamatanKerja',
     'pembekalanPFM', 'bimbinganLaporan', 'laporan', 'presentasi',
     'nilaiAkhir', 'predikat', 'createdAt', 'updatedAt', 'createdBy', 'updatedBy'
-  ]
+  ],
+  JadwalKBM: ['scheduleId', 'assignmentId', 'day', 'startTime', 'endTime', 'room', 'learningType', 'academicYear', 'semester', 'createdAt', 'updatedAt', 'createdBy']
 });
 
 const PRIMARY_KEYS = Object.freeze({
@@ -57,7 +58,7 @@ const PRIMARY_KEYS = Object.freeze({
   TemplateCP: 'templateId', TujuanPembelajaran: 'tpId', CapaianTP: 'achievementId', Absensi: 'attendanceId', Ekskul: 'extracurricularId',
   P5: 'p5Id', CatatanWali: 'noteId', Log: 'logId',
   KelompokMapelPilihan: 'groupId', PesertaMapelPilihan: 'participantId',
-  PenilaianPKL: 'pklId'
+  PenilaianPKL: 'pklId', JadwalKBM: 'scheduleId'
 });
 
 const ADMIN_CRUD_ENTITIES = Object.freeze(['Jurusan', 'Kelas', 'Siswa', 'Mapel', 'Pengampu', 'TemplateCP']);
@@ -186,6 +187,15 @@ function dispatchAuthenticated_(action, data, user) {
     case 'stafftu.students.update':
       requireRole_(user, ['STAF_TU']);
       return adminUpdateEntity_({ entity: 'Siswa', id: data.id, record: data.record || {} }, user);
+    case 'schedule.list':
+      requireRole_(user, ['ADMIN', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM', 'GURU_MAPEL', 'WALI_KELAS']);
+      return listTeachingSchedules_(data, user);
+    case 'schedule.save':
+      requireRole_(user, ['WAKA_KURIKULUM']);
+      return saveTeachingSchedule_(data, user);
+    case 'schedule.delete':
+      requireRole_(user, ['WAKA_KURIKULUM']);
+      return deleteTeachingSchedule_(data, user);
     case 'admin.crud.list':
       requireRole_(user, ['ADMIN']);
       return adminListEntity_(data);
@@ -288,6 +298,116 @@ function dispatchAuthenticated_(action, data, user) {
     default:
       throw apiError_('NOT_FOUND', 'Aksi API tidak dikenal.');
   }
+}
+
+/* Jadwal KBM bersama: sumber data terpusat untuk Waka Kurikulum, guru, dan wali kelas. */
+
+function listTeachingSchedules_(data, user) {
+  const term = getActiveTerm_(data || {});
+  const roles = normalizeRoleList_(user.roles);
+  let rows = getRows_('JadwalKBM').filter(function (row) {
+    return String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
+  });
+  if (roles.indexOf('GURU_MAPEL') !== -1 && roles.indexOf('WAKA_KURIKULUM') === -1 && roles.indexOf('ADMIN') === -1) {
+    const ownAssignments = getRows_('Pengampu').filter(function (item) {
+      return String(item.teacherId) === String(user.userId) &&
+        String(item.academicYear) === term.academicYear && String(item.semester) === term.semester;
+    }).map(function (item) { return String(item.assignmentId); });
+    rows = rows.filter(function (row) { return ownAssignments.indexOf(String(row.assignmentId)) !== -1; });
+  } else if (roles.indexOf('WALI_KELAS') !== -1 && roles.indexOf('WAKA_KURIKULUM') === -1 && roles.indexOf('ADMIN') === -1 && roles.indexOf('KEPALA_SEKOLAH') === -1) {
+    const ownClasses = getHomeroomClassRecords_(user).map(function (item) { return String(item.classId); });
+    const ownAssignments = getRows_('Pengampu').filter(function (item) {
+      return ownClasses.indexOf(String(item.classId)) !== -1 &&
+        String(item.academicYear) === term.academicYear && String(item.semester) === term.semester;
+    }).map(function (item) { return String(item.assignmentId); });
+    rows = rows.filter(function (row) { return ownAssignments.indexOf(String(row.assignmentId)) !== -1; });
+  }
+  const assignments = getRows_('Pengampu');
+  const classes = getRows_('Kelas');
+  const subjects = getRows_('Mapel');
+  const users = getRows_('Users');
+  return {
+    term: term,
+    schedules: rows.map(function (row) {
+      const assignment = assignments.find(function (item) { return String(item.assignmentId) === String(row.assignmentId); });
+      const classRecord = assignment && classes.find(function (item) { return String(item.classId) === String(assignment.classId); });
+      const subject = assignment && subjects.find(function (item) { return String(item.subjectId) === String(assignment.subjectId); });
+      const teacher = assignment && users.find(function (item) { return String(item.userId) === String(assignment.teacherId); });
+      return {
+        scheduleId: row.scheduleId, assignmentId: row.assignmentId, day: row.day,
+        startTime: row.startTime, endTime: row.endTime, room: row.room, learningType: row.learningType,
+        classId: assignment ? assignment.classId : '', className: classRecord ? classRecord.className : '',
+        subjectId: assignment ? assignment.subjectId : '', subjectName: subject ? subject.subjectName : '',
+        teacherId: assignment ? assignment.teacherId : '', teacherName: teacher ? teacher.fullName : ''
+      };
+    })
+  };
+}
+
+function saveTeachingSchedule_(data, user) {
+  const input = data.record || {};
+  const scheduleId = String(data.scheduleId || '').trim();
+  const day = requiredString_(input.day, 'Hari', 12);
+  const startTime = requiredString_(input.startTime, 'Jam mulai', 5);
+  const endTime = requiredString_(input.endTime, 'Jam selesai', 5);
+  const room = requiredString_(input.room, 'Ruang/bengkel', 80);
+  const learningType = requiredString_(input.learningType, 'Jenis pembelajaran', 20);
+  const assignmentId = requiredString_(input.assignmentId, 'Penugasan guru', 80);
+  const validDays = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+  const validTypes = ['Teori', 'Praktik'];
+  if (validDays.indexOf(day) === -1 || validTypes.indexOf(learningType) === -1 ||
+      !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(startTime) || !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(endTime)) {
+    throw apiError_('VALIDATION_ERROR', 'Hari, jam, atau jenis pembelajaran tidak valid.');
+  }
+  const start = Number(startTime.slice(0, 2)) * 60 + Number(startTime.slice(3));
+  const end = Number(endTime.slice(0, 2)) * 60 + Number(endTime.slice(3));
+  if (end <= start) throw apiError_('VALIDATION_ERROR', 'Jam selesai harus lebih besar daripada jam mulai.');
+  const term = getActiveTerm_(data);
+  return withWriteLock_(function () {
+    const assignment = findByField_('Pengampu', 'assignmentId', assignmentId, false);
+    if (!assignment || String(assignment.academicYear) !== term.academicYear || String(assignment.semester) !== term.semester) {
+      throw apiError_('INVALID_ASSIGNMENT', 'Penugasan guru tidak ditemukan pada tahun ajaran dan semester aktif.');
+    }
+    const existing = scheduleId ? findById_('JadwalKBM', scheduleId) : null;
+    if (scheduleId && !existing) throw apiError_('NOT_FOUND', 'Jadwal tidak ditemukan.');
+    const allAssignments = getRows_('Pengampu');
+    const rows = getRows_('JadwalKBM');
+    const conflict = rows.find(function (row) {
+      if (String(row.scheduleId) === scheduleId || row.day !== day ||
+          String(row.academicYear) !== term.academicYear || String(row.semester) !== term.semester) return false;
+      const other = allAssignments.find(function (item) { return String(item.assignmentId) === String(row.assignmentId); });
+      if (!other) return false;
+      const otherStart = Number(String(row.startTime).slice(0, 2)) * 60 + Number(String(row.startTime).slice(3));
+      const otherEnd = Number(String(row.endTime).slice(0, 2)) * 60 + Number(String(row.endTime).slice(3));
+      if (start >= otherEnd || end <= otherStart) return false;
+      return String(other.teacherId) === String(assignment.teacherId) ||
+        String(other.classId) === String(assignment.classId) || String(row.room).toLowerCase() === room.toLowerCase();
+    });
+    if (conflict) throw apiError_('SCHEDULE_CONFLICT', 'Jadwal bentrok pada guru, kelas, atau ruang yang sama.');
+    const now = nowIso_();
+    const record = {
+      scheduleId: scheduleId || makeId_(), assignmentId: assignmentId, day: day,
+      startTime: startTime, endTime: endTime, room: room, learningType: learningType,
+      academicYear: term.academicYear, semester: term.semester,
+      createdAt: existing ? existing.createdAt : now, updatedAt: now,
+      createdBy: existing ? existing.createdBy : user.userId
+    };
+    if (existing) writeRecord_('JadwalKBM', existing._rowNumber, record);
+    else appendRecords_('JadwalKBM', [record]);
+    addLog_(user, existing ? 'UPDATE' : 'CREATE', 'JadwalKBM', record.scheduleId, { assignmentId: assignmentId });
+    return { schedule: record };
+  });
+}
+
+function deleteTeachingSchedule_(data, user) {
+  const scheduleId = requiredString_(data.scheduleId, 'ID jadwal', 80);
+  return withWriteLock_(function () {
+    const existing = findById_('JadwalKBM', scheduleId);
+    if (!existing) throw apiError_('NOT_FOUND', 'Jadwal tidak ditemukan.');
+    deleteRecord_('JadwalKBM', existing._rowNumber);
+    addLog_(user, 'DELETE', 'JadwalKBM', scheduleId, {});
+    return { deleted: true, scheduleId: scheduleId };
+  });
 }
 
 /* Autentikasi, sesi, dan otorisasi                                            */
