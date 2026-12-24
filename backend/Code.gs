@@ -102,7 +102,7 @@ const SIAKAD_MODULE_ACCESS = Object.freeze({
   'siswa.learningMaterials': { read: ['ADMIN', 'SISWA', 'GURU_MAPEL'], write: ['ADMIN', 'GURU_MAPEL'] },
   'siswa.learningSubmissions': { read: ['ADMIN', 'SISWA', 'GURU_MAPEL'], write: ['ADMIN', 'SISWA'] },
   'presensi.config': { read: ['ADMIN', 'WAKA_KURIKULUM', 'KEPALA_SEKOLAH'], write: ['ADMIN', 'WAKA_KURIKULUM'] },
-  'presensi.records': { read: ['ADMIN', 'WAKA_KURIKULUM', 'KEPALA_TU', 'STAF_TU', 'BENDAHARA', 'WALI_KELAS', 'GURU_MAPEL', 'GURU_BK', 'KEPALA_SEKOLAH', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'KAPROG'], write: ['ADMIN', 'WAKA_KURIKULUM', 'STAF_TU'] }
+  'presensi.records': { read: ['ADMIN', 'SISWA', 'WAKA_KURIKULUM', 'KEPALA_TU', 'STAF_TU', 'BENDAHARA', 'WALI_KELAS', 'GURU_MAPEL', 'GURU_BK', 'KEPALA_SEKOLAH', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'KAPROG'], write: ['ADMIN', 'WAKA_KURIKULUM', 'STAF_TU'] }
 });
 const REFERENCE_SHEETS = Object.freeze(['Pengaturan', 'Jurusan', 'Kelas', 'Mapel', 'Pengampu', 'TemplateCP', 'KelompokMapelPilihan', 'PesertaMapelPilihan']);
 
@@ -265,6 +265,9 @@ function dispatchAuthenticated_(action, data, user) {
     case 'kepalasekolah.dashboard.summary':
       requireRole_(user, ['ADMIN', 'KEPALA_SEKOLAH']);
       return getKepalaSekolahDashboardSummary_();
+    case 'student.portal.data':
+      requireRole_(user, ['ADMIN', 'SISWA']);
+      return getStudentPortalData_(user);
     case 'schedule.save':
       requireRole_(user, ['WAKA_KURIKULUM']);
       return saveTeachingSchedule_(data, user);
@@ -376,6 +379,79 @@ function dispatchAuthenticated_(action, data, user) {
 }
 
 /* Jadwal KBM bersama: sumber data terpusat untuk Waka Kurikulum, guru, dan wali kelas. */
+
+function getStudentPortalData_(user) {
+  const student = getStudentRecordForAccount_(user);
+  if (!student) throw apiError_('NOT_FOUND', 'Data siswa untuk akun ini belum tersedia. Pastikan username akun sama dengan NIS.');
+  const classRow = getRows_('Kelas').find(function (item) { return String(item.classId) === String(student.classId); }) || {};
+  const major = getRows_('Jurusan').find(function (item) { return String(item.jurusanId) === String(classRow.jurusanId); }) || {};
+  const teacher = getRows_('Users').find(function (item) { return String(item.userId) === String(classRow.homeroomTeacherId); }) || {};
+  const term = getActiveTerm_({});
+  const subjects = getRows_('Mapel');
+  const grades = getRows_('Nilai').filter(function (item) {
+    return String(item.studentId) === String(student.studentId) &&
+      String(item.academicYear || '') === term.academicYear &&
+      String(item.semester || '').toUpperCase() === term.semester;
+  }).map(function (item) {
+    const subject = subjects.find(function (entry) { return String(entry.subjectId) === String(item.subjectId); }) || {};
+    return {
+      subject: subject.subjectName || subject.code || 'Mata Pelajaran',
+      score: item.finalScore === '' || item.finalScore === null ? null : Number(item.finalScore),
+      status: item.status || 'Dalam Proses',
+      achievementDescription: item.achievementDescription || ''
+    };
+  });
+  const assignments = getRows_('Pengampu').filter(function (item) {
+    return String(item.classId) === String(student.classId) &&
+      String(item.academicYear || '') === term.academicYear &&
+      String(item.semester || '').toUpperCase() === term.semester;
+  });
+  const schedules = getRows_('JadwalKBM').filter(function (item) {
+    return String(item.academicYear || '') === term.academicYear &&
+      String(item.semester || '').toUpperCase() === term.semester &&
+      assignments.some(function (assignment) { return String(assignment.assignmentId) === String(item.assignmentId); });
+  }).map(function (item) {
+    const assignment = assignments.find(function (entry) { return String(entry.assignmentId) === String(item.assignmentId); }) || {};
+    const subject = subjects.find(function (entry) { return String(entry.subjectId) === String(assignment.subjectId); }) || {};
+    const teacherRow = getRows_('Users').find(function (entry) { return String(entry.userId) === String(assignment.teacherId); }) || {};
+    return {
+      day: item.day, start: item.startTime, end: item.endTime,
+      time: item.startTime + '–' + item.endTime, subject: subject.subjectName || subject.code || '',
+      room: item.room || '', teacher: teacherRow.fullName || '', learningType: item.learningType || ''
+    };
+  });
+  const announcements = getRows_('DataSIAKAD').filter(function (row) { return String(row.moduleKey) === 'wakakur.agenda'; })
+    .map(parseSIAKADPayload_)
+    .filter(function (item) { return !item.classId || String(item.classId) === String(student.classId); })
+    .map(function (item) { return { id: item.id, category: item.category || 'Akademik', date: item.date || '', title: item.title || '', summary: item.description || '', detail: item.description || '' }; })
+    .sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); });
+  const financeRows = getRows_('DataSIAKAD').filter(function (row) { return String(row.moduleKey) === 'bendahara.finance'; }).map(parseSIAKADPayload_);
+  const bills = financeRows.filter(function (item) { return item.recordType === 'bill' && String(item.nis || '') === String(student.nis || ''); });
+  const payments = bills.map(function (bill) {
+    const paid = Number(bill.paidAmount || 0);
+    const total = Number(bill.amount || 0);
+    const remaining = Math.max(0, total - paid);
+    return {
+      id: bill.id, name: bill.item || 'Tagihan', period: bill.period || '',
+      dueDate: bill.dueDate || '', amount: total, paidAmount: paid,
+      remainingAmount: remaining, status: remaining <= 0 ? 'Lunas' : paid > 0 ? 'Sebagian Dibayar' : 'Belum Dibayar'
+    };
+  });
+  return {
+    term: term,
+    profile: {
+      studentId: student.studentId, fullName: student.fullName, nis: student.nis, nisn: student.nisn,
+      gender: student.gender, birthPlace: student.birthPlace, birthDate: student.birthDate,
+      address: student.address, classId: student.classId,
+      className: classRow.className || '', majorName: major.name || major.code || '',
+      homeroomTeacherName: teacher.fullName || '', isActive: student.isActive !== false
+    },
+    grades: grades,
+    schedules: schedules,
+    announcements: announcements,
+    payments: payments
+  };
+}
 
 function getKepalaSekolahDashboardSummary_() {
   const students = getRows_('Siswa');
@@ -2290,7 +2366,12 @@ function listSIAKADRecords_(data, user) {
     const username = String(user.username || '').trim().toLowerCase();
     const student = getStudentRecordForAccount_(user);
     const classId = String(student && student.classId || '');
-    if (access.key === 'siswa.pklJournal' || access.key === 'siswa.learningSubmissions') {
+    if (access.key === 'presensi.records') {
+      records = records.filter(function (record) {
+        return String(record.nis || '').trim().toLowerCase() === username ||
+          String(record.username || '').trim().toLowerCase() === username;
+      });
+    } else if (access.key === 'siswa.pklJournal' || access.key === 'siswa.learningSubmissions') {
       records = records.filter(function (record) {
         return String(record.username || '').trim().toLowerCase() === username;
       });
