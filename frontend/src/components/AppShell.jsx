@@ -669,186 +669,27 @@ export default function AppShell() {
       </div>
 
       <div className={"sidebar-scroll-area min-h-0 flex-1 overflow-y-auto overscroll-contain py-4 " + (collapsed ? "px-2" : "px-3")}>
-        {isAdmin ? (
-          collapsed ? (
-            <nav className="space-y-2" aria-label="Menu administrator">
-              {adminMenuGroups.map((group, groupIndex) => (
-                <div key={group.label} className={groupIndex ? "border-t border-line pt-2" : ""}>
-                  <div className="space-y-1">
-                    {group.items.map((item) => {
-                      const Icon = item.icon;
-                      const active = (location.pathname.startsWith("/admin") && (adminSection === item.id || (item.id === "usersStudents" && adminSection === "users" && routeParams.get("account") === "students"))) || (location.pathname === "/operator-dapodik" && item.id === "operatorDapodik") || (location.pathname === "/tu" && item.id === "previewTU") || (location.pathname === "/bendahara" && item.id === "previewBendahara") || (location.pathname === "/kepala-sekolah" && item.id === "previewKepalaSekolah") || (location.pathname === "/waka-kurikulum" && item.id === "previewWakaKurikulum") || (location.pathname === "/waka-kesiswaan" && item.id === "previewWakaKesiswaan") || (location.pathname === "/waka-humastri" && item.id === "previewWakaHumastri") || (location.pathname === "/guru-bk" && item.id === "previewGuruBK") || (location.pathname === "/preview-siswa" && item.id === "previewSiswa");
-                      const to = adminMenuPath(item.id);
-                      return (
-                        <Link
-                          key={item.id}
-                          to={to}
-                          viewTransition
-                          onClick={() => setMobileOpen(false)}
-                          title={item.label}
-                          aria-label={item.label}
-                          aria-current={active ? "page" : undefined}
-                          className={"mx-auto flex h-11 w-11 items-center justify-center rounded-xl border transition-all " + (active ? "border-[#D8E4FF] bg-[#EFF4FF] text-[#14325C] shadow-sm" : "border-transparent text-slate-600 hover:bg-slate-100 hover:text-ink")}
-                        >
-                          <Icon size={19} strokeWidth={1.8}/>
-                        </Link>
-                      );
-                    })}
-                  </div>
-                </div>
-              ))}
-            </nav>
-          ) : (
-            <nav className="space-y-4" aria-label="Menu utama administrator">
-              {adminMenuGroups.map((group) => {
-                const expanded = expandedAdminGroups.has(group.label);
-                const groupActive = group.items.some((item) => item.id === adminSection);
-                const groupId = "admin-menu-" + group.label.toLowerCase().replace(/[^a-z0-9]+/g, "-");
-                if (group.items.length === 1) {
-                  const item = group.items[0];
-                  const Icon = item.icon;
-                  const active = (location.pathname.startsWith("/admin") && (adminSection === item.id || (item.id === "usersStudents" && adminSection === "users" && routeParams.get("account") === "students"))) || (location.pathname === "/operator-dapodik" && item.id === "operatorDapodik") || (location.pathname === "/tu" && item.id === "previewTU") || (location.pathname === "/bendahara" && item.id === "previewBendahara") || (location.pathname === "/kepala-sekolah" && item.id === "previewKepalaSekolah") || (location.pathname === "/waka-kurikulum" && item.id === "previewWakaKurikulum") || (location.pathname === "/waka-kesiswaan" && item.id === "previewWakaKesiswaan") || (location.pathname === "/waka-humastri" && item.id === "previewWakaHumastri") || (location.pathname === "/guru-bk" && item.id === "previewGuruBK") || (location.pathname === "/preview-siswa" && item.id === "previewSiswa");
-                  return (
-                    <Link key={item.id} to={adminMenuPath(item.id)} viewTransition onClick={() => setMobileOpen(false)} aria-current={active ? "page" : undefined}
-                      className={"flex min-h-11 items-center gap-3 rounded-xl border px-3 py-2.5 text-sm font-medium transition-all " + (active ? "border-[#D8E4FF] bg-[#EFF4FF] text-[#14325C] shadow-sm" : "border-transparent text-slate-600 hover:bg-slate-100 hover:text-ink")}>
-                      <Icon size={17} strokeWidth={1.8}/>
-                      <span className="min-w-0 flex-1 truncate whitespace-nowrap leading-5">{item.label}</span>
-                    </Link>
-                  );
-                }
-                return (
-                  <div key={group.label} className="px-1">
-                    <div className="mb-2 flex items-center justify-start gap-2 px-1">
-                      <button
-                        type="button"
-                        aria-expanded={expanded}
-                        aria-controls={groupId}
-                        onClick={() => toggleAdminGroup(group.label)}
-                        className="sidebar-section-label inline-flex w-fit max-w-full flex-none items-center justify-start whitespace-nowrap text-left"
-                      >
-                        <span className="block min-w-0 flex-1 truncate whitespace-nowrap">{group.label}</span>
-                      </button>
-                      <button
-                        type="button"
-                        aria-expanded={expanded}
-                        aria-controls={groupId}
-                        onClick={() => toggleAdminGroup(group.label)}
-                        aria-label={(expanded ? "Tutup " : "Buka ") + group.label}
-                        className={"flex h-6 w-6 items-center justify-center rounded-md text-slate-400 transition hover:bg-slate-100 hover:text-brand-700 " + (groupActive ? "text-brand-700" : "")}
-                      >
-                        <ChevronDown size={13} className={"transition-transform duration-200 " + (expanded ? "rotate-0" : "-rotate-90")}/>
-                      </button>
-                    </div>
-                    <div id={groupId} aria-hidden={!expanded} className={"admin-nav-collapse " + (expanded ? "is-open" : "")}>
-                      <div className="admin-nav-collapse-inner space-y-1 pb-1">
-                        {group.items.map((item) => {
-                          const Icon = item.icon;
-                          const active = (location.pathname.startsWith("/admin") && (adminSection === item.id || (item.id === "usersStudents" && adminSection === "users" && routeParams.get("account") === "students"))) || (location.pathname === "/operator-dapodik" && item.id === "operatorDapodik") || (location.pathname === "/tu" && item.id === "previewTU") || (location.pathname === "/bendahara" && item.id === "previewBendahara") || (location.pathname === "/kepala-sekolah" && item.id === "previewKepalaSekolah") || (location.pathname === "/waka-kurikulum" && item.id === "previewWakaKurikulum") || (location.pathname === "/waka-kesiswaan" && item.id === "previewWakaKesiswaan") || (location.pathname === "/waka-humastri" && item.id === "previewWakaHumastri") || (location.pathname === "/guru-bk" && item.id === "previewGuruBK") || (location.pathname === "/preview-siswa" && item.id === "previewSiswa");
-                          const to = adminMenuPath(item.id);
-                          return (
-                            <Link
-                              key={item.id}
-                              to={to}
-                              viewTransition
-                              onClick={() => setMobileOpen(false)}
-                              aria-current={active ? "page" : undefined}
-                              tabIndex={expanded ? 0 : -1}
-                              className={"group flex min-h-11 items-center gap-3 rounded-xl border px-3 py-2.5 text-sm font-medium transition-all " + (active ? "border-[#D8E4FF] bg-[#EFF4FF] text-[#14325C] shadow-sm" : "border-transparent text-slate-600 hover:bg-slate-100 hover:text-ink")}
-                            >
-                              <Icon size={17} strokeWidth={1.8}/>
-                              <span className="min-w-0 flex-1 truncate whitespace-nowrap leading-5">{item.label}</span>
-                            </Link>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </nav>
-          )
-        ) : (
-          collapsed ? (
-            <nav className="space-y-2" aria-label="Menu pengguna">
-              {staffNavGroups.map((group, groupIndex) => (
-                <div key={group.label} className={groupIndex ? "border-t border-line pt-2" : ""}>
-                  <div className="space-y-1">
-                    {group.items.map((item) => {
-                      const Icon = item.icon;
-                      const [path, query] = item.to.split("?");
-                      const active = location.pathname === path && (query ? location.search === "?" + query : !location.search);
-                      return (
-                        <Link key={item.to} to={item.to} viewTransition onClick={() => setMobileOpen(false)}
-                          title={item.label} aria-label={item.label} aria-current={active ? "page" : undefined}
-                          className={"mx-auto flex h-11 w-11 items-center justify-center rounded-xl border transition-all " + (active ? "border-[#D8E4FF] bg-[#EFF4FF] text-[#14325C] shadow-sm" : "border-transparent text-slate-600 hover:bg-slate-100 hover:text-ink")}>
-                          <Icon size={19} strokeWidth={1.8}/>
-                        </Link>
-                      );
-                    })}
-                  </div>
-                </div>
-              ))}
-            </nav>
-          ) : (
-            <nav className="space-y-4" aria-label="Menu utama pengguna">
-              {staffNavGroups.map((group) => {
-                const expanded = expandedStaffGroups.has(group.label);
-                const groupActive = group.items.some((item) => {
-                  const [path, query] = item.to.split("?");
-                  return location.pathname === path && (query ? location.search === "?" + query : !location.search);
-                });
-                const groupId = "staff-menu-" + group.label.toLowerCase().replace(/[^a-z0-9]+/g, "-");
-                if (group.items.length === 1) {
-                  const item = group.items[0];
-                  const Icon = item.icon;
-                  const [path, query] = item.to.split("?");
-                  const active = location.pathname === path && (query ? location.search === "?" + query : !location.search);
-                  return (
-                    <Link key={item.to} to={item.to} viewTransition onClick={() => setMobileOpen(false)} aria-current={active ? "page" : undefined}
-                      className={"flex min-h-11 items-center gap-3 rounded-xl border px-3 py-2.5 text-sm font-medium transition-all " + (active ? "border-[#D8E4FF] bg-[#EFF4FF] text-[#14325C] shadow-sm" : "border-transparent text-slate-600 hover:bg-slate-100 hover:text-ink")}>
-                      <Icon size={17} strokeWidth={1.8}/>
-                      <span className="min-w-0 flex-1 truncate whitespace-nowrap leading-5">{item.label}</span>
-                    </Link>
-                  );
-                }
-                return (
-                  <div key={group.label} className="px-1">
-                    <div className="mb-2 flex items-center justify-start gap-2 px-1">
-                      <button type="button" aria-expanded={expanded} aria-controls={groupId}
-                        onClick={() => toggleStaffGroup(group.label)}
-                        className="sidebar-section-label inline-flex w-fit max-w-full flex-none items-center justify-start whitespace-nowrap text-left">
-                        <span className="block min-w-0 flex-1 truncate whitespace-nowrap">{group.label}</span>
-                      </button>
-                      <button type="button" aria-expanded={expanded} aria-controls={groupId}
-                        onClick={() => toggleStaffGroup(group.label)}
-                        aria-label={(expanded ? "Tutup " : "Buka ") + group.label}
-                        className={"flex h-6 w-6 items-center justify-center rounded-md text-slate-400 transition hover:bg-slate-100 hover:text-brand-700 " + (groupActive ? "text-brand-700" : "")}>
-                        <ChevronDown size={13} className={"transition-transform duration-200 " + (expanded ? "rotate-0" : "-rotate-90")}/>
-                      </button>
-                    </div>
-                    <div id={groupId} aria-hidden={!expanded} className={"admin-nav-collapse " + (expanded ? "is-open" : "")}>
-                      <div className="admin-nav-collapse-inner space-y-1 pb-1">
-                        {group.items.map((item) => {
-                          const Icon = item.icon;
-                          const [path, query] = item.to.split("?");
-                          const active = location.pathname === path && (query ? location.search === "?" + query : !location.search);
-                          return (
-                            <Link key={item.to} to={item.to} viewTransition onClick={() => setMobileOpen(false)}
-                              aria-current={active ? "page" : undefined} tabIndex={expanded ? 0 : -1}
-                              className={"group flex min-h-11 items-center gap-3 rounded-xl border px-3 py-2.5 text-sm font-medium transition-all " + (active ? "border-[#D8E4FF] bg-[#EFF4FF] text-[#14325C] shadow-sm" : "border-transparent text-slate-600 hover:bg-slate-100 hover:text-ink")}>
-                              <Icon size={17} strokeWidth={1.8}/>
-                              <span className="min-w-0 flex-1 truncate whitespace-nowrap leading-5">{item.label}</span>
-                            </Link>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </nav>
-          )
-        )}
+        <nav className="space-y-1" aria-label="Menu utama">
+          {(isAdmin ? adminMenuGroups : staffNavGroups).map((group) => {
+            const first = group.items[0];
+            const Icon = first?.icon || LayoutDashboard;
+            const active = isAdmin
+              ? (adminMenuGroups.find((candidate) => candidate.items.some((item) => item.id === adminSection))?.label || 'Operator') === group.label
+              : staffNavGroups.find((candidate) => candidate.items.some((item) => {
+                  const [path, query] = item.to.split('?');
+                  return location.pathname === path && (query ? location.search === '?' + query : !location.search);
+                }))?.label === group.label;
+            const target = isAdmin ? adminMenuPath(first.id) : first.to;
+            return (
+              <Link key={group.label} to={target} viewTransition onClick={() => setMobileOpen(false)}
+                title={group.label} aria-label={group.label} aria-current={active ? 'page' : undefined}
+                className={"flex min-h-11 items-center rounded-xl border text-sm font-semibold transition-all " + (collapsed ? "mx-auto h-11 w-11 justify-center px-0" : "gap-3 px-3 py-2.5") + " " + (active ? "border-[#D8E4FF] bg-[#EFF4FF] text-[#14325C] shadow-sm" : "border-transparent text-slate-600 hover:bg-slate-100 hover:text-ink")}>
+                <Icon size={18} strokeWidth={1.8}/>
+                {!collapsed && <><span className="min-w-0 flex-1 truncate">{group.label}</span><ChevronDown size={14} className="-rotate-90 text-slate-400"/></>}
+              </Link>
+            );
+          })}
+        </nav>
       </div>
 
       <div className={"mt-auto border-t border-line " + (collapsed ? "p-2" : "p-3")}>
@@ -930,6 +771,36 @@ export default function AppShell() {
           </div>
         )}
         <main ref={mainRef} className="siakad-reference-main page-enter mx-auto w-full max-w-[1500px] p-4 pb-28 sm:p-6 sm:pb-28 lg:p-8 lg:pb-8">
+          {(() => {
+            const activeGroup = isAdmin
+              ? (adminMenuGroups.find((group) => group.items.some((item) => item.id === (adminSection === 'users' && routeParams.get('account') === 'students' ? 'usersStudents' : adminSection))) || adminMenuGroups[0])
+              : (staffNavGroups.find((group) => group.items.some((item) => {
+                  const [path, query] = item.to.split('?');
+                  return location.pathname === path && (query ? location.search === '?' + query : !location.search);
+                })) || staffNavGroups[0]);
+            if (!activeGroup) return null;
+            return (
+              <nav aria-label={"Submenu " + activeGroup.label} className="mb-5 flex min-w-0 flex-wrap items-center gap-2 rounded-2xl border border-line bg-white p-2 shadow-sm">
+                <span className="px-2 text-xs font-semibold text-muted">{activeGroup.label}</span>
+                <div className="h-5 w-px bg-line"/>
+                {activeGroup.items.map((item) => {
+                  const Icon = item.icon;
+                  const active = isAdmin
+                    ? (location.pathname.startsWith('/admin') && (adminSection === item.id || (item.id === 'usersStudents' && adminSection === 'users' && routeParams.get('account') === 'students'))) || (location.pathname === '/operator-dapodik' && item.id === 'operatorDapodik')
+                    : (() => { const [path, query] = item.to.split('?'); return location.pathname === path && (query ? location.search === '?' + query : !location.search); })();
+                  const to = isAdmin ? adminMenuPath(item.id) : item.to;
+                  return (
+                    <Link key={item.id || item.to} to={to} viewTransition onClick={() => setMobileOpen(false)}
+                      aria-current={active ? 'page' : undefined}
+                      className={"inline-flex min-h-10 items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition-colors " + (active ? "bg-[#EFF4FF] text-[#14325C]" : "text-slate-600 hover:bg-slate-100 hover:text-ink")}>
+                      <Icon size={15} strokeWidth={1.9}/><span className="whitespace-nowrap">{item.label}</span>
+                    </Link>
+                  );
+                })}
+              </nav>
+            );
+          })()}
+
           {showAcademicCalendarMini ? (
             <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_230px] lg:items-start lg:gap-6">
               <div className="order-2 min-w-0 lg:order-1"><Outlet /></div>
