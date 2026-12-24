@@ -240,6 +240,7 @@ export const api = {
   listEntity: (entity, token) => apiCall('admin.crud.list', { entity }, token),
   staffTuStudents: (token) => apiCall('stafftu.students.list', {}, token),
   staffTuGtk: (token) => apiCall('stafftu.gtk.list', {}, token),
+  saveStaffTuGtkProfile: (record, token) => apiCall('siakad.records.save', { moduleKey: 'stafftu.gtkProfiles', record }, token),
   bendaharaStudents: (token) => apiCall('bendahara.students.list', {}, token),
   bendaharaGtk: (token) => apiCall('bendahara.gtk.list', {}, token),
   studentPortalData: (token) => apiCall('student.portal.data', {}, token),
