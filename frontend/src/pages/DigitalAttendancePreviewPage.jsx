@@ -658,7 +658,7 @@ export default function DigitalAttendancePreviewPage() {
       return;
     }
     if (file.size > 1200 * 1024) {
-      setError('Ukuran selfie maksimal 1,2 MB. Pilih foto yang sudah dikompres.');
+      setError('Ukuran foto maksimal 1,2 MB. Pilih foto yang sudah dikompres.');
       return;
     }
     const reader = new FileReader();
@@ -808,7 +808,7 @@ export default function DigitalAttendancePreviewPage() {
             <div className="attendance-hero-tags">
               <span className="attendance-hero-tag"><QrCode size={13}/> QR Dinamis</span>
               <span className="attendance-hero-tag"><MapPin size={13}/> Validasi GPS</span>
-              <span className="attendance-hero-tag"><ShieldCheck size={13}/> Kontrol Kehadiran</span>
+              <span className="attendance-hero-tag"><ShieldCheck size={13}/> Validasi Server</span>
             </div>
           </div>
           <div className="attendance-clock-panel">
@@ -833,9 +833,9 @@ export default function DigitalAttendancePreviewPage() {
         <div className="flex items-start gap-3">
           <ShieldCheck size={20} className="mt-0.5 shrink-0 text-amber-800"/>
           <div>
-            <p className="text-sm font-semibold text-amber-950">Mode preview — tidak menyimpan presensi ke server</p>
+            <p className="text-sm font-semibold text-amber-950">Validasi presensi aktif melalui server sekolah</p>
             <p className="mt-1 text-xs leading-5 text-amber-900">
-              Master siswa, kelas, guru, mapel, dan penugasan hanya dibaca. Catatan presensi, koordinat, selfie, QR, serta jurnal PKL yang dicoba di halaman ini hanya berada di memori browser dan hilang saat halaman dimuat ulang. Validasi server-side, tanda tangan QR, penyimpanan foto, dan sinkronisasi GAS belum aktif.
+              Sesi QR, geofence, pemeriksaan duplikasi, presensi manual, selfie PKL, dan rekap tersimpan melalui GAS, Google Sheets, serta Google Drive sekolah.
             </p>
           </div>
         </div>
@@ -843,8 +843,7 @@ export default function DigitalAttendancePreviewPage() {
 
       {masterError && (
         <div role="status" className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs leading-5 text-slate-700">
-          {demoMode ? 'Master SIAKAD tidak berhasil dibaca. ' : ''}
-          {masterError} {demoMode ? 'Saat ini digunakan 86 siswa dan 24 guru contoh untuk demonstrasi, bukan data nyata.' : ''}
+          {masterError}
         </div>
       )}
 
@@ -866,9 +865,9 @@ export default function DigitalAttendancePreviewPage() {
       {module === 'overview' && (
         <div className="space-y-5">
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <Metric label="Siswa aktif" value={students.length} helper={demoMode ? 'Data contoh untuk uji coba' : 'Master SIAKAD · baca saja'} icon={Users}/>
+            <Metric label="Siswa aktif" value={students.length} helper="Master SIAKAD · Google Sheets" icon={Users}/>
             <Metric label="Guru aktif" value={teachers.length} helper="Pengguna ber-role pendidik" icon={GraduationCap} tone="violet"/>
-            <Metric label="Presensi tercatat" value={selectedDateRecords.length} helper="Pada sesi preview tanggal ini" icon={BadgeCheck} tone="green"/>
+            <Metric label="Presensi tercatat" value={selectedDateRecords.length} helper="Catatan pada tanggal terpilih" icon={BadgeCheck} tone="green"/>
             <Metric label="Perlu tindak lanjut" value={selectedDateRecords.filter((item) => item.status !== 'HADIR').length} helper="Sakit, izin, alpa, atau terlambat" icon={AlertCircle} tone="amber"/>
           </div>
 
@@ -897,7 +896,7 @@ export default function DigitalAttendancePreviewPage() {
           <SectionCard title="Status integrasi data" description="Kondisi modul terkait pada basis kode saat ini">
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
               {[
-                ['Data siswa, kelas, guru', demoMode ? 'Data contoh' : 'Baca master aktif', 'green'],
+                ['Data siswa, kelas, guru', 'Baca master Google Sheets', 'green'],
                 ['Jadwal KBM / praktik', assignments.length ? 'Penugasan tersedia' : 'Jadwal rinci belum terhubung', 'amber'],
                 ['Dapodik / GTK', 'Belum ada konektor aktif', 'amber'],
                 ['e-Rapor / jurnal guru', 'CSV siap diuji · belum sinkron otomatis', 'amber']
@@ -918,10 +917,10 @@ export default function DigitalAttendancePreviewPage() {
             <div className="mt-4 rounded-xl bg-canvas p-3 text-xs leading-5 text-muted"><p className="font-semibold text-ink">Aturan yang digunakan</p><p className="mt-1">QR berputar tiap {QR_ROTATION_SECONDS} detik · validasi sesi · identitas dari akun login · satu akun tidak boleh memakai sesi yang sama dua kali.</p></div>
           </SectionCard>
 
-          <SectionCard title="QR aktif" description="Siswa/pegawai memindai QR dengan akun masing-masing. Salin kode hanya untuk simulasi pada perangkat yang sama.">
+          <SectionCard title="QR aktif" description="QR dinamis yang diterbitkan server. Siswa atau pegawai memindai dengan akun masing-masing.">
             {qrSession && qrSession.target !== 'MAPEL' ? (
               <div className="flex flex-col items-center text-center">
-                <div className="attendance-qr-frame"><QRCodeSVG value={activeQrValue} size={220} level="M" title="QR presensi dinamis preview"/></div>
+                <div className="attendance-qr-frame"><QRCodeSVG value={activeQrValue} size={220} level="M" title="QR presensi dinamis sekolah"/></div>
                 <p className="mt-3 text-sm font-semibold text-ink">Presensi {qrSession.target === 'GURU' ? 'Pegawai' : 'Siswa'} · {qrSession.action === 'MASUK' ? 'Masuk' : 'Pulang'}</p>
                 <p className="mt-1 text-xs text-muted">Berubah dalam <strong className="tabular-nums text-brand-700">{qrExpiredText}</strong></p>
                 <div className="mt-3 w-full rounded-lg bg-canvas p-2 text-left"><p className="text-[10px] font-semibold uppercase tracking-wide text-muted">Kode sesi</p><code className="mt-1 block break-all text-[10px] text-ink">{activeQrValue}</code></div>
@@ -930,7 +929,7 @@ export default function DigitalAttendancePreviewPage() {
             ) : <div className="rounded-xl bg-canvas px-4 py-12 text-center"><QrCode size={26} className="mx-auto text-slate-300"/><p className="mt-2 text-sm font-semibold text-ink">Belum ada QR aktif</p><p className="mt-1 text-xs text-muted">Buka sesi untuk menampilkan QR yang berganti otomatis.</p></div>}
           </SectionCard>
 
-          <SectionCard title="Simulasi scan siswa / guru" description="Untuk simulasi Admin, masukkan hasil pindai QR. Presensi reguler dilakukan dari akun pribadi tanpa GPS.">
+          <SectionCard title="Simulasi scan siswa / guru" description="Masukkan hasil pindai QR untuk validasi server. Lokasi GPS diperiksa untuk presensi di lingkungan sekolah.">
             {qrSession && qrSession.target !== 'MAPEL' ? (
               <>
                 <div className="grid gap-3 sm:grid-cols-2">
@@ -956,9 +955,9 @@ export default function DigitalAttendancePreviewPage() {
             ) : <p className="rounded-xl bg-canvas p-4 text-xs leading-5 text-muted">Buka sesi QR sekolah terlebih dahulu. Untuk presensi per mata pelajaran, gunakan tab Per Mata Pelajaran.</p>}
           </SectionCard>
 
-          <SectionCard title="Lokasi sekolah" description="Ambil titik dari HP saat berada di gerbang/area sekolah. Koordinat hanya tersimpan di memori preview.">
+          <SectionCard title="Lokasi sekolah" description="Ambil titik dari perangkat saat berada di gerbang sekolah. Koordinat disimpan di Google Sheets dan diperiksa server.">
             <div className="flex flex-wrap items-center gap-2"><button type="button" disabled={locationBusy} onClick={() => captureLocation('titik sekolah').catch(() => {})} className="button-secondary inline-flex min-h-10 items-center gap-2"><LocateFixed size={15}/>{locationBusy ? 'Membaca GPS…' : 'Ambil GPS perangkat'}</button><button type="button" disabled={!lastPosition} onClick={configureSchoolFence} className="button-primary inline-flex min-h-10 items-center gap-2">Jadikan titik sekolah</button></div>
-            {schoolFence ? <div className="mt-3 rounded-lg bg-emerald-50 p-3 text-xs text-emerald-800"><p className="font-semibold">Geofence aktif untuk preview</p><p className="mt-1 tabular-nums">{schoolFence.latitude.toFixed(6)}, {schoolFence.longitude.toFixed(6)} · radius {schoolRadius} m</p></div> : <p className="mt-3 text-xs text-muted">Belum ada titik sekolah yang ditetapkan.</p>}
+            {schoolFence ? <div className="mt-3 rounded-lg bg-emerald-50 p-3 text-xs text-emerald-800"><p className="font-semibold">Geofence sekolah tersimpan</p><p className="mt-1 tabular-nums">{schoolFence.latitude.toFixed(6)}, {schoolFence.longitude.toFixed(6)} · radius {schoolRadius} m</p></div> : <p className="mt-3 text-xs text-muted">Belum ada titik sekolah yang ditetapkan.</p>}
             {lastPosition && <p className="mt-2 text-[10px] text-muted">GPS terakhir: {lastPosition.latitude.toFixed(6)}, {lastPosition.longitude.toFixed(6)} · akurasi ±{Math.round(lastPosition.accuracy)} m</p>}
           </SectionCard>
         </div>
@@ -977,7 +976,7 @@ export default function DigitalAttendancePreviewPage() {
           <SectionCard title="QR sesi pelajaran" description="QR berisi identitas sesi dan penugasan. Perubahan token tiap 15 detik.">
             {qrSession?.target === 'MAPEL' ? (
               <div className="flex flex-col items-center text-center">
-                <div className="attendance-qr-frame"><QRCodeSVG value={activeQrValue} size={220} level="M" title="QR sesi mata pelajaran preview"/></div>
+                <div className="attendance-qr-frame"><QRCodeSVG value={activeQrValue} size={220} level="M" title="QR sesi mata pelajaran"/></div>
                 <p className="mt-3 text-sm font-semibold text-ink">{qrSession.className} · {qrSession.subjectName}</p>
                 <p className="mt-1 text-xs text-muted">Guru: {qrSession.teacherName} · QR berganti dalam {qrExpiredText}</p>
               </div>
@@ -1023,8 +1022,8 @@ export default function DigitalAttendancePreviewPage() {
             <div className="mt-3 flex flex-wrap gap-2"><button type="button" disabled={locationBusy} onClick={() => captureLocation('lokasi mitra PKL').catch(() => {})} className="button-secondary inline-flex min-h-10 items-center gap-2"><LocateFixed size={15}/>Ambil GPS di mitra</button><button type="button" disabled={!lastPosition || !partnerName.trim()} onClick={configurePartnerFence} className="button-primary inline-flex min-h-10 items-center gap-2">Simpan titik mitra</button></div>
             {partnerFence && <div className="mt-3 rounded-lg bg-emerald-50 p-3 text-xs text-emerald-800"><p className="font-semibold">{partnerFence.name}</p><p className="mt-1 tabular-nums">{partnerFence.latitude.toFixed(6)}, {partnerFence.longitude.toFixed(6)} · radius {partnerRadius} m</p></div>}
             <div className="mt-4 border-t border-line pt-3">
-              <div className="mb-2 flex items-center justify-between gap-2"><h3 className="text-xs font-bold text-ink">Lokasi mitra tersimpan</h3><span className="text-[10px] text-muted">{readAttendancePreviewStore().pklSites.length} lokasi</span></div>
-              {readAttendancePreviewStore().pklSites.length ? <div className="space-y-2">{readAttendancePreviewStore().pklSites.map((site) => <div key={site.name} className="flex items-center gap-2 rounded-lg border border-line p-2"><button type="button" onClick={() => selectPartnerFence(site)} className="min-w-0 flex-1 text-left"><span className="block truncate text-xs font-semibold text-ink">{site.name}</span><span className="mt-1 block truncate text-[10px] text-muted">{site.address || 'Alamat belum diisi'} · radius {site.radius} m</span></button><button type="button" onClick={() => deletePartnerFence(site)} className="icon-button text-rose-700" aria-label={'Hapus lokasi ' + site.name}><Trash2 size={14}/></button></div>)}</div> : <p className="rounded-lg bg-canvas p-3 text-center text-[10px] text-muted">Belum ada lokasi mitra tersimpan.</p>}
+              <div className="mb-2 flex items-center justify-between gap-2"><h3 className="text-xs font-bold text-ink">Lokasi mitra tersimpan</h3><span className="text-[10px] text-muted">{pklSites.length} lokasi</span></div>
+              {pklSites.length ? <div className="space-y-2">{pklSites.map((site) => <div key={site.name} className="flex items-center gap-2 rounded-lg border border-line p-2"><button type="button" onClick={() => selectPartnerFence(site)} className="min-w-0 flex-1 text-left"><span className="block truncate text-xs font-semibold text-ink">{site.name}</span><span className="mt-1 block truncate text-[10px] text-muted">{site.address || 'Alamat belum diisi'} · radius {site.radius} m</span></button><button type="button" onClick={() => deletePartnerFence(site)} className="icon-button text-rose-700" aria-label={'Hapus lokasi ' + site.name}><Trash2 size={14}/></button></div>)}</div> : <p className="rounded-lg bg-canvas p-3 text-center text-[10px] text-muted">Belum ada lokasi mitra tersimpan.</p>}
             </div>
           </SectionCard>
 
@@ -1038,7 +1037,7 @@ export default function DigitalAttendancePreviewPage() {
             <label className="mt-3 flex min-h-24 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 bg-canvas p-3 text-center hover:border-brand-300">
               {pklPhoto ? <img src={pklPhoto} alt="Selfie bukti presensi PKL" className="max-h-36 rounded-lg object-cover"/> : <Camera size={22} className="text-brand-700"/>}
               <span className="text-xs font-semibold text-ink">{pklPhoto ? 'Ganti selfie' : 'Ambil selfie / pilih dari galeri'}</span>
-              <span className="text-[10px] text-muted">JPG/PNG/WebP · maksimal 5 MB · hanya preview</span>
+              <span className="text-[10px] text-muted">JPG/PNG/WebP · maksimal 1,2 MB</span>
               <input type="file" accept="image/*" capture="user" onChange={(event) => handlePhoto(event, 'pkl')} className="sr-only"/>
             </label>
             <button type="button" onClick={recordPklAttendance} disabled={!partnerFence || !pklPhoto || !pklStudentRecord} className="button-primary mt-3 inline-flex min-h-10 items-center gap-2 disabled:opacity-50"><CheckCircle2 size={15}/>Validasi GPS + selfie & catat</button>
@@ -1052,9 +1051,9 @@ export default function DigitalAttendancePreviewPage() {
             </div>
             <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-line px-3 text-xs font-semibold text-ink"><Camera size={15} className="text-brand-700"/>Tambah foto dokumentasi (opsional)<input type="file" accept="image/*" capture="environment" onChange={(event) => handlePhoto(event, 'journal')} className="sr-only"/></label>
             {journalPhotoName && <p className="mt-2 text-[10px] text-muted">Foto dipilih: {journalPhotoName}</p>}
-            <button type="button" onClick={savePklJournal} className="button-primary mt-3 inline-flex min-h-10 items-center gap-2"><FileCheck2 size={15}/>Simpan jurnal preview</button>
+            <button type="button" onClick={savePklJournal} className="button-primary mt-3 inline-flex min-h-10 items-center gap-2"><FileCheck2 size={15}/>Simpan jurnal</button>
             <div className="mt-4 space-y-2">
-              {journalEntries.filter((item) => item.date === date).map((item) => <div key={item.id} className="rounded-lg bg-canvas p-3"><p className="text-xs font-semibold text-ink">{item.studentName} · {item.className}</p><p className="mt-1 text-xs text-slate-700">{item.activity}</p><p className="mt-1 text-[10px] text-muted">Hasil: {item.learning}</p></div>)}
+              {journalEntries.filter((item) => item.date === date).map((item) => <div key={item.id} className="rounded-lg bg-canvas p-3"><p className="text-xs font-semibold text-ink">{item.studentName} · {item.className}</p><p className="mt-1 text-xs text-slate-700">{item.activity}</p><p className="mt-1 text-[10px] text-muted">Hasil: {item.learning || item.competency}</p></div>)}
               {!journalEntries.some((item) => item.date === date) && <p className="py-4 text-center text-xs text-muted">Belum ada jurnal PKL pada tanggal ini.</p>}
             </div>
           </SectionCard>
@@ -1072,11 +1071,11 @@ export default function DigitalAttendancePreviewPage() {
             <div className="space-y-3">
               <label className="block"><span className="form-label">Tujuan / lokasi dinas</span><input value={tripDestination} onChange={(event) => setTripDestination(event.target.value)} className="field-control" placeholder="Contoh: kunjungan industri / MGMP"/></label>
               <label className="block"><span className="form-label">Keperluan / agenda</span><textarea value={tripPurpose} onChange={(event) => setTripPurpose(event.target.value)} rows={3} className="field-control" placeholder="Uraikan tugas dinas luar"/></label>
-              <div className="flex flex-wrap gap-2"><button type="button" onClick={() => openQrSession('DINAS', 'DINAS', '', { destination: tripDestination.trim(), purpose: tripPurpose.trim() })} disabled={!tripDestination.trim() || !tripPurpose.trim()} className="button-primary inline-flex min-h-10 items-center gap-2 disabled:opacity-50"><QrCode size={15}/>Tampilkan QR dinas luar</button><button type="button" onClick={() => { if (qrSession?.target === 'DINAS') setQrSession(null); }} className="button-secondary">Akhiri sesi</button></div>
+              <div className="flex flex-wrap gap-2"><button type="button" onClick={() => openQrSession('DINAS', 'DINAS', '', { destination: tripDestination.trim(), purpose: tripPurpose.trim() })} disabled={!tripDestination.trim() || !tripPurpose.trim()} className="button-primary inline-flex min-h-10 items-center gap-2 disabled:opacity-50"><QrCode size={15}/>Tampilkan QR dinas luar</button><button type="button" onClick={closeQrSession} disabled={!qrSession || qrSession.target !== 'DINAS'} className="button-secondary disabled:opacity-50">Akhiri sesi</button></div>
             </div>
           </SectionCard>
           <SectionCard title="QR aktif dinas luar" description="Pegawai memindai QR ini untuk mencatat kehadiran pada kegiatan dinas.">
-            {qrSession?.target === 'DINAS' ? <div className="flex flex-col items-center text-center"><div className="attendance-qr-frame"><QRCodeSVG value={activeQrValue} size={220} level="M" title="QR presensi dinas luar preview"/></div><p className="mt-3 text-sm font-semibold text-ink">{qrSession.destination}</p><p className="mt-1 text-xs text-muted">{qrSession.purpose}</p><p className="mt-2 text-xs text-muted">QR berubah dalam <strong className="tabular-nums text-brand-700">{qrExpiredText}</strong></p><button type="button" onClick={() => navigator.clipboard?.writeText(activeQrValue).then(() => setNotice('Isi QR dinas luar disalin.')).catch(() => setError('Clipboard tidak tersedia.'))} className="button-secondary mt-3 inline-flex items-center gap-2"><Download size={14}/>Salin isi QR</button></div> : <div className="rounded-xl bg-canvas px-4 py-12 text-center"><QrCode size={26} className="mx-auto text-slate-300"/><p className="mt-2 text-sm font-semibold text-ink">QR dinas luar belum aktif</p><p className="mt-1 text-xs text-muted">Lengkapi tujuan dan agenda untuk membuka QR.</p></div>}
+            {qrSession?.target === 'DINAS' ? <div className="flex flex-col items-center text-center"><div className="attendance-qr-frame"><QRCodeSVG value={activeQrValue} size={220} level="M" title="QR presensi dinas luar"/></div><p className="mt-3 text-sm font-semibold text-ink">{qrSession.destination}</p><p className="mt-1 text-xs text-muted">{qrSession.purpose}</p><p className="mt-2 text-xs text-muted">QR berubah dalam <strong className="tabular-nums text-brand-700">{qrExpiredText}</strong></p><button type="button" onClick={() => navigator.clipboard?.writeText(activeQrValue).then(() => setNotice('Isi QR dinas luar disalin.')).catch(() => setError('Clipboard tidak tersedia.'))} className="button-secondary mt-3 inline-flex items-center gap-2"><Download size={14}/>Salin isi QR</button></div> : <div className="rounded-xl bg-canvas px-4 py-12 text-center"><QrCode size={26} className="mx-auto text-slate-300"/><p className="mt-2 text-sm font-semibold text-ink">QR dinas luar belum aktif</p><p className="mt-1 text-xs text-muted">Lengkapi tujuan dan agenda untuk membuka QR.</p></div>}
           </SectionCard>
           <SectionCard title="Riwayat dinas luar" description="Rekap kegiatan yang dikonfirmasi dengan pemindaian QR.">
             <div className="space-y-2">{records.filter((item) => item.target === 'DINAS' && item.date === date).map((item) => <div key={item.id} className="rounded-lg bg-canvas p-3"><div className="flex items-center justify-between gap-2"><p className="text-xs font-semibold text-ink">{item.personName}</p><p className="text-[10px] text-muted">{formatTime(item.timestamp)}</p></div><p className="mt-1 text-xs text-slate-700">{item.detail}</p></div>)}{!records.some((item) => item.target === 'DINAS' && item.date === date) && <p className="py-8 text-center text-xs text-muted">Belum ada presensi dinas luar.</p>}</div>
