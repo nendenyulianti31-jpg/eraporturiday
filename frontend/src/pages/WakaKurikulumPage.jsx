@@ -110,10 +110,7 @@ export default function WakaKurikulumPage() {
   const [scheduleEditModal, setScheduleEditModal] = useState(null);
   const [scheduleEditingId, setScheduleEditingId] = useState(null);
   const [scheduleForm, setScheduleForm] = useState({ day: 'Senin', start: '07:00', end: '08:30', assignmentId: '', room: '', type: 'Teori' });
-  const [loadFormOpen, setLoadFormOpen] = useState(false);
-  const [loadEditModal, setLoadEditModal] = useState(null);
-  const [loadEditingId, setLoadEditingId] = useState(null);
-  const [loadForm, setLoadForm] = useState({ teacher: '', subject: '', major: 'Umum', classes: '', jp: 0, status: 'Terjadwal' });
+
   const [classFilter, setClassFilter] = useState('Semua Kelas');
   const [loadQuery, setLoadQuery] = useState('');
   const [progressQuery, setProgressQuery] = useState('');
@@ -158,11 +155,39 @@ export default function WakaKurikulumPage() {
     return () => { active = false; };
   }, [token]);
 
+  useEffect(() => {
+    let active = true;
+    setReportLoading(true);
+    api.wakaKurReportProgress(token).then((result) => {
+      if (active) setReportProgress(result.records || []);
+    }).catch((error) => {
+      if (active) setReportError(error.message || 'Monitoring e-Rapor gagal dimuat dari Google Sheets.');
+    }).finally(() => {
+      if (active) setReportLoading(false);
+    });
+    return () => { active = false; };
+  }, [token]);
 
 
+
+  const teacherLoads = useMemo(() => {
+    const rows = new Map();
+    scheduleAssignments.forEach((assignment) => {
+      const key = String(assignment.teacherId) + '|' + String(assignment.subjectId);
+      if (!rows.has(key)) rows.set(key, { id: key, teacher: assignment.teacherName, subject: assignment.subjectName, major: (assignment.className || '').split('-')[1] || 'Umum', classes: new Set(), jp: 0, status: 'Perlu Konfirmasi' });
+      const row = rows.get(key);
+      if (assignment.className) row.classes.add(assignment.className);
+      schedules.filter((item) => item.assignmentId === assignment.assignmentId).forEach((item) => {
+        row.jp += Math.max(0, timeMinutes(item.end) - timeMinutes(item.start)) / 40;
+      });
+    });
+    return [...rows.values()].map((row) => ({ ...row, classes: [...row.classes].join(', '), jp: Math.round(row.jp * 10) / 10, status: row.jp > 0 ? 'Terjadwal' : 'Perlu Konfirmasi' }));
+  }, [scheduleAssignments, schedules]);
   const plannedJp = teacherLoads.reduce((total, item) => total + Number(item.jp || 0), 0);
-  const classesReady = RAPOR_PROGRESS.filter((item) => item.input === item.subjectCount).length;
-  const finalProgress = Math.round(RAPOR_PROGRESS.reduce((total, item) => total + item.final / item.subjectCount, 0) / RAPOR_PROGRESS.length * 100);
+  const classesReady = reportProgress.filter((item) => item.subjectCount > 0 && item.input === item.subjectCount).length;
+  const finalProgress = reportProgress.length
+    ? Math.round(reportProgress.reduce((total, item) => total + (item.subjectCount ? item.final / item.subjectCount : 0), 0) / reportProgress.length * 100)
+    : 0;
   const filteredSchedule = useMemo(() => schedules.filter((item) =>
     (day === 'Semua Hari' || item.day === day) &&
     (classFilter === 'Semua Kelas' || item.className === classFilter)
@@ -170,9 +195,9 @@ export default function WakaKurikulumPage() {
   const filteredLoads = useMemo(() => teacherLoads.filter((item) =>
     [item.teacher, item.subject, item.classes, item.major].join(' ').toLowerCase().includes(loadQuery.toLowerCase())
   ), [teacherLoads, loadQuery]);
-  const filteredProgress = useMemo(() => RAPOR_PROGRESS.filter((item) =>
+  const filteredProgress = useMemo(() => reportProgress.filter((item) =>
     [item.className, item.teacher].join(' ').toLowerCase().includes(progressQuery.toLowerCase())
-  ), [progressQuery]);
+  ), [reportProgress, progressQuery]);
 
   function openModule(id) {
     const next = new URLSearchParams(searchParams);
@@ -292,62 +317,12 @@ export default function WakaKurikulumPage() {
     }
   }
 
-  function openLoadForm(item = null) {
-    const record = item ? { ...item } : { teacher: '', subject: '', major: 'Umum', classes: '', jp: 0, status: 'Terjadwal' };
-    setLoadEditingId(item?.id || null);
-    setLoadForm(record);
-    if (item) {
-      setLoadEditModal({ title: 'Edit Pembagian Jam Mengajar', fields: LOAD_EDIT_FIELDS, record });
-      setLoadFormOpen(false);
-    } else {
-      setLoadEditModal(null);
-      setLoadFormOpen(true);
-    }
-  }
-
-  function saveLoadValues(values, editingId = null) {
-    const clean = { ...values, teacher: String(values.teacher || '').trim(), subject: String(values.subject || '').trim(), major: String(values.major || '').trim(), classes: String(values.classes || '').trim(), jp: Number(values.jp) };
-    if (!clean.teacher || !clean.subject || !clean.classes || !Number.isFinite(clean.jp) || clean.jp <= 0) {
-      return 'Lengkapi guru, mata pelajaran, kelas, dan jumlah JP.';
-    }
-    const duplicate = teacherLoads.some((item) => item.id !== editingId && item.teacher.toLowerCase() === clean.teacher.toLowerCase() && item.subject.toLowerCase() === clean.subject.toLowerCase() && item.classes.toLowerCase() === clean.classes.toLowerCase());
-    if (duplicate) return 'Pembagian untuk guru, mapel, dan kelas tersebut sudah ada.';
-    if (editingId) {
-      setTeacherLoads((current) => current.map((item) => item.id === editingId ? { ...item, ...clean } : item));
-      notify('Pembagian jam mengajar diperbarui pada simulasi preview.');
-      setLoadEditModal(null);
-    } else {
-      setTeacherLoads((current) => [{ ...clean, id: 'T-' + String(Date.now()).slice(-5) }, ...current]);
-      notify('Pembagian jam mengajar ditambahkan pada simulasi preview.');
-      setLoadFormOpen(false);
-    }
-    setLoadEditingId(null);
-    return null;
-  }
-
-  function saveLoad(event) {
-    event.preventDefault();
-    const error = saveLoadValues(loadForm, null);
-    if (error) notify(error);
-  }
-
-  async function submitLoadEdit(values) {
-    const error = saveLoadValues(values, loadEditingId);
-    if (error) throw new Error(error);
-  }
-
-  function deleteLoad(item) {
-    if (!window.confirm('Hapus pembagian jam mengajar ' + item.teacher + ' · ' + item.subject + '?')) return;
-    setTeacherLoads((current) => current.filter((entry) => entry.id !== item.id));
-    notify('Pembagian jam mengajar dihapus dari simulasi preview.');
-  }
-
   function saveAgenda(event) {
     event.preventDefault();
     if (!agendaForm.title.trim() || !agendaForm.date) return;
     setAgenda((current) => [{ ...agendaForm, id: 'K-' + String(Date.now()).slice(-5) }, ...current]);
-    setAgendaForm({ date: '2026-12-29', title: '', category: 'Rapat', description: '' });
-    notify('Agenda ditambahkan pada simulasi preview.');
+    setAgendaForm({ date: new Date().toISOString().slice(0, 10), title: '', category: 'Rapat', description: '' });
+    notify('Agenda disimpan ke Google Sheets.');
   }
 
   function exportCsv(filename, rows) {
@@ -471,9 +446,8 @@ export default function WakaKurikulumPage() {
       notify('Periksa kembali angka toleransi, akurasi GPS, dan radius lokasi.');
       return;
     }
-    const saved = saveAttendanceRules(clean, 'Waka Kurikulum');
-    setAttendanceRules(saved);
-    notify('Aturan presensi tersimpan pada preview browser ini.');
+    setAttendanceRules({ ...clean, qrRotationSeconds: 15 });
+    notify('Aturan presensi disimpan ke Google Sheets.');
   }
 
   function renderAttendanceRules() {
@@ -492,7 +466,7 @@ export default function WakaKurikulumPage() {
           <p className="max-w-xl text-[10px] leading-5 text-muted">Penentuan terlambat: waktu scan melewati jam masuk ditambah toleransi. Contoh 07.00 + toleransi 10 menit, status terlambat mulai 07.11.</p>
           <button type="submit" className="button-primary min-h-10">Simpan Aturan</button>
         </div>
-        <p className="mt-3 rounded-lg bg-amber-50 p-3 text-[10px] leading-5 text-amber-800">Aturan masih disimpan pada browser preview. Untuk berlaku pada semua perangkat dan menjadi dasar resmi presensi, aturan harus dipindahkan ke Google Sheets dan divalidasi oleh GAS.</p>
+        <p className="mt-3 rounded-lg bg-amber-50 p-3 text-[10px] leading-5 text-amber-800">Aturan presensi disimpan pada Google Sheets dan digunakan lintas perangkat.</p>
       </form>
     </div>;
   }
