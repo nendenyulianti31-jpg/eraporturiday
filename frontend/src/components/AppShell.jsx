@@ -746,9 +746,9 @@ export default function AppShell() {
                         aria-expanded={expanded}
                         aria-controls={groupId}
                         onClick={() => toggleAdminGroup(group.label)}
-                        className="sidebar-section-label"
+                        className="sidebar-section-label flex min-w-0 flex-1 items-center whitespace-nowrap"
                       >
-                        <span>{group.label}</span>
+                        <span className="block min-w-0 flex-1 truncate whitespace-nowrap">{group.label}</span>
                       </button>
                       <button
                         type="button"
@@ -933,7 +933,7 @@ export default function AppShell() {
             <div className="mobile-header-title"><p className="whitespace-normal break-words text-sm font-semibold leading-4 text-ink" style={{ viewTransitionName: "active-page-label" }}>{activeLabel}</p><p className="hidden text-[11px] text-muted sm:block">{schoolBranding.schoolName}</p></div>
           </div>
           <div className="mobile-header-meta flex items-center gap-2">
-            {activeTerm.academicYear && <div className="mobile-term-pill max-w-[145px] whitespace-nowrap rounded-full border border-line bg-white px-2 py-1.5 text-[10px] text-muted sm:max-w-none sm:px-3 sm:text-xs"><span className="font-semibold text-ink">{activeTerm.academicYear}</span><span className="mx-1 text-slate-300">·</span>{activeTerm.semester === "GANJIL" ? "Ganjil" : activeTerm.semester === "GENAP" ? "Genap" : activeTerm.semester}</div>}
+            {activeTerm.academicYear && <div className="mobile-term-pill inline-flex min-w-max shrink-0 flex-nowrap items-center whitespace-nowrap rounded-full border border-line bg-white px-2 py-1.5 text-[10px] text-muted sm:px-3 sm:text-xs"><span className="shrink-0 whitespace-nowrap font-semibold text-ink">{activeTerm.academicYear}</span><span className="mx-1 text-slate-300">·</span>{activeTerm.semester === "GANJIL" ? "Ganjil" : activeTerm.semester === "GENAP" ? "Genap" : activeTerm.semester}</div>}
             <div className={`mobile-network-indicator flex shrink-0 items-center gap-2 rounded-full border px-3 py-1.5 text-xs ${networkOnline ? 'border-line bg-white text-muted' : 'border-amber-200 bg-amber-50 text-amber-800'}`}>
               {networkOnline ? <Wifi size={13} className="text-emerald-600"/> : <WifiOff size={13} className="text-amber-700"/>}
               <span className="mobile-network-label">{networkOnline ? 'Terhubung' : 'Offline'}</span>
