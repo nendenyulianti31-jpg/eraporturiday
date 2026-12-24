@@ -82,6 +82,7 @@ const SIAKAD_MODULE_ACCESS = Object.freeze({
   'wakasis.extracurricular': { read: ['ADMIN', 'WAKA_KESISWAAN'], write: ['ADMIN', 'WAKA_KESISWAAN'] },
   'wakasis.applicants': { read: ['ADMIN', 'WAKA_KESISWAAN', 'STAF_TU'], write: ['ADMIN', 'WAKA_KESISWAAN'] },
   'hubin.placements': { read: ['ADMIN', 'WAKASEK_HUBIN', 'KAPROG'], write: ['ADMIN', 'WAKASEK_HUBIN', 'KAPROG'] },
+  'hubin.alumni': { read: ['ADMIN', 'WAKASEK_HUBIN'], write: ['ADMIN', 'WAKASEK_HUBIN'] },
   'hubin.partners': { read: ['ADMIN', 'WAKASEK_HUBIN', 'KAPROG'], write: ['ADMIN', 'WAKASEK_HUBIN', 'KAPROG'] },
   'hubin.monitorings': { read: ['ADMIN', 'WAKASEK_HUBIN', 'KAPROG'], write: ['ADMIN', 'WAKASEK_HUBIN', 'KAPROG'] },
   'hubin.jobs': { read: ['ADMIN', 'WAKASEK_HUBIN'], write: ['ADMIN', 'WAKASEK_HUBIN'] },
