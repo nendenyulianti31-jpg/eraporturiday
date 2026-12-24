@@ -239,6 +239,7 @@ export const api = {
   endAdminSwitchAccess: (token) => apiCall('auth.switchAccess.end', {}, token),
   listEntity: (entity, token) => apiCall('admin.crud.list', { entity }, token),
   staffTuStudents: (token) => apiCall('stafftu.students.list', {}, token),
+  staffTuGtk: (token) => apiCall('stafftu.gtk.list', {}, token),
   createStaffTuStudent: (record, token) => apiCall('stafftu.students.create', { record }, token),
   updateStaffTuStudent: (id, record, token) => apiCall('stafftu.students.update', { id, record }, token),
   createEntity: (entity, record, token) => apiCall('admin.crud.create', { entity, record }, token),
