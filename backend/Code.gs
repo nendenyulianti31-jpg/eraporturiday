@@ -102,6 +102,8 @@ const SIAKAD_MODULE_ACCESS = Object.freeze({
   'siswa.learningMaterials': { read: ['ADMIN', 'SISWA', 'GURU_MAPEL'], write: ['ADMIN', 'GURU_MAPEL'] },
   'siswa.learningSubmissions': { read: ['ADMIN', 'SISWA', 'GURU_MAPEL'], write: ['ADMIN', 'SISWA'] },
   'presensi.config': { read: ['ADMIN', 'WAKA_KURIKULUM', 'KEPALA_SEKOLAH'], write: ['ADMIN', 'WAKA_KURIKULUM'] },
+  'presensi.sessions': { read: ['ADMIN', 'WAKA_KURIKULUM'], write: ['ADMIN', 'WAKA_KURIKULUM'] },
+  'presensi.pklSites': { read: ['ADMIN', 'SISWA', 'WAKA_KURIKULUM', 'WAKASEK_HUBIN', 'KAPROG'], write: ['ADMIN', 'WAKA_KURIKULUM', 'WAKASEK_HUBIN'] },
   'presensi.records': { read: ['ADMIN', 'SISWA', 'WAKA_KURIKULUM', 'KEPALA_TU', 'STAF_TU', 'BENDAHARA', 'WALI_KELAS', 'GURU_MAPEL', 'GURU_BK', 'KEPALA_SEKOLAH', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'KAPROG'], write: ['ADMIN', 'WAKA_KURIKULUM', 'STAF_TU'] }
 });
 const REFERENCE_SHEETS = Object.freeze(['Pengaturan', 'Jurusan', 'Kelas', 'Mapel', 'Pengampu', 'TemplateCP', 'KelompokMapelPilihan', 'PesertaMapelPilihan']);
@@ -268,6 +270,18 @@ function dispatchAuthenticated_(action, data, user) {
     case 'student.portal.data':
       requireRole_(user, ['ADMIN', 'SISWA']);
       return getStudentPortalData_(user);
+    case 'presensi.qr.submit':
+      requireRole_(user, ['ADMIN', 'SISWA', 'GURU_MAPEL', 'WALI_KELAS', 'WAKA_KURIKULUM', 'STAF_TU']);
+      return submitPresensiQr_(data, user);
+    case 'presensi.manual.submit':
+      requireRole_(user, ['ADMIN', 'WAKA_KURIKULUM', 'STAF_TU']);
+      return submitManualPresensi_(data, user);
+    case 'presensi.selfie.upload':
+      requireRole_(user, ['ADMIN', 'SISWA', 'WAKA_KURIKULUM']);
+      return uploadPresensiSelfie_(data, user);
+    case 'presensi.pkl.submit':
+      requireRole_(user, ['ADMIN', 'SISWA', 'WAKA_KURIKULUM']);
+      return submitPklPresensi_(data, user);
     case 'schedule.save':
       requireRole_(user, ['WAKA_KURIKULUM']);
       return saveTeachingSchedule_(data, user);
@@ -2323,6 +2337,240 @@ function deleteKepalaTULetterBranding_(data, user) {
   }
   deleteSIAKADRecord_({ moduleKey: 'kepalatu.letterBranding', id: field }, user);
   return { deleted: true, field: field };
+}
+
+function getPresensiModuleRows_(moduleKey) {
+  return getRows_('DataSIAKAD').filter(function (row) {
+    return String(row.moduleKey || '') === String(moduleKey);
+  }).map(function (row) {
+    const record = parseSIAKADPayload_(row);
+    if (!record.id) record.id = String(row.recordId || '');
+    record._rowNumber = row._rowNumber;
+    return record;
+  });
+}
+
+function getPresensiConfig_() {
+  return getPresensiModuleRows_('presensi.config').find(function (row) {
+    return String(row.id) === 'attendance-rules';
+  }) || { rules: {} };
+}
+
+function savePresensiRecord_(record, user) {
+  return withWriteLock_(function () {
+    const recordId = 'presensi.records::' + record.id;
+    const duplicates = getRows_('DataSIAKAD').filter(function (row) {
+      return String(row.moduleKey) === 'presensi.records' && String(row.recordId) === recordId;
+    });
+    if (duplicates.length) throw apiError_('DUPLICATE_ATTENDANCE', 'Presensi untuk orang ini sudah tercatat pada sesi tersebut.');
+    const now = nowIso_();
+    appendRecords_('DataSIAKAD', [{
+      recordId: recordId, moduleKey: 'presensi.records', payloadJson: JSON.stringify(record),
+      createdAt: now, createdBy: user.userId, updatedAt: now, updatedBy: user.userId
+    }]);
+    try { addLog_(user, 'CREATE', 'Presensi', record.id, { target: record.target, action: record.action, status: record.status, date: record.date }); }
+    catch (error) { console.warn('Log audit presensi tidak dapat ditulis.'); }
+    return { saved: true, record: record };
+  });
+}
+
+function getAttendancePerson_(data, user, target) {
+  const roles = normalizeRoleList_(user.roles);
+  const userIsAdmin = roles.indexOf('ADMIN') !== -1;
+  if (roles.indexOf('SISWA') !== -1 && !userIsAdmin) {
+    const student = getStudentRecordForAccount_(user);
+    if (!student) throw apiError_('NOT_FOUND', 'Data siswa untuk akun ini belum ditemukan.');
+    if (data.personId && String(data.personId) !== String(student.studentId)) throw apiError_('FORBIDDEN', 'Akun siswa hanya dapat mengisi presensi dirinya sendiri.');
+    const classRow = getRows_('Kelas').find(function (row) { return String(row.classId) === String(student.classId); }) || {};
+    return {
+      personType: 'SISWA', personId: student.studentId, personName: student.fullName,
+      fullName: student.fullName, username: user.username, nis: student.nis,
+      classId: student.classId, className: classRow.className || '',
+      enrollmentYear: student.enrollmentYear, target: target
+    };
+  }
+  const teacherRoles = ['GURU_MAPEL', 'WALI_KELAS', 'GURU_BK'];
+  if (teacherRoles.some(function (role) { return roles.indexOf(role) !== -1; }) && !userIsAdmin && roles.indexOf('WAKA_KURIKULUM') === -1) {
+    if (target !== 'GURU' && target !== 'DINAS') throw apiError_('FORBIDDEN', 'Akun pegawai hanya dapat mengisi sesi presensi pegawai.');
+    const staff = getRows_('Users').find(function (row) { return String(row.userId) === String(user.userId); }) || {};
+    return {
+      personType: 'GURU', personId: user.userId, personName: user.fullName || staff.fullName || user.username,
+      fullName: user.fullName || staff.fullName || user.username, username: user.username,
+      roleLabel: roles.join(', '), target: target
+    };
+  }
+  if (!userIsAdmin && roles.indexOf('WAKA_KURIKULUM') === -1 && roles.indexOf('STAF_TU') === -1) {
+    throw apiError_('FORBIDDEN', 'Akun ini tidak memiliki kewenangan memilih orang lain untuk presensi.');
+  }
+  const personId = requiredString_(data.personId, 'Identitas orang', 100);
+  if (target === 'SISWA' || target === 'MAPEL' || target === 'PKL') {
+    const student = getRows_('Siswa').find(function (row) { return String(row.studentId) === personId; });
+    if (!student) throw apiError_('NOT_FOUND', 'Data siswa tidak ditemukan pada master Google Sheets.');
+    const classRow = getRows_('Kelas').find(function (row) { return String(row.classId) === String(student.classId); }) || {};
+    return {
+      personType: 'SISWA', personId: student.studentId, personName: student.fullName,
+      fullName: student.fullName, username: '', nis: student.nis,
+      classId: student.classId, className: classRow.className || '',
+      enrollmentYear: student.enrollmentYear, target: target
+    };
+  }
+  const staff = getRows_('Users').find(function (row) { return String(row.userId) === personId; });
+  if (!staff) throw apiError_('NOT_FOUND', 'Data pegawai tidak ditemukan pada master akun Google Sheets.');
+  return {
+    personType: 'GURU', personId: staff.userId, personName: staff.fullName,
+    fullName: staff.fullName, username: staff.username, roleLabel: parseJsonArray_(staff.roles).join(', '), target: target
+  };
+}
+
+function haversineMeters_(leftLat, leftLng, rightLat, rightLng) {
+  const rad = Math.PI / 180;
+  const dLat = (rightLat - leftLat) * rad;
+  const dLng = (rightLng - leftLng) * rad;
+  const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(leftLat * rad) * Math.cos(rightLat * rad) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+  return 6371000 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function assertInsideSchoolFence_(data, config) {
+  const fence = config.schoolFence || {};
+  const lat = Number(data.latitude);
+  const lng = Number(data.longitude);
+  const accuracy = Number(data.accuracy);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) throw apiError_('LOCATION_REQUIRED', 'Lokasi GPS wajib diaktifkan untuk presensi.');
+  if (Number.isFinite(accuracy) && accuracy > Number((config.rules || {}).pklGpsMaxAccuracy || 100)) {
+    throw apiError_('LOCATION_ACCURACY', 'Akurasi GPS belum mencukupi. Coba ambil lokasi di area terbuka.');
+  }
+  if (!Number.isFinite(Number(fence.latitude)) || !Number.isFinite(Number(fence.longitude))) {
+    throw apiError_('SCHOOL_GEOFENCE_NOT_SET', 'Titik geofence sekolah belum diatur. Atur melalui menu Keamanan QR.');
+  }
+  const radius = Number(fence.radius || (config.rules || {}).defaultGeofenceRadius || 120);
+  const distance = haversineMeters_(Number(fence.latitude), Number(fence.longitude), lat, lng);
+  if (distance > radius) throw apiError_('OUTSIDE_GEOFENCE', 'Lokasi berada di luar area presensi sekolah (' + Math.round(distance) + ' m dari titik sekolah).');
+  return { distanceMeters: Math.round(distance), accuracy: Number.isFinite(accuracy) ? accuracy : null };
+}
+
+function findActivePresensiSession_(payload) {
+  const session = getPresensiModuleRows_('presensi.sessions').find(function (row) {
+    return String(row.id || row.sessionId) === String(payload.sessionId) &&
+      String(row.status || '').toUpperCase() === 'AKTIF';
+  });
+  if (!session) throw apiError_('SESSION_NOT_FOUND', 'Sesi presensi tidak ditemukan atau sudah ditutup.');
+  if (String(session.nonce || '') !== String(payload.nonce || '')) throw apiError_('INVALID_QR', 'Kunci QR tidak sesuai dengan sesi server.');
+  const slot = Number(payload.slot);
+  const currentSlot = Math.floor(Date.now() / 15000);
+  if (!Number.isInteger(slot) || currentSlot - slot < 0 || currentSlot - slot > 1) throw apiError_('EXPIRED_QR', 'QR telah kedaluwarsa. Pindai kode terbaru.');
+  if (String(session.target || '') !== String(payload.target || '') || String(session.action || '') !== String(payload.action || '')) {
+    throw apiError_('INVALID_QR', 'QR tidak sesuai dengan sesi presensi yang aktif.');
+  }
+  const expiresAt = Number(session.expiresAt || 0);
+  if (expiresAt && Date.now() > expiresAt) throw apiError_('SESSION_EXPIRED', 'Masa sesi presensi telah berakhir.');
+  return session;
+}
+
+function submitPresensiQr_(data, user) {
+  let payload;
+  try { payload = typeof data.qrPayload === 'string' ? JSON.parse(data.qrPayload) : data.qrPayload; }
+  catch (error) { throw apiError_('INVALID_QR', 'QR presensi tidak dapat dibaca.'); }
+  if (!payload || payload.app !== 'TH-PRESENSI') throw apiError_('INVALID_QR', 'QR bukan kode presensi sekolah.');
+  const session = findActivePresensiSession_(payload);
+  const target = String(session.target || '');
+  const person = getAttendancePerson_(data, user, target);
+  if (target === 'MAPEL' && String(person.classId || '') !== String(session.classId || '')) {
+    throw apiError_('FORBIDDEN', 'Siswa bukan anggota kelas pada sesi mata pelajaran.');
+  }
+  if (target === 'PKL') throw apiError_('USE_PKL_CHECKIN', 'Gunakan alur presensi PKL dengan lokasi mitra dan selfie.');
+  if (target === 'SISWA' || target === 'MAPEL' || target === 'GURU') assertInsideSchoolFence_(data, getPresensiConfig_());
+  const date = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  const action = String(session.action || 'MASUK').toUpperCase();
+  const status = action === 'PULANG' ? 'PULANG' : 'HADIR';
+  const prior = getPresensiModuleRows_('presensi.records').some(function (row) {
+    return String(row.personId || '') === String(person.personId) &&
+      String(row.date || '') === date &&
+      String(row.target || '') === target &&
+      String(row.action || '') === action;
+  });
+  if (prior) throw apiError_('DUPLICATE_ATTENDANCE', 'Presensi untuk sesi ini sudah tercatat.');
+  const now = nowIso_();
+  const record = Object.assign({}, person, {
+    id: makeId_(), date: date, timestamp: now, at: now,
+    target: target, action: action, status: status,
+    channel: 'QR DINAMIS + GPS', sessionId: session.id || session.sessionId,
+    latitude: Number(data.latitude), longitude: Number(data.longitude),
+    locationAccuracy: Number(data.accuracy || 0), locationVerified: true,
+    classId: session.classId || person.classId || '',
+    className: session.className || person.className || '',
+    subjectId: session.subjectId || '', subjectName: session.subjectName || '',
+    actorUserId: user.userId
+  });
+  return savePresensiRecord_(record, user);
+}
+
+function submitManualPresensi_(data, user) {
+  const target = String(data.target || 'SISWA');
+  const person = getAttendancePerson_(data, user, target);
+  const date = requiredString_(data.date, 'Tanggal presensi', 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw apiError_('VALIDATION_ERROR', 'Format tanggal presensi tidak valid.');
+  const status = String(data.status || '').toUpperCase();
+  const allowed = ['HADIR', 'SAKIT', 'IZIN', 'ALPA', 'TERLAMBAT', 'PULANG_AWAL', 'DISPENSASI'];
+  if (allowed.indexOf(status) === -1) throw apiError_('VALIDATION_ERROR', 'Status presensi manual tidak valid.');
+  const reason = requiredString_(data.reason || (status === 'HADIR' ? 'Input manual petugas piket' : ''), 'Alasan presensi', 500);
+  const record = Object.assign({}, person, {
+    id: makeId_(), date: date, timestamp: nowIso_(), at: nowIso_(),
+    target: target, action: String(data.action || 'HARIAN').toUpperCase(), status: status,
+    channel: 'INPUT MANUAL PETUGAS', detail: reason, actorUserId: user.userId,
+    classId: data.classId || person.classId || '', className: data.className || person.className || ''
+  });
+  return savePresensiRecord_(record, user);
+}
+
+function uploadPresensiSelfie_(data, user) {
+  const student = getStudentRecordForAccount_(user);
+  if (normalizeRoleList_(user.roles).indexOf('SISWA') !== -1 && !student) throw apiError_('NOT_FOUND', 'Data siswa untuk akun ini belum ditemukan.');
+  const dataUrl = String(data.imageDataUrl || '');
+  if (dataUrl.length > 1800000) throw apiError_('PAYLOAD_TOO_LARGE', 'Foto selfie maksimal 1,2 MB setelah kompresi.');
+  const match = dataUrl.match(/^data:image\/(?:jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/);
+  if (!match) throw apiError_('VALIDATION_ERROR', 'Format selfie harus JPG, PNG, atau WebP.');
+  const bytes = Utilities.base64Decode(match[1]);
+  if (!bytes || !bytes.length || bytes.length > 1200000) throw apiError_('PAYLOAD_TOO_LARGE', 'Foto selfie maksimal 1,2 MB setelah kompresi.');
+  const safeName = 'presensi-pkl-' + (student ? student.nis : user.username) + '-' + Date.now() + '.jpg';
+  const file = getLoginImageFolder_().createFile(Utilities.newBlob(bytes, 'image/jpeg', safeName));
+  try { addLog_(user, 'UPLOAD', 'PresensiPKL', file.getId(), { fileName: safeName }); }
+  catch (error) { try { file.setTrashed(true); } catch (cleanupError) {} throw apiError_('AUDIT_LOG_FAILED', 'Unggahan selfie dibatalkan karena audit log gagal.'); }
+  return { fileId: file.getId(), fileName: safeName, url: 'https://drive.google.com/uc?export=view&id=' + encodeURIComponent(file.getId()) };
+}
+
+function submitPklPresensi_(data, user) {
+  const person = getAttendancePerson_(data, user, 'PKL');
+  if (!isGradeTwelveStudent_(person)) throw apiError_('FORBIDDEN', 'Presensi PKL hanya tersedia untuk siswa kelas XII.');
+  const siteId = requiredString_(data.siteId, 'Lokasi mitra', 160);
+  const site = getPresensiModuleRows_('presensi.pklSites').find(function (row) {
+    return String(row.id) === siteId && String(row.status || 'Aktif') === 'Aktif';
+  });
+  if (!site) throw apiError_('NOT_FOUND', 'Lokasi mitra PKL tidak ditemukan atau tidak aktif.');
+  const lat = Number(data.latitude), lng = Number(data.longitude), accuracy = Number(data.accuracy);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) throw apiError_('LOCATION_REQUIRED', 'Lokasi GPS wajib diaktifkan untuk presensi PKL.');
+  if (Number.isFinite(accuracy) && accuracy > Number((getPresensiConfig_().rules || {}).pklGpsMaxAccuracy || 100)) throw apiError_('LOCATION_ACCURACY', 'Akurasi GPS belum mencukupi. Coba lagi di area terbuka.');
+  const distance = haversineMeters_(Number(site.latitude), Number(site.longitude), lat, lng);
+  const radius = Number(site.radius || 120);
+  if (distance > radius) throw apiError_('OUTSIDE_GEOFENCE', 'Lokasi berada di luar geofence mitra PKL (' + Math.round(distance) + ' m).');
+  const selfieFileId = requiredString_(data.selfieFileId, 'Selfie PKL', 160);
+  const selfie = DriveApp.getFileById(selfieFileId);
+  if (selfie.isTrashed()) throw apiError_('NOT_FOUND', 'Berkas selfie tidak tersedia.');
+  const date = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  const prior = getPresensiModuleRows_('presensi.records').some(function (row) {
+    return String(row.personId || '') === String(person.personId) && String(row.date || '') === date && String(row.target || '') === 'PKL';
+  });
+  if (prior) throw apiError_('DUPLICATE_ATTENDANCE', 'Presensi PKL hari ini sudah tercatat.');
+  const now = nowIso_();
+  const record = Object.assign({}, person, {
+    id: makeId_(), date: date, timestamp: now, at: now, target: 'PKL', action: 'HARIAN', status: 'HADIR',
+    channel: 'GPS + SELFIE PKL', siteId: siteId, partnerName: site.name || '',
+    latitude: lat, longitude: lng, locationAccuracy: Number.isFinite(accuracy) ? accuracy : null,
+    distanceMeters: Math.round(distance), selfieFileId: selfieFileId,
+    selfieUrl: 'https://drive.google.com/uc?export=view&id=' + encodeURIComponent(selfieFileId),
+    locationVerified: true, actorUserId: user.userId
+  });
+  return savePresensiRecord_(record, user);
 }
 
 function getSIAKADModulePolicy_(moduleKey, user, action) {
