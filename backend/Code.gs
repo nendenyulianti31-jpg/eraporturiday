@@ -238,6 +238,12 @@ function dispatchAuthenticated_(action, data, user) {
     case 'stafftu.students.update':
       requireRole_(user, ['STAF_TU']);
       return adminUpdateEntity_({ entity: 'Siswa', id: data.id, record: data.record || {} }, user);
+    case 'kepalatu.workspace.letterBranding.upload':
+      requireRole_(user, ['ADMIN', 'KEPALA_TU']);
+      return uploadKepalaTULetterBranding_(data, user);
+    case 'kepalatu.workspace.letterBranding.delete':
+      requireRole_(user, ['ADMIN', 'KEPALA_TU']);
+      return deleteKepalaTULetterBranding_(data, user);
     case 'siakad.records.list':
       return listSIAKADRecords_(data, user);
     case 'siakad.records.save':
@@ -2065,6 +2071,57 @@ function staffTuListStudents_() {
     return item;
   });
   return { entity: 'Siswa', primaryKey: 'studentId', records: records, classes: classOptions };
+}
+
+function uploadKepalaTULetterBranding_(data, user) {
+  const allowedFields = ['letterhead', 'principalSignature', 'schoolStamp'];
+  const field = requiredString_(data.field, 'Jenis gambar', 40);
+  if (allowedFields.indexOf(field) === -1) throw apiError_('VALIDATION_ERROR', 'Jenis gambar surat tidak dikenal.');
+  const dataUrl = String(data.imageDataUrl || '');
+  if (dataUrl.length > 800000) throw apiError_('PAYLOAD_TOO_LARGE', 'Gambar terlalu besar. Optimalkan gambar sebelum diunggah.');
+  const match = dataUrl.match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]+={0,2})$/);
+  if (!match) throw apiError_('VALIDATION_ERROR', 'Format gambar tidak valid. Gunakan JPG, PNG, atau WebP.');
+  const bytes = Utilities.base64Decode(match[2]);
+  if (!bytes || !bytes.length || bytes.length > 600000) throw apiError_('PAYLOAD_TOO_LARGE', 'Ukuran gambar maksimal 600 KB setelah optimasi.');
+  const safeName = String(data.fileName || field).replace(/\.[^.]*$/, '').replace(/[^A-Za-z0-9._ -]/g, '_').slice(0, 70) || field;
+  const blob = Utilities.newBlob(bytes, match[1], safeName + '.' + (match[1] === 'image/png' ? 'png' : match[1] === 'image/webp' ? 'webp' : 'jpg'));
+  let file;
+  try {
+    file = getLoginImageFolder_().createFile(blob);
+  } catch (error) {
+    const detail = String(error && error.message ? error.message : error).slice(0, 180);
+    throw apiError_('DRIVE_UPLOAD_FAILED', 'Gambar surat gagal disimpan ke Google Drive. Detail: ' + detail);
+  }
+  const record = {
+    id: field, field: field, name: file.getName(), fileId: file.getId(),
+    url: 'https://drive.google.com/uc?export=view&id=' + encodeURIComponent(file.getId()),
+    mimeType: match[1], updatedAt: nowIso_(), updatedBy: user.userId
+  };
+  try {
+    saveSIAKADRecord_({ moduleKey: 'kepalatu.letterBranding', record: record }, user);
+  } catch (error) {
+    try { file.setTrashed(true); } catch (cleanupError) { console.warn('Gambar surat yatim tidak dapat dibersihkan: ' + cleanupError.message); }
+    throw error;
+  }
+  const previousFileId = String(data.previousFileId || '');
+  if (previousFileId && previousFileId !== record.fileId) {
+    try { DriveApp.getFileById(previousFileId).setTrashed(true); } catch (cleanupError) { console.warn('Gambar surat lama tidak dapat dipindahkan ke Sampah.'); }
+  }
+  return record;
+}
+
+function deleteKepalaTULetterBranding_(data, user) {
+  const field = requiredString_(data.field, 'Jenis gambar', 40);
+  const allowedFields = ['letterhead', 'principalSignature', 'schoolStamp'];
+  if (allowedFields.indexOf(field) === -1) throw apiError_('VALIDATION_ERROR', 'Jenis gambar surat tidak dikenal.');
+  const current = listSIAKADRecords_({ moduleKey: 'kepalatu.letterBranding' }, user).records.find(function (item) { return item.id === field; });
+  if (!current) return { deleted: true, field: field };
+  if (current.fileId) {
+    try { DriveApp.getFileById(current.fileId).setTrashed(true); }
+    catch (error) { throw apiError_('DRIVE_DELETE_FAILED', 'Gambar belum dapat dihapus dari Google Drive.'); }
+  }
+  deleteSIAKADRecord_({ moduleKey: 'kepalatu.letterBranding', id: field }, user);
+  return { deleted: true, field: field };
 }
 
 function getSIAKADModulePolicy_(moduleKey, user, action) {
