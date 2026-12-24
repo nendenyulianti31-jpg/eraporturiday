@@ -10,7 +10,8 @@ import { QRCodeSVG } from 'qrcode.react';
 import { gsap } from 'gsap';
 import { useAuth } from '../AuthContext.jsx';
 import { api } from '../api.js';
-import { addAttendanceRecord, readAttendancePreviewStore, removePklSite, savePklSite } from '../utils/attendancePreviewStore.js';
+import { useSheetCollection } from '../utils/useSheetCollection.js';
+import { DEFAULT_ATTENDANCE_RULES } from '../utils/attendancePreviewStore.js';
 
 const QR_ROTATION_SECONDS = 15;
 const DEFAULT_RADIUS_METERS = 150;
@@ -120,47 +121,6 @@ function downloadCsv(filename, rows) {
   return true;
 }
 
-function createDemoMaster() {
-  const classes = [
-    { classId: 'DEMO-X-RPL-1', className: 'X-RPL.1' },
-    { classId: 'DEMO-X-TKR-1', className: 'X-TKR.1' },
-    { classId: 'DEMO-X-TPM-1', className: 'X-TPM.1' },
-    { classId: 'DEMO-XI-RPL-1', className: 'XI-RPL.1' },
-    { classId: 'DEMO-XI-TKR-1', className: 'XI-TKR.1' },
-    { classId: 'DEMO-XII-TPM-1', className: 'XII-TPM.1' }
-  ];
-  const students = Array.from({ length: 86 }, (_, index) => {
-    const classRecord = classes[index % classes.length];
-    return {
-      studentId: 'DEMO-STU-' + String(index + 1).padStart(3, '0'),
-      nis: 'DEMO' + String(index + 1).padStart(4, '0'),
-      fullName: 'Siswa Contoh ' + String(index + 1).padStart(3, '0'),
-      classId: classRecord.classId,
-      isActive: true
-    };
-  });
-  const teachers = Array.from({ length: 24 }, (_, index) => ({
-    userId: 'DEMO-GURU-' + String(index + 1).padStart(2, '0'),
-    username: 'gurucontoh' + String(index + 1).padStart(2, '0'),
-    fullName: 'Guru Contoh ' + String(index + 1).padStart(2, '0'),
-    roles: ['GURU_MAPEL'],
-    isActive: true
-  }));
-  const subjects = [
-    { subjectId: 'DEMO-MTK', subjectName: 'Matematika', code: 'MTK' },
-    { subjectId: 'DEMO-INF', subjectName: 'Informatika', code: 'INF' },
-    { subjectId: 'DEMO-PROD', subjectName: 'Praktik Produktif', code: 'PROD' },
-    { subjectId: 'DEMO-BIN', subjectName: 'Bahasa Indonesia', code: 'BIN' }
-  ];
-  const assignments = classes.slice(0, 3).map((item, index) => ({
-    assignmentId: 'DEMO-ASG-' + (index + 1),
-    classId: item.classId,
-    subjectId: subjects[index].subjectId,
-    teacherId: teachers[index].userId
-  }));
-  return { students, teachers, classes, subjects, assignments };
-}
-
 function isGradeTwelve(student, classNames) {
   const classLabel = [
     student.className,
@@ -214,27 +174,27 @@ function StatusPill({ status }) {
 }
 
 export default function DigitalAttendancePreviewPage() {
-  const { token } = useAuth();
-  const demoMaster = useMemo(() => createDemoMaster(), []);
-  const [master, setMaster] = useState({
-    students: [], teachers: [], classes: [], subjects: [], assignments: []
-  });
+  const { token, user } = useAuth();
+  const { items: records, error: recordsError, refresh: refreshRecords } = useSheetCollection('presensi.records', token);
+  const { items: journalEntries, error: journalError } = useSheetCollection('siswa.pklJournal', token);
+  const { items: pklSites, setItems: setPklSites, error: sitesError } = useSheetCollection('presensi.pklSites', token);
+  const { items: attendanceConfig, setItems: setAttendanceConfig, error: configError } = useSheetCollection('presensi.config', token);
+  const { items: sessions, error: sessionsError } = useSheetCollection('presensi.sessions', token);
+  const rules = attendanceConfig[0]?.rules || DEFAULT_ATTENDANCE_RULES;
+  const [master, setMaster] = useState({ students: [], teachers: [], classes: [], subjects: [], assignments: [] });
   const [masterLoading, setMasterLoading] = useState(true);
   const [masterError, setMasterError] = useState('');
-  const [demoMode, setDemoMode] = useState(false);
   const [module, setModule] = useState('overview');
   const [date, setDate] = useState(todayValue());
   const [clock, setClock] = useState(Date.now());
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
-  const [records, setRecords] = useState([]);
-  const [journalEntries, setJournalEntries] = useState([]);
   const [schoolFence, setSchoolFence] = useState(null);
   const [schoolRadius, setSchoolRadius] = useState(DEFAULT_RADIUS_METERS);
-  const [partnerName, setPartnerName] = useState(() => readAttendancePreviewStore().pklSite?.name || '');
-  const [partnerAddress, setPartnerAddress] = useState(() => readAttendancePreviewStore().pklSite?.address || '');
-  const [partnerFence, setPartnerFence] = useState(() => readAttendancePreviewStore().pklSite || null);
-  const [partnerRadius, setPartnerRadius] = useState(() => Number(readAttendancePreviewStore().pklSite?.radius) || Number(readAttendancePreviewStore().rules.defaultGeofenceRadius) || 120);
+  const [partnerName, setPartnerName] = useState('');
+  const [partnerAddress, setPartnerAddress] = useState('');
+  const [partnerFence, setPartnerFence] = useState(null);
+  const [partnerRadius, setPartnerRadius] = useState(DEFAULT_ATTENDANCE_RULES.defaultGeofenceRadius);
   const [schoolQrTarget, setSchoolQrTarget] = useState('SISWA');
   const [schoolQrAction, setSchoolQrAction] = useState('MASUK');
   const [selectedAssignment, setSelectedAssignment] = useState('');
@@ -298,15 +258,35 @@ export default function DigitalAttendancePreviewPage() {
         ? 'Sebagian master tidak berhasil dibaca. Daftar siswa tetap dimuat, tetapi jadwal/penugasan mungkin belum lengkap.'
         : '');
     } catch (loadError) {
-      setMaster(demoMaster);
-      setDemoMode(true);
-      setMasterError(loadError.message || 'Master belum dapat dibaca. Ditampilkan data contoh untuk menguji alur.');
+      setMaster({ students: [], teachers: [], classes: [], subjects: [], assignments: [] });
+      setMasterError(loadError.message || 'Master sekolah gagal dimuat dari Google Sheets.');
     } finally {
       setMasterLoading(false);
     }
-  }, [token, demoMaster]);
+  }, [token]);
 
   useEffect(() => { reloadMaster(); }, [reloadMaster]);
+  useEffect(() => {
+    const fence = attendanceConfig[0]?.schoolFence || null;
+    setSchoolFence(fence);
+    setSchoolRadius(Number(fence?.radius) || Number(rules.defaultGeofenceRadius) || DEFAULT_RADIUS_METERS);
+  }, [attendanceConfig, rules.defaultGeofenceRadius]);
+  useEffect(() => {
+    if (!pklSites.length) {
+      setPartnerFence(null);
+      return;
+    }
+    const preferred = pklSites.find((item) => item.id === partnerFence?.id) || pklSites.find((item) => item.status === 'Aktif') || pklSites[0];
+    setPartnerFence(preferred);
+    setPartnerName(preferred?.name || '');
+    setPartnerAddress(preferred?.address || '');
+    setPartnerRadius(Number(preferred?.radius) || Number(rules.defaultGeofenceRadius) || DEFAULT_RADIUS_METERS);
+  }, [pklSites, rules.defaultGeofenceRadius]);
+  useEffect(() => {
+    const active = sessions.filter((item) => item.status === 'AKTIF' && Number(item.expiresAt || 0) > Date.now())
+      .sort((a,b) => Number(b.expiresAt || 0) - Number(a.expiresAt || 0))[0];
+    if (active) setQrSession(active);
+  }, [sessions]);
   useEffect(() => {
     const timer = window.setInterval(() => setClock(Date.now()), 1000);
     return () => window.clearInterval(timer);
