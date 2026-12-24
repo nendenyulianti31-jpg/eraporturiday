@@ -257,6 +257,9 @@ function dispatchAuthenticated_(action, data, user) {
     case 'wakakur.reportProgress.list':
       requireRole_(user, ['ADMIN', 'WAKA_KURIKULUM', 'KEPALA_SEKOLAH']);
       return listWakaReportProgress_();
+    case 'kepalasekolah.dashboard.summary':
+      requireRole_(user, ['ADMIN', 'KEPALA_SEKOLAH']);
+      return getKepalaSekolahDashboardSummary_();
     case 'schedule.save':
       requireRole_(user, ['WAKA_KURIKULUM']);
       return saveTeachingSchedule_(data, user);
@@ -368,6 +371,39 @@ function dispatchAuthenticated_(action, data, user) {
 }
 
 /* Jadwal KBM bersama: sumber data terpusat untuk Waka Kurikulum, guru, dan wali kelas. */
+
+function getKepalaSekolahDashboardSummary_() {
+  const students = getRows_('Siswa');
+  const users = getRows_('Users');
+  const activeStudents = students.filter(function (row) {
+    const status = String(row.status || '').toLowerCase();
+    return row.isActive !== false && ['pindah', 'keluar', 'nonaktif', 'lulus'].indexOf(status) === -1;
+  });
+  const activeGtk = users.filter(function (row) {
+    const roles = normalizeRoleList_(row.roles);
+    return row.isActive !== false && roles.some(function (role) { return role !== 'SISWA'; });
+  });
+  const moduleRows = getRows_('DataSIAKAD');
+  const parse = function (row) {
+    try { return JSON.parse(String(row.payloadJson || '{}')); } catch (error) { return {}; }
+  };
+  const attendance = moduleRows.filter(function (row) { return String(row.moduleKey) === 'presensi.records'; }).map(parse);
+  const now = new Date();
+  const month = Utilities.formatDate(now, Session.getScriptTimeZone(), 'yyyy-MM');
+  const monthAttendance = attendance.filter(function (row) { return String(row.date || row.timestamp || '').slice(0, 7) === month; });
+  const validAttendance = monthAttendance.filter(function (row) { return !row.status || ['VALID', 'HADIR', 'TERVERIFIKASI', 'VALIDATED'].indexOf(String(row.status).toUpperCase()) !== -1; });
+  const documents = moduleRows.filter(function (row) { return String(row.moduleKey) === 'kepalasekolah.documents'; }).map(parse);
+  const pendingDocuments = documents.filter(function (row) { return String(row.status || '').toLowerCase().indexOf('menunggu') !== -1; }).length;
+  const tasks = moduleRows.filter(function (row) { return String(row.moduleKey) === 'stafftu.tasks'; }).map(parse);
+  const openTasks = tasks.filter(function (row) { return ['Selesai', 'Dibatalkan'].indexOf(String(row.status || '')) === -1; }).length;
+  const agendas = moduleRows.filter(function (row) { return String(row.moduleKey) === 'wakakur.agenda'; }).map(parse);
+  const upcomingAgendas = agendas.filter(function (row) { return String(row.date || '') >= Utilities.formatDate(now, Session.getScriptTimeZone(), 'yyyy-MM-dd'); }).length;
+  return {
+    period: month, activeStudents: activeStudents.length, activeGtk: activeGtk.length,
+    attendanceRecords: validAttendance.length, totalAttendanceRecords: monthAttendance.length,
+    pendingDocuments: pendingDocuments, openTasks: openTasks, upcomingAgendas: upcomingAgendas
+  };
+}
 
 function listWakaReportProgress_() {
   const term = getActiveTerm_({});
