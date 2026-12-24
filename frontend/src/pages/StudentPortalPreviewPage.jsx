@@ -68,9 +68,30 @@ function DataRow({ label, value }) {
 }
 
 export default function StudentPortalPreviewPage() {
-  const { user } = useAuth();
+  const { user, token } = useAuth();
   const accountRoles = Array.isArray(user?.roles) ? user.roles : [];
   const isAdminPreview = accountRoles.includes('ADMIN');
+  const [portalData, setPortalData] = useState({ profile: null, grades: [], schedules: [], announcements: [], payments: [], term: null });
+  const [portalLoading, setPortalLoading] = useState(true);
+  const [portalError, setPortalError] = useState('');
+  const { items: learningMaterials, error: learningMaterialsError } = useSheetCollection('siswa.learningMaterials', token);
+  const { items: learningSubmissions, setItems: setLearningSubmissions, error: learningSubmissionsError } = useSheetCollection('siswa.learningSubmissions', token);
+  const { items: pklJournalEntries, setItems: setPklJournalEntries, error: pklJournalErrorFromServer } = useSheetCollection('siswa.pklJournal', token);
+  const { items: attendanceRecords, error: attendanceError } = useSheetCollection('presensi.records', token);
+  useEffect(() => {
+    let active = true;
+    setPortalLoading(true);
+    setPortalError('');
+    api.studentPortalData(token).then((result) => {
+      if (active) setPortalData(result || { profile: null, grades: [], schedules: [], announcements: [], payments: [], term: null });
+    }).catch((error) => {
+      if (active) setPortalError(error.message || 'Data portal siswa gagal dimuat dari Google Sheets.');
+    }).finally(() => {
+      if (active) setPortalLoading(false);
+    });
+    return () => { active = false; };
+  }, [token]);
+  const studentProfile = portalData.profile || {};
   const studentName = user?.fullName || user?.name || user?.username || 'Peserta Didik';
   const studentClass = user?.className || user?.class || user?.kelas || 'Kelas belum ditetapkan';
   const studentNis = user?.nis || user?.NIS || 'Belum diisi';
@@ -90,8 +111,6 @@ export default function StudentPortalPreviewPage() {
   const [selectedDay, setSelectedDay] = useState('Senin');
   const [selectedAnnouncement, setSelectedAnnouncement] = useState(null);
   const [showPaymentDetails, setShowPaymentDetails] = useState(false);
-  const [learningStore, setLearningStore] = useState(() => readLearningPreviewStore());
-  const [pklJournalEntries, setPklJournalEntries] = useState(() => readStudentPklJournal());
   const [pklJournalForm, setPklJournalForm] = useState({ date: new Date().toLocaleDateString('en-CA'), activity: '', competency: '', hours: '8', reflection: '' });
   const [pklJournalNotice, setPklJournalNotice] = useState('');
   const [pklJournalError, setPklJournalError] = useState('');
@@ -99,46 +118,31 @@ export default function StudentPortalPreviewPage() {
   const [learningMessage, setLearningMessage] = useState('');
   const [learningError, setLearningError] = useState('');
   const currentNav = visibleNavItems.find((item) => item.id === activeSection) || visibleNavItems[0];
-  const schedule = useMemo(() => timetable[selectedDay] || [], [selectedDay]);
-  const displaySchedule = useMemo(() => schedule.map(([time, subject, room, teacher]) => [time, subject, room.replace('X-RPL.1', studentClass), teacher]), [schedule, studentClass]);
-  const average = useMemo(() => (grades.reduce((sum, item) => sum + item.score, 0) / grades.length).toFixed(1), []);
-  const studentLearningItems = useMemo(() => {
-    const classId = String(user?.classId || '');
-    const className = String(studentClass || '').trim().toLocaleLowerCase('id-ID');
-    if (!classId && (!className || className === 'kelas belum ditetapkan')) return [];
-    return learningStore.items.filter((item) => {
-      if (item.status !== 'PUBLISHED') return false;
-      if (classId && item.classId) return String(item.classId) === classId;
-      return className && String(item.className || '').trim().toLocaleLowerCase('id-ID') === className;
-    });
-  }, [learningStore.items, user?.classId, studentClass]);
-  const studentIdentity = String(user?.studentId || user?.userId || user?.username || '').toLowerCase();
+  const schedules = portalData.schedules || [];
+  const grades = portalData.grades || [];
+  const announcements = portalData.announcements || [];
+  const payments = portalData.payments || [];
+  const schedule = useMemo(() => schedules.filter((item) => item.day === selectedDay)
+    .sort((a, b) => String(a.start || '').localeCompare(String(b.start || ''))), [schedules, selectedDay]);
+  const displaySchedule = useMemo(() => schedule.map((item) => [item.time || ((item.start || '') + '–' + (item.end || '')), item.subject, item.room, item.teacher]), [schedule]);
+  const average = useMemo(() => {
+    const scores = grades.map((item) => Number(item.score)).filter(Number.isFinite);
+    return scores.length ? (scores.reduce((sum, value) => sum + value, 0) / scores.length).toFixed(1) : '—';
+  }, [grades]);
+  const studentLearningItems = learningMaterials.filter((item) => item.status === 'PUBLISHED');
+  const studentIdentity = String(user?.username || '').toLowerCase();
   const studentPklJournal = useMemo(() => pklJournalEntries
-    .filter((item) => String(item.studentIdentity || '').toLowerCase() === studentIdentity)
+    .filter((item) => String(item.username || '').toLowerCase() === studentIdentity)
     .sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(b.createdAt).localeCompare(String(a.createdAt))), [pklJournalEntries, studentIdentity]);
-  const studentSubmissions = useMemo(() => learningStore.submissions.filter((item) =>
-    String(item.studentId || item.username || '').toLowerCase() === studentIdentity
-  ), [learningStore.submissions, studentIdentity]);
+  const studentSubmissions = useMemo(() => learningSubmissions.filter((item) =>
+    String(item.username || '').toLowerCase() === studentIdentity
+  ), [learningSubmissions, studentIdentity]);
+  const currentAttendance = attendanceRecords.filter((item) => item.status && item.date);
+  const presentAttendance = currentAttendance.filter((item) => ['HADIR', 'TERLAMBAT'].includes(String(item.status).toUpperCase())).length;
+  const attendanceRate = currentAttendance.length ? Math.round(presentAttendance / currentAttendance.length * 1000) / 10 : null;
+  const activeBills = payments.filter((item) => Number(item.remainingAmount || 0) > 0);
+  const outstandingAmount = activeBills.reduce((sum, item) => sum + Number(item.remainingAmount || 0), 0);
 
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(PKL_JOURNAL_STORAGE_KEY, JSON.stringify(pklJournalEntries));
-    } catch {
-      setPklJournalError('Jurnal belum dapat disimpan pada penyimpanan browser ini.');
-    }
-  }, [pklJournalEntries]);
-
-  useEffect(() => {
-    const refresh = () => setLearningStore(readLearningPreviewStore());
-    const eventName = learningPreviewUpdateEvent();
-    refresh();
-    window.addEventListener(eventName, refresh);
-    window.addEventListener('storage', refresh);
-    return () => {
-      window.removeEventListener(eventName, refresh);
-      window.removeEventListener('storage', refresh);
-    };
-  }, []);
 
   function submitLearningAnswer(event, item) {
     event.preventDefault();
