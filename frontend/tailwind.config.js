@@ -13,7 +13,7 @@ export default {
         card: '0 1px 2px rgba(28, 31, 36, 0.04)',
         menu: '0 10px 28px rgba(20, 50, 92, 0.12)'
       },
-      borderRadius: { DEFAULT:'8px', sm:'8px', md:'10px', lg:'12px', xl:'14px', '2xl':'16px', '3xl':'20px' }
+      borderRadius: { DEFAULT:'8px', sm:'8px', md:'9px', lg:'10px', xl:'12px', '2xl':'14px', '3xl':'16px' }
     }
   },
   plugins: []
