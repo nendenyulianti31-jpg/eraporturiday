@@ -40,7 +40,7 @@ const MODULES = [
   { id: 'master', title: 'Data Master', subtitle: 'Data siswa dan guru', icon: Users, tone: 'blue' },
   { id: 'tugas', title: 'Tugas dari Kepala TU', subtitle: 'Daftar tugas, tenggat, dan pemeriksaan hasil pekerjaan', icon: ClipboardCheck, tone: 'amber' },
   { id: 'inventaris', title: 'Inventaris Sarpras', subtitle: 'Barang masuk, kondisi alat bengkel/lab, dan stok', icon: BriefcaseBusiness, tone: 'emerald' },
-  { id: 'ppdb', title: 'Penerimaan Siswa Baru', subtitle: 'Input data calon siswa dan verifikasi berkas', icon: FileCheck2, tone: 'rose' },
+  { id: 'spmb', title: 'SPMB', subtitle: 'Input data calon siswa dan verifikasi berkas', icon: FileCheck2, tone: 'rose' },
   { id: 'dokumen', title: 'Dokumen Siswa', subtitle: 'Kelola kelengkapan dokumen siswa aktif', icon: FileText, tone: 'blue' },
   { id: 'arsip-dokumen', title: 'Arsip Dokumen Siswa', subtitle: 'Arsip berkas siswa pindah dan lulus', icon: Archive, tone: 'amber' },
   { id: 'gtk', title: 'Data GTK', subtitle: 'Biodata, pendidikan, dan SK guru / tendik', icon: Users, tone: 'blue' },
@@ -72,10 +72,10 @@ const INITIAL_ASSETS = [
 ];
 
 const INITIAL_APPLICANTS = [
-  { id: 'PPDB-0261', date: '2026-12-20', fullName: 'Gilang Ramadhan', nisn: '0101234501', origin: 'SMP Negeri 2 Cimahi', major: 'RPL', phone: '081223450001', address: 'Cimahi', docs: { kk: true, akta: true, ijazah: false, photo: true }, status: 'Perlu Dilengkapi' },
-  { id: 'PPDB-0260', date: '2026-12-19', fullName: 'Mutiara Putri', nisn: '0101234502', origin: 'MTs Al-Hikmah', major: 'TKR', phone: '081223450002', address: 'Bandung Barat', docs: { kk: true, akta: true, ijazah: true, photo: true }, status: 'Terverifikasi' },
-  { id: 'PPDB-0259', date: '2026-12-18', fullName: 'Rafi Firmansyah', nisn: '0101234503', origin: 'SMP PGRI 1 Cimahi', major: 'TPM', phone: '081223450003', address: 'Cimahi', docs: { kk: true, akta: false, ijazah: false, photo: true }, status: 'Menunggu Verifikasi' },
-  { id: 'PPDB-0258', date: '2026-12-17', fullName: 'Salma Nabila', nisn: '0101234504', origin: 'SMP Negeri 5 Bandung', major: 'RPL', phone: '081223450004', address: 'Bandung', docs: { kk: true, akta: true, ijazah: true, photo: true }, status: 'Diterima' }
+  { id: 'SPMB-0261', date: '2026-12-20', fullName: 'Gilang Ramadhan', nisn: '0101234501', origin: 'SMP Negeri 2 Cimahi', major: 'RPL', phone: '081223450001', address: 'Cimahi', docs: { kk: true, akta: true, ijazah: false, photo: true }, status: 'Perlu Dilengkapi' },
+  { id: 'SPMB-0260', date: '2026-12-19', fullName: 'Mutiara Putri', nisn: '0101234502', origin: 'MTs Al-Hikmah', major: 'TKR', phone: '081223450002', address: 'Bandung Barat', docs: { kk: true, akta: true, ijazah: true, photo: true }, status: 'Terverifikasi' },
+  { id: 'SPMB-0259', date: '2026-12-18', fullName: 'Rafi Firmansyah', nisn: '0101234503', origin: 'SMP PGRI 1 Cimahi', major: 'TPM', phone: '081223450003', address: 'Cimahi', docs: { kk: true, akta: false, ijazah: false, photo: true }, status: 'Menunggu Verifikasi' },
+  { id: 'SPMB-0258', date: '2026-12-17', fullName: 'Salma Nabila', nisn: '0101234504', origin: 'SMP Negeri 5 Bandung', major: 'RPL', phone: '081223450004', address: 'Bandung', docs: { kk: true, akta: true, ijazah: true, photo: true }, status: 'Diterima' }
 ];
 
 function mapStaffTuStudent(record, classes = []) {
@@ -379,7 +379,7 @@ export default function StaffTUPage() {
 
   useEffect(() => {
     if (!writeStaffTuCollection(APPLICANTS_STORAGE_KEY, applicants)) {
-      showNotice('Data PPDB/SPMB belum dapat disimpan pada penyimpanan browser.');
+      showNotice('Data SPMB/SPMB belum dapat disimpan pada penyimpanan browser.');
     }
   }, [applicants]);
 
@@ -511,7 +511,7 @@ export default function StaffTUPage() {
       mutation: { kind: 'mutation', prefix: 'MTS', title: 'Catat mutasi siswa', fields: MUTATION_FIELDS },
       letter: { kind: 'letter', prefix: 'SK', title: 'Buat / catat surat', fields: LETTER_FIELDS },
       asset: { kind: 'asset', prefix: 'INV', title: 'Tambah inventaris', fields: ASSET_FIELDS },
-      applicant: { kind: 'applicant', prefix: 'PPDB', title: 'Entri Siswa Baru PPDB', fields: APPLICANT_FIELDS },
+      applicant: { kind: 'applicant', prefix: 'SPMB', title: 'Entri Siswa Baru SPMB', fields: APPLICANT_FIELDS },
       roomBooking: { kind: 'roomBooking', prefix: 'RU', title: 'Jadwalkan Peminjaman Ruangan', fields: ROOM_BOOKING_FIELDS },
       attendance: { kind: 'attendance', prefix: 'PRS', title: 'Input Keterangan Presensi', fields: ATTENDANCE_FIELDS }
     };
@@ -529,7 +529,7 @@ export default function StaffTUPage() {
       asset: { kind: 'asset', title: 'Edit inventaris', fields: ASSET_FIELDS, prefix: 'INV' },
       roomBooking: { kind: 'roomBooking', title: 'Edit peminjaman ruangan', fields: ROOM_BOOKING_FIELDS, prefix: 'RU' },
       attendance: { kind: 'attendance', title: 'Edit rekap presensi', fields: ATTENDANCE_FIELDS, prefix: 'PRS' },
-      applicant: { kind: 'applicant', title: 'Edit data pendaftar', fields: APPLICANT_FIELDS, prefix: 'PPDB', record: { ...record, kk: record.docs?.kk, akta: record.docs?.akta, ijazah: record.docs?.ijazah, photo: record.docs?.photo, kkFile: record.docFiles?.kk, aktaFile: record.docFiles?.akta, ijazahFile: record.docFiles?.ijazah } }
+      applicant: { kind: 'applicant', title: 'Edit data pendaftar', fields: APPLICANT_FIELDS, prefix: 'SPMB', record: { ...record, kk: record.docs?.kk, akta: record.docs?.akta, ijazah: record.docs?.ijazah, photo: record.docs?.photo, kkFile: record.docFiles?.kk, aktaFile: record.docFiles?.akta, ijazahFile: record.docFiles?.ijazah } }
     };
     const config = map[kind];
     openForm({ ...config, mode: 'edit', record: config.record || record });
@@ -594,23 +594,23 @@ export default function StaffTUPage() {
       return;
     }
     const approval = {
-      id: record.id, module: 'persetujuan', requestType: 'ppdb', source: 'staff-tu',
-      title: 'Verifikasi PPDB · ' + record.fullName,
-      owner: 'Staf TU', unit: 'PPDB / SPMB', date: record.date, due: record.date,
+      id: record.id, module: 'persetujuan', requestType: 'spmb', source: 'staff-tu',
+      title: 'Verifikasi SPMB · ' + record.fullName,
+      owner: 'Staf TU', unit: 'SPMB / SPMB', date: record.date, due: record.date,
       priority: 'Normal', status: 'Menunggu Persetujuan Kepala TU',
-      detail: 'Pemeriksaan administrasi pendaftar PPDB/SPMB. Seluruh dokumen wajib telah dicentang oleh Staf TU.',
+      detail: 'Pemeriksaan administrasi pendaftar SPMB/SPMB. Seluruh dokumen wajib telah dicentang oleh Staf TU.',
       fullName: record.fullName, nisn: record.nisn, origin: record.origin, major: record.major,
       phone: record.phone, address: record.address, docs: record.docs,
       documentNames: record.docFiles || {}
     };
     if (!upsertAdminApprovalPreview(approval)) {
-      showNotice('Pengajuan PPDB/SPMB gagal dikirim ke Kepala TU. Coba kembali.');
+      showNotice('Pengajuan SPMB/SPMB gagal dikirim ke Kepala TU. Coba kembali.');
       return;
     }
     const updated = { ...record, status: 'Menunggu Persetujuan Kepala TU', approvalNote: '' };
     setApplicants((items) => items.map((item) => item.id === record.id ? updated : item));
     setDetail({ kind: 'applicant', record: updated });
-    showNotice('Berkas PPDB/SPMB dikirim ke Persetujuan Administrasi Kepala TU.');
+    showNotice('Berkas SPMB/SPMB dikirim ke Persetujuan Administrasi Kepala TU.');
   }
 
   function updateMutationStatus(record, status) {
@@ -905,7 +905,7 @@ export default function StaffTUPage() {
   function renderApplicants() {
     return (
       <div className="space-y-4">
-        {moduleHeader('Verifikasi PPDB/SPMB', 'Periksa kelengkapan dokumen dan hasil verifikasi pendaftar.', 'Tambah Pendaftar', () => startCreate('applicant'), FileCheck2)}
+        {moduleHeader('Verifikasi SPMB/SPMB', 'Periksa kelengkapan dokumen dan hasil verifikasi pendaftar.', 'Tambah Pendaftar', () => startCreate('applicant'), FileCheck2)}
         <div className="rounded-2xl border border-line bg-white p-4 shadow-sm"><div className="mb-3 flex flex-col gap-2 sm:flex-row">{searchBar('Cari nama, nomor daftar, NISN, atau asal sekolah...')}<select value={applicantFilter} onChange={(event) => setApplicantFilter(event.target.value)} className="field-control min-h-10 sm:w-52"><option>Semua</option><option>Perlu Dilengkapi</option><option>Siap Diajukan</option><option>Menunggu Persetujuan Kepala TU</option><option>Disetujui</option><option>Diterima</option><option>Ditolak</option><option>Terverifikasi</option><option>Menunggu Verifikasi</option></select></div><TableWrap><thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr>{['Nomor daftar', 'Calon siswa', 'Asal sekolah', 'Jurusan', 'Dokumen', 'Status', 'Aksi'].map((x) => <th key={x} className="px-4 py-3">{x}</th>)}</tr></thead><tbody className="divide-y divide-line">{visibleApplicants.map((item) => <tr key={item.id} className="hover:bg-slate-50/70"><td className="px-4 py-3 text-xs font-semibold text-slate-500">{item.id}<p className="mt-0.5 font-normal">{formatDate(item.date)}</p></td><td className="px-4 py-3 font-semibold text-ink">{item.fullName}<p className="text-[11px] font-normal text-muted">NISN {item.nisn}</p></td><td className="px-4 py-3">{item.origin}</td><td className="px-4 py-3">{item.major}</td><td className="px-4 py-3 text-xs">{Object.values(item.docs).filter(Boolean).length}/4 berkas{item.generatedNis && <p className="mt-0.5 font-semibold text-emerald-700">NIS {item.generatedNis}</p>}</td><td className="px-4 py-3"><StatusPill value={item.status}/></td><td className="px-4 py-3 text-right"><button type="button" onClick={() => setDetail({ kind: 'applicant', record: item })} className="button-secondary min-h-8 gap-1 px-2.5 text-xs">Verifikasi <ChevronRight size={13}/></button></td></tr>)}</tbody></TableWrap>{!visibleApplicants.length && <EmptyRows/>}</div>
       </div>
     );
@@ -980,7 +980,7 @@ export default function StaffTUPage() {
         <div className="space-y-5">
           <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard label="Data siswa & guru" value={allCount} helper={students.length + ' siswa · ' + teachers.length + ' guru'} icon={Users}/>
-            <StatCard label="Berkas PPDB belum lengkap" value={unfinishedApplicants} helper="Perlu pemeriksaan Staf TU" icon={FileCheck2} tone="amber"/>
+            <StatCard label="Berkas SPMB belum lengkap" value={unfinishedApplicants} helper="Perlu pemeriksaan Staf TU" icon={FileCheck2} tone="amber"/>
             <StatCard label="Dokumen siswa aktif" value={students.filter((item) => item.status === 'Aktif').length} helper="Data induk dikelola Staf TU" icon={Archive} tone="violet"/>
             <StatCard label="Inventaris perlu tindakan" value={damagedAssets} helper="Perbaikan atau rusak" icon={Package} tone="rose"/>
           </section>
@@ -991,7 +991,7 @@ export default function StaffTUPage() {
             </div>
           </section>
           <section className="grid gap-4 lg:grid-cols-2">
-            <div className="rounded-2xl border border-line bg-white p-4 shadow-sm"><div className="mb-3 flex items-center gap-2"><ClipboardList size={18} className="text-brand-700"/><h2 className="text-sm font-bold text-ink">Perlu ditindaklanjuti</h2></div><div className="space-y-3">{unfinishedApplicants > 0 && <QuickTask title={unfinishedApplicants + ' pendaftar perlu pemeriksaan dokumen'} description="Lengkapi checklist dokumen PPDB/SPMB." onClick={() => openModule('ppdb')}/>} {damagedAssets > 0 && <QuickTask title={damagedAssets + ' inventaris perlu tindakan'} description="Tinjau kondisi sarana bengkel." onClick={() => openModule('inventaris')}/>}</div></div>
+            <div className="rounded-2xl border border-line bg-white p-4 shadow-sm"><div className="mb-3 flex items-center gap-2"><ClipboardList size={18} className="text-brand-700"/><h2 className="text-sm font-bold text-ink">Perlu ditindaklanjuti</h2></div><div className="space-y-3">{unfinishedApplicants > 0 && <QuickTask title={unfinishedApplicants + ' pendaftar perlu pemeriksaan dokumen'} description="Lengkapi checklist dokumen SPMB/SPMB." onClick={() => openModule('spmb')}/>} {damagedAssets > 0 && <QuickTask title={damagedAssets + ' inventaris perlu tindakan'} description="Tinjau kondisi sarana bengkel." onClick={() => openModule('inventaris')}/>}</div></div>
             <div className="rounded-2xl border border-line bg-white p-4 shadow-sm"><div className="mb-3 flex items-center gap-2"><LayoutDashboard size={18} className="text-brand-700"/><h2 className="text-sm font-bold text-ink">Fungsi yang tersedia di preview</h2></div><div className="grid gap-2 sm:grid-cols-2">{['Entri data induk siswa dan GTK', 'Pemeriksaan dokumen siswa', 'Pembuatan NIS siswa diterima', 'Tugas dari Kepala TU', 'Ekspor tabel ke CSV'].map((x) => <div key={x} className="flex items-center gap-2 text-xs text-slate-600"><CheckCircle2 size={15} className="shrink-0 text-emerald-600"/>{x}</div>)}</div></div>
           </section>
         </div>
@@ -1006,7 +1006,7 @@ export default function StaffTUPage() {
           {activeModule === 'dokumen' && renderStudentDocuments(false)}
           {activeModule === 'arsip-dokumen' && renderStudentDocuments(true)}
           {activeModule === 'inventaris' && renderAssets()}
-          {activeModule === 'ppdb' && renderApplicants()}
+          {activeModule === 'spmb' && renderApplicants()}
         </section>
       )}
 
