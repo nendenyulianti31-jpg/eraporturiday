@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { AlertCircle, CheckCircle2, Clock3, LoaderCircle, RotateCcw, Trash2, X } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Clock3, LoaderCircle, RotateCcw, Trash2 } from 'lucide-react';
+import Modal from './ui/Modal.jsx';
 
 const DeleteManagerContext = createContext(null);
 const UNDO_WINDOW_MS = 6500;
@@ -119,39 +120,20 @@ export function DeleteManagerProvider({ children }) {
     <DeleteManagerContext.Provider value={{ requestDelete }}>
       {children}
 
-      {dialog && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-[3px] animate-[delete-fade-in_160ms_ease-out]"
-          onMouseDown={(event) => { if (event.target === event.currentTarget) setDialog(null); }}>
-          <section role="alertdialog" aria-modal="true" aria-labelledby="global-delete-title" aria-describedby="global-delete-description"
-            className="relative w-full max-w-[410px] overflow-hidden rounded-2xl border border-white/80 bg-white p-6 shadow-[0_26px_80px_rgba(15,23,42,.24)] animate-[delete-dialog-in_220ms_cubic-bezier(.2,.8,.2,1)]">
-            <button type="button" onClick={() => setDialog(null)} aria-label="Tutup dialog"
-              className="absolute right-4 top-4 rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700">
-              <X size={17} />
-            </button>
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-red-50 text-red-600 ring-1 ring-inset ring-red-100">
-              <Trash2 size={21} />
-            </div>
-            <h2 id="global-delete-title" className="mt-4 text-[17px] font-bold tracking-tight text-ink">
-              {dialog.title || 'Hapus data ini?'}
-            </h2>
-            <p id="global-delete-description" className="mt-2 text-[12px] leading-6 text-muted">
-              {dialog.description || 'Data akan disembunyikan terlebih dahulu. Anda masih memiliki waktu untuk membatalkan sebelum penghapusan dikirim ke server.'}
-            </p>
-            <div className="mt-4 flex items-center gap-3 rounded-xl border border-red-100 bg-red-50/70 p-3">
-              <span className="flex h-8 min-w-8 items-center justify-center rounded-lg bg-white px-2 text-[10px] font-extrabold text-red-700 shadow-sm ring-1 ring-red-100">
-                {dialog.scope || 'DATA'}
-              </span>
-              <span className="min-w-0 text-xs font-semibold text-slate-700">{dialog.itemLabel || 'Data terpilih'}</span>
-            </div>
-            <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-              <button type="button" onClick={() => setDialog(null)} className="button-secondary min-h-10 justify-center">Batal</button>
-              <button type="button" onClick={confirmDelete} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-red-600 px-4 text-xs font-bold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-red-700 active:translate-y-0">
-                <Trash2 size={15} />Lanjutkan hapus
-              </button>
-            </div>
-          </section>
+      <Modal open={Boolean(dialog)} onClose={() => setDialog(null)} title={dialog?.title || 'Hapus data ini?'}
+        description={dialog?.description || 'Data akan disembunyikan terlebih dahulu. Anda masih memiliki waktu untuk membatalkan sebelum penghapusan dikirim ke server.'}
+        variant="alert" size="sm"
+        footer={<>
+          <button type="button" onClick={() => setDialog(null)} className="button-secondary min-h-10 justify-center">Batal</button>
+          <button type="button" onClick={confirmDelete} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-red-600 px-4 text-xs font-bold text-white shadow-sm transition hover:bg-red-700 active:scale-[.98]">
+            <Trash2 size={15}/>Lanjutkan hapus
+          </button>
+        </>}>
+        <div className="flex items-center gap-3 rounded-xl border border-red-100 bg-red-50/70 p-3">
+          <span className="flex h-8 min-w-8 items-center justify-center rounded-lg bg-white px-2 text-[10px] font-extrabold text-red-700 shadow-sm ring-1 ring-red-100">{dialog?.scope || 'DATA'}</span>
+          <span className="min-w-0 text-xs font-semibold text-slate-700">{dialog?.itemLabel || 'Data terpilih'}</span>
         </div>
-      )}
+      </Modal>
 
       <div className="pointer-events-none fixed inset-x-0 bottom-[76px] z-[110] flex flex-col items-center gap-2 px-3 sm:bottom-6">
         <div className="flex w-full max-w-md flex-col gap-2" aria-live="polite" aria-atomic="false">
