@@ -2508,3 +2508,69 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     max-width: 100%;
   }
 }
+
+
+/* Sidebar labels stay on one line, matching the Admin navigation. */
+.siakad-reference-sidebar .sidebar-scroll-area nav a,
+.siakad-reference-mobile-drawer .sidebar-scroll-area nav a {
+  height: 42px;
+  min-height: 42px;
+  max-height: 42px;
+  overflow: hidden;
+  flex-wrap: nowrap;
+  white-space: nowrap !important;
+}
+.siakad-reference-sidebar .sidebar-scroll-area nav a > span,
+.siakad-reference-mobile-drawer .sidebar-scroll-area nav a > span {
+  display: block;
+  min-width: 0;
+  flex: 1 1 0%;
+  overflow: hidden;
+  white-space: nowrap !important;
+  text-overflow: ellipsis;
+  overflow-wrap: normal !important;
+  word-break: normal !important;
+  line-height: 1.2;
+}
+.siakad-reference-sidebar .sidebar-scroll-area nav a > svg,
+.siakad-reference-mobile-drawer .sidebar-scroll-area nav a > svg {
+  flex: 0 0 17px;
+}
+.siakad-reference-sidebar .sidebar-scroll-area section > button > span:first-child,
+.siakad-reference-mobile-drawer .sidebar-scroll-area section > button > span:first-child {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.academic-calendar-mini {
+  max-width: 230px;
+  padding: 8px !important;
+}
+.academic-calendar-mini .hidden.lg\\:block .grid.grid-cols-7 button {
+  width: 21px;
+  height: 21px;
+  font-size: 9px;
+}
+.academic-calendar-mini .hidden.lg\\:block button.h-7.w-7 {
+  width: 23px;
+  height: 23px;
+}
+.academic-calendar-mini .hidden.lg\\:block .mt-3 {
+  margin-top: 7px;
+  padding-top: 7px;
+}
+.academic-calendar-mini .hidden.lg\\:block .space-y-2 {
+  gap: 5px;
+}
+.academic-calendar-mini .hidden.lg\\:block article p {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 640px) {
+  .siakad-reference-sidebar .sidebar-scroll-area nav a,
+  .siakad-reference-mobile-drawer .sidebar-scroll-area nav a {
+    height: 44px;
+    min-height: 44px;
+    max-height: 44px;
+  }
+}
