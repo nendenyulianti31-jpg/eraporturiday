@@ -40,7 +40,7 @@ const MODULES = [
   { id: 'master', title: 'Data Master', subtitle: 'Data siswa dan guru', icon: Users, tone: 'blue' },
   { id: 'tugas', title: 'Tugas dari Kepala TU', subtitle: 'Daftar tugas, tenggat, dan pemeriksaan hasil pekerjaan', icon: ClipboardCheck, tone: 'amber' },
   { id: 'inventaris', title: 'Inventaris Sarpras', subtitle: 'Barang masuk, kondisi alat bengkel/lab, dan stok', icon: BriefcaseBusiness, tone: 'emerald' },
-  { id: 'spmb', title: 'SPMB', subtitle: 'Input data calon siswa dan verifikasi berkas', icon: FileCheck2, tone: 'rose' },
+  { id: 'ppdb', title: 'SPMB', subtitle: 'Input data calon siswa dan verifikasi berkas', icon: FileCheck2, tone: 'rose' },
   { id: 'dokumen', title: 'Dokumen Siswa', subtitle: 'Kelola kelengkapan dokumen siswa aktif', icon: FileText, tone: 'blue' },
   { id: 'arsip-dokumen', title: 'Arsip Dokumen Siswa', subtitle: 'Arsip berkas siswa pindah dan lulus', icon: Archive, tone: 'amber' },
   { id: 'gtk', title: 'Data GTK', subtitle: 'Biodata, pendidikan, dan SK guru / tendik', icon: Users, tone: 'blue' },
@@ -594,7 +594,7 @@ export default function StaffTUPage() {
       return;
     }
     const approval = {
-      id: record.id, module: 'persetujuan', requestType: 'spmb', source: 'staff-tu',
+      id: record.id, module: 'persetujuan', requestType: 'ppdb', source: 'staff-tu',
       title: 'Verifikasi SPMB · ' + record.fullName,
       owner: 'Staf TU', unit: 'SPMB / SPMB', date: record.date, due: record.date,
       priority: 'Normal', status: 'Menunggu Persetujuan Kepala TU',
@@ -991,7 +991,7 @@ export default function StaffTUPage() {
             </div>
           </section>
           <section className="grid gap-4 lg:grid-cols-2">
-            <div className="rounded-2xl border border-line bg-white p-4 shadow-sm"><div className="mb-3 flex items-center gap-2"><ClipboardList size={18} className="text-brand-700"/><h2 className="text-sm font-bold text-ink">Perlu ditindaklanjuti</h2></div><div className="space-y-3">{unfinishedApplicants > 0 && <QuickTask title={unfinishedApplicants + ' pendaftar perlu pemeriksaan dokumen'} description="Lengkapi checklist dokumen SPMB/SPMB." onClick={() => openModule('spmb')}/>} {damagedAssets > 0 && <QuickTask title={damagedAssets + ' inventaris perlu tindakan'} description="Tinjau kondisi sarana bengkel." onClick={() => openModule('inventaris')}/>}</div></div>
+            <div className="rounded-2xl border border-line bg-white p-4 shadow-sm"><div className="mb-3 flex items-center gap-2"><ClipboardList size={18} className="text-brand-700"/><h2 className="text-sm font-bold text-ink">Perlu ditindaklanjuti</h2></div><div className="space-y-3">{unfinishedApplicants > 0 && <QuickTask title={unfinishedApplicants + ' pendaftar perlu pemeriksaan dokumen'} description="Lengkapi checklist dokumen SPMB/SPMB." onClick={() => openModule('ppdb')}/>} {damagedAssets > 0 && <QuickTask title={damagedAssets + ' inventaris perlu tindakan'} description="Tinjau kondisi sarana bengkel." onClick={() => openModule('inventaris')}/>}</div></div>
             <div className="rounded-2xl border border-line bg-white p-4 shadow-sm"><div className="mb-3 flex items-center gap-2"><LayoutDashboard size={18} className="text-brand-700"/><h2 className="text-sm font-bold text-ink">Fungsi yang tersedia di preview</h2></div><div className="grid gap-2 sm:grid-cols-2">{['Entri data induk siswa dan GTK', 'Pemeriksaan dokumen siswa', 'Pembuatan NIS siswa diterima', 'Tugas dari Kepala TU', 'Ekspor tabel ke CSV'].map((x) => <div key={x} className="flex items-center gap-2 text-xs text-slate-600"><CheckCircle2 size={15} className="shrink-0 text-emerald-600"/>{x}</div>)}</div></div>
           </section>
         </div>
@@ -1006,7 +1006,7 @@ export default function StaffTUPage() {
           {activeModule === 'dokumen' && renderStudentDocuments(false)}
           {activeModule === 'arsip-dokumen' && renderStudentDocuments(true)}
           {activeModule === 'inventaris' && renderAssets()}
-          {activeModule === 'spmb' && renderApplicants()}
+          {activeModule === 'ppdb' && renderApplicants()}
         </section>
       )}
 
