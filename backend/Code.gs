@@ -49,7 +49,8 @@ const SCHEMAS = Object.freeze({
     'pembekalanPFM', 'bimbinganLaporan', 'laporan', 'presentasi',
     'nilaiAkhir', 'predikat', 'createdAt', 'updatedAt', 'createdBy', 'updatedBy'
   ],
-  JadwalKBM: ['scheduleId', 'assignmentId', 'day', 'startTime', 'endTime', 'room', 'learningType', 'academicYear', 'semester', 'createdAt', 'updatedAt', 'createdBy']
+  JadwalKBM: ['scheduleId', 'assignmentId', 'day', 'startTime', 'endTime', 'room', 'learningType', 'academicYear', 'semester', 'createdAt', 'updatedAt', 'createdBy'],
+  DataSIAKAD: ['recordId', 'moduleKey', 'payloadJson', 'createdAt', 'createdBy', 'updatedAt', 'updatedBy']
 });
 
 const PRIMARY_KEYS = Object.freeze({
@@ -58,10 +59,48 @@ const PRIMARY_KEYS = Object.freeze({
   TemplateCP: 'templateId', TujuanPembelajaran: 'tpId', CapaianTP: 'achievementId', Absensi: 'attendanceId', Ekskul: 'extracurricularId',
   P5: 'p5Id', CatatanWali: 'noteId', Log: 'logId',
   KelompokMapelPilihan: 'groupId', PesertaMapelPilihan: 'participantId',
-  PenilaianPKL: 'pklId', JadwalKBM: 'scheduleId'
+  PenilaianPKL: 'pklId', JadwalKBM: 'scheduleId', DataSIAKAD: 'recordId'
 });
 
 const ADMIN_CRUD_ENTITIES = Object.freeze(['Jurusan', 'Kelas', 'Siswa', 'Mapel', 'Pengampu', 'TemplateCP']);
+const SIAKAD_MODULE_ACCESS = Object.freeze({
+  'stafftu.mutations': { read: ['ADMIN', 'STAF_TU', 'KEPALA_TU'], write: ['ADMIN', 'STAF_TU'] },
+  'stafftu.letters': { read: ['ADMIN', 'STAF_TU', 'KEPALA_TU'], write: ['ADMIN', 'STAF_TU', 'KEPALA_TU'] },
+  'stafftu.applicants': { read: ['ADMIN', 'STAF_TU', 'KEPALA_TU', 'WAKA_KESISWAAN'], write: ['ADMIN', 'STAF_TU', 'KEPALA_TU', 'WAKA_KESISWAAN'] },
+  'stafftu.documents': { read: ['ADMIN', 'STAF_TU', 'KEPALA_TU'], write: ['ADMIN', 'STAF_TU'] },
+  'stafftu.books': { read: ['ADMIN', 'STAF_TU', 'KEPALA_TU'], write: ['ADMIN', 'STAF_TU'] },
+  'stafftu.attendance': { read: ['ADMIN', 'STAF_TU', 'KEPALA_TU'], write: ['ADMIN', 'STAF_TU'] },
+  'stafftu.tasks': { read: ['ADMIN', 'STAF_TU', 'KEPALA_TU'], write: ['ADMIN', 'STAF_TU', 'KEPALA_TU'] },
+  'kepalatu.workspace': { read: ['ADMIN', 'KEPALA_TU'], write: ['ADMIN', 'KEPALA_TU'] },
+  'kepalatu.letterBranding': { read: ['ADMIN', 'KEPALA_TU'], write: ['ADMIN', 'KEPALA_TU'] },
+  'kepalasekolah.documents': { read: ['ADMIN', 'KEPALA_SEKOLAH'], write: ['ADMIN', 'KEPALA_SEKOLAH'] },
+  'bendahara.finance': { read: ['ADMIN', 'BENDAHARA', 'KEPALA_SEKOLAH'], write: ['ADMIN', 'BENDAHARA'] },
+  'bendahara.payroll': { read: ['ADMIN', 'BENDAHARA', 'KEPALA_SEKOLAH'], write: ['ADMIN', 'BENDAHARA'] },
+  'wakakur.agenda': { read: ['ADMIN', 'WAKA_KURIKULUM', 'KEPALA_SEKOLAH'], write: ['ADMIN', 'WAKA_KURIKULUM'] },
+  'wakakur.attendanceRules': { read: ['ADMIN', 'WAKA_KURIKULUM'], write: ['ADMIN', 'WAKA_KURIKULUM'] },
+  'wakasis.discipline': { read: ['ADMIN', 'WAKA_KESISWAAN', 'KEPALA_SEKOLAH'], write: ['ADMIN', 'WAKA_KESISWAAN'] },
+  'wakasis.extracurricular': { read: ['ADMIN', 'WAKA_KESISWAAN'], write: ['ADMIN', 'WAKA_KESISWAAN'] },
+  'wakasis.applicants': { read: ['ADMIN', 'WAKA_KESISWAAN', 'STAF_TU'], write: ['ADMIN', 'WAKA_KESISWAAN'] },
+  'hubin.placements': { read: ['ADMIN', 'WAKASEK_HUBIN', 'KAPROG'], write: ['ADMIN', 'WAKASEK_HUBIN', 'KAPROG'] },
+  'hubin.partners': { read: ['ADMIN', 'WAKASEK_HUBIN', 'KAPROG'], write: ['ADMIN', 'WAKASEK_HUBIN', 'KAPROG'] },
+  'hubin.monitorings': { read: ['ADMIN', 'WAKASEK_HUBIN', 'KAPROG'], write: ['ADMIN', 'WAKASEK_HUBIN', 'KAPROG'] },
+  'hubin.jobs': { read: ['ADMIN', 'WAKASEK_HUBIN'], write: ['ADMIN', 'WAKASEK_HUBIN'] },
+  'hubin.jobFairs': { read: ['ADMIN', 'WAKASEK_HUBIN'], write: ['ADMIN', 'WAKASEK_HUBIN'] },
+  'hubin.agreements': { read: ['ADMIN', 'WAKASEK_HUBIN', 'KAPROG'], write: ['ADMIN', 'WAKASEK_HUBIN', 'KAPROG'] },
+  'hubin.pklAdmin': { read: ['ADMIN', 'WAKASEK_HUBIN'], write: ['ADMIN', 'WAKASEK_HUBIN'] },
+  'hubin.synchronizations': { read: ['ADMIN', 'WAKASEK_HUBIN'], write: ['ADMIN', 'WAKASEK_HUBIN'] },
+  'hubin.proposals': { read: ['ADMIN', 'WAKASEK_HUBIN', 'KAPROG'], write: ['ADMIN', 'WAKASEK_HUBIN', 'KAPROG'] },
+  'hubin.tefa': { read: ['ADMIN', 'WAKASEK_HUBIN', 'KAPROG'], write: ['ADMIN', 'WAKASEK_HUBIN', 'KAPROG'] },
+  'hubin.programs': { read: ['ADMIN', 'WAKASEK_HUBIN', 'KAPROG'], write: ['ADMIN', 'WAKASEK_HUBIN', 'KAPROG'] },
+  'bk.guidance': { read: ['ADMIN', 'GURU_BK'], write: ['ADMIN', 'GURU_BK'] },
+  'bk.counseling': { read: ['ADMIN', 'GURU_BK'], write: ['ADMIN', 'GURU_BK'] },
+  'bk.points': { read: ['ADMIN', 'GURU_BK', 'WAKA_KESISWAAN'], write: ['ADMIN', 'GURU_BK', 'WAKA_KESISWAAN'] },
+  'bk.warnings': { read: ['ADMIN', 'GURU_BK', 'WAKA_KESISWAAN'], write: ['ADMIN', 'GURU_BK', 'WAKA_KESISWAAN'] },
+  'siswa.pklJournal': { read: ['ADMIN', 'SISWA', 'WALI_KELAS', 'WAKASEK_HUBIN'], write: ['ADMIN', 'SISWA'] },
+  'siswa.learning': { read: ['ADMIN', 'SISWA', 'GURU_MAPEL'], write: ['ADMIN', 'GURU_MAPEL'] },
+  'presensi.config': { read: ['ADMIN', 'WAKA_KURIKULUM', 'KEPALA_SEKOLAH'], write: ['ADMIN', 'WAKA_KURIKULUM'] },
+  'presensi.records': { read: ['ADMIN', 'WAKA_KURIKULUM', 'KEPALA_TU', 'STAF_TU', 'BENDAHARA', 'WALI_KELAS', 'GURU_MAPEL', 'GURU_BK', 'KEPALA_SEKOLAH', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'KAPROG'], write: ['ADMIN', 'WAKA_KURIKULUM', 'STAF_TU'] }
+});
 const REFERENCE_SHEETS = Object.freeze(['Pengaturan', 'Jurusan', 'Kelas', 'Mapel', 'Pengampu', 'TemplateCP', 'KelompokMapelPilihan', 'PesertaMapelPilihan']);
 
 /** Endpoint publik hanya untuk auth.challenge dan auth.loginProof. Aksi lain wajib memiliki token sesi valid. */
@@ -193,6 +232,12 @@ function dispatchAuthenticated_(action, data, user) {
     case 'stafftu.students.update':
       requireRole_(user, ['STAF_TU']);
       return adminUpdateEntity_({ entity: 'Siswa', id: data.id, record: data.record || {} }, user);
+    case 'siakad.records.list':
+      return listSIAKADRecords_(data, user);
+    case 'siakad.records.save':
+      return saveSIAKADRecord_(data, user);
+    case 'siakad.records.delete':
+      return deleteSIAKADRecord_(data, user);
     case 'schedule.list':
       requireRole_(user, ['ADMIN', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM', 'GURU_MAPEL', 'WALI_KELAS']);
       return listTeachingSchedules_(data, user);
@@ -2014,6 +2059,97 @@ function staffTuListStudents_() {
     return item;
   });
   return { entity: 'Siswa', primaryKey: 'studentId', records: records, classes: classOptions };
+}
+
+function getSIAKADModulePolicy_(moduleKey, user, action) {
+  const key = String(moduleKey || '').trim();
+  const policy = SIAKAD_MODULE_ACCESS[key];
+  if (!policy) throw apiError_('BAD_REQUEST', 'Modul data SIAKAD tidak terdaftar.');
+  const roles = normalizeRoleList_(user && user.roles);
+  const allowed = policy[action] || [];
+  if (!allowed.some(function (role) { return roles.indexOf(role) !== -1; })) {
+    throw apiError_('FORBIDDEN', 'Akun tidak memiliki akses ke data modul ini.');
+  }
+  return { key: key, roles: roles };
+}
+
+function parseSIAKADPayload_(row) {
+  try {
+    const value = JSON.parse(String(row.payloadJson || '{}'));
+    return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+  } catch (error) {
+    throw apiError_('DATA_INCONSISTENT', 'Data JSON modul SIAKAD rusak. Periksa baris pada sheet DataSIAKAD.');
+  }
+}
+
+function listSIAKADRecords_(data, user) {
+  const access = getSIAKADModulePolicy_(data.moduleKey, user, 'read');
+  const rows = getRows_('DataSIAKAD').filter(function (row) { return String(row.moduleKey) === access.key; });
+  return {
+    moduleKey: access.key,
+    records: rows.map(function (row) {
+      const record = parseSIAKADPayload_(row);
+      if (!record.id) record.id = String(row.recordId);
+      return record;
+    })
+  };
+}
+
+function saveSIAKADRecord_(data, user) {
+  const access = getSIAKADModulePolicy_(data.moduleKey, user, 'write');
+  const input = data.record;
+  if (!input || typeof input !== 'object' || Array.isArray(input)) throw apiError_('VALIDATION_ERROR', 'Data yang disimpan tidak valid.');
+  const record = Object.assign({}, input);
+  record.id = requiredString_(record.id || makeId_(), 'ID data', 160);
+  const payloadJson = JSON.stringify(record);
+  if (payloadJson.length > 40000) throw apiError_('PAYLOAD_TOO_LARGE', 'Satu data modul maksimal 40 KB. Simpan berkas di Drive dan tautkan ID/URL-nya.');
+  const recordId = access.key + '::' + record.id;
+  return withWriteLock_(function () {
+    const rows = getRows_('DataSIAKAD').filter(function (row) {
+      return String(row.moduleKey) === access.key && String(row.recordId) === recordId;
+    });
+    if (rows.length > 1) throw apiError_('DATA_INCONSISTENT', 'ID data modul terduplikasi.');
+    const existing = rows[0] || null;
+    if (access.key === 'stafftu.tasks' && access.roles.indexOf('STAF_TU') !== -1 && access.roles.indexOf('KEPALA_TU') === -1 && access.roles.indexOf('ADMIN') === -1) {
+      if (!existing) throw apiError_('FORBIDDEN', 'Staf TU hanya dapat memperbarui tugas yang sudah diberikan Kepala TU.');
+      const previous = parseSIAKADPayload_(existing);
+      const editable = ['status', 'updatedAt', 'lastUpdatedBy', 'workNote', 'completionNote', 'submissionNote'];
+      const allKeys = Object.keys(previous).concat(Object.keys(record)).filter(function (key, index, list) { return list.indexOf(key) === index; });
+      const changedForbidden = allKeys.some(function (key) {
+        return editable.indexOf(key) === -1 && JSON.stringify(previous[key]) !== JSON.stringify(record[key]);
+      });
+      if (changedForbidden) throw apiError_('FORBIDDEN', 'Staf TU hanya dapat memperbarui progres dan catatan penyelesaian tugas.');
+    }
+    const now = nowIso_();
+    if (existing) {
+      const next = Object.assign({}, existing, { payloadJson: payloadJson, updatedAt: now, updatedBy: user.userId });
+      writeRecord_('DataSIAKAD', existing._rowNumber, next);
+    } else {
+      appendRecords_('DataSIAKAD', [{
+        recordId: recordId, moduleKey: access.key, payloadJson: payloadJson,
+        createdAt: now, createdBy: user.userId, updatedAt: now, updatedBy: user.userId
+      }]);
+    }
+    try { addLog_(user, existing ? 'UPDATE' : 'CREATE', 'DataSIAKAD:' + access.key, record.id, {}); } catch (error) { console.warn('Audit log DataSIAKAD tidak berhasil ditulis.'); }
+    return { moduleKey: access.key, record: record };
+  });
+}
+
+function deleteSIAKADRecord_(data, user) {
+  const access = getSIAKADModulePolicy_(data.moduleKey, user, 'write');
+  const id = requiredString_(data.id, 'ID data', 160);
+  if (access.key === 'stafftu.tasks' && access.roles.indexOf('STAF_TU') !== -1 && access.roles.indexOf('KEPALA_TU') === -1 && access.roles.indexOf('ADMIN') === -1) {
+    throw apiError_('FORBIDDEN', 'Staf TU tidak dapat menghapus tugas dari Kepala TU.');
+  }
+  return withWriteLock_(function () {
+    const recordId = access.key + '::' + id;
+    const rows = getRows_('DataSIAKAD').filter(function (row) { return String(row.recordId) === recordId && String(row.moduleKey) === access.key; });
+    if (rows.length > 1) throw apiError_('DATA_INCONSISTENT', 'ID data modul terduplikasi.');
+    if (!rows.length) throw apiError_('NOT_FOUND', 'Data modul tidak ditemukan.');
+    deleteRecord_('DataSIAKAD', rows[0]._rowNumber);
+    try { addLog_(user, 'DELETE', 'DataSIAKAD:' + access.key, id, {}); } catch (error) { console.warn('Audit log DataSIAKAD tidak berhasil ditulis.'); }
+    return { moduleKey: access.key, id: id, deleted: true };
+  });
 }
 
 function adminListEntity_(data) {
