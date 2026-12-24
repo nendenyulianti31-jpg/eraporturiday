@@ -39,14 +39,12 @@ function writeStaffTuCollection(key, rows) {
 const MODULES = [
   { id: 'master', title: 'Data Master', subtitle: 'Data siswa dan guru', icon: Users, tone: 'blue' },
   { id: 'tugas', title: 'Tugas dari Kepala TU', subtitle: 'Daftar tugas, tenggat, dan pemeriksaan hasil pekerjaan', icon: ClipboardCheck, tone: 'amber' },
-  { id: 'inventaris', title: 'Inventaris Sarpras', subtitle: 'Barang masuk, kondisi alat bengkel/lab, dan stok', icon: BriefcaseBusiness, tone: 'emerald' },
   { id: 'ppdb', title: 'SPMB', subtitle: 'Input data calon siswa dan verifikasi berkas', icon: FileCheck2, tone: 'rose' },
   { id: 'dokumen', title: 'Dokumen Siswa', subtitle: 'Kelola kelengkapan dokumen siswa aktif', icon: FileText, tone: 'blue' },
   { id: 'arsip-dokumen', title: 'Arsip Dokumen Siswa', subtitle: 'Arsip berkas siswa pindah dan lulus', icon: Archive, tone: 'amber' },
   { id: 'gtk', title: 'Data GTK', subtitle: 'Biodata, pendidikan, dan SK guru / tendik', icon: Users, tone: 'blue' },
   { id: 'presensi', title: 'Rekap Presensi', subtitle: 'Impor mesin, izin, sakit, dan rekap bulanan', icon: CalendarDays, tone: 'violet' },
-  { id: 'ruangan', title: 'Peminjaman Ruangan', subtitle: 'Jadwal pemakaian aula, ruang rapat, dan lab', icon: Building2, tone: 'emerald' },
-  { id: 'buku', title: 'Rekap Buku', subtitle: 'Buku induk, mutasi, agenda surat, dan inventaris', icon: Archive, tone: 'amber' }
+  { id: 'buku', title: 'Rekap Buku Pelajaran', subtitle: 'Rekap koleksi, distribusi, dan ketersediaan buku pelajaran', icon: BookOpen, tone: 'amber' }
 ];
 
 const INITIAL_TEACHERS = DEFAULT_GTK_DIRECTORY;
@@ -298,7 +296,9 @@ export default function StaffTUPage() {
   const [studentClasses, setStudentClasses] = useState([]);
   const [studentDataStatus, setStudentDataStatus] = useState('loading');
   const [studentDataError, setStudentDataError] = useState('');
-  const [teachers, setTeachers] = useState(() => readGtkDirectoryPreview(INITIAL_TEACHERS));
+  const [teachers, setTeachers] = useState([]);
+  const [gtkStatus, setGtkStatus] = useState('loading');
+  const [gtkError, setGtkError] = useState('');
   const [tuTasks, setTuTasks] = useState(readTuTaskPreview);
   const [mutations, setMutations] = useState(() => readStaffTuCollection(MUTATIONS_STORAGE_KEY, INITIAL_MUTATIONS));
   const [letters, setLetters] = useState(INITIAL_LETTERS);
@@ -356,10 +356,16 @@ export default function StaffTUPage() {
   }, [token]);
 
   useEffect(() => {
-    if (!writeGtkDirectoryPreview(teachers)) {
-      showNotice('Data GTK belum dapat dibagikan ke modul lain pada browser ini.');
-    }
-  }, [teachers]);
+    let active = true;
+    if (!token) { setGtkStatus('error'); setGtkError('Sesi login tidak tersedia.'); return () => { active = false; }; }
+    setGtkStatus('loading'); setGtkError('');
+    api.staffTuGtk(token).then((result) => {
+      if (!active) return;
+      setTeachers((result?.records || []).map((item) => ({ id:item.userId, userId:item.userId, username:item.username, fullName:item.fullName, gender:item.gender, role:(item.roles || []).join(', '), status:item.isActive ? 'Aktif' : 'Nonaktif' })));
+      setGtkStatus('ready');
+    }).catch((error) => { if (!active) return; setTeachers([]); setGtkError(error.message || 'Data GTK gagal dimuat dari Google Sheets.'); setGtkStatus('error'); });
+    return () => { active = false; };
+  }, [token]);
 
   useEffect(() => {
     const refreshTasks = () => setTuTasks(readTuTaskPreview());
@@ -736,7 +742,8 @@ export default function StaffTUPage() {
   function renderGtk() {
     return (
       <div className="space-y-4">
-        {moduleHeader('Data GTK', 'Kelola biodata guru dan tenaga kependidikan beserta berkas kepegawaiannya.', 'Entri GTK Baru', () => startCreate('gtk'), Users)}
+        {moduleHeader('Data GTK', 'Data akun guru dan pegawai yang tersimpan pada Google Sheets.', '', null, Users)}
+        {gtkStatus === 'loading' ? <div className="space-y-2">{[1,2,3,4].map((n) => <div key={n} className="h-12 animate-pulse rounded-lg bg-slate-100"/> )}</div> : gtkStatus === 'error' ? <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">{gtkError}</div> : null}
         <div className="rounded-2xl border border-line bg-white p-4 shadow-sm">
           <div className="mb-3 flex flex-col gap-2 sm:flex-row">
             {searchBar('Cari nama, NIK, NIP, NUPTK, atau jabatan...')}
@@ -744,15 +751,12 @@ export default function StaffTUPage() {
             <button type="button" onClick={() => exportRows('data-gtk-preview.csv', teachers)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button>
           </div>
           <TableWrap>
-            <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr>{['NIK','NIP / NUPTK','Nama GTK','Pendidikan','Jabatan','Berkas SK','Status','Aksi'].map((x) => <th key={x} className="px-4 py-3">{x}</th>)}</tr></thead>
-            <tbody className="divide-y divide-line">{teachers.filter((item) => [item.nik,item.nip,item.nuptk,item.fullName,item.role].join(' ').toLowerCase().includes(query.toLowerCase()) && (statusFilter === 'Semua' || item.status === statusFilter)).map((item) => <tr key={item.id} className="hover:bg-slate-50/70">
-              <td className="px-4 py-3 text-xs">{item.nik || '—'}</td><td className="px-4 py-3 text-xs">{item.nip || '—'}<p className="text-[11px] text-muted">NUPTK {item.nuptk || '—'}</p></td>
-              <td className="px-4 py-3 font-semibold text-ink">{item.fullName}</td><td className="px-4 py-3">{item.education || '—'}</td><td className="px-4 py-3">{item.role}</td>
-              <td className="px-4 py-3 text-xs">{item.appointmentFile?.name || 'Belum diunggah'}</td><td className="px-4 py-3"><StatusPill value={item.status}/></td>
-              <td className="px-4 py-3 text-right"><button type="button" onClick={() => editRecord('gtk', item)} className="icon-button" title="Edit data GTK"><Pencil size={16}/></button></td>
+            <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr>{['Username','Nama GTK','Role / Tugas','Jenis Kelamin','Status'].map((x) => <th key={x} className="px-4 py-3">{x}</th>)}</tr></thead>
+            <tbody className="divide-y divide-line">{teachers.filter((item) => [item.username,item.fullName,item.role].join(' ').toLowerCase().includes(query.toLowerCase()) && (statusFilter === 'Semua' || item.status === statusFilter)).map((item) => <tr key={item.id} className="hover:bg-slate-50/70">
+              <td className="px-4 py-3 text-xs">{item.username || '—'}</td><td className="px-4 py-3 font-semibold text-ink">{item.fullName}</td><td className="px-4 py-3">{item.role}</td><td className="px-4 py-3">{item.gender || '—'}</td><td className="px-4 py-3"><StatusPill value={item.status}/></td>
             </tr>)}</tbody>
           </TableWrap>
-          {!teachers.length && <EmptyRows/>}
+          {gtkStatus === 'ready' && !teachers.length && <EmptyRows title="Belum ada akun guru atau pegawai pada Google Sheets."/>}
         </div>
       </div>
     );
