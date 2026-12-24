@@ -4,9 +4,8 @@ import {
   Download, FileClock, Search, ShieldCheck, X
 } from 'lucide-react';
 import { useAuth } from '../AuthContext.jsx';
-import {
-  correctAttendanceRecord, readAttendancePreviewStore, reviewAttendanceRequest, localDateValue
-} from '../utils/attendancePreviewStore.js';
+import { api } from '../api.js';
+import { useSheetCollection } from '../utils/useSheetCollection.js';
 
 const STATUS_LABELS = {
   HADIR: 'Hadir', TERLAMBAT: 'Terlambat', SAKIT: 'Sakit', IZIN: 'Izin',
@@ -22,6 +21,7 @@ const statusTone = (status) => ({
   PULANG_AWAL: 'bg-orange-50 text-orange-700',
   'Menunggu Verifikasi': 'bg-amber-50 text-amber-800'
 }[status] || 'bg-slate-100 text-slate-600');
+const localDateValue = (date = new Date()) => [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
 const fmtDate = (value) => value ? new Intl.DateTimeFormat('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(value + 'T00:00:00')) : '—';
 const fmtTime = (value) => value ? new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit' }).format(new Date(value)) : '—';
 const quote = (value) => '"' + String(value ?? '').replace(/"/g, '""') + '"';
@@ -49,15 +49,18 @@ function StatusPill({ value }) {
 }
 
 export default function AttendanceMonitoringPage() {
-  const { user } = useAuth();
+  const { user, token } = useAuth();
   const roles = Array.isArray(user?.roles) ? user.roles : [];
   const isAdmin = roles.includes('ADMIN');
   const isKurikulum = roles.includes('WAKA_KURIKULUM');
   const isKesiswaan = roles.includes('WAKA_KESISWAAN');
-  const isPrincipal = roles.includes('KEPALA_SEKOLAH');
+  const isPrincipal = roles.includes('KEPALA_SEKOLAH') || roles.includes('KEPALA_TU');
   const isHomeroom = roles.includes('WALI_KELAS');
   const isHubin = roles.includes('WAKASEK_HUBIN');
-  const [store, setStore] = useState(() => readAttendancePreviewStore());
+  const { items: events, setItems: setEvents, error: eventsError } = useSheetCollection('presensi.records', token);
+  const { items: requests, refresh: refreshRequests, error: requestsError } = useSheetCollection('presensi.requests', token);
+  const { items: audit, setItems: setAudit, error: auditError } = useSheetCollection('presensi.audit', token);
+  const store = { events, requests, audit };
   const [date, setDate] = useState(localDateValue());
   const [periodMode, setPeriodMode] = useState('day');
   const [month, setMonth] = useState(localDateValue().slice(0, 7));
@@ -70,16 +73,6 @@ export default function AttendanceMonitoringPage() {
   const [reviewNote, setReviewNote] = useState('');
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
-
-  useEffect(() => {
-    const refresh = () => setStore(readAttendancePreviewStore());
-    window.addEventListener('storage', refresh);
-    window.addEventListener('erapor:attendance-preview-updated', refresh);
-    return () => {
-      window.removeEventListener('storage', refresh);
-      window.removeEventListener('erapor:attendance-preview-updated', refresh);
-    };
-  }, []);
 
   const currentClassName = String(user?.className || user?.class || user?.kelas || '').trim();
   const currentClassId = String(user?.classId || '').trim();
@@ -140,7 +133,6 @@ export default function AttendanceMonitoringPage() {
             : isHomeroom ? 'Presensi Kelas Wali' : 'Monitoring Presensi';
 
   function refreshNotice(text) {
-    setStore(readAttendancePreviewStore());
     setMessage(text);
     setError('');
   }
@@ -152,31 +144,49 @@ export default function AttendanceMonitoringPage() {
       (isHubin && request.type === 'Verifikasi PKL');
   }
 
-  function handleReview(request, status) {
+  async function handleReview(request, status) {
     if (!canReview(request)) return;
-    const ok = reviewAttendanceRequest(request.id, status, user?.fullName || user?.username, reviewNote);
-    if (!ok) {
-      setError('Pengajuan tidak ditemukan. Muat ulang daftar.');
-      return;
+    try {
+      await api.presensiRequestReview(request.id, status, reviewNote, token);
+      await refreshRequests();
+      setReviewNote('');
+      refreshNotice(status === 'Disetujui' ? 'Pengajuan berhasil disetujui dan tercatat di Google Sheets.' : 'Pengajuan ditolak dan tercatat di Google Sheets.');
+    } catch (failure) {
+      setError(failure.message || 'Keputusan belum dapat disimpan.');
     }
-    setReviewNote('');
-    refreshNotice(status === 'Disetujui' ? 'Pengajuan berhasil disetujui pada preview.' : 'Pengajuan ditolak pada preview.');
   }
 
-  function saveCorrection(event) {
+  async function saveCorrection(event) {
     event.preventDefault();
     if (!correctionId || !correctionReason.trim()) {
       setError('Pilih catatan dan isi alasan koreksi.');
       return;
     }
-    const ok = correctAttendanceRecord(correctionId, correctionStatus, correctionReason, user?.fullName || user?.username);
-    if (!ok) {
-      setError('Catatan presensi tidak ditemukan.');
+    const current = events.find((item) => String(item.id) === String(correctionId));
+    if (!current) {
+      setError('Catatan presensi tidak ditemukan di Google Sheets.');
       return;
     }
+    const reviewer = user?.fullName || user?.username || 'Petugas';
+    const correctedAt = new Date().toISOString();
+    setEvents((items) => items.map((item) => String(item.id) === String(correctionId) ? {
+      ...item, status: correctionStatus, correctedBy: reviewer,
+      correctionReason: correctionReason.trim(), correctedAt
+    } : item));
+    setAudit((items) => [{
+      id: 'AUD-' + String(Date.now()),
+      action: 'Koreksi presensi',
+      performedBy: reviewer,
+      date: current.date,
+      personName: current.personName || current.fullName || current.username,
+      detail: (current.status || '—') + ' → ' + correctionStatus + ' · ' + correctionReason.trim(),
+      recordId: correctionId,
+      target: current.target,
+      createdAt: correctedAt
+    }, ...items]);
     setCorrectionId('');
     setCorrectionReason('');
-    refreshNotice('Koreksi presensi dan audit berhasil disimpan pada preview.');
+    refreshNotice('Koreksi presensi dan jejak audit tersimpan ke Google Sheets.');
   }
 
   function handleExport() {
@@ -189,7 +199,7 @@ export default function AttendanceMonitoringPage() {
       koreksi_oleh: item.correctedBy || '', alasan_koreksi: item.correctionReason || ''
     }));
     if (!exportCsv('rekap-presensi-' + (periodMode === 'month' ? month : date) + '.csv', rows)) setError('Belum ada data pada periode ini untuk diekspor.');
-    else setMessage('CSV rekap presensi dibuat dari data preview.');
+    else setMessage('CSV rekap presensi berhasil diekspor.');
   }
 
   const showRequests = isAdmin || isKesiswaan || isKurikulum || isHomeroom || isHubin;
@@ -205,7 +215,7 @@ export default function AttendanceMonitoringPage() {
 
   return <div className="mx-auto w-full max-w-7xl space-y-5 pb-8">
     <header className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-      <div><div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-brand-700"><Activity size={15}/> Presensi Digital</div><h1 className="mt-1 text-2xl font-bold tracking-tight text-ink">{heading}</h1><p className="mt-1 text-xs text-muted">Data simulasi lokal · diperbarui saat ada aktivitas pada browser yang sama.</p></div>
+      <div><div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-brand-700"><Activity size={15}/> Presensi Digital</div><h1 className="mt-1 text-2xl font-bold tracking-tight text-ink">{heading}</h1><p className="mt-1 text-xs text-muted">Data kehadiran, pengajuan, dan koreksi tersimpan di Google Sheets.</p></div>
       <div className="flex flex-wrap items-end gap-2"><div className="flex rounded-lg border border-line bg-white p-1"><button type="button" onClick={() => setPeriodMode('day')} className={'rounded-md px-3 py-2 text-xs font-semibold '+(periodMode==='day'?'bg-brand-700 text-white':'text-muted')}>Harian</button><button type="button" onClick={() => setPeriodMode('month')} className={'rounded-md px-3 py-2 text-xs font-semibold '+(periodMode==='month'?'bg-brand-700 text-white':'text-muted')}>Bulanan</button></div>{periodMode==='day'?<label className="block"><span className="form-label">Tanggal rekap</span><input type="date" value={date} onChange={(event) => setDate(event.target.value)} className="field-control min-h-10"/></label>:<label className="block"><span className="form-label">Bulan rekap</span><input type="month" value={month} onChange={(event) => setMonth(event.target.value)} className="field-control min-h-10"/></label>}</div>
     </header>
     <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-900"><strong>Mode preview.</strong> Daftar ini belum mengambil atau menyimpan data ke Google Sheets. Untuk uji antar-akun, gunakan browser yang sama. Validasi role, tanda tangan QR, dan audit final harus dikerjakan di GAS sebelum produksi.</div>
@@ -262,7 +272,7 @@ export default function AttendanceMonitoringPage() {
 
     {section==='koreksi' && showCorrections && <div className="grid gap-4 xl:grid-cols-[.9fr_1.1fr]">
       <form onSubmit={saveCorrection} className="rounded-2xl border border-line bg-white p-4 shadow-sm">
-        <h2 className="text-sm font-bold text-ink">Koreksi Status Presensi</h2><p className="mt-1 text-xs leading-5 text-muted">Pilih catatan presensi, status pengganti, dan alasan. Setiap koreksi masuk ke audit preview.</p>
+        <h2 className="text-sm font-bold text-ink">Koreksi Status Presensi</h2><p className="mt-1 text-xs leading-5 text-muted">Pilih catatan presensi, status pengganti, dan alasan. Setiap koreksi disimpan bersama jejak audit di Google Sheets.</p>
         <label className="mt-4 block"><span className="form-label">Catatan presensi</span><select value={correctionId} onChange={(event)=>setCorrectionId(event.target.value)} className="field-control"><option value="">Pilih catatan</option>{visibleEvents.filter((item)=>item.date===date).map((item)=><option key={item.id} value={item.id}>{item.personName || item.fullName} · {item.action} · {fmtTime(item.at||item.timestamp)}</option>)}</select></label>
         <label className="mt-3 block"><span className="form-label">Status baru</span><select value={correctionStatus} onChange={(event)=>setCorrectionStatus(event.target.value)} className="field-control">{['HADIR','TERLAMBAT','SAKIT','IZIN','ALPA','DISPENSASI'].map((item)=><option key={item} value={item}>{STATUS_LABELS[item]}</option>)}</select></label>
         <label className="mt-3 block"><span className="form-label">Alasan koreksi wajib</span><textarea value={correctionReason} onChange={(event)=>setCorrectionReason(event.target.value)} rows={3} className="field-control" placeholder="Contoh: bukti surat izin telah diverifikasi."/></label>
