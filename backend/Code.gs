@@ -308,19 +308,26 @@ function listTeachingSchedules_(data, user) {
   let rows = getRows_('JadwalKBM').filter(function (row) {
     return String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
   });
-  if (roles.indexOf('GURU_MAPEL') !== -1 && roles.indexOf('WAKA_KURIKULUM') === -1 && roles.indexOf('ADMIN') === -1) {
-    const ownAssignments = getRows_('Pengampu').filter(function (item) {
-      return String(item.teacherId) === String(user.userId) &&
-        String(item.academicYear) === term.academicYear && String(item.semester) === term.semester;
-    }).map(function (item) { return String(item.assignmentId); });
-    rows = rows.filter(function (row) { return ownAssignments.indexOf(String(row.assignmentId)) !== -1; });
-  } else if (roles.indexOf('WALI_KELAS') !== -1 && roles.indexOf('WAKA_KURIKULUM') === -1 && roles.indexOf('ADMIN') === -1 && roles.indexOf('KEPALA_SEKOLAH') === -1) {
-    const ownClasses = getHomeroomClassRecords_(user).map(function (item) { return String(item.classId); });
-    const ownAssignments = getRows_('Pengampu').filter(function (item) {
-      return ownClasses.indexOf(String(item.classId)) !== -1 &&
-        String(item.academicYear) === term.academicYear && String(item.semester) === term.semester;
-    }).map(function (item) { return String(item.assignmentId); });
-    rows = rows.filter(function (row) { return ownAssignments.indexOf(String(row.assignmentId)) !== -1; });
+  const canViewAll = ['ADMIN', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM'].some(function (role) {
+    return roles.indexOf(role) !== -1;
+  });
+  if (!canViewAll) {
+    const allowedAssignments = Object.create(null);
+    const assignmentsForTerm = getRows_('Pengampu').filter(function (item) {
+      return String(item.academicYear) === term.academicYear && String(item.semester) === term.semester;
+    });
+    if (roles.indexOf('GURU_MAPEL') !== -1) {
+      assignmentsForTerm.filter(function (item) {
+        return String(item.teacherId) === String(user.userId);
+      }).forEach(function (item) { allowedAssignments[String(item.assignmentId)] = true; });
+    }
+    if (roles.indexOf('WALI_KELAS') !== -1) {
+      const ownClasses = getHomeroomClassRecords_(user).map(function (item) { return String(item.classId); });
+      assignmentsForTerm.filter(function (item) {
+        return ownClasses.indexOf(String(item.classId)) !== -1;
+      }).forEach(function (item) { allowedAssignments[String(item.assignmentId)] = true; });
+    }
+    rows = rows.filter(function (row) { return Boolean(allowedAssignments[String(row.assignmentId)]); });
   }
   const assignments = getRows_('Pengampu');
   const classes = getRows_('Kelas');
