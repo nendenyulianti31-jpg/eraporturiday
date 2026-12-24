@@ -296,7 +296,7 @@ export default function GuruBKPage() {
     return (
       <div className="space-y-4">
         <section className="rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-xs leading-5 text-amber-950">
-          <strong>RAHASIA — Guru BK.</strong> Menu ini berisi catatan konseling pribadi. Jangan membagikan layar, mengekspor, atau mencetak data di tempat umum. Pada preview, data hanya tersimpan di browser ini dan belum memiliki perlindungan server.
+          <strong>RAHASIA — Guru BK.</strong> Menu ini berisi catatan konseling pribadi. Jangan membagikan layar, mengekspor, atau mencetak data di tempat umum. Catatan konseling tersimpan di Google Sheets dan dibatasi oleh otorisasi server untuk role Guru BK.
         </section>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div><h2 className="text-base font-bold text-ink">Riwayat Konseling Rahasia</h2><p className="mt-1 text-xs text-muted">Riwayat layanan dan tindak lanjut; rincian pribadi hanya dibuka pada akun Guru BK.</p></div>
@@ -375,7 +375,7 @@ export default function GuruBKPage() {
       {activeModule === 'konseling' && renderCounseling()}
       {activeModule === 'poin' && renderPoints()}
       {activeModule === 'peringatan' && renderWarnings()}
-      <div className="border-t border-line pt-3 text-[10px] leading-5 text-muted">Mode preview: data pembinaan, konseling, poin, dan surat peringatan tersimpan sementara pada browser ini dan belum terhubung ke Google Sheets.</div>
+      <div className="border-t border-line pt-3 text-[10px] leading-5 text-muted">Data pembinaan, konseling, poin, dan rekomendasi peringatan tersimpan di Google Sheets. Catatan konseling dibatasi khusus role Guru BK.</div>
       {modal && <Modal key={modal.kind + ':' + (editingId || 'new')} title={modal.title} description={modal.kind === 'counseling' ? 'Catatan konseling rahasia tersimpan di Google Sheets dan hanya dapat diakses Guru BK.' : 'Data disimpan ke Google Sheets.'} fields={modal.fields} record={modal.record} onClose={() => { setModal(null); setEditingId(null); }} onSubmit={saveModal} submitLabel="Simpan catatan"/>}
     </div>
   );
