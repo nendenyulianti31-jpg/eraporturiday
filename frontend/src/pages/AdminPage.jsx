@@ -1431,7 +1431,7 @@ export default function AdminPage() {
           </div>
         </section>
       )}
-      {section === 'studentAccounts' && <StudentAccountsPreview students={records.Siswa} classes={records.Kelas} users={users} />}
+      {section === 'studentAccounts' && <StudentAccountsPreview students={records.Siswa} classes={records.Kelas} users={users} onProvisioned={() => refreshAll(false)} />}
 
       {section === 'users' && (
         <div className="space-y-4">
