@@ -245,7 +245,7 @@ function dispatchAuthenticated_(action, data, user) {
     case 'siakad.records.delete':
       return deleteSIAKADRecord_(data, user);
     case 'schedule.list':
-      requireRole_(user, ['ADMIN', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM', 'GURU_MAPEL', 'WALI_KELAS']);
+      requireRole_(user, ['ADMIN', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM', 'GURU_MAPEL', 'WALI_KELAS', 'BENDAHARA']);
       return listTeachingSchedules_(data, user);
     case 'schedule.save':
       requireRole_(user, ['WAKA_KURIKULUM']);
