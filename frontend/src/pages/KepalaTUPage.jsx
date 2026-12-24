@@ -1,22 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { readTuTaskPreview, writeTuTaskPreview } from '../utils/tuTaskPreviewStore.js';
-import { readAdminApprovalPreview, updateAdminApprovalPreview } from '../utils/adminApprovalPreviewStore.js';
+import { useAuth } from '../AuthContext.jsx';
+import { useSheetCollection } from '../utils/useSheetCollection.js';
 import {
   Search, ClipboardList, CheckCircle2, Clock3, FileText, Users, ArrowLeftRight,
   Package, GraduationCap, Archive, Eye, Check, X, Download, Filter, ChevronRight, Plus
 } from 'lucide-react';
 
-const APPROVALS_STORAGE_KEY = 'siakad.kepala-tu.approvals.preview.v1';
-const LETTER_BRANDING_STORAGE_KEY = 'siakad.kepala-tu.letter-branding.preview.v1';
-const HEAD_TU_WORKSPACE_KEY = 'siakad.kepala-tu.workspace.preview.v1';
-
-function readLetterBranding() {
-  try {
-    const value = JSON.parse(window.localStorage.getItem(LETTER_BRANDING_STORAGE_KEY) || '{}');
-    return value && typeof value === 'object' ? value : {};
-  } catch { return {}; }
-}
 const LETTER_CATEGORIES = [
   { label: 'Administrasi Kesiswaan', items: [
     ['Surat SPMB', true], ['Surat Keterangan Aktif Sekolah', true], ['Surat Keterangan Berkelakuan Baik', true],
@@ -43,40 +33,9 @@ const LETTER_CATEGORIES = [
   ]}
 ];
 
-function readOperatorApprovals() {
-  return readAdminApprovalPreview();
-}
-
 function currentRomanMonth(value) {
   const month = Number(String(value || '').slice(5, 7)) || new Date().getMonth() + 1;
   return ['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'][month - 1] || 'I';
-}
-
-const SEED = [
-  { id:'TU-0261', module:'monitoring', title:'Pembaruan data siswa kelas X RPL.1', owner:'Rina Amelia', unit:'Data Master', date:'2026-12-23', due:'2026-12-24', status:'Berjalan', priority:'Normal', detail:'Pemeriksaan kesesuaian identitas dan penempatan kelas.' },
-  { id:'TU-0262', module:'monitoring', title:'Arsip surat masuk dari Cabang Dinas', owner:'Dedi Kurnia', unit:'Surat Menyurat', date:'2026-12-23', due:'2026-12-23', status:'Menunggu Pemeriksaan', priority:'Tinggi', detail:'Surat perlu dicatat, diberi disposisi, dan diteruskan kepada unit terkait.' },
-  { id:'ADM-014', module:'persetujuan', title:'Perubahan alamat peserta didik', owner:'Rina Amelia', unit:'Data Master', date:'2026-12-22', due:'2026-12-24', status:'Menunggu Persetujuan', priority:'Normal', detail:'Permohonan perubahan alamat disertai dokumen pendukung.' },
-  { id:'ADM-015', module:'persetujuan', title:'Pengajuan pengadaan perlengkapan bengkel', owner:'Agus Setiawan', unit:'Inventaris', date:'2026-12-22', due:'2026-12-26', status:'Menunggu Persetujuan', priority:'Tinggi', detail:'Pengajuan kebutuhan alat praktik untuk kegiatan pembelajaran.' },
-  { id:'MUT-008', module:'mutasi', title:'Mutasi masuk - Fajar Ramadhan', owner:'Operator Dapodik', unit:'Kelas XI RPL.1', date:'2026-12-20', due:'2026-12-24', status:'Menunggu Persetujuan', priority:'Normal', detail:'Pengajuan surat mutasi dari Operator Dapodik. Perubahan status resmi siswa tetap dikelola Operator pada Dapodik.' },
-  { id:'SUR-031', module:'surat', title:'Surat permohonan kerja sama', owner:'Dedi Kurnia', unit:'Surat Keluar', date:'2026-12-23', due:'2026-12-24', status:'Menunggu Disposisi', priority:'Normal', detail:'Surat perlu ditelaah dan diarahkan kepada unit penanggung jawab.' },
-  { id:'ARS-012', module:'arsip', title:'Pembaruan arsip kepegawaian', owner:'Siti Nurhaliza', unit:'Kepegawaian', date:'2026-12-19', due:'2026-12-27', status:'Menunggu Pemeriksaan', priority:'Normal', detail:'Pemeriksaan kelengkapan berkas kepegawaian dan masa berlaku dokumen.' },
-  { id:'INV-019', module:'inventaris', title:'Perbaikan mesin praktik TKR', owner:'Agus Setiawan', unit:'Bengkel TKR', date:'2026-12-21', due:'2026-12-26', status:'Menunggu Persetujuan', priority:'Tinggi', detail:'Usulan perbaikan aset dan estimasi kebutuhan pemeliharaan.' },
-  { id:'PPDB-041', module:'ppdb', title:'Verifikasi berkas calon peserta didik', owner:'Rina Amelia', unit:'SPMB 2027/2028', date:'2026-12-22', due:'2026-12-25', status:'Menunggu Pemeriksaan', priority:'Normal', detail:'Pemeriksaan akhir hasil verifikasi berkas pendaftar.' },
-  { id:'MST-021', module:'master', title:'Data peserta didik - NIS 26041', owner:'Rina Amelia', unit:'X TKR.1', date:'2026-12-23', due:'2026-12-25', status:'Perlu Dilengkapi', priority:'Normal', detail:'Terdapat satu kolom administrasi yang perlu dilengkapi.' },
-  { id:'LAP-001', module:'laporan', title:'Rekap pekerjaan administrasi', owner:'Kepala TU', unit:'Semua unit', date:'2026-12-23', due:'2026-12-23', status:'Tersedia', priority:'—', detail:'Rekap ringkas aktivitas administrasi periode berjalan.' }
-];
-
-function readHeadTuRows() {
-  try {
-    const stored = JSON.parse(window.localStorage.getItem(HEAD_TU_WORKSPACE_KEY) || '[]');
-    const byId = new Map();
-    SEED.filter((item) => item.module !== 'monitoring').forEach((item) => byId.set(item.id, item));
-    (Array.isArray(stored) ? stored : []).forEach((item) => byId.set(item.id, item));
-    readOperatorApprovals().forEach((item) => byId.set(item.id, item));
-    return [...byId.values()];
-  } catch {
-    return [...SEED.filter((item) => item.module !== 'monitoring'), ...readOperatorApprovals()];
-  }
 }
 
 const MODULES = {
@@ -124,10 +83,13 @@ function exportCsv(rows) {
 }
 
 export default function KepalaTUPage() {
+  const { user, token } = useAuth();
   const [params,setParams]=useSearchParams();
   const module=params.get('module')||'';
-  const [rows,setRows]=useState(readHeadTuRows);
-  const [tasks,setTasks]=useState(readTuTaskPreview);
+  const { items: rows, setItems: setRows, status: rowsStatus, error: rowsError } = useSheetCollection('kepalatu.workspace', token);
+  const { items: tasks, setItems: setTasks, status: tasksStatus, error: tasksError } = useSheetCollection('stafftu.tasks', token);
+  const { items: mutations, setItems: setMutations, error: mutationsError } = useSheetCollection('stafftu.mutations', token);
+  const { items: applicants, setItems: setApplicants, error: applicantsError } = useSheetCollection('stafftu.applicants', token);
   const [query,setQuery]=useState('');
   const [status,setStatus]=useState('Semua');
   const [selected,setSelected]=useState(null);
@@ -138,16 +100,16 @@ export default function KepalaTUPage() {
   const [letterType,setLetterType]=useState(LETTER_CATEGORIES[0].items[0][0]);
   const [letterFields,setLetterFields]=useState({ date: '2026-12-23', recipient: '', identity: '', className: '', purpose: '', notes: '' });
   const [letterRequiresSignature,setLetterRequiresSignature]=useState(true);
-  const [letterBranding,setLetterBranding]=useState(readLetterBranding);
+  const [letterBranding,setLetterBranding]=useState({});
   const [includeStamp,setIncludeStamp]=useState(false);
   const [printLetter,setPrintLetter]=useState(null);
   const current=MODULES[module];
-  const activeRows = module === 'monitoring' ? tasks : rows;
+  const mutationRows = mutations.map((item) => ({ ...item, module:'mutasi', requestType:'mutasi', source:'staff-tu', title:(item.type||'Mutasi siswa')+' · '+(item.student||''), owner:'Staf TU', unit:'Mutasi Siswa', date:item.date, due:item.date, priority:'Normal' }));
+  const applicantRows = applicants.map((item) => ({ ...item, module:'ppdb', requestType:'ppdb', source:'staff-tu', title:'Verifikasi SPMB · '+(item.fullName||''), owner:'Staf TU', unit:'SPMB', date:item.date, due:item.date, priority:'Normal' }));
+  const approvalRows = [...rows.filter((item)=>item.module==='persetujuan'), ...mutationRows.map((item)=>({...item,module:'persetujuan'})), ...applicantRows.map((item)=>({...item,module:'persetujuan'}))];
+  const activeRows = module==='monitoring' ? tasks : module==='persetujuan' ? approvalRows : module==='mutasi' ? mutationRows : module==='ppdb' ? applicantRows : rows;
   const visible=useMemo(()=>activeRows.filter(r=>(!module||r.module===module)&&[r.id,r.title,r.owner,r.assignee,r.unit,r.letterCategory,r.letterType,r.number].join(' ').toLowerCase().includes(query.toLowerCase())&&(status==='Semua'||r.status===status)),[activeRows,module,query,status]);
-  const pendingItems = [
-    ...rows.filter((row)=>row.status.includes('Menunggu')||row.status.includes('Pending')||row.status==='Perlu Dilengkapi'),
-    ...tasks.filter((task)=>!['Selesai','Dibatalkan'].includes(task.status))
-  ];
+  const pendingItems = [...rows.filter((row)=>String(row.status||'').includes('Menunggu')||String(row.status||'').includes('Pending')||row.status==='Perlu Dilengkapi'), ...tasks.filter((task)=>!['Selesai','Dibatalkan'].includes(task.status)), ...mutations.filter((item)=>String(item.status||'').includes('Menunggu')), ...applicants.filter((item)=>String(item.status||'').includes('Menunggu'))];
   const pending=pendingItems.length;
   useEffect(() => {
     if (!printLetter) return undefined;
@@ -159,63 +121,21 @@ export default function KepalaTUPage() {
       window.removeEventListener('afterprint', afterPrint);
     };
   }, [printLetter]);
-  useEffect(() => {
-    try {
-      const savedRows = rows.filter((item) => item.source !== 'operator-dapodik');
-      window.localStorage.setItem(HEAD_TU_WORKSPACE_KEY, JSON.stringify(savedRows));
-    } catch { /* local preview storage may be unavailable */ }
-  }, [rows]);
-
-  useEffect(() => {
-    const refreshRows = () => setRows(readHeadTuRows());
-    const refreshTasks = () => setTasks(readTuTaskPreview());
-    window.addEventListener('storage', refreshRows);
-    window.addEventListener('siakad:approval-updated', refreshRows);
-    window.addEventListener('storage', refreshTasks);
-    window.addEventListener('siakad:tu-tasks-updated', refreshTasks);
-    return () => {
-      window.removeEventListener('storage', refreshRows);
-      window.removeEventListener('siakad:approval-updated', refreshRows);
-      window.removeEventListener('storage', refreshTasks);
-      window.removeEventListener('siakad:tu-tasks-updated', refreshTasks);
-    };
-  }, []);
 
   const updateStatus=(id,next)=>{
-    const task = tasks.find((item) => item.id === id);
-    if (task) {
-      const updated = tasks.map((item) => item.id === id
-        ? { ...item, status: next, updatedAt: new Date().toISOString(), lastUpdatedBy: 'Kepala TU' }
-        : item);
-      setTasks(updated);
-      writeTuTaskPreview(updated);
-      setSelected(null);
-      return;
+    if (tasks.some((item) => item.id === id)) {
+      setTasks((items) => items.map((item) => item.id === id ? { ...item, status: next, updatedAt: new Date().toISOString(), lastUpdatedBy: user?.fullName || user?.username || 'Kepala TU' } : item));
+      setSelected(null); return;
     }
-    const target=rows.find((r)=>r.id===id);
-    if (target?.source) {
-      let decisionNote = '';
-      if (['staff-tu','waka-kesiswaan'].includes(target.source) && ['Perlu Dilengkapi','Ditolak'].includes(next)) {
-        decisionNote = window.prompt(next === 'Perlu Dilengkapi'
-          ? 'Tuliskan dokumen atau perbaikan yang diperlukan:'
-          : 'Catatan penolakan (opsional):', '') ?? null;
-        if (decisionNote === null) return;
-      }
-      const saved = updateAdminApprovalPreview(id, {
-        status: next,
-        decisionNote: decisionNote.trim(),
-        decidedBy: 'Kepala TU',
-        decidedAt: new Date().toISOString()
-      });
-      if (!saved) {
-        window.alert('Keputusan belum dapat disimpan ke antrean persetujuan preview.');
-        return;
-      }
-      setRows(readHeadTuRows());
-      setSelected(null);
-      return;
+    if (mutations.some((item) => item.id === id)) {
+      setMutations((items) => items.map((item) => item.id === id ? { ...item, status: next, approvalNote: next === 'Perlu Dilengkapi' ? 'Perlu perbaikan administrasi dari Kepala TU.' : '', decidedAt: new Date().toISOString(), decidedBy: user?.fullName || user?.username || 'Kepala TU' } : item));
+      setSelected(null); return;
     }
-    setRows((old)=>old.map((r)=>r.id===id?{...r,status:next,updatedAt:new Date().toISOString()}:r));
+    if (applicants.some((item) => item.id === id)) {
+      setApplicants((items) => items.map((item) => item.id === id ? { ...item, status: next, approvalNote: next === 'Perlu Dilengkapi' ? 'Perlu perbaikan berkas dari Kepala TU.' : '', decidedAt: new Date().toISOString(), decidedBy: user?.fullName || user?.username || 'Kepala TU' } : item));
+      setSelected(null); return;
+    }
+    setRows((items) => items.map((item) => item.id === id ? { ...item, status: next, updatedAt: new Date().toISOString() } : item));
     setSelected(null);
   };
 
@@ -237,12 +157,7 @@ export default function KepalaTUPage() {
       assignedBy: 'Kepala TU',
       createdAt: new Date().toISOString()
     };
-    const updated = [record, ...tasks];
-    setTasks(updated);
-    if (!writeTuTaskPreview(updated)) {
-      window.alert('Tugas belum dapat disimpan di penyimpanan preview browser.');
-      return;
-    }
+    setTasks([record, ...tasks]);
     setTaskModal(false);
     setSelected(record);
   };
@@ -313,7 +228,8 @@ export default function KepalaTUPage() {
       <div><p className="text-xs font-semibold text-brand-700">KEPALA TATA USAHA</p><h1 className="mt-1 text-2xl font-bold tracking-tight text-ink">{title}</h1></div>
       <div className="flex flex-wrap gap-2">{module==='monitoring'&&<button onClick={openTaskComposer} className="button-primary min-h-10 gap-2"><Plus size={15}/>Tugaskan Pekerjaan</button>}{module==='surat'&&<button onClick={openLetterComposer} className="button-primary min-h-10 gap-2"><FileText size={15}/>Buat Surat</button>}{current&&<button onClick={()=>open('')} className="button-secondary min-h-10 self-start">Kembali ke Ringkasan</button>}</div>
     </header>
-    <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900"><strong>Mode preview.</strong> Data dan persetujuan masih simulasi di browser, belum tersimpan ke database SIAKAD.</div>
+    <div className="rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-xs text-blue-800">Monitoring tugas, persetujuan mutasi/SPMB, dan administrasi Kepala TU terhubung ke Google Sheets melalui GAS.</div>
+     {[rowsError,tasksError,mutationsError,applicantsError].filter(Boolean).length>0&&<div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800">{[rowsError,tasksError,mutationsError,applicantsError].filter(Boolean).join(' · ')}</div>}
     {!current ? <div className="space-y-5">
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <div className="rounded-2xl border border-line bg-white p-4"><p className="text-xs text-muted">Total pekerjaan</p><p className="mt-2 text-2xl font-bold tabular-nums">{rows.length + tasks.length}</p></div>
@@ -398,7 +314,7 @@ export default function KepalaTUPage() {
         <div className="flex flex-wrap justify-end gap-2 border-t border-line bg-slate-50 p-4">
           <button onClick={()=>setSelected(null)} className="button-secondary min-h-10">Tutup</button>
           {selected.source==='waka-kesiswaan'&&selected.requestType==='rekomendasi-bk'&&selected.status==='Disetujui'&&<button onClick={()=>{setSelected(null);open('surat');}} className="button-primary min-h-10 gap-2"><FileText size={15}/>Buka Persuratan Kepala TU</button>}
-          {selected.module==='surat'&&selected.status==='Draft'&&<button onClick={()=>updateStatus(selected.id,selected.requiresPrincipalSignature?'Menunggu TTD Kepala Sekolah':'Terbit')} className="button-primary min-h-10 gap-2"><Check size={15}/>{selected.requiresPrincipalSignature?'Ajukan TTD Kepala Sekolah':'Terbitkan Surat'}</button>}{selected.module==='surat'&&selected.status==='Menunggu TTD Kepala Sekolah'&&<><span className="self-center text-xs font-semibold text-amber-700">Menunggu tanda tangan Kepala Sekolah</span><button onClick={()=>updateStatus(selected.id,'Terbit')} className="button-primary min-h-10 gap-2"><Check size={15}/>Konfirmasi TTD & Terbitkan</button></>}{selected.module==='surat'&&selected.status==='Terbit'&&<button onClick={()=>setPrintLetter(selected)} className="button-secondary min-h-10 gap-2"><FileText size={15}/>Pratinjau & Cetak Surat</button>}{selected.source==='staff-tu'&&selected.module==='persetujuan'&&(selected.status.includes('Menunggu')||selected.status.includes('Pending'))&&<><button onClick={()=>updateStatus(selected.id,'Perlu Dilengkapi')} className="button-secondary min-h-10 gap-2"><X size={15}/>Minta Perbaikan</button>{selected.requestType==='mutasi'&&<button onClick={()=>updateStatus(selected.id,'Ditolak')} className="button-secondary min-h-10">Tolak</button>}<button onClick={()=>updateStatus(selected.id,'Disetujui')} className="button-primary min-h-10 gap-2"><Check size={15}/>{selected.requestType==='ppdb'?'Setujui Verifikasi':'Setujui Mutasi'}</button></>}
+          {selected.module==='surat'&&selected.status==='Draft'&&<button onClick={()=>updateStatus(selected.id,selected.requiresPrincipalSignature?'Menunggu TTD Kepala Sekolah':'Terbit')} className="button-primary min-h-10 gap-2"><Check size={15}/>{selected.requiresPrincipalSignature?'Ajukan TTD Kepala Sekolah':'Terbitkan Surat'}</button>}{selected.module==='surat'&&selected.status==='Menunggu TTD Kepala Sekolah'&&<><span className="self-center text-xs font-semibold text-amber-700">Menunggu tanda tangan Kepala Sekolah</span><button onClick={()=>updateStatus(selected.id,'Terbit')} className="button-primary min-h-10 gap-2"><Check size={15}/>Konfirmasi TTD & Terbitkan</button></>}{selected.module==='surat'&&selected.status==='Terbit'&&<button onClick={()=>setPrintLetter(selected)} className="button-secondary min-h-10 gap-2"><FileText size={15}/>Pratinjau & Cetak Surat</button>}{selected.source==='staff-tu'&&['persetujuan','mutasi','ppdb'].includes(selected.module)&&(selected.status.includes('Menunggu')||selected.status.includes('Pending'))&&<><button onClick={()=>updateStatus(selected.id,'Perlu Dilengkapi')} className="button-secondary min-h-10 gap-2"><X size={15}/>Minta Perbaikan</button>{selected.requestType==='mutasi'&&<button onClick={()=>updateStatus(selected.id,'Ditolak')} className="button-secondary min-h-10">Tolak</button>}<button onClick={()=>updateStatus(selected.id,'Disetujui')} className="button-primary min-h-10 gap-2"><Check size={15}/>{selected.requestType==='ppdb'?'Setujui Verifikasi':'Setujui Mutasi'}</button></>}
           {selected.source !== 'staff-tu' && (selected.status.includes('Menunggu')||selected.status.includes('Pending')) && selected.module!=='surat' && selected.module!=='monitoring' && <><button onClick={()=>updateStatus(selected.id,'Ditolak')} className="button-secondary min-h-10 gap-2"><X size={15}/>Tolak / Kembalikan</button><button onClick={()=>updateStatus(selected.id,selected.module==='monitoring'?'Selesai':'Disetujui')} className="button-primary min-h-10 gap-2"><Check size={15}/>{selected.requestType==='rekomendasi-bk'?'Terima untuk penerbitan surat':selected.module==='monitoring'?'Tandai Selesai':'Setujui'}</button></>}
           {selected.module==='monitoring'&&selected.status==='Menunggu Pemeriksaan'&&<><button onClick={()=>updateStatus(selected.id,'Revisi')} className="button-secondary min-h-10 gap-2"><X size={15}/>Kembalikan Revisi</button><button onClick={()=>updateStatus(selected.id,'Selesai')} className="button-primary min-h-10 gap-2"><CheckCircle2 size={15}/>Setujui Penyelesaian</button></>}
           {selected.module==='monitoring'&&['Ditugaskan','Berjalan','Revisi'].includes(selected.status)&&<button onClick={()=>updateStatus(selected.id,'Dibatalkan')} className="button-secondary min-h-10">Batalkan Tugas</button>}
