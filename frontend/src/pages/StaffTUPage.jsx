@@ -149,6 +149,17 @@ const ROOM_BOOKING_FIELDS = [
   { name: 'status', label: 'Status', type: 'select', options: [{ value: 'Menunggu Persetujuan', label: 'Menunggu Persetujuan' }, { value: 'Disetujui', label: 'Disetujui' }, { value: 'Ditolak', label: 'Ditolak' }] }
 ];
 
+const BOOK_FIELDS = [
+  { name: 'code', label: 'Kode buku', required: true },
+  { name: 'title', label: 'Judul buku', required: true },
+  { name: 'subject', label: 'Mata pelajaran', required: true },
+  { name: 'author', label: 'Penulis' },
+  { name: 'quantity', label: 'Jumlah eksemplar', type: 'number', min: 0, required: true },
+  { name: 'condition', label: 'Kondisi', type: 'select', options: [{ value: 'Baik', label: 'Baik' }, { value: 'Perlu Perbaikan', label: 'Perlu Perbaikan' }, { value: 'Rusak', label: 'Rusak' }] },
+  { name: 'location', label: 'Lokasi penyimpanan' },
+  { name: 'academicYear', label: 'Tahun pengadaan' }
+];
+
 const ATTENDANCE_FIELDS = [
   { name: 'date', label: 'Tanggal', type: 'date', required: true },
   { name: 'name', label: 'Nama', required: true },
@@ -245,8 +256,8 @@ export default function StaffTUPage() {
   const { items: mutations, setItems: setMutations, error: mutationsError } = useSheetCollection('stafftu.mutations', token);
   const { items: letters, setItems: setLetters, error: lettersError } = useSheetCollection('stafftu.letters', token);
   const { items: applicants, setItems: setApplicants, error: applicantsError } = useSheetCollection('stafftu.applicants', token);
-  const { items: studentDocumentRecords, setItems: setStudentDocumentRecords, error: documentsError } = useSheetCollection('stafftu.documents', token);
-  const { items: bookRecords, setItems: setBookRecords, error: booksError } = useSheetCollection('stafftu.books', token);
+  const { items: studentDocumentRecords, setItems: setStudentDocumentRecords, status: documentsStatus, error: documentsError } = useSheetCollection('stafftu.documents', token);
+  const { items: bookRecords, setItems: setBookRecords, status: booksStatus, error: booksError } = useSheetCollection('stafftu.books', token);
   const { items: attendanceRecords, setItems: setAttendanceRecords, error: attendanceError } = useSheetCollection('stafftu.attendance', token);
   const [assets, setAssets] = useState([]);
   const [roomBookings, setRoomBookings] = useState([]);
@@ -315,7 +326,6 @@ export default function StaffTUPage() {
   const allCount = students.length + teachers.length;
   const waitingMutations = mutations.filter((item) => item.status === 'Menunggu Verifikasi').length;
   const unfinishedApplicants = applicants.filter((item) => !['Terverifikasi', 'Diterima'].includes(item.status)).length;
-  const damagedAssets = assets.filter((item) => item.condition !== 'Baik').length;
   const draftLetters = letters.filter((item) => item.status === 'Draft').length;
 
   function openModule(id) {
@@ -369,6 +379,7 @@ export default function StaffTUPage() {
       setMutations((items) => current.mode === 'edit' ? items.map((item) => item.id === id ? mutation : item) : [mutation, ...items]);
     }
     if (current.kind === 'letter') setLetters((items) => current.mode === 'edit' ? items.map((item) => item.id === id ? record : item) : [record, ...items]);
+    if (current.kind === 'book') setBookRecords((items) => current.mode === 'edit' ? items.map((item) => item.id === id ? record : item) : [record, ...items]);
     if (current.kind === 'asset') setAssets((items) => current.mode === 'edit' ? items.map((item) => item.id === id ? record : item) : [record, ...items]);
     if (current.kind === 'roomBooking') setRoomBookings((items) => current.mode === 'edit' ? items.map((item) => item.id === id ? record : item) : [record, ...items]);
     if (current.kind === 'attendance') setAttendanceRecords((items) => current.mode === 'edit' ? items.map((item) => item.id === id ? record : item) : [{ ...record, source: 'Input TU' }, ...items]);
@@ -685,17 +696,33 @@ export default function StaffTUPage() {
   }
 
   function renderBooks() {
-    const rows = [];
+    const rows = bookRecords.filter((item) =>
+      [item.code, item.title, item.subject, item.author, item.location, item.condition].join(' ').toLowerCase().includes(query.toLowerCase())
+    );
     return (
       <div className="space-y-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div><h2 className="text-base font-bold text-ink">Rekap Buku Pelajaran</h2></div>
-          <div className="flex flex-wrap gap-2"><button type="button" onClick={() => exportRows('rekap-buku-pelajaran.csv', rows)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button><button type="button" onClick={() => window.print()} className="button-secondary min-h-10 gap-2"><FileText size={15}/>Cetak</button></div>
-        </div>
+        {moduleHeader('Rekap Buku Pelajaran', 'Kelola koleksi, distribusi, dan ketersediaan buku pelajaran.', 'Tambah Buku', () => openForm({ kind: 'book', prefix: 'BKU', title: 'Tambah Buku Pelajaran', mode: 'create', fields: BOOK_FIELDS }), BookOpen)}
         <section className="rounded-2xl border border-line bg-white p-4 shadow-sm">
-          <div className="mb-3">{searchBar('Cari judul, penulis, mata pelajaran, atau kode buku...')}</div>
-          <TableWrap><thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr>{['Kode Buku','Judul Buku','Mata Pelajaran','Penulis','Jumlah','Kondisi','Lokasi'].map((key)=><th key={key} className="px-4 py-3">{key}</th>)}</tr></thead><tbody className="divide-y divide-line"></tbody></TableWrap>
-          <EmptyRows title="Belum ada data koleksi buku pelajaran."/>
+          <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            {searchBar('Cari judul, penulis, mata pelajaran, atau kode buku...')}
+            <button type="button" onClick={() => exportRows('rekap-buku-pelajaran.csv', rows)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button>
+          </div>
+          <TableWrap>
+            <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr>{['Kode Buku','Judul Buku','Mata Pelajaran','Penulis','Jumlah','Kondisi','Lokasi','Aksi'].map((key)=><th key={key} className="px-4 py-3">{key}</th>)}</tr></thead>
+            <tbody className="divide-y divide-line">
+              {rows.map((item) => <tr key={item.id} className="hover:bg-slate-50/70">
+                <td className="px-4 py-3 text-xs font-semibold text-muted">{item.code}</td>
+                <td className="px-4 py-3 font-semibold text-ink">{item.title}</td>
+                <td className="px-4 py-3">{item.subject}</td>
+                <td className="px-4 py-3">{item.author || '—'}</td>
+                <td className="px-4 py-3 tabular-nums">{item.quantity ?? 0}</td>
+                <td className="px-4 py-3"><StatusPill value={item.condition || 'Belum diperiksa'}/></td>
+                <td className="px-4 py-3">{item.location || '—'}</td>
+                <td className="px-4 py-3 text-right"><button type="button" onClick={() => openForm({ kind: 'book', prefix: 'BKU', title: 'Edit Buku Pelajaran', mode: 'edit', fields: BOOK_FIELDS, record: item })} className="icon-button" title="Edit buku"><Pencil size={16}/></button></td>
+              </tr>)}
+            </tbody>
+          </TableWrap>
+          {!rows.length && <EmptyRows title={booksStatus === 'loading' ? 'Memuat koleksi buku dari Google Sheets…' : 'Belum ada data koleksi buku pelajaran di Google Sheets.'}/>}
         </section>
       </div>
     );
@@ -780,34 +807,53 @@ export default function StaffTUPage() {
     );
   }
 
+  function updateStudentDocument(student, key, checked) {
+    const existing = studentDocumentRecords.find((item) => String(item.studentId || item.id) === String(student.id));
+    const next = {
+      ...(existing || {}),
+      id: existing?.id || student.id,
+      studentId: student.id,
+      nis: student.nis,
+      fullName: student.fullName,
+      documents: { ...(existing?.documents || {}), [key]: Boolean(checked) },
+      updatedAt: new Date().toISOString(),
+      updatedBy: user?.fullName || user?.username || ''
+    };
+    setStudentDocumentRecords((items) => existing
+      ? items.map((item) => String(item.id) === String(existing.id) ? next : item)
+      : [next, ...items]);
+  }
+
   function renderStudentDocuments(archived = false) {
     const archivedStatuses = ['Pindah', 'Lulus', 'Nonaktif'];
     const rows = students
       .filter((item) => archived ? archivedStatuses.includes(item.status) : !archivedStatuses.includes(item.status))
       .filter((item) => [item.nis, item.nisn, item.fullName, item.className, item.major].join(' ').toLowerCase().includes(query.toLowerCase()));
-    const documentValue = (item, key) => item.docFiles?.[key]?.name || (item.documents?.[key] ? 'Terverifikasi' : 'Belum ada');
+    const documentRecord = (student) => studentDocumentRecords.find((entry) => String(entry.studentId || entry.id) === String(student.id)) || {};
+    const documentKeys = [{ key: 'kk', label: 'KK' }, { key: 'akta', label: 'Akta' }, { key: 'ijazah', label: 'Ijazah / SKL' }, { key: 'photo', label: 'Pas Foto' }];
     const title = archived ? 'Arsip Dokumen Siswa' : 'Dokumen Siswa';
     return (
       <div className="space-y-4">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <h2 className="text-base font-bold text-ink">{title}</h2>
-          <button type="button" onClick={() => exportRows(archived ? 'arsip-dokumen-siswa-preview.csv' : 'dokumen-siswa-preview.csv', rows)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button>
+          <button type="button" onClick={() => exportRows(archived ? 'arsip-dokumen-siswa.csv' : 'dokumen-siswa.csv', rows.map((item) => ({ ...item, documentChecklist: documentRecord(item).documents || {} })))} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button>
         </div>
+        {documentsError && <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">{documentsError}</div>}
         <div className="rounded-2xl border border-line bg-white p-4 shadow-sm">
           <div className="mb-3">{searchBar('Cari nama siswa, NIS, kelas, atau jurusan...')}</div>
           <TableWrap>
-            <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr>{['NIS','Nama Siswa','Kelas','KK','Akta','Ijazah / SKL','Pas Foto','Status'].map((label) => <th key={label} className="px-4 py-3">{label}</th>)}</tr></thead>
+            <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr>{['NIS','Nama Siswa','Kelas',...documentKeys.map((item)=>item.label),'Status'].map((label) => <th key={label} className="px-4 py-3">{label}</th>)}</tr></thead>
             <tbody className="divide-y divide-line">
-              {rows.map((item) => <tr key={item.id} className="hover:bg-slate-50/70">
-                <td className="px-4 py-3 text-xs tabular-nums text-muted">{item.nis || '—'}</td>
-                <td className="px-4 py-3 font-semibold text-ink">{item.fullName}<span className="mt-0.5 block text-[10px] font-normal text-muted">NISN {item.nisn || '—'}</span></td>
-                <td className="px-4 py-3">{item.className || 'Belum ditempatkan'}</td>
-                <td className="px-4 py-3 text-xs">{documentValue(item, 'kk')}</td>
-                <td className="px-4 py-3 text-xs">{documentValue(item, 'akta')}</td>
-                <td className="px-4 py-3 text-xs">{documentValue(item, 'ijazah')}</td>
-                <td className="px-4 py-3 text-xs">{item.documents?.photo ? 'Terverifikasi' : 'Belum ada'}</td>
-                <td className="px-4 py-3"><StatusPill value={item.status}/></td>
-              </tr>)}
+              {rows.map((item) => {
+                const docs = documentRecord(item).documents || {};
+                return <tr key={item.id} className="hover:bg-slate-50/70">
+                  <td className="px-4 py-3 text-xs tabular-nums text-muted">{item.nis || '—'}</td>
+                  <td className="px-4 py-3 font-semibold text-ink">{item.fullName}<span className="mt-0.5 block text-[10px] font-normal text-muted">NISN {item.nisn || '—'}</span></td>
+                  <td className="px-4 py-3">{item.className || 'Belum ditempatkan'}</td>
+                  {documentKeys.map((doc) => <td key={doc.key} className="px-4 py-3 text-center"><label className="inline-flex items-center gap-2 text-xs"><input type="checkbox" checked={Boolean(docs[doc.key])} disabled={documentsStatus !== 'ready'} onChange={(event) => updateStudentDocument(item, doc.key, event.target.checked)} className="h-4 w-4 rounded border-line text-brand-600"/><span>{docs[doc.key] ? 'Lengkap' : 'Belum'}</span></label></td>)}
+                  <td className="px-4 py-3"><StatusPill value={item.status}/></td>
+                </tr>;
+              })}
             </tbody>
           </TableWrap>
           {!rows.length && <EmptyRows title={archived ? 'Belum ada arsip dokumen siswa.' : 'Belum ada dokumen siswa aktif.'}/>}
@@ -852,7 +898,7 @@ export default function StaffTUPage() {
             <StatCard label="Data siswa & guru" value={allCount} helper={students.length + ' siswa · ' + teachers.length + ' guru'} icon={Users}/>
             <StatCard label="Berkas SPMB belum lengkap" value={unfinishedApplicants} helper="Perlu pemeriksaan Staf TU" icon={FileCheck2} tone="amber"/>
             <StatCard label="Dokumen siswa aktif" value={students.filter((item) => item.status === 'Aktif').length} helper="Data induk dikelola Staf TU" icon={Archive} tone="violet"/>
-            <StatCard label="Inventaris perlu tindakan" value={damagedAssets} helper="Perbaikan atau rusak" icon={Package} tone="rose"/>
+            <StatCard label="Tugas belum selesai" value={tuTasks.filter((item) => !['Selesai','Dibatalkan'].includes(item.status)).length} helper="Tugas dari Kepala TU" icon={ClipboardList} tone="rose"/>
           </section>
           <section>
             <div className="mb-3 flex items-center justify-between gap-2"><div><h2 className="text-base font-bold text-ink">Modul Tata Usaha</h2><p className="mt-1 text-xs text-muted">Pilih modul untuk melihat fungsi dan alur kerjanya.</p></div><span className="rounded-full bg-brand-50 px-3 py-1.5 text-[11px] font-semibold text-brand-700">{MODULES.length} modul</span></div>
