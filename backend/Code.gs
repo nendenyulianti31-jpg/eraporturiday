@@ -184,6 +184,9 @@ function dispatchAuthenticated_(action, data, user) {
     case 'stafftu.students.list':
       requireRole_(user, ['STAF_TU']);
       return staffTuListStudents_();
+    case 'stafftu.gtk.list':
+      requireRole_(user, ['STAF_TU']);
+      return staffTuListGtk_();
     case 'stafftu.students.create':
       requireRole_(user, ['STAF_TU']);
       return adminCreateEntity_({ entity: 'Siswa', record: data.record || {} }, user);
@@ -1972,6 +1975,15 @@ function resetUserPassword_(data, actor) {
 
 function assertAdminEntity_(entity) {
   if (ADMIN_CRUD_ENTITIES.indexOf(entity) === -1) throw apiError_('BAD_REQUEST', 'Entitas tidak tersedia pada CRUD admin.');
+}
+
+function staffTuListGtk_() {
+  const allowedRoles = ['GURU_MAPEL','WALI_KELAS','GURU_BK','KAPROG','KEPALA_TU','STAF_TU','BENDAHARA','KEPALA_SEKOLAH','WAKA_KURIKULUM','WAKA_KESISWAAN','WAKASEK_HUBIN'];
+  const records = getRows_('Users').filter(function (row) { return normalizeRoleList_(row.roles).some(function (role) { return allowedRoles.indexOf(role) !== -1; }); }).map(function (row) {
+    const item = publicUser_(row);
+    return { userId:item.userId, username:item.username, fullName:item.fullName, gender:item.gender, roles:item.roles, isActive:item.isActive };
+  }).sort(function (a,b) { return String(a.fullName).localeCompare(String(b.fullName),'id'); });
+  return { records:records };
 }
 
 function staffTuListStudents_() {
