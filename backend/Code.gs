@@ -2539,6 +2539,14 @@ function uploadPresensiSelfie_(data, user) {
   return { fileId: file.getId(), fileName: safeName, url: 'https://drive.google.com/uc?export=view&id=' + encodeURIComponent(file.getId()) };
 }
 
+function isGradeTwelveStudent_(person) {
+  const classRecord = getRows_('Kelas').find(function (row) {
+    return String(row.classId) === String(person.classId || '');
+  }) || {};
+  const level = String(classRecord.tingkat || classRecord.className || person.className || '').toUpperCase();
+  return /(^|[^A-Z])XII([^A-Z]|$)/.test(level) || String(classRecord.tingkat || '') === '12';
+}
+
 function submitPklPresensi_(data, user) {
   const person = getAttendancePerson_(data, user, 'PKL');
   if (!isGradeTwelveStudent_(person)) throw apiError_('FORBIDDEN', 'Presensi PKL hanya tersedia untuk siswa kelas XII.');
