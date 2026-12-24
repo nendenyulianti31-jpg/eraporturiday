@@ -168,21 +168,6 @@ const adminMenuGroups = [
     { id: 'switch', label: 'Tukar Akses', icon: ArrowLeftRight }
   ] },
   { label: 'Pengendalian', items: [{ id: 'lock', label: 'Kunci Semester', icon: Lock }] },
-  { label: 'Uji Coba', items: [
-    { id: 'previewTU', label: 'Preview Staf TU', icon: BriefcaseBusiness },
-    { id: 'previewKepalaTU', label: 'Preview Kepala TU', icon: ClipboardCheck },
-    { id: 'previewBendahara', label: 'Preview Bendahara', icon: Wallet },
-    { id: 'previewKepalaSekolah', label: 'Preview Kepala Sekolah', icon: GraduationCap },
-    { id: 'previewWakaKurikulum', label: 'Preview Waka Kurikulum', icon: BookOpen },
-    { id: 'previewWakaKesiswaan', label: 'Preview Waka Kesiswaan', icon: ShieldCheck },
-    { id: 'previewWakaHumastri', label: 'Preview Wakasek Hubin / Kaprog', icon: Handshake },
-    { id: 'previewGuruBK', label: 'Preview Guru BK', icon: ClipboardList },
-    { id: 'previewSiswa', label: 'Preview Siswa', icon: GraduationCap },
-    { id: 'previewPresensi', label: 'Preview Presensi Digital', icon: CalendarDays },
-    { id: 'previewPresensiPegawai', label: 'Preview Presensi Online Pegawai', icon: Fingerprint },
-    { id: 'previewPresensiMonitoring', label: 'Preview Monitoring Presensi', icon: ClipboardCheck },
-    { id: 'previewQrSiswa', label: 'Preview QR Siswa & Guru Piket', icon: QrCode }
-  ] }
 ];
 
 const adminPreviewPaths = {
