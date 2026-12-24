@@ -19,7 +19,7 @@ function readLetterBranding() {
 }
 const LETTER_CATEGORIES = [
   { label: 'Administrasi Kesiswaan', items: [
-    ['Surat Penerimaan Siswa Baru', true], ['Surat Keterangan Aktif Sekolah', true], ['Surat Keterangan Berkelakuan Baik', true],
+    ['Surat SPMB', true], ['Surat Keterangan Aktif Sekolah', true], ['Surat Keterangan Berkelakuan Baik', true],
     ['Surat Teguran / Peringatan', true],
     ['Surat Keterangan Pindah Sekolah', true], ['Surat Keterangan Menerima Siswa Pindahan', true],
     ['Surat Panggilan Orang Tua / Wali', true], ['Surat Keterangan Lulus (SKL)', true],
@@ -105,7 +105,7 @@ function rowCells(row, module) {
 const NAV = [
   ['monitoring','Monitoring Pekerjaan TU'],['persetujuan','Persetujuan Administrasi'],
   ['master','Data Master Siswa & PTK'],['mutasi','Pengajuan Mutasi Operator'],['surat','Surat Menyurat & Disposisi'],
-  ['arsip','Kepegawaian & Arsip'],['inventaris','Inventaris & Sarpras'],['ppdb','PPDB / SPMB'],['laporan','Laporan Administrasi']
+  ['arsip','Kepegawaian & Arsip'],['inventaris','Inventaris & Sarpras'],['ppdb','SPMB'],['laporan','Laporan Administrasi']
 ];
 
 function Pill({ value }) {
@@ -361,7 +361,7 @@ export default function KepalaTUPage() {
         <div className="grid gap-3 p-5 sm:grid-cols-2">
           <label className="block sm:col-span-2"><span className="form-label">Nama pekerjaan *</span><input required value={taskForm.title} onChange={(event)=>setTaskForm((old)=>({...old,title:event.target.value}))} className="field-control min-h-10" placeholder="Contoh: Verifikasi kelengkapan berkas mutasi"/></label>
           <label className="block"><span className="form-label">Penanggung jawab *</span><select value={taskForm.assignee} onChange={(event)=>setTaskForm((old)=>({...old,assignee:event.target.value}))} className="field-control min-h-10"><option>Staf TU</option><option>Operator Dapodik</option><option>Petugas Persuratan</option><option>Petugas Inventaris</option><option>Petugas SPMB</option></select></label>
-          <label className="block"><span className="form-label">Unit pekerjaan</span><select value={taskForm.unit} onChange={(event)=>setTaskForm((old)=>({...old,unit:event.target.value}))} className="field-control min-h-10">{['Data Master','Data GTK','Mutasi Siswa','Surat Menyurat','Inventaris Sarpras','PPDB / SPMB','Kepegawaian & Arsip','Lainnya'].map((unit)=><option key={unit}>{unit}</option>)}</select></label>
+          <label className="block"><span className="form-label">Unit pekerjaan</span><select value={taskForm.unit} onChange={(event)=>setTaskForm((old)=>({...old,unit:event.target.value}))} className="field-control min-h-10">{['Data Master','Data GTK','Mutasi Siswa','Surat Menyurat','Inventaris Sarpras','SPMB','Kepegawaian & Arsip','Lainnya'].map((unit)=><option key={unit}>{unit}</option>)}</select></label>
           <label className="block"><span className="form-label">Tenggat *</span><input required type="date" value={taskForm.due} onChange={(event)=>setTaskForm((old)=>({...old,due:event.target.value}))} className="field-control min-h-10"/></label>
           <label className="block"><span className="form-label">Prioritas</span><select value={taskForm.priority} onChange={(event)=>setTaskForm((old)=>({...old,priority:event.target.value}))} className="field-control min-h-10"><option>Normal</option><option>Tinggi</option><option>Mendesak</option></select></label>
           <label className="block sm:col-span-2"><span className="form-label">Instruksi pekerjaan</span><textarea rows={3} value={taskForm.detail} onChange={(event)=>setTaskForm((old)=>({...old,detail:event.target.value}))} className="field-control min-h-24 resize-y" placeholder="Tuliskan instruksi, berkas yang harus diperiksa, atau hasil yang diharapkan."/></label>
