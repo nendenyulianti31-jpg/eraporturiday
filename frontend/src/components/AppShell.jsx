@@ -335,8 +335,10 @@ export default function AppShell() {
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const [returnAccessError, setReturnAccessError] = useState('');
-  const rawRoles = Array.isArray(user?.roles) ? user.roles : [];
-  const roles = [...new Set(rawRoles.map((role) => role === 'WAKA_HUMASTRI_KAPROG' ? 'KAPROG' : role))];
+  const roles = useMemo(() => {
+    const rawRoles = Array.isArray(user?.roles) ? user.roles : [];
+    return [...new Set(rawRoles.map((role) => role === 'WAKA_HUMASTRI_KAPROG' ? 'KAPROG' : role))];
+  }, [user?.roles]);
   const [pklMentorAssignments, setPklMentorAssignments] = useState(() => readPklMentorAssignments());
   useEffect(() => {
     const refreshAssignments = () => setPklMentorAssignments(readPklMentorAssignments());
