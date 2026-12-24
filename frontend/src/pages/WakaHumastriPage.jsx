@@ -406,7 +406,7 @@ export default function WakaHumastriPage() {
         ? mentorAssignments.map((item) => item.id === editingId ? record : item)
         : [record, ...mentorAssignments];
       setMentorAssignments(nextAssignments);
-      notify('Penugasan guru pembimbing diperbarui. Menu PKL akan tersedia pada akun guru sesuai username dan kelas yang ditunjuk.');
+      notify('Penugasan guru pembimbing tersimpan di Google Sheets. Menu PKL tersedia pada akun guru sesuai username dan kelas yang ditunjuk.');
       setModal(null);
       setEditingId(null);
       return;
@@ -495,7 +495,7 @@ export default function WakaHumastriPage() {
     anchor.download = filename;
     anchor.click();
     URL.revokeObjectURL(url);
-    notify('CSV dibuat dari data simulasi preview.');
+    notify('CSV berhasil diekspor dari data Google Sheets.');
   }
 
   function tableTools(placeholder, statusOptions = []) {
@@ -554,7 +554,7 @@ export default function WakaHumastriPage() {
       <div className="space-y-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div><h2 className="text-base font-bold text-ink">Dokumen kerja sama tingkat sekolah</h2><p className="mt-1 text-xs text-muted">Hubin mengelola MoU induk, nomor dokumen resmi, dan arsip seluruh mitra sekolah.</p></div>
-          <div className="flex gap-2"><button type="button" onClick={() => exportCsv('mou-pks-induk-preview.csv', filteredAgreements)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button><button type="button" onClick={() => openCreate('agreement')} className="button-primary min-h-10 gap-2"><Plus size={15}/>Tambah Dokumen</button></div>
+          <div className="flex gap-2"><button type="button" onClick={() => exportCsv('mou-pks-induk.csv', filteredAgreements)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button><button type="button" onClick={() => openCreate('agreement')} className="button-primary min-h-10 gap-2"><Plus size={15}/>Tambah Dokumen</button></div>
         </div>
         {tableTools('Cari mitra, nomor dokumen, atau jenis kerja sama...', ['Aktif', 'Perlu Perpanjangan', 'Tidak Aktif'])}
         <DataTable label="Tabel MoU dan PKS induk sekolah" minWidth="1100px">
@@ -570,7 +570,7 @@ export default function WakaHumastriPage() {
       <div className="space-y-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div><h2 className="text-base font-bold text-ink">Pedoman dan kalender PKL sekolah</h2><p className="mt-1 text-xs text-muted">Hubin mengatur pedoman umum dan kalender PKL seluruh jurusan serta menyiapkan data pengajuan surat pengantar untuk diproses Kepala TU.</p></div>
-          <div className="flex gap-2"><button type="button" onClick={()=>exportCsv('administrasi-pkl-sekolah-preview.csv',filteredPklAdmin)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button><button type="button" onClick={()=>openCreate('pklAdmin')} className="button-primary min-h-10 gap-2"><Plus size={15}/>Tambah Agenda</button></div>
+          <div className="flex gap-2"><button type="button" onClick={()=>exportCsv('administrasi-pkl-sekolah.csv',filteredPklAdmin)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button><button type="button" onClick={()=>openCreate('pklAdmin')} className="button-primary min-h-10 gap-2"><Plus size={15}/>Tambah Agenda</button></div>
         </div>
         {tableTools('Cari tahun ajaran, pedoman, referensi pengajuan, atau program...',['Berlaku','Berjalan','Selesai','Perlu Revisi'])}
         <DataTable label="Tabel pedoman dan kalender PKL sekolah" minWidth="1060px">
@@ -586,7 +586,7 @@ export default function WakaHumastriPage() {
       <div className="space-y-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div><h2 className="text-base font-bold text-ink">Sinkronisasi dan program peningkatan kompetensi</h2><p className="mt-1 text-xs text-muted">Hubin mengoordinasikan jadwal/anggaran sekolah; Kaprog menyiapkan materi CP/ATP dan kebutuhan teknis jurusan.</p></div>
-          <div className="flex gap-2"><button type="button" onClick={()=>exportCsv('sinkronisasi-guru-tamu-preview.csv',filteredSynchronizations)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button><button type="button" onClick={()=>openCreate('synchronization')} className="button-primary min-h-10 gap-2"><Plus size={15}/>Tambah Kegiatan</button></div>
+          <div className="flex gap-2"><button type="button" onClick={()=>exportCsv('sinkronisasi-guru-tamu.csv',filteredSynchronizations)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button><button type="button" onClick={()=>openCreate('synchronization')} className="button-primary min-h-10 gap-2"><Plus size={15}/>Tambah Kegiatan</button></div>
         </div>
         {tableTools('Cari kegiatan, program, topik, atau narasumber...',['Persiapan','Berjalan','Selesai','Ditunda'])}
         <DataTable label="Tabel sinkronisasi kurikulum dan guru tamu" minWidth="1260px">
@@ -602,7 +602,7 @@ export default function WakaHumastriPage() {
       <div className="space-y-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div><h2 className="text-base font-bold text-ink">Usulan calon mitra dan draf PKS teknis jurusan</h2><p className="mt-1 text-xs text-muted">Kaprog mengusulkan DUDI yang sesuai kompetensi dan menyiapkan draf teknis; legalitas MoU induk tetap dikelola Hubin.</p></div>
-          <div className="flex gap-2"><button type="button" onClick={()=>exportCsv('usulan-mitra-jurusan-preview.csv',filteredProposals)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button><button type="button" onClick={()=>openCreate('proposal')} className="button-primary min-h-10 gap-2"><Plus size={15}/>Usulkan Mitra</button></div>
+          <div className="flex gap-2"><button type="button" onClick={()=>exportCsv('usulan-mitra-jurusan.csv',filteredProposals)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button><button type="button" onClick={()=>openCreate('proposal')} className="button-primary min-h-10 gap-2"><Plus size={15}/>Usulkan Mitra</button></div>
         </div>
         {tableTools('Cari jurusan, perusahaan, bidang, atau kompetensi...', ['Usulan Baru','Menunggu Persetujuan Hubin','Revisi Teknis','Disetujui','Ditolak'])}
         <DataTable label="Tabel usulan mitra jurusan" minWidth="1160px">
@@ -618,7 +618,7 @@ export default function WakaHumastriPage() {
       <div className="space-y-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div><h2 className="text-base font-bold text-ink">Operasional Teaching Factory dan Unit Produksi</h2><p className="mt-1 text-xs text-muted">Hubin memantau dan mengoordinasikan pelaksanaan Teaching Factory serta Unit Produksi lintas program keahlian; operasional teknis harian tetap dicatat oleh jurusan.</p></div>
-          <div className="flex gap-2"><button type="button" onClick={()=>exportCsv('teaching-factory-preview.csv',filteredTefa)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button><button type="button" onClick={()=>openCreate('tefa')} className="button-primary min-h-10 gap-2"><Plus size={15}/>Tambah Produksi</button></div>
+          <div className="flex gap-2"><button type="button" onClick={()=>exportCsv('teaching-factory.csv',filteredTefa)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button><button type="button" onClick={()=>openCreate('tefa')} className="button-primary min-h-10 gap-2"><Plus size={15}/>Tambah Produksi</button></div>
         </div>
         {tableTools('Cari unit, produk/jasa, atau program...', ['Persiapan','Berjalan','Selesai','Perlu Tindak Lanjut'])}
         <DataTable label="Tabel Teaching Factory" minWidth="1120px">
@@ -716,7 +716,7 @@ export default function WakaHumastriPage() {
       <div className="space-y-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div><h2 className="text-base font-bold text-ink">Penempatan PKL per Program Keahlian</h2><p className="mt-1 text-xs text-muted">Kaprog memetakan siswa ke mitra yang sesuai kompetensi dan mengusulkan pembimbing produktif. Hubin menyiapkan data pengajuan; surat pengantar resmi diterbitkan oleh Kepala TU.</p></div>
-          <div className="flex flex-wrap gap-2"><button type="button" onClick={() => exportCsv('penempatan-pkl-preview.csv', filteredPlacements)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button><button type="button" onClick={() => openCreate('placement')} className="button-primary min-h-10 gap-2"><Plus size={15}/>Tambah Penempatan</button></div>
+          <div className="flex flex-wrap gap-2"><button type="button" onClick={() => exportCsv('penempatan-pkl.csv', filteredPlacements)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button><button type="button" onClick={() => openCreate('placement')} className="button-primary min-h-10 gap-2"><Plus size={15}/>Tambah Penempatan</button></div>
         </div>
         {tableTools('Cari nama siswa, NIS, kelas, atau mitra...', ['Menunggu Penempatan', 'Berjalan', 'Selesai', 'Perlu Penempatan Ulang'])}
         <DataTable label="Tabel penempatan PKL" minWidth="1260px">
@@ -733,7 +733,7 @@ export default function WakaHumastriPage() {
   function renderPartners() {
     return (
       <div className="space-y-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><h2 className="text-base font-bold text-ink">Direktori Mitra Dunia Usaha dan Dunia Industri</h2><p className="mt-1 text-xs text-muted">Referensi mitra sekolah; usulan kemitraan khusus jurusan dicatat pada menu Usulan Mitra & PKS Jurusan.</p></div><div className="flex gap-2"><button type="button" onClick={() => exportCsv('mitra-dudi-preview.csv',filteredPartners)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button><button type="button" onClick={() => openCreate('partner')} className="button-primary min-h-10 gap-2"><Plus size={15}/>Tambah Mitra</button></div></div>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><h2 className="text-base font-bold text-ink">Direktori Mitra Dunia Usaha dan Dunia Industri</h2><p className="mt-1 text-xs text-muted">Referensi mitra sekolah; usulan kemitraan khusus jurusan dicatat pada menu Usulan Mitra & PKS Jurusan.</p></div><div className="flex gap-2"><button type="button" onClick={() => exportCsv('mitra-dudi.csv',filteredPartners)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button><button type="button" onClick={() => openCreate('partner')} className="button-primary min-h-10 gap-2"><Plus size={15}/>Tambah Mitra</button></div></div>
         {tableTools('Cari nama mitra, bidang, atau narahubung...', ['Aktif', 'Perlu Perpanjangan', 'Tidak Aktif'])}
         <DataTable label="Tabel mitra DUDI" minWidth="1160px">
           <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr><th className="px-3 py-3">No.</th><th className="px-3 py-3"><SortButton label="Nama Mitra" column="name" sort={sort} onSort={toggleSort}/></th><th className="px-3 py-3">Bidang Industri</th><th className="px-3 py-3">Narahubung</th><th className="px-3 py-3">Kontak</th><th className="px-3 py-3">Bentuk Kerja Sama</th><th className="px-3 py-3">MoU Berlaku Sampai</th><th className="px-3 py-3">Status</th><th className="px-3 py-3">Aksi</th></tr></thead>
@@ -749,7 +749,7 @@ export default function WakaHumastriPage() {
   function renderMonitoring() {
     return (
       <div className="space-y-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><h2 className="text-base font-bold text-ink">Monitoring Jurnal & Nilai PKL</h2><p className="mt-1 text-xs text-muted">Menu ini hanya tersedia bagi guru yang ditunjuk Hubin. Daftar data dibatasi pada kelas sesuai penugasan.</p></div><div className="flex gap-2"><button type="button" onClick={()=>exportCsv('monitoring-pkl-preview.csv',filteredMonitorings)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button><button type="button" onClick={()=>openCreate('monitoring')} className="button-primary min-h-10 gap-2"><Plus size={15}/>Tambah Monitoring</button></div></div>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><h2 className="text-base font-bold text-ink">Monitoring Jurnal & Nilai PKL</h2><p className="mt-1 text-xs text-muted">Menu ini hanya tersedia bagi guru yang ditunjuk Hubin. Daftar data dibatasi pada kelas sesuai penugasan.</p></div><div className="flex gap-2"><button type="button" onClick={()=>exportCsv('monitoring-pkl.csv',filteredMonitorings)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button><button type="button" onClick={()=>openCreate('monitoring')} className="button-primary min-h-10 gap-2"><Plus size={15}/>Tambah Monitoring</button></div></div>
         {tableTools('Cari nama siswa, kelas, mitra, atau catatan...', ['Belum Diisi', 'Menunggu Validasi', 'Tervalidasi'])}
         <DataTable label="Tabel monitoring jurnal teknis dan nilai akhir PKL" minWidth="1440px">
           <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr><th className="px-3 py-3">No.</th><th className="px-3 py-3"><SortButton label="Tanggal" column="date" sort={sort} onSort={toggleSort}/></th><th className="px-3 py-3">Peserta Didik</th><th className="px-3 py-3">Kelas</th><th className="px-3 py-3">Program</th><th className="px-3 py-3">Mitra</th><th className="px-3 py-3">Jurnal / Logbook</th><th className="px-3 py-3">Kunjungan Sekolah</th><th className="px-3 py-3">Kompetensi Teknis</th><th className="px-3 py-3">Nilai Akhir PKL</th><th className="px-3 py-3">Catatan</th><th className="px-3 py-3">Aksi</th></tr></thead>
@@ -768,7 +768,7 @@ export default function WakaHumastriPage() {
       <div className="space-y-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div><h2 className="text-base font-bold text-ink">Job Fair & Rekrutmen Bersama Tingkat Sekolah</h2><p className="mt-1 text-xs text-muted">Hubin mengoordinasikan perusahaan/HRD, kebutuhan rekrutmen massal, peserta, dan rekap penempatan lulusan lintas jurusan.</p></div>
-          <div className="flex gap-2"><button type="button" onClick={()=>exportCsv('job-fair-rekrutmen-sekolah-preview.csv',filteredJobFairs)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button><button type="button" onClick={()=>openCreate('jobfair')} className="button-primary min-h-10 gap-2"><Plus size={15}/>Tambah Kegiatan</button></div>
+          <div className="flex gap-2"><button type="button" onClick={()=>exportCsv('job-fair-rekrutmen-sekolah.csv',filteredJobFairs)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button><button type="button" onClick={()=>openCreate('jobfair')} className="button-primary min-h-10 gap-2"><Plus size={15}/>Tambah Kegiatan</button></div>
         </div>
         {tableTools('Cari nama Job Fair atau tempat kegiatan...',['Persiapan','Berjalan','Selesai','Ditunda'])}
         <DataTable label="Tabel Job Fair dan rekrutmen sekolah" minWidth="1080px">
@@ -786,7 +786,7 @@ export default function WakaHumastriPage() {
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="inline-flex rounded-lg border border-line bg-slate-50 p-1"><button type="button" onClick={()=>{setBkkTab('lowongan');setQuery('');setStatusFilter('Semua Status');}} className={'rounded-md px-3 py-2 text-xs font-semibold '+(isJobs?'bg-white text-brand-700 shadow-sm':'text-muted')}>Lowongan Kerja</button><button type="button" onClick={()=>{setBkkTab('tracer');setQuery('');setStatusFilter('Semua Status');}} className={'rounded-md px-3 py-2 text-xs font-semibold '+(!isJobs?'bg-white text-brand-700 shadow-sm':'text-muted')}>Tracer Study Alumni</button></div>
-          <button type="button" onClick={()=>exportCsv(isJobs?'lowongan-bkk-preview.csv':'tracer-study-preview.csv',rows)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button>
+          <button type="button" onClick={()=>exportCsv(isJobs?'lowongan-bkk.csv':'tracer-study.csv',rows)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button>
         </div>
         {isJobs ? (
           <>
@@ -813,13 +813,13 @@ export default function WakaHumastriPage() {
   function renderPrograms() {
     return (
       <div className="space-y-4">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"><div><h2 className="text-base font-bold text-ink">Monitoring Program Keahlian</h2><p className="mt-1 text-xs text-muted">Hubin memantau perkembangan program keahlian dari sisi kemitraan industri, keselarasan kebutuhan DUDI, dan tindak lanjut tingkat sekolah.</p></div><button type="button" onClick={()=>exportCsv('monitoring-program-keahlian-preview.csv',filteredPrograms)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button></div>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"><div><h2 className="text-base font-bold text-ink">Monitoring Program Keahlian</h2><p className="mt-1 text-xs text-muted">Hubin memantau perkembangan program keahlian dari sisi kemitraan industri, keselarasan kebutuhan DUDI, dan tindak lanjut tingkat sekolah.</p></div><button type="button" onClick={()=>exportCsv('monitoring-program-keahlian.csv',filteredPrograms)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button></div>
         {tableTools('Cari program, kepala program, atau program unggulan...',['Aktif','Perlu Evaluasi','Tidak Aktif'])}
         <DataTable label="Tabel monitoring program keahlian" minWidth="1120px">
           <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr><th className="px-3 py-3">No.</th><th className="px-3 py-3"><SortButton label="Program Keahlian" column="program" sort={sort} onSort={toggleSort}/></th><th className="px-3 py-3">Kode</th><th className="px-3 py-3">Kepala Program</th><th className="px-3 py-3">Jumlah Siswa</th><th className="px-3 py-3">Sertifikasi</th><th className="px-3 py-3">UKK</th><th className="px-3 py-3">Teaching Factory / Unggulan</th><th className="px-3 py-3">Status</th><th className="px-3 py-3">Aksi</th></tr></thead>
           <tbody className="divide-y divide-line">{filteredPrograms.map((item,index)=><tr key={item.id} className="align-top hover:bg-slate-50/70"><td className="px-3 py-3 text-muted">{index+1}</td><td className="px-3 py-3 font-semibold text-ink">{item.program}</td><td className="px-3 py-3">{item.code}</td><td className="px-3 py-3">{item.head}</td><td className="px-3 py-3 text-center tabular-nums">{item.students}</td><td className="px-3 py-3">{item.certification}</td><td className="px-3 py-3"><Status value={item.ukk}/></td><td className="max-w-[240px] whitespace-normal px-3 py-3">{item.teachingFactory}</td><td className="px-3 py-3"><Status value={item.status}/></td><td className="px-3 py-3"><button type="button" onClick={()=>openEdit('program',item)} className="font-semibold text-brand-700 hover:underline">Edit</button></td></tr>)}{!filteredPrograms.length&&<TableEmpty colSpan={10}>Program keahlian tidak ditemukan.</TableEmpty>}</tbody>
         </DataTable>
-        <p className="text-[10px] text-muted">Angka peserta didik, sertifikasi, UKK, dan program unggulan adalah data contoh untuk preview. Kewenangan pembaruan data induk siswa dan aset tetap mengikuti role masing-masing.</p>
+        <p className="text-[10px] text-muted">Indikator ditampilkan dari catatan program keahlian yang tersedia di Google Sheets. Data master siswa dan aset dikelola oleh role yang berwenang.</p>
       </div>
     );
   }
@@ -849,8 +849,8 @@ export default function WakaHumastriPage() {
       {activeModule === 'mitra' && renderPartners()}
       {activeModule === 'tefa' && renderTefa()}
       {activeModule === 'program' && renderPrograms()}
-      <div className="border-t border-line pt-3 text-[10px] leading-5 text-muted">Mode preview: data mitra, siswa, PKL, alumni, dan program keahlian pada halaman ini masih berupa simulasi browser dan belum tersimpan ke Google Sheets.</div>
-      {modal && <Modal key={modal.kind + ':' + (editingId || 'new')} title={modal.title} description="Data contoh untuk simulasi preview." fields={modal.fields} record={modal.record} onClose={() => { setModal(null); setEditingId(null); }} onSubmit={saveModal} submitLabel="Simpan simulasi"/>}
+      <div className="border-t border-line pt-3 text-[10px] leading-5 text-muted">Data Hubin dan Kaprog dibaca serta disimpan melalui Google Sheets.</div>
+      {modal && <Modal key={modal.kind + ':' + (editingId || 'new')} title={modal.title} description="Data disimpan ke Google Sheets melalui GAS." fields={modal.fields} record={modal.record} onClose={() => { setModal(null); setEditingId(null); }} onSubmit={saveModal} submitLabel="Simpan ke Google Sheets"/>}
     </div>
   );
 }
