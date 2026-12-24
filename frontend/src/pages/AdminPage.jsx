@@ -168,6 +168,7 @@ export default function AdminPage() {
   const [notice, setNotice] = useState(null);
   const [modal, setModal] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [studentAccountsBusy, setStudentAccountsBusy] = useState(false);
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -663,6 +664,36 @@ export default function AdminPage() {
       setSwitchBusy(false);
     }
   }
+
+  async function handleProvisionStudentAccounts() {
+    const candidates = records.Siswa.filter((student) =>
+      isActive(student.isActive) && String(student.nis || '').trim() && String(student.studentId || '').trim()
+    );
+    const existingStudentUsernames = new Set(users.filter((user) => user.roles?.includes('SISWA')).map((user) => String(user.username || '').trim().toLowerCase()));
+    const pending = candidates.filter((student) => !existingStudentUsernames.has(String(student.nis).trim().toLowerCase()));
+    if (!pending.length) {
+      showNotice('Semua siswa aktif yang memiliki NIS sudah mempunyai akun.', 'success');
+      return;
+    }
+    if (!window.confirm(`Buat akun untuk ${pending.length} siswa aktif yang memiliki NIS? Username menggunakan NIS dan semua akun wajib mengganti password saat login pertama.`)) return;
+    const password = window.prompt('Masukkan password awal akun siswa (minimal 10 karakter):');
+    if (password === null) return;
+    if (String(password).length < 10 || String(password).length > 128) {
+      showNotice('Password awal harus 10–128 karakter.', 'error');
+      return;
+    }
+    setStudentAccountsBusy(true);
+    try {
+      const result = await api.provisionStudentAccounts(pending, password, token);
+      await refreshAll(false);
+      showNotice(`Berhasil membuat ${result.createdCount} akun siswa. ${result.skippedCount} akun dilewati karena sudah ada.`);
+    } catch (error) {
+      showNotice(error.message || 'Akun siswa belum berhasil dibuat.', 'error');
+    } finally {
+      setStudentAccountsBusy(false);
+    }
+  }
+
   async function handleResetPassword(targetUser) {
     if (!window.confirm(`Reset password untuk ${targetUser.fullName}? Password sementara akan langsung ditampilkan. Password lama tidak berlaku lagi.`)) return;
     try {
@@ -1382,7 +1413,7 @@ export default function AdminPage() {
 
       {section === 'users' && (
         <section className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm">
-          <div className="flex flex-col gap-3 border-b border-line p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5"><div><h2 className="text-sm font-semibold text-ink">Pengguna & guru</h2><p className="mt-1 text-xs text-muted">Akun guru dikelola di sini. Satu akun dapat memiliki lebih dari satu peran.</p></div><button type="button" onClick={() => openUserModal()} className="button-primary inline-flex items-center justify-center gap-2"><Plus size={16} />Tambah pengguna</button></div>
+          <div className="flex flex-col gap-3 border-b border-line p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5"><div><h2 className="text-sm font-semibold text-ink">Pengguna & guru</h2><p className="mt-1 text-xs text-muted">Akun guru dikelola di sini. Satu akun dapat memiliki lebih dari satu peran.</p></div><div className="flex flex-wrap items-center gap-2"><button type="button" onClick={handleProvisionStudentAccounts} disabled={studentAccountsBusy || loading} className="button-secondary inline-flex items-center justify-center gap-2 disabled:opacity-60"><GraduationCap size={16} />{studentAccountsBusy ? 'Membuat akun…' : 'Buat akun siswa'}</button><button type="button" onClick={() => openUserModal()} className="button-primary inline-flex items-center justify-center gap-2"><Plus size={16} />Tambah pengguna</button></div></div>
           <div className="border-b border-line px-4 py-3 sm:px-5"><AdvancedTableToolbar search={search} onSearch={(v)=>{setSearch(v);setPage(1);}} columns={userFilterColumns} filterKey={filterKey} onFilterKey={(v)=>{setFilterKey(v);setPage(1);}} filterValue={filterValue} onFilterValue={(v)=>{setFilterValue(v);setPage(1);}} sortKey={sortKey} onSortKey={(v)=>{setSortKey(v);setPage(1);}} sortDirection={sortDirection} onSortDirection={(v)=>{setSortDirection(v);setPage(1);}} onReset={()=>{setSearch('');setFilterKey('');setFilterValue('');setSortKey('');setSortDirection('asc');setPage(1);}} /></div>
           <div className="w-full max-w-full overflow-x-auto" role="region" aria-label="Daftar pengguna dan guru" tabIndex={0}><table className="mobile-card-table mobile-card-table-admin-users w-full min-w-[700px] table-auto text-left"><thead className="bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-400"><tr><th className="px-5 py-3">Pengguna</th><th className="px-4 py-3">Hak akses</th><th className="px-4 py-3">Status</th><th className="px-5 py-3 text-right">Aksi</th></tr></thead><tbody key={page} className="divide-y divide-line pagination-content-enter">{userPageRows.map((item) => <tr key={item.userId} className="hover:bg-slate-50/70"><td data-label="Pengguna" className="px-5 py-3"><p className="text-sm font-semibold text-ink">{item.fullName}</p><p className="text-xs text-muted">@{item.username}</p>{item.roles?.includes('KAPROG') && <p className="mt-1 text-[10px] text-brand-700">Program: {(item.jurusanIds || []).map((id) => lookups.jurusan[id] || id).join(', ') || 'Belum ditetapkan'}</p>}</td><td data-label="Hak akses" className="px-4 py-3"><div className="flex flex-wrap gap-1">{item.roles?.map((role) => <span key={role} className="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-semibold text-slate-600">{{ ADMIN: 'Admin', STAF_TU: 'Staf Tata Usaha', BENDAHARA: 'Bendahara', KEPALA_SEKOLAH: 'Kepala Sekolah', WAKA_KURIKULUM: 'Waka Kurikulum', WAKA_KESISWAAN: 'Waka Kesiswaan', WAKASEK_HUBIN: 'Wakasek Hubungan Industri', KAPROG: 'Kepala Program Keahlian (Kaprog)', WAKA_HUMASTRI_KAPROG: 'Kepala Program Keahlian (Kaprog)', GURU_MAPEL: 'Guru Mapel / Produktif', WALI_KELAS: 'Wali Kelas', GURU_BK: 'Guru BK', SISWA: 'Siswa',  }[role] || role}</span>)}</div></td><TableCell dataLabel="Status"><span className={`rounded-full px-2 py-1 text-[10px] font-semibold ${isActive(item.isActive) ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>{displayBoolean(item.isActive)}</span></TableCell><td data-label="Aksi" className="px-5 py-3"><div className="flex justify-end gap-1"><button type="button" title="Edit akun" onClick={() => openUserModal(item)} className="icon-button"><Pencil size={15} /></button><button type="button" title="Reset password" onClick={() => handleResetPassword(item)} className="icon-button"><KeyRound size={15} /></button></div></td></tr>)}</tbody></table></div>
           <Pagination page={page} pageSize={pageSize} total={filteredUsers.length} onPageChange={setPage} onPageSizeChange={(size) => { setPageSize(size); setPage(1); }} />
