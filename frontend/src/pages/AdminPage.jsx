@@ -1076,7 +1076,7 @@ export default function AdminPage() {
             <StatCard label="Kelas aktif" value={adminOverview.activeClasses} helper="Rombongan belajar" icon={School} tone="green"/>
             <StatCard label="Guru mapel" value={adminOverview.activeTeachers} helper="Akun guru aktif" icon={GraduationCap} tone="slate"/>
             <StatCard label="Mapel aktif" value={adminOverview.activeSubjects} helper="Semua kelompok mapel" icon={BookOpen} tone="amber"/>
-            <StatCard label="Penugasan" value={adminOverview.activeAssignments} helper={`${activeYear} · ${activeSemester === 'GANJIL' ? 'Ganjil' : 'Genap'}`} icon={ClipboardList}/>
+            <StatCard label="Penugasan" value={adminOverview.activeAssignments} helper={<><span className="whitespace-nowrap">{activeYear}</span> · {activeSemester === 'GANJIL' ? 'Ganjil' : 'Genap'}</>} icon={ClipboardList}/>
           </div>
 
           <div className="grid min-w-0 gap-4 xl:grid-cols-[11fr_9fr]">
@@ -1084,7 +1084,7 @@ export default function AdminPage() {
               <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h2 className="text-sm font-bold text-ink">Kelengkapan e-Rapor</h2>
-                  <p className="mt-1 text-[11px] text-muted">{activeYear} · Semester {activeSemester === 'GANJIL' ? 'Ganjil' : 'Genap'}</p>
+                  <p className="mt-1 text-[11px] text-muted"><span className="whitespace-nowrap">{activeYear}</span> · Semester {activeSemester === 'GANJIL' ? 'Ganjil' : 'Genap'}</p>
                 </div>
                 <button type="button" onClick={refreshCompleteness} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-brand-700 transition hover:bg-brand-50">
                   <RefreshCw size={13}/> Perbarui
@@ -1129,7 +1129,7 @@ export default function AdminPage() {
                 </span>
                 <button type="button" onClick={() => setSection('lock')} className="text-xs font-semibold text-brand-700 hover:underline">Pengaturan</button>
               </div>
-              <div className="mt-4 grid grid-cols-3 gap-2 border-t border-line pt-4">
+              <div className="mt-4 grid siakad-auto-grid-compact gap-2 border-t border-line pt-4">
                 <div><p className="text-[10px] text-muted">Jurusan</p><p className="mt-1 text-lg font-bold tabular-nums text-ink">{adminOverview.activeMajors}</p></div>
                 <div><p className="text-[10px] text-muted">Pengguna</p><p className="mt-1 text-lg font-bold tabular-nums text-ink">{adminOverview.activeUsers}</p></div>
                 <div><p className="text-[10px] text-muted">Penugasan</p><p className="mt-1 text-lg font-bold tabular-nums text-ink">{adminOverview.activeAssignments}</p></div>
