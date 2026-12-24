@@ -1,23 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../AuthContext.jsx';
+import { api } from '../api.js';
+import { useSheetCollection } from '../utils/useSheetCollection.js';
 import {
   Bell, BookOpen, CalendarDays, CheckCircle2, ChevronRight, Clock3,
   CreditCard, FileText, GraduationCap, MapPin, ShieldCheck, TrendingUp,
   UserRound, Wallet, ClipboardList, Download, Send
 } from 'lucide-react';
-import { readLearningPreviewStore, saveLearningSubmission, learningPreviewUpdateEvent } from '../utils/learningPreviewStore.js';
 import AcademicCalendarMini from '../components/AcademicCalendarMini.jsx';
-
-const PKL_JOURNAL_STORAGE_KEY = 'siakad.student.pkl-journal.preview.v1';
-
-function readStudentPklJournal() {
-  try {
-    const rows = JSON.parse(window.localStorage.getItem(PKL_JOURNAL_STORAGE_KEY) || '[]');
-    return Array.isArray(rows) ? rows : [];
-  } catch {
-    return [];
-  }
-}
 
 const navItems = [
   { id: 'ringkasan', label: 'Ringkasan', icon: GraduationCap },
@@ -31,80 +21,6 @@ const navItems = [
 ];
 
 const weekDays = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat'];
-
-const timetable = {
-  Senin: [
-    ['07.00–08.30', 'Pemrograman Dasar', 'Lab Komputer 1', 'Bu Rina'],
-    ['08.30–10.00', 'Bahasa Indonesia', 'Ruang X-RPL.1', 'Pak Dedi'],
-    ['10.15–11.45', 'Informatika', 'Lab Komputer 1', 'Pak Arif'],
-    ['12.30–14.00', 'Pendidikan Pancasila', 'Ruang X-RPL.1', 'Bu Sari']
-  ],
-  Selasa: [
-    ['07.00–08.30', 'Matematika', 'Ruang X-RPL.1', 'Pak Budi'],
-    ['08.30–10.00', 'Dasar-Dasar Kejuruan', 'Lab Komputer 2', 'Bu Rina'],
-    ['10.15–11.45', 'Bahasa Inggris', 'Ruang X-RPL.1', 'Bu Maya'],
-    ['12.30–14.00', 'PJOK', 'Lapangan', 'Pak Andi']
-  ],
-  Rabu: [
-    ['07.00–08.30', 'Pemrograman Dasar', 'Lab Komputer 1', 'Bu Rina'],
-    ['08.30–10.00', 'Sejarah', 'Ruang X-RPL.1', 'Pak Dedi'],
-    ['10.15–11.45', 'Seni Budaya', 'Ruang X-RPL.1', 'Bu Sari'],
-    ['12.30–14.00', 'Dasar-Dasar Kejuruan', 'Lab Komputer 2', 'Bu Rina']
-  ],
-  Kamis: [
-    ['07.00–08.30', 'Matematika', 'Ruang X-RPL.1', 'Pak Budi'],
-    ['08.30–10.00', 'Pendidikan Agama', 'Ruang X-RPL.1', 'Ust. Rahmat'],
-    ['10.15–11.45', 'Bahasa Inggris', 'Ruang X-RPL.1', 'Bu Maya'],
-    ['12.30–14.00', 'Projek Kreatif', 'Lab Komputer 1', 'Pak Arif']
-  ],
-  Jumat: [
-    ['07.00–08.00', 'Pembiasaan & Literasi', 'Lapangan', 'Wali Kelas'],
-    ['08.00–09.30', 'Dasar-Dasar Kejuruan', 'Lab Komputer 2', 'Bu Rina'],
-    ['09.45–11.15', 'Bahasa Indonesia', 'Ruang X-RPL.1', 'Pak Dedi']
-  ]
-};
-
-const grades = [
-  { subject: 'Matematika', score: 88, status: 'Tuntas' },
-  { subject: 'Bahasa Indonesia', score: 86, status: 'Tuntas' },
-  { subject: 'Bahasa Inggris', score: 84, status: 'Tuntas' },
-  { subject: 'Pemrograman Dasar', score: 92, status: 'Tuntas' },
-  { subject: 'Dasar-Dasar Kejuruan', score: 89, status: 'Tuntas' },
-  { subject: 'Pendidikan Pancasila', score: 85, status: 'Tuntas' }
-];
-
-const announcements = [
-  {
-    id: 1,
-    category: 'Akademik',
-    date: '22 Desember 2026',
-    title: 'Pengingat pengumpulan tugas projek',
-    summary: 'Pastikan seluruh berkas projek sudah dikumpulkan melalui guru mata pelajaran.',
-    detail: 'Pengumpulan projek akhir semester dilakukan melalui guru mata pelajaran masing-masing. Periksa kembali nama file dan kelengkapan tugas sebelum dikirim. Siswa yang mengalami kendala dapat menghubungi guru pengampu.'
-  },
-  {
-    id: 2,
-    category: 'Kesiswaan',
-    date: '19 Desember 2026',
-    title: 'Informasi kegiatan Jumat Bersih',
-    summary: 'Setiap kelas membawa perlengkapan kebersihan sesuai pembagian wali kelas.',
-    detail: 'Kegiatan Jumat Bersih dilaksanakan bersama di lingkungan sekolah. Ketua kelas diminta mengoordinasikan perlengkapan dan pembagian area bersama wali kelas.'
-  },
-  {
-    id: 3,
-    category: 'Sekolah',
-    date: '16 Desember 2026',
-    title: 'Pembaruan kalender akademik',
-    summary: 'Periksa agenda sekolah dan tanggal penting pada kalender akademik.',
-    detail: 'Kalender akademik dapat berubah mengikuti kebijakan sekolah dan dinas pendidikan. Gunakan informasi kalender pada aplikasi sebagai rujukan terbaru dan perhatikan pengumuman perubahan.'
-  }
-];
-
-const payments = [
-  { name: 'SPP Desember 2026', due: '10 Desember 2026', amount: 'Rp150.000', status: 'Lunas' },
-  { name: 'Kegiatan Semester', due: '20 Desember 2026', amount: 'Rp75.000', status: 'Menunggu verifikasi' },
-  { name: 'SPP Januari 2027', due: '10 Januari 2027', amount: 'Rp150.000', status: 'Belum dibayar' }
-];
 
 function SectionTitle({ eyebrow, title, description, action }) {
   return (
