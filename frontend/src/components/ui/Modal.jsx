@@ -1,0 +1,63 @@
+import { useEffect, useRef } from 'react';
+import { X } from 'lucide-react';
+
+const sizes = { sm: 'max-w-sm', md: 'max-w-lg', lg: 'max-w-2xl', xl: 'max-w-4xl', full: 'max-w-6xl' };
+
+export default function Modal({
+  open, onClose, title, description, children, footer, size = 'md',
+  busy = false, variant = 'dialog', closeOnOverlay = true, className = ''
+}) {
+  const panelRef = useRef(null);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const previous = document.activeElement;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const frame = requestAnimationFrame(() => {
+      const target = panelRef.current?.querySelector('[autofocus], input, select, textarea, button');
+      target?.focus();
+    });
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape' && !busy) onClose?.();
+      if (event.key !== 'Tab') return;
+      const items = panelRef.current?.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [href], [tabindex]:not([tabindex="-1"])');
+      if (!items?.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('keydown', onKeyDown);
+      document.body.style.overflow = previousOverflow;
+      previous?.focus?.();
+    };
+  }, [open, busy, onClose]);
+
+  if (!open) return null;
+  const alert = variant === 'alert';
+  return (
+    <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-slate-950/45 p-3 backdrop-blur-[3px] sm:p-5"
+      onMouseDown={(event) => { if (closeOnOverlay && event.target === event.currentTarget && !busy) onClose?.(); }}>
+      <section ref={panelRef} role={alert ? 'alertdialog' : 'dialog'} aria-modal="true"
+        aria-labelledby="shared-modal-title" aria-describedby={description ? 'shared-modal-description' : undefined}
+        className={`my-auto flex max-h-[min(90dvh,900px)] w-full ${sizes[size] || sizes.md} flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_24px_72px_rgba(15,23,42,.2)] animate-[modal-in_180ms_ease-out] ${className}`}>
+        <header className="flex shrink-0 items-start justify-between gap-4 border-b border-line px-5 py-4 sm:px-6">
+          <div className="min-w-0">
+            <h2 id="shared-modal-title" className="text-base font-semibold tracking-tight text-ink">{title}</h2>
+            {description && <p id="shared-modal-description" className="mt-1 text-sm leading-5 text-muted">{description}</p>}
+          </div>
+          <button type="button" onClick={onClose} disabled={busy} aria-label="Tutup dialog"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted transition hover:bg-canvas hover:text-ink disabled:opacity-50">
+            <X size={18}/>
+          </button>
+        </header>
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6">{children}</div>
+        {footer && <footer className="flex shrink-0 flex-col-reverse gap-2 border-t border-line bg-slate-50/70 px-5 py-4 sm:flex-row sm:justify-end sm:px-6">{footer}</footer>}
+      </section>
+    </div>
+  );
+}
