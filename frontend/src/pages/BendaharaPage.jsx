@@ -1,66 +1,17 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { useAuth } from '../AuthContext.jsx';
+import { api } from '../api.js';
+import { useSheetCollection } from '../utils/useSheetCollection.js';
 import {
   AlertTriangle, BarChart3, CalendarDays, Check, CheckCircle2, ChevronRight, Settings2,
   CreditCard, Download, Eye, FileText, Pencil, Plus, Power, Printer,
   Receipt, Search, ShieldCheck, Users, Wallet, XCircle
 } from 'lucide-react';
 import Modal from '../components/Modal.jsx';
-import { readAttendancePreviewStore } from '../utils/attendancePreviewStore.js';
-import { readGtkDirectoryPreview } from '../utils/gtkPreviewStore.js';
 import { getAcademicCalendarEvents } from '../components/academicCalendarData.js';
 
-const STORAGE_KEY = 'siakad.bendahara.preview.v2';
-const PAYROLL_STORAGE_KEY = 'siakad.bendahara.payroll.preview.v1';
 
-const INITIAL_HONOR_COMPONENTS = [
-  { id: 'HON-001', name: 'Honor Tetap Bulanan', category: 'Honor Bulanan', type: 'Pendapatan', unit: 'per bulan', defaultAmount: 0, description: 'Honor rutin bulanan sesuai kesepakatan kerja atau keputusan sekolah.', status: 'Aktif' },
-  { id: 'HON-002', name: 'Honor Jam Mengajar Teori', category: 'Pembelajaran', type: 'Pendapatan', unit: 'per jam', defaultAmount: 0, description: 'Pembayaran beban tatap muka mata pelajaran teori di kelas.', status: 'Aktif' },
-  { id: 'HON-003', name: 'Honor Jam Mengajar Produktif', category: 'Pembelajaran', type: 'Pendapatan', unit: 'per jam', defaultAmount: 0, description: 'Pembayaran jam pembelajaran produktif atau praktik kejuruan.', status: 'Aktif' },
-  { id: 'HON-004', name: 'Honor Jam Tambahan / Kelebihan Mengajar', category: 'Pembelajaran', type: 'Pendapatan', unit: 'per jam', defaultAmount: 0, description: 'Jam mengajar tambahan di luar beban yang telah ditetapkan.', status: 'Aktif' },
-  { id: 'HON-005', name: 'Honor Wali Kelas', category: 'Tugas Tambahan', type: 'Pendapatan', unit: 'per bulan', defaultAmount: 0, description: 'Tugas pendampingan, administrasi, dan pembinaan satu rombongan belajar.', status: 'Aktif' },
-  { id: 'HON-006', name: 'Honor Guru Piket', category: 'Tugas Tambahan', type: 'Pendapatan', unit: 'per hari', defaultAmount: 0, description: 'Pelaksanaan tugas piket, pemantauan ketertiban, dan layanan harian sekolah.', status: 'Aktif' },
-  { id: 'HON-007', name: 'Honor Pembina Ekstrakurikuler', category: 'Tugas Tambahan', type: 'Pendapatan', unit: 'per kegiatan', defaultAmount: 0, description: 'Pembinaan dan pendampingan kegiatan ekstrakurikuler.', status: 'Aktif' },
-  { id: 'HON-008', name: 'Honor Pembina OSIS / MPK', category: 'Tugas Tambahan', type: 'Pendapatan', unit: 'per bulan', defaultAmount: 0, description: 'Pembinaan organisasi dan kegiatan kesiswaan.', status: 'Aktif' },
-  { id: 'HON-009', name: 'Honor Koordinator Kurikulum', category: 'Tugas Tambahan', type: 'Pendapatan', unit: 'per bulan', defaultAmount: 0, description: 'Tugas koordinasi administrasi dan pelaksanaan kurikulum.', status: 'Aktif' },
-  { id: 'HON-010', name: 'Honor Koordinator Kesiswaan', category: 'Tugas Tambahan', type: 'Pendapatan', unit: 'per bulan', defaultAmount: 0, description: 'Tugas koordinasi program pembinaan dan kegiatan kesiswaan.', status: 'Aktif' },
-  { id: 'HON-011', name: 'Honor Koordinator Hubin / PKL', category: 'Tugas Tambahan', type: 'Pendapatan', unit: 'per bulan', defaultAmount: 0, description: 'Koordinasi hubungan industri, kemitraan, dan administrasi PKL.', status: 'Aktif' },
-  { id: 'HON-012', name: 'Honor Kepala Program Keahlian', category: 'Tugas Tambahan', type: 'Pendapatan', unit: 'per bulan', defaultAmount: 0, description: 'Tugas pengelolaan program keahlian, perangkat praktik, dan koordinasi jurusan.', status: 'Aktif' },
-  { id: 'HON-013', name: 'Honor Kepala Bengkel / Laboratorium', category: 'Tugas Tambahan', type: 'Pendapatan', unit: 'per bulan', defaultAmount: 0, description: 'Pengelolaan ruang praktik, alat, keselamatan, dan jadwal penggunaan.', status: 'Aktif' },
-  { id: 'HON-014', name: 'Honor Laboran / Teknisi', category: 'Tugas Tambahan', type: 'Pendapatan', unit: 'per bulan', defaultAmount: 0, description: 'Penyiapan, pemeliharaan, dan dukungan teknis laboratorium atau bengkel.', status: 'Aktif' },
-  { id: 'HON-015', name: 'Honor Pengelola Perpustakaan', category: 'Tugas Tambahan', type: 'Pendapatan', unit: 'per bulan', defaultAmount: 0, description: 'Pengelolaan layanan, koleksi, dan administrasi perpustakaan.', status: 'Aktif' },
-  { id: 'HON-016', name: 'Honor Operator Dapodik / Data Sekolah', category: 'Tugas Tambahan', type: 'Pendapatan', unit: 'per bulan', defaultAmount: 0, description: 'Pemutakhiran, validasi, dan sinkronisasi data pokok pendidikan.', status: 'Aktif' },
-  { id: 'HON-017', name: 'Honor Operator ANBK / Asesmen', category: 'Asesmen & Ujian', type: 'Pendapatan', unit: 'per kegiatan', defaultAmount: 0, description: 'Persiapan perangkat, data peserta, dan administrasi asesmen.', status: 'Aktif' },
-  { id: 'HON-018', name: 'Honor Proktor / Teknisi Ujian', category: 'Asesmen & Ujian', type: 'Pendapatan', unit: 'per kegiatan', defaultAmount: 0, description: 'Dukungan teknis pelaksanaan ujian atau asesmen berbasis komputer.', status: 'Aktif' },
-  { id: 'HON-019', name: 'Honor Pengawas Ujian', category: 'Asesmen & Ujian', type: 'Pendapatan', unit: 'per sesi', defaultAmount: 0, description: 'Pengawasan peserta selama sesi ujian atau asesmen.', status: 'Aktif' },
-  { id: 'HON-020', name: 'Honor Penyusun Soal', category: 'Asesmen & Ujian', type: 'Pendapatan', unit: 'per paket', defaultAmount: 0, description: 'Penyusunan kisi-kisi, naskah soal, dan perangkat penilaian.', status: 'Aktif' },
-  { id: 'HON-021', name: 'Honor Koreksi / Pengolahan Nilai', category: 'Asesmen & Ujian', type: 'Pendapatan', unit: 'per paket', defaultAmount: 0, description: 'Pemeriksaan hasil ujian, analisis, dan pengolahan nilai.', status: 'Aktif' },
-  { id: 'HON-022', name: 'Honor Panitia PPDB / SPMB', category: 'Kepanitiaan & Kegiatan', type: 'Pendapatan', unit: 'per kegiatan', defaultAmount: 0, description: 'Tugas kepanitiaan penerimaan murid baru.', status: 'Aktif' },
-  { id: 'HON-023', name: 'Honor Panitia MPLS', category: 'Kepanitiaan & Kegiatan', type: 'Pendapatan', unit: 'per kegiatan', defaultAmount: 0, description: 'Persiapan dan pelaksanaan masa pengenalan lingkungan sekolah.', status: 'Aktif' },
-  { id: 'HON-024', name: 'Honor Panitia UKK', category: 'Kepanitiaan & Kegiatan', type: 'Pendapatan', unit: 'per kegiatan', defaultAmount: 0, description: 'Pelaksanaan uji kompetensi keahlian dan koordinasi penguji.', status: 'Aktif' },
-  { id: 'HON-025', name: 'Honor Penguji UKK Eksternal / Internal', category: 'Kepanitiaan & Kegiatan', type: 'Pendapatan', unit: 'per peserta / sesi', defaultAmount: 0, description: 'Jasa pengujian kompetensi keahlian sesuai penugasan.', status: 'Aktif' },
-  { id: 'HON-026', name: 'Honor Pembimbing PKL', category: 'PKL & Industri', type: 'Pendapatan', unit: 'per siswa / kunjungan', defaultAmount: 0, description: 'Pembimbingan, monitoring, dan evaluasi peserta didik selama PKL.', status: 'Aktif' },
-  { id: 'HON-027', name: 'Honor Panitia Kegiatan Sekolah', category: 'Kepanitiaan & Kegiatan', type: 'Pendapatan', unit: 'per kegiatan', defaultAmount: 0, description: 'Tugas kepanitiaan acara sekolah, lomba, peringatan, atau kegiatan khusus.', status: 'Aktif' },
-  { id: 'HON-028', name: 'Honor Rapat / Tugas Khusus', category: 'Kepanitiaan & Kegiatan', type: 'Pendapatan', unit: 'per kegiatan', defaultAmount: 0, description: 'Honor kegiatan rapat atau tugas khusus yang ditetapkan sekolah.', status: 'Aktif' },
-  { id: 'HON-029', name: 'Tunjangan Transport', category: 'Tunjangan', type: 'Pendapatan', unit: 'per hari / kegiatan', defaultAmount: 0, description: 'Penggantian transport sesuai kebijakan dan bukti penugasan sekolah.', status: 'Aktif' },
-  { id: 'HON-030', name: 'Tunjangan Komunikasi', category: 'Tunjangan', type: 'Pendapatan', unit: 'per bulan', defaultAmount: 0, description: 'Dukungan biaya komunikasi untuk pelaksanaan tugas tertentu.', status: 'Aktif' },
-  { id: 'HON-031', name: 'Honor Wakil Kepala Sekolah', category: 'Tugas Tambahan', type: 'Pendapatan', unit: 'per bulan', defaultAmount: 0, description: 'Honor atas penugasan wakil kepala sekolah sesuai bidang dan surat keputusan.', status: 'Aktif' },
-  { id: 'HON-032', name: 'Honor Guru BK / Konseling', category: 'Pembelajaran', type: 'Pendapatan', unit: 'per bulan', defaultAmount: 0, description: 'Honor pelaksanaan layanan bimbingan, konseling, dan administrasi BK.', status: 'Aktif' },
-  { id: 'HON-033', name: 'Honor Pengelola Teaching Factory / Unit Produksi', category: 'Tugas Tambahan', type: 'Pendapatan', unit: 'per kegiatan', defaultAmount: 0, description: 'Honor pengelolaan produksi, layanan, pesanan, dan administrasi Teaching Factory.', status: 'Aktif' },
-  { id: 'HON-034', name: 'Honor Pengelola BKK / Job Fair', category: 'Kepanitiaan & Kegiatan', type: 'Pendapatan', unit: 'per kegiatan', defaultAmount: 0, description: 'Honor layanan Bursa Kerja Khusus, pendataan lulusan, dan pelaksanaan Job Fair.', status: 'Aktif' },
-  { id: 'HON-035', name: 'Honor Pembina LKS / Lomba Prestasi', category: 'Kepanitiaan & Kegiatan', type: 'Pendapatan', unit: 'per kegiatan', defaultAmount: 0, description: 'Pembimbingan peserta didik untuk lomba kompetensi atau kegiatan prestasi.', status: 'Aktif' },
-  { id: 'HON-036', name: 'Honor Pengelola UKS', category: 'Tugas Tambahan', type: 'Pendapatan', unit: 'per bulan', defaultAmount: 0, description: 'Pengelolaan layanan kesehatan sekolah dan administrasi UKS.', status: 'Aktif' },
-  { id: 'HON-037', name: 'Honor Pembimbing Kunjungan Industri', category: 'PKL & Industri', type: 'Pendapatan', unit: 'per kegiatan', defaultAmount: 0, description: 'Pendampingan peserta didik selama kegiatan kunjungan industri.', status: 'Aktif' },
-  { id: 'HON-038', name: 'Honor Pengelola E-Rapor / Aplikasi Sekolah', category: 'Tugas Tambahan', type: 'Pendapatan', unit: 'per bulan', defaultAmount: 0, description: 'Pengelolaan teknis aplikasi sekolah, akun, dan dukungan pengguna.', status: 'Aktif' },
-  { id: 'HON-039', name: 'Tunjangan Makan / Harian', category: 'Tunjangan', type: 'Pendapatan', unit: 'per hari', defaultAmount: 0, description: 'Tunjangan konsumsi atau harian sesuai kebijakan sekolah dan kehadiran.', status: 'Aktif' },
-  { id: 'HON-040', name: 'Honor Petugas Kebersihan / Keamanan', category: 'Tugas Tambahan', type: 'Pendapatan', unit: 'per bulan', defaultAmount: 0, description: 'Honor petugas layanan kebersihan atau keamanan sekolah sesuai penugasan.', status: 'Aktif' },
-  { id: 'POT-001', name: 'Potongan PPh 21', category: 'Potongan', type: 'Potongan', unit: 'per periode', defaultAmount: 0, description: 'Potongan pajak penghasilan yang diisi berdasarkan perhitungan atau arahan petugas pajak.', status: 'Aktif' },
-  { id: 'POT-002', name: 'Potongan BPJS Kesehatan', category: 'Potongan', type: 'Potongan', unit: 'per periode', defaultAmount: 0, description: 'Potongan iuran peserta sesuai kepesertaan dan ketentuan yang berlaku.', status: 'Aktif' },
-  { id: 'POT-003', name: 'Potongan BPJS Ketenagakerjaan', category: 'Potongan', type: 'Potongan', unit: 'per periode', defaultAmount: 0, description: 'Potongan iuran pekerja sesuai kepesertaan dan ketentuan yang berlaku.', status: 'Aktif' },
-  { id: 'POT-004', name: 'Potongan Kasbon / Pinjaman', category: 'Potongan', type: 'Potongan', unit: 'per periode', defaultAmount: 0, description: 'Angsuran kasbon atau pinjaman berdasarkan persetujuan tertulis.', status: 'Aktif' },
-  { id: 'POT-005', name: 'Potongan Ketidakhadiran', category: 'Potongan', type: 'Potongan', unit: 'per hari', defaultAmount: 0, description: 'Potongan sesuai aturan kehadiran dan kebijakan tertulis sekolah.', status: 'Aktif' },
-  { id: 'POT-006', name: 'Potongan Lainnya', category: 'Potongan', type: 'Potongan', unit: 'per periode', defaultAmount: 0, description: 'Potongan lain yang memiliki dasar dan persetujuan yang jelas.', status: 'Aktif' }
-];
 
 
 const DEFAULT_HONOR_RATES = [
@@ -94,20 +45,6 @@ const DEFAULT_HONOR_RATES = [
   { id: 'pokja-lainnya', name: 'Pokja Kegiatan Sekolah Lainnya', group: 'Pokja', unit: 'per orang / event', rate: 0, kind: 'pokja', formula: 'Nama kegiatan dapat ditulis saat membuat penugasan' }
 ];
 
-const TEACHING_SCHEDULE_STORAGE_KEY = 'siakad.waka-kurikulum.schedule.preview.v1';
-
-function readTeachingSchedulePreview() {
-  try {
-    const saved = JSON.parse(window.localStorage.getItem(TEACHING_SCHEDULE_STORAGE_KEY) || 'null');
-    return {
-      schedules: Array.isArray(saved?.schedules) ? saved.schedules : [],
-      teacherLoads: Array.isArray(saved?.teacherLoads) ? saved.teacherLoads : []
-    };
-  } catch {
-    return { schedules: [], teacherLoads: [] };
-  }
-}
-
 function normalizePersonName(value) {
   return String(value || '')
     .toLowerCase()
@@ -127,31 +64,6 @@ function weekdayName(dateValue) {
   return ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'][day];
 }
 
-function readPayrollPreview() {
-  try {
-    const saved = JSON.parse(window.localStorage.getItem(PAYROLL_STORAGE_KEY) || 'null');
-    const savedRates = Array.isArray(saved?.rates) ? saved.rates : [];
-    const rates = DEFAULT_HONOR_RATES.map((item) => {
-      const previous = savedRates.find((rate) => rate.id === item.id);
-      return previous ? { ...item, ...previous } : { ...item };
-    });
-    return {
-      components: Array.isArray(saved?.components) ? saved.components : INITIAL_HONOR_COMPONENTS,
-      payrolls: Array.isArray(saved?.payrolls) ? saved.payrolls : [],
-      rates,
-      pokjaPayments: Array.isArray(saved?.pokjaPayments) ? saved.pokjaPayments : [],
-      attendanceDecisions: saved?.attendanceDecisions && typeof saved.attendanceDecisions === 'object' ? saved.attendanceDecisions : {}
-    };
-  } catch { /* use default payroll preview data */ }
-  return {
-    components: INITIAL_HONOR_COMPONENTS,
-    payrolls: [],
-    rates: DEFAULT_HONOR_RATES,
-    pokjaPayments: [],
-    attendanceDecisions: {}
-  };
-}
-
 const MODULES = [
   { id: 'tarif', title: 'Tarif Pembayaran', subtitle: 'Atur jenis dan nominal biaya sekolah', icon: Wallet },
   { id: 'tagihan', title: 'Tagihan Siswa', subtitle: 'Buat tagihan per siswa atau per kelas', icon: FileText },
@@ -168,39 +80,13 @@ const MODULES = [
   { id: 'laporan-penggajian', title: 'Laporan Penggajian', subtitle: 'Rekap beban honor dan pembayaran pegawai', icon: BarChart3 }
 ];
 
-const STUDENT_DIRECTORY = [
-  { student: 'Aditya Pratama', nis: '2601001', className: 'X-RPL.1' },
-  { student: 'Aulia Rahma', nis: '2601002', className: 'X-RPL.1' },
-  { student: 'Bagas Saputra', nis: '2502015', className: 'XI-TKR.1' },
-  { student: 'Citra Lestari', nis: '2403011', className: 'XII-TPM.1' },
-  { student: 'Dimas Firmansyah', nis: '2502022', className: 'XI-RPL.1' }
-];
 
-const INITIAL_TARIFFS = [
-  { id: 'TRF-001', name: 'SPP Bulanan', category: 'SPP', amount: 350000, period: 'Bulanan', status: 'Aktif' },
-  { id: 'TRF-002', name: 'Praktik Bengkel', category: 'Praktik', amount: 150000, period: 'Per Semester', status: 'Aktif' },
-  { id: 'TRF-003', name: 'Daftar Ulang', category: 'Administrasi', amount: 500000, period: 'Tahunan', status: 'Aktif' },
-  { id: 'TRF-004', name: 'Kegiatan Sekolah', category: 'Kegiatan', amount: 100000, period: 'Per Kegiatan', status: 'Nonaktif' }
-];
 
-const INITIAL_BILLS = [
-  { id: 'TAG-2026-1041', student: 'Aditya Pratama', nis: '2601001', className: 'X-RPL.1', item: 'SPP Bulanan', period: 'Desember 2026', amount: 350000, paidAmount: 0, dueDate: '2026-12-10' },
-  { id: 'TAG-2026-1042', student: 'Aulia Rahma', nis: '2601002', className: 'X-RPL.1', item: 'SPP Bulanan', period: 'Desember 2026', amount: 350000, paidAmount: 350000, dueDate: '2026-12-10' },
-  { id: 'TAG-2026-1043', student: 'Bagas Saputra', nis: '2502015', className: 'XI-TKR.1', item: 'Praktik Bengkel', period: 'Semester Ganjil 2026/2027', amount: 150000, paidAmount: 0, dueDate: '2026-12-22' },
-  { id: 'TAG-2026-1044', student: 'Citra Lestari', nis: '2403011', className: 'XII-TPM.1', item: 'SPP Bulanan', period: 'Desember 2026', amount: 350000, paidAmount: 0, dueDate: '2026-12-10' },
-  { id: 'TAG-2026-1045', student: 'Dimas Firmansyah', nis: '2502022', className: 'XI-RPL.1', item: 'SPP Bulanan', period: 'Desember 2026', amount: 350000, paidAmount: 350000, dueDate: '2026-12-10' }
-];
 
-const INITIAL_PAYMENTS = [
-  { id: 'BYR-2026-031', billId: 'TAG-2026-1043', student: 'Bagas Saputra', className: 'XI-TKR.1', item: 'Praktik Bengkel', amount: 150000, date: '2026-12-20', method: 'Transfer bank', reference: 'TRF-SIM-2031', proofName: 'bukti-transfer-simulasi.jpg', status: 'Menunggu Verifikasi' },
-  { id: 'BYR-2026-030', billId: 'TAG-2026-1045', student: 'Dimas Firmansyah', className: 'XI-RPL.1', item: 'SPP Bulanan', amount: 350000, date: '2026-12-19', method: 'Tunai', reference: 'TUNAI-SIM-2030', status: 'Terverifikasi' },
-  { id: 'BYR-2026-029', billId: 'TAG-2026-1042', student: 'Aulia Rahma', className: 'X-RPL.1', item: 'SPP Bulanan', amount: 350000, date: '2026-12-18', method: 'Transfer bank', reference: 'TRF-SIM-2029', proofName: 'bukti-transfer-simulasi.jpg', status: 'Terverifikasi' }
-];
 
-const INITIAL_RECEIPTS = [
-  { id: 'KWT-2026-030', paymentId: 'BYR-2026-030', billId: 'TAG-2026-1045', student: 'Dimas Firmansyah', nis: '2502022', className: 'XI-RPL.1', item: 'SPP Bulanan', amount: 350000, date: '2026-12-19', method: 'Tunai' },
-  { id: 'KWT-2026-029', paymentId: 'BYR-2026-029', billId: 'TAG-2026-1042', student: 'Aulia Rahma', nis: '2601002', className: 'X-RPL.1', item: 'SPP Bulanan', amount: 350000, date: '2026-12-18', method: 'Transfer bank' }
-];
+
+
+
 
 const TARIFF_FIELDS = [
   { name: 'name', label: 'Nama pembayaran', required: true },
@@ -232,21 +118,6 @@ function dateAfterDays(days) {
   const date = new Date();
   date.setDate(date.getDate() + days);
   return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
-}
-
-function readFinancePreview() {
-  try {
-    const saved = JSON.parse(window.localStorage.getItem(STORAGE_KEY) || 'null');
-    if (saved && typeof saved === 'object') {
-      return {
-        tariffs: Array.isArray(saved.tariffs) ? saved.tariffs : INITIAL_TARIFFS,
-        bills: Array.isArray(saved.bills) ? saved.bills : INITIAL_BILLS,
-        payments: Array.isArray(saved.payments) ? saved.payments : INITIAL_PAYMENTS,
-        receipts: Array.isArray(saved.receipts) ? saved.receipts : INITIAL_RECEIPTS
-      };
-    }
-  } catch { /* use preview seed when storage is unavailable */ }
-  return { tariffs: INITIAL_TARIFFS, bills: INITIAL_BILLS, payments: INITIAL_PAYMENTS, receipts: INITIAL_RECEIPTS };
 }
 
 function digitValue(value) {
@@ -324,30 +195,24 @@ function escapeHtml(value) {
 }
 
 export default function BendaharaPage() {
+  const { token } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const activeModule = searchParams.get('module') || '';
   const selected = useMemo(() => MODULES.find((item) => item.id === activeModule), [activeModule]);
-  const [initialFinance] = useState(readFinancePreview);
-  const [tariffs, setTariffs] = useState(() => initialFinance.tariffs);
-  const [bills, setBills] = useState(() => initialFinance.bills);
-  const [payments, setPayments] = useState(() => initialFinance.payments);
-  const [receipts, setReceipts] = useState(() => initialFinance.receipts);
+  const { items: financeRows, setItems: setFinanceRows, status: financeStatus, error: financeError } = useSheetCollection('bendahara.finance', token);
+  const { items: payrollRows, setItems: setPayrollRows, status: payrollStatus, error: payrollError } = useSheetCollection('bendahara.payroll', token);
+  const { items: attendanceEvents, status: attendanceStatus, error: attendanceError } = useSheetCollection('presensi.records', token);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('Semua');
   const [modal, setModal] = useState(null);
   const [detail, setDetail] = useState(null);
   const [notice, setNotice] = useState('');
   const [reportMonth, setReportMonth] = useState(currentMonth);
-  const [payrollSeed] = useState(readPayrollPreview);
-  const [honorComponents, setHonorComponents] = useState(() => payrollSeed.components);
-  const [honorRates, setHonorRates] = useState(() => payrollSeed.rates);
-  const [payrolls, setPayrolls] = useState(() => payrollSeed.payrolls);
-  const [pokjaPayments, setPokjaPayments] = useState(() => payrollSeed.pokjaPayments);
-  const [attendanceDecisions, setAttendanceDecisions] = useState(() => payrollSeed.attendanceDecisions);
-  const [attendancePreview, setAttendancePreview] = useState(readAttendancePreviewStore);
-  const [teachingPreview, setTeachingPreview] = useState(readTeachingSchedulePreview);
+  const [attendancePreview, setAttendancePreview] = useState({ events: [] });
+  const [teachingPreview, setTeachingPreview] = useState({ schedules: [], teacherLoads: [] });
   const [calendarEvents, setCalendarEvents] = useState(() => getAcademicCalendarEvents());
-  const [gtkEmployees, setGtkEmployees] = useState(() => readGtkDirectoryPreview());
+  const [gtkEmployees, setGtkEmployees] = useState([]);
+  const [studentDirectory, setStudentDirectory] = useState([]);
   const [employeeSearch, setEmployeeSearch] = useState('');
   const [employeeDropdownOpen, setEmployeeDropdownOpen] = useState(false);
   const [payrollComposerOpen, setPayrollComposerOpen] = useState(false);
@@ -355,50 +220,75 @@ export default function BendaharaPage() {
   const [pokjaComposerOpen, setPokjaComposerOpen] = useState(false);
   const [pokjaForm, setPokjaForm] = useState({ typeId: 'pokja-asts-asas', eventName: '', date: todayISO(), employeeName: '', duty: '', quantity: '1', rate: '0' });
 
+  const typedFinance = (type) => financeRows.filter((row) => row.recordType === type);
+  const updateFinanceType = (type, updater) => setFinanceRows((current) => {
+    const selectedRows = current.filter((row) => row.recordType === type);
+    const nextRows = typeof updater === 'function' ? updater(selectedRows) : updater;
+    return [...current.filter((row) => row.recordType !== type), ...nextRows.map((row) => ({ ...row, recordType: type }))];
+  });
+  const tariffs = typedFinance('tariff');
+  const bills = typedFinance('bill');
+  const payments = typedFinance('payment');
+  const receipts = typedFinance('receipt');
+  const setTariffs = (updater) => updateFinanceType('tariff', updater);
+  const setBills = (updater) => updateFinanceType('bill', updater);
+  const setPayments = (updater) => updateFinanceType('payment', updater);
+  const setReceipts = (updater) => updateFinanceType('receipt', updater);
+
+  const typedPayroll = (type) => payrollRows.filter((row) => row.recordType === type);
+  const updatePayrollType = (type, updater) => setPayrollRows((current) => {
+    const selectedRows = current.filter((row) => row.recordType === type);
+    const nextRows = typeof updater === 'function' ? updater(selectedRows) : updater;
+    return [...current.filter((row) => row.recordType !== type), ...nextRows.map((row) => ({ ...row, recordType: type }))];
+  });
+  const honorComponents = typedPayroll('component');
+  const setHonorComponents = (updater) => updatePayrollType('component', updater);
+  const storedRates = typedPayroll('rate');
+  const honorRates = DEFAULT_HONOR_RATES.map((item) => ({ ...item, ...(storedRates.find((rate) => rate.id === item.id) || {}) }));
+  const setHonorRates = (updater) => updatePayrollType('rate', (current) => {
+    const base = DEFAULT_HONOR_RATES.map((item) => ({ ...item, ...(current.find((rate) => rate.id === item.id) || {}) }));
+    return typeof updater === 'function' ? updater(base) : updater;
+  });
+  const payrolls = typedPayroll('payroll');
+  const setPayrolls = (updater) => updatePayrollType('payroll', updater);
+  const pokjaPayments = typedPayroll('pokja');
+  const setPokjaPayments = (updater) => updatePayrollType('pokja', updater);
+  const attendanceDecisions = Object.fromEntries(typedPayroll('attendanceDecision').map((item) => [item.key || item.id, item]));
+  const setAttendanceDecisions = (updater) => updatePayrollType('attendanceDecision', (current) => {
+    const currentMap = Object.fromEntries(current.map((item) => [item.key || item.id, item]));
+    const nextMap = typeof updater === 'function' ? updater(currentMap) : updater;
+    return Object.entries(nextMap || {}).map(([key, value]) => ({ ...value, id: key, key }));
+  });
+
+  useEffect(() => { setAttendancePreview({ events: attendanceEvents }); }, [attendanceEvents]);
   useEffect(() => {
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ tariffs, bills, payments, receipts }));
-    } catch {
-      setNotice('Penyimpanan browser penuh atau tidak tersedia. Perubahan hanya bertahan selama halaman terbuka.');
-    }
-  }, [tariffs, bills, payments, receipts]);
+    if (!token) return;
+    let active = true;
+    Promise.all([api.bendaharaStudents(token), api.bendaharaGtk(token), api.listTeachingSchedules({}, token)])
+      .then(([studentResult, gtkResult, scheduleResult]) => {
+        if (!active) return;
+        const classes = studentResult?.classes || [];
+        const classMap = new Map(classes.map((item) => [String(item.classId || item.id), item]));
+        setStudentDirectory((studentResult?.records || []).map((item) => {
+          const classItem = classMap.get(String(item.classId || '')) || {};
+          return { student: item.fullName || item.name || '', nis: item.nis || '', className: item.className || classItem.name || classItem.className || '' };
+        }).filter((item) => item.student));
+        setGtkEmployees((gtkResult?.records || []).map((item) => ({
+          id: item.userId, fullName: item.fullName, username: item.username, nip: item.nip || '',
+          nuptk: item.nuptk || '', nik: item.nik || '', role: (item.roles || []).join(', '),
+          status: item.isActive ? 'Aktif' : 'Nonaktif'
+        })));
+        setTeachingPreview({ schedules: scheduleResult?.records || [], teacherLoads: scheduleResult?.teacherLoads || [] });
+      }).catch((error) => {
+        if (active) setNotice(error.message || 'Direktori siswa, GTK, atau jadwal gagal dimuat dari Google Sheets.');
+      });
+    return () => { active = false; };
+  }, [token]);
 
   useEffect(() => {
-    try {
-      window.localStorage.setItem(PAYROLL_STORAGE_KEY, JSON.stringify({
-        components: honorComponents, rates: honorRates, payrolls, pokjaPayments, attendanceDecisions
-      }));
-    } catch {
-      setNotice('Penyimpanan penggajian browser penuh. Perubahan hanya bertahan selama halaman terbuka.');
-    }
-  }, [honorComponents, honorRates, payrolls, pokjaPayments, attendanceDecisions]);
-
-  useEffect(() => {
-    const refreshPreviewSources = () => {
-      setAttendancePreview(readAttendancePreviewStore());
-      setTeachingPreview(readTeachingSchedulePreview());
-      setGtkEmployees(readGtkDirectoryPreview());
-      setCalendarEvents(getAcademicCalendarEvents());
-    };
-    window.addEventListener('erapor:attendance-preview-updated', refreshPreviewSources);
-    window.addEventListener('siakad:teaching-schedule-updated', refreshPreviewSources);
-    window.addEventListener('siakad:gtk-directory-updated', refreshPreviewSources);
-    window.addEventListener('academic-calendar-updated', refreshPreviewSources);
-    window.addEventListener('storage', refreshPreviewSources);
-    return () => {
-      window.removeEventListener('erapor:attendance-preview-updated', refreshPreviewSources);
-      window.removeEventListener('siakad:teaching-schedule-updated', refreshPreviewSources);
-      window.removeEventListener('siakad:gtk-directory-updated', refreshPreviewSources);
-      window.removeEventListener('academic-calendar-updated', refreshPreviewSources);
-      window.removeEventListener('storage', refreshPreviewSources);
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!notice) return undefined;
-    const timer = window.setTimeout(() => setNotice(''), 3200);
-    return () => window.clearTimeout(timer);
-  }, [notice]);
+    if (payrollStatus !== 'ready' || typedPayroll('rate').length) return;
+    updatePayrollType('rate', DEFAULT_HONOR_RATES);
+  }, [payrollStatus]);
 
   const holidayEvents = useMemo(() => calendarEvents.filter((item) => {
     const label = String((item.category || '') + ' ' + (item.title || '')).toLowerCase();
@@ -477,6 +367,7 @@ export default function BendaharaPage() {
 
   function createBill() {
     const activeTariffs = tariffs.filter((item) => item.status === 'Aktif');
+    if (!studentDirectory.length) { notify('Master siswa belum tersedia di Google Sheets.'); return; }
     if (!activeTariffs.length) { notify('Aktifkan minimal satu tarif sebelum membuat tagihan.'); return; }
     const month = new Date();
     const periodLabel = new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric' }).format(month);
@@ -485,20 +376,20 @@ export default function BendaharaPage() {
       kind: 'bill',
       title: 'Buat tagihan siswa',
       fields: [
-        { name: 'student', label: 'Nama siswa', type: 'select', required: true, options: STUDENT_DIRECTORY.map((item) => ({ value: item.student, label: item.student + ' · ' + item.nis + ' · ' + item.className })) },
+        { name: 'student', label: 'Nama siswa', type: 'select', required: true, options: studentDirectory.map((item) => ({ value: item.student, label: item.student + ' · ' + item.nis + ' · ' + item.className })) },
         { name: 'item', label: 'Jenis tagihan', type: 'select', required: true, options: activeTariffs.map((item) => ({ value: item.name, label: item.name + ' · ' + money(item.amount) })) },
         { name: 'period', label: 'Periode tagihan', required: true },
         { name: 'amount', label: 'Nominal (Rp)', type: 'currency', min: 1, required: true },
         { name: 'dueDate', label: 'Jatuh tempo', type: 'date', required: true }
       ],
-      record: { student: STUDENT_DIRECTORY[0].student, item: activeTariffs[0].name, period: periodLabel, amount: String(activeTariffs[0].amount), dueDate }
+      record: { student: studentDirectory[0]?.student || '', item: activeTariffs[0].name, period: periodLabel, amount: String(activeTariffs[0].amount), dueDate }
     });
   }
 
   function createBulkBill() {
     const activeTariffs = tariffs.filter((item) => item.status === 'Aktif');
     if (!activeTariffs.length) { notify('Aktifkan minimal satu tarif sebelum membuat tagihan.'); return; }
-    const classes = [...new Set(STUDENT_DIRECTORY.map((item) => item.className))];
+    const classes = [...new Set(studentDirectory.map((item) => item.className))];
     const dueDate = dateAfterDays(7);
     setModal({
       kind: 'bulkBill',
@@ -681,7 +572,7 @@ export default function BendaharaPage() {
       teachingJp: Number(payrollForm.jp || 0), attendanceDays: getEmployeeAttendanceSummary(employeeName, payrollForm.period).presentDays
     }, ...current]);
     setPayrollComposerOpen(false);
-    notify('Gaji bulanan berhasil dihitung dari tarif dan data presensi yang tersedia.');
+    notify('Gaji bulanan tersimpan ke Google Sheets.');
   }
 
   function decideAttendance(row, decision) {
@@ -692,7 +583,7 @@ export default function BendaharaPage() {
       ...current,
       [row.key]: { decision, note: note.trim(), reviewedBy: 'Bendahara', reviewedAt: new Date().toISOString() }
     }));
-    notify('Status honor kehadiran diperbarui: ' + label + '.');
+    notify('Status honor kehadiran disimpan di Google Sheets: ' + label + '.');
   }
 
   function startPokjaComposer() {
@@ -790,7 +681,7 @@ export default function BendaharaPage() {
       const next = { ...values, name, amount: Number(values.amount || 0) };
       if (modal.kind === 'tariff') {
         setTariffs((current) => [{ ...next, id: 'TRF-' + String(Date.now()).slice(-6) }, ...current]);
-        notify('Tarif pembayaran berhasil ditambahkan ke preview.');
+        notify('Tarif pembayaran tersimpan ke Google Sheets.');
       } else {
         setTariffs((current) => current.map((item) => item.id === modal.record.id ? { ...item, ...next } : item));
         notify('Tarif pembayaran diperbarui.');
@@ -798,8 +689,8 @@ export default function BendaharaPage() {
     }
 
     if (modal.kind === 'bill') {
-      const student = STUDENT_DIRECTORY.find((item) => item.student === values.student);
-      if (!student) { notify('Data siswa contoh tidak ditemukan.'); return; }
+      const student = studentDirectory.find((item) => item.student === values.student);
+      if (!student) { notify('Data siswa tidak ditemukan di Google Sheets.'); return; }
       const duplicate = bills.some((item) => item.student === student.student && item.item === values.item && item.period.toLowerCase() === String(values.period).toLowerCase());
       if (duplicate) { notify('Tagihan untuk siswa, jenis, dan periode tersebut sudah ada.'); return; }
       setBills((current) => [{
@@ -807,11 +698,11 @@ export default function BendaharaPage() {
         student: student.student, nis: student.nis, className: student.className, item: values.item,
         period: values.period, amount: Number(values.amount), paidAmount: 0, dueDate: values.dueDate
       }, ...current]);
-      notify('Tagihan siswa berhasil dibuat.');
+      notify('Tagihan siswa tersimpan ke Google Sheets.');
     }
 
     if (modal.kind === 'bulkBill') {
-      const classStudents = STUDENT_DIRECTORY.filter((item) => item.className === values.className);
+      const classStudents = studentDirectory.filter((item) => item.className === values.className);
       const newBills = classStudents.filter((student) => !bills.some((bill) =>
         bill.student === student.student && bill.item === values.item && String(bill.period).toLowerCase() === String(values.period).toLowerCase()
       )).map((student) => ({
@@ -821,7 +712,7 @@ export default function BendaharaPage() {
       }));
       if (!newBills.length) { notify('Tidak ada siswa baru yang perlu ditagihkan pada kelas tersebut.'); return; }
       setBills((current) => [...newBills, ...current]);
-      notify(newBills.length + ' tagihan dibuat untuk ' + values.className + '.');
+      notify(newBills.length + ' tagihan tersimpan ke Google Sheets untuk ' + values.className + '.');
     }
 
     if (modal.kind === 'payment') {
@@ -840,7 +731,7 @@ export default function BendaharaPage() {
         reference: String(values.reference || '').trim(),
         proofName: values.proof?.name || '', status: 'Menunggu Verifikasi'
       }, ...current]);
-      notify('Pembayaran dicatat dan masuk antrean verifikasi.');
+      notify('Pembayaran tersimpan ke Google Sheets dan masuk antrean verifikasi.');
     }
 
     setModal(null);
