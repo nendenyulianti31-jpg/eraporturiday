@@ -99,7 +99,8 @@ const SIAKAD_MODULE_ACCESS = Object.freeze({
   'bk.points': { read: ['ADMIN', 'GURU_BK', 'WAKA_KESISWAAN'], write: ['ADMIN', 'GURU_BK', 'WAKA_KESISWAAN'] },
   'bk.warnings': { read: ['ADMIN', 'GURU_BK', 'WAKA_KESISWAAN'], write: ['ADMIN', 'GURU_BK', 'WAKA_KESISWAAN'] },
   'siswa.pklJournal': { read: ['ADMIN', 'SISWA', 'WALI_KELAS', 'WAKASEK_HUBIN'], write: ['ADMIN', 'SISWA'] },
-  'siswa.learning': { read: ['ADMIN', 'SISWA', 'GURU_MAPEL'], write: ['ADMIN', 'GURU_MAPEL'] },
+  'siswa.learningMaterials': { read: ['ADMIN', 'SISWA', 'GURU_MAPEL'], write: ['ADMIN', 'GURU_MAPEL'] },
+  'siswa.learningSubmissions': { read: ['ADMIN', 'SISWA', 'GURU_MAPEL'], write: ['ADMIN', 'SISWA'] },
   'presensi.config': { read: ['ADMIN', 'WAKA_KURIKULUM', 'KEPALA_SEKOLAH'], write: ['ADMIN', 'WAKA_KURIKULUM'] },
   'presensi.records': { read: ['ADMIN', 'WAKA_KURIKULUM', 'KEPALA_TU', 'STAF_TU', 'BENDAHARA', 'WALI_KELAS', 'GURU_MAPEL', 'GURU_BK', 'KEPALA_SEKOLAH', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'KAPROG'], write: ['ADMIN', 'WAKA_KURIKULUM', 'STAF_TU'] }
 });
@@ -2234,17 +2235,50 @@ function parseSIAKADPayload_(row) {
   }
 }
 
+function getStudentRecordForAccount_(user) {
+  const username = String(user && user.username || '').trim();
+  if (!username) return null;
+  return getRows_('Siswa').find(function (row) {
+    return String(row.nis || '').trim() === username || String(row.studentId || '').trim() === String(user.studentId || '');
+  }) || null;
+}
+
 function listSIAKADRecords_(data, user) {
   const access = getSIAKADModulePolicy_(data.moduleKey, user, 'read');
-  const rows = getRows_('DataSIAKAD').filter(function (row) { return String(row.moduleKey) === access.key; });
-  return {
-    moduleKey: access.key,
-    records: rows.map(function (row) {
-      const record = parseSIAKADPayload_(row);
-      if (!record.id) record.id = String(row.recordId);
-      return record;
-    })
-  };
+  const roles = access.roles;
+  let records = getRows_('DataSIAKAD').filter(function (row) { return String(row.moduleKey) === access.key; }).map(function (row) {
+    const record = parseSIAKADPayload_(row);
+    if (!record.id) record.id = String(row.recordId);
+    return record;
+  });
+  if (roles.indexOf('SISWA') !== -1 && roles.indexOf('ADMIN') === -1) {
+    const username = String(user.username || '').trim().toLowerCase();
+    const student = getStudentRecordForAccount_(user);
+    const classId = String(student && student.classId || '');
+    if (access.key === 'siswa.pklJournal' || access.key === 'siswa.learningSubmissions') {
+      records = records.filter(function (record) {
+        return String(record.username || '').trim().toLowerCase() === username;
+      });
+    } else if (access.key === 'siswa.learningMaterials') {
+      records = records.filter(function (record) {
+        if (String(record.status || '').toUpperCase() !== 'PUBLISHED') return false;
+        if (!classId) return String(record.className || '').trim() === String(student && student.className || '').trim();
+        return String(record.classId || '') === classId;
+      });
+    }
+  } else if (roles.indexOf('GURU_MAPEL') !== -1 && roles.indexOf('ADMIN') === -1) {
+    const username = String(user.username || '').trim().toLowerCase();
+    if (access.key === 'siswa.learningMaterials') {
+      records = records.filter(function (record) {
+        return String(record.teacherUsername || '').trim().toLowerCase() === username;
+      });
+    } else if (access.key === 'siswa.learningSubmissions') {
+      records = records.filter(function (record) {
+        return String(record.teacherUsername || '').trim().toLowerCase() === username;
+      });
+    }
+  }
+  return { moduleKey: access.key, records: records };
 }
 
 function saveSIAKADRecord_(data, user) {
@@ -2253,6 +2287,45 @@ function saveSIAKADRecord_(data, user) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw apiError_('VALIDATION_ERROR', 'Data yang disimpan tidak valid.');
   const record = Object.assign({}, input);
   record.id = requiredString_(record.id || makeId_(), 'ID data', 160);
+  const roles = access.roles;
+  const username = String(user.username || '').trim();
+  const isAdmin = roles.indexOf('ADMIN') !== -1;
+  if (access.key === 'siswa.pklJournal' && roles.indexOf('SISWA') !== -1 && !isAdmin) {
+    if (record.username && String(record.username).trim().toLowerCase() !== username.toLowerCase()) throw apiError_('FORBIDDEN', 'Jurnal hanya boleh disimpan atas akun siswa yang sedang login.');
+    record.username = username;
+    const student = getStudentRecordForAccount_(user);
+    if (!student) throw apiError_('NOT_FOUND', 'Data siswa untuk akun ini tidak ditemukan.');
+    record.studentId = student.studentId;
+    record.nis = student.nis;
+    record.studentName = student.fullName;
+    record.classId = student.classId;
+  }
+  if (access.key === 'siswa.learningSubmissions' && roles.indexOf('SISWA') !== -1 && !isAdmin) {
+    if (record.username && String(record.username).trim().toLowerCase() !== username.toLowerCase()) throw apiError_('FORBIDDEN', 'Pengumpulan hanya boleh dilakukan oleh akun siswa yang sedang login.');
+    const parentRows = getRows_('DataSIAKAD').filter(function (row) { return row.moduleKey === 'siswa.learningMaterials'; });
+    const parent = parentRows.map(parseSIAKADPayload_).find(function (item) { return String(item.id) === String(record.itemId); });
+    const student = getStudentRecordForAccount_(user);
+    if (!parent || !student || String(parent.classId || '') !== String(student.classId || '') || String(parent.status || '').toUpperCase() !== 'PUBLISHED') {
+      throw apiError_('FORBIDDEN', 'Tugas tidak ditemukan atau tidak ditujukan untuk kelas akun ini.');
+    }
+    record.username = username;
+    record.studentId = student.studentId;
+    record.studentName = student.fullName;
+    record.classId = student.classId;
+    record.className = parent.className || record.className || '';
+    record.teacherUsername = parent.teacherUsername;
+    record.teacherUserId = parent.teacherUserId;
+  }
+  if (access.key === 'siswa.learningMaterials' && roles.indexOf('GURU_MAPEL') !== -1 && !isAdmin) {
+    if (record.teacherUsername && String(record.teacherUsername).trim().toLowerCase() !== username.toLowerCase()) throw apiError_('FORBIDDEN', 'Guru hanya dapat mengelola materi dan tugas miliknya sendiri.');
+    record.teacherUsername = username;
+    record.teacherUserId = user.userId;
+    const assignment = getRows_('Pengampu').find(function (item) {
+      return String(item.assignmentId) === String(record.assignmentId) && String(item.teacherId) === String(user.userId);
+    });
+    if (!assignment) throw apiError_('FORBIDDEN', 'Penugasan mata pelajaran tidak sesuai akun guru.');
+    if (String(record.classId || '') !== String(assignment.classId)) throw apiError_('FORBIDDEN', 'Materi hanya boleh dipasang pada kelas penugasan guru.');
+  }
   const payloadJson = JSON.stringify(record);
   if (payloadJson.length > 40000) throw apiError_('PAYLOAD_TOO_LARGE', 'Satu data modul maksimal 40 KB. Simpan berkas di Drive dan tautkan ID/URL-nya.');
   const recordId = access.key + '::' + record.id;
@@ -2298,6 +2371,15 @@ function deleteSIAKADRecord_(data, user) {
     const rows = getRows_('DataSIAKAD').filter(function (row) { return String(row.recordId) === recordId && String(row.moduleKey) === access.key; });
     if (rows.length > 1) throw apiError_('DATA_INCONSISTENT', 'ID data modul terduplikasi.');
     if (!rows.length) throw apiError_('NOT_FOUND', 'Data modul tidak ditemukan.');
+    const record = parseSIAKADPayload_(rows[0]);
+    const roles = access.roles;
+    if (roles.indexOf('ADMIN') === -1) {
+      if (access.key === 'siswa.pklJournal' || access.key === 'siswa.learningSubmissions') {
+        if (roles.indexOf('SISWA') === -1 || String(record.username || '').trim().toLowerCase() !== String(user.username || '').trim().toLowerCase()) throw apiError_('FORBIDDEN', 'Akun hanya dapat menghapus catatannya sendiri.');
+      } else if (access.key === 'siswa.learningMaterials') {
+        if (roles.indexOf('GURU_MAPEL') === -1 || String(record.teacherUsername || '').trim().toLowerCase() !== String(user.username || '').trim().toLowerCase()) throw apiError_('FORBIDDEN', 'Guru hanya dapat menghapus materi miliknya sendiri.');
+      }
+    }
     deleteRecord_('DataSIAKAD', rows[0]._rowNumber);
     try { addLog_(user, 'DELETE', 'DataSIAKAD:' + access.key, id, {}); } catch (error) { console.warn('Audit log DataSIAKAD tidak berhasil ditulis.'); }
     return { moduleKey: access.key, id: id, deleted: true };
