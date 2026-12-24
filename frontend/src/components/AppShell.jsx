@@ -965,7 +965,7 @@ export default function AppShell() {
         )}
         <main ref={mainRef} className="siakad-reference-main page-enter mx-auto w-full max-w-[1500px] p-4 pb-28 sm:p-6 sm:pb-28 lg:p-8 lg:pb-8">
           {showAcademicCalendarMini ? (
-            <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start lg:gap-6">
+            <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_260px] lg:items-start lg:gap-6">
               <div className="order-2 min-w-0 lg:order-1"><Outlet /></div>
               <aside className="order-1 min-w-0 lg:sticky lg:top-[88px] lg:order-2">
                 <AcademicCalendarMini />
