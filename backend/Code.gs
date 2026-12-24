@@ -239,14 +239,14 @@ function dispatchAuthenticated_(action, data, user) {
       requireRole_(user, ['STAF_TU']);
       return staffTuListStudents_();
     case 'stafftu.gtk.list':
-      requireRole_(user, ['STAF_TU']);
-      return staffTuListGtk_();
+      requireRole_(user, ['STAF_TU', 'KEPALA_TU']);
+      return staffTuListGtk_(true);
     case 'bendahara.students.list':
       requireRole_(user, ['BENDAHARA']);
       return staffTuListStudents_();
     case 'bendahara.gtk.list':
       requireRole_(user, ['BENDAHARA']);
-      return staffTuListGtk_();
+      return staffTuListGtk_(false);
     case 'stafftu.students.create':
       requireRole_(user, ['STAF_TU']);
       return adminCreateEntity_({ entity: 'Siswa', record: data.record || {} }, user);
@@ -2375,7 +2375,7 @@ function assertAdminEntity_(entity) {
   if (ADMIN_CRUD_ENTITIES.indexOf(entity) === -1) throw apiError_('BAD_REQUEST', 'Entitas tidak tersedia pada CRUD admin.');
 }
 
-function staffTuListGtk_() {
+function staffTuListGtk_(includeProfiles) {
   const allowedRoles = ['GURU_MAPEL','WALI_KELAS','GURU_BK','KAPROG','KEPALA_TU','STAF_TU','BENDAHARA','KEPALA_SEKOLAH','WAKA_KURIKULUM','WAKA_KESISWAAN','WAKASEK_HUBIN'];
   const users = getRows_('Users').filter(function (row) {
     return normalizeRoleList_(row.roles).some(function (role) { return allowedRoles.indexOf(role) !== -1; });
@@ -2383,7 +2383,7 @@ function staffTuListGtk_() {
     const item = publicUser_(row);
     return { userId:item.userId, username:item.username, fullName:item.fullName, gender:item.gender, roles:item.roles, isActive:item.isActive };
   });
-  const profiles = getRows_('DataSIAKAD').filter(function (row) {
+  const profiles = includeProfiles ? getRows_('DataSIAKAD').filter(function (row) {
     return String(row.moduleKey || '') === 'stafftu.gtkProfiles';
   }).map(function (row) {
     const profile = parseSIAKADPayload_(row);
@@ -2414,7 +2414,7 @@ function staffTuListGtk_() {
     });
   });
   profiles.sort(function (a, b) { return String(a.fullName || '').localeCompare(String(b.fullName || ''), 'id'); });
-  return { records: profiles };
+  return { records: includeProfiles ? profiles : users };
 }
 
 function staffTuListStudents_() {
