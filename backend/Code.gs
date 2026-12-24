@@ -94,6 +94,11 @@ const SIAKAD_MODULE_ACCESS = Object.freeze({
   'hubin.proposals': { read: ['ADMIN', 'WAKASEK_HUBIN', 'KAPROG'], write: ['ADMIN', 'WAKASEK_HUBIN', 'KAPROG'] },
   'hubin.tefa': { read: ['ADMIN', 'WAKASEK_HUBIN', 'KAPROG'], write: ['ADMIN', 'WAKASEK_HUBIN', 'KAPROG'] },
   'hubin.programs': { read: ['ADMIN', 'WAKASEK_HUBIN', 'KAPROG'], write: ['ADMIN', 'WAKASEK_HUBIN', 'KAPROG'] },
+  'kaprog.workshopAssets': { read: ['ADMIN', 'KAPROG'], write: ['ADMIN', 'KAPROG'] },
+  'kaprog.procurements': { read: ['ADMIN', 'KAPROG', 'BENDAHARA', 'KEPALA_SEKOLAH'], write: ['ADMIN', 'KAPROG', 'BENDAHARA'] },
+  'kaprog.sops': { read: ['ADMIN', 'KAPROG', 'KEPALA_SEKOLAH'], write: ['ADMIN', 'KAPROG'] },
+  'kaprog.maintenance': { read: ['ADMIN', 'KAPROG', 'KEPALA_SEKOLAH'], write: ['ADMIN', 'KAPROG'] },
+  'kaprog.orders': { read: ['ADMIN', 'KAPROG', 'WAKASEK_HUBIN', 'KEPALA_SEKOLAH'], write: ['ADMIN', 'KAPROG'] },
   'bk.guidance': { read: ['ADMIN', 'GURU_BK'], write: ['ADMIN', 'GURU_BK'] },
   'bk.counseling': { read: ['ADMIN', 'GURU_BK'], write: ['ADMIN', 'GURU_BK'] },
   'bk.points': { read: ['ADMIN', 'GURU_BK', 'WAKA_KESISWAAN'], write: ['ADMIN', 'GURU_BK', 'WAKA_KESISWAAN'] },
@@ -2707,6 +2712,15 @@ function listSIAKADRecords_(data, user) {
     if (!record.id) record.id = String(row.recordId);
     return record;
   });
+  if (roles.indexOf('KAPROG') !== -1 && roles.indexOf('ADMIN') === -1 && access.key.indexOf('kaprog.') === 0) {
+    const allowedIds = parseJsonArray_(user.jurusanIds).map(String);
+    const allowedCodes = getRows_('Jurusan').filter(function (major) {
+      return allowedIds.indexOf(String(major.jurusanId)) !== -1 && toBoolean_(major.isActive);
+    }).map(function (major) { return String(major.code || '').trim().toUpperCase(); });
+    records = records.filter(function (record) {
+      return allowedCodes.indexOf(String(record.program || '').trim().toUpperCase()) !== -1;
+    });
+  }
   if (roles.indexOf('SISWA') !== -1 && roles.indexOf('ADMIN') === -1) {
     const username = String(user.username || '').trim().toLowerCase();
     const student = getStudentRecordForAccount_(user);
@@ -2828,6 +2842,15 @@ function saveSIAKADRecord_(data, user) {
     });
     if (!assignment) throw apiError_('FORBIDDEN', 'Penugasan mata pelajaran tidak sesuai akun guru.');
     if (String(record.classId || '') !== String(assignment.classId)) throw apiError_('FORBIDDEN', 'Materi hanya boleh dipasang pada kelas penugasan guru.');
+  }
+  if (access.key.indexOf('kaprog.') === 0 && access.roles.indexOf('KAPROG') !== -1 && access.roles.indexOf('ADMIN') === -1) {
+    const allowedIds = parseJsonArray_(user.jurusanIds).map(String);
+    const allowedCodes = getRows_('Jurusan').filter(function (major) {
+      return allowedIds.indexOf(String(major.jurusanId)) !== -1 && toBoolean_(major.isActive);
+    }).map(function (major) { return String(major.code || '').trim().toUpperCase(); });
+    if (allowedCodes.indexOf(String(record.program || '').trim().toUpperCase()) === -1) {
+      throw apiError_('FORBIDDEN', 'Program keahlian di luar cakupan akun Kaprog.');
+    }
   }
   const payloadJson = JSON.stringify(record);
   if (payloadJson.length > 40000) throw apiError_('PAYLOAD_TOO_LARGE', 'Satu data modul maksimal 40 KB. Simpan berkas di Drive dan tautkan ID/URL-nya.');
