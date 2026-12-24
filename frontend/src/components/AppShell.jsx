@@ -164,7 +164,6 @@ const adminMenuGroups = [
   ] },
   { label: 'Pengguna', items: [
     { id: 'users', label: 'Pengguna & Guru', icon: Users },
-    { id: 'studentAccounts', label: 'Akun Siswa (Preview)', icon: GraduationCap },
     { id: 'switch', label: 'Tukar Akses', icon: ArrowLeftRight }
   ] },
   { label: 'Pengendalian', items: [{ id: 'lock', label: 'Kunci Semester', icon: Lock }] },
