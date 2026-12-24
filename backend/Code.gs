@@ -103,6 +103,7 @@ const SIAKAD_MODULE_ACCESS = Object.freeze({
   'siswa.learningSubmissions': { read: ['ADMIN', 'SISWA', 'GURU_MAPEL'], write: ['ADMIN', 'SISWA'] },
   'presensi.config': { read: ['ADMIN', 'WAKA_KURIKULUM', 'KEPALA_SEKOLAH'], write: ['ADMIN', 'WAKA_KURIKULUM'] },
   'presensi.sessions': { read: ['ADMIN', 'WAKA_KURIKULUM'], write: ['ADMIN', 'WAKA_KURIKULUM'] },
+  'presensi.piketAssignments': { read: ['ADMIN', 'WAKA_KURIKULUM', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK'], write: ['ADMIN', 'WAKA_KURIKULUM'] },
   'presensi.pklSites': { read: ['ADMIN', 'SISWA', 'WAKA_KURIKULUM', 'WAKASEK_HUBIN', 'KAPROG'], write: ['ADMIN', 'WAKA_KURIKULUM', 'WAKASEK_HUBIN'] },
   'presensi.requests': { read: ['ADMIN', 'SISWA', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'STAF_TU', 'KEPALA_TU', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'BENDAHARA', 'KEPALA_SEKOLAH'], write: ['ADMIN', 'SISWA', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'STAF_TU'] },
   'presensi.audit': { read: ['ADMIN', 'STAF_TU', 'KEPALA_TU', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'KEPALA_SEKOLAH'], write: ['ADMIN', 'STAF_TU', 'WAKA_KURIKULUM'] },
@@ -2738,7 +2739,7 @@ function listSIAKADRecords_(data, user) {
     }
   } else if (roles.indexOf('GURU_MAPEL') !== -1 && roles.indexOf('ADMIN') === -1) {
     const username = String(user.username || '').trim().toLowerCase();
-    if (access.key === 'presensi.records' || access.key === 'presensi.requests') {
+    if (access.key === 'presensi.records' || access.key === 'presensi.requests' || access.key === 'presensi.piketAssignments') {
       records = records.filter(function (record) {
         return String(record.username || '').trim().toLowerCase() === username;
       });
@@ -2759,7 +2760,7 @@ function listSIAKADRecords_(data, user) {
     const privileged = roles.some(function (role) {
       return ['ADMIN', 'STAF_TU', 'KEPALA_TU', 'BENDAHARA', 'WAKA_KURIKULUM'].indexOf(role) !== -1;
     });
-    if (!privileged && (access.key === 'presensi.records' || access.key === 'presensi.requests')) {
+    if (!privileged && (access.key === 'presensi.records' || access.key === 'presensi.requests' || access.key === 'presensi.piketAssignments')) {
       const username = String(user.username || '').trim().toLowerCase();
       records = records.filter(function (record) {
         return String(record.username || '').trim().toLowerCase() === username;
