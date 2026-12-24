@@ -38,7 +38,7 @@ export default function StudentAttendanceQrPage() {
     return (hour || 0) * 60 + (minute || 0);
   };
   const { items: assignments, setItems: setAssignments, error: assignmentsError } = useSheetCollection('presensi.piketAssignments', token);
-  const { items: sessions, error: sessionsError } = useSheetCollection('presensi.sessions', token, canAlwaysDisplay);
+  const { items: sessions, error: sessionsError } = useSheetCollection('presensi.sessions', token, canAlwaysDisplay || Boolean(myDuty));
   const myDuty = assignments.find((item) =>
     String(item.username || '').trim().toLowerCase() === username &&
     item.status === 'Aktif' &&
