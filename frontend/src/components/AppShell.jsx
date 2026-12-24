@@ -710,7 +710,7 @@ export default function AppShell() {
                           title={item.label}
                           aria-label={item.label}
                           aria-current={active ? "page" : undefined}
-                          className={"mx-auto flex h-11 w-11 items-center justify-center rounded-xl border transition-all " + (active ? "border-[#D8E4FF] bg-[#EFF4FF] text-[#214BC4] shadow-sm" : "border-transparent text-slate-600 hover:bg-slate-100 hover:text-ink")}
+                          className={"mx-auto flex h-11 w-11 items-center justify-center rounded-xl border transition-all " + (active ? "border-[#D8E4FF] bg-[#EFF4FF] text-[#14325C] shadow-sm" : "border-transparent text-slate-600 hover:bg-slate-100 hover:text-ink")}
                         >
                           <Icon size={19} strokeWidth={1.8}/>
                         </Link>
@@ -732,9 +732,9 @@ export default function AppShell() {
                   const active = (location.pathname.startsWith("/admin") && adminSection === item.id) || (location.pathname === "/operator-dapodik" && item.id === "operatorDapodik") || (location.pathname === "/tu" && item.id === "previewTU") || (location.pathname === "/bendahara" && item.id === "previewBendahara") || (location.pathname === "/kepala-sekolah" && item.id === "previewKepalaSekolah") || (location.pathname === "/waka-kurikulum" && item.id === "previewWakaKurikulum") || (location.pathname === "/waka-kesiswaan" && item.id === "previewWakaKesiswaan") || (location.pathname === "/waka-humastri" && item.id === "previewWakaHumastri") || (location.pathname === "/guru-bk" && item.id === "previewGuruBK") || (location.pathname === "/preview-siswa" && item.id === "previewSiswa");
                   return (
                     <Link key={item.id} to={adminMenuPath(item.id)} viewTransition onClick={() => setMobileOpen(false)} aria-current={active ? "page" : undefined}
-                      className={"flex min-h-11 items-center gap-3 rounded-xl border px-3 py-2.5 text-sm font-medium transition-all " + (active ? "border-[#D8E4FF] bg-[#EFF4FF] text-[#214BC4] shadow-sm" : "border-transparent text-slate-600 hover:bg-slate-100 hover:text-ink")}>
+                      className={"flex min-h-11 items-center gap-3 rounded-xl border px-3 py-2.5 text-sm font-medium transition-all " + (active ? "border-[#D8E4FF] bg-[#EFF4FF] text-[#14325C] shadow-sm" : "border-transparent text-slate-600 hover:bg-slate-100 hover:text-ink")}>
                       <Icon size={17} strokeWidth={1.8}/>
-                      <span className="min-w-0 flex-1 whitespace-normal break-words leading-4">{item.label}</span>
+                      <span className="min-w-0 flex-1 truncate whitespace-nowrap leading-5">{item.label}</span>
                     </Link>
                   );
                 }
@@ -775,10 +775,10 @@ export default function AppShell() {
                               onClick={() => setMobileOpen(false)}
                               aria-current={active ? "page" : undefined}
                               tabIndex={expanded ? 0 : -1}
-                              className={"group flex min-h-11 items-center gap-3 rounded-xl border px-3 py-2.5 text-sm font-medium transition-all " + (active ? "border-[#D8E4FF] bg-[#EFF4FF] text-[#214BC4] shadow-sm" : "border-transparent text-slate-600 hover:bg-slate-100 hover:text-ink")}
+                              className={"group flex min-h-11 items-center gap-3 rounded-xl border px-3 py-2.5 text-sm font-medium transition-all " + (active ? "border-[#D8E4FF] bg-[#EFF4FF] text-[#14325C] shadow-sm" : "border-transparent text-slate-600 hover:bg-slate-100 hover:text-ink")}
                             >
                               <Icon size={17} strokeWidth={1.8}/>
-                              <span className="min-w-0 flex-1 whitespace-normal break-words leading-4">{item.label}</span>
+                              <span className="min-w-0 flex-1 truncate whitespace-nowrap leading-5">{item.label}</span>
                             </Link>
                           );
                         })}
@@ -808,7 +808,7 @@ export default function AppShell() {
                           title={item.label}
                           aria-label={item.label}
                           aria-current={active ? "page" : undefined}
-                          className={"mx-auto flex h-11 w-11 items-center justify-center rounded-xl border transition-all " + (active ? "border-[#D8E4FF] bg-[#EFF4FF] text-[#214BC4] shadow-sm" : "border-transparent text-slate-600 hover:bg-slate-100 hover:text-ink")}
+                          className={"mx-auto flex h-11 w-11 items-center justify-center rounded-xl border transition-all " + (active ? "border-[#D8E4FF] bg-[#EFF4FF] text-[#14325C] shadow-sm" : "border-transparent text-slate-600 hover:bg-slate-100 hover:text-ink")}
                         >
                           <Icon size={18} strokeWidth={1.8}/>
                         </Link>
@@ -836,9 +836,9 @@ export default function AppShell() {
                   const active = location.pathname === path && (query ? location.search === "?" + query : !location.search);
                   return (
                     <Link key={item.to} to={item.to} viewTransition onClick={() => setMobileOpen(false)} aria-current={active ? "page" : undefined}
-                      className={"flex min-h-11 items-center gap-3 rounded-xl border px-3 py-2.5 text-sm font-medium transition-all " + (active ? "border-[#D8E4FF] bg-[#EFF4FF] text-[#214BC4] shadow-sm" : "border-transparent text-slate-600 hover:bg-slate-100 hover:text-ink")}>
+                      className={"flex min-h-11 items-center gap-3 rounded-xl border px-3 py-2.5 text-sm font-medium transition-all " + (active ? "border-[#D8E4FF] bg-[#EFF4FF] text-[#14325C] shadow-sm" : "border-transparent text-slate-600 hover:bg-slate-100 hover:text-ink")}>
                       <Icon size={17} strokeWidth={1.8}/>
-                      <span className="min-w-0 whitespace-normal break-words leading-4">{item.label}</span>
+                      <span className="min-w-0 truncate whitespace-nowrap leading-5">{item.label}</span>
                     </Link>
                   );
                 }
@@ -851,7 +851,7 @@ export default function AppShell() {
                       onClick={() => toggleStaffGroup(group.label)}
                       className={"flex min-h-10 w-full items-center justify-between gap-2 rounded-lg px-3 text-left transition hover:bg-slate-50 " + (groupActive ? "text-brand-700" : "text-slate-600")}
                     >
-                      <span className="min-w-0 whitespace-normal break-words text-[11px] font-bold leading-4 uppercase tracking-[.12em]">{group.label}</span>
+                      <span className="min-w-0 flex-1 truncate whitespace-nowrap text-[11px] font-bold leading-4 uppercase tracking-[.12em]">{group.label}</span>
                       <span className="flex shrink-0 items-center gap-2">
                         <span className="text-[10px] tabular-nums text-slate-400">{group.items.length}</span>
                         <ChevronDown size={14} className={"transition-transform duration-200 " + (expanded ? "rotate-0" : "-rotate-90")}/>
@@ -869,10 +869,10 @@ export default function AppShell() {
                             viewTransition
                             onClick={() => setMobileOpen(false)}
                             aria-current={active ? "page" : undefined}
-                            className={"flex min-h-11 items-center gap-3 rounded-xl border px-3 py-2.5 text-sm font-medium transition-all " + (active ? "border-[#D8E4FF] bg-[#EFF4FF] text-[#214BC4] shadow-sm" : "border-transparent text-slate-600 hover:bg-slate-100 hover:text-ink")}
+                            className={"flex min-h-11 items-center gap-3 rounded-xl border px-3 py-2.5 text-sm font-medium transition-all " + (active ? "border-[#D8E4FF] bg-[#EFF4FF] text-[#14325C] shadow-sm" : "border-transparent text-slate-600 hover:bg-slate-100 hover:text-ink")}
                           >
                             <Icon size={17} strokeWidth={1.8}/>
-                            <span className="min-w-0 whitespace-normal break-words leading-4">{item.label}</span>
+                            <span className="min-w-0 truncate whitespace-nowrap leading-5">{item.label}</span>
                           </Link>
                         );
                       })}
