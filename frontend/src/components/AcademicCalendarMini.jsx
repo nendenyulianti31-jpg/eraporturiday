@@ -1,6 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, CalendarDays } from 'lucide-react';
-import { getAcademicCalendarEvents } from './academicCalendarData.js';
+import { useAuth } from '../AuthContext.jsx';
+import { useSheetCollection } from '../utils/useSheetCollection.js';
+import { OFFICIAL_EVENTS } from './academicCalendarData.js';
 
 const WEEKDAYS = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
 
@@ -44,21 +46,21 @@ function eventDateLabel(event) {
 }
 
 export default function AcademicCalendarMini() {
+  const { token } = useAuth();
+  const { items: schoolAgenda } = useSheetCollection('wakakur.agenda', token);
   const today = useMemo(() => new Date(), []);
   const todayKey = dateKey(today);
   const [month, setMonth] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1));
   const [selectedDate, setSelectedDate] = useState(() => new Date(today.getFullYear(), today.getMonth(), today.getDate()));
-  const [events, setEvents] = useState(() => getAcademicCalendarEvents());
-
-  useEffect(() => {
-    const refresh = () => setEvents(getAcademicCalendarEvents());
-    window.addEventListener('academic-calendar-updated', refresh);
-    window.addEventListener('storage', refresh);
-    return () => {
-      window.removeEventListener('academic-calendar-updated', refresh);
-      window.removeEventListener('storage', refresh);
-    };
-  }, []);
+  const events = useMemo(() => [
+    ...OFFICIAL_EVENTS,
+    ...schoolAgenda.map((item) => ({
+      ...item,
+      startDate: item.startDate || item.date || '',
+      endDate: item.endDate || item.date || item.startDate || '',
+      source: 'school'
+    })).filter((item) => item.startDate && item.endDate)
+  ], [schoolAgenda]);
 
   const monthDays = useMemo(() => {
     const first = new Date(month.getFullYear(), month.getMonth(), 1);
