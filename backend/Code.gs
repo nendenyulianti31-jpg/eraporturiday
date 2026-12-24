@@ -2482,7 +2482,17 @@ function submitPresensiQr_(data, user) {
   if (target === 'SISWA' || target === 'MAPEL' || target === 'GURU') assertInsideSchoolFence_(data, getPresensiConfig_());
   const date = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
   const action = String(session.action || 'MASUK').toUpperCase();
-  const status = action === 'PULANG' ? 'PULANG' : 'HADIR';
+  const nowDate = new Date();
+  const currentMinute = Number(Utilities.formatDate(nowDate, Session.getScriptTimeZone(), 'H')) * 60 +
+    Number(Utilities.formatDate(nowDate, Session.getScriptTimeZone(), 'm'));
+  const rules = getPresensiConfig_().rules || {};
+  const startParts = String(rules.schoolStartTime || '07:00').split(':').map(Number);
+  const endParts = String(rules.schoolEndTime || '15:00').split(':').map(Number);
+  const lateThreshold = (Number(startParts[0] || 7) * 60 + Number(startParts[1] || 0)) + Number(rules.lateToleranceMinutes || 0);
+  const endMinute = Number(endParts[0] || 15) * 60 + Number(endParts[1] || 0);
+  const status = action === 'PULANG' && currentMinute < endMinute ? 'PULANG_AWAL'
+    : action === 'MASUK' && currentMinute > lateThreshold && (target === 'SISWA' || target === 'GURU') ? 'TERLAMBAT'
+    : 'HADIR';
   const prior = getPresensiModuleRows_('presensi.records').some(function (row) {
     return String(row.personId || '') === String(person.personId) &&
       String(row.date || '') === date &&
