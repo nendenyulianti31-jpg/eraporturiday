@@ -154,6 +154,9 @@ function dispatchAuthenticated_(action, data, user) {
     case 'admin.users.create':
       requireRole_(user, ['ADMIN']);
       return createUser_(data, user);
+    case 'admin.students.accounts.provision':
+      requireRole_(user, ['ADMIN']);
+      return provisionStudentAccounts_(data, user);
     case 'admin.users.update':
       requireRole_(user, ['ADMIN']);
       return updateUser_(data, user);
@@ -1698,6 +1701,4165 @@ function setSemesterLock_(data, user) {
       throw apiError_('AUDIT_LOG_FAILED', 'Perubahan kunci semester dibatalkan karena audit log gagal. Status sebelumnya telah dipulihkan.');
     }
     return { academicYear: term.academicYear, semester: term.semester, locked: data.locked, completeness: totals };
+  });
+}
+
+
+/** Buat akun SISWA dari master siswa aktif. Username=NIS; hash password dibuat di browser. */
+function provisionStudentAccounts_(data, actor) {
+  const items = Array.isArray(data.accounts) ? data.accounts : [];
+  if (!items.length || items.length > 300) throw apiError_('VALIDATION_ERROR', 'Daftar akun siswa kosong atau melebihi batas 300 akun.');
+  return withWriteLock_(function () {
+    const students = getRows_('Siswa').filter(function (row) { return toBoolean_(row.isActive); });
+    const users = getRows_('Users');
+    const studentByNis = Object.create(null);
+    students.forEach(function (student) {
+      const nis = String(student.nis || '').trim();
+      if (nis) {
+        if (studentByNis[nis]) throw apiError_('DATA_INCONSISTENT', 'NIS terduplikasi pada master siswa: ' + nis);
+        studentByNis[nis] = student;
+      }
+    });
+    const existingByUsername = Object.create(null);
+    users.forEach(function (user) {
+      const key = String(user.username || '').trim().toLowerCase();
+      if (key) existingByUsername[key] = user;
+    });
+    const seen = Object.create(null), records = [], skipped = [];
+    items.forEach(function (item) {
+      const nis = String(item.nis || '').trim(), student = studentByNis[nis];
+      if (!nis || !student || String(student.studentId) !== String(item.studentId || '')) {
+        throw apiError_('VALIDATION_ERROR', 'Data akun tidak cocok dengan master siswa aktif. Muat ulang data siswa.');
+      }
+      if (seen[nis]) throw apiError_('DUPLICATE', 'NIS muncul lebih dari sekali: ' + nis);
+      seen[nis] = true;
+      const existing = existingByUsername[nis.toLowerCase()];
+      if (existing) {
+        if (normalizeRoleList_(existing.roles).indexOf('SISWA') !== -1) {
+          skipped.push({ nis: nis, reason: 'Akun sudah ada' }); return;
+        }
+        throw apiError_('DUPLICATE', 'NIS ' + nis + ' sudah digunakan akun non-siswa.');
+      }
+      const salt = String(item.passwordSalt || ''), storedKey = String(item.passwordStoredKey || ''), iterations = Number(item.passwordIterations);
+      if (!/^[0-9a-f]{32}$/i.test(salt) || !/^[A-Za-z0-9+/=]{40,50}$/.test(storedKey) ||
+          !Number.isInteger(iterations) || iterations !== getPasswordIterations_()) {
+        throw apiError_('VALIDATION_ERROR', 'Kredensial salah satu akun siswa tidak valid. Silakan ulangi proses.');
+      }
+      const now = nowIso_();
+      records.push({
+        userId: makeId_(), username: nis, fullName: String(student.fullName || '').trim(),
+        roles: JSON.stringify(['SISWA']), isActive: true, mustChangePassword: true,
+        createdAt: now, updatedAt: now, gender: normalizeProfileGender_(student.gender),
+        jurusanIds: JSON.stringify([]), passwordSalt: salt, passwordHash: storedKey,
+        passwordAlgorithm: 'SCRAM-PBKDF2-HMAC-SHA256                                                       */
+
+function listUsers_() {
+  return { users: getRows_('Users').map(publicUser_) };
+}
+
+function normalizeRoles_(roles) {
+  if (!Array.isArray(roles) || !roles.length) throw apiError_('VALIDATION_ERROR', 'Pilih minimal satu role.');
+  const unique = normalizeRoleList_(roles);
+  if (!unique.length) throw apiError_('VALIDATION_ERROR', 'Pilih minimal satu role yang masih tersedia.');
+  if (unique.some(function (role) { return APP.ROLES.indexOf(role) === -1; })) {
+    throw apiError_('VALIDATION_ERROR', 'Role pengguna tidak dikenal.');
+  }
+  return unique;
+}
+
+function normalizeKaprogJurusanIds_(jurusanIds, roles) {
+  const roleList = Array.isArray(roles) ? roles : normalizeRoleList_(roles);
+  if (roleList.indexOf('KAPROG') === -1) return [];
+  const source = Array.isArray(jurusanIds) ? jurusanIds : parseJsonArray_(jurusanIds);
+  const unique = Array.from(new Set(source.map(function (id) {
+    return String(id || '').trim();
+  }).filter(Boolean)));
+  if (!unique.length) {
+    throw apiError_('VALIDATION_ERROR', 'Akun Kaprog wajib memiliki minimal satu Program Keahlian.');
+  }
+  const activeMajors = getReferenceRows_('Jurusan').filter(function (major) {
+    return toBoolean_(major.isActive);
+  });
+  const validIds = activeMajors.map(function (major) { return String(major.jurusanId); });
+  const invalid = unique.filter(function (id) { return validIds.indexOf(id) === -1; });
+  if (invalid.length) {
+    throw apiError_('VALIDATION_ERROR', 'Program Keahlian Kaprog tidak ditemukan atau sudah tidak aktif. Periksa kembali pilihan jurusan.');
+  }
+  return unique;
+}
+
+function createUser_(data, actor) {
+  const username = requiredString_(data.username, 'Username', 60).toLowerCase();
+  if (!/^[a-z0-9._-]{3,60}$/.test(username)) throw apiError_('VALIDATION_ERROR', 'Username harus 3-60 karakter: huruf kecil, angka, titik, garis bawah, atau tanda hubung.');
+  const fullName = requiredString_(data.fullName, 'Nama lengkap', 150);
+  const roles = normalizeRoles_(data.roles);
+
+  // Password diturunkan di browser melalui Web Crypto. Server hanya menerima
+  // salt + StoredKey, bukan password asli, agar pembuatan akun tidak membebani GAS.
+  let credentials;
+  if (data.passwordSalt && data.passwordStoredKey && data.passwordIterations) {
+    const salt = String(data.passwordSalt);
+    const storedKey = String(data.passwordStoredKey);
+    const iterations = Number(data.passwordIterations);
+    if (!/^[0-9a-f]{32}$/i.test(salt) || !/^[A-Za-z0-9+/=]{40,50}$/.test(storedKey) ||
+        !Number.isInteger(iterations) || iterations !== getPasswordIterations_()) {
+      throw apiError_('VALIDATION_ERROR', 'Data kredensial password tidak valid. Silakan coba kembali.');
+    }
+    credentials = {
+      passwordSalt: salt,
+      passwordHash: storedKey,
+      passwordAlgorithm: 'SCRAM-PBKDF2-HMAC-SHA256$' + iterations + '$32'
+    };
+  } else {
+    // Kompatibilitas untuk klien lama.
+    credentials = createPasswordCredentials_(String(data.password || ''));
+  }
+
+  return withWriteLock_(function () {
+    if (getRows_('Users').some(function (row) {
+      return String(row.username || '').trim().toLowerCase() === username;
+    })) {
+      throw apiError_('DUPLICATE', 'Username sudah digunakan.');
+    }
+    const jurusanIds = normalizeKaprogJurusanIds_(data.jurusanIds, roles);
+    const now = nowIso_();
+    const record = Object.assign({
+      userId: makeId_(), username: username, fullName: fullName, roles: JSON.stringify(roles),
+      isActive: true, mustChangePassword: toBoolean_(data.mustChangePassword), createdAt: now, updatedAt: now,
+      gender: normalizeProfileGender_(data.gender), jurusanIds: JSON.stringify(jurusanIds)
+    }, credentials);
+    appendRecords_('Users', [record]);
+    CacheService.getScriptCache().remove('users:rows:v1');
+    try {
+      addLog_(actor, 'CREATE', 'Users', record.userId, { username: username, roles: roles });
+    } catch (auditError) {
+      invalidateReferenceCache_('Users');
+      rollbackSingleRecordAfterAuditFailure_('Users', 'userId', record, null, auditError, 'Pembuatan akun');
+    }
+    return { user: publicUser_(record) };
+  });
+}
+
+function updateUser_(data, actor) {
+  const userId = requiredString_(data.userId, 'ID pengguna', 80);
+  return withWriteLock_(function () {
+    const userRows = getRows_('Users');
+    const userMatches = userRows.filter(function (row) { return String(row.userId) === userId; });
+    if (!userMatches.length) throw apiError_('NOT_FOUND', 'Pengguna tidak ditemukan.');
+    if (userMatches.length > 1) throw apiError_('DATA_INCONSISTENT', 'ID pengguna terduplikasi pada sheet Users. Perbaiki data akun sebelum mengubahnya.');
+    const current = userMatches[0];
+    const next = Object.assign({}, current);
+    if (data.username !== undefined) {
+      next.username = requiredString_(data.username, 'Username', 60).toLowerCase();
+      if (!/^[a-z0-9._-]{3,60}$/.test(next.username)) throw apiError_('VALIDATION_ERROR', 'Username harus 3-60 karakter: huruf kecil, angka, titik, garis bawah, atau tanda hubung.');
+    }
+    if (data.fullName !== undefined) next.fullName = requiredString_(data.fullName, 'Nama lengkap', 150);
+    if (data.gender !== undefined) next.gender = normalizeProfileGender_(data.gender);
+    if (data.roles !== undefined) next.roles = JSON.stringify(normalizeRoles_(data.roles));
+    if (data.isActive !== undefined) next.isActive = data.isActive === true || String(data.isActive).toLowerCase() === 'true';
+    const currentRoles = normalizeRoleList_(current.roles);
+    const nextRoles = normalizeRoleList_(next.roles);
+    const nextJurusanIds = normalizeKaprogJurusanIds_(
+      data.jurusanIds !== undefined ? data.jurusanIds : parseJsonArray_(current.jurusanIds),
+      nextRoles
+    );
+    next.jurusanIds = JSON.stringify(nextJurusanIds);
+    const disablingAccount = toBoolean_(current.isActive) && !toBoolean_(next.isActive);
+    const removingTeacherRole = currentRoles.indexOf('GURU_MAPEL') !== -1 && nextRoles.indexOf('GURU_MAPEL') === -1;
+    const removingHomeroomRole = currentRoles.indexOf('WALI_KELAS') !== -1 && nextRoles.indexOf('WALI_KELAS') === -1;
+    if (disablingAccount || removingTeacherRole || removingHomeroomRole) {
+      const activeTerm = getActiveTerm_({});
+      const activeTeacherAssignments = getRows_('Pengampu').filter(function (assignment) {
+        return String(assignment.teacherId) === userId &&
+          String(assignment.academicYear) === String(activeTerm.academicYear) &&
+          String(assignment.semester) === String(activeTerm.semester) &&
+          (Boolean(electiveGroupById_(assignment.classId)) ||
+            (findByIdCached_('Kelas', assignment.classId) && toBoolean_(findByIdCached_('Kelas', assignment.classId).isActive)));
+      });
+      const activeHomeroomClasses = getRows_('Kelas').filter(function (classRecord) {
+        return String(classRecord.homeroomTeacherId) === userId && toBoolean_(classRecord.isActive);
+      });
+      if ((disablingAccount || removingTeacherRole) && activeTeacherAssignments.length) {
+        throw apiError_('CONFLICT', 'Akun masih memiliki ' + activeTeacherAssignments.length + ' penugasan mengajar pada semester aktif. Alihkan penugasan kepada guru lain sebelum menonaktifkan akun atau menghapus role Guru Mapel.');
+      }
+      if ((disablingAccount || removingHomeroomRole) && activeHomeroomClasses.length) {
+        throw apiError_('CONFLICT', 'Akun masih menjadi wali kelas untuk ' + activeHomeroomClasses.length + ' kelas aktif. Tetapkan wali kelas pengganti sebelum menonaktifkan akun atau menghapus role Wali Kelas.');
+      }
+    }
+    if (currentRoles.indexOf('ADMIN') !== -1 && (!toBoolean_(next.isActive) || nextRoles.indexOf('ADMIN') === -1)) {
+      const activeAdminCount = getRows_('Users').filter(function (row) { return toBoolean_(row.isActive) && parseJsonArray_(row.roles).indexOf('ADMIN') !== -1; }).length;
+      if (activeAdminCount <= 1) throw apiError_('CONFLICT', 'Tidak dapat menonaktifkan atau menghapus role ADMIN terakhir.');
+    }
+    const normalizedNextUsername = String(next.username || '').trim().toLowerCase();
+    const usernameMatches = userRows.filter(function (row) {
+      return String(row.username || '').trim().toLowerCase() === normalizedNextUsername;
+    });
+    if (usernameMatches.length > 1 || usernameMatches.some(function (row) { return String(row.userId) !== userId; })) {
+      throw apiError_('DUPLICATE', 'Username sudah digunakan atau terduplikasi pada sheet Users.');
+    }
+    next.updatedAt = nowIso_();
+    writeRecord_('Users', current._rowNumber, next);
+    invalidateReferenceCache_('Users');
+    try {
+      addLog_(actor, 'UPDATE', 'Users', userId, { fields: ['username', 'fullName', 'gender', 'roles', 'jurusanIds', 'isActive'].filter(function (field) { return data[field] !== undefined; }) });
+    } catch (auditError) {
+      invalidateReferenceCache_('Users');
+      rollbackSingleRecordAfterAuditFailure_('Users', 'userId', next, current, auditError, 'Perubahan akun');
+    }
+    return { user: publicUser_(next) };
+  });
+}
+
+function resetUserPassword_(data, actor) {
+  const userId = requiredString_(data.userId, 'ID pengguna', 80);
+  const temporaryPassword = randomToken_().slice(0, 18) + 'aA7!';
+  const credentials = createPasswordCredentials_(temporaryPassword);
+  return withWriteLock_(function () {
+    const userMatches = getRows_('Users').filter(function (row) { return String(row.userId) === userId; });
+    if (!userMatches.length) throw apiError_('NOT_FOUND', 'Pengguna tidak ditemukan.');
+    if (userMatches.length > 1) throw apiError_('DATA_INCONSISTENT', 'ID pengguna terduplikasi pada sheet Users. Reset password dibatalkan.');
+    const current = userMatches[0];
+    const next = Object.assign({}, current, credentials, { mustChangePassword: true, updatedAt: nowIso_() });
+    writeRecord_('Users', current._rowNumber, next);
+    invalidateReferenceCache_('Users');
+    try {
+      addLog_(actor, 'RESET_PASSWORD', 'Users', userId, {});
+    } catch (auditError) {
+      invalidateReferenceCache_('Users');
+      rollbackSingleRecordAfterAuditFailure_('Users', 'userId', next, current, auditError, 'Reset password');
+    }
+    return { userId: userId, temporaryPassword: temporaryPassword, mustChangePassword: true };
+  });
+}
+
+/* CRUD master data khusus admin                                               */
+
+function assertAdminEntity_(entity) {
+  if (ADMIN_CRUD_ENTITIES.indexOf(entity) === -1) throw apiError_('BAD_REQUEST', 'Entitas tidak tersedia pada CRUD admin.');
+}
+
+function staffTuListStudents_() {
+  const majors = getRows_('Jurusan');
+  const classes = getRows_('Kelas');
+  const majorById = Object.create(null);
+  const classById = Object.create(null);
+  majors.forEach(function (major) { majorById[String(major.jurusanId)] = major; });
+  const classOptions = classes.map(function (classRecord) {
+    const major = majorById[String(classRecord.jurusanId)] || {};
+    const item = {
+      classId: classRecord.classId,
+      className: classRecord.className,
+      jurusanId: classRecord.jurusanId,
+      majorCode: major.code || '',
+      majorName: major.name || '',
+      isActive: toBoolean_(classRecord.isActive)
+    };
+    classById[String(item.classId)] = item;
+    return item;
+  });
+  const records = getRows_('Siswa').map(function (student) {
+    const item = Object.assign({}, student);
+    delete item._rowNumber;
+    const classInfo = classById[String(item.classId)] || {};
+    item.className = classInfo.className || 'Belum ditempatkan';
+    item.major = classInfo.majorCode || classInfo.majorName || '—';
+    return item;
+  });
+  return { entity: 'Siswa', primaryKey: 'studentId', records: records, classes: classOptions };
+}
+
+function adminListEntity_(data) {
+  const entity = String(data.entity || '');
+  assertAdminEntity_(entity);
+  const rows = getRows_(entity).filter(function (row) { return entity !== 'Pengampu' || !electiveGroupById_(row.classId); }).map(function (row) { delete row._rowNumber; return row; });
+  return { entity: entity, primaryKey: PRIMARY_KEYS[entity], records: rows };
+}
+
+function adminCreateEntity_(data, user) {
+  const entity = String(data.entity || '');
+  assertAdminEntity_(entity);
+  const input = data.record || {};
+  return withWriteLock_(function () {
+    const now = nowIso_();
+    const record = Object.assign({}, input);
+    const pk = PRIMARY_KEYS[entity];
+    record[pk] = makeId_();
+    if (SCHEMAS[entity].indexOf('createdAt') !== -1) record.createdAt = now;
+    if (SCHEMAS[entity].indexOf('updatedAt') !== -1) record.updatedAt = now;
+    normalizeEntityDefaults_(entity, record);
+    validateEntityRecord_(entity, record, null);
+    assertUniqueEntity_(entity, record, null);
+    appendRecords_(entity, [record]);
+    try { addLog_(user, 'CREATE', entity, record[pk], {}); }
+    catch (auditError) { invalidateReferenceCache_(entity); rollbackSingleRecordAfterAuditFailure_(entity, pk, record, null, auditError, 'Pembuatan data ' + entity); }
+    delete record._rowNumber;
+    return { entity: entity, record: record };
+  });
+}
+
+function findUniqueEntityById_(entity, id) {
+  const pk = PRIMARY_KEYS[entity];
+  const matches = getRows_(entity).filter(function (row) {
+    return String(row[pk]) === String(id);
+  });
+  if (matches.length > 1) {
+    throw apiError_('DATA_INCONSISTENT', 'ID data ' + entity + ' terduplikasi. Perbaiki data pada sheet sebelum mengubah atau menghapusnya.');
+  }
+  return matches[0] || null;
+}
+
+function adminUpdateEntity_(data, user) {
+  const entity = String(data.entity || '');
+  assertAdminEntity_(entity);
+  const id = requiredString_(data.id, 'ID data', 100);
+  const changes = data.record || {};
+  const pk = PRIMARY_KEYS[entity];
+  const writableFields = SCHEMAS[entity].filter(function (field) {
+    return field !== pk && field !== 'createdAt' && field !== 'createdBy';
+  });
+  Object.keys(changes).forEach(function (field) {
+    if (writableFields.indexOf(field) === -1) throw apiError_('VALIDATION_ERROR', 'Kolom ' + field + ' tidak boleh diubah.');
+  });
+  return withWriteLock_(function () {
+    const current = findUniqueEntityById_(entity, id);
+    if (!current) throw apiError_('NOT_FOUND', 'Data tidak ditemukan.');
+    const next = Object.assign({}, current, changes);
+    if (entity === 'Mapel') {
+      const references = [
+        ['Pengampu', 'subjectId'], ['Nilai', 'subjectId'], ['NilaiAsesmen', 'subjectId'],
+        ['TujuanPembelajaran', 'subjectId'], ['CapaianTP', 'subjectId'],
+        ['TemplateCP', 'subjectId'], ['KelompokMapelPilihan', 'subjectId']
+      ];
+      const usedIn = references.filter(function (reference) {
+        return getRows_(reference[0]).some(function (row) {
+          return String(row[reference[1]]) === String(id);
+        });
+      }).map(function (reference) { return reference[0]; });
+      if (toBoolean_(current.isActive) && !toBoolean_(next.isActive) && usedIn.length) {
+        throw apiError_('CONFLICT', 'Mata pelajaran belum dapat dinonaktifkan karena masih digunakan pada: ' + usedIn.join(', ') + '. Pertahankan mapel agar penugasan dan riwayat rapor tetap utuh.');
+      }
+      if (String(current.subjectGroup) !== String(next.subjectGroup) && usedIn.length) {
+        throw apiError_('CONFLICT', 'Kelompok mata pelajaran tidak dapat diubah karena mapel sudah memiliki penugasan atau riwayat akademik pada: ' + usedIn.join(', ') + '. Buat mapel baru jika pengelompokannya memang berbeda.');
+      }
+    }
+    if (entity === 'Jurusan' && toBoolean_(current.isActive) && !toBoolean_(next.isActive)) {
+      const activeClasses = getRows_('Kelas').filter(function (classRecord) {
+        return String(classRecord.jurusanId) === String(id) && toBoolean_(classRecord.isActive);
+      });
+      if (activeClasses.length) {
+        throw apiError_('CONFLICT', 'Jurusan belum dapat dinonaktifkan karena masih digunakan oleh ' + activeClasses.length + ' kelas aktif. Nonaktifkan atau pindahkan kelas terkait terlebih dahulu.');
+      }
+    }
+    if (entity === 'Kelas' && toBoolean_(current.isActive) && !toBoolean_(next.isActive)) {
+      const activeStudents = getRows_('Siswa').filter(function (student) {
+        return String(student.classId) === String(id) && toBoolean_(student.isActive);
+      });
+      if (activeStudents.length) {
+        throw apiError_('CONFLICT', 'Kelas belum dapat dinonaktifkan karena masih memiliki ' + activeStudents.length + ' siswa aktif. Pindahkan atau nonaktifkan data siswa terlebih dahulu agar akses wali kelas dan penugasan tidak terputus.');
+      }
+    }
+    if (entity === 'Kelas') {
+      const structuralFields = ['tingkat', 'academicYear', 'jurusanId'];
+      const structureChanged = structuralFields.some(function (field) {
+        return String(current[field] || '') !== String(next[field] || '');
+      });
+      if (structureChanged) {
+        const linkedSheets = ['Siswa', 'Pengampu', 'Nilai', 'NilaiAsesmen', 'TujuanPembelajaran', 'CapaianTP', 'Absensi', 'Ekskul', 'P5', 'CatatanWali'];
+        const usedIn = linkedSheets.filter(function (sheetName) {
+          return getRows_(sheetName).some(function (row) { return String(row.classId) === String(id); });
+        });
+        if (usedIn.length) {
+          throw apiError_('CONFLICT', 'Tingkat, tahun ajaran, atau jurusan kelas tidak dapat diubah karena kelas sudah terhubung dengan data pada: ' + usedIn.join(', ') + '. Buat kelas baru untuk konteks akademik yang berbeda agar riwayat rapor tetap utuh.');
+        }
+      }
+    }
+    if (entity === 'Siswa' && String(current.classId) !== String(next.classId)) {
+      assertStudentClassChangeSafe_(id);
+    }
+    if (entity === 'Pengampu') {
+      const assignmentScopeChanged = ['teacherId', 'classId', 'subjectId', 'academicYear', 'semester'].some(function (field) {
+        return String(current[field] || '') !== String(next[field] || '');
+      });
+      if (assignmentScopeChanged) {
+        const assignmentGroup = findUniqueEntityById_('KelompokMapelPilihan', current.classId);
+        const belongsToAssignment = function (row) {
+          const samePeriodAndSubject = String(row.subjectId) === String(current.subjectId) &&
+            String(row.academicYear) === String(current.academicYear) &&
+            String(row.semester) === String(current.semester);
+          if (!samePeriodAndSubject) return false;
+          if (String(row.classId) === String(current.classId) || String(row.assignmentId || '') === String(id)) return true;
+          return Boolean(assignmentGroup && getRows_('PesertaMapelPilihan').some(function (participant) {
+            return String(participant.groupId) === String(current.classId) &&
+              String(participant.studentId) === String(row.studentId);
+          }));
+        };
+        const relatedData = [
+          ['Nilai', belongsToAssignment],
+          ['NilaiAsesmen', belongsToAssignment],
+          ['TujuanPembelajaran', function (row) { return String(row.assignmentId) === String(id); }],
+          ['CapaianTP', function (row) { return String(row.assignmentId) === String(id); }]
+        ];
+        const usedIn = relatedData.filter(function (entry) {
+          return getRows_(entry[0]).some(entry[1]);
+        }).map(function (entry) { return entry[0]; });
+        if (usedIn.length) {
+          throw apiError_('CONFLICT', 'Penugasan guru tidak dapat dialihkan atau diubah karena sudah memiliki data akademik pada: ' +
+            usedIn.join(', ') + '. Buat penugasan baru untuk guru pengganti agar riwayat nilai dan capaian tetap terikat pada guru asal.');
+        }
+      }
+    }
+    if (SCHEMAS[entity].indexOf('updatedAt') !== -1) next.updatedAt = nowIso_();
+    normalizeEntityDefaults_(entity, next);
+    validateEntityRecord_(entity, next, id);
+    assertUniqueEntity_(entity, next, id);
+    writeRecord_(entity, current._rowNumber, next);
+    try { addLog_(user, 'UPDATE', entity, id, { fields: Object.keys(changes) }); }
+    catch (auditError) { invalidateReferenceCache_(entity); rollbackSingleRecordAfterAuditFailure_(entity, pk, next, current, auditError, 'Perubahan data ' + entity); }
+    delete next._rowNumber;
+    return { entity: entity, record: next };
+  });
+}
+
+function adminDeleteEntity_(data, user) {
+  const entity = String(data.entity || '');
+  assertAdminEntity_(entity);
+  const id = requiredString_(data.id, 'ID data', 100);
+  return withWriteLock_(function () {
+    const current = findUniqueEntityById_(entity, id);
+    if (!current) throw apiError_('NOT_FOUND', 'Data tidak ditemukan.');
+    assertCanDeleteEntity_(entity, id);
+    if (entity === 'Pengampu') assertCanDeleteAssignment_(current);
+    getSheet_(entity).deleteRow(current._rowNumber);
+    invalidateReferenceCache_(entity);
+    try { addLog_(user, 'DELETE', entity, id, {}); }
+    catch (auditError) {
+      try { appendRecords_(entity, [current]); invalidateReferenceCache_(entity); }
+      catch (rollbackError) { throw apiError_('SAVE_INCONSISTENT', 'Penghapusan ' + entity + ' terjadi tetapi audit log dan pemulihan gagal. Periksa data sebelum mencoba ulang.'); }
+      throw apiError_('AUDIT_LOG_FAILED', 'Penghapusan ' + entity + ' dibatalkan karena audit log gagal. Data telah dipulihkan.');
+    }
+    return { deleted: true, entity: entity, id: id };
+  });
+}
+
+function normalizeEntityDefaults_(entity, record) {
+  // Normalisasi boolean secara konsisten: Boolean('false') bernilai true di JavaScript.
+  // Payload dari klien/API dapat mengirim boolean sebagai string.
+  if (['Jurusan', 'Kelas', 'Siswa', 'Mapel', 'TemplateCP'].indexOf(entity) !== -1) {
+    record.isActive = record.isActive === undefined ? true : toBoolean_(record.isActive);
+  }
+  if (entity === 'Mapel') {
+    record.formativeWeight = record.formativeWeight === undefined || record.formativeWeight === '' ? 40 : Number(record.formativeWeight);
+    record.summativeWeight = record.summativeWeight === undefined || record.summativeWeight === '' ? 60 : Number(record.summativeWeight);
+    record.subjectType = String(record.subjectGroup || '').toUpperCase() === 'PILIHAN' ? 'PILIHAN' : 'WAJIB';
+  }
+  if (entity === 'Pengampu') record.semester = String(record.semester || '').toUpperCase();
+}
+
+function validateEntityRecord_(entity, record, existingId) {
+  if (entity === 'Jurusan') {
+    requiredString_(record.code, 'Kode jurusan', 20);
+    requiredString_(record.name, 'Nama jurusan', 100);
+  } else if (entity === 'Kelas') {
+    requiredString_(record.className, 'Nama kelas', 80);
+    const classMajor = findUniqueEntityById_('Jurusan', record.jurusanId);
+    if (!classMajor || !toBoolean_(classMajor.isActive)) {
+      throw apiError_('VALIDATION_ERROR', 'Jurusan kelas tidak ditemukan atau sudah tidak aktif.');
+    }
+    if (['X', 'XI', 'XII'].indexOf(String(record.tingkat)) === -1) throw apiError_('VALIDATION_ERROR', 'Tingkat kelas harus X, XI, atau XII.');
+    requiredString_(record.academicYear, 'Tahun ajaran kelas', 20);
+    if (record.homeroomTeacherId && !userHasRole_(record.homeroomTeacherId, 'WALI_KELAS')) {
+      throw apiError_('VALIDATION_ERROR', 'Wali kelas harus merupakan pengguna dengan role WALI_KELAS.');
+    }
+  } else if (entity === 'Siswa') {
+    requiredString_(record.nis, 'NIS', 30);
+    requiredString_(record.fullName, 'Nama siswa', 150);
+    if (['L', 'P'].indexOf(String(record.gender || '').toUpperCase()) === -1) throw apiError_('VALIDATION_ERROR', 'Jenis kelamin harus L atau P.');
+    const studentClass = findUniqueEntityById_('Kelas', record.classId);
+    if (!studentClass || (toBoolean_(record.isActive) && !toBoolean_(studentClass.isActive))) {
+      throw apiError_('VALIDATION_ERROR', 'Siswa aktif harus ditempatkan pada kelas yang masih aktif.');
+    }
+  } else if (entity === 'Mapel') {
+    requiredString_(record.code, 'Kode mapel', 30);
+    requiredString_(record.subjectName, 'Nama mapel', 150);
+    if (APP.SUBJECT_GROUPS.indexOf(String(record.subjectGroup)) === -1) throw apiError_('VALIDATION_ERROR', 'Kelompok mapel tidak valid.');
+    const kkm = asFiniteNumber_(record.kkm, 'KKM mata pelajaran', 0, 100);
+    if (!Number.isFinite(kkm)) throw apiError_('VALIDATION_ERROR', 'KKM mata pelajaran wajib diisi.');
+    const formative = asFiniteNumber_(record.formativeWeight, 'Bobot formatif', 0, 100);
+    const summative = asFiniteNumber_(record.summativeWeight, 'Bobot sumatif', 0, 100);
+    if (Math.abs(formative + summative - 100) > 0.001) throw apiError_('VALIDATION_ERROR', 'Bobot formatif dan sumatif harus berjumlah 100%.');
+    if (record.jurusanId && !findUniqueEntityById_('Jurusan', record.jurusanId)) throw apiError_('VALIDATION_ERROR', 'Jurusan mapel tidak ditemukan.');
+  } else if (entity === 'Pengampu') {
+    if (!userHasRole_(record.teacherId, 'GURU_MAPEL')) throw apiError_('VALIDATION_ERROR', 'Guru pengampu harus memiliki role GURU_MAPEL.');
+    const assignedSubject = findUniqueEntityById_('Mapel', record.subjectId);
+    if (!assignedSubject || !toBoolean_(assignedSubject.isActive)) throw apiError_('VALIDATION_ERROR', 'Mata pelajaran tidak ditemukan atau sudah tidak aktif.');
+    const assignedClass = findUniqueEntityById_('Kelas', record.classId);
+    if (!assignedClass || !toBoolean_(assignedClass.isActive)) throw apiError_('VALIDATION_ERROR', 'Kelas tidak ditemukan atau sudah tidak aktif.');
+    requiredString_(record.academicYear, 'Tahun ajaran pengampu', 20);
+    if (APP.SEMESTERS.indexOf(String(record.semester)) === -1) throw apiError_('VALIDATION_ERROR', 'Semester pengampu tidak valid.');
+  } else if (entity === 'TemplateCP') {
+    if (record.subjectId && !findUniqueEntityById_('Mapel', record.subjectId)) throw apiError_('VALIDATION_ERROR', 'Mapel pada template tidak ditemukan.');
+    const min = asFiniteNumber_(record.minScore, 'Nilai minimum', 0, 100);
+    const max = asFiniteNumber_(record.maxScore, 'Nilai maksimum', 0, 100);
+    if (min > max) throw apiError_('VALIDATION_ERROR', 'Nilai minimum tidak boleh lebih besar dari maksimum.');
+    requiredString_(record.description, 'Deskripsi capaian', 1000);
+    if (!record.subjectId && APP.SUBJECT_GROUPS.indexOf(String(record.subjectGroup)) === -1 && record.subjectGroup !== 'ALL') {
+      throw apiError_('VALIDATION_ERROR', 'Template umum harus menggunakan ALL atau kelompok mapel yang valid.');
+    }
+  }
+}
+
+function assertUniqueEntity_(entity, record, existingId) {
+  const fields = entity === 'Jurusan' ? ['code'] :
+    entity === 'Siswa' ? ['nis'] : [];
+  fields.forEach(function (field) {
+    const duplicate = getRows_(entity).find(function (row) {
+      return String(row[field]).toLowerCase() === String(record[field]).toLowerCase() &&
+        String(row[PRIMARY_KEYS[entity]]) !== String(existingId || '');
+    });
+    if (duplicate) throw apiError_('DUPLICATE', field + ' sudah digunakan.');
+  });
+  if (entity === 'Mapel') {
+    const duplicateSubject = getRows_('Mapel').find(function (row) {
+      return String(row.code || '').toLowerCase() === String(record.code || '').toLowerCase() &&
+        String(row.jurusanId || '') === String(record.jurusanId || '') &&
+        String(row[PRIMARY_KEYS[entity]]) !== String(existingId || '');
+    });
+    if (duplicateSubject) throw apiError_('DUPLICATE', 'Kode mapel sudah digunakan pada jurusan tersebut.');
+  }
+  if (entity === 'Pengampu') {
+    const duplicateAssignment = getRows_('Pengampu').find(function (row) {
+      return String(row.subjectId) === String(record.subjectId) && String(row.classId) === String(record.classId) &&
+        String(row.academicYear) === String(record.academicYear) && String(row.semester) === String(record.semester) &&
+        String(row.assignmentId) !== String(existingId || '');
+    });
+    if (duplicateAssignment) throw apiError_('DUPLICATE', 'Penugasan guru, mapel, kelas, tahun ajaran, dan semester sudah ada.');
+  }
+}
+
+/**
+ * Mencegah perpindahan kelas melalui edit CRUD biasa bila siswa sudah memiliki
+ * data akademik/rapor. Perpindahan resmi memerlukan riwayat penempatan dan
+ * pemetaan wali kelas per periode; jangan sampai histori lama kehilangan konteks.
+ */
+function assertStudentClassChangeSafe_(studentId) {
+  const dependentSheets = [
+    'Nilai', 'NilaiAsesmen', 'CapaianTP', 'Absensi',
+    'Ekskul', 'P5', 'CatatanWali', 'PesertaMapelPilihan'
+  ];
+  const usedIn = dependentSheets.filter(function (sheetName) {
+    return getRows_(sheetName).some(function (row) {
+      return String(row.studentId) === String(studentId);
+    });
+  });
+  if (usedIn.length) {
+    throw apiError_(
+      'STUDENT_TRANSFER_REQUIRES_HISTORY',
+      'Perpindahan kelas belum dapat dilakukan melalui edit data siswa karena siswa sudah memiliki riwayat pada: ' +
+        usedIn.join(', ') +
+        '. Fitur perpindahan resmi harus mencatat kelas asal, kelas tujuan, dan periode efektif agar rapor lama tetap utuh.'
+    );
+  }
+}
+
+function assertCanDeleteAssignment_(assignment) {
+  const assignmentId = String(assignment.assignmentId);
+  const classId = String(assignment.classId);
+  const subjectId = String(assignment.subjectId);
+  const academicYear = String(assignment.academicYear);
+  const semester = String(assignment.semester);
+  const group = findUniqueEntityById_('KelompokMapelPilihan', classId);
+  const memberIds = group ? getRows_('PesertaMapelPilihan').filter(function (row) {
+    return String(row.groupId) === classId;
+  }).map(function (row) { return String(row.studentId); }) : [];
+  const gradeMatches = function (row) {
+    if (String(row.assignmentId || '') === assignmentId) return true;
+    if (String(row.subjectId) !== subjectId || String(row.academicYear) !== academicYear ||
+        String(row.semester) !== semester) return false;
+    if (String(row.classId) === classId) return true;
+    return Boolean(group && memberIds.indexOf(String(row.studentId)) !== -1);
+  };
+  const references = [
+    ['Nilai', gradeMatches],
+    ['NilaiAsesmen', gradeMatches],
+    ['TujuanPembelajaran', function (row) {
+      return String(row.assignmentId || '') === assignmentId || String(row.classId || '') === classId &&
+        String(row.subjectId) === subjectId && String(row.academicYear) === academicYear &&
+        String(row.semester) === semester;
+    }],
+    ['CapaianTP', function (row) {
+      return String(row.assignmentId || '') === assignmentId || String(row.classId || '') === classId &&
+        String(row.subjectId) === subjectId && String(row.academicYear) === academicYear &&
+        String(row.semester) === semester;
+    }]
+  ];
+  const usedIn = references.filter(function (entry) {
+    return getRows_(entry[0]).some(entry[1]);
+  }).map(function (entry) { return entry[0]; });
+  if (usedIn.length) {
+    throw apiError_('CONFLICT', 'Penugasan tidak dapat dihapus karena masih memiliki data pada: ' +
+      usedIn.join(', ') + '. Pertahankan penugasan agar nilai dan capaian kompetensi tetap terhubung.');
+  }
+}
+
+function assertCanDeleteEntity_(entity, id) {
+  const references = {
+    Jurusan: [['Kelas', 'jurusanId'], ['Mapel', 'jurusanId']],
+    Kelas: [['Siswa', 'classId'], ['Pengampu', 'classId'], ['Nilai', 'classId'], ['NilaiAsesmen', 'classId'], ['TujuanPembelajaran', 'classId'], ['CapaianTP', 'classId'], ['Absensi', 'classId'], ['Ekskul', 'classId'], ['P5', 'classId'], ['CatatanWali', 'classId']],
+    Siswa: [['Nilai', 'studentId'], ['NilaiAsesmen', 'studentId'], ['CapaianTP', 'studentId'], ['Absensi', 'studentId'], ['Ekskul', 'studentId'], ['P5', 'studentId'], ['CatatanWali', 'studentId'], ['PesertaMapelPilihan', 'studentId']],
+    Mapel: [['Pengampu', 'subjectId'], ['Nilai', 'subjectId'], ['NilaiAsesmen', 'subjectId'], ['TujuanPembelajaran', 'subjectId'], ['CapaianTP', 'subjectId'], ['TemplateCP', 'subjectId'], ['KelompokMapelPilihan', 'subjectId']]
+  }[entity] || [];
+  references.forEach(function (reference) {
+    const inUse = getRows_(reference[0]).some(function (row) { return String(row[reference[1]]) === String(id); });
+    if (inUse) throw apiError_('CONFLICT', 'Data masih digunakan pada sheet ' + reference[0] + '.');
+  });
+}
+
+function userHasRole_(userId, role) {
+  const user = findUniqueUserByField_('userId', userId);
+  return Boolean(user && toBoolean_(user.isActive) && normalizeRoleList_(user.roles).indexOf(normalizeRoleCode_(role)) !== -1);
+}
+
+/* Impor siswa batch                                                           */
+
+function importStudents_(data, actor) {
+  if (!Array.isArray(data.rows) || !data.rows.length || data.rows.length > 1000) {
+    throw apiError_('VALIDATION_ERROR', 'rows harus berisi 1 sampai 1000 data siswa.');
+  }
+  return withWriteLock_(function () {
+    const now = nowIso_();
+    const seenNis = Object.create(null);
+    const activeClasses = getRows_('Kelas').filter(function (item) {
+      return toBoolean_(item.isActive);
+    });
+    const existingNis = Object.create(null);
+    getRows_('Siswa').forEach(function (student) {
+      existingNis[String(student.nis || '').trim().toLowerCase()] = true;
+    });
+
+    const records = data.rows.map(function (row, index) {
+      let classId = String(row.classId || data.classId || '').trim();
+      const className = String(row.kelas || row.className || '').trim();
+      if (!classId && className) {
+        const matches = activeClasses.filter(function (item) {
+          return String(item.className || '').trim().toLowerCase() === className.toLowerCase();
+        });
+        if (matches.length === 0) {
+          throw apiError_('VALIDATION_ERROR', 'Kelas "' + className + '" pada baris ' + (index + 2) + ' tidak ditemukan atau tidak aktif. Periksa nama kelas pada menu Data Kelas.');
+        }
+        if (matches.length > 1) {
+          throw apiError_('VALIDATION_ERROR', 'Nama kelas "' + className + '" pada baris ' + (index + 2) + ' tidak unik. Gunakan ID kelas agar tidak ambigu.');
+        }
+        classId = String(matches[0].classId);
+      }
+      if (!classId) {
+        throw apiError_('VALIDATION_ERROR', 'Kolom kelas wajib diisi pada baris ' + (index + 2) + '.');
+      }
+      const selectedClass = activeClasses.find(function (item) {
+        return String(item.classId) === classId;
+      });
+      if (!selectedClass) {
+        throw apiError_('VALIDATION_ERROR', 'Kelas pada baris ' + (index + 2) + ' tidak ditemukan atau tidak aktif.');
+      }
+
+      const record = {
+        studentId: makeId_(), nis: requiredString_(row.nis, 'NIS baris ' + (index + 1), 30),
+        nisn: String(row.nisn || ''), fullName: requiredString_(row.fullName, 'Nama siswa baris ' + (index + 1), 150),
+        gender: String(row.gender || '').toUpperCase(), birthPlace: String(row.birthPlace || ''),
+        birthDate: String(row.birthDate || ''), address: String(row.address || ''), classId: classId,
+        enrollmentYear: String(row.enrollmentYear || ''), isActive: true, createdAt: now, updatedAt: now
+      };
+      validateEntityRecord_('Siswa', record, null);
+      const nisKey = record.nis.trim().toLowerCase();
+      if (seenNis[nisKey] || existingNis[nisKey]) {
+        throw apiError_('DUPLICATE', 'NIS duplikat ditemukan pada impor: ' + record.nis);
+      }
+      seenNis[nisKey] = true;
+      return record;
+    });
+    appendRecords_('Siswa', records);
+    try { addLog_(actor, 'IMPORT_CSV', 'Siswa', '', { count: records.length }); }
+    catch (auditError) {
+      try {
+        records.forEach(function (record) {
+          const inserted = findById_('Siswa', record.studentId);
+          if (inserted) deleteRecord_('Siswa', inserted._rowNumber);
+        });
+        invalidateReferenceCache_('Siswa');
+      } catch (rollbackError) {
+        throw apiError_('SAVE_INCONSISTENT', 'Impor siswa tersimpan tetapi audit log dan pemulihan gagal. Periksa data impor sebelum mencoba ulang.');
+      }
+      throw apiError_('AUDIT_LOG_FAILED', 'Impor siswa dibatalkan karena audit log gagal. Data impor telah dipulihkan.');
+    }
+    return { imported: records.length };
+  });
+}
+
+/* Guru mata pelajaran: penugasan, nilai, deskripsi, finalisasi                 */
+
+function listElectiveGroups_() {
+  const groups = getRows_('KelompokMapelPilihan').map(function (group) {
+    const subject = findByIdCached_('Mapel', group.subjectId);
+    const teacher = findById_('Users', group.teacherId);
+    const participants = getRows_('PesertaMapelPilihan').filter(function (row) { return String(row.groupId) === String(group.groupId); });
+    return Object.assign({}, group, {
+      subjectName: subject ? subject.subjectName : '',
+      subjectCode: subject ? subject.code : '',
+      teacherName: teacher ? teacher.fullName : '',
+      studentIds: participants.map(function (row) { return String(row.studentId); }),
+      studentCount: participants.length
+    });
+  });
+  return { groups: groups };
+}
+
+function saveElectiveGroup_(data, user) {
+  const groupName = requiredString_(data.groupName, 'Nama kelompok', 120);
+  const subjectId = requiredString_(data.subjectId, 'Mata pelajaran', 100);
+  const teacherId = requiredString_(data.teacherId, 'Guru pengampu', 100);
+  const academicYear = requiredString_(data.academicYear, 'Tahun ajaran', 20);
+  const semester = String(data.semester || '').toUpperCase();
+  if (['GANJIL', 'GENAP'].indexOf(semester) === -1) throw apiError_('VALIDATION_ERROR', 'Semester harus Ganjil atau Genap.');
+  const electiveSubject = findUniqueEntityById_('Mapel', subjectId);
+  if (!electiveSubject || !toBoolean_(electiveSubject.isActive)) throw apiError_('NOT_FOUND', 'Mata pelajaran tidak ditemukan atau tidak aktif.');
+  if (String(electiveSubject.subjectType || 'WAJIB').toUpperCase() !== 'PILIHAN') throw apiError_('VALIDATION_ERROR', 'Kelompok hanya dapat dibuat untuk mata pelajaran yang berjenis Pilihan.');
+  const teacher = findUniqueUserByField_('userId', teacherId);
+  if (!teacher || !toBoolean_(teacher.isActive) || parseJsonArray_(teacher.roles).indexOf('GURU_MAPEL') === -1) throw apiError_('VALIDATION_ERROR', 'Pilih akun guru mata pelajaran yang aktif.');
+  const ids = Array.isArray(data.studentIds) ? data.studentIds.map(function (id) { return String(id || '').trim(); }) : [];
+  if (!ids.length || ids.length > 1000) throw apiError_('VALIDATION_ERROR', 'Pilih minimal satu siswa (maksimal 1000).');
+  const unique = Object.create(null);
+  const students = ids.map(function (id) {
+    if (!id) throw apiError_('VALIDATION_ERROR', 'ID siswa tidak boleh kosong.');
+    if (unique[id]) throw apiError_('DUPLICATE', 'Siswa terpilih lebih dari satu kali.');
+    unique[id] = true;
+    const student = findUniqueEntityById_('Siswa', id);
+    if (!student || !toBoolean_(student.isActive)) throw apiError_('VALIDATION_ERROR', 'Ada siswa yang tidak ditemukan atau tidak aktif.');
+    const studentClass = findUniqueEntityById_('Kelas', student.classId);
+    if (!studentClass || !toBoolean_(studentClass.isActive)) {
+      throw apiError_('VALIDATION_ERROR', 'Siswa ' + String(student.fullName || id) + ' belum memiliki kelas aktif. Perbaiki penempatan kelasnya sebelum memasukkan ke kelompok mapel pilihan.');
+    }
+    return student;
+  });
+  return withWriteLock_(function () {
+    // Validasi ulang semua referensi setelah memperoleh lock. Data yang lolos
+    // pemeriksaan awal bisa berubah ketika permintaan menunggu lock.
+    const lockedSubject = findUniqueEntityById_('Mapel', subjectId);
+    if (!lockedSubject || !toBoolean_(lockedSubject.isActive) ||
+        String(lockedSubject.subjectType || 'WAJIB').toUpperCase() !== 'PILIHAN') {
+      throw apiError_('CONFLICT', 'Mata pelajaran berubah atau tidak lagi aktif/berjenis Pilihan. Muat ulang data.');
+    }
+    const lockedTeacherMatches = getRows_('Users').filter(function (row) {
+      return String(row.userId) === teacherId;
+    });
+    if (lockedTeacherMatches.length > 1) throw apiError_('DATA_INCONSISTENT', 'ID guru terduplikasi pada sheet Users.');
+    const lockedTeacher = lockedTeacherMatches[0] || null;
+    if (!lockedTeacher || !toBoolean_(lockedTeacher.isActive) ||
+        parseJsonArray_(lockedTeacher.roles).indexOf('GURU_MAPEL') === -1) {
+      throw apiError_('CONFLICT', 'Akun guru berubah atau tidak lagi aktif sebagai guru mata pelajaran.');
+    }
+    const lockedStudents = ids.map(function (id) {
+      const student = findUniqueEntityById_('Siswa', id);
+      if (!student || !toBoolean_(student.isActive)) {
+        throw apiError_('CONFLICT', 'Ada siswa yang berubah status atau tidak lagi aktif. Muat ulang daftar siswa.');
+      }
+      const studentClass = findUniqueEntityById_('Kelas', student.classId);
+      if (!studentClass || !toBoolean_(studentClass.isActive)) {
+        throw apiError_('CONFLICT', 'Kelas siswa ' + String(student.fullName || id) + ' tidak lagi aktif.');
+      }
+      return student;
+    });
+    const groupId = String(data.groupId || makeId_());
+    const current = findUniqueEntityById_('KelompokMapelPilihan', groupId);
+    if (current && (String(current.subjectId) !== subjectId || String(current.academicYear) !== academicYear || String(current.semester) !== semester)) {
+      throw apiError_('CONFLICT', 'Mapel atau periode kelompok yang sudah dibuat tidak dapat diganti. Buat kelompok baru.');
+    }
+    const duplicateGroup = getRows_('KelompokMapelPilihan').find(function (row) {
+      return String(row.groupId) !== groupId && String(row.subjectId) === subjectId &&
+        String(row.groupName).toLowerCase() === groupName.toLowerCase() &&
+        String(row.academicYear) === academicYear && String(row.semester) === semester;
+    });
+    if (duplicateGroup) throw apiError_('DUPLICATE', 'Nama kelompok tersebut sudah digunakan untuk mapel dan periode ini.');
+    lockedStudents.forEach(function (student) {
+      const alreadyInRegularClass = getRows_('Pengampu').some(function (assignment) {
+        return String(assignment.classId) === String(student.classId) && String(assignment.subjectId) === subjectId &&
+          String(assignment.academicYear) === academicYear && String(assignment.semester) === semester;
+      });
+      if (alreadyInRegularClass) throw apiError_('CONFLICT', student.fullName + ' sudah memiliki penugasan kelas reguler untuk mata pelajaran ini.');
+      const alreadyInOtherGroup = getRows_('PesertaMapelPilihan').some(function (participant) {
+        if (String(participant.studentId) !== String(student.studentId) || String(participant.groupId) === groupId) return false;
+        const otherGroup = electiveGroupById_(participant.groupId);
+        return otherGroup && String(otherGroup.subjectId) === subjectId && String(otherGroup.academicYear) === academicYear && String(otherGroup.semester) === semester;
+      });
+      if (alreadyInOtherGroup) throw apiError_('CONFLICT', student.fullName + ' sudah terdaftar pada kelompok mapel pilihan ini.');
+    });
+    const existingMembers = getRows_('PesertaMapelPilihan').filter(function (row) { return String(row.groupId) === groupId; }) .map(function (row) { return String(row.studentId || '').trim(); }).sort();
+    const nextMembers = ids.slice().sort();
+    const membershipChanged = JSON.stringify(existingMembers) !== JSON.stringify(nextMembers);
+    if (current && membershipChanged) {
+      const hasLearningData = getRows_('Nilai').some(function (row) {
+        return existingMembers.indexOf(String(row.studentId)) !== -1 && String(row.subjectId) === subjectId &&
+          String(row.academicYear) === academicYear && String(row.semester) === semester;
+      }) || getRows_('NilaiAsesmen').some(function (row) {
+        return existingMembers.indexOf(String(row.studentId)) !== -1 && String(row.subjectId) === subjectId &&
+          String(row.academicYear) === academicYear && String(row.semester) === semester;
+      }) || getRows_('TujuanPembelajaran').some(function (row) {
+        return String(row.assignmentId) === String(groupId) || String(row.classId) === String(groupId);
+      }) || getRows_('CapaianTP').some(function (row) {
+        return String(row.assignmentId) === String(groupId) || String(row.classId) === String(groupId);
+      });
+      if (hasLearningData) throw apiError_('CONFLICT', 'Peserta kelompok tidak dapat diubah karena kelompok sudah memiliki data nilai atau capaian. Buat kelompok baru untuk perubahan peserta.');
+
+      // Peserta baru juga tidak boleh membawa nilai mapel/periode yang sama dari
+      // penugasan lain; kolom classId pada Nilai menyimpan kelas asal siswa,
+      // bukan groupId, sehingga nilai lama berpotensi terbaca sebagai nilai kelompok baru.
+      const addedMemberIds = nextMembers.filter(function (id) { return existingMembers.indexOf(id) === -1; });
+      const hasPriorSubjectData = getRows_('Nilai').some(function (row) {
+        return addedMemberIds.indexOf(String(row.studentId)) !== -1 &&
+          String(row.subjectId) === subjectId && String(row.academicYear) === academicYear &&
+          String(row.semester) === semester;
+      }) || getRows_('NilaiAsesmen').some(function (row) {
+        return addedMemberIds.indexOf(String(row.studentId)) !== -1 &&
+          String(row.subjectId) === subjectId && String(row.academicYear) === academicYear &&
+          String(row.semester) === semester;
+      }) || getRows_('CapaianTP').some(function (achievement) {
+        if (addedMemberIds.indexOf(String(achievement.studentId)) === -1) return false;
+        const tp = findUniqueEntityById_('TujuanPembelajaran', achievement.tpId);
+        return Boolean(tp && String(tp.subjectId) === subjectId &&
+          String(tp.academicYear) === academicYear && String(tp.semester) === semester);
+      });
+      if (hasPriorSubjectData) {
+        throw apiError_('CONFLICT', 'Peserta baru sudah memiliki nilai atau capaian pada mapel dan periode ini dari penugasan sebelumnya. Periksa riwayatnya sebelum memasukkan siswa ke kelompok.');
+      }
+    }
+    // Pergantian guru disinkronkan ke seluruh kelompok mapel/periode yang sama.
+    // Jika sudah ada data akademik, jangan pindahkan kepemilikan penugasan karena
+    // Nilai dan TP menyimpan teacherId lama untuk menjaga jejak serta narasi rapor.
+    const teacherChanged = Boolean(current && String(current.teacherId) !== teacherId);
+    const relatedGroups = teacherChanged
+      ? getRows_('KelompokMapelPilihan').filter(function (row) {
+          return String(row.subjectId) === subjectId &&
+            String(row.academicYear) === academicYear &&
+            String(row.semester) === semester;
+        })
+      : [current || { groupId: groupId }];
+    const relatedGroupIds = relatedGroups.map(function (row) { return String(row.groupId || '').trim(); });
+    if (relatedGroupIds.some(function (id) { return !id; }) ||
+        new Set(relatedGroupIds).size !== relatedGroupIds.length) {
+      throw apiError_('DATA_INCONSISTENT', 'ID kelompok mapel pilihan kosong atau ganda pada mapel dan periode ini. Periksa data sebelum mengubah penugasan guru.');
+    }
+    if (teacherChanged) {
+      const relatedGroupIds = relatedGroups.map(function (row) { return String(row.groupId); });
+      const relatedMemberIds = getRows_('PesertaMapelPilihan').filter(function (row) {
+        return relatedGroupIds.indexOf(String(row.groupId)) !== -1;
+      }).map(function (row) { return String(row.studentId); });
+      const hasAcademicData = getRows_('Nilai').some(function (row) {
+        return relatedMemberIds.indexOf(String(row.studentId)) !== -1 &&
+          String(row.subjectId) === subjectId && String(row.academicYear) === academicYear &&
+          String(row.semester) === semester;
+      }) || getRows_('NilaiAsesmen').some(function (row) {
+        return relatedMemberIds.indexOf(String(row.studentId)) !== -1 &&
+          String(row.subjectId) === subjectId && String(row.academicYear) === academicYear &&
+          String(row.semester) === semester;
+      }) || getRows_('TujuanPembelajaran').some(function (row) {
+        return relatedGroupIds.indexOf(String(row.classId)) !== -1 ||
+          relatedGroupIds.indexOf(String(row.assignmentId)) !== -1;
+      }) || getRows_('CapaianTP').some(function (row) {
+        return relatedGroupIds.indexOf(String(row.classId)) !== -1 ||
+          relatedGroupIds.indexOf(String(row.assignmentId)) !== -1;
+      });
+      if (hasAcademicData) {
+        throw apiError_('CONFLICT', 'Guru mapel pilihan tidak dapat diganti karena sudah ada nilai atau capaian TP pada kelompok mapel dan periode ini. Pertahankan guru lama agar riwayat penilaian dan rapor tetap utuh.');
+      }
+    }
+
+    const relatedGroupIdsForRollback = relatedGroups.map(function (row) { return String(row.groupId); });
+    const previousGroup = current ? Object.assign({}, current) : null;
+    const previousRelatedGroups = relatedGroups.filter(function (row) { return String(row.groupId) !== groupId; }).map(function (row) { return Object.assign({}, row); });
+    const previousAssignments = getRows_('Pengampu').filter(function (row) {
+      return relatedGroupIdsForRollback.indexOf(String(row.classId)) !== -1 &&
+        String(row.subjectId) === subjectId && String(row.academicYear) === academicYear && String(row.semester) === semester;
+    }).map(function (row) { return Object.assign({}, row); });
+    const previousParticipants = getRows_('PesertaMapelPilihan').filter(function (row) { return String(row.groupId) === groupId; }).map(function (row) { return Object.assign({}, row); });
+    const assignmentSnapshotIds = Object.create(null);
+    previousAssignments.forEach(function (row) {
+      const id = String(row.assignmentId || '').trim();
+      if (!id || assignmentSnapshotIds[id]) {
+        throw apiError_('DATA_INCONSISTENT', 'ID penugasan kosong atau terduplikasi pada data yang akan diubah. Perbaiki sheet Pengampu sebelum menyimpan kelompok.');
+      }
+      assignmentSnapshotIds[id] = true;
+    });
+    const participantSnapshotIds = Object.create(null);
+    const participantStudentIds = Object.create(null);
+    previousParticipants.forEach(function (row) {
+      const participantId = String(row.participantId || '').trim();
+      const studentId = String(row.studentId || '').trim();
+      if (!participantId || participantSnapshotIds[participantId] || !studentId || participantStudentIds[studentId]) {
+        throw apiError_('DATA_INCONSISTENT', 'Data peserta kelompok memiliki ID kosong/duplikat atau siswa ganda. Perbaiki sheet PesertaMapelPilihan sebelum menyimpan kelompok.');
+      }
+      participantSnapshotIds[participantId] = true;
+      participantStudentIds[studentId] = true;
+    });
+    try {
+      const now = nowIso_();
+      const group = {
+        groupId: groupId, groupName: groupName, subjectId: subjectId, teacherId: teacherId,
+        academicYear: academicYear, semester: semester, isActive: data.isActive !== false,
+        createdAt: current ? current.createdAt : now, updatedAt: now, createdBy: current ? current.createdBy : user.userId
+      };
+      if (current) writeRecord_('KelompokMapelPilihan', current._rowNumber, group);
+      else appendRecords_('KelompokMapelPilihan', [group]);
+  
+      // Pengampu tetap menjadi sumber daftar tugas guru. classId khusus ini hanya dipakai sebagai kunci kelompok;
+      // kelas asli siswa tetap tersimpan pada Siswa dan Nilai.
+      // Jika guru pada salah satu kelompok diganti, samakan guru untuk seluruh kelompok
+      // mapel dan periode yang sama (misalnya kelompok XI dan XII untuk PMKR).
+      relatedGroups.forEach(function (relatedGroup) {
+        // Kelompok yang sedang diedit sudah ditulis menggunakan objek `group` di atas.
+        // Jangan tulis ulang dari snapshot `relatedGroup` yang masih berisi nilai lama,
+        // karena itu dapat membatalkan perubahan nama/status kelompok saat guru diganti.
+        if (String(relatedGroup.groupId) !== groupId && String(relatedGroup.teacherId) !== teacherId) {
+          writeRecord_('KelompokMapelPilihan', relatedGroup._rowNumber, Object.assign({}, relatedGroup, {
+            teacherId: teacherId,
+            updatedAt: now
+          }));
+        }
+        const assignments = getRows_('Pengampu').filter(function (row) {
+          return String(row.classId) === String(relatedGroup.groupId) &&
+            String(row.subjectId) === subjectId &&
+            String(row.academicYear) === academicYear &&
+            String(row.semester) === semester;
+        });
+        if (assignments.length > 1) {
+          throw apiError_('DATA_INCONSISTENT', 'Penugasan kelompok mapel pilihan terduplikasi. Periksa sheet Pengampu sebelum menyimpan kelompok.');
+        }
+        const assignment = assignments[0] || null;
+        if (assignment) {
+          if (String(assignment.teacherId) !== teacherId) {
+            writeRecord_('Pengampu', assignment._rowNumber, Object.assign({}, assignment, { teacherId: teacherId }));
+          }
+        } else {
+          appendRecords_('Pengampu', [{
+            assignmentId: makeId_(), teacherId: teacherId, subjectId: subjectId,
+            classId: relatedGroup.groupId, academicYear: academicYear, semester: semester,
+            createdAt: now, createdBy: user.userId
+          }]);
+        }
+      });
+  
+      getRows_('PesertaMapelPilihan').filter(function (row) { return String(row.groupId) === groupId; }).sort(function (a, b) { return b._rowNumber - a._rowNumber; }).forEach(function (row) {
+        deleteRecord_('PesertaMapelPilihan', row._rowNumber);
+      });
+      appendRecords_('PesertaMapelPilihan', lockedStudents.map(function (student) {
+        return { participantId: makeId_(), groupId: groupId, studentId: student.studentId, createdAt: now, createdBy: user.userId };
+      }));
+      addLog_(user, current ? 'UPDATE_ELECTIVE_GROUP' : 'CREATE_ELECTIVE_GROUP', 'KelompokMapelPilihan', groupId, { studentCount: lockedStudents.length, subjectId: subjectId });
+      return { group: Object.assign({}, group, { studentIds: ids, studentCount: lockedStudents.length }) };
+    } catch (saveError) {
+      const rollbackErrors = [];
+      const noteRollbackError = function (error) { rollbackErrors.push(error && error.message ? error.message : String(error)); };
+      try {
+        const savedGroup = findUniqueEntityById_('KelompokMapelPilihan', groupId);
+        if (previousGroup) {
+          if (savedGroup) writeRecord_('KelompokMapelPilihan', savedGroup._rowNumber, previousGroup);
+          else { const restored = Object.assign({}, previousGroup); delete restored._rowNumber; appendRecords_('KelompokMapelPilihan', [restored]); }
+        } else if (savedGroup) deleteRecord_('KelompokMapelPilihan', savedGroup._rowNumber);
+      } catch (error) { noteRollbackError(error); }
+      previousRelatedGroups.forEach(function (snapshot) {
+        try {
+          const saved = findUniqueEntityById_('KelompokMapelPilihan', snapshot.groupId);
+          if (saved) writeRecord_('KelompokMapelPilihan', saved._rowNumber, snapshot);
+          else { const restored = Object.assign({}, snapshot); delete restored._rowNumber; appendRecords_('KelompokMapelPilihan', [restored]); }
+        } catch (error) { noteRollbackError(error); }
+      });
+      // Hapus hanya baris baru, satu per satu, lalu pulihkan snapshot berdasarkan ID.
+      // Setiap pemulihan berdiri sendiri agar satu kegagalan tidak melewati baris lain.
+      const restoreSnapshots = function (sheetName, primaryKey, snapshots, isCurrentRow) {
+        const snapshotIds = Object.create(null);
+        snapshots.forEach(function (row) { snapshotIds[String(row[primaryKey])] = true; });
+        getRows_(sheetName).filter(isCurrentRow).sort(function (a, b) { return b._rowNumber - a._rowNumber; })
+          .forEach(function (row) {
+            if (snapshotIds[String(row[primaryKey])]) return;
+            try { deleteRecord_(sheetName, row._rowNumber); }
+            catch (error) { noteRollbackError(error); }
+          });
+        snapshots.forEach(function (snapshot) {
+          try {
+            const saved = findUniqueEntityById_(sheetName, snapshot[primaryKey]);
+            if (saved) writeRecord_(sheetName, saved._rowNumber, snapshot);
+            else {
+              const restored = Object.assign({}, snapshot);
+              delete restored._rowNumber;
+              appendRecords_(sheetName, [restored]);
+            }
+          } catch (error) { noteRollbackError(error); }
+        });
+      };
+      restoreSnapshots('Pengampu', 'assignmentId', previousAssignments, function (row) {
+        return relatedGroupIdsForRollback.indexOf(String(row.classId)) !== -1 &&
+          String(row.subjectId) === subjectId && String(row.academicYear) === academicYear && String(row.semester) === semester;
+      });
+      restoreSnapshots('PesertaMapelPilihan', 'participantId', previousParticipants, function (row) {
+        return String(row.groupId) === groupId;
+      });
+      if (rollbackErrors.length) throw apiError_('SAVE_INCONSISTENT', 'Penyimpanan kelompok mapel pilihan gagal dan pemulihan tidak tuntas. Periksa kelompok, penugasan, dan pesertanya sebelum mencoba ulang. Detail: ' +
+        (saveError && saveError.message ? saveError.message : String(saveError)) + ' / Pemulihan: ' + rollbackErrors.join('; '));
+      throw apiError_('SAVE_FAILED', 'Penyimpanan kelompok mapel pilihan dibatalkan. Data sebelumnya telah dipulihkan. Detail: ' +
+        (saveError && saveError.message ? saveError.message : String(saveError)));
+    }
+  });
+}
+function deleteElectiveGroup_(data, user) {
+  const groupId = requiredString_(data.groupId, 'ID kelompok', 100);
+  return withWriteLock_(function () {
+    const group = findById_('KelompokMapelPilihan', groupId);
+    if (!group) throw apiError_('NOT_FOUND', 'Kelompok mapel pilihan tidak ditemukan.');
+    const participants = getRows_('PesertaMapelPilihan').filter(function (row) { return String(row.groupId) === groupId; });
+    const assignments = getRows_('Pengampu').filter(function (row) { return String(row.classId) === groupId; });
+    const memberIds = participants.map(function (row) { return String(row.studentId); });
+    const groupAssignmentIds = assignments.map(function (row) { return String(row.assignmentId); });
+    const used = getRows_('Nilai').some(function (row) {
+      return memberIds.indexOf(String(row.studentId)) !== -1 && String(row.subjectId) === String(group.subjectId) &&
+        String(row.academicYear) === String(group.academicYear) && String(row.semester) === String(group.semester);
+    }) || getRows_('NilaiAsesmen').some(function (row) {
+      return memberIds.indexOf(String(row.studentId)) !== -1 && String(row.subjectId) === String(group.subjectId) &&
+        String(row.academicYear) === String(group.academicYear) && String(row.semester) === String(group.semester);
+    }) || getRows_('TujuanPembelajaran').some(function (row) {
+      return String(row.classId) === groupId || groupAssignmentIds.indexOf(String(row.assignmentId)) !== -1;
+    }) || getRows_('CapaianTP').some(function (row) {
+      return String(row.classId) === groupId || groupAssignmentIds.indexOf(String(row.assignmentId)) !== -1;
+    });
+    if (used) throw apiError_('CONFLICT', 'Kelompok sudah memiliki data penilaian atau capaian kompetensi. Nonaktifkan kelompok, jangan hapus.');
+
+    const deletedParticipants = [];
+    const deletedAssignments = [];
+    let groupDeleted = false;
+    try {
+      participants.slice().sort(function (a, b) { return b._rowNumber - a._rowNumber; }).forEach(function (row) {
+        deleteRecord_('PesertaMapelPilihan', row._rowNumber);
+        deletedParticipants.push(row);
+      });
+      assignments.slice().sort(function (a, b) { return b._rowNumber - a._rowNumber; }).forEach(function (row) {
+        deleteRecord_('Pengampu', row._rowNumber);
+        deletedAssignments.push(row);
+      });
+      deleteRecord_('KelompokMapelPilihan', group._rowNumber);
+      groupDeleted = true;
+      addLog_(user, 'DELETE_ELECTIVE_GROUP', 'KelompokMapelPilihan', groupId, {});
+    } catch (deleteError) {
+      const rollbackErrors = [];
+      const noteRollbackError = function (error) {
+        rollbackErrors.push(error && error.message ? error.message : String(error));
+      };
+      // Pulihkan setiap entitas secara terpisah. Kegagalan satu sheet tidak
+      // boleh menghentikan pemulihan penugasan atau peserta pada sheet lain.
+      if (groupDeleted) {
+        try {
+          const savedGroup = findById_('KelompokMapelPilihan', groupId);
+          if (!savedGroup) {
+            const restoredGroup = Object.assign({}, group);
+            delete restoredGroup._rowNumber;
+            appendRecords_('KelompokMapelPilihan', [restoredGroup]);
+          }
+        } catch (error) { noteRollbackError(error); }
+      }
+      deletedAssignments.forEach(function (snapshot) {
+        try {
+          const saved = findById_('Pengampu', snapshot.assignmentId);
+          if (!saved) {
+            const restored = Object.assign({}, snapshot);
+            delete restored._rowNumber;
+            appendRecords_('Pengampu', [restored]);
+          }
+        } catch (error) { noteRollbackError(error); }
+      });
+      deletedParticipants.forEach(function (snapshot) {
+        try {
+          const saved = findById_('PesertaMapelPilihan', snapshot.participantId);
+          if (!saved) {
+            const restored = Object.assign({}, snapshot);
+            delete restored._rowNumber;
+            appendRecords_('PesertaMapelPilihan', [restored]);
+          }
+        } catch (error) { noteRollbackError(error); }
+      });
+      if (rollbackErrors.length) {
+        throw apiError_('SAVE_INCONSISTENT', 'Penghapusan kelompok gagal dan sebagian pemulihan data tidak tuntas. Jangan ulangi penghapusan; periksa kelompok, peserta, dan penugasannya. Detail: ' +
+          (deleteError && deleteError.message ? deleteError.message : String(deleteError)) + ' / Pemulihan: ' + rollbackErrors.join('; '));
+      }
+      throw apiError_('DELETE_FAILED', 'Penghapusan kelompok dibatalkan. Data yang sempat terhapus telah dipulihkan. Detail: ' +
+        (deleteError && deleteError.message ? deleteError.message : String(deleteError)));
+    }
+    return { deleted: true };
+  });
+}
+
+function getTeacherAssignments_(data, user) {
+  const term = getActiveTerm_(data);
+  const allAssignments = getReferenceRows_('Pengampu');
+  const assignmentIdCounts = Object.create(null);
+  allAssignments.forEach(function (row) {
+    const id = String(row.assignmentId || '').trim();
+    if (id) assignmentIdCounts[id] = (assignmentIdCounts[id] || 0) + 1;
+  });
+  const assignments = allAssignments.filter(function (row) {
+    if (String(row.teacherId) !== String(user.userId) || String(row.academicYear) !== term.academicYear || String(row.semester) !== term.semester) return false;
+    const group = electiveGroupById_(row.classId);
+    if (group) {
+      return String(group.teacherId) === String(row.teacherId) &&
+        String(group.subjectId) === String(row.subjectId) &&
+        String(group.academicYear) === String(row.academicYear) &&
+        String(group.semester) === String(row.semester);
+    }
+    const classRecord = findByIdCached_('Kelas', row.classId);
+    return Boolean(classRecord && toBoolean_(classRecord.isActive));
+  });
+  const assignmentIds = Object.create(null);
+  const assignmentKeys = Object.create(null);
+  assignments.forEach(function (row) {
+    const assignmentId = String(row.assignmentId || '').trim();
+    const keyParts = [row.teacherId, row.classId, row.subjectId, row.academicYear, row.semester]
+      .map(function (value) { return String(value || '').trim(); });
+    const naturalKey = JSON.stringify(keyParts);
+    if (!assignmentId || assignmentIdCounts[assignmentId] !== 1 || assignmentIds[assignmentId] || keyParts.some(function (value) { return !value; }) || assignmentKeys[naturalKey]) {
+      throw apiError_('DATA_INCONSISTENT', 'Daftar penugasan tidak dapat ditampilkan karena terdapat ID kosong/duplikat atau penugasan ganda. Periksa sheet Pengampu.');
+    }
+    assignmentIds[assignmentId] = true;
+    assignmentKeys[naturalKey] = true;
+  });
+  return { term: term, locked: isSemesterLocked_(term.academicYear, term.semester), assignments: enrichAssignments_(assignments), scoreWeights: getScoreWeights_() };
+}
+
+function enrichAssignments_(assignments) {
+  return assignments.map(function (assignment) {
+    const group = electiveGroupById_(assignment.classId);
+    const classRecord = group ? null : findByIdCached_('Kelas', assignment.classId);
+    const subject = findByIdCached_('Mapel', assignment.subjectId);
+    return {
+      assignmentId: assignment.assignmentId,
+      class: group
+        ? { classId: group.groupId, className: group.groupName + ' · Kelompok pilihan', tingkat: '', isElective: true, studentCount: getRows_('PesertaMapelPilihan').filter(function (row) { return String(row.groupId) === String(group.groupId); }).length }
+        : classRecord ? { classId: classRecord.classId, className: classRecord.className, tingkat: classRecord.tingkat || '', isElective: false } : null,
+      subject: subject ? { subjectId: subject.subjectId, subjectName: subject.subjectName, subjectGroup: subject.subjectGroup, subjectType: subject.subjectType || 'WAJIB', formativeWeight: Number(subject.formativeWeight), summativeWeight: Number(subject.summativeWeight) } : null,
+      academicYear: assignment.academicYear,
+      semester: assignment.semester
+    };
+  });
+}
+
+function findByIdCached_(sheetName, id) {
+  const key = PRIMARY_KEYS[sheetName];
+  const matches = getReferenceRows_(sheetName).filter(function (row) {
+    return String(row[key]) === String(id);
+  });
+  if (matches.length > 1) {
+    throw apiError_('DATA_INCONSISTENT', 'Ditemukan ID ' + key + ' yang terduplikasi pada sheet ' + sheetName + '. Periksa data master sebelum melanjutkan.');
+  }
+  return matches[0] || null;
+}
+
+function electiveGroupById_(groupId) {
+  const matches = getRows_('KelompokMapelPilihan').filter(function (row) {
+    return String(row.groupId) === String(groupId);
+  });
+  if (matches.length > 1) {
+    throw apiError_('DATA_INCONSISTENT', 'ID kelompok mapel pilihan terduplikasi. Periksa sheet KelompokMapelPilihan.');
+  }
+  const group = matches[0] || null;
+  return group && toBoolean_(group.isActive) ? group : null;
+}
+
+function isElectiveParticipant_(groupId, studentId) {
+  const matches = getRows_('PesertaMapelPilihan').filter(function (row) {
+    return String(row.groupId) === String(groupId) && String(row.studentId) === String(studentId);
+  });
+  if (matches.length > 1) {
+    throw apiError_('DATA_INCONSISTENT', 'Siswa tercatat lebih dari satu kali sebagai peserta kelompok mapel pilihan. Periksa sheet PesertaMapelPilihan.');
+  }
+  return matches.length === 1;
+}
+
+function requireTeacherAssignment_(user, classId, subjectId, term, studentId) {
+  const allAssignments = getReferenceRows_('Pengampu');
+  const directMatches = allAssignments.filter(function (row) {
+    return String(row.teacherId) === String(user.userId) && String(row.classId) === String(classId) &&
+      String(row.subjectId) === String(subjectId) && String(row.academicYear) === String(term.academicYear) &&
+      String(row.semester) === String(term.semester);
+  });
+  if (directMatches.length > 1) {
+    throw apiError_('DATA_INCONSISTENT', 'Ditemukan lebih dari satu penugasan guru untuk mapel, kelas, dan semester ini. Periksa sheet Pengampu.');
+  }
+  let assignment = directMatches[0] || null;
+  if (!assignment && studentId) {
+    const groupMatches = allAssignments.filter(function (row) {
+      if (String(row.teacherId) !== String(user.userId) || String(row.subjectId) !== String(subjectId) ||
+          String(row.academicYear) !== String(term.academicYear) || String(row.semester) !== String(term.semester)) return false;
+      const group = electiveGroupById_(row.classId);
+      return Boolean(group && String(group.teacherId) === String(row.teacherId) &&
+        String(group.subjectId) === String(row.subjectId) &&
+        String(group.academicYear) === String(row.academicYear) &&
+        String(group.semester) === String(row.semester) && isElectiveParticipant_(row.classId, studentId));
+    });
+    if (groupMatches.length > 1) {
+      throw apiError_('DATA_INCONSISTENT', 'Siswa tercatat pada lebih dari satu penugasan kelompok mapel pilihan yang cocok. Periksa sheet Pengampu dan PesertaMapelPilihan.');
+    }
+    assignment = groupMatches[0] || null;
+  }
+  if (!assignment) {
+    throw apiError_('FORBIDDEN', 'Guru tidak ditugaskan pada mapel, kelas, atau semester tersebut.');
+  }
+  const assignmentFields = ['assignmentId', 'teacherId', 'classId', 'subjectId', 'academicYear', 'semester'];
+  if (assignmentFields.some(function (field) { return !String(assignment[field] || '').trim(); })) {
+    throw apiError_('DATA_INCONSISTENT', 'Data penugasan memiliki ID atau referensi wajib yang kosong. Periksa sheet Pengampu.');
+  }
+  const normalizedAssignmentId = String(assignment.assignmentId).trim();
+  const duplicateAssignmentId = allAssignments.filter(function (row) {
+    return String(row.assignmentId || '').trim() === normalizedAssignmentId;
+  });
+  if (duplicateAssignmentId.length > 1) {
+    throw apiError_('DATA_INCONSISTENT', 'ID penugasan ditemukan lebih dari satu kali. Periksa sheet Pengampu.');
+  }
+  const group = electiveGroupById_(assignment.classId);
+  if (!group) {
+    const classRecord = findByIdCached_('Kelas', assignment.classId);
+    if (!classRecord || !toBoolean_(classRecord.isActive)) {
+      throw apiError_('FORBIDDEN', 'Penugasan mengarah ke kelas atau kelompok yang tidak aktif.');
+    }
+  } else if (String(group.teacherId) !== String(assignment.teacherId) ||
+      String(group.subjectId) !== String(assignment.subjectId) ||
+      String(group.academicYear) !== String(assignment.academicYear) ||
+      String(group.semester) !== String(assignment.semester)) {
+    throw apiError_('FORBIDDEN', 'Data penugasan tidak sesuai dengan kelompok mapel pilihan. Hubungi administrator.');
+  }
+  if (group && studentId && !isElectiveParticipant_(group.groupId, studentId)) {
+    throw apiError_('FORBIDDEN', 'Siswa bukan peserta kelompok mapel pilihan ini.');
+  }
+  return assignment;
+}
+/**
+ * TP terikat pada satu penugasan: guru + mapel + kelas/kelompok + tahun ajaran + semester.
+ * Dengan demikian TP mapel/tingkat berbeda tidak pernah tercampur.
+ */
+function getTeacherTpAssignment_(data, user) {
+  const term = getActiveTerm_(data);
+  const classId = requiredString_(data.classId, 'ID kelas', 100);
+  const subjectId = requiredString_(data.subjectId, 'ID mata pelajaran', 100);
+  const assignment = requireTeacherAssignment_(user, classId, subjectId, term);
+  return { term: term, assignment: assignment, classId: String(assignment.classId), subjectId: subjectId };
+}
+
+function getTeacherTpList_(data, user) {
+  const context = getTeacherTpAssignment_(data, user);
+  const tps = getRows_('TujuanPembelajaran').filter(function (tp) {
+    return String(tp.assignmentId || '').trim() === String(context.assignment.assignmentId || '').trim() &&
+      String(tp.teacherId || '').trim() === String(user.userId || '').trim() && toBoolean_(tp.isActive);
+  }).sort(function (a, b) { return Number(a.sequence) - Number(b.sequence); }).map(function (tp) {
+    const copy = Object.assign({}, tp); delete copy._rowNumber; return copy;
+  });
+  const tpIds = Object.create(null);
+  tps.forEach(function (tp) {
+    const id = String(tp.tpId || '').trim();
+    if (!id || tpIds[id]) {
+      throw apiError_('DATA_INCONSISTENT', 'Daftar TP tidak dapat ditampilkan karena ID TP kosong atau terduplikasi pada penugasan ini. Periksa sheet TujuanPembelajaran.');
+    }
+    tpIds[id] = true;
+  });
+  const achievements = getRows_('CapaianTP').filter(function (item) {
+    return String(item.assignmentId || '').trim() === String(context.assignment.assignmentId || '').trim() &&
+      tpIds[String(item.tpId || '').trim()];
+  });
+  const achievementKeys = Object.create(null);
+  achievements.forEach(function (item) {
+    const studentId = String(item.studentId || '').trim();
+    const key = JSON.stringify([String(item.tpId || '').trim(), studentId]);
+    if (!studentId || achievementKeys[key]) {
+      throw apiError_('DATA_INCONSISTENT', 'Capaian TP tidak dapat ditampilkan karena terdapat data siswa kosong atau capaian ganda untuk TP yang sama. Periksa sheet CapaianTP.');
+    }
+    achievementKeys[key] = true;
+  });
+  const publicAchievements = achievements.map(function (item) {
+    const copy = Object.assign({}, item);
+    copy.assessmentScores = parseJsonArray_(item.assessmentScores);
+    // Data lama tetap dapat dibaca sebagai satu asesmen formatif.
+    if (!copy.assessmentScores.length && item.score !== '' && item.score !== null && item.score !== undefined) {
+      copy.assessmentScores = [Number(item.score)];
+    }
+    delete copy._rowNumber;
+    return copy;
+  });
+  return { term: context.term, assignmentId: context.assignment.assignmentId,
+    tps: tps, achievements: publicAchievements };
+}
+
+function saveTeacherTp_(data, user) {
+  const context = getTeacherTpAssignment_(data, user);
+  const title = requiredString_(data.title, 'Rumusan tujuan pembelajaran', 1000);
+  const sequence = asFiniteNumber_(data.sequence, 'Nomor TP', 1, 99);
+  if (!Number.isInteger(sequence)) {
+    throw apiError_('VALIDATION_ERROR', 'Nomor TP harus berupa bilangan bulat antara 1 sampai 99.');
+  }
+  return withWriteLock_(function () {
+    assertSemesterOpen_(context.term.academicYear, context.term.semester);
+    // Konteks awal dibaca sebelum lock. Pastikan penugasan belum berubah
+    // selama menunggu lock agar TP tidak tersimpan pada penugasan yang dicabut.
+    const activeAssignment = requireTeacherAssignment_(user, context.classId, context.subjectId, context.term);
+    if (String(activeAssignment.assignmentId) !== String(context.assignment.assignmentId)) {
+      throw apiError_('FORBIDDEN', 'Penugasan berubah. Muat ulang daftar mapel dan coba kembali.');
+    }
+    const all = getRows_('TujuanPembelajaran');
+    let current = null;
+    if (data.tpId) {
+      const matchingTps = all.filter(function (tp) { return String(tp.tpId) === String(data.tpId); });
+      if (matchingTps.length > 1) {
+        throw apiError_('DATA_INCONSISTENT', 'ID tujuan pembelajaran terduplikasi. Perbaiki sheet TujuanPembelajaran sebelum mengubah TP.');
+      }
+      current = matchingTps[0] || null;
+      if (!current || String(current.assignmentId) !== String(context.assignment.assignmentId) ||
+          String(current.teacherId) !== String(user.userId)) {
+        throw apiError_('FORBIDDEN', 'TP tidak termasuk penugasan ini.');
+      }
+    }
+    // Setelah ada nilai FINAL, definisi TP untuk penugasan ini menjadi arsip.
+    // Perubahan judul/urutan maupun penambahan TP baru dapat mengubah narasi rapor historis.
+    const tpElectiveGroup = electiveGroupById_(context.classId);
+    const hasFinalGrade = getRows_('Nilai').some(function (grade) {
+      const belongsToAssignment = String(grade.classId) === String(context.classId) ||
+        (tpElectiveGroup && isElectiveParticipant_(context.classId, grade.studentId));
+      return belongsToAssignment &&
+        String(grade.teacherId) === String(user.userId) &&
+        String(grade.subjectId) === String(context.subjectId) &&
+        String(grade.academicYear) === String(context.term.academicYear) &&
+        String(grade.semester) === String(context.term.semester) &&
+        String(grade.status).toUpperCase() === 'FINAL';
+    });
+    if (hasFinalGrade) {
+      throw apiError_('CONFLICT', 'Definisi TP dikunci karena sudah ada nilai FINAL pada mapel dan kelas ini. Hubungi admin jika perlu koreksi data.');
+    }
+    const duplicateSequences = all.filter(function (tp) {
+      return String(tp.assignmentId) === String(context.assignment.assignmentId) &&
+        Number(tp.sequence) === sequence && toBoolean_(tp.isActive) &&
+        (!current || String(tp.tpId) !== String(current.tpId));
+    });
+    if (duplicateSequences.length > 1) {
+      throw apiError_('DATA_INCONSISTENT', 'Nomor TP pada penugasan ini sudah terduplikasi. Perbaiki sheet TujuanPembelajaran sebelum menyimpan.');
+    }
+    if (duplicateSequences.length === 1) throw apiError_('CONFLICT', 'Nomor TP tersebut sudah digunakan pada mapel dan kelas ini.');
+    const now = nowIso_();
+    const record = {
+      tpId: current ? current.tpId : makeId_(), assignmentId: context.assignment.assignmentId,
+      teacherId: user.userId, subjectId: context.subjectId, classId: context.classId,
+      academicYear: context.term.academicYear, semester: context.term.semester,
+      sequence: sequence, title: title, isActive: true,
+      createdAt: current ? current.createdAt : now, updatedAt: now
+    };
+    if (current) writeRecord_('TujuanPembelajaran', current._rowNumber, record);
+    else appendRecords_('TujuanPembelajaran', [record]);
+    try {
+      addLog_(user, current ? 'UPDATE_TP' : 'CREATE_TP', 'TujuanPembelajaran', record.tpId,
+        { assignmentId: record.assignmentId, subjectId: record.subjectId, classId: record.classId, sequence: sequence });
+    } catch (auditError) {
+      rollbackSingleRecordAfterAuditFailure_('TujuanPembelajaran', 'tpId', record, current, auditError, 'Tujuan pembelajaran');
+    }
+    delete record._rowNumber;
+    return { tp: record };
+  });
+}
+
+function deleteTeacherTp_(data, user) {
+  const context = getTeacherTpAssignment_(data, user);
+  const tpId = requiredString_(data.tpId, 'ID TP', 100);
+  return withWriteLock_(function () {
+    assertSemesterOpen_(context.term.academicYear, context.term.semester);
+    const activeAssignment = requireTeacherAssignment_(user, context.classId, context.subjectId, context.term);
+    if (String(activeAssignment.assignmentId) !== String(context.assignment.assignmentId)) {
+      throw apiError_('FORBIDDEN', 'Penugasan berubah. Muat ulang daftar mapel dan coba kembali.');
+    }
+    const all = getRows_('TujuanPembelajaran');
+    const matching = all.filter(function (tp) { return String(tp.tpId) === tpId; });
+    if (matching.length > 1) {
+      throw apiError_('DATA_INCONSISTENT', 'ID tujuan pembelajaran terduplikasi. Periksa sheet TujuanPembelajaran.');
+    }
+    const current = matching[0] || null;
+    if (!current || String(current.assignmentId) !== String(context.assignment.assignmentId) ||
+        String(current.teacherId) !== String(user.userId) || !toBoolean_(current.isActive)) {
+      throw apiError_('FORBIDDEN', 'TP tidak ditemukan atau bukan milik penugasan ini.');
+    }
+    const electiveGroup = electiveGroupById_(context.classId);
+    const hasFinalGrade = getRows_('Nilai').some(function (grade) {
+      const belongsToAssignment = String(grade.classId) === String(context.classId) ||
+        (electiveGroup && isElectiveParticipant_(context.classId, grade.studentId));
+      return belongsToAssignment &&
+        String(grade.teacherId) === String(user.userId) &&
+        String(grade.subjectId) === String(context.subjectId) &&
+        String(grade.academicYear) === String(context.term.academicYear) &&
+        String(grade.semester) === String(context.term.semester) &&
+        String(grade.status).toUpperCase() === 'FINAL';
+    });
+    if (hasFinalGrade) {
+      throw apiError_('CONFLICT', 'TP tidak dapat dihapus karena sudah ada nilai FINAL pada mapel dan kelas ini.');
+    }
+    const hasAchievements = getRows_('CapaianTP').some(function (item) {
+      return String(item.tpId) === tpId &&
+        String(item.assignmentId || '') === String(context.assignment.assignmentId);
+    });
+    if (hasAchievements) {
+      throw apiError_('CONFLICT', 'TP tidak dapat dihapus karena sudah memiliki data capaian siswa. Hapus atau koreksi capaian terkait terlebih dahulu.');
+    }
+    const updated = Object.assign({}, current, { isActive: false, updatedAt: nowIso_() });
+    writeRecord_('TujuanPembelajaran', current._rowNumber, updated);
+    try {
+      addLog_(user, 'DELETE_TP', 'TujuanPembelajaran', tpId, {
+        assignmentId: current.assignmentId, subjectId: current.subjectId,
+        classId: current.classId, sequence: current.sequence
+      });
+    } catch (auditError) {
+      rollbackSingleRecordAfterAuditFailure_('TujuanPembelajaran', 'tpId', updated, current, auditError, 'Penghapusan tujuan pembelajaran');
+    }
+    delete updated._rowNumber;
+    return { deleted: true, tpId: tpId };
+  });
+}
+
+function saveTeacherTpAssessment_(data, user) {
+  const result = saveTeacherTpAssessmentsBulk_({ items: [data] }, user);
+  return { saved: result.saved, item: result.items[0] };
+}
+
+function saveTeacherTpAssessmentsBulk_(data, user) {
+  const items = Array.isArray(data.items) ? data.items : [];
+  if (!items.length) throw apiError_('VALIDATION_ERROR', 'Tidak ada capaian TP untuk disimpan.');
+  if (items.length > 1000) throw apiError_('VALIDATION_ERROR', 'Maksimal 1.000 capaian per proses.');
+
+  return withWriteLock_(function () {
+    const term = getActiveTerm_({});
+    assertSemesterOpen_(term.academicYear, term.semester);
+
+    // Baca setiap sheet satu kali. Seluruh baris divalidasi sebelum ada perubahan,
+    // sehingga kesalahan satu siswa tidak meninggalkan impor setengah jalan.
+    const tps = getRows_('TujuanPembelajaran');
+    const achievements = getRows_('CapaianTP');
+    const grades = getRows_('Nilai');
+    const students = getRows_('Siswa');
+    const subjects = getRows_('Mapel');
+    const classes = getRows_('Kelas');
+    const assignments = getReferenceRows_('Pengampu');
+    const electiveGroups = getRows_('KelompokMapelPilihan');
+    const electiveParticipants = getRows_('PesertaMapelPilihan');
+    const seen = Object.create(null);
+    const updates = [];
+    const inserts = [];
+    const now = nowIso_();
+
+    items.forEach(function (item, index) {
+      const tpId = requiredString_(item.tpId, 'ID TP', 100);
+      const studentId = requiredString_(item.studentId, 'ID siswa', 100);
+      const uniqueKey = JSON.stringify([tpId, studentId]);
+      if (seen[uniqueKey]) throw apiError_('VALIDATION_ERROR', 'TP dan siswa duplikat pada baris ' + (index + 1) + '.');
+      seen[uniqueKey] = true;
+
+      const matchingTps = tps.filter(function (row) {
+        return String(row.tpId) === tpId;
+      });
+      if (matchingTps.length > 1) {
+        throw apiError_('DATA_INCONSISTENT', 'ID TP ' + tpId + ' ditemukan lebih dari satu kali. Periksa sheet TujuanPembelajaran sebelum menyimpan capaian.');
+      }
+      const tp = matchingTps[0] || null;
+      if (!tp || String(tp.teacherId) !== String(user.userId) ||
+          String(tp.academicYear) !== term.academicYear || String(tp.semester) !== term.semester ||
+          !toBoolean_(tp.isActive)) {
+        throw apiError_('FORBIDDEN', 'TP pada baris ' + (index + 1) + ' bukan milik penugasan aktif Anda.');
+      }
+
+      const matchingAssignments = assignments.filter(function (row) {
+        return String(row.assignmentId) === String(tp.assignmentId);
+      });
+      if (matchingAssignments.length > 1) {
+        throw apiError_('DATA_INCONSISTENT', 'ID penugasan untuk TP ' + tpId + ' ditemukan lebih dari satu kali. Periksa sheet Pengampu sebelum menyimpan capaian.');
+      }
+      const assignment = matchingAssignments[0] || null;
+      if (!assignment || String(assignment.teacherId) !== String(user.userId) ||
+          String(assignment.subjectId) !== String(tp.subjectId) ||
+          String(assignment.classId) !== String(tp.classId) ||
+          String(assignment.academicYear) !== term.academicYear ||
+          String(assignment.semester) !== term.semester) {
+        throw apiError_('FORBIDDEN', 'Penugasan TP tidak lagi aktif.');
+      }
+
+      const matchingSubjects = subjects.filter(function (row) {
+        return String(row.subjectId) === String(tp.subjectId);
+      });
+      if (matchingSubjects.length > 1) {
+        throw apiError_('DATA_INCONSISTENT', 'ID mata pelajaran pada TP ditemukan lebih dari satu kali. Periksa sheet Mapel sebelum menyimpan capaian.');
+      }
+      const subject = matchingSubjects[0] || null;
+      if (!subject || !toBoolean_(subject.isActive)) {
+        throw apiError_('FORBIDDEN', 'Mata pelajaran TP pada baris ' + (index + 1) + ' sudah tidak aktif.');
+      }
+      const matchingStudents = students.filter(function (row) { return String(row.studentId) === studentId; });
+      if (matchingStudents.length > 1) {
+        throw apiError_('DATA_INCONSISTENT', 'ID siswa ' + studentId + ' ditemukan lebih dari satu kali. Periksa sheet Siswa sebelum menyimpan capaian.');
+      }
+      const student = matchingStudents[0] || null;
+      const matchingGroups = electiveGroups.filter(function (row) { return String(row.groupId) === String(assignment.classId); });
+      if (matchingGroups.length > 1) {
+        throw apiError_('DATA_INCONSISTENT', 'ID kelompok mapel pilihan ditemukan lebih dari satu kali. Periksa sheet KelompokMapelPilihan sebelum menyimpan capaian.');
+      }
+      const group = matchingGroups.length && toBoolean_(matchingGroups[0].isActive) ? matchingGroups[0] : null;
+      const isParticipant = group && String(group.teacherId) === String(assignment.teacherId) &&
+        String(group.subjectId) === String(assignment.subjectId) &&
+        String(group.academicYear) === String(assignment.academicYear) &&
+        String(group.semester) === String(assignment.semester) &&
+        electiveParticipants.filter(function (row) {
+          return String(row.groupId) === String(group.groupId) && String(row.studentId) === studentId;
+        }).length === 1;
+      const matchingClasses = student ? classes.filter(function (row) {
+        return String(row.classId) === String(student.classId);
+      }) : [];
+      if (matchingClasses.length > 1) {
+        throw apiError_('DATA_INCONSISTENT', 'ID kelas siswa ditemukan lebih dari satu kali. Periksa sheet Kelas sebelum menyimpan capaian.');
+      }
+      const studentClass = matchingClasses[0] || null;
+      if (!student || !toBoolean_(student.isActive) || !studentClass || !toBoolean_(studentClass.isActive) ||
+          (group ? !isParticipant : String(student.classId) !== String(assignment.classId))) {
+        throw apiError_('FORBIDDEN', 'Siswa pada baris ' + (index + 1) + ' bukan peserta kelas/kelompok aktif pada penugasan.');
+      }
+
+      const matchingGrades = grades.filter(function (row) {
+        return String(row.studentId) === studentId && String(row.subjectId) === String(tp.subjectId) &&
+          String(row.classId) === String(student.classId) && String(row.academicYear) === term.academicYear &&
+          String(row.semester) === term.semester;
+      });
+      if (matchingGrades.length > 1) {
+        throw apiError_('DATA_INCONSISTENT', 'Ditemukan lebih dari satu nilai untuk siswa ' + student.fullName + ' pada mata pelajaran ini. Periksa sheet Nilai sebelum menyimpan capaian TP.');
+      }
+      const grade = matchingGrades[0] || null;
+      if (grade && grade.status === 'FINAL') throw apiError_('GRADE_FINAL', 'Nilai mapel siswa ' + student.fullName + ' sudah FINAL.');
+
+      const rawScores = Array.isArray(item.scores) ? item.scores :
+        (Array.isArray(item.assessmentScores) ? item.assessmentScores :
+          (item.score === undefined || item.score === '' ? [] : [item.score]));
+      if (!rawScores.length || rawScores.length > 50) {
+        throw apiError_('VALIDATION_ERROR', 'Setiap TP harus memiliki 1 sampai 50 nilai asesmen formatif.');
+      }
+      const scores = rawScores.map(function (value) { return asFiniteNumber_(value, 'Nilai asesmen formatif TP', 0, 100); });
+      const score = roundNumber_(scores.reduce(function (sum, value) { return sum + value; }, 0) / scores.length, 2);
+      // Uraian tidak lagi diketik ulang per siswa; narasi rapor dirangkum dari TP dan rata-rata asesmennya.
+      const mastery = 'Rata-rata asesmen formatif: ' + score;
+      const guidance = '';
+      const matchingAchievements = achievements.filter(function (row) {
+        return String(row.tpId) === tpId && String(row.studentId) === studentId;
+      });
+      if (matchingAchievements.length > 1) {
+        throw apiError_('DATA_INCONSISTENT', 'Ditemukan lebih dari satu riwayat capaian untuk TP dan siswa ' + student.fullName + '. Periksa sheet CapaianTP sebelum menyimpan.');
+      }
+      const current = matchingAchievements[0] || null;
+      if (current) {
+        const currentAchievementId = String(current.achievementId || '').trim();
+        const matchingAchievementIds = currentAchievementId ? achievements.filter(function (row) {
+          return String(row.achievementId || '').trim() === currentAchievementId;
+        }) : [];
+        if (!currentAchievementId || matchingAchievementIds.length !== 1) {
+          throw apiError_('DATA_INCONSISTENT', 'ID riwayat capaian TP kosong atau terduplikasi. Perbaiki sheet CapaianTP sebelum menyimpan.');
+        }
+      }
+      if (current && (String(current.assignmentId) !== String(tp.assignmentId) ||
+          String(current.teacherId) !== String(user.userId) ||
+          String(current.subjectId) !== String(tp.subjectId) ||
+          String(current.classId) !== String(tp.classId) ||
+          String(current.academicYear) !== String(term.academicYear) ||
+          String(current.semester) !== String(term.semester))) {
+        throw apiError_('DATA_INCONSISTENT', 'Riwayat capaian TP siswa ' + student.fullName + ' tidak cocok dengan penugasan saat ini. Data perlu diperiksa administrator sebelum diperbarui.');
+      }
+      const record = {
+        achievementId: current ? current.achievementId : makeId_(), tpId: tpId,
+        assignmentId: tp.assignmentId, teacherId: user.userId, subjectId: tp.subjectId,
+        classId: tp.classId, studentId: studentId, academicYear: term.academicYear,
+        semester: term.semester, score: score, mastery: mastery, guidance: guidance,
+        assessmentScores: JSON.stringify(scores),
+        createdAt: current ? current.createdAt : now, updatedAt: now
+      };
+      if (current) updates.push({ rowNumber: current._rowNumber, previous: current, record: record });
+      else inserts.push(record);
+    });
+
+    // Semua validasi lolos. Jika penulisan lintas-baris gagal, pulihkan
+    // pembaruan lama dan hapus baris baru yang sempat berhasil ditambahkan.
+    try {
+      updates.forEach(function (item) {
+        writeRecord_('CapaianTP', item.rowNumber, item.record);
+      });
+      appendRecords_('CapaianTP', inserts);
+    } catch (writeError) {
+      const rollbackErrors = [];
+      updates.slice().reverse().forEach(function (item) {
+        try {
+          writeRecord_('CapaianTP', item.rowNumber, item.previous);
+        } catch (rollbackError) {
+          rollbackErrors.push(rollbackError && rollbackError.message ? rollbackError.message : String(rollbackError));
+        }
+      });
+      const insertedIds = Object.create(null);
+      inserts.forEach(function (item) { insertedIds[String(item.achievementId)] = true; });
+      getRows_('CapaianTP').filter(function (row) {
+        return Boolean(insertedIds[String(row.achievementId)]);
+      }).sort(function (a, b) {
+        return b._rowNumber - a._rowNumber;
+      }).forEach(function (row) {
+        try {
+          deleteRecord_('CapaianTP', row._rowNumber);
+        } catch (rollbackError) {
+          rollbackErrors.push(rollbackError && rollbackError.message ? rollbackError.message : String(rollbackError));
+        }
+      });
+      if (rollbackErrors.length) {
+        throw apiError_('SAVE_INCONSISTENT', 'Penyimpanan capaian TP gagal dan pemulihan otomatis tidak tuntas. Periksa data capaian sebelum mencoba ulang. Detail: ' +
+          (writeError && writeError.message ? writeError.message : String(writeError)) + ' / Pemulihan: ' + rollbackErrors.join('; '));
+      }
+      throw writeError;
+    }
+    try {
+      addLog_(user, 'SAVE_TP_ASSESSMENTS', 'CapaianTP', '', { saved: items.length, inserted: inserts.length, updated: updates.length });
+    } catch (auditError) {
+      const rollbackErrors = [];
+      updates.slice().reverse().forEach(function (item) {
+        try {
+          const saved = findUniqueEntityById_('CapaianTP', item.record.achievementId);
+          if (saved) writeRecord_('CapaianTP', saved._rowNumber, item.previous);
+        } catch (rollbackError) {
+          rollbackErrors.push(rollbackError && rollbackError.message ? rollbackError.message : String(rollbackError));
+        }
+      });
+      const insertedIds = Object.create(null);
+      inserts.forEach(function (item) { insertedIds[String(item.achievementId)] = true; });
+      getRows_('CapaianTP').filter(function (row) {
+        return Boolean(insertedIds[String(row.achievementId)]);
+      }).sort(function (a, b) { return b._rowNumber - a._rowNumber; }).forEach(function (row) {
+        try { deleteRecord_('CapaianTP', row._rowNumber); }
+        catch (rollbackError) {
+          rollbackErrors.push(rollbackError && rollbackError.message ? rollbackError.message : String(rollbackError));
+        }
+      });
+      if (rollbackErrors.length) {
+        throw apiError_('SAVE_INCONSISTENT', 'Capaian TP tersimpan tetapi audit log gagal dan pemulihan tidak tuntas. Periksa data capaian sebelum mencoba ulang. Detail: ' +
+          (auditError && auditError.message ? auditError.message : String(auditError)) + ' / Pemulihan: ' + rollbackErrors.join('; '));
+      }
+      throw apiError_('AUDIT_LOG_FAILED', 'Penyimpanan capaian TP dibatalkan karena audit log gagal. Data sebelumnya telah dipulihkan.');
+    }
+    return { saved: items.length, inserted: inserts.length, updated: updates.length };
+  });
+}
+
+function getTeacherGradeList_(data, user) {
+  const term = getActiveTerm_(data);
+  const classId = requiredString_(data.classId, 'ID kelas', 100);
+  const subjectId = requiredString_(data.subjectId, 'ID mata pelajaran', 100);
+  const assignment = requireTeacherAssignment_(user, classId, subjectId, term);
+  const group = electiveGroupById_(assignment.classId);
+  const classRecord = group
+    ? { classId: group.groupId, className: group.groupName + ' · Kelompok pilihan' }
+    : findUniqueEntityById_('Kelas', classId);
+  const subject = findUniqueEntityById_('Mapel', subjectId);
+  const memberIds = group ? (function () {
+    const ids = [];
+    const seenMembers = Object.create(null);
+    getRows_('PesertaMapelPilihan').filter(function (row) {
+      return String(row.groupId || '').trim() === String(group.groupId || '').trim();
+    }).forEach(function (row) {
+      const studentId = String(row.studentId || '').trim();
+      if (!studentId || seenMembers[studentId]) {
+        throw apiError_('DATA_INCONSISTENT', 'Daftar nilai kelompok pilihan tidak dapat ditampilkan karena terdapat peserta dengan ID kosong atau keanggotaan ganda. Periksa sheet PesertaMapelPilihan.');
+      }
+      seenMembers[studentId] = true;
+      ids.push(studentId);
+    });
+    return ids;
+  })() : null;
+  const students = getRows_('Siswa').filter(function (row) {
+    return toBoolean_(row.isActive) && (group ? memberIds.indexOf(String(row.studentId || '').trim()) !== -1 : String(row.classId || '').trim() === classId);
+  });
+  const seenStudentIds = Object.create(null);
+  students.forEach(function (student) {
+    const id = String(student.studentId || '').trim();
+    if (!id || seenStudentIds[id]) {
+      throw apiError_('DATA_INCONSISTENT', 'Daftar nilai tidak dapat ditampilkan karena ID siswa kosong atau terduplikasi. Periksa sheet Siswa.');
+    }
+    seenStudentIds[id] = true;
+  });
+  const gradeMap = Object.create(null);
+  const assessmentMap = Object.create(null);
+  const studentById = Object.create(null);
+  students.forEach(function (student) { studentById[String(student.studentId || '').trim()] = student; });
+  getRows_('NilaiAsesmen').filter(function (row) {
+    const student = studentById[String(row.studentId || '').trim()];
+    return student && String(row.classId || '').trim() === String(student.classId || '').trim() && String(row.subjectId || '').trim() === subjectId &&
+      String(row.academicYear || '').trim() === term.academicYear && String(row.semester || '').trim().toUpperCase() === term.semester;
+  }).forEach(function (row) {
+    const studentKey = String(row.studentId || '').trim();
+    if (assessmentMap[studentKey]) {
+      throw apiError_('DATA_INCONSISTENT', 'Ditemukan lebih dari satu data asesmen untuk siswa ' + (studentById[studentKey].fullName || studentKey) + '. Periksa sheet NilaiAsesmen.');
+    }
+    assessmentMap[studentKey] = row;
+  });
+  getRows_('Nilai').filter(function (row) {
+    const student = studentById[String(row.studentId || '').trim()];
+    return student && String(row.classId || '').trim() === String(student.classId || '').trim() && String(row.subjectId || '').trim() === subjectId &&
+      String(row.academicYear || '').trim() === term.academicYear && String(row.semester || '').trim().toUpperCase() === term.semester;
+  }).forEach(function (grade) {
+    const studentKey = String(grade.studentId || '').trim();
+    if (gradeMap[studentKey]) {
+      throw apiError_('DATA_INCONSISTENT', 'Ditemukan lebih dari satu data nilai untuk siswa ' + (studentById[studentKey].fullName || studentKey) + '. Periksa sheet Nilai.');
+    }
+    gradeMap[studentKey] = publicGrade_(grade);
+  });
+  return {
+    term: term, locked: isSemesterLocked_(term.academicYear, term.semester), scoreWeights: getScoreWeights_(),
+    class: classRecord, subject: subject,
+    students: students.map(function (student) {
+      const grade = gradeMap[String(student.studentId || '').trim()] || null;
+      if (grade) {
+        const assessment = assessmentMap[String(student.studentId || '').trim()] || null;
+        grade.asatScore = assessment ? assessment.asatScore : '';
+        grade.asasScore = assessment ? assessment.asasScore : '';
+        const components = getGradeComponents_(grade);
+        if (components) {
+          grade.finalScore = roundNumber_(calculateFinalScore_(components.formative, components.summative, components.asat, components.asas), 2);
+        } else if (grade.finalScore !== '' && grade.finalScore !== null && grade.finalScore !== undefined) {
+          grade.finalScore = roundNumber_(Number(grade.finalScore), 2);
+        }
+      }
+      return { student: student, grade: grade };
+    })
+  };
+}
+
+function publicGrade_(grade) {
+  const copy = Object.assign({}, grade);
+  copy.formativeScores = parseJsonArray_(grade.formativeScores);
+  copy.summativeScores = parseJsonArray_(grade.summativeScores);
+  if (copy.finalScore !== '' && copy.finalScore !== null && copy.finalScore !== undefined && Number.isFinite(Number(copy.finalScore))) {
+    copy.finalScore = roundNumber_(Number(copy.finalScore), 2);
+  }
+  delete copy._rowNumber;
+  return copy;
+}
+
+function averageScores_(scores, label) {
+  if (!Array.isArray(scores) || scores.length > 50) throw apiError_('VALIDATION_ERROR', label + ' harus berupa daftar maksimal 50 nilai.');
+  // Preserve empty slots for TP-to-Formatif positional mapping, but do not count blanks as zero.
+  const completed = scores.filter(function (score) {
+    return score !== '' && score !== null && score !== undefined;
+  });
+  if (completed.length === 0) return null;
+  const values = completed.map(function (score) { return asFiniteNumber_(score, label, 0, 100); });
+  return values.reduce(function (sum, value) { return sum + value; }, 0) / values.length;
+}
+
+function roundNumber_(value, decimals) {
+  const factor = Math.pow(10, decimals);
+  return Math.round((value + Number.EPSILON) * factor) / factor;
+}
+
+function getScoreWeights_() {
+  // Bobot nilai adalah ketetapan sistem: setiap komponen bernilai 25%.
+  // Pengaturan bobot lama tetap dibiarkan di Sheet untuk kompatibilitas, tetapi tidak lagi digunakan.
+  return { formative: 25, summative: 25, asat: 25, asas: 25 };
+}
+
+function optionalGradeScore_(value, label) {
+  if (value === '' || value === null || value === undefined) return null;
+  return asFiniteNumber_(value, label, 0, 100);
+}
+
+function getGradeComponents_(grade) {
+  if (!grade) return null;
+  const values = {
+    formative: optionalGradeScore_(grade.formativeAverage, 'Nilai formatif'),
+    summative: optionalGradeScore_(grade.summativeAverage, 'Nilai sumatif'),
+    asat: optionalGradeScore_(grade.asatScore, 'Nilai ASTS'),
+    asas: optionalGradeScore_(grade.asasScore, 'Nilai ASAS')
+  };
+  if (Object.keys(values).some(function (key) { return values[key] === null; })) return null;
+  return values;
+}
+
+function calculateFinalScore_(formativeAverage, summativeAverage, asatScore, asasScore) {
+  const values = [formativeAverage, summativeAverage, asatScore, asasScore];
+  if (values.some(function (value) { return value === null || value === undefined || value === ''; })) return null;
+  const numbers = values.map(function (value) { return asFiniteNumber_(value, 'Komponen nilai akhir', 0, 100); });
+  // Jangan bulatkan nilai antara; pembulatan hanya dilakukan ketika ditampilkan.
+  return numbers.reduce(function (sum, value) { return sum + value; }, 0) / 4;
+}
+
+function getAssessmentScores_(studentId, subjectId, classId, term) {
+  // Kolom asatScore dipertahankan demi kompatibilitas data lama; penggunaannya sekarang adalah nilai ASTS.
+  const matches = getRows_('NilaiAsesmen').filter(function (row) {
+    return String(row.studentId || '').trim() === String(studentId || '').trim() && String(row.subjectId || '').trim() === String(subjectId || '').trim() &&
+      String(row.classId || '').trim() === String(classId || '').trim() && String(row.academicYear || '').trim() === String(term.academicYear || '').trim() &&
+      String(row.semester || '').trim() === String(term.semester || '').trim();
+  });
+  if (matches.length > 1) {
+    throw apiError_('DATA_INCONSISTENT', 'Ditemukan lebih dari satu data ASTS/ASAS untuk siswa, mapel, kelas, dan semester ini. Periksa sheet NilaiAsesmen sebelum menyimpan nilai.');
+  }
+  return matches[0] || null;
+}
+
+function saveAssessmentScores_(data, user, term, classId, subjectId, studentId) {
+  const asatScore = data.asatScore === '' || data.asatScore === null || data.asatScore === undefined ? '' : asFiniteNumber_(data.asatScore, 'Nilai ASTS', 0, 100);
+  const asasScore = data.asasScore === '' || data.asasScore === null || data.asasScore === undefined ? '' : asFiniteNumber_(data.asasScore, 'Nilai ASAS', 0, 100);
+  const current = getAssessmentScores_(studentId, subjectId, classId, term);
+  if (current && String(current.teacherId) !== String(user.userId)) {
+    throw apiError_('CONFLICT', 'Data ASTS/ASAS siswa ini tercatat atas guru lain. Periksa penugasan sebelum menyimpan nilai.');
+  }
+  const now = nowIso_();
+  const record = { assessmentId: current ? current.assessmentId : makeId_(), studentId: studentId, subjectId: subjectId,
+    classId: classId, teacherId: user.userId, academicYear: term.academicYear, semester: term.semester,
+    asatScore: asatScore, asasScore: asasScore, createdAt: current ? current.createdAt : now, updatedAt: now };
+  if (current) writeRecord_('NilaiAsesmen', current._rowNumber, record);
+  else appendRecords_('NilaiAsesmen', [record]);
+  delete record._rowNumber;
+  return record;
+}
+
+function createAchievementDescription_(score, subject) {
+  if (score === null || score === undefined) return '';
+  const templates = getReferenceRows_('TemplateCP').filter(function (template) {
+    if (!toBoolean_(template.isActive)) return false;
+    const matchesSubject = template.subjectId && String(template.subjectId) === String(subject.subjectId);
+    const matchesGroup = !template.subjectId && (template.subjectGroup === 'ALL' || template.subjectGroup === subject.subjectGroup);
+    return (matchesSubject || matchesGroup) && Number(score) >= Number(template.minScore) && Number(score) <= Number(template.maxScore);
+  });
+  templates.sort(function (left, right) {
+    const leftSpecific = left.subjectId ? 1 : 0;
+    const rightSpecific = right.subjectId ? 1 : 0;
+    return rightSpecific - leftSpecific;
+  });
+  if (!templates.length) return '';
+  const highestPriority = templates[0].subjectId ? 1 : 0;
+  const equallySpecific = templates.filter(function (template) {
+    return (template.subjectId ? 1 : 0) === highestPriority;
+  });
+  if (equallySpecific.length > 1) {
+    throw apiError_('DATA_INCONSISTENT', 'Ditemukan lebih dari satu template capaian yang cocok untuk mata pelajaran dan rentang nilai ini. Periksa sheet TemplateCP agar deskripsi rapor tidak dipilih secara ambigu.');
+  }
+  return String(templates[0].description)
+    .replace(/\{subjectName\}/g, String(subject.subjectName))
+    .replace(/\{score\}/g, String(score));
+}
+
+function getStudentTpFormativeScores_(assignment, studentId, term) {
+  const activeTps = getRows_('TujuanPembelajaran').filter(function (tp) {
+    return String(tp.assignmentId) === String(assignment.assignmentId) &&
+      String(tp.teacherId) === String(assignment.teacherId) &&
+      String(tp.subjectId) === String(assignment.subjectId) &&
+      String(tp.classId) === String(assignment.classId) &&
+      String(tp.academicYear) === String(term.academicYear) &&
+      String(tp.semester) === String(term.semester) && toBoolean_(tp.isActive);
+  }).sort(function (a, b) { return Number(a.sequence) - Number(b.sequence); });
+  if (!activeTps.length) return null;
+
+  // Sumber utama nilai TP adalah kolom Formatif pada sheet Nilai.
+  // Nomor TP dipetakan ke indeks Formatif yang sama (TP 3 -> F3).
+  const student = findUniqueEntityById_('Siswa', studentId);
+  const grades = getRows_('Nilai').filter(function (grade) {
+    return String(grade.studentId) === String(studentId) &&
+      String(grade.subjectId) === String(assignment.subjectId) &&
+      String(grade.classId) === String(student ? student.classId : assignment.classId) &&
+      String(grade.academicYear) === String(term.academicYear) &&
+      String(grade.semester) === String(term.semester);
+  });
+  if (grades.length > 1) throw apiError_('DATA_INCONSISTENT', 'Ditemukan data nilai ganda saat membaca nilai Formatif untuk TP. Periksa sheet Nilai.');
+  if (grades.length) {
+    const storedScores = parseJsonArray_(grades[0].formativeScores);
+    if (storedScores.length) {
+      const mappedScores = [];
+      activeTps.forEach(function (tp) {
+        const index = Math.max(0, Number(tp.sequence) - 1);
+        const value = storedScores[index];
+        mappedScores[index] = value === '' || value === null || value === undefined
+          ? ''
+          : asFiniteNumber_(value, 'Nilai Formatif ' + tp.sequence, 0, 100);
+      });
+      return mappedScores;
+    }
+  }
+
+  // Compatibility for older records where values were entered directly in CapaianTP.
+  const achievements = getRows_('CapaianTP').filter(function (item) {
+    return String(item.studentId) === String(studentId) &&
+      String(item.assignmentId) === String(assignment.assignmentId) &&
+      String(item.teacherId) === String(assignment.teacherId) &&
+      String(item.subjectId) === String(assignment.subjectId) &&
+      String(item.classId) === String(assignment.classId) &&
+      String(item.academicYear) === String(term.academicYear) &&
+      String(item.semester) === String(term.semester);
+  });
+  const legacyScores = [];
+  activeTps.forEach(function (tp) {
+    const sequenceIndex = Math.max(0, Number(tp.sequence) - 1);
+    const matches = achievements.filter(function (item) { return String(item.tpId) === String(tp.tpId); });
+    if (matches.length > 1) throw apiError_('DATA_INCONSISTENT', 'Capaian TP siswa terduplikasi. Periksa sheet CapaianTP.');
+    if (!matches.length) { legacyScores[sequenceIndex] = ''; return; }
+    const achievement = matches[0];
+    const raw = parseJsonArray_(achievement.assessmentScores);
+    if (raw.length) {
+      const values = raw.map(function (value) { return asFiniteNumber_(value, 'Nilai asesmen formatif TP', 0, 100); });
+      legacyScores[sequenceIndex] = values.reduce(function (sum, value) { return sum + value; }, 0) / values.length;
+      return;
+    }
+    legacyScores[sequenceIndex] = achievement.score === '' || achievement.score === null || achievement.score === undefined
+      ? ''
+      : asFiniteNumber_(achievement.score, 'Nilai capaian TP lama', 0, 100);
+  });
+  return legacyScores;
+}
+function saveTeacherGrade_(data, user) {
+  const term = getActiveTerm_(data);
+  const classId = requiredString_(data.classId, 'ID kelas', 100);
+  const subjectId = requiredString_(data.subjectId, 'ID mapel', 100);
+  const studentId = requiredString_(data.studentId, 'ID siswa', 100);
+  const formativeScores = data.formativeScores || [];
+  const summativeScores = data.summativeScores || [];
+  const descriptionSource = String(data.descriptionSource || 'AUTO').toUpperCase();
+  if (['AUTO', 'MANUAL'].indexOf(descriptionSource) === -1) throw apiError_('VALIDATION_ERROR', 'Sumber deskripsi harus AUTO atau MANUAL.');
+  return withWriteLock_(function () {
+    // Penguncian semester hanya menutup Formatif. Sumatif, ASTS, dan ASAS
+    // tetap dapat disimpan selama nilai siswa belum FINAL.
+    const semesterLocked = isSemesterLocked_(term.academicYear, term.semester);
+    const assignment = requireTeacherAssignment_(user, classId, subjectId, term, studentId);
+    const student = findUniqueEntityById_('Siswa', studentId);
+    const electiveGroup = electiveGroupById_(assignment.classId);
+    if (!student || !toBoolean_(student.isActive) || (!electiveGroup && String(student.classId) !== classId) || (electiveGroup && !isElectiveParticipant_(electiveGroup.groupId, studentId))) {
+      throw apiError_('FORBIDDEN', 'Siswa tidak terdaftar aktif pada kelas atau kelompok yang ditugaskan.');
+    }
+    const subject = findUniqueEntityById_('Mapel', subjectId);
+    if (!subject || !toBoolean_(subject.isActive)) throw apiError_('NOT_FOUND', 'Mata pelajaran tidak ditemukan atau tidak aktif.');
+    const matchingGrades = getRows_('Nilai').filter(function (row) {
+      return String(row.studentId) === studentId && String(row.subjectId) === subjectId && String(row.classId) === String(student.classId) &&
+        String(row.academicYear || '').trim() === term.academicYear && String(row.semester || '').trim().toUpperCase() === term.semester;
+    });
+    if (matchingGrades.length > 1) {
+      throw apiError_('DATA_INCONSISTENT', 'Ditemukan lebih dari satu data nilai untuk siswa, mapel, kelas, dan semester ini. Periksa sheet Nilai sebelum menyimpan.');
+    }
+    const current = matchingGrades[0] || null;
+    if (current && current.status === 'FINAL') throw apiError_('GRADE_FINAL', 'Nilai sudah difinalisasi dan tidak dapat diubah.');
+    if (current && String(current.teacherId) !== String(user.userId)) throw apiError_('FORBIDDEN', 'Draft nilai ini dibuat oleh guru lain.');
+
+    // Saat semester terkunci, Formatif sepenuhnya read-only.
+    // Abaikan payload Formatif dari browser dan pertahankan snapshot yang tersimpan.
+    // Ini mencegah Sumatif/ASTS/ASAS menimpa atau mengosongkan nilai Formatif.
+    const effectiveFormativeScores = semesterLocked
+      ? (current ? parseJsonArray_(current.formativeScores) : [])
+      : (Array.isArray(formativeScores) ? formativeScores : []);
+    const preservedFormativeAverage = semesterLocked && current &&
+      current.formativeAverage !== '' && current.formativeAverage !== null &&
+      current.formativeAverage !== undefined && Number.isFinite(Number(current.formativeAverage))
+      ? asFiniteNumber_(current.formativeAverage, 'Rata-rata formatif tersimpan', 0, 100)
+      : null;
+    const formativeAverage = semesterLocked
+      ? preservedFormativeAverage
+      : averageScores_(effectiveFormativeScores, 'Nilai formatif');
+    const summativeAverage = averageScores_(summativeScores, 'Nilai sumatif');
+    const manualDescription = descriptionSource === 'MANUAL'
+      ? requiredString_(data.achievementDescription, 'Deskripsi capaian', 1000)
+      : '';
+    // Validasi seluruh komponen sebelum penulisan lintas-sheet dimulai.
+    const scoreWeights = getScoreWeights_();
+    const asatScore = data.asatScore === '' || data.asatScore === null || data.asatScore === undefined
+      ? null : asFiniteNumber_(data.asatScore, 'Nilai ASTS', 0, 100);
+    const asasScore = data.asasScore === '' || data.asasScore === null || data.asasScore === undefined
+      ? null : asFiniteNumber_(data.asasScore, 'Nilai ASAS', 0, 100);
+    const finalScore = calculateFinalScore_(formativeAverage, summativeAverage, asatScore, asasScore, scoreWeights);
+    const description = descriptionSource === 'MANUAL'
+      ? manualDescription
+      : createAchievementDescription_(finalScore, subject);
+    const now = nowIso_();
+    const record = {
+      gradeId: current ? current.gradeId : makeId_(), studentId: studentId, subjectId: subjectId,
+      classId: String(student.classId), teacherId: user.userId, academicYear: term.academicYear, semester: term.semester,
+      formativeScores: JSON.stringify(effectiveFormativeScores), summativeScores: JSON.stringify(summativeScores),
+      formativeAverage: formativeAverage === null
+        ? (semesterLocked && current ? current.formativeAverage : '')
+        : formativeAverage,
+      summativeAverage: summativeAverage === null ? '' : summativeAverage,
+      finalScore: finalScore === null ? '' : finalScore,
+      achievementDescription: description, descriptionSource: descriptionSource,
+      status: 'DRAFT', finalizedAt: '', finalizedBy: '',
+      createdAt: current ? current.createdAt : now, updatedAt: now, updatedBy: user.userId
+    };
+
+    const assessmentBefore = getAssessmentScores_(studentId, subjectId, String(student.classId), term);
+    if (assessmentBefore && String(assessmentBefore.teacherId) !== String(user.userId)) {
+      throw apiError_('CONFLICT', 'Data ASTS/ASAS siswa ini tercatat atas guru lain. Periksa penugasan sebelum menyimpan nilai.');
+    }
+
+    // Simpan nilai utama lebih dahulu. Jika penulisan asesmen gagal,
+    // pulihkan nilai utama agar dua sheet tidak tertinggal dalam keadaan berbeda.
+    if (current) writeRecord_('Nilai', current._rowNumber, record);
+    else appendRecords_('Nilai', [record]);
+    let assessment;
+    try {
+      assessment = saveAssessmentScores_(data, user, term, String(student.classId), subjectId, studentId);
+    } catch (assessmentError) {
+      try {
+        if (current) {
+          writeRecord_('Nilai', current._rowNumber, current);
+        } else {
+          const inserted = findUniqueEntityById_('Nilai', record.gradeId);
+          if (inserted) deleteRecord_('Nilai', inserted._rowNumber);
+        }
+      } catch (rollbackError) {
+        throw apiError_('SAVE_INCONSISTENT', 'Penyimpanan asesmen gagal dan pemulihan nilai utama juga gagal. Jangan ulangi impor sebelum memeriksa data siswa ini. Detail: ' +
+          (assessmentError && assessmentError.message ? assessmentError.message : String(assessmentError)) + ' / Pemulihan: ' +
+          (rollbackError && rollbackError.message ? rollbackError.message : String(rollbackError)));
+      }
+      throw assessmentError;
+    }
+    try {
+      addLog_(user, current ? 'UPDATE_GRADE_DRAFT' : 'CREATE_GRADE_DRAFT', 'Nilai', record.gradeId, { studentId: studentId, subjectId: subjectId, classId: classId });
+    } catch (auditError) {
+      const rollbackErrors = [];
+      try {
+        if (current) writeRecord_('Nilai', current._rowNumber, current);
+        else {
+          const insertedGrade = findUniqueEntityById_('Nilai', record.gradeId);
+          if (insertedGrade) deleteRecord_('Nilai', insertedGrade._rowNumber);
+        }
+      } catch (rollbackGradeError) {
+        rollbackErrors.push('Nilai: ' + (rollbackGradeError && rollbackGradeError.message ? rollbackGradeError.message : String(rollbackGradeError)));
+      }
+      try {
+        if (assessmentBefore) writeRecord_('NilaiAsesmen', assessmentBefore._rowNumber, assessmentBefore);
+        else {
+          const insertedAssessment = getAssessmentScores_(studentId, subjectId, String(student.classId), term);
+          if (insertedAssessment && String(insertedAssessment.teacherId) === String(user.userId)) {
+            deleteRecord_('NilaiAsesmen', insertedAssessment._rowNumber);
+          }
+        }
+      } catch (rollbackAssessmentError) {
+        rollbackErrors.push('NilaiAsesmen: ' + (rollbackAssessmentError && rollbackAssessmentError.message ? rollbackAssessmentError.message : String(rollbackAssessmentError)));
+      }
+      if (rollbackErrors.length) {
+        throw apiError_('SAVE_INCONSISTENT', 'Audit log gagal dan pemulihan nilai/asesmen tidak tuntas. Periksa kedua data siswa ini sebelum mencoba ulang. Detail: ' +
+          (auditError && auditError.message ? auditError.message : String(auditError)) + ' / Pemulihan: ' + rollbackErrors.join('; '));
+      }
+      throw apiError_('AUDIT_LOG_FAILED', 'Penyimpanan nilai dibatalkan karena audit log gagal. Nilai dan asesmen dikembalikan ke kondisi sebelumnya.');
+    }
+    delete record._rowNumber;
+    record.formativeScores = effectiveFormativeScores;
+    record.summativeScores = summativeScores;
+    record.asatScore = assessment.asatScore;
+    record.asasScore = assessment.asasScore;
+    record.scoreWeights = scoreWeights;
+    return { grade: record };
+  });
+}
+
+function saveTeacherGradesBulk_(data, user) {
+  const items = Array.isArray(data.items) ? data.items : [];
+  if (!items.length) throw apiError_('VALIDATION_ERROR', 'Tidak ada data nilai untuk disimpan.');
+  if (items.length > 100) throw apiError_('VALIDATION_ERROR', 'Maksimal 100 siswa per proses impor.');
+
+  const results = [];
+  for (let i = 0; i < items.length; i++) {
+    const item = items[i] || {};
+    try {
+      const payload = {
+        classId: data.classId,
+        subjectId: data.subjectId,
+        studentId: item.studentId,
+        formativeScores: item.formativeScores || [],
+        summativeScores: item.summativeScores || [],
+        asatScore: item.asatScore,
+        asasScore: item.asasScore,
+        descriptionSource: 'AUTO'
+      };
+      const saved = saveTeacherGrade_(payload, user);
+      results.push({ studentId: item.studentId, gradeId: saved.grade.gradeId });
+    } catch (error) {
+      // Laporkan jumlah dan identitas yang benar-benar tersimpan. Jangan membuat
+      // frontend menebak jumlah sukses dari pesan error.
+      return {
+        saved: results.length,
+        items: results,
+        partial: true,
+        failed: {
+          row: i + 1,
+          studentId: String(item.studentId || ''),
+          message: error && error.message ? error.message : String(error)
+        },
+        remaining: items.length - i
+      };
+    }
+  }
+  return { saved: results.length, items: results, partial: false, failed: null, remaining: 0 };
+}
+
+function finalizeTeacherGrade_(data, user) {
+  const gradeId = requiredString_(data.gradeId, 'ID nilai', 100);
+  return withWriteLock_(function () {
+    const grade = findUniqueEntityById_('Nilai', gradeId);
+    if (!grade) throw apiError_('NOT_FOUND', 'Draft nilai tidak ditemukan.');
+    const duplicateGrades = getRows_('Nilai').filter(function (row) {
+      return String(row.studentId) === String(grade.studentId) &&
+        String(row.subjectId) === String(grade.subjectId) &&
+        String(row.classId) === String(grade.classId) &&
+        String(row.academicYear) === String(grade.academicYear) &&
+        String(row.semester) === String(grade.semester);
+    });
+    if (duplicateGrades.length > 1) {
+      throw apiError_('DATA_INCONSISTENT', 'Ditemukan lebih dari satu data nilai untuk siswa, mapel, kelas, dan semester ini. Periksa sheet Nilai sebelum finalisasi.');
+    }
+    const term = { academicYear: String(grade.academicYear), semester: String(grade.semester) };
+    assertSemesterOpen_(term.academicYear, term.semester);
+    const assignment = requireTeacherAssignment_(user, grade.classId, grade.subjectId, term, grade.studentId);
+    if (String(grade.teacherId) !== String(user.userId)) throw apiError_('FORBIDDEN', 'Hanya guru pembuat draft yang dapat melakukan finalisasi.');
+    if (String(grade.status).toUpperCase() === 'FINAL') throw apiError_('GRADE_FINAL', 'Nilai sudah difinalisasi.');
+    if (String(grade.status).toUpperCase() !== 'DRAFT') throw apiError_('CONFLICT', 'Status nilai tidak valid untuk difinalisasi.');
+    const student = findUniqueEntityById_('Siswa', grade.studentId);
+    if (!student || !toBoolean_(student.isActive) || String(student.classId) !== String(grade.classId)) {
+      throw apiError_('CONFLICT', 'Data siswa atau kelas pada draft nilai sudah berubah. Periksa kembali penempatan siswa.');
+    }
+    const activeSubject = findUniqueEntityById_('Mapel', grade.subjectId);
+    if (!activeSubject || !toBoolean_(activeSubject.isActive)) throw apiError_('CONFLICT', 'Mata pelajaran pada draft nilai tidak aktif atau tidak ditemukan.');
+    const assignmentClassId = String(assignment.classId);
+    const activeTps = getRows_('TujuanPembelajaran').filter(function (tp) {
+      return String(tp.assignmentId) === String(assignment.assignmentId) &&
+        String(tp.teacherId) === String(assignment.teacherId) &&
+        String(tp.subjectId) === String(assignment.subjectId) &&
+        String(tp.classId) === assignmentClassId &&
+        String(tp.academicYear) === String(assignment.academicYear) &&
+        String(tp.semester) === String(assignment.semester) && toBoolean_(tp.isActive);
+    });
+    if (activeTps.length) {
+      const seenTpIds = Object.create(null);
+      activeTps.forEach(function (tp) {
+        const key = String(tp.tpId || '').trim();
+        if (!key || seenTpIds[key]) {
+          throw apiError_('DATA_INCONSISTENT', 'Ditemukan ID tujuan pembelajaran yang kosong atau terduplikasi pada penugasan ini. Periksa sheet TujuanPembelajaran sebelum finalisasi.');
+        }
+        seenTpIds[key] = true;
+      });
+      const tpFormativeScores = getStudentTpFormativeScores_(assignment, grade.studentId, term) || [];
+      const missing = activeTps.filter(function (tp) {
+        const index = Math.max(0, Number(tp.sequence) - 1);
+        const value = tpFormativeScores[index];
+        return value === '' || value === null || value === undefined;
+      });
+      if (missing.length) {
+        throw apiError_('VALIDATION_ERROR', 'Lengkapi nilai Formatif (' +
+          missing.map(function (tp) { return 'Formatif ' + tp.sequence + ' / TP ' + tp.sequence; }).join(', ') +
+          ') terlebih dahulu sebelum finalisasi.');
+      }
+    }
+    const assessment = getAssessmentScores_(grade.studentId, grade.subjectId, grade.classId, term);
+    if (assessment && String(assessment.teacherId) !== String(user.userId)) {
+      throw apiError_('CONFLICT', 'Data ASTS/ASAS tercatat atas guru lain. Periksa riwayat asesmen sebelum finalisasi.');
+    }
+    if (grade.formativeAverage === '' || grade.formativeAverage === null || grade.formativeAverage === undefined ||
+        grade.summativeAverage === '' || grade.summativeAverage === null || grade.summativeAverage === undefined ||
+        !assessment || assessment.asatScore === '' || assessment.asasScore === '' || grade.finalScore === '' || grade.finalScore === null || grade.finalScore === undefined) {
+      throw apiError_('VALIDATION_ERROR', 'Lengkapi nilai formatif, sumatif, ASTS, dan ASAS sebelum finalisasi.');
+    }
+    // Data yang tersimpan di Spreadsheet tetap divalidasi ulang saat finalisasi.
+    // Nilai kosong/non-numerik di baris lama tidak boleh berubah menjadi NaN lalu FINAL.
+    const latestTpFormativeScores = getStudentTpFormativeScores_(assignment, grade.studentId, term);
+    const storedFormativeScores = parseJsonArray_(grade.formativeScores);
+    const hasStoredFormativeValues = storedFormativeScores.some(function (value) {
+      return value !== '' && value !== null && value !== undefined;
+    });
+    const latestFormativeAverage = hasStoredFormativeValues
+      ? averageScores_(storedFormativeScores, 'Nilai Formatif')
+      : latestTpFormativeScores === null
+        ? asFiniteNumber_(grade.formativeAverage, 'Rata-rata formatif tersimpan', 0, 100)
+        : averageScores_(latestTpFormativeScores, 'Nilai Formatif');
+    if (latestFormativeAverage === null) {
+      throw apiError_('VALIDATION_ERROR', 'Nilai formatif belum tersedia. Lengkapi asesmen formatif pada setiap TP terlebih dahulu.');
+    }
+    const storedFormative = asFiniteNumber_(latestFormativeAverage, 'Rata-rata formatif tersimpan', 0, 100);
+    const storedSummative = asFiniteNumber_(grade.summativeAverage, 'Rata-rata sumatif tersimpan', 0, 100);
+    const storedAsat = asFiniteNumber_(assessment.asatScore, 'Nilai ASTS tersimpan', 0, 100);
+    const storedAsas = asFiniteNumber_(assessment.asasScore, 'Nilai ASAS tersimpan', 0, 100);
+    const weights = getScoreWeights_();
+    const finalScore = calculateFinalScore_(storedFormative, storedSummative, storedAsat, storedAsas, weights);
+    if (finalScore === null || !Number.isFinite(finalScore)) {
+      throw apiError_('DATA_INCONSISTENT', 'Komponen nilai tidak dapat dihitung dengan benar. Periksa data nilai sebelum finalisasi.');
+    }
+    const subject = activeSubject;
+    const achievementDescription = String(grade.descriptionSource || 'AUTO').toUpperCase() === 'AUTO'
+      ? createAchievementDescription_(finalScore, subject)
+      : grade.achievementDescription;
+    const next = Object.assign({}, grade, {
+      formativeScores: latestTpFormativeScores === null ? grade.formativeScores : JSON.stringify(latestTpFormativeScores),
+      formativeAverage: storedFormative, finalScore: finalScore, achievementDescription: achievementDescription,
+      status: 'FINAL', finalizedAt: nowIso_(), finalizedBy: user.userId, updatedAt: nowIso_(), updatedBy: user.userId
+    });
+    // Finalisasi belum dianggap berhasil sampai audit log tercatat.
+    // Jika pencatatan audit gagal, kembalikan status nilai ke snapshot DRAFT.
+    writeRecord_('Nilai', grade._rowNumber, next);
+    try {
+      addLog_(user, 'FINALIZE_GRADE', 'Nilai', gradeId, { studentId: grade.studentId, subjectId: grade.subjectId });
+    } catch (auditError) {
+      try {
+        writeRecord_('Nilai', grade._rowNumber, grade);
+      } catch (rollbackError) {
+        throw apiError_('SAVE_INCONSISTENT', 'Finalisasi tersimpan tetapi audit log gagal dan pemulihan status DRAFT juga gagal. Periksa nilai siswa ini sebelum melanjutkan. Detail: ' +
+          (auditError && auditError.message ? auditError.message : String(auditError)) + ' / Pemulihan: ' +
+          (rollbackError && rollbackError.message ? rollbackError.message : String(rollbackError)));
+      }
+      throw apiError_('AUDIT_LOG_FAILED', 'Finalisasi dibatalkan karena audit log gagal. Nilai dikembalikan ke status DRAFT. Coba lagi setelah koneksi spreadsheet stabil.');
+    }
+    return { grade: publicGrade_(next) };
+  });
+}
+
+/* Wali kelas: daftar kelas, kelengkapan, absensi, ekskul, P5, catatan, rapor   */
+
+function getHomeroomClassRecords_(user) {
+  const classes = getReferenceRows_('Kelas').filter(function (row) {
+    return String(row.homeroomTeacherId) === String(user.userId) && toBoolean_(row.isActive);
+  });
+  const seen = Object.create(null);
+  classes.forEach(function (row) {
+    const id = String(row.classId || '').trim();
+    if (!id || seen[id]) {
+      throw apiError_('DATA_INCONSISTENT', 'Data kelas wali tidak konsisten karena ID kelas kosong atau terduplikasi. Periksa sheet Kelas.');
+    }
+    seen[id] = true;
+  });
+  return classes;
+}
+
+function getHomeroomClasses_(user) {
+  const classes = getHomeroomClassRecords_(user).map(function (classRecord) {
+    const major = findByIdCached_('Jurusan', classRecord.jurusanId);
+    return { classId: classRecord.classId, className: classRecord.className, tingkat: classRecord.tingkat,
+      academicYear: classRecord.academicYear, jurusan: major ? major.name : '' };
+  });
+  return { classes: classes };
+}
+
+function requireHomeroomStudent_(user, studentId, classId) {
+  const classRecord = getHomeroomClassRecords_(user).find(function (row) { return String(row.classId || '').trim() === String(classId || '').trim(); });
+  if (!classRecord) throw apiError_('FORBIDDEN', 'Wali kelas tidak ditetapkan pada kelas ini.');
+  const student = findUniqueEntityById_('Siswa', studentId);
+  if (!student || !toBoolean_(student.isActive) || String(student.classId || '').trim() !== String(classId || '').trim()) {
+    throw apiError_('FORBIDDEN', 'Siswa tidak aktif atau tidak berada di kelas wali tersebut.');
+  }
+  return { student: student, classRecord: classRecord };
+}
+
+function getHomeroomStudents_(data, user) {
+  const classId = requiredString_(data.classId, 'ID kelas', 100);
+  if (!getHomeroomClassRecords_(user).some(function (row) { return String(row.classId || '').trim() === classId; })) {
+    throw apiError_('FORBIDDEN', 'Kelas bukan tanggung jawab wali kelas ini.');
+  }
+  const students = getRows_('Siswa').filter(function (row) {
+    return String(row.classId || '').trim() === classId && toBoolean_(row.isActive);
+  });
+  const seen = Object.create(null);
+  students.forEach(function (row) {
+    const id = String(row.studentId || '').trim();
+    if (!id || seen[id]) {
+      throw apiError_('DATA_INCONSISTENT', 'Daftar siswa tidak dapat ditampilkan karena ID siswa kosong atau terduplikasi pada kelas ini. Periksa sheet Siswa.');
+    }
+    seen[id] = true;
+  });
+  return { students: students };
+}
+
+function requirePKLSheetReady_() {
+  const spreadsheet = getSpreadsheet_();
+  if (!spreadsheet.getSheetByName('PenilaianPKL')) {
+    throw apiError_(
+      'PKL_SHEET_NOT_READY',
+      'Sheet PenilaianPKL belum dibuat. Buka editor Apps Script, jalankan setupApp() satu kali, lalu deploy Web App dengan versi baru.'
+    );
+  }
+}
+
+function requireHomeroomPKLClass_(user, classId, academicYear) {
+  const classRecord = getHomeroomClassRecords_(user).find(function (row) {
+    return String(row.classId || '').trim() === String(classId || '').trim();
+  });
+  if (!classRecord) throw apiError_('FORBIDDEN', 'Kelas bukan tanggung jawab wali kelas ini.');
+  if (String(classRecord.tingkat || '').toUpperCase() !== 'XII') {
+    throw apiError_('FORBIDDEN', 'Penilaian PKL hanya tersedia untuk kelas XII.');
+  }
+  if (String(classRecord.academicYear || '').trim() && String(classRecord.academicYear).trim() !== String(academicYear || '').trim()) {
+    throw apiError_('FORBIDDEN', 'Tahun ajaran penilaian PKL tidak sesuai dengan tahun ajaran kelas.');
+  }
+  return classRecord;
+}
+
+function pklPredicate_(nilaiAkhir) {
+  if (Number(nilaiAkhir) >= 78) {
+    return 'Tuntas / Sangat Baik — Mampu menerapkan etika kerja dan K3LH secara konsisten, menyelesaikan pekerjaan teknis sesuai POS industri, serta beradaptasi dengan alur kerja baru.';
+  }
+  return 'Perlu Pendampingan — Sudah menunjukkan sikap kerja dan kehadiran yang baik; perlu pendampingan lanjutan pada ketepatan prosedur teknis lanjutan dan dokumentasi kerja';
+}
+
+function getHomeroomPKLList_(data, user) {
+  requirePKLSheetReady_();
+  const classId = requiredString_(data.classId, 'ID kelas', 100);
+  const term = getActiveTerm_({ academicYear: data.academicYear, semester: 'GANJIL' });
+  if (String(data.semester || 'GANJIL').toUpperCase() !== 'GANJIL') {
+    throw apiError_('VALIDATION_ERROR', 'Penilaian PKL hanya menggunakan rapor semester Ganjil.');
+  }
+  const classRecord = requireHomeroomPKLClass_(user, classId, term.academicYear);
+  const students = getRows_('Siswa').filter(function (row) {
+    return String(row.classId || '').trim() === classId && toBoolean_(row.isActive);
+  });
+  const seenStudents = Object.create(null);
+  students.forEach(function (student) {
+    const id = String(student.studentId || '').trim();
+    if (!id || seenStudents[id]) {
+      throw apiError_('DATA_INCONSISTENT', 'Data siswa kelas XII memiliki ID kosong atau ganda. Periksa sheet Siswa.');
+    }
+    seenStudents[id] = true;
+  });
+  const assessments = getRows_('PenilaianPKL').filter(function (row) {
+    return String(row.classId || '').trim() === classId &&
+      String(row.academicYear || '').trim() === term.academicYear &&
+      String(row.semester || '').trim() === 'GANJIL';
+  });
+  const assessmentByStudent = Object.create(null);
+  assessments.forEach(function (row) {
+    const id = String(row.studentId || '').trim();
+    // Catatan lama siswa yang sudah pindah/tidak aktif tidak ditampilkan pada kelas ini,
+    // tetapi tetap dipertahankan di sheet sebagai arsip dan tidak dihapus otomatis.
+    if (!seenStudents[id]) return;
+    if (assessmentByStudent[id]) {
+      throw apiError_('DATA_INCONSISTENT', 'Ditemukan data PKL ganda untuk seorang siswa. Periksa sheet PenilaianPKL sebelum mengubah nilai.');
+    }
+    const copy = Object.assign({}, row);
+    delete copy._rowNumber;
+    assessmentByStudent[id] = copy;
+  });
+  return {
+    class: {
+      classId: classRecord.classId,
+      className: classRecord.className,
+      tingkat: classRecord.tingkat,
+      jurusanId: classRecord.jurusanId
+    },
+    term: term,
+    locked: isSemesterLocked_(term.academicYear, 'GANJIL'),
+    students: students.map(function (student) {
+      return {
+        student: student,
+        pkl: assessmentByStudent[String(student.studentId || '').trim()] || null
+      };
+    })
+  };
+}
+
+function saveHomeroomPKL_(data, user) {
+  requirePKLSheetReady_();
+  const studentId = requiredString_(data.studentId, 'ID siswa', 100);
+  const classId = requiredString_(data.classId, 'ID kelas', 100);
+  const term = getActiveTerm_({ academicYear: data.academicYear, semester: 'GANJIL' });
+  if (String(data.semester || 'GANJIL').toUpperCase() !== 'GANJIL') {
+    throw apiError_('VALIDATION_ERROR', 'Penilaian PKL hanya dapat disimpan untuk semester Ganjil.');
+  }
+  const owned = requireHomeroomStudent_(user, studentId, classId);
+  requireHomeroomPKLClass_(user, classId, term.academicYear);
+  const fields = [
+    ['penguasaanTeori', 'Penguasaan Teori'],
+    ['penguasaanPraktik', 'Penguasaan Praktik'],
+    ['kualitasPekerjaan', 'Kualitas Pekerjaan'],
+    ['maintenanceRepair', 'Maintenance & Repair'],
+    ['disiplin', 'Disiplin'],
+    ['kreatifMotivasi', 'Kreatif & Motivasi'],
+    ['tanggungJawab', 'Tanggung Jawab'],
+    ['keselamatanKerja', 'Keselamatan Kerja'],
+    ['pembekalanPFM', 'Pembekalan / PFM'],
+    ['bimbinganLaporan', 'Bimbingan Laporan'],
+    ['laporan', 'Laporan'],
+    ['presentasi', 'Presentasi']
+  ];
+  const scores = {};
+  fields.forEach(function (field) {
+    scores[field[0]] = asFiniteNumber_(data[field[0]], 'Nilai ' + field[1], 0, 100);
+  });
+  const scoreValues = fields.map(function (field) { return scores[field[0]]; });
+  const nilaiAkhir = roundNumber_(scoreValues.reduce(function (sum, value) { return sum + value; }, 0) / scoreValues.length, 2);
+  const record = Object.assign({
+    pklId: makeId_(),
+    studentId: studentId,
+    classId: classId,
+    academicYear: term.academicYear,
+    semester: 'GANJIL',
+    nilaiAkhir: nilaiAkhir,
+    predikat: pklPredicate_(nilaiAkhir),
+    createdAt: nowIso_(),
+    updatedAt: nowIso_(),
+    createdBy: user.userId,
+    updatedBy: user.userId
+  }, scores);
+
+  return withWriteLock_(function () {
+    assertSemesterOpen_(term.academicYear, 'GANJIL');
+    const currentOwner = requireHomeroomStudent_(user, studentId, classId);
+    requireHomeroomPKLClass_(user, classId, term.academicYear);
+    const existingRows = getRows_('PenilaianPKL').filter(function (row) {
+      return String(row.studentId || '').trim() === studentId &&
+        String(row.classId || '').trim() === classId &&
+        String(row.academicYear || '').trim() === term.academicYear &&
+        String(row.semester || '').trim() === 'GANJIL';
+    });
+    if (existingRows.length > 1) {
+      throw apiError_('DATA_INCONSISTENT', 'Data PKL siswa ini tercatat lebih dari satu kali. Periksa sheet PenilaianPKL.');
+    }
+    const previous = existingRows[0] || null;
+    if (previous) record.createdBy = previous.createdBy || user.userId;
+    const saved = upsertStudentRecord_('PenilaianPKL', 'pklId',
+      ['studentId', 'classId', 'academicYear', 'semester'], record);
+    try {
+      addLog_(user, 'SAVE_PKL_ASSESSMENT', 'PenilaianPKL', saved.pklId, {
+        studentId: studentId,
+        classId: classId,
+        academicYear: term.academicYear,
+        nilaiAkhir: nilaiAkhir
+      });
+    } catch (auditError) {
+      rollbackSingleRecordAfterAuditFailure_('PenilaianPKL', 'pklId', saved, previous, auditError, 'Penyimpanan penilaian PKL');
+    }
+    const clean = Object.assign({}, saved);
+    delete clean._rowNumber;
+    return { pkl: clean, student: currentOwner.student };
+  });
+}
+
+function getGradeCompleteness_(data, homeroomUser) {
+  const term = getActiveTerm_(data);
+  const allowedClasses = homeroomUser ? getHomeroomClassRecords_(homeroomUser) : getReferenceRows_('Kelas').filter(function (row) { return toBoolean_(row.isActive); });
+  const classIds = allowedClasses.map(function (row) { return String(row.classId || '').trim(); });
+  const classIdSet = Object.create(null);
+  classIds.forEach(function (id) {
+    if (!id || classIdSet[id]) throw apiError_('DATA_INCONSISTENT', 'ID kelas kosong atau terduplikasi. Perbaiki sheet Kelas sebelum menghitung kelengkapan semester.');
+    classIdSet[id] = true;
+  });
+
+  // Ambil snapshot sekali agar ringkasan tidak membaca sheet berulang kali
+  // untuk setiap kelas, kelompok pilihan, dan peserta.
+  const students = getRows_('Siswa').filter(function (row) {
+    return classIdSet[String(row.classId || '').trim()] && toBoolean_(row.isActive);
+  });
+  const studentById = Object.create(null);
+  students.forEach(function (student) {
+    const id = String(student.studentId || '').trim();
+    if (!id || studentById[id]) throw apiError_('DATA_INCONSISTENT', 'ID siswa kosong atau terduplikasi. Perbaiki sheet Siswa sebelum menghitung kelengkapan semester.');
+    studentById[id] = student;
+  });
+  const participants = getRows_('PesertaMapelPilihan');
+  const groups = getRows_('KelompokMapelPilihan').filter(function (row) { return toBoolean_(row.isActive); });
+  const groupById = Object.create(null);
+  groups.forEach(function (group) {
+    const id = String(group.groupId || '').trim();
+    if (!id || groupById[id]) throw apiError_('DATA_INCONSISTENT', 'ID kelompok mapel pilihan kosong atau terduplikasi. Perbaiki sheet KelompokMapelPilihan.');
+    groupById[id] = group;
+  });
+  const participantKeys = Object.create(null);
+  participants.forEach(function (participant) {
+    const groupId = String(participant.groupId || '').trim();
+    if (!groupById[groupId]) return;
+    const studentId = String(participant.studentId || '').trim();
+    const key = JSON.stringify([groupId, studentId]);
+    if (!studentId || participantKeys[key]) {
+      throw apiError_('DATA_INCONSISTENT', 'Peserta kelompok mapel pilihan memiliki ID siswa kosong atau keanggotaan ganda. Perbaiki sheet PesertaMapelPilihan.');
+    }
+    participantKeys[key] = true;
+  });
+
+  function groupMatchesAssignment_(group, assignment) {
+    return Boolean(group) &&
+      String(group.teacherId) === String(assignment.teacherId) &&
+      String(group.subjectId) === String(assignment.subjectId) &&
+      String(group.academicYear) === String(assignment.academicYear) &&
+      String(group.semester) === String(assignment.semester);
+  }
+  function groupHasClassParticipant_(groupId, classId) {
+    return participants.some(function (participant) {
+      if (String(participant.groupId || '').trim() !== String(groupId || '').trim()) return false;
+      const student = studentById[String(participant.studentId || '').trim()];
+      return Boolean(student && String(student.classId || '').trim() === String(classId || '').trim());
+    });
+  }
+
+  const assignments = getReferenceRows_('Pengampu').filter(function (row) {
+    if (String(row.academicYear) !== term.academicYear || String(row.semester) !== term.semester) return false;
+    if (classIdSet[String(row.classId || '').trim()]) return true;
+    const group = groupById[String(row.classId || '').trim()];
+    if (!groupMatchesAssignment_(group, row)) return false;
+    return participants.some(function (participant) {
+      if (String(participant.groupId || '').trim() !== String(group.groupId || '').trim()) return false;
+      const student = studentById[String(participant.studentId || '').trim()];
+      return Boolean(student);
+    });
+  });
+  const assignmentKeys = Object.create(null);
+  const assignmentIds = Object.create(null);
+  assignments.forEach(function (assignment) {
+    const assignmentId = String(assignment.assignmentId || '').trim();
+    const keyParts = [assignment.teacherId, assignment.subjectId, assignment.classId, assignment.academicYear, assignment.semester]
+      .map(function (value) { return String(value || '').trim(); });
+    const key = JSON.stringify(keyParts);
+    if (!assignmentId || assignmentIds[assignmentId] || keyParts.some(function (value) { return !value; }) || assignmentKeys[key]) {
+      throw apiError_('DATA_INCONSISTENT', 'Penugasan guru memiliki ID kosong/duplikat atau data kunci yang tidak lengkap/ganda. Perbaiki sheet Pengampu sebelum menghitung kelengkapan semester.');
+    }
+    assignmentIds[assignmentId] = true;
+    assignmentKeys[key] = true;
+  });
+
+  const grades = getRows_('Nilai').filter(function (row) {
+    return String(row.academicYear || '').trim() === term.academicYear && String(row.semester || '').trim().toUpperCase() === term.semester;
+  });
+  const gradeByKey = Object.create(null);
+  grades.forEach(function (grade) {
+    const keyParts = [grade.classId, grade.studentId, grade.subjectId].map(function (value) {
+      return String(value || '').trim();
+    });
+    if (keyParts.some(function (value) { return !value; })) {
+      throw apiError_('DATA_INCONSISTENT', 'Ditemukan data nilai dengan ID kelas, siswa, atau mata pelajaran kosong. Periksa sheet Nilai sebelum mengunci semester.');
+    }
+    const key = JSON.stringify(keyParts);
+    if (gradeByKey[key]) {
+      throw apiError_('DATA_INCONSISTENT', 'Ditemukan data nilai ganda pada kelas, siswa, dan mata pelajaran yang sama. Periksa sheet Nilai sebelum mengunci semester.');
+    }
+    gradeByKey[key] = grade;
+  });
+
+  const result = allowedClasses.map(function (classRecord) {
+    const classStudents = students.filter(function (student) {
+      return String(student.classId || '').trim() === String(classRecord.classId || '').trim();
+    });
+    const classAssignments = assignments.filter(function (assignment) {
+      if (String(assignment.classId) === String(classRecord.classId)) return true;
+      const group = groupById[String(assignment.classId || '').trim()];
+      return groupMatchesAssignment_(group, assignment) &&
+        groupHasClassParticipant_(group.groupId, classRecord.classId);
+    });
+    let expected = 0;
+    let finalized = 0;
+    let drafts = 0;
+    const subjectProgressById = Object.create(null);
+    classAssignments.forEach(function (assignment) {
+      const subjectId = String(assignment.subjectId || '').trim();
+      if (!subjectProgressById[subjectId]) {
+        const subjectRecord = findByIdCached_('Mapel', subjectId);
+        subjectProgressById[subjectId] = {
+          subjectId: subjectId,
+          subjectName: subjectRecord ? String(subjectRecord.subjectName || '').trim() : 'Mata pelajaran',
+          expected: 0,
+          finalized: 0,
+          drafts: 0
+        };
+      }
+      const subjectProgress = subjectProgressById[subjectId];
+      const group = groupById[String(assignment.classId || '').trim()];
+      classStudents.forEach(function (student) {
+        if (group && !participants.some(function (participant) {
+          return String(participant.groupId || '').trim() === String(group.groupId || '').trim() &&
+            String(participant.studentId || '').trim() === String(student.studentId || '').trim();
+        })) return;
+        expected += 1;
+        subjectProgress.expected += 1;
+        const gradeKey = JSON.stringify([
+          String(classRecord.classId || '').trim(),
+          String(student.studentId || '').trim(),
+          subjectId
+        ]);
+        const grade = gradeByKey[gradeKey];
+        if (grade && grade.status === 'FINAL') {
+          finalized += 1;
+          subjectProgress.finalized += 1;
+        } else if (grade && grade.status === 'DRAFT') {
+          drafts += 1;
+          subjectProgress.drafts += 1;
+        }
+      });
+    });
+    const subjects = Object.keys(subjectProgressById).map(function (subjectId) {
+      const item = subjectProgressById[subjectId];
+      const entered = item.finalized + item.drafts;
+      return {
+        subjectId: item.subjectId,
+        subjectName: item.subjectName || 'Mata pelajaran',
+        expected: item.expected,
+        finalized: item.finalized,
+        drafts: item.drafts,
+        missing: item.expected - entered,
+        entered: entered
+      };
+    }).sort(function (a, b) {
+      return a.subjectName.localeCompare(b.subjectName, 'id');
+    });
+    const major = findByIdCached_('Jurusan', classRecord.jurusanId);
+    return {
+      classId: classRecord.classId, className: classRecord.className, jurusan: major ? major.name : '',
+      studentCount: classStudents.length, subjectCount: classAssignments.length, subjects: subjects, expected: expected,
+      finalized: finalized, drafts: drafts, missing: expected - finalized - drafts,
+      completionPercent: expected ? roundNumber_(finalized * 100 / expected, 1) : 0
+    };
+  });
+  return { term: term, locked: isSemesterLocked_(term.academicYear, term.semester), classes: result };
+}
+
+function getHomeroomDashboard_(data, user) {
+  const term = getActiveTerm_(data || {});
+  const allowedClasses = getHomeroomClassRecords_(user);
+  const classIds = Object.create(null);
+  allowedClasses.forEach(function (item) { classIds[String(item.classId || '').trim()] = true; });
+
+  const completeness = getGradeCompleteness_(term, user);
+  const students = getRows_('Siswa').filter(function (row) {
+    return classIds[String(row.classId || '').trim()] && toBoolean_(row.isActive);
+  });
+  const studentById = Object.create(null);
+  students.forEach(function (student) { studentById[String(student.studentId || '').trim()] = student; });
+  const grades = getRows_('Nilai').filter(function (row) {
+    return String(row.academicYear) === term.academicYear &&
+      String(row.semester) === term.semester &&
+      Boolean(studentById[String(row.studentId || '').trim()]);
+  });
+  const finalGrades = grades.filter(function (row) {
+    return String(row.status || '').toUpperCase() === 'FINAL' &&
+      Number.isFinite(Number(row.finalScore)) && Number(row.finalScore) >= 0 && Number(row.finalScore) <= 100;
+  });
+  const finalScores = finalGrades.map(function (row) { return Number(row.finalScore); });
+  const attendanceRows = getRows_('Absensi').filter(function (row) {
+    return String(row.academicYear || '').trim() === term.academicYear && String(row.semester || '').trim().toUpperCase() === term.semester &&
+      Boolean(studentById[String(row.studentId || '').trim()]);
+  });
+  const extracurricularRows = getRows_('Ekskul').filter(function (row) {
+    return String(row.academicYear || '').trim() === term.academicYear && String(row.semester || '').trim().toUpperCase() === term.semester &&
+      Boolean(studentById[String(row.studentId || '').trim()]);
+  });
+  const p5Rows = getRows_('P5').filter(function (row) {
+    return String(row.academicYear || '').trim() === term.academicYear && String(row.semester || '').trim().toUpperCase() === term.semester &&
+      Boolean(studentById[String(row.studentId || '').trim()]);
+  });
+
+  const distribution = [
+    { label: 'A · 90–100', min: 90, max: 100, count: 0 },
+    { label: 'B · 80–89', min: 80, max: 89.999, count: 0 },
+    { label: 'C · 70–79', min: 70, max: 79.999, count: 0 },
+    { label: 'D · 60–69', min: 60, max: 69.999, count: 0 },
+    { label: 'E · <60', min: 0, max: 59.999, count: 0 }
+  ];
+  finalScores.forEach(function (score) {
+    const band = distribution.find(function (item) { return score >= item.min && score <= item.max; });
+    if (band) band.count += 1;
+  });
+
+  const attendance = attendanceRows.reduce(function (totals, row) {
+    totals.sakitDays += Number(row.sakitDays || 0);
+    totals.izinDays += Number(row.izinDays || 0);
+    totals.alphaDays += Number(row.alphaDays || 0);
+    if (Number(row.alphaDays || 0) > 0) totals.studentsWithAlpha += 1;
+    if (Number(row.alphaDays || 0) >= 3) totals.studentsAlphaThreePlus += 1;
+    return totals;
+  }, { sakitDays: 0, izinDays: 0, alphaDays: 0, studentsWithAlpha: 0, studentsAlphaThreePlus: 0 });
+
+  const predicates = { 'Sangat Baik': 0, 'Baik': 0, 'Cukup': 0, 'Kurang': 0 };
+  const kokurikulerScores = [];
+  const kokurikulerStudents = Object.create(null);
+  p5Rows.forEach(function (row) {
+    const level = String(row.achievementLevel || '').trim();
+    if (Object.prototype.hasOwnProperty.call(predicates, level)) predicates[level] += 1;
+    kokurikulerStudents[String(row.studentId)] = true;
+    try {
+      const dimension = JSON.parse(String(row.dimension || '{}'));
+      const score = Number(dimension.finalScore);
+      if (Number.isFinite(score) && score >= 0 && score <= 100) kokurikulerScores.push(score);
+    } catch (error) { /* Data kokurikuler lama belum menyimpan komponen nilai. */ }
+  });
+  const extracurricularStudents = Object.create(null);
+  extracurricularRows.forEach(function (row) { extracurricularStudents[String(row.studentId)] = true; });
+
+  const classSummaries = (completeness.classes || []).map(function (item) {
+    const classGrades = finalGrades.filter(function (grade) {
+      const student = studentById[String(grade.studentId || '').trim()];
+      return student && String(student.classId || '') === String(item.classId || '');
+    });
+    const classScores = classGrades.map(function (grade) { return Number(grade.finalScore); });
+    const classAttendance = attendanceRows.filter(function (row) {
+      return String(row.classId || '') === String(item.classId || '');
+    });
+    const classP5 = p5Rows.filter(function (row) { return String(row.classId || '') === String(item.classId || ''); });
+    const classExtras = extracurricularRows.filter(function (row) { return String(row.classId || '') === String(item.classId || ''); });
+    return Object.assign({}, item, {
+      average: classScores.length ? roundNumber_(classScores.reduce(function (sum, score) { return sum + score; }, 0) / classScores.length, 2) : null,
+      highest: classScores.length ? Math.max.apply(null, classScores) : null,
+      lowest: classScores.length ? Math.min.apply(null, classScores) : null,
+      alphaDays: classAttendance.reduce(function (sum, row) { return sum + Number(row.alphaDays || 0); }, 0),
+      kokurikulerCount: classP5.length,
+      extracurricularCount: classExtras.length
+    });
+  });
+
+  const expected = (completeness.classes || []).reduce(function (sum, row) { return sum + Number(row.expected || 0); }, 0);
+  const finalized = (completeness.classes || []).reduce(function (sum, row) { return sum + Number(row.finalized || 0); }, 0);
+  const drafts = (completeness.classes || []).reduce(function (sum, row) { return sum + Number(row.drafts || 0); }, 0);
+  const missing = (completeness.classes || []).reduce(function (sum, row) { return sum + Number(row.missing || 0); }, 0);
+  const average = finalScores.length ? roundNumber_(finalScores.reduce(function (sum, score) { return sum + score; }, 0) / finalScores.length, 2) : null;
+  const subjectAssignmentCount = (completeness.classes || []).reduce(function (sum, row) { return sum + Number(row.subjectCount || 0); }, 0);
+
+  return {
+    term: term,
+    summary: {
+      classCount: allowedClasses.length,
+      studentCount: students.length,
+      subjectAssignmentCount: subjectAssignmentCount,
+      totalGradeEntries: expected,
+      finalized: finalized,
+      drafts: drafts,
+      missing: missing,
+      completionPercent: expected ? roundNumber_(finalized * 100 / expected, 1) : 0,
+      finalGradeCount: finalScores.length,
+      averageFinalScore: average,
+      highestFinalScore: finalScores.length ? Math.max.apply(null, finalScores) : null,
+      lowestFinalScore: finalScores.length ? Math.min.apply(null, finalScores) : null,
+      kokurikulerCount: p5Rows.length,
+      kokurikulerStudentCount: Object.keys(kokurikulerStudents).length,
+      kokurikulerAverage: kokurikulerScores.length ? roundNumber_(kokurikulerScores.reduce(function (sum, score) { return sum + score; }, 0) / kokurikulerScores.length, 2) : null,
+      extracurricularCount: extracurricularRows.length,
+      extracurricularStudentCount: Object.keys(extracurricularStudents).length
+    },
+    distribution: distribution,
+    attendance: attendance,
+    kokurikulerPredicates: predicates,
+    classes: classSummaries,
+    locked: completeness.locked
+  };
+}
+
+function homeroomP5ThemeSettingKey_(classId, term) {
+  return 'homeroomP5Theme_' + String(classId || '') + '_' + String(term.academicYear || '') + '_' + String(term.semester || '');
+}
+
+function homeroomP5ThemeListFromValue_(value) {
+  const raw = typeof value === 'string' ? value.trim() : '';
+  if (!raw && (!value || typeof value !== 'object')) return [];
+  let candidates = [];
+  if (Array.isArray(value)) {
+    candidates = value;
+  } else if (value && typeof value === 'object') {
+    if (Array.isArray(value.themes)) candidates = value.themes;
+    else if (value.theme) candidates = [value.theme];
+  } else {
+    try {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) candidates = parsed;
+      else if (parsed && Array.isArray(parsed.themes)) candidates = parsed.themes;
+      else if (parsed && parsed.theme) candidates = [parsed.theme];
+      else candidates = [raw];
+    } catch (error) {
+      candidates = [raw];
+    }
+  }
+  const seen = Object.create(null);
+  return candidates.map(function (item) {
+    return String(item === null || item === undefined ? '' : item).trim().replace(/\s+/g, ' ');
+  }).filter(function (item) {
+    if (!item || item.length > 150) return false;
+    const key = item.toLowerCase();
+    if (seen[key]) return false;
+    seen[key] = true;
+    return true;
+  }).slice(0, 10);
+}
+
+function getHomeroomP5Theme_(data, user) {
+  const classId = requiredString_(data.classId, 'ID kelas', 100);
+  const term = getActiveTerm_(data);
+  const classRecord = getHomeroomClassRecords_(user).find(function (item) {
+    return String(item.classId || '') === classId;
+  });
+  if (!classRecord) throw apiError_('FORBIDDEN', 'Kelas bukan tanggung jawab wali kelas ini.');
+  const settings = getSettingsObject_();
+  const savedValue = settings[homeroomP5ThemeSettingKey_(classId, term)] || '';
+  const savedThemes = homeroomP5ThemeListFromValue_(savedValue);
+  const historicalThemes = getRows_('P5').filter(function (row) {
+    return String(row.classId) === classId && String(row.academicYear) === term.academicYear &&
+      String(row.semester) === term.semester && String(row.theme || '').trim();
+  }).map(function (row) { return String(row.theme || '').trim(); });
+  const themes = homeroomP5ThemeListFromValue_(JSON.stringify(savedThemes.concat(historicalThemes)));
+  return { theme: themes[0] || '', themes: themes, configured: Boolean(savedValue), term: term };
+}
+
+function saveHomeroomP5Theme_(data, user) {
+  const classId = requiredString_(data.classId, 'ID kelas', 100);
+  const term = getActiveTerm_(data);
+  const rawThemes = Array.isArray(data.themes) ? data.themes : (data.theme ? [data.theme] : []);
+  const themes = homeroomP5ThemeListFromValue_(JSON.stringify(rawThemes));
+  if (!themes.length) throw apiError_('VALIDATION_ERROR', 'Tambahkan setidaknya satu tema kokurikuler.');
+  if (rawThemes.length > 10 || themes.length !== rawThemes.filter(function (item) { return String(item || '').trim(); }).length) {
+    throw apiError_('VALIDATION_ERROR', 'Daftar tema maksimal 10 tema dan tidak boleh kosong atau duplikat.');
+  }
+  const classRecord = getHomeroomClassRecords_(user).find(function (item) {
+    return String(item.classId || '') === classId;
+  });
+  if (!classRecord) throw apiError_('FORBIDDEN', 'Kelas bukan tanggung jawab wali kelas ini.');
+  return withWriteLock_(function () {
+    assertSemesterOpen_(term.academicYear, term.semester);
+    const currentClass = getHomeroomClassRecords_(user).find(function (item) {
+      return String(item.classId || '') === classId;
+    });
+    if (!currentClass) throw apiError_('FORBIDDEN', 'Kelas bukan tanggung jawab wali kelas ini.');
+    const key = homeroomP5ThemeSettingKey_(classId, term);
+    const previous = findByField_('Pengaturan', 'settingKey', key, true);
+    const serializedThemes = JSON.stringify({ version: 2, themes: themes });
+    try {
+      putSetting_(key, serializedThemes, 'STRING', user.userId);
+      addLog_(user, 'UPDATE_KOKURIKULER_THEME', 'Pengaturan', key, { classId: classId, academicYear: term.academicYear, semester: term.semester, themeCount: themes.length });
+    } catch (writeError) {
+      try {
+        if (previous) writeRecord_('Pengaturan', previous._rowNumber, previous);
+        else {
+          const inserted = findByField_('Pengaturan', 'settingKey', key, true);
+          if (inserted) deleteRecord_('Pengaturan', inserted._rowNumber);
+        }
+        invalidateReferenceCache_('Pengaturan');
+      } catch (rollbackError) {
+        throw apiError_('SAVE_INCONSISTENT', 'Tema kokurikuler gagal disimpan dan pemulihan tidak tuntas. Periksa sheet Pengaturan.');
+      }
+      throw apiError_('AUDIT_LOG_FAILED', 'Tema kokurikuler dibatalkan karena audit log gagal. Data sebelumnya telah dipulihkan.');
+    }
+    return { theme: themes[0] || '', themes: themes, configured: true };
+  });
+}
+
+function rollbackSingleRecordAfterAuditFailure_(sheetName, primaryKey, saved, previous, auditError, label) {
+  try {
+    if (previous) {
+      writeRecord_(sheetName, previous._rowNumber, previous);
+    } else {
+      const inserted = findUniqueEntityById_(sheetName, saved[primaryKey]);
+      if (inserted) deleteRecord_(sheetName, inserted._rowNumber);
+    }
+  } catch (rollbackError) {
+    throw apiError_('SAVE_INCONSISTENT', label + ' tersimpan tetapi audit log gagal dan pemulihan juga gagal. Periksa data sebelum mencoba ulang. Detail: ' +
+      (auditError && auditError.message ? auditError.message : String(auditError)) + ' / Pemulihan: ' +
+      (rollbackError && rollbackError.message ? rollbackError.message : String(rollbackError)));
+  }
+  throw apiError_('AUDIT_LOG_FAILED', label + ' dibatalkan karena audit log gagal. Data sebelumnya telah dipulihkan.');
+}
+
+function upsertStudentRecord_(sheetName, primaryKey, uniqueFields, record) {
+  const matches = getRows_(sheetName).filter(function (row) {
+    return uniqueFields.every(function (field) { return String(row[field] === null || row[field] === undefined ? '' : row[field]).trim() === String(record[field] === null || record[field] === undefined ? '' : record[field]).trim(); });
+  });
+  if (matches.length > 1) {
+    throw apiError_('DATA_INCONSISTENT', 'Ditemukan lebih dari satu catatan untuk siswa dan semester ini pada sheet ' + sheetName + '. Periksa data ganda sebelum menyimpan.');
+  }
+  const existing = matches[0] || null;
+  if (existing) {
+    record[primaryKey] = existing[primaryKey];
+    record.createdAt = existing.createdAt;
+    writeRecord_(sheetName, existing._rowNumber, record);
+    return record;
+  }
+  record[primaryKey] = record[primaryKey] || makeId_();
+  appendRecords_(sheetName, [record]);
+  return record;
+}
+
+function saveAttendance_(data, user) {
+  const studentId = requiredString_(data.studentId, 'ID siswa', 100);
+  const classId = requiredString_(data.classId, 'ID kelas', 100);
+  const term = getActiveTerm_(data);
+  requireHomeroomStudent_(user, studentId, classId);
+  const attendanceDays = {
+    sakitDays: asFiniteNumber_(data.sakitDays, 'Jumlah sakit', 0, 366),
+    izinDays: asFiniteNumber_(data.izinDays, 'Jumlah izin', 0, 366),
+    alphaDays: asFiniteNumber_(data.alphaDays, 'Jumlah alpa', 0, 366)
+  };
+  if (Object.keys(attendanceDays).some(function (key) { return !Number.isInteger(attendanceDays[key]); })) {
+    throw apiError_('VALIDATION_ERROR', 'Jumlah hari sakit, izin, dan tanpa keterangan harus berupa bilangan bulat.');
+  }
+  const record = Object.assign({
+    studentId: studentId, classId: classId, academicYear: term.academicYear, semester: term.semester,
+    updatedAt: nowIso_(), updatedBy: user.userId
+  }, attendanceDays);
+  return withWriteLock_(function () {
+    assertSemesterOpen_(term.academicYear, term.semester);
+    // Hak akses diperiksa ulang di dalam lock untuk mencegah perubahan kelas/penugasan saat menunggu.
+    requireHomeroomStudent_(user, studentId, classId);
+    const previous = getRows_('Absensi').find(function (row) {
+      return String(row.studentId === null || row.studentId === undefined ? '' : row.studentId).trim() === studentId.trim() &&
+        String(row.classId === null || row.classId === undefined ? '' : row.classId).trim() === classId.trim() &&
+        String(row.academicYear === null || row.academicYear === undefined ? '' : row.academicYear).trim() === String(term.academicYear).trim() &&
+        String(row.semester === null || row.semester === undefined ? '' : row.semester).trim() === String(term.semester).trim();
+    });
+    const saved = upsertStudentRecord_('Absensi', 'attendanceId', ['studentId', 'classId', 'academicYear', 'semester'], record);
+    try {
+      addLog_(user, 'SAVE_ATTENDANCE', 'Absensi', saved.attendanceId, { studentId: studentId });
+    } catch (auditError) {
+      rollbackSingleRecordAfterAuditFailure_('Absensi', 'attendanceId', saved, previous, auditError, 'Penyimpanan absensi');
+    }
+    return { attendance: saved };
+  });
+}
+
+function saveExtracurricular_(data, user) {
+  const studentId = requiredString_(data.studentId, 'ID siswa', 100);
+  const classId = requiredString_(data.classId, 'ID kelas', 100);
+  const term = getActiveTerm_(data);
+  requireHomeroomStudent_(user, studentId, classId);
+  const activityName = requiredString_(data.activityName, 'Nama ekstrakurikuler', 150);
+  const achievement = String(data.achievement || '').trim();
+  const allowedPredicates = ['Sangat Baik', 'Baik', 'Cukup', 'Kurang'];
+  const now = nowIso_();
+  return withWriteLock_(function () {
+    assertSemesterOpen_(term.academicYear, term.semester);
+    // Hak akses diperiksa ulang di dalam lock untuk mencegah perubahan kelas/penugasan saat menunggu.
+    requireHomeroomStudent_(user, studentId, classId);
+    let record;
+    let previous = null;
+    if (data.extracurricularId) {
+      const current = findUniqueEntityById_('Ekskul', data.extracurricularId);
+      previous = current;
+      if (!current || String(current.studentId) !== String(studentId) || String(current.classId) !== String(classId) || String(current.academicYear) !== String(term.academicYear) || String(current.semester) !== String(term.semester)) throw apiError_('FORBIDDEN', 'Data ekstrakurikuler tidak dapat diubah.');
+      if (allowedPredicates.indexOf(achievement) === -1 && achievement !== String(current.achievement || '').trim()) {
+        throw apiError_('VALIDATION_ERROR', 'Pilih predikat ekstrakurikuler: Sangat Baik, Baik, Cukup, atau Kurang.');
+      }
+      record = Object.assign({}, current, { activityName: activityName, achievement: achievement, description: String(data.description || ''), updatedAt: now });
+      writeRecord_('Ekskul', current._rowNumber, record);
+    } else {
+      if (allowedPredicates.indexOf(achievement) === -1) {
+        throw apiError_('VALIDATION_ERROR', 'Pilih salah satu predikat ekstrakurikuler: Sangat Baik, Baik, Cukup, atau Kurang.');
+      }
+      record = { extracurricularId: makeId_(), studentId: studentId, classId: classId, academicYear: term.academicYear,
+        semester: term.semester, activityName: activityName, achievement: achievement, description: String(data.description || ''),
+        createdAt: now, updatedAt: now, createdBy: user.userId };
+      appendRecords_('Ekskul', [record]);
+    }
+    try {
+      addLog_(user, 'SAVE_EXTRACURRICULAR', 'Ekskul', record.extracurricularId, { studentId: studentId });
+    } catch (auditError) {
+      rollbackSingleRecordAfterAuditFailure_('Ekskul', 'extracurricularId', record, previous, auditError, 'Penyimpanan ekstrakurikuler');
+    }
+    return { extracurricular: record };
+  });
+}
+
+function generateKokurikulerNarrative_(data) {
+  const studentRecord = findUniqueEntityById_('Siswa', data.studentId);
+  const student = String(studentRecord && studentRecord.fullName || data.studentName || 'Peserta didik').trim();
+  const theme = requiredString_(data.theme, 'Tema kegiatan', 150);
+  const level = requiredString_(data.achievementLevel, 'Predikat kokurikuler', 50);
+  if (['Sangat Baik', 'Baik', 'Cukup', 'Kurang'].indexOf(level) === -1) {
+    throw apiError_('VALIDATION_ERROR', 'Predikat kokurikuler tidak valid.');
+  }
+
+  const hasScores = data.processScore !== undefined && data.productScore !== undefined && data.reflectionScore !== undefined;
+  if (hasScores) {
+    const processScore = asFiniteNumber_(data.processScore, 'Nilai Proses', 0, 100);
+    const productScore = asFiniteNumber_(data.productScore, 'Nilai Produk/Karya', 0, 100);
+    const reflectionScore = asFiniteNumber_(data.reflectionScore, 'Nilai Refleksi', 0, 100);
+    const finalScore = roundNumber_(processScore * 0.4 + productScore * 0.35 + reflectionScore * 0.25, 2);
+    const narrative = 'Ananda ' + student + ' menunjukkan capaian ' + level.toLowerCase() +
+      ' pada tema ' + theme + '. Nilai akhir ' + finalScore +
+      ' diperoleh dari nilai proses ' + processScore + ', produk/karya ' + productScore +
+      ', dan refleksi ' + reflectionScore + '.';
+    const special = String(data.specialNote || '').trim().replace(/[.!?]+$/, '');
+    return (narrative + (special ? ' ' + special + '.' : '')).split(/\s+/).slice(0, 50).join(' ').replace(/[ ,;:.]+$/, '.') ;
+  }
+
+  // Dukungan untuk catatan kokurikuler lama yang masih memakai dimensi fokus/pengembangan.
+  const main = String(data.mainDimension || '').trim();
+  const growth = String(data.growthDimension || '').trim();
+  const opening = level === 'Sangat Baik' ? 'menunjukkan capaian yang sangat baik' :
+    level === 'Baik' ? 'menunjukkan capaian yang baik' :
+    level === 'Cukup' ? 'menunjukkan capaian yang cukup dan terus berkembang' :
+    'sedang mengembangkan capaian dan masih memerlukan pendampingan';
+  const first = 'Ananda ' + student + ' ' + opening + ' dalam kegiatan ' + theme +
+    (main ? ', terutama pada dimensi ' + main : '') + '.';
+  const middle = growth ? ' Ke depan, Ananda perlu terus mengasah dimensi ' + growth + ' melalui latihan dan keterlibatan aktif.' : '';
+  const special = String(data.specialNote || '').trim().replace(/[.!?]+$/, '');
+  return (first + middle + (special ? ' ' + special + '.' : '')).split(/\s+/).slice(0, 50).join(' ').replace(/[ ,;:.]+$/, '.') ;
+}
+
+function generateHomeroomNarrative_(studentId, classId, term) {
+  const student = findUniqueEntityById_('Siswa', studentId);
+  const grades = getRows_('Nilai').filter(function (row) {
+    return String(row.studentId) === studentId && String(row.classId) === classId &&
+      String(row.academicYear || '').trim() === term.academicYear && String(row.semester || '').trim().toUpperCase() === term.semester &&
+      String(row.status || '').toUpperCase() === 'FINAL';
+  }).map(function (row) { return Number(row.finalScore); }).filter(function (score) {
+    return Number.isFinite(score) && score >= 0 && score <= 100;
+  });
+  const average = grades.length ? grades.reduce(function (sum, score) { return sum + score; }, 0) / grades.length : null;
+  const attendanceRows = getRows_('Absensi').filter(function (row) {
+    return String(row.studentId) === studentId && String(row.classId) === classId &&
+      String(row.academicYear || '').trim() === term.academicYear && String(row.semester || '').trim().toUpperCase() === term.semester;
+  });
+  const alpha = attendanceRows.length ? Number(attendanceRows[0].alphaDays || 0) : 0;
+  const p5Rows = getRows_('P5').filter(function (row) {
+    return String(row.studentId) === studentId && String(row.classId) === classId &&
+      String(row.academicYear || '').trim() === term.academicYear && String(row.semester || '').trim().toUpperCase() === term.semester;
+  });
+  const predicates = Object.create(null);
+  p5Rows.forEach(function (row) {
+    const value = String(row.achievementLevel || '').trim();
+    if (value) predicates[value] = true;
+  });
+  const predicateList = Object.keys(predicates);
+  const kokurikulerText = predicateList.length ? ' Predikat kokurikuler: ' + predicateList.join(', ') + '.' : '';
+  const name = String(student && student.fullName || 'Ananda').trim();
+  if (alpha >= 3) {
+    return 'Ananda ' + name + ', tingkatkan kedisiplinan kehadiran di sekolah agar tidak tertinggal materi praktik maupun teori. Biasakan hadir tepat waktu dan tunjukkan tanggung jawab sebagai calon tenaga kerja yang andal.' + kokurikulerText;
+  }
+  if (average === null) {
+    return 'Ananda ' + name + ', terus ikuti kegiatan pembelajaran dengan tekun. Kelengkapan nilai rapor masih perlu diperiksa agar perkembangan belajar dapat dinilai secara menyeluruh.' + kokurikulerText;
+  }
+  if (average >= 85) {
+    return 'Ananda ' + name + ', pertahankan prestasi akademik dan kedisiplinan yang sudah sangat baik. Terus kembangkan tanggung jawab serta jadilah teladan positif bagi teman-teman.' + kokurikulerText;
+  }
+  if (average >= 75 && average <= 84) {
+    return 'Ananda ' + name + ', usaha belajar sudah baik. Tingkatkan ketekunan dan fokus dalam pembelajaran serta praktik agar semakin siap menghadapi dunia kerja.' + kokurikulerText;
+  }
+  return 'Ananda ' + name + ', jangan mudah menyerah dalam belajar. Lebih aktiflah bertanya, rajin mengulang materi, dan terus latih keterampilan agar berkembang serta siap menghadapi dunia kerja.' + kokurikulerText;
+}
+
+function saveP5_(data, user) {
+  const studentId = requiredString_(data.studentId, 'ID siswa', 100);
+  const classId = requiredString_(data.classId, 'ID kelas', 100);
+  const term = getActiveTerm_(data);
+  const owned = requireHomeroomStudent_(user, studentId, classId);
+  const processScore = asFiniteNumber_(data.processScore, 'Nilai Proses', 0, 100);
+  const productScore = asFiniteNumber_(data.productScore, 'Nilai Produk/Karya', 0, 100);
+  const reflectionScore = asFiniteNumber_(data.reflectionScore, 'Nilai Refleksi', 0, 100);
+  const finalScore = roundNumber_(processScore * 0.4 + productScore * 0.35 + reflectionScore * 0.25, 2);
+  const mainDimension = String(data.mainDimension || '').trim();
+  const growthDimension = String(data.growthDimension || '').trim();
+  const level = requiredString_(data.achievementLevel, 'Predikat kokurikuler', 50);
+  if (['Sangat Baik', 'Baik', 'Cukup', 'Kurang'].indexOf(level) === -1) {
+    throw apiError_('VALIDATION_ERROR', 'Predikat kokurikuler tidak valid.');
+  }
+
+  return withWriteLock_(function () {
+    assertSemesterOpen_(term.academicYear, term.semester);
+    const currentOwner = requireHomeroomStudent_(user, studentId, classId);
+    const settings = getSettingsObject_();
+    const sharedThemeValue = settings[homeroomP5ThemeSettingKey_(classId, term)] || '';
+    const sharedThemes = homeroomP5ThemeListFromValue_(sharedThemeValue);
+    const requestedTheme = requiredString_(data.theme, 'Tema kegiatan', 150);
+    if (sharedThemes.length && sharedThemes.map(function (item) { return item.toLowerCase(); }).indexOf(requestedTheme.toLowerCase()) === -1) {
+      throw apiError_('VALIDATION_ERROR', 'Tema tidak ditemukan dalam daftar tema kelas. Simpan daftar tema terlebih dahulu.');
+    }
+    const theme = requestedTheme;
+    const dimension = JSON.stringify({
+      mainDimension: mainDimension,
+      growthDimension: growthDimension,
+      processScore: processScore,
+      productScore: productScore,
+      reflectionScore: reflectionScore,
+      finalScore: finalScore
+    });
+    const record = {
+      p5Id: data.p5Id ? requiredString_(data.p5Id, 'ID kokurikuler', 100) : makeId_(),
+      studentId: studentId,
+      classId: classId,
+      academicYear: term.academicYear,
+      semester: term.semester,
+      theme: theme,
+      dimension: dimension,
+      achievementLevel: level,
+      description: generateKokurikulerNarrative_({
+        studentId: studentId,
+        studentName: currentOwner.student.fullName,
+        theme: theme,
+        achievementLevel: level,
+        processScore: processScore,
+        productScore: productScore,
+        reflectionScore: reflectionScore,
+        specialNote: data.specialNote || ''
+      }),
+      createdAt: nowIso_(),
+      updatedAt: nowIso_(),
+      createdBy: user.userId
+    };
+    let previous = null;
+    let current = null;
+    if (data.p5Id) {
+      current = findUniqueEntityById_('P5', data.p5Id);
+      if (!current || String(current.studentId) !== String(studentId) || String(current.classId) !== String(classId) ||
+          String(current.academicYear) !== String(term.academicYear) || String(current.semester) !== String(term.semester)) {
+        throw apiError_('FORBIDDEN', 'Data kokurikuler tidak dapat diubah.');
+      }
+    } else {
+      const sameTheme = getRows_('P5').filter(function (row) {
+        return String(row.studentId) === studentId && String(row.classId) === classId &&
+          String(row.academicYear || '').trim() === term.academicYear && String(row.semester || '').trim().toUpperCase() === term.semester &&
+          String(row.theme || '').trim().toLowerCase() === theme.toLowerCase();
+      });
+      if (sameTheme.length > 1) {
+        throw apiError_('DATA_INCONSISTENT', 'Ditemukan data kokurikuler ganda untuk tema ' + theme + '. Periksa sheet P5.');
+      }
+      current = sameTheme[0] || null;
+    }
+    if (current) {
+      previous = current;
+      record.p5Id = current.p5Id;
+      record.createdAt = current.createdAt;
+      record.createdBy = current.createdBy;
+      writeRecord_('P5', current._rowNumber, record);
+    } else {
+      appendRecords_('P5', [record]);
+    }
+    try {
+      addLog_(user, 'SAVE_P5', 'P5', record.p5Id, {
+        studentId: studentId,
+        finalScore: finalScore,
+        processScore: processScore,
+        productScore: productScore,
+        reflectionScore: reflectionScore
+      });
+    } catch (auditError) {
+      rollbackSingleRecordAfterAuditFailure_('P5', 'p5Id', record, previous, auditError, 'Penyimpanan kokurikuler');
+    }
+    return { p5: record, finalScore: finalScore };
+  });
+}
+
+function saveHomeroomNote_(data, user) {
+  const studentId = requiredString_(data.studentId, 'ID siswa', 100);
+  const classId = requiredString_(data.classId, 'ID kelas', 100);
+  const term = getActiveTerm_(data);
+  requireHomeroomStudent_(user, studentId, classId);
+  const note = String(data.note || '').trim() || generateHomeroomNarrative_(studentId, classId, term);
+  if (note.length > 2000) throw apiError_('VALIDATION_ERROR', 'Catatan wali kelas maksimal 2.000 karakter.');
+  const record = {
+    noteId: makeId_(), studentId: studentId, classId: classId, academicYear: term.academicYear,
+    semester: term.semester, homeroomTeacherId: user.userId, note: note, createdAt: nowIso_(), updatedAt: nowIso_()
+  };
+  return withWriteLock_(function () {
+    assertSemesterOpen_(term.academicYear, term.semester);
+    // Hak akses diperiksa ulang di dalam lock untuk mencegah perubahan kelas/penugasan saat menunggu.
+    requireHomeroomStudent_(user, studentId, classId);
+    const previous = getRows_('CatatanWali').find(function (row) {
+      return String(row.studentId === null || row.studentId === undefined ? '' : row.studentId).trim() === studentId.trim() &&
+        String(row.classId === null || row.classId === undefined ? '' : row.classId).trim() === classId.trim() &&
+        String(row.academicYear === null || row.academicYear === undefined ? '' : row.academicYear).trim() === String(term.academicYear).trim() &&
+        String(row.semester === null || row.semester === undefined ? '' : row.semester).trim() === String(term.semester).trim();
+    });
+    const saved = upsertStudentRecord_('CatatanWali', 'noteId', ['studentId', 'classId', 'academicYear', 'semester'], record);
+    try {
+      addLog_(user, 'SAVE_HOMEROOM_NOTE', 'CatatanWali', saved.noteId, { studentId: studentId });
+    } catch (auditError) {
+      rollbackSingleRecordAfterAuditFailure_('CatatanWali', 'noteId', saved, previous, auditError, 'Penyimpanan catatan wali kelas');
+    }
+    return { note: saved };
+  });
+}
+
+function homeroomProfileSettingKey_(userId, field) {
+  return 'homeroomProfile_' + String(userId) + '_' + field;
+}
+
+function getHomeroomProfileForUser_(profileUser) {
+  const settings = getSettingsObject_();
+  return {
+    idType: String(settings[homeroomProfileSettingKey_(profileUser.userId, 'idType')] || 'NIP'),
+    idNumber: String(settings[homeroomProfileSettingKey_(profileUser.userId, 'idNumber')] || '')
+  };
+}
+
+function getHomeroomProfile_(user) {
+  return getHomeroomProfileForUser_(user);
+}
+
+function requireHomeroomProfileTargetUser_(data) {
+  const targetUserId = requiredString_(data.userId, 'ID wali kelas', 100);
+  const targetUser = findUniqueUserByField_('userId', targetUserId, false);
+  if (!targetUser) throw apiError_('NOT_FOUND', 'Akun guru atau wali kelas tidak ditemukan.');
+  const roles = parseJsonArray_(targetUser.roles);
+  if (roles.indexOf('WALI_KELAS') === -1) {
+    throw apiError_('FORBIDDEN', 'Identitas rapor hanya dapat dikelola untuk akun yang memiliki peran Wali Kelas.');
+  }
+  return targetUser;
+}
+
+function getAdminHomeroomProfile_(data) {
+  const targetUser = requireHomeroomProfileTargetUser_(data);
+  return {
+    user: publicUser_(targetUser),
+    profile: getHomeroomProfileForUser_(targetUser)
+  };
+}
+
+function saveHomeroomProfileForUser_(data, profileUser, actor, auditAction) {
+  const idType = String(data.idType || '').trim().toUpperCase();
+  const idNumber = String(data.idNumber || '').trim();
+  if (['NIP', 'NUPTK'].indexOf(idType) === -1) {
+    throw apiError_('VALIDATION_ERROR', 'Pilih jenis identitas NIP atau NUPTK.');
+  }
+  if (idNumber.length > 30 || (idNumber && !/^[0-9./ -]+$/.test(idNumber))) {
+    throw apiError_('VALIDATION_ERROR', 'Nomor NIP/NUPTK tidak valid. Gunakan angka dan pemisah yang sesuai.');
+  }
+  return withWriteLock_(function () {
+    // Key tetap memakai userId guru yang sama seperti penyimpanan lama.
+    // Memindahkan pengelolaan ke Admin tidak memindahkan atau menghapus nilai yang sudah ada.
+    const typeKey = homeroomProfileSettingKey_(profileUser.userId, 'idType');
+    const numberKey = homeroomProfileSettingKey_(profileUser.userId, 'idNumber');
+    const previous = [
+      findByField_('Pengaturan', 'settingKey', typeKey, true),
+      findByField_('Pengaturan', 'settingKey', numberKey, true)
+    ];
+    try {
+      putSetting_(typeKey, idType, 'STRING', actor.userId);
+      putSetting_(numberKey, idNumber, 'STRING', actor.userId);
+      addLog_(actor, auditAction || 'UPDATE_PROFILE', 'Users', profileUser.userId, {
+        targetUserId: profileUser.userId,
+        fields: ['idType', 'idNumber']
+      });
+    } catch (writeError) {
+      const rollbackErrors = [];
+      [numberKey, typeKey].forEach(function (key, index) {
+        const oldRow = previous[index === 0 ? 1 : 0];
+        try {
+          if (oldRow) {
+            writeRecord_('Pengaturan', oldRow._rowNumber, oldRow);
+          } else {
+            const inserted = findByField_('Pengaturan', 'settingKey', key, true);
+            if (inserted) deleteRecord_('Pengaturan', inserted._rowNumber);
+          }
+        } catch (rollbackError) {
+          rollbackErrors.push(rollbackError && rollbackError.message ? rollbackError.message : String(rollbackError));
+        }
+      });
+      invalidateReferenceCache_('Pengaturan');
+      if (rollbackErrors.length) {
+        throw apiError_('SAVE_INCONSISTENT', 'Pembaruan profil wali kelas gagal dan pemulihan tidak tuntas. Periksa kembali identitas profil. Detail: ' +
+          (writeError && writeError.message ? writeError.message : String(writeError)) + ' / Pemulihan: ' + rollbackErrors.join('; '));
+      }
+      throw apiError_('AUDIT_LOG_FAILED', 'Pembaruan profil dibatalkan karena penyimpanan atau audit log gagal. Data sebelumnya telah dipulihkan.');
+    }
+    return { profile: { idType: idType, idNumber: idNumber } };
+  });
+}
+
+function updateHomeroomProfile_(data, user) {
+  return saveHomeroomProfileForUser_(data, user, user, 'UPDATE_PROFILE');
+}
+
+function updateAdminHomeroomProfile_(data, actor) {
+  const targetUser = requireHomeroomProfileTargetUser_(data);
+  return {
+    user: publicUser_(targetUser),
+    ...saveHomeroomProfileForUser_(data, targetUser, actor, 'ADMIN_UPDATE_HOMEROOM_PROFILE')
+  };
+}
+
+function getStudentReport_(data, user) {
+  const studentId = requiredString_(data.studentId, 'ID siswa', 100);
+  const classId = requiredString_(data.classId, 'ID kelas', 100);
+  const term = getActiveTerm_(data);
+  const owned = requireHomeroomStudent_(user, studentId, classId);
+  return buildStudentReport_(studentId, classId, term, owned);
+}
+
+/**
+ * Pratinjau rapor lengkap untuk guru mapel.
+ * Guru hanya dapat membaca rapor siswa yang berada pada kelas/kelompok
+ * yang memang menjadi penugasannya pada semester aktif.
+ */
+function getTeacherStudentReport_(data, user) {
+  const assignmentClassId = requiredString_(data.assignmentClassId || data.classId, 'ID kelas/kelompok penugasan', 100);
+  const subjectId = requiredString_(data.subjectId, 'ID mata pelajaran', 100);
+  const studentId = requiredString_(data.studentId, 'ID siswa', 100);
+  const term = getActiveTerm_(data);
+
+  requireTeacherAssignment_(user, assignmentClassId, subjectId, term, studentId);
+  const student = findUniqueEntityById_('Siswa', studentId);
+  if (!student || !toBoolean_(student.isActive)) {
+    throw apiError_('NOT_FOUND', 'Siswa aktif tidak ditemukan.');
+  }
+  const classId = String(student.classId || '');
+  const classRecord = classId ? findUniqueEntityById_('Kelas', classId) : null;
+  if (!classRecord || !toBoolean_(classRecord.isActive)) {
+    throw apiError_('FORBIDDEN', 'Data kelas siswa tidak tersedia.');
+  }
+  const electiveGroup = electiveGroupById_(assignmentClassId);
+  if (!electiveGroup && String(assignmentClassId) !== classId) {
+    throw apiError_('FORBIDDEN', 'Siswa bukan bagian dari kelas penugasan guru ini.');
+  }
+  return buildStudentReport_(studentId, classId, term, { student: student, classRecord: classRecord }, {
+    subjectId: subjectId,
+    teacherId: user.userId,
+    assignmentClassId: assignmentClassId
+  });
+}
+
+function normalizeMergedSubjectKey_(value) {
+  return String(value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+}
+
+function getMergedSubjectDefinitionsForClass_(classRecord) {
+  if (!classRecord || String(classRecord.tingkat || '').toUpperCase() !== 'X') return [];
+  const major = classRecord.jurusanId ? findUniqueEntityById_('Jurusan', classRecord.jurusanId) : null;
+  const majorCode = normalizeMergedSubjectKey_(major ? major.code : '');
+  const definitions = [
+    {
+      id: 'X_IPAS',
+      name: 'PIPAS',
+      majorCodes: ['*'],
+      subjectGroup: 'UMUM',
+      sources: [
+        { label: 'Kimia', aliases: ['KIMIA', 'KIM'] },
+        { label: 'Fisika', aliases: ['FISIKA', 'FIS'] }
+      ]
+    },
+    {
+      id: 'X_RPL_DASAR',
+      name: 'Dasar-dasar Pemrograman Perangkat Lunak dan Gim',
+      majorCodes: ['RPL', 'PPLG'],
+      subjectGroup: 'DASAR_PROGRAM_KEAHLIAN',
+      sources: [
+        { label: 'Pemrograman Dasar', aliases: ['PEMROGRAMANDASAR'] },
+        { label: 'Sistem Komputer', aliases: ['SISTEMKOMPUTER', 'SISKOM'] }
+      ]
+    },
+    {
+      id: 'X_TKR_DASAR',
+      name: 'Dasar-dasar Teknik Kendaraan Ringan',
+      majorCodes: ['TKR'],
+      subjectGroup: 'DASAR_PROGRAM_KEAHLIAN',
+      sources: [
+        { label: 'Teknik Dasar Otomotif', aliases: ['TEKNIKDASAROTOMOTIF'] },
+        { label: 'Gambar Teknik Otomotif', aliases: ['GAMBARTEKNIKOTOMOTIF', 'GTO'] },
+        { label: 'Pekerjaan Dasar Teknik Otomotif', aliases: ['PEKERJAANDASARTEKNIKOTOMOTIF', 'PDTO'] }
+      ]
+    },
+    {
+      id: 'X_TPM_DASAR',
+      name: 'Dasar-dasar Teknik Mesin',
+      majorCodes: ['TPM'],
+      subjectGroup: 'DASAR_PROGRAM_KEAHLIAN',
+      sources: [
+        { label: 'PDTM', aliases: ['PDTM', 'PEKERJAANDASARTEKNIKMESIN'] },
+        { label: 'DPTM', aliases: ['DPTM', 'DASARPERANCANGANTEKNIKMESIN'] },
+        { label: 'GTM', aliases: ['GTM', 'GAMBARTEKNIKMESIN'] }
+      ]
+    }
+  ];
+  return definitions.filter(function (group) {
+    return group.majorCodes.indexOf('*') !== -1 || group.majorCodes.indexOf(majorCode) !== -1;
+  });
+}
+
+function getMergedSourceCandidates_(source, classRecord, subjectRows) {
+  const aliases = source.aliases.map(normalizeMergedSubjectKey_);
+  const candidates = subjectRows.filter(function (subject) {
+    const subjectMajorId = String(subject.jurusanId || '').trim();
+    const isSharedOrClassMajor = !subjectMajorId || subjectMajorId === String(classRecord.jurusanId || '').trim();
+    if (!isSharedOrClassMajor) return false;
+    const nameKey = normalizeMergedSubjectKey_(subject.subjectName);
+    const codeKey = normalizeMergedSubjectKey_(subject.code);
+    return aliases.indexOf(nameKey) !== -1 || aliases.indexOf(codeKey) !== -1;
+  });
+  const classSpecific = candidates.filter(function (subject) {
+    return String(subject.jurusanId || '').trim() === String(classRecord.jurusanId || '').trim() && String(subject.jurusanId || '').trim() !== '';
+  });
+  const shared = candidates.filter(function (subject) { return !String(subject.jurusanId || '').trim(); });
+  return classSpecific.length ? classSpecific : shared;
+}
+
+function resolveMergedSourceSubjects_(definition, classRecord, subjectRows) {
+  return definition.sources.map(function (source) {
+    const selected = getMergedSourceCandidates_(source, classRecord, subjectRows);
+    if (selected.length !== 1) {
+      throw apiError_('DATA_INCONSISTENT',
+        'Kelompok rapor ' + definition.name + ' belum dapat diproses: sumber ' + source.label +
+        (selected.length > 1 ? ' terdaftar lebih dari satu kali.' : ' belum ditemukan pada data Mapel.') +
+        ' Periksa nama/kode mapel dan jurusannya tanpa mengubah nilai sumber.');
+    }
+    return selected[0];
+  });
+}
+
+/**
+ * Bot perangkuman TP lokal untuk seluruh mata pelajaran.
+ * Tidak memakai Gemini, API key, UrlFetchApp, atau layanan eksternal.
+ * Hanya merangkum pola kompetensi yang dikenali dengan aman. Deskripsi yang
+ * tidak dikenali dipertahankan agar bot tidak mengarang atau menghilangkan makna.
+ */
+function summarizeTpDescriptionsLocally_(descriptions) {
+  const items = (descriptions || []).map(function (value) {
+    return String(value || '').trim().replace(/[.!?]+$/, '').replace(/\s+/g, ' ').trim();
+  }).filter(Boolean);
+  if (items.length <= 1) return items[0] || '';
+
+  const rules = [
+    {
+      key: 'dokumen',
+      test: /\b(dokumen|pengolah kata|teks digital|surat resmi)\b/i,
+      verbs: /\b(membuat|memformat|menyunting|mengedit|mencetak|mengelola|mengolah|menyusun)\b/i,
+      phrase: 'mengolah dokumen teks'
+    },
+    {
+      key: 'presentasi',
+      test: /\b(presentasi|slide|paparan)\b/i,
+      verbs: /\b(merancang|membuat|menyusun|menyajikan|mengembangkan|mengedit)\b/i,
+      phrase: 'merancang dan menyajikan materi presentasi'
+    },
+    {
+      key: 'pemrograman',
+      test: /\b(pemrograman|program|perangkat lunak|aplikasi|kode program|algoritma)\b/i,
+      verbs: /\b(merancang|membuat|menulis|mengembangkan|menguji|memperbaiki|menyunting|mengimplementasikan)\b/i,
+      phrase: 'merancang dan mengembangkan program atau aplikasi'
+    },
+    {
+      key: 'jaringan',
+      test: /\b(jaringan komputer|jaringan|server|router|topologi)\b/i,
+      verbs: /\b(merancang|membangun|mengonfigurasi|mengkonfigurasi|memasang|mengelola|memelihara|menguji)\b/i,
+      phrase: 'merancang, mengonfigurasi, dan mengelola jaringan komputer'
+    },
+    {
+      key: 'data',
+      test: /\b(data|basis data|database|informasi)\b/i,
+      verbs: /\b(mengumpulkan|memasukkan|mengolah|menganalisis|menyimpan|menyajikan|mengelola)\b/i,
+      phrase: 'mengolah dan menyajikan data atau informasi'
+    },
+    {
+      key: 'desain_visual',
+      test: /\b(desain grafis|desain visual|gambar digital|ilustrasi|grafis)\b/i,
+      verbs: /\b(merancang|membuat|menggambar|mengedit|mengolah|menyusun)\b/i,
+      phrase: 'merancang dan mengolah karya visual'
+    },
+    {
+      key: 'perangkat_keras',
+      test: /\b(perangkat keras|hardware|komponen komputer|komputer)\b/i,
+      verbs: /\b(mengidentifikasi|merakit|memasang|menguji|memperbaiki|merawat|memelihara)\b/i,
+      phrase: 'mengenali, merakit, dan merawat perangkat komputer'
+    }
+  ];
+
+  const recognized = [];
+  const unrecognized = [];
+  items.forEach(function (item) {
+    const matches = rules.filter(function (rule) {
+      return rule.test.test(item) && rule.verbs.test(item);
+    });
+    // Jika satu TP memuat beberapa ranah, jangan dipaksa menjadi satu kategori.
+    if (matches.length === 1) {
+      if (recognized.indexOf(matches[0].key) === -1) {
+        recognized.push(matches[0].key);
+      }
+    } else {
+      unrecognized.push(item);
+    }
+  });
+
+  const phrases = recognized.map(function (key) {
+    const rule = rules.filter(function (candidate) { return candidate.key === key; })[0];
+    return rule ? rule.phrase : '';
+  }).filter(Boolean);
+
+  // Deskripsi yang belum dikenali tetap dipertahankan secara utuh.
+  unrecognized.forEach(function (item) {
+    const normalized = item.toLowerCase();
+    const duplicate = unrecognized.some(function (other) {
+      return other !== item && other.toLowerCase() === normalized;
+    });
+    if (!duplicate && phrases.indexOf(item) === -1) phrases.push(item);
+  });
+
+  const unique = [];
+  phrases.forEach(function (phrase) {
+    if (phrase && unique.indexOf(phrase) === -1) unique.push(phrase);
+  });
+
+  if (!unique.length) return '';
+
+  // Jika ada TP yang belum dikenali, pertahankan kalimat aslinya dan pisahkan
+  // sebagai kalimat utuh agar tidak merusak makna atau tata bahasanya.
+  if (unrecognized.length) {
+    return unique.map(function (phrase) {
+      return phrase.replace(/[.!?]+$/, '').trim();
+    }).filter(Boolean).join('. ');
+  }
+
+  // Untuk frasa kompetensi yang dikenali, gunakan penghubung alami tanpa titik koma.
+  if (unique.length === 1) return unique[0];
+  if (unique.length === 2) return unique[0] + ' serta ' + unique[1];
+  return unique.slice(0, -1).join(', ') + ', serta ' + unique[unique.length - 1];
+}
+
+/**
+ * Pengujian mandiri bot lokal. Jalankan testLocalTpSummary() dari Apps Script.
+ */
+function testLocalTpSummary() {
+  const tests = [
+    {
+      name: 'Dokumen dan presentasi',
+      descriptions: [
+        'Membuat, memformat, menyunting, dan mencetak dokumen teks secara rapi dan terstruktur sesuai kebutuhan administrasi atau akademik.',
+        'Merancang, menyusun, dan menyajikan materi presentasi yang informatif, terstruktur, dan menarik secara visual.'
+      ]
+    },
+    {
+      name: 'Beberapa TP satu ranah',
+      descriptions: [
+        'Membuat dokumen teks dengan format yang sesuai.',
+        'Menyunting dan mencetak dokumen teks secara rapi.',
+        'Mengelola dokumen untuk kebutuhan administrasi.'
+      ]
+    },
+    {
+      name: 'Ranah kompetensi berbeda',
+      descriptions: [
+        'Membuat dan menguji program aplikasi sederhana.',
+        'Mengonfigurasi jaringan komputer sesuai kebutuhan.'
+      ]
+    },
+    {
+      name: 'Mapel/kompetensi yang belum dikenali',
+      descriptions: [
+        'Menganalisis hubungan antarbesaran dalam gerak lurus.',
+        'Menyelesaikan permasalahan menggunakan konsep persamaan matematika.'
+      ]
+    }
+  ];
+
+  console.log('Memulai pengujian bot perangkuman TP lokal untuk ' + tests.length + ' kondisi.');
+  tests.forEach(function (test) {
+    const result = summarizeTpDescriptionsLocally_(test.descriptions);
+    console.log('UJI: ' + test.name);
+    console.log('HASIL: ' + result);
+  });
+}
+function mergeSourceAchievementDescriptions_(sourceItems) {
+  const mastery = [];
+  const guidance = [];
+  function addUnique(target, raw) {
+    String(raw || '').split('\n').forEach(function (line) {
+      const value = line.trim();
+      if (value && value !== '—' && target.indexOf(value) === -1) target.push(value);
+    });
+  }
+  sourceItems.forEach(function (item) {
+    addUnique(mastery, item.grade.masteryDescription);
+    addUnique(guidance, item.grade.guidanceDescription);
+  });
+  return [
+    mastery.length ? mastery.join('\n') : '',
+    guidance.length ? guidance.join('\n') : ''
+  ].filter(Boolean).join('\n\n');
+}
+
+function buildMergedReportItem_(definition, sourceSubjects, sourceItems, studentId, term) {
+  if (sourceItems.length !== sourceSubjects.length) return null;
+  const components = sourceItems.map(function (item) { return getGradeComponents_(item.grade); });
+  if (components.some(function (value) { return !value; })) return null;
+  const componentMean = function (key) {
+    return components.reduce(function (sum, value) { return sum + value[key]; }, 0) / components.length;
+  };
+  const formative = componentMean('formative');
+  const summative = componentMean('summative');
+  const asts = componentMean('asat');
+  const asas = componentMean('asas');
+  const finalScore = calculateFinalScore_(formative, summative, asts, asas);
+  const subject = {
+    subjectId: 'MERGED_' + definition.id,
+    code: definition.id,
+    subjectName: definition.name,
+    subjectGroup: definition.subjectGroup,
+    subjectType: 'WAJIB',
+    isMerged: true
+  };
+  const grade = {
+    gradeId: 'MERGED_' + definition.id + '_' + studentId + '_' + term.academicYear + '_' + term.semester,
+    status: 'FINAL',
+    formativeAverage: roundNumber_(formative, 2),
+    summativeAverage: roundNumber_(summative, 2),
+    asatScore: roundNumber_(asts, 2),
+    asasScore: roundNumber_(asas, 2),
+    finalScore: roundNumber_(finalScore, 2),
+    achievementDescription: mergeSourceAchievementDescriptions_(sourceItems),
+    descriptionSource: 'AUTO',
+    isMerged: true,
+    sourceSubjectIds: sourceSubjects.map(function (source) { return source.subjectId; })
+  };
+  return { grade: grade, subject: subject };
+}
+
+function buildStudentReport_(studentId, classId, term, owned, teacherPreviewOptions) {
+  const reportTps = getRows_('TujuanPembelajaran');
+  const reportTpAchievements = getRows_('CapaianTP');
+  const classRecord = owned.classRecord;
+  const teacherPreviewSubjectId = teacherPreviewOptions ? String(teacherPreviewOptions.subjectId || '') : '';
+  const allStudentTermGrades = getRows_('Nilai').filter(function (row) {
+    return String(row.studentId) === studentId && String(row.classId) === classId &&
+      String(row.academicYear || '').trim() === term.academicYear && String(row.semester || '').trim().toUpperCase() === term.semester &&
+      (!teacherPreviewSubjectId || String(row.subjectId) === teacherPreviewSubjectId);
+  });
+  // Guru tetap dapat melihat baris mapelnya saat belum ada nilai yang disimpan,
+  // termasuk capaian TP yang sudah diisi lebih dahulu.
+  if (teacherPreviewSubjectId && !allStudentTermGrades.length) {
+    allStudentTermGrades.push({
+      gradeId: 'PREVIEW_' + studentId + '_' + teacherPreviewSubjectId,
+      studentId: studentId,
+      subjectId: teacherPreviewSubjectId,
+      classId: classId,
+      teacherId: String(teacherPreviewOptions.teacherId || ''),
+      academicYear: term.academicYear,
+      semester: term.semester,
+      formativeScores: '[]',
+      summativeScores: '[]',
+      formativeAverage: '',
+      summativeAverage: '',
+      finalScore: '',
+      achievementDescription: '',
+      descriptionSource: 'AUTO',
+      status: 'NOT_STARTED'
+    });
+  }
+  const reportGradeKeys = Object.create(null);
+  allStudentTermGrades.forEach(function (row) {
+    const key = String(row.subjectId || '').trim();
+    if (!key) throw apiError_('DATA_INCONSISTENT', 'Rapor tidak dapat dibuat karena ditemukan nilai tanpa ID mata pelajaran. Periksa sheet Nilai.');
+    if (reportGradeKeys[key]) throw apiError_('DATA_INCONSISTENT', 'Rapor tidak dapat dibuat karena ditemukan nilai ganda untuk siswa ini pada mata pelajaran yang sama. Periksa sheet Nilai.');
+    reportGradeKeys[key] = true;
+  });
+
+  const subjectRows = getRows_('Mapel');
+  // Preview Guru hanya menampilkan mapel penugasannya, bukan kelompok mapel gabungan.
+  const mergedDefinitions = teacherPreviewSubjectId ? [] : getMergedSubjectDefinitionsForClass_(classRecord);
+  // Validasi kelompok gabungan hanya bila siswa memiliki nilai FINAL pada salah satu sumbernya.
+  // Dengan begitu, preview mapel lain (misalnya Informatika) tidak terblokir oleh master PIPAS
+  // ketika siswa tersebut belum memiliki nilai Kimia/Fisika yang masuk ke rapor.
+  const finalGradeSubjectIds = Object.create(null);
+  allStudentTermGrades.forEach(function (row) {
+    if (String(row.status || '').toUpperCase() === 'FINAL') {
+      finalGradeSubjectIds[String(row.subjectId || '').trim()] = true;
+    }
+  });
+  const resolvedMergedGroups = [];
+  mergedDefinitions.forEach(function (definition) {
+    const hasFinalSourceGrade = definition.sources.some(function (source) {
+      return getMergedSourceCandidates_(source, classRecord, subjectRows).some(function (subject) {
+        return Boolean(finalGradeSubjectIds[String(subject.subjectId || '').trim()]);
+      });
+    });
+    if (!hasFinalSourceGrade) return;
+    resolvedMergedGroups.push({
+      definition: definition,
+      sources: resolveMergedSourceSubjects_(definition, classRecord, subjectRows)
+    });
+  });
+  const mergedSourceIds = Object.create(null);
+  resolvedMergedGroups.forEach(function (group) {
+    group.sources.forEach(function (subject) {
+      const subjectId = String(subject.subjectId || '').trim();
+      if (mergedSourceIds[subjectId]) {
+        throw apiError_('DATA_INCONSISTENT', 'Satu mata pelajaran sumber terpetakan ke lebih dari satu kelompok rapor gabungan. Periksa definisi kelompok mapel kelas X.');
+      }
+      mergedSourceIds[subjectId] = true;
+    });
+  });
+
+  const sourceReportItems = allStudentTermGrades.filter(function (row) {
+    return teacherPreviewSubjectId
+      ? String(row.subjectId || '') === teacherPreviewSubjectId
+      : String(row.status || '').toUpperCase() === 'FINAL';
+  }).map(function (grade) {
+    const subject = findUniqueEntityById_('Mapel', grade.subjectId);
+    const gradeAssignments = getReferenceRows_('Pengampu').filter(function (assignment) {
+      return String(assignment.teacherId) === String(grade.teacherId) && String(assignment.subjectId) === String(grade.subjectId) &&
+        String(assignment.academicYear) === term.academicYear && String(assignment.semester) === term.semester &&
+        (String(assignment.classId) === String(classId) || (Boolean(electiveGroupById_(assignment.classId)) && isElectiveParticipant_(assignment.classId, studentId)));
+    });
+    if (gradeAssignments.length > 1) {
+      throw apiError_('DATA_INCONSISTENT', 'Rapor tidak dapat dibuat karena penugasan guru untuk mata pelajaran ini terduplikasi. Periksa sheet Pengampu.');
+    }
+    const gradeAssignment = gradeAssignments[0] || null;
+    const tpClassId = gradeAssignment ? String(gradeAssignment.classId) : String(classId);
+    const tpRows = reportTps.filter(function (tp) {
+      return String(tp.teacherId) === String(grade.teacherId) && String(tp.subjectId) === String(grade.subjectId) &&
+        String(tp.classId) === tpClassId && String(tp.academicYear) === term.academicYear &&
+        String(tp.semester) === term.semester && toBoolean_(tp.isActive);
+    }).sort(function (a, b) { return Number(a.sequence) - Number(b.sequence); });
+    const kkm = subject.kkm === '' || subject.kkm === null || subject.kkm === undefined
+      ? null : asFiniteNumber_(subject.kkm, 'KKM mata pelajaran ' + subject.subjectName, 0, 100);
+    if (tpRows.length && kkm === null) {
+      throw apiError_('DATA_INCONSISTENT', 'KKM untuk mata pelajaran ' + subject.subjectName + ' belum diatur. Administrator harus mengisi KKM pada data Mapel sebelum rapor dapat dibuat.');
+    }
+    const masteryCandidates = [];
+    const guidanceCandidates = [];
+    // TP N dipetakan otomatis ke Formatif N. Rapor hanya mengambil satu TP
+    // terbaik yang memenuhi KKM dan satu TP terendah yang belum memenuhi KKM.
+    const tpFormativeScores = gradeAssignment ? getStudentTpFormativeScores_(gradeAssignment, studentId, term) : null;
+    tpRows.forEach(function (tp) {
+      const matchingAchievements = reportTpAchievements.filter(function (item) {
+        return String(item.tpId) === String(tp.tpId) && String(item.studentId) === String(studentId) &&
+          String(item.assignmentId) === String(tp.assignmentId) &&
+          String(item.teacherId) === String(tp.teacherId) && String(item.subjectId) === String(tp.subjectId) &&
+          String(item.classId) === String(tp.classId) &&
+          String(item.academicYear) === String(tp.academicYear) && String(item.semester) === String(tp.semester);
+      });
+      if (matchingAchievements.length > 1) {
+        throw apiError_('DATA_INCONSISTENT', 'Rapor tidak dapat dibuat karena ditemukan capaian TP ganda untuk siswa ini. Periksa sheet CapaianTP.');
+      }
+      const achievement = matchingAchievements[0] || null;
+      const sequenceIndex = Math.max(0, Number(tp.sequence) - 1);
+      const formativeValue = tpFormativeScores && tpFormativeScores[sequenceIndex] !== undefined
+        ? tpFormativeScores[sequenceIndex]
+        : (achievement ? achievement.score : '');
+      const average = formativeValue === '' || formativeValue === null || formativeValue === undefined
+        ? null : asFiniteNumber_(formativeValue, 'Rata-rata asesmen formatif TP', 0, 100);
+      const tpDescription = String(tp.title || '').trim().replace(/[.!?]+$/, '').trim();
+      if (average === null || !tpDescription) return;
+      const normalizedDescription = tpDescription.charAt(0).toLowerCase() + tpDescription.slice(1);
+      const candidate = {
+        score: average,
+        sequence: Number(tp.sequence) || 0,
+        description: normalizedDescription
+      };
+      if (average >= kkm) masteryCandidates.push(candidate);
+      else guidanceCandidates.push(candidate);
+    });
+    masteryCandidates.sort(function (a, b) {
+      return b.score - a.score || a.sequence - b.sequence;
+    });
+    guidanceCandidates.sort(function (a, b) {
+      return a.score - b.score || a.sequence - b.sequence;
+    });
+    const masteryDescriptions = [];
+    if (masteryCandidates.length) {
+      const highestMasteryScore = masteryCandidates[0].score;
+      const highestMasteryTpDescriptions = masteryCandidates
+        .filter(function (candidate) { return candidate.score === highestMasteryScore; })
+        .map(function (candidate) { return candidate.description; });
+      const joinedMasteryTpDescriptions = summarizeTpDescriptionsLocally_(highestMasteryTpDescriptions);
+      const masteryPrefix = highestMasteryScore <= 80
+        ? 'Menunjukkan penguasaan yang baik dalam '
+        : 'Menunjukkan penguasaan yang sangat baik dalam ';
+      masteryDescriptions.push(masteryPrefix + joinedMasteryTpDescriptions + '.');
+    }
+    const guidanceDescriptions = guidanceCandidates.length
+      ? ['Perlu bimbingan dalam ' + guidanceCandidates[0].description + '.'] : [];
+
+    const assessment = getAssessmentScores_(studentId, grade.subjectId, classId, term);
+    if (assessment && String(assessment.teacherId || '') !== String(grade.teacherId || '')) {
+      throw apiError_('DATA_INCONSISTENT', 'Data ASTS/ASAS tidak cocok dengan guru pemilik nilai sumber. Periksa sheet NilaiAsesmen.');
+    }
+    const publicGrade = publicGrade_(grade);
+    publicGrade.asatScore = assessment ? assessment.asatScore : '';
+    publicGrade.asasScore = assessment ? assessment.asasScore : '';
+    const components = getGradeComponents_(publicGrade);
+    if (components) {
+      publicGrade.finalScore = roundNumber_(calculateFinalScore_(components.formative, components.summative, components.asat, components.asas), 2);
+    } else if (publicGrade.finalScore !== '' && publicGrade.finalScore !== null && publicGrade.finalScore !== undefined) {
+      publicGrade.finalScore = roundNumber_(Number(publicGrade.finalScore), 2);
+    }
+    const manualDescription = String(publicGrade.achievementDescription || '').trim();
+    publicGrade.masteryDescription = masteryDescriptions.length ? masteryDescriptions.join('\n') : '—';
+    publicGrade.guidanceDescription = guidanceDescriptions.length ? guidanceDescriptions.join('\n') : '—';
+    publicGrade.manualAchievementDescription = manualDescription;
+    publicGrade.achievementDescription = [
+      masteryDescriptions.length ? publicGrade.masteryDescription : '',
+      guidanceDescriptions.length ? publicGrade.guidanceDescription : ''
+    ].filter(Boolean).join('\n\n');
+    return { grade: publicGrade, subject: subject };
+  });
+
+  const reportItemsBySubjectId = Object.create(null);
+  sourceReportItems.forEach(function (item) {
+    reportItemsBySubjectId[String(item.subject.subjectId)] = item;
+  });
+  const grades = teacherPreviewSubjectId
+    ? sourceReportItems.filter(function (item) {
+        return String(item.subject.subjectId || '') === teacherPreviewSubjectId;
+      })
+    : sourceReportItems.filter(function (item) {
+        return !mergedSourceIds[String(item.subject.subjectId)];
+      });
+  if (!teacherPreviewSubjectId) resolvedMergedGroups.forEach(function (group) {
+    const sourceItems = group.sources.map(function (subject) {
+      return reportItemsBySubjectId[String(subject.subjectId)];
+    }).filter(Boolean);
+    const mergedItem = buildMergedReportItem_(group.definition, group.sources, sourceItems, studentId, term);
+    if (mergedItem) grades.push(mergedItem);
+  });
+
+  const reportGroupOrder = function (subject) {
+    if (!subject) return 99;
+    const group = String(subject.subjectGroup || '').toUpperCase();
+    if (group === 'UMUM') return 0;
+    if (group === 'KEJURUAN' || group === 'DASAR_PROGRAM_KEAHLIAN' || group === 'KONSENTRASI_KEAHLIAN') return 1;
+    if (group === 'PILIHAN' || String(subject.subjectType || '').toUpperCase() === 'PILIHAN') return 2;
+    if (group === 'MUATAN_LOKAL') return 3;
+    return 99;
+  };
+  grades.sort(function (left, right) {
+    const leftGroup = reportGroupOrder(left.subject);
+    const rightGroup = reportGroupOrder(right.subject);
+    if (leftGroup !== rightGroup) return leftGroup - rightGroup;
+    return String(left.subject ? left.subject.subjectName : '').localeCompare(String(right.subject ? right.subject.subjectName : ''));
+  });
+  const matchingAttendance = getRows_('Absensi').filter(function (row) {
+    return String(row.studentId) === studentId && String(row.classId) === classId &&
+      String(row.academicYear || '').trim() === term.academicYear && String(row.semester || '').trim().toUpperCase() === term.semester;
+  });
+  if (matchingAttendance.length > 1) {
+    throw apiError_('DATA_INCONSISTENT', 'Rapor tidak dapat dibuat karena ditemukan data absensi ganda untuk siswa ini. Periksa sheet Absensi.');
+  }
+  const attendance = matchingAttendance[0] || { sakitDays: 0, izinDays: 0, alphaDays: 0 };
+  const extracurriculars = getRows_('Ekskul').filter(function (row) {
+    return String(row.studentId) === studentId && String(row.classId) === classId && String(row.academicYear || '').trim() === term.academicYear && String(row.semester || '').trim().toUpperCase() === term.semester;
+  });
+  const savedP5Themes = homeroomP5ThemeListFromValue_(getSettingsObject_()[homeroomP5ThemeSettingKey_(classId, term)] || '');
+  const p5Records = getRows_('P5').filter(function (row) {
+    return String(row.studentId) === studentId && String(row.classId) === classId && String(row.academicYear || '').trim() === term.academicYear && String(row.semester || '').trim().toUpperCase() === term.semester;
+  }).map(function (row) {
+    return String(row.theme || '').trim() ? row : Object.assign({}, row, { theme: savedP5Themes[0] || '' });
+  });
+  const matchingNotes = getRows_('CatatanWali').filter(function (row) {
+    return String(row.studentId) === studentId && String(row.classId) === classId &&
+      String(row.academicYear || '').trim() === term.academicYear && String(row.semester || '').trim().toUpperCase() === term.semester;
+  });
+  if (matchingNotes.length > 1) {
+    throw apiError_('DATA_INCONSISTENT', 'Rapor tidak dapat dibuat karena ditemukan catatan wali kelas ganda untuk siswa ini. Periksa sheet CatatanWali.');
+  }
+  const note = matchingNotes[0] || null;
+  let pklReport = null;
+  const pklApplicable = !teacherPreviewSubjectId &&
+    String(classRecord.tingkat || '').toUpperCase() === 'XII' &&
+    String(term.semester || '').toUpperCase() === 'GANJIL';
+  if (pklApplicable) {
+    const pklRows = getRows_('PenilaianPKL').filter(function (row) {
+      return String(row.studentId || '').trim() === studentId &&
+        String(row.classId || '').trim() === classId &&
+        String(row.academicYear || '').trim() === String(term.academicYear).trim() &&
+        String(row.semester || '').trim() === 'GANJIL';
+    });
+    if (pklRows.length > 1) {
+      throw apiError_('DATA_INCONSISTENT', 'Rapor tidak dapat dibuat karena ditemukan lebih dari satu penilaian PKL untuk siswa ini. Periksa sheet PenilaianPKL.');
+    }
+    if (pklRows.length) {
+      pklReport = Object.assign({}, pklRows[0], { applicable: true });
+      delete pklReport._rowNumber;
+    } else {
+      pklReport = { applicable: true, nilaiAkhir: '', predikat: '' };
+    }
+  }
+  const major = findUniqueEntityById_('Jurusan', owned.classRecord.jurusanId);
+  const reportSettings = getSettingsObject_();
+  const homeroomUser = owned.classRecord.homeroomTeacherId ? findUniqueUserByField_('userId', owned.classRecord.homeroomTeacherId) : null;
+  const homeroomProfile = homeroomUser ? getHomeroomProfile_(homeroomUser) : { idType: 'NIP', idNumber: '' };
+  return {
+    term: term,
+    school: {
+      schoolName: reportSettings.schoolName || APP.NAME,
+      schoolAddress: reportSettings.schoolAddress || '',
+      principalName: reportSettings.principalName || '',
+      principalNip: reportSettings.principalNip || '',
+      schoolLogoUrl: reportSettings.schoolLogoUrl || '',
+      city: reportSettings.city || '',
+      reportDate: reportSettings.reportDate || reportSettings.reportMonthYear || '',
+      parentResponse: reportSettings.parentResponse || '',
+      principalIdType: reportSettings.principalIdType || 'NIP',
+      principalId: reportSettings.principalId || reportSettings.principalNip || ''
+    },
+    student: owned.student,
+    class: Object.assign({}, owned.classRecord, { jurusanName: major ? major.name : '' }),
+    grades: grades,
+    teacherPreview: Boolean(teacherPreviewSubjectId),
+    attendance: attendance,
+    extracurriculars: extracurriculars,
+    p5: p5Records,
+    pkl: pklReport,
+    homeroomNote: note ? note.note : '',
+    homeroomTeacher: homeroomUser ? Object.assign({}, publicUser_(homeroomUser), homeroomProfile, { nip: homeroomProfile.idNumber }) : { fullName: '', idType: 'NIP', idNumber: '', nip: '' }
+  };
+}
+function seedDummyData() {
+  setupApp();
+  const result = withWriteLock_(function () {
+    if (getRows_('Users').length > 0) throw new Error('Seed dibatalkan: sheet Users sudah berisi akun.');
+
+    const adminPassword = randomToken_().slice(0, 16) + 'aA7!';
+    const teacherPassword = randomToken_().slice(0, 16) + 'bB8!';
+    const homeroomPassword = randomToken_().slice(0, 16) + 'cC9!';
+    const now = nowIso_();
+
+    const admin = createSeedUser_('admin', 'Administrator Sekolah', ['ADMIN'], adminPassword, now);
+    const teacher = createSeedUser_('guru.rpl', 'Guru Produktif RPL', ['GURU_MAPEL'], teacherPassword, now);
+    const homeroom = createSeedUser_('wali.rpl', 'Wali Kelas X RPL 1', ['WALI_KELAS'], homeroomPassword, now);
+    appendRecords_('Users', [admin, teacher, homeroom]);
+
+    const majorRpl = { jurusanId: makeId_(), code: 'RPL', name: 'Rekayasa Perangkat Lunak', isActive: true, createdAt: now, updatedAt: now };
+    const majorTkr = { jurusanId: makeId_(), code: 'TKR', name: 'Teknik Kendaraan Ringan', isActive: true, createdAt: now, updatedAt: now };
+    const majorTpm = { jurusanId: makeId_(), code: 'TPM', name: 'Teknik Pemesinan', isActive: true, createdAt: now, updatedAt: now };
+    appendRecords_('Jurusan', [majorRpl, majorTkr, majorTpm]);
+
+    const classRpl = { classId: makeId_(), className: 'X RPL 1', jurusanId: majorRpl.jurusanId, tingkat: 'X', academicYear: '2026/2027', homeroomTeacherId: homeroom.userId, isActive: true, createdAt: now, updatedAt: now };
+    const classTkr = { classId: makeId_(), className: 'XI TKR 1', jurusanId: majorTkr.jurusanId, tingkat: 'XI', academicYear: '2026/2027', homeroomTeacherId: '', isActive: true, createdAt: now, updatedAt: now };
+    const classTpm = { classId: makeId_(), className: 'XII TPM 1', jurusanId: majorTpm.jurusanId, tingkat: 'XII', academicYear: '2026/2027', homeroomTeacherId: '', isActive: true, createdAt: now, updatedAt: now };
+    appendRecords_('Kelas', [classRpl, classTkr, classTpm]);
+
+    const students = [
+      seedStudent_('DUMMY-001', 'Siswa Contoh Satu', classRpl.classId, now),
+      seedStudent_('DUMMY-002', 'Siswa Contoh Dua', classRpl.classId, now),
+      seedStudent_('DUMMY-003', 'Siswa Contoh Tiga', classRpl.classId, now),
+      seedStudent_('DUMMY-004', 'Siswa Contoh Empat', classTkr.classId, now),
+      seedStudent_('DUMMY-005', 'Siswa Contoh Lima', classTpm.classId, now)
+    ];
+    appendRecords_('Siswa', students);
+
+    const subjectGeneral = { subjectId: makeId_(), code: 'INF-UM', subjectName: 'Informatika', subjectGroup: 'UMUM', jurusanId: '', formativeWeight: 40, summativeWeight: 60, isActive: true, createdAt: now, updatedAt: now };
+    const subjectBase = { subjectId: makeId_(), code: 'DP-RPL', subjectName: 'Dasar Pemrograman', subjectGroup: 'DASAR_PROGRAM_KEAHLIAN', jurusanId: majorRpl.jurusanId, formativeWeight: 40, summativeWeight: 60, isActive: true, createdAt: now, updatedAt: now };
+    const subjectFocus = { subjectId: makeId_(), code: 'PW-RPL', subjectName: 'Pemrograman Web', subjectGroup: 'KONSENTRASI_KEAHLIAN', jurusanId: majorRpl.jurusanId, formativeWeight: 40, summativeWeight: 60, isActive: true, createdAt: now, updatedAt: now };
+    appendRecords_('Mapel', [subjectGeneral, subjectBase, subjectFocus]);
+
+    appendRecords_('Pengampu', [{ assignmentId: makeId_(), teacherId: teacher.userId, subjectId: subjectFocus.subjectId,
+      classId: classRpl.classId, academicYear: '2026/2027', semester: 'GANJIL', createdAt: now, createdBy: admin.userId }]);
+
+    const templates = [
+      { minScore: 0, maxScore: 59, description: 'Memerlukan pendampingan untuk memahami konsep dasar {subjectName} dan menerapkannya dalam tugas pembelajaran.' },
+      { minScore: 60, maxScore: 74, description: 'Mulai memahami konsep {subjectName}; perlu meningkatkan ketepatan dan kemandirian dalam penerapannya.' },
+      { minScore: 75, maxScore: 89, description: 'Menunjukkan pemahaman yang baik pada {subjectName} dan mampu menerapkannya dalam sebagian besar tugas.' },
+      { minScore: 90, maxScore: 100, description: 'Menunjukkan penguasaan sangat baik pada {subjectName} serta mampu menerapkan konsep secara mandiri dan konsisten.' }
+    ].map(function (item) {
+      return { templateId: makeId_(), subjectId: '', subjectGroup: 'ALL', minScore: item.minScore, maxScore: item.maxScore,
+        description: item.description, isActive: true, createdAt: now, updatedAt: now };
+    });
+    appendRecords_('TemplateCP', templates);
+
+    addLog_(null, 'SEED_DUMMY_DATA', 'SYSTEM', '', { accountCount: 3, studentCount: students.length });
+    const credentials = [
+      { username: 'admin', password: adminPassword, role: 'ADMIN' },
+      { username: 'guru.rpl', password: teacherPassword, role: 'GURU_MAPEL' },
+      { username: 'wali.rpl', password: homeroomPassword, role: 'WALI_KELAS' }
+    ];
+    return { seeded: true, userCount: 3, studentCount: students.length, credentials: credentials };
+  });
+  const credentialLines = result.credentials.map(function (item) {
+    return item.role + ' | ' + item.username + ' | ' + item.password;
+  }).join('\n');
+  try {
+    SpreadsheetApp.getUi().alert('Akun dummy dibuat. Simpan password ini sekarang; password tidak disimpan plaintext di sheet.\n\n' + credentialLines);
+  } catch (error) {
+    console.log('Akun dummy dibuat. Ambil password dari hasil eksekusi fungsi seedDummyData sekarang.');
+  }
+  return result;
+}
+
+/**
+ * Buat akun Admin pertama tanpa menambahkan data dummy.
+ * Isi Script Properties INITIAL_ADMIN_USERNAME, INITIAL_ADMIN_NAME (opsional),
+ * dan INITIAL_ADMIN_PASSWORD, lalu jalankan fungsi ini manual dari editor.
+ * Password property dihapus setelah akun berhasil dibuat.
+ */
+function createInitialAdminFromProperties() {
+  setupApp();
+  const properties = PropertiesService.getScriptProperties();
+  const username = String(properties.getProperty('INITIAL_ADMIN_USERNAME') || 'admin').trim().toLowerCase();
+  const fullName = String(properties.getProperty('INITIAL_ADMIN_NAME') || 'Administrator Sekolah').trim();
+  const password = String(properties.getProperty('INITIAL_ADMIN_PASSWORD') || '');
+
+  if (!/^[a-z0-9._-]{3,60}$/.test(username)) {
+    throw new Error('Username Admin harus 3-60 karakter: huruf kecil, angka, titik, garis bawah, atau tanda hubung.');
+  }
+  validatePassword_(password);
+
+  const result = withWriteLock_(function () {
+    const users = getRows_('Users');
+    const hasActiveAdmin = users.some(function (item) {
+      return toBoolean_(item.isActive) && parseJsonArray_(item.roles).indexOf('ADMIN') !== -1;
+    });
+    if (hasActiveAdmin) {
+      throw new Error('Akun Admin aktif sudah ada. Pembuatan Admin awal dibatalkan.');
+    }
+    if (users.some(function (item) { return String(item.username || '').toLowerCase() === username; })) {
+      throw new Error('Username sudah digunakan. Ubah INITIAL_ADMIN_USERNAME di Script Properties.');
+    }
+
+    const now = nowIso_();
+    const record = Object.assign({
+      userId: makeId_(),
+      username: username,
+      fullName: fullName || 'Administrator Sekolah',
+      roles: JSON.stringify(['ADMIN']),
+      isActive: true,
+      mustChangePassword: true,
+      createdAt: now,
+      updatedAt: now
+    }, createPasswordCredentials_(password));
+
+    appendRecords_('Users', [record]);
+    addLog_(null, 'BOOTSTRAP_ADMIN', 'Users', record.userId, { username: username });
+    return { created: true, username: username, role: 'ADMIN', mustChangePassword: true };
+  });
+
+  // Hapus rahasia setelah sukses; password tidak dikembalikan atau dicatat ke log.
+  properties.deleteProperty('INITIAL_ADMIN_PASSWORD');
+  properties.deleteProperty('INITIAL_ADMIN_USERNAME');
+  properties.deleteProperty('INITIAL_ADMIN_NAME');
+  return result;
+}
+
+/**
+ * Seed satu akun Admin saja (tanpa siswa/kelas/mapel dummy).
+ * Password dibuat acak, ditampilkan satu kali lewat dialog spreadsheet
+ * atau Execution log. Sheet Users harus kosong.
+ */
+function seedAdminOnly() {
+  setupApp();
+  const result = withWriteLock_(function () {
+    const users = getRows_('Users');
+    if (users.length > 0) {
+      throw new Error('Seed Admin dibatalkan: sheet Users tidak kosong. Jangan menimpa akun yang sudah ada.');
+    }
+    const password = randomToken_().slice(0, 20) + 'aA7!';
+    const now = nowIso_();
+    const admin = createSeedUser_('admin', 'Administrator Sekolah', ['ADMIN'], password, now);
+    appendRecords_('Users', [admin]);
+    addLog_(null, 'SEED_INITIAL_ADMIN', 'Users', admin.userId, { username: 'admin' });
+    return { username: 'admin', password: password, role: 'ADMIN' };
+  });
+
+  const message = 'Akun Admin berhasil dibuat. Simpan password ini sekarang; password tidak disimpan dalam bentuk asli di Google Sheets.\\n\\nUsername: ' +
+    result.username + '\\nPassword: ' + result.password;
+  try {
+    SpreadsheetApp.getUi().alert(message);
+  } catch (error) {
+    console.log(message);
+  }
+  return { created: true, username: result.username, role: result.role, note: 'Ambil password satu kali dari dialog atau Execution log.' };
+}
+
+/**
+ * Seed akun saja: hanya menulis ke sheet Users.
+ * Tidak membuat/mengubah data Jurusan, Kelas, Siswa, Mapel, Pengampu, atau sheet lain.
+ * Jalankan manual satu kali dari editor Apps Script. Password acak ditampilkan satu kali.
+ */
+function seedUsersOnly() {
+  setupApp();
+  const result = withWriteLock_(function () {
+    if (getRows_('Users').length > 0) {
+      throw new Error('Seed dibatalkan: sheet Users sudah berisi akun. Kosongkan hanya jika yakin ini database uji, atau gunakan reset password.');
+    }
+
+    const adminPassword = randomToken_().slice(0, 16) + 'aA7!';
+    const teacherPassword = randomToken_().slice(0, 16) + 'bB8!';
+    const homeroomPassword = randomToken_().slice(0, 16) + 'cC9!';
+    const now = nowIso_();
+
+    const accounts = [
+      createSeedUser_('admin', 'Administrator Sekolah', ['ADMIN'], adminPassword, now),
+      createSeedUser_('guru.rpl', 'Guru Produktif RPL', ['GURU_MAPEL'], teacherPassword, now),
+      createSeedUser_('wali.rpl', 'Wali Kelas X RPL 1', ['WALI_KELAS'], homeroomPassword, now)
+    ];
+
+    appendRecords_('Users', accounts);
+    addLog_(null, 'SEED_USERS_ONLY', 'Users', '', { accountCount: accounts.length });
+
+    return {
+      seeded: true,
+      userCount: accounts.length,
+      credentials: [
+        { username: 'admin', password: adminPassword, role: 'ADMIN' },
+        { username: 'guru.rpl', password: teacherPassword, role: 'GURU_MAPEL' },
+        { username: 'wali.rpl', password: homeroomPassword, role: 'WALI_KELAS' }
+      ]
+    };
+  });
+
+  const credentialLines = result.credentials.map(function (item) {
+    return item.role + ' | ' + item.username + ' | ' + item.password;
+  }).join('\\n');
+  try {
+    SpreadsheetApp.getUi().alert('Akun dibuat hanya pada sheet Users. Simpan password berikut sekarang; password tidak disimpan plaintext di sheet.\\n\\n' + credentialLines);
+  } catch (error) {
+    console.log('Akun Users dibuat. Ambil password dari hasil eksekusi seedUsersOnly sekarang.');
+  }
+  return result;
+}
+
+/**
+ * Pemulihan akses Admin: buat atau atur ulang akun pada sheet Users saja.
+ * Set Script Properties ADMIN_RECOVERY_USERNAME (opsional, default: admin)
+ * dan ADMIN_RECOVERY_PASSWORD (password pilihan pengguna, 10-128 karakter).
+ * Password di-hash sebelum disimpan dan property rahasia dihapus setelah berhasil.
+ */
+function setAdminPasswordFromProperties() {
+  setupApp();
+  const properties = PropertiesService.getScriptProperties();
+  const username = String(properties.getProperty('ADMIN_RECOVERY_USERNAME') || 'admin').trim().toLowerCase();
+  const password = String(properties.getProperty('ADMIN_RECOVERY_PASSWORD') || '');
+  if (!/^[a-z0-9._-]{3,60}$/.test(username)) {
+    throw new Error('Username harus 3-60 karakter: huruf kecil, angka, titik, garis bawah, atau tanda hubung.');
+  }
+  validatePassword_(password);
+
+  const result = withWriteLock_(function () {
+    const users = getRows_('Users');
+    const existingMatches = users.filter(function (item) {
+      return String(item.username || '').trim().toLowerCase() === username;
+    });
+    if (existingMatches.length > 1) {
+      throw apiError_('DATA_INCONSISTENT', 'Pemulihan Admin dibatalkan karena username terduplikasi pada sheet Users. Periksa data akun terlebih dahulu.');
+    }
+    const existing = existingMatches[0] || null;
+    const credentials = createPasswordCredentials_(password);
+    const now = nowIso_();
+
+    if (existing) {
+      const next = Object.assign({}, existing, credentials, {
+        roles: JSON.stringify(['ADMIN']),
+        isActive: true,
+        updatedAt: now
+      });
+      writeRecord_('Users', existing._rowNumber, next);
+      invalidateReferenceCache_('Users');
+      try { addLog_(null, 'ADMIN_PASSWORD_RECOVERY', 'Users', existing.userId, { username: username, action: 'RESET_EXISTING' }); }
+      catch (auditError) { invalidateReferenceCache_('Users'); rollbackSingleRecordAfterAuditFailure_('Users', 'userId', next, existing, auditError, 'Pemulihan akun admin'); }
+      return { success: true, username: username, action: 'password-reset' };
+    }
+
+    const record = Object.assign({
+      userId: makeId_(),
+      username: username,
+      fullName: 'Administrator Sekolah',
+      roles: JSON.stringify(['ADMIN']),
+      isActive: true,
+      mustChangePassword: false,
+      createdAt: now,
+      updatedAt: now
+    }, credentials);
+    appendRecords_('Users', [record]);
+    invalidateReferenceCache_('Users');
+    try { addLog_(null, 'ADMIN_PASSWORD_RECOVERY', 'Users', record.userId, { username: username, action: 'CREATED' }); }
+    catch (auditError) { invalidateReferenceCache_('Users'); rollbackSingleRecordAfterAuditFailure_('Users', 'userId', record, null, auditError, 'Pembuatan akun admin darurat'); }
+    return { success: true, username: username, action: 'created' };
+  });
+
+  properties.deleteProperty('ADMIN_RECOVERY_PASSWORD');
+  properties.deleteProperty('ADMIN_RECOVERY_USERNAME');
+  return result;
+}
+
+function createSeedUser_(username, fullName, roles, password, now) {
+  return Object.assign({ userId: makeId_(), username: username, fullName: fullName, roles: JSON.stringify(roles),
+    isActive: true, mustChangePassword: true, createdAt: now, updatedAt: now }, createPasswordCredentials_(password));
+}
+
+function seedStudent_(nis, fullName, classId, now) {
+  return { studentId: makeId_(), nis: nis, nisn: '', fullName: fullName, gender: 'L', birthPlace: '', birthDate: '',
+    address: 'Data dummy untuk pengujian', classId: classId, enrollmentYear: '2026', isActive: true, createdAt: now, updatedAt: now };
+}
+ + iterations + '$32'
+      });
+      existingByUsername[nis.toLowerCase()] = records[records.length - 1];
+    });
+    if (records.length) {
+      appendRecords_('Users', records);
+      invalidateReferenceCache_('Users');
+      addLog_(actor, 'BULK_PROVISION', 'Users', '', { role: 'SISWA', createdCount: records.length, skippedCount: skipped.length });
+    }
+    return { createdCount: records.length, skippedCount: skipped.length, total: items.length, skipped: skipped };
   });
 }
 
