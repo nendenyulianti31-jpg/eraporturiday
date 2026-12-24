@@ -253,6 +253,9 @@ function dispatchAuthenticated_(action, data, user) {
     case 'schedule.list':
       requireRole_(user, ['ADMIN', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM', 'GURU_MAPEL', 'WALI_KELAS', 'BENDAHARA']);
       return listTeachingSchedules_(data, user);
+    case 'wakakur.reportProgress.list':
+      requireRole_(user, ['ADMIN', 'WAKA_KURIKULUM', 'KEPALA_SEKOLAH']);
+      return listWakaReportProgress_();
     case 'schedule.save':
       requireRole_(user, ['WAKA_KURIKULUM']);
       return saveTeachingSchedule_(data, user);
@@ -364,6 +367,54 @@ function dispatchAuthenticated_(action, data, user) {
 }
 
 /* Jadwal KBM bersama: sumber data terpusat untuk Waka Kurikulum, guru, dan wali kelas. */
+
+function listWakaReportProgress_() {
+  const term = getActiveTerm_({});
+  const classes = getRows_('Kelas').filter(function (row) { return String(row.academicYear || '').trim() === term.academicYear && row.isActive !== false; });
+  const assignments = getRows_('Pengampu').filter(function (row) {
+    return String(row.academicYear || '').trim() === term.academicYear && String(row.semester || '').trim().toUpperCase() === term.semester;
+  });
+  const grades = getRows_('Nilai').filter(function (row) {
+    return String(row.academicYear || '').trim() === term.academicYear && String(row.semester || '').trim().toUpperCase() === term.semester;
+  });
+  const users = getRows_('Users');
+  const byClass = Object.create(null);
+  assignments.forEach(function (assignment) {
+    const key = String(assignment.classId || '');
+    if (!key) return;
+    if (!byClass[key]) byClass[key] = { subjectIds: Object.create(null), assignments: [] };
+    byClass[key].subjectIds[String(assignment.subjectId || '')] = true;
+    byClass[key].assignments.push(assignment);
+  });
+  return {
+    term: term,
+    records: classes.map(function (classRow) {
+      const grouped = byClass[String(classRow.classId)] || { subjectIds: {}, assignments: [] };
+      const classGrades = grades.filter(function (grade) { return String(grade.classId) === String(classRow.classId); });
+      const uniqueInput = Object.create(null);
+      classGrades.forEach(function (grade) {
+        const key = String(grade.subjectId || '');
+        if (!key) return;
+        uniqueInput[key] = grade;
+      });
+      const input = Object.keys(uniqueInput).length;
+      const finalCount = Object.keys(uniqueInput).filter(function (key) {
+        return String(uniqueInput[key].status || '').toUpperCase() === 'FINAL' || Boolean(uniqueInput[key].finalizedAt);
+      }).length;
+      const total = Object.keys(grouped.subjectIds).length;
+      const latest = classGrades.reduce(function (value, grade) {
+        const candidate = String(grade.updatedAt || grade.finalizedAt || '');
+        return candidate > value ? candidate : value;
+      }, '');
+      const homeroom = users.find(function (item) { return String(item.userId) === String(classRow.homeroomTeacherId || ''); });
+      return {
+        id: classRow.classId, classId: classRow.classId, className: classRow.className,
+        subjectCount: total, input: input, draft: Math.max(0, input - finalCount), final: finalCount,
+        teacher: homeroom ? homeroom.fullName : '', lastUpdate: latest
+      };
+    })
+  };
+}
 
 function listTeachingSchedules_(data, user) {
   const term = getActiveTerm_(data || {});
