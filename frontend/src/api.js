@@ -259,6 +259,7 @@ export const api = {
   saveElectiveGroup: (payload, token) => apiCall('admin.elective.groups.save', payload, token),
   deleteElectiveGroup: (groupId, token) => apiCall('admin.elective.groups.delete', { groupId }, token),
   listTeachingSchedules: (term, token) => apiCall('schedule.list', term || {}, token),
+  wakaKurReportProgress: (token) => apiCall('wakakur.reportProgress.list', {}, token),
   saveTeachingSchedule: (record, scheduleId, token) => apiCall('schedule.save', { record, scheduleId: scheduleId || '' }, token),
   deleteTeachingSchedule: (scheduleId, token) => apiCall('schedule.delete', { scheduleId }, token)
 };
