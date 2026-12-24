@@ -150,8 +150,13 @@ const iconMap = {
 };
 
 const adminMenuGroups = [
+  { label: 'Ringkasan', items: [
+    { id: 'overview', label: 'Ringkasan', icon: LayoutDashboard }
+  ] },
+  { label: 'Presensi Online', items: [
+    { id: 'previewPresensiPegawai', label: 'Presensi Online', icon: Fingerprint }
+  ] },
   { label: 'Administrasi', items: [
-    { id: 'overview', label: 'Ringkasan', icon: LayoutDashboard },
     { id: 'Jurusan', label: 'Jurusan', icon: GraduationCap },
     { id: 'Kelas', label: 'Kelas & Wali', icon: School },
     { id: 'Siswa', label: 'Siswa', icon: ContactRound },
@@ -448,26 +453,29 @@ export default function AppShell() {
   const staffNavGroups = useMemo(() => {
     const definitions = roles.includes('STAF_TU') ? [
       { label: 'Ringkasan', match: (item) => item.to === '/dashboard' },
+      { label: 'Presensi Online', match: (item) => item.to === '/presensi-online' },
       { label: 'Data Siswa & GTK', match: (item) => ['/tu?module=master','/tu?module=gtk','/tu?module=dokumen','/tu?module=arsip-dokumen'].includes(item.to) },
       { label: 'Penerimaan Siswa', match: (item) => item.to === '/tu?module=ppdb' },
       { label: 'Administrasi & Rekap', match: (item) => ['/tu?module=presensi','/tu?module=buku'].includes(item.to) },
-      { label: 'Tugas & Presensi', match: (item) => ['/tu?module=tugas','/presensi-online'].includes(item.to) }
+      { label: 'Tugas', match: (item) => item.to === '/tu?module=tugas' }
     ] : roles.includes('KEPALA_TU') ? [
       { label: 'Ringkasan', match: (item) => item.to === '/dashboard' },
+      { label: 'Presensi Online', match: (item) => item.to === '/presensi-online' },
       { label: 'Supervisi TU', match: (item) => ['/kepala-tu?module=monitoring','/kepala-tu?module=persetujuan','/kepala-tu?module=laporan'].includes(item.to) },
       { label: 'Administrasi Siswa', match: (item) => ['/kepala-tu?module=master','/kepala-tu?module=mutasi','/kepala-tu?module=ppdb'].includes(item.to) },
       { label: 'Surat & Kepegawaian', match: (item) => ['/kepala-tu?module=surat','/kepala-tu?module=arsip'].includes(item.to) },
       { label: 'Sarana & Prasarana', match: (item) => ['/kepala-tu?module=inventaris','/kepala-tu?module=ruangan'].includes(item.to) },
-      { label: 'Presensi', match: (item) => item.to === '/presensi-online' }
     ] : roles.includes('WAKA_KURIKULUM') ? [
       { label: 'Ringkasan', match: (item) => item.to === '/dashboard' },
+      { label: 'Presensi Online', match: (item) => item.to === '/presensi-online' },
       { label: 'Pengelolaan Akademik', match: (item) => ['/waka-kurikulum?module=jadwal','/waka-kurikulum?module=beban','/waka-kurikulum?module=erapor','/waka-kurikulum?module=kalender'].includes(item.to) },
-      { label: 'Presensi Guru & Siswa', match: (item) => ['/waka-kurikulum?module=presensi','/waka-kurikulum?module=aturan','/presensi-monitoring','/presensi-siswa-piket','/presensi-online'].includes(item.to) }
+      { label: 'Presensi Guru & Siswa', match: (item) => ['/waka-kurikulum?module=presensi','/waka-kurikulum?module=aturan','/presensi-monitoring','/presensi-siswa-piket'].includes(item.to) }
     ] : [
-      { label: 'Ringkasan', match: (item) => item.to === '/dashboard' },
+      { label: 'Ringkasan', match: (item) => item.to === '/dashboard' || item.to === '/siswa' },
+      { label: 'Presensi Online', match: (item) => item.to === '/presensi-online' },
       { label: 'Pembelajaran', match: (item) => item.to.startsWith('/teacher') },
       { label: 'Pengelolaan Rapor', match: (item) => item.to.startsWith('/homeroom/') },
-      { label: 'Presensi', match: (item) => ['/presensi-online', '/presensi-monitoring', '/presensi-siswa-piket'].includes(item.to) },
+      { label: 'Monitoring Presensi', match: (item) => ['/presensi-monitoring', '/presensi-siswa-piket'].includes(item.to) },
       { label: 'Kesiswaan & BK', match: (item) => item.to.startsWith('/waka-kesiswaan') || item.to.startsWith('/guru-bk') },
       { label: 'Hubungan Industri & Program Keahlian', match: (item) => item.to.startsWith('/waka-humastri') || item.to.startsWith('/kaprog/') },
       { label: 'Manajemen Sekolah', match: (item) => ['/tu', '/kepala-tu', '/kepala-sekolah', '/waka-kurikulum'].some((path) => item.to === path || item.to.startsWith(path + '?')) },
@@ -547,6 +555,7 @@ export default function AppShell() {
   const mobileLinks = isAdmin
     ? [
         { id: 'overview', label: 'Ringkasan', icon: LayoutDashboard },
+        { id: 'previewPresensiPegawai', label: 'Presensi', icon: Fingerprint },
         { id: 'Kelas', label: 'Kelas', icon: School },
         { id: 'Mapel', label: 'Mapel', icon: BookOpen },
         { id: 'users', label: 'Pengguna', icon: Users }
@@ -570,7 +579,7 @@ export default function AppShell() {
           .filter((item) => item && item.to !== home?.to)
           .slice(0, 2);
         const presence = navItems.find((item) => item.to === '/presensi-online');
-        return [home, ...primary, presence].filter(Boolean).slice(0, 4);
+        return [home, presence, ...primary].filter(Boolean).slice(0, 4);
       })();
 
   async function handleLogout() {
