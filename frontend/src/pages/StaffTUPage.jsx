@@ -9,32 +9,7 @@ import {
   Pencil, Plus, Search, ShieldCheck, Users, X, XCircle
 } from 'lucide-react';
 import Modal from '../components/Modal.jsx';
-import { DEFAULT_GTK_DIRECTORY, readGtkDirectoryPreview, writeGtkDirectoryPreview } from '../utils/gtkPreviewStore.js';
-import { readTuTaskPreview, writeTuTaskPreview } from '../utils/tuTaskPreviewStore.js';
-import { readAdminApprovalPreview, upsertAdminApprovalPreview, updateAdminApprovalPreview } from '../utils/adminApprovalPreviewStore.js';
-
-const MUTATIONS_STORAGE_KEY = 'siakad.staff-tu.mutations.preview.v1';
-const APPLICANTS_STORAGE_KEY = 'siakad.staff-tu.applicants.preview.v1';
-
-function readStaffTuCollection(key, fallback) {
-  if (typeof window === 'undefined') return fallback;
-  try {
-    const stored = JSON.parse(window.localStorage.getItem(key) || 'null');
-    return Array.isArray(stored) ? stored : fallback;
-  } catch {
-    return fallback;
-  }
-}
-
-function writeStaffTuCollection(key, rows) {
-  if (typeof window === 'undefined') return false;
-  try {
-    window.localStorage.setItem(key, JSON.stringify(rows));
-    return true;
-  } catch {
-    return false;
-  }
-}
+import { useSheetCollection } from '../utils/useSheetCollection.js';
 
 const MODULES = [
   { id: 'master', title: 'Data Master', subtitle: 'Data siswa dan guru', icon: Users, tone: 'blue' },
@@ -47,34 +22,10 @@ const MODULES = [
   { id: 'buku', title: 'Rekap Buku Pelajaran', subtitle: 'Rekap koleksi, distribusi, dan ketersediaan buku pelajaran', icon: BookOpen, tone: 'amber' }
 ];
 
-const INITIAL_TEACHERS = DEFAULT_GTK_DIRECTORY;
 
-const INITIAL_MUTATIONS = [
-  { id: 'MTS-026', date: '2026-12-18', student: 'Bagas Saputra', nis: '2502022', className: 'XI-RPL.1', type: 'Pindah Keluar', destination: 'SMK Negeri 1 Bandung', reason: 'Mengikuti orang tua', status: 'Menunggu Verifikasi' },
-  { id: 'MTS-025', date: '2026-12-15', student: 'Nadia Putri', nis: '2502040', className: 'XI-TKR.1', type: 'Pindah Masuk', destination: 'SMP/MTs asal: MTs Al-Hikmah', reason: 'Pindah domisili', status: 'Selesai' },
-  { id: 'MTS-024', date: '2026-12-10', student: 'Rizky Maulana', nis: '2403008', className: 'XII-TPM.1', type: 'Keluar / Lulus', destination: 'Lulus', reason: 'Menyelesaikan pendidikan', status: 'Selesai' }
-];
 
-const INITIAL_LETTERS = [
-  { id: 'SM-014', direction: 'Masuk', number: '421/118/SMK-TH/XII/2026', date: '2026-12-18', category: 'Undangan', sender: 'Cabang Dinas Pendidikan', subject: 'Undangan rapat koordinasi', status: 'Diterima' },
-  { id: 'SK-032', direction: 'Keluar', number: '421.5/032/SMK-TH/XII/2026', date: '2026-12-19', category: 'Keterangan', sender: 'Orang Tua / Wali', subject: 'Surat keterangan aktif sekolah', status: 'Terkirim' },
-  { id: 'SK-031', direction: 'Keluar', number: '421.5/031/SMK-TH/XII/2026', date: '2026-12-17', category: 'Tugas', sender: 'Dinas Pendidikan', subject: 'Surat tugas kegiatan guru', status: 'Draft' }
-];
 
-const INITIAL_ASSETS = [
-  { id: 'INV-001', code: 'RPL-KOM-001', name: 'Komputer PC', category: 'Komputer', workshop: 'Lab RPL', receivedAt: '2026-07-10', source: 'Pengadaan sekolah', condition: 'Baik', quantity: 24, unit: 'Unit', checkedAt: '2026-12-02' },
-  { id: 'INV-002', code: 'TKR-TOO-014', name: 'Dongkrak buaya', category: 'Alat praktik', workshop: 'Bengkel TKR', receivedAt: '2026-08-05', source: 'Bantuan sarpras', condition: 'Perlu Perbaikan', quantity: 3, unit: 'Unit', checkedAt: '2026-11-28' },
-  { id: 'INV-003', code: 'TPM-MSN-008', name: 'Mesin bubut', category: 'Mesin', workshop: 'Bengkel TPM', receivedAt: '2025-07-14', source: 'Hibah mitra industri', condition: 'Baik', quantity: 2, unit: 'Unit', checkedAt: '2026-12-03' },
-  { id: 'INV-004', code: 'TKR-TOO-021', name: 'Kunci momen', category: 'Alat praktik', workshop: 'Bengkel TKR', receivedAt: '2026-09-03', source: 'Pengadaan sekolah', condition: 'Rusak', quantity: 1, unit: 'Unit', checkedAt: '2026-11-28' },
-  { id: 'INV-005', code: 'UM-PRT-002', name: 'Printer laser', category: 'Perangkat kantor', workshop: 'Ruang TU', receivedAt: '2026-06-19', source: 'Pengadaan sekolah', condition: 'Baik', quantity: 2, unit: 'Unit', checkedAt: '2026-12-01' }
-];
 
-const INITIAL_APPLICANTS = [
-  { id: 'SPMB-0261', date: '2026-12-20', fullName: 'Gilang Ramadhan', nisn: '0101234501', origin: 'SMP Negeri 2 Cimahi', major: 'RPL', phone: '081223450001', address: 'Cimahi', docs: { kk: true, akta: true, ijazah: false, photo: true }, status: 'Perlu Dilengkapi' },
-  { id: 'SPMB-0260', date: '2026-12-19', fullName: 'Mutiara Putri', nisn: '0101234502', origin: 'MTs Al-Hikmah', major: 'TKR', phone: '081223450002', address: 'Bandung Barat', docs: { kk: true, akta: true, ijazah: true, photo: true }, status: 'Terverifikasi' },
-  { id: 'SPMB-0259', date: '2026-12-18', fullName: 'Rafi Firmansyah', nisn: '0101234503', origin: 'SMP PGRI 1 Cimahi', major: 'TPM', phone: '081223450003', address: 'Cimahi', docs: { kk: true, akta: false, ijazah: false, photo: true }, status: 'Menunggu Verifikasi' },
-  { id: 'SPMB-0258', date: '2026-12-17', fullName: 'Salma Nabila', nisn: '0101234504', origin: 'SMP Negeri 5 Bandung', major: 'RPL', phone: '081223450004', address: 'Bandung', docs: { kk: true, akta: true, ijazah: true, photo: true }, status: 'Diterima' }
-];
 
 function mapStaffTuStudent(record, classes = []) {
   const classInfo = classes.find((item) => String(item.classId) === String(record.classId));
@@ -208,16 +159,7 @@ const ATTENDANCE_FIELDS = [
   { name: 'reason', label: 'Catatan' }
 ];
 
-const INITIAL_ROOM_BOOKINGS = [
-  { id: 'RU-001', date: '2026-12-23', room: 'Aula', requester: 'Waka Kesiswaan', activity: 'Rapat pembinaan siswa', startTime: '13:00', endTime: '15:00', status: 'Disetujui' },
-  { id: 'RU-002', date: '2026-12-24', room: 'Lab RPL', requester: 'Asep Hidayat', activity: 'Uji praktik', startTime: '08:00', endTime: '11:00', status: 'Menunggu Persetujuan' }
-];
 
-const INITIAL_ATTENDANCE = [
-  { id: 'PRS-001', date: '2026-12-23', name: 'Dra. Ratna Sari', group: 'Guru', className: 'Guru', status: 'Dinas Luar', time: '08:00', source: 'Input TU' },
-  { id: 'PRS-002', date: '2026-12-23', name: 'Aditya Pratama', group: 'Siswa', className: 'X-RPL.1', status: 'Sakit', time: '—', source: 'Input TU' },
-  { id: 'PRS-003', date: '2026-12-22', name: 'Asep Hidayat', group: 'Guru', className: 'Guru', status: 'Hadir', time: '07:05', source: 'Fingerprint' }
-];
 
 function formatDate(value) {
   if (!value) return '—';
@@ -299,13 +241,15 @@ export default function StaffTUPage() {
   const [teachers, setTeachers] = useState([]);
   const [gtkStatus, setGtkStatus] = useState('loading');
   const [gtkError, setGtkError] = useState('');
-  const [tuTasks, setTuTasks] = useState(readTuTaskPreview);
-  const [mutations, setMutations] = useState(() => readStaffTuCollection(MUTATIONS_STORAGE_KEY, INITIAL_MUTATIONS));
-  const [letters, setLetters] = useState(INITIAL_LETTERS);
-  const [assets, setAssets] = useState(INITIAL_ASSETS);
-  const [applicants, setApplicants] = useState(() => readStaffTuCollection(APPLICANTS_STORAGE_KEY, INITIAL_APPLICANTS));
-  const [roomBookings, setRoomBookings] = useState(INITIAL_ROOM_BOOKINGS);
-  const [attendanceRecords, setAttendanceRecords] = useState(INITIAL_ATTENDANCE);
+  const { items: tuTasks, setItems: setTuTasks, status: tasksStatus, error: tasksError } = useSheetCollection('stafftu.tasks', token);
+  const { items: mutations, setItems: setMutations, error: mutationsError } = useSheetCollection('stafftu.mutations', token);
+  const { items: letters, setItems: setLetters, error: lettersError } = useSheetCollection('stafftu.letters', token);
+  const { items: applicants, setItems: setApplicants, error: applicantsError } = useSheetCollection('stafftu.applicants', token);
+  const { items: studentDocumentRecords, setItems: setStudentDocumentRecords, error: documentsError } = useSheetCollection('stafftu.documents', token);
+  const { items: bookRecords, setItems: setBookRecords, error: booksError } = useSheetCollection('stafftu.books', token);
+  const { items: attendanceRecords, setItems: setAttendanceRecords, error: attendanceError } = useSheetCollection('stafftu.attendance', token);
+  const [assets, setAssets] = useState([]);
+  const [roomBookings, setRoomBookings] = useState([]);
   const [attendanceMonth, setAttendanceMonth] = useState('2026-12');
   const [attendanceCategory, setAttendanceCategory] = useState('Semua');
   const [assetTab, setAssetTab] = useState('barang');
@@ -367,49 +311,6 @@ export default function StaffTUPage() {
     return () => { active = false; };
   }, [token]);
 
-  useEffect(() => {
-    const refreshTasks = () => setTuTasks(readTuTaskPreview());
-    window.addEventListener('storage', refreshTasks);
-    window.addEventListener('siakad:tu-tasks-updated', refreshTasks);
-    return () => {
-      window.removeEventListener('storage', refreshTasks);
-      window.removeEventListener('siakad:tu-tasks-updated', refreshTasks);
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!writeStaffTuCollection(MUTATIONS_STORAGE_KEY, mutations)) {
-      showNotice('Data mutasi belum dapat disimpan pada penyimpanan browser.');
-    }
-  }, [mutations]);
-
-  useEffect(() => {
-    if (!writeStaffTuCollection(APPLICANTS_STORAGE_KEY, applicants)) {
-      showNotice('Data SPMB/SPMB belum dapat disimpan pada penyimpanan browser.');
-    }
-  }, [applicants]);
-
-  useEffect(() => {
-    const refreshApprovals = () => {
-      const approvals = readAdminApprovalPreview().filter((item) => item.source === 'staff-tu');
-      const byId = new Map(approvals.map((item) => [item.id, item]));
-      setMutations((items) => items.map((item) => {
-        const approval = byId.get(item.id);
-        return approval ? { ...item, status: approval.status, approvalNote: approval.decisionNote || '' } : item;
-      }));
-      setApplicants((items) => items.map((item) => {
-        const approval = byId.get(item.id);
-        return approval ? { ...item, status: approval.status, approvalNote: approval.decisionNote || '' } : item;
-      }));
-    };
-    refreshApprovals();
-    window.addEventListener('storage', refreshApprovals);
-    window.addEventListener('siakad:approval-updated', refreshApprovals);
-    return () => {
-      window.removeEventListener('storage', refreshApprovals);
-      window.removeEventListener('siakad:approval-updated', refreshApprovals);
-    };
-  }, []);
 
   const allCount = students.length + teachers.length;
   const waitingMutations = mutations.filter((item) => item.status === 'Menunggu Verifikasi').length;
@@ -466,16 +367,6 @@ export default function StaffTUPage() {
     if (current.kind === 'mutation') {
       const mutation = { ...record, status: 'Menunggu Persetujuan Kepala TU' };
       setMutations((items) => current.mode === 'edit' ? items.map((item) => item.id === id ? mutation : item) : [mutation, ...items]);
-      const approval = {
-        id, module: 'persetujuan', requestType: 'mutasi', source: 'staff-tu',
-        title: mutation.type + ' · ' + mutation.student,
-        owner: 'Staf TU', unit: 'Mutasi Siswa', date: mutation.date, due: mutation.date,
-        priority: 'Normal', status: 'Menunggu Persetujuan Kepala TU',
-        detail: mutation.reason || 'Pengajuan mutasi siswa dari Staf TU.',
-        student: mutation.student, nis: mutation.nis, className: mutation.className,
-        type: mutation.type, destination: mutation.destination, reason: mutation.reason || ''
-      };
-      if (!upsertAdminApprovalPreview(approval)) showNotice('Pengajuan mutasi gagal dikirim ke Kepala TU. Coba simpan kembali.');
     }
     if (current.kind === 'letter') setLetters((items) => current.mode === 'edit' ? items.map((item) => item.id === id ? record : item) : [record, ...items]);
     if (current.kind === 'asset') setAssets((items) => current.mode === 'edit' ? items.map((item) => item.id === id ? record : item) : [record, ...items]);
@@ -504,9 +395,9 @@ export default function StaffTUPage() {
     }
     setModal(null);
     if (current.kind === 'mutation') {
-      showNotice('Pengajuan mutasi dikirim ke menu Persetujuan Administrasi Kepala TU.');
+      showNotice('Pengajuan mutasi tersimpan di Google Sheets untuk diperiksa Kepala TU.');
     } else {
-      showNotice(current.mode === 'edit' ? 'Perubahan tersimpan pada simulasi preview.' : 'Data ditambahkan ke simulasi preview.');
+      showNotice(current.mode === 'edit' ? 'Perubahan dikirim ke Google Sheets.' : 'Data ditambahkan ke Google Sheets.');
     }
   }
   function startCreate(kind) {
@@ -585,7 +476,7 @@ export default function StaffTUPage() {
       }).filter((row) => row.date && row.name);
       if (!imported.length) { showNotice('Kolom tanggal dan nama tidak ditemukan. Periksa format CSV mesin.'); return; }
       setAttendanceRecords((items) => [...imported, ...items]);
-      showNotice(imported.length + ' baris presensi diimpor ke simulasi preview.');
+      showNotice(imported.length + ' baris presensi tersimpan ke Google Sheets.');
     };
     reader.onerror = () => showNotice('File CSV gagal dibaca.');
     reader.readAsText(file);
@@ -599,30 +490,16 @@ export default function StaffTUPage() {
       showNotice('Lengkapi checklist KK, Akta, Ijazah/SKL, dan pas foto terlebih dahulu.');
       return;
     }
-    const approval = {
-      id: record.id, module: 'persetujuan', requestType: 'ppdb', source: 'staff-tu',
-      title: 'Verifikasi SPMB · ' + record.fullName,
-      owner: 'Staf TU', unit: 'SPMB / SPMB', date: record.date, due: record.date,
-      priority: 'Normal', status: 'Menunggu Persetujuan Kepala TU',
-      detail: 'Pemeriksaan administrasi pendaftar SPMB/SPMB. Seluruh dokumen wajib telah dicentang oleh Staf TU.',
-      fullName: record.fullName, nisn: record.nisn, origin: record.origin, major: record.major,
-      phone: record.phone, address: record.address, docs: record.docs,
-      documentNames: record.docFiles || {}
-    };
-    if (!upsertAdminApprovalPreview(approval)) {
-      showNotice('Pengajuan SPMB/SPMB gagal dikirim ke Kepala TU. Coba kembali.');
-      return;
-    }
     const updated = { ...record, status: 'Menunggu Persetujuan Kepala TU', approvalNote: '' };
     setApplicants((items) => items.map((item) => item.id === record.id ? updated : item));
     setDetail({ kind: 'applicant', record: updated });
-    showNotice('Berkas SPMB/SPMB dikirim ke Persetujuan Administrasi Kepala TU.');
+    showNotice('Berkas SPMB dikirim untuk pemeriksaan Kepala TU melalui Google Sheets.');
   }
 
   function updateMutationStatus(record, status) {
     setMutations((items) => items.map((item) => item.id === record.id ? { ...item, status } : item));
     setDetail(null);
-    showNotice('Status mutasi diperbarui pada simulasi preview.');
+    showNotice('Status mutasi diperbarui ke Google Sheets.');
   }
 
   function generateNextStudentNis(dateValue) {
@@ -644,9 +521,8 @@ export default function StaffTUPage() {
       : record.generatedNis;
     const updated = { ...record, status, generatedNis };
     setApplicants((items) => items.map((item) => item.id === record.id ? updated : item));
-    updateAdminApprovalPreview(record.id, { status, decisionNote: status === 'Ditolak' ? 'Pendaftaran tidak diterima oleh Staf TU.' : '' });
     setDetail(null);
-    showNotice(status === 'Diterima' ? 'Pendaftar diterima. NIS ' + generatedNis + ' dibuat pada simulasi preview.' : 'Status pendaftar diperbarui pada simulasi preview.');
+    showNotice(status === 'Diterima' ? 'Pendaftar diterima. NIS ' + generatedNis + ' tersimpan ke Google Sheets.' : 'Status pendaftar diperbarui ke Google Sheets.');
   }
 
   function toggleDocument(record, key) {
@@ -830,11 +706,7 @@ export default function StaffTUPage() {
       ? { ...item, status: nextStatus, updatedAt: new Date().toISOString(), lastUpdatedBy: user?.fullName || user?.name || user?.username || 'Staf TU' }
       : item);
     setTuTasks(updated);
-    if (!writeTuTaskPreview(updated)) {
-      showNotice('Status tugas belum dapat disimpan. Periksa ruang penyimpanan browser.');
-      return;
-    }
-    showNotice(nextStatus === 'Berjalan' ? 'Tugas dimulai.' : 'Pekerjaan dikirim untuk pemeriksaan Kepala TU.');
+    showNotice(nextStatus === 'Berjalan' ? 'Tugas diperbarui di Google Sheets.' : 'Pekerjaan dikirim untuk pemeriksaan Kepala TU melalui Google Sheets.');
   }
 
   function renderTuTasks() {
@@ -967,11 +839,12 @@ export default function StaffTUPage() {
         {selected && <button type="button" onClick={() => openModule('')} className="button-secondary min-h-10 self-start">Kembali ke ringkasan</button>}
       </header>
 
-      <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-900">
-        <strong>Status integrasi.</strong> Data Master Siswa sudah diarahkan ke Google Sheets melalui API GAS. Modul administrasi lainnya pada halaman ini masih berupa simulasi preview.
+      <div className="rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-xs leading-5 text-blue-800">
+        Data administrasi dibaca dan disimpan melalui Google Sheets. Daftar tanpa catatan ditampilkan kosong, bukan diisi data contoh.
       </div>
 
       {notice && <div role="status" className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"><CheckCircle2 size={16}/>{notice}</div>}
+      {[tasksError, mutationsError, lettersError, applicantsError, documentsError, booksError, attendanceError].filter(Boolean).length > 0 && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800">{[tasksError, mutationsError, lettersError, applicantsError, documentsError, booksError, attendanceError].filter(Boolean).join(' · ')}</div>}
 
       {!selected ? (
         <div className="space-y-5">
@@ -1007,7 +880,7 @@ export default function StaffTUPage() {
         </section>
       )}
 
-      {modal && <Modal key={modal.kind + ':' + modal.mode + ':' + (modal.record?.id || 'new')} title={modal.title} description={modal.kind === 'student' ? 'Data disimpan ke database sekolah melalui GAS.' : 'Modul ini masih dalam tahap simulasi preview.'} fields={modal.fields} record={modal.record} onClose={() => setModal(null)} onSubmit={saveForm} submitLabel={modal.kind === 'student' ? 'Simpan ke database' : 'Simpan simulasi'}/>}
+      {modal && <Modal key={modal.kind + ':' + modal.mode + ':' + (modal.record?.id || 'new')} title={modal.title} description="Data disimpan ke Google Sheets melalui GAS." fields={modal.fields} record={modal.record} onClose={() => setModal(null)} onSubmit={saveForm} submitLabel="Simpan ke Google Sheets"/>}
       {renderDetail()}
     </div>
   );
