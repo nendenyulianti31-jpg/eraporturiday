@@ -104,7 +104,7 @@ export default function AcademicCalendarMini() {
   }
 
   return (
-    <section className="w-full rounded-2xl border border-line bg-white p-3 shadow-sm lg:max-w-[300px]" aria-label="Kalender akademik ringkas">
+    <section className="academic-calendar-mini w-full rounded-xl border border-line bg-white p-2.5 shadow-sm lg:max-w-[260px]" aria-label="Kalender akademik ringkas">
       <div className="lg:hidden">
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
