@@ -3,7 +3,7 @@ import { api } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
 import { useSearchParams } from 'react-router-dom';
 import {
-  ArrowLeftRight, Archive, BadgeCheck, BriefcaseBusiness, Building2, CalendarDays,
+  ArrowLeftRight, Archive, BadgeCheck, BookOpen, BriefcaseBusiness, Building2, CalendarDays,
   Check, CheckCircle2, ChevronRight, ClipboardCheck, ClipboardList, Download,
   Eye, FileCheck2, FilePlus2, FileText, Filter, LayoutDashboard, Mail, Package,
   Pencil, Plus, Search, ShieldCheck, Users, X, XCircle
