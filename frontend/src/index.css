@@ -2482,7 +2482,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   min-width: 0;
 }
 .siakad-reference-main :where(h1,h2,h3,h4,p,span,strong,label,a) {
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 .siakad-reference-main :where(button,input,select,textarea) {
   max-width: 100%;
@@ -2610,4 +2611,21 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   flex: 0 0 68px !important;
   padding-top: 0 !important;
   padding-bottom: 0 !important;
+}
+
+
+/* Flexible page content: keep grid tracks shrinkable and tables inside their own scroll area. */
+.siakad-reference-main :where(.grid > *) {
+  min-width: 0;
+}
+.siakad-reference-main :where(.flex > div, .flex > span, .flex > p, .flex > strong, .flex > small, .flex > label, .flex > a) {
+  min-width: 0;
+}
+.siakad-reference-main :where(.overflow-x-auto) {
+  min-width: 0;
+  max-width: 100%;
+  overscroll-behavior-x: contain;
+}
+.siakad-auto-grid-compact {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.25rem), 1fr));
 }
