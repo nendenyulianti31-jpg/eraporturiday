@@ -480,8 +480,8 @@ export default function AppShell() {
   }, [navItems, isAssignedPklMentor]);
   // Sidebar semua role memakai perilaku yang sama dengan Admin:
   // setiap grup dapat dibuka atau dilipat secara independen.
-  const [expandedStaffGroups, setExpandedStaffGroups] = useState(() => new Set(['Ringkasan']));
-  useEffect(() => { const activeGroup = staffNavGroups.find((group) => group.items.some((item) => { const [path, query] = item.to.split('?'); return location.pathname === path && (query ? location.search === '?' + query : !location.search); }))?.label; if (activeGroup) setExpandedStaffGroups((current) => new Set([...current, activeGroup])); }, [location.pathname, location.search, staffNavGroups]);
+  const [expandedStaffGroups, setExpandedStaffGroups] = useState(() => new Set(roles.includes('STAF_TU') ? ['Ringkasan', 'Manajemen Sekolah'] : ['Ringkasan']));
+  useEffect(() => { const activeGroup = staffNavGroups.find((group) => group.items.some((item) => { const [path, query] = item.to.split('?'); return location.pathname === path && (query ? location.search === '?' + query : !location.search); }))?.label; if (activeGroup || (roles.includes('STAF_TU') && location.pathname === '/tu')) setExpandedStaffGroups((current) => new Set([...current, activeGroup || 'Manajemen Sekolah'])); }, [location.pathname, location.search, staffNavGroups, roles]);
   function toggleStaffGroup(label) {
     setExpandedStaffGroups((current) => {
       const next = new Set(current);
