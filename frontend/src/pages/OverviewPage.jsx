@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { api } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
+import { useSheetCollection } from '../utils/useSheetCollection.js';
 import { Link } from 'react-router-dom';
 import { DashboardSkeleton, EmptyState, ErrorState } from '../components/FeedbackStates.jsx';
 
@@ -161,90 +162,27 @@ function DonutLegend({ values }) {
   );
 }
 
-const ROLE_SUMMARY_STATS = {
-  STAF_TU: {
-    label: 'Statistik Tata Usaha',
-    stats: [
-      { label: 'Siswa aktif', value: 5, hint: 'Dari 6 data master contoh', icon: GraduationCap, tone: 'blue' },
-      { label: 'Tenaga pendidik', value: 4, hint: 'Data guru contoh', icon: Users, tone: 'violet' },
-      { label: 'Mutasi menunggu', value: 1, hint: 'Perlu verifikasi', icon: Activity, tone: 'amber' },
-      { label: 'Berkas PPDB perlu dilengkapi', value: 2, hint: 'Dari 4 pendaftar contoh', icon: ClipboardList, tone: 'red' }
-    ]
-  },
-  BENDAHARA: {
-    label: 'Statistik Keuangan',
-    stats: [
-      { label: 'Jenis tarif aktif', value: 3, hint: 'Dari 4 tarif contoh', icon: Wallet, tone: 'blue' },
-      { label: 'Tagihan belum dibayar', value: 2, hint: 'Perlu pemantauan', icon: ClipboardList, tone: 'amber' },
-      { label: 'Pembayaran menunggu', value: 1, hint: 'Perlu verifikasi', icon: CheckCircle2, tone: 'violet' },
-      { label: 'Pemasukan tercatat', value: 'Rp700 rb', hint: 'Kuitansi contoh', icon: Activity, tone: 'green' }
-    ]
-  },
-  KEPALA_SEKOLAH: {
-    label: 'Statistik Eksekutif',
-    stats: [
-      { label: 'Siswa aktif', value: 432, hint: 'Data contoh sekolah', icon: GraduationCap, tone: 'blue' },
-      { label: 'Pendidik & tenaga kependidikan', value: 48, hint: 'Data contoh sekolah', icon: Users, tone: 'violet' },
-      { label: 'Kehadiran siswa', value: '97%', hint: 'Rekap simulasi bulan ini', icon: CalendarDays, tone: 'green' },
-      { label: 'Dokumen menunggu', value: 3, hint: 'Perlu persetujuan', icon: ClipboardList, tone: 'amber' }
-    ]
-  },
-  WAKA_KURIKULUM: {
-    label: 'Statistik Kurikulum',
-    stats: [
-      { label: 'Jadwal KBM terdata', value: 11, hint: 'Jadwal contoh', icon: CalendarDays, tone: 'blue' },
-      { label: 'Jam mengajar', value: '166 JP', hint: 'Akumulasi pembagian contoh', icon: Users, tone: 'violet' },
-      { label: 'Kelas mulai input rapor', value: '6 / 6', hint: 'Data progres contoh', icon: BookOpen, tone: 'green' },
-      { label: 'Rata-rata finalisasi', value: '72%', hint: 'Perkiraan dari data progres contoh', icon: CheckCircle2, tone: 'amber' }
-    ]
-  },
-  WAKA_KESISWAAN: {
-    label: 'Statistik Kesiswaan',
-    stats: [
-      { label: 'Catatan kedisiplinan', value: 4, hint: 'Catatan contoh', icon: ClipboardList, tone: 'blue' },
-      { label: 'Perlu tindak lanjut', value: 2, hint: 'Kasus belum selesai', icon: Activity, tone: 'amber' },
-      { label: 'Ekstrakurikuler aktif', value: 3, hint: 'Dari 4 kegiatan contoh', icon: Award, tone: 'green' },
-      { label: 'PPDB menunggu', value: 2, hint: 'Menunggu keputusan / dokumen', icon: Users, tone: 'violet' }
-    ]
-  },
-  WAKASEK_HUBIN: {
-    label: 'Statistik Wakasek Hubin',
-    stats: [
-      { label: 'MoU / PKS induk aktif', value: 2, hint: 'Kerja sama tingkat sekolah', icon: Handshake, tone: 'blue' },
-      { label: 'Mitra DUDI aktif', value: 3, hint: 'Mitra lintas program keahlian', icon: Users, tone: 'violet' },
-      { label: 'Agenda Hubin berjalan', value: 1, hint: 'Sinkronisasi / Guru Tamu / Magang Guru', icon: Activity, tone: 'amber' },
-      { label: 'Lowongan BKK aktif', value: 3, hint: 'Job Fair dan rekrutmen sekolah', icon: BriefcaseBusiness, tone: 'green' }
-    ]
-  },
-  KAPROG: {
-    label: 'Statistik Kepala Program Keahlian',
-    stats: [
-      { label: 'Penempatan PKL jurusan', value: 5, hint: 'Data contoh siswa PKL', icon: GraduationCap, tone: 'blue' },
-      { label: 'Usulan mitra / PKS jurusan', value: 3, hint: 'Usulan teknis DUDI', icon: Handshake, tone: 'violet' },
-      { label: 'Alat perlu perawatan', value: 2, hint: 'Catatan maintenance bengkel/lab', icon: Activity, tone: 'amber' },
-      { label: 'Usulan alat / bahan praktik', value: 2, hint: 'Antrean untuk Bendahara', icon: BriefcaseBusiness, tone: 'green' }
-    ]
-  },
-  GURU_BK: {
-    label: 'Statistik Bimbingan & Konseling',
-    stats: [
-      { label: 'Catatan pembinaan', value: 18, hint: 'Data simulasi awal', icon: ClipboardList, tone: 'blue' },
-      { label: 'Perlu tindak lanjut', value: 5, hint: 'Data simulasi awal', icon: Activity, tone: 'amber' },
-      { label: 'Prestasi tercatat', value: 7, hint: 'Data simulasi awal', icon: Award, tone: 'green' },
-      { label: 'Surat peringatan aktif', value: 2, hint: 'Data simulasi awal', icon: FileText, tone: 'violet' }
-    ]
-  },
-  SISWA: {
-    label: 'Statistik Siswa',
-    stats: [
-      { label: 'Kehadiran', value: '—', hint: 'Menunggu integrasi akun siswa', icon: CalendarDays, tone: 'blue' },
-      { label: 'Rata-rata nilai', value: '—', hint: 'Menunggu data rapor', icon: BookOpen, tone: 'violet' },
-      { label: 'Tugas aktif', value: '—', hint: 'Menunggu integrasi e-learning', icon: ClipboardList, tone: 'amber' },
-      { label: 'Jurnal PKL', value: '—', hint: 'Menunggu data PKL', icon: Activity, tone: 'green' }
-    ]
-  },
-
+const ROLE_SUMMARY_META = {
+  STAF_TU: { label: 'Statistik Tata Usaha' },
+  BENDAHARA: { label: 'Statistik Keuangan' },
+  KEPALA_SEKOLAH: { label: 'Statistik Eksekutif' },
+  WAKA_KURIKULUM: { label: 'Statistik Kurikulum' },
+  WAKA_KESISWAAN: { label: 'Statistik Kesiswaan' },
+  WAKASEK_HUBIN: { label: 'Statistik Wakasek Hubin' },
+  KAPROG: { label: 'Statistik Kepala Program Keahlian' },
+  GURU_BK: { label: 'Statistik Bimbingan & Konseling' },
+  SISWA: { label: 'Statistik Siswa' }
 };
+
+function countWhere(rows, predicate) {
+  return rows.filter(predicate).length;
+}
+
+function moneyCompact(value) {
+  return new Intl.NumberFormat('id-ID', {
+    style: 'currency', currency: 'IDR', notation: 'compact', maximumFractionDigits: 1
+  }).format(Number(value || 0));
+}
 
 function buildTeacherStats(subjects, assignments) {
   const entries = subjects.flatMap(({ assignment, students }) => students.map(({ student, grade }) => ({ assignment, student, grade })));
@@ -304,12 +242,41 @@ export default function OverviewPage() {
   const roles = rawRoles.map((role) => role === 'WAKA_HUMASTRI_KAPROG' ? 'KAPROG' : role);
   const isTeacher = roles.includes('GURU_MAPEL');
   const isHomeroom = roles.includes('WALI_KELAS');
+  const hasRole = (role) => roles.includes(role);
+  const { items: staffMutations } = useSheetCollection('stafftu.mutations', token, hasRole('STAF_TU'));
+  const { items: staffApplicants } = useSheetCollection('stafftu.applicants', token, hasRole('STAF_TU'));
+  const { items: financeRows } = useSheetCollection('bendahara.finance', token, hasRole('BENDAHARA'));
+  const { items: payrollRows } = useSheetCollection('bendahara.payroll', token, hasRole('BENDAHARA'));
+  const { items: principalDocuments } = useSheetCollection('kepalasekolah.documents', token, hasRole('KEPALA_SEKOLAH'));
+  const { items: disciplineRows } = useSheetCollection('wakasis.discipline', token, hasRole('WAKA_KESISWAAN'));
+  const { items: extracurricularRows } = useSheetCollection('wakasis.extracurricular', token, hasRole('WAKA_KESISWAAN'));
+  const { items: kesiswaanApplicants } = useSheetCollection('wakasis.applicants', token, hasRole('WAKA_KESISWAAN'));
+  const { items: hubinAgreements } = useSheetCollection('hubin.agreements', token, hasRole('WAKASEK_HUBIN'));
+  const { items: hubinPartners } = useSheetCollection('hubin.partners', token, hasRole('WAKASEK_HUBIN'));
+  const { items: hubinPrograms } = useSheetCollection('hubin.programs', token, hasRole('WAKASEK_HUBIN'));
+  const { items: hubinJobs } = useSheetCollection('hubin.jobs', token, hasRole('WAKASEK_HUBIN'));
+  const { items: kaprogAssets } = useSheetCollection('kaprog.workshopAssets', token, hasRole('KAPROG'));
+  const { items: kaprogMaintenance } = useSheetCollection('kaprog.maintenance', token, hasRole('KAPROG'));
+  const { items: kaprogProcurements } = useSheetCollection('kaprog.procurements', token, hasRole('KAPROG'));
+  const { items: kaprogPlacements } = useSheetCollection('hubin.placements', token, hasRole('KAPROG'));
+  const { items: kaprogProposals } = useSheetCollection('hubin.proposals', token, hasRole('KAPROG'));
+  const { items: bkGuidance } = useSheetCollection('bk.guidance', token, hasRole('GURU_BK'));
+  const { items: bkPoints } = useSheetCollection('bk.points', token, hasRole('GURU_BK'));
+  const { items: bkWarnings } = useSheetCollection('bk.warnings', token, hasRole('GURU_BK'));
+  const { items: studentLearning } = useSheetCollection('siswa.learningMaterials', token, hasRole('SISWA'));
+  const { items: studentJournal } = useSheetCollection('siswa.pklJournal', token, hasRole('SISWA'));
+  const { items: studentAttendance } = useSheetCollection('presensi.records', token, hasRole('SISWA'));
+
   const [teacherAssignments, setTeacherAssignments] = useState([]);
   const [teacherSubjects, setTeacherSubjects] = useState([]);
   const [homeroomData, setHomeroomData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [errors, setErrors] = useState([]);
+  const [staffMaster, setStaffMaster] = useState({ students: [], gtk: [] });
+  const [principalSummary, setPrincipalSummary] = useState(null);
+  const [kurikulumSummary, setKurikulumSummary] = useState({ schedules: [], reportProgress: [] });
+  const [studentSummary, setStudentSummary] = useState(null);
 
   const load = useCallback(async (quiet = false) => {
     if (quiet) setRefreshing(true);
@@ -349,6 +316,44 @@ export default function OverviewPage() {
   }, [token, isTeacher, isHomeroom]);
 
   useEffect(() => { load(); }, [load]);
+
+  useEffect(() => {
+    let active = true;
+    const tasks = [];
+    if (hasRole('STAF_TU')) {
+      tasks.push(Promise.all([api.staffTuStudents(token), api.staffTuGtk(token)]).then(([students, gtk]) => {
+        if (active) setStaffMaster({
+          students: students?.records || [],
+          gtk: gtk?.records || []
+        });
+      }));
+    } else setStaffMaster({ students: [], gtk: [] });
+    if (hasRole('KEPALA_SEKOLAH')) {
+      tasks.push(api.kepalaSekolahSummary(token).then((result) => {
+        if (active) setPrincipalSummary(result || null);
+      }));
+    } else setPrincipalSummary(null);
+    if (hasRole('WAKA_KURIKULUM')) {
+      tasks.push(Promise.all([api.listTeachingSchedules({}, token), api.wakaKurReportProgress(token)]).then(([schedules, progress]) => {
+        if (active) setKurikulumSummary({
+          schedules: schedules?.schedules || schedules?.records || [],
+          reportProgress: progress?.records || []
+        });
+      }));
+    } else setKurikulumSummary({ schedules: [], reportProgress: [] });
+    if (hasRole('SISWA')) {
+      tasks.push(api.studentPortalData(token).then((result) => {
+        if (active) setStudentSummary(result || null);
+      }));
+    } else setStudentSummary(null);
+    Promise.allSettled(tasks).then((results) => {
+      if (!active) return;
+      const failures = results.filter((item) => item.status === 'rejected')
+        .map((item) => item.reason?.message || 'Sebagian statistik ringkasan belum dapat dimuat.');
+      if (failures.length) setErrors((current) => [...current, ...failures]);
+    });
+    return () => { active = false; };
+  }, [token, roles.join('|')]);
 
   const teacherStats = useMemo(
     () => buildTeacherStats(teacherSubjects, teacherAssignments),
@@ -392,14 +397,96 @@ export default function OverviewPage() {
     return () => ctx.revert();
   }, [loading, teacherStats.entries.length, homeroomData]);
 
-  const roleSummaryGroups = roles.filter((role) => ROLE_SUMMARY_STATS[role]).map((role) => ({
-    role,
-    ...ROLE_SUMMARY_STATS[role],
+  const finance = {
+    tariffs: financeRows.filter((row) => row.recordType === 'tariff' && row.status === 'Aktif'),
+    bills: financeRows.filter((row) => row.recordType === 'bill'),
+    payments: financeRows.filter((row) => row.recordType === 'payment'),
+    receipts: financeRows.filter((row) => row.recordType === 'receipt')
+  };
+  const pendingBills = finance.bills.filter((row) => Math.max(0, Number(row.amount || 0) - Number(row.paidAmount || 0)) > 0);
+  const pendingPayments = finance.payments.filter((row) => row.status === 'Menunggu Verifikasi');
+  const verifiedIncome = finance.receipts.reduce((sum, row) => sum + Number(row.amount || 0), 0);
+  const disciplineOpen = disciplineRows.filter((row) => row.status !== 'Selesai');
+  const kesiswaanPending = kesiswaanApplicants.filter((row) => ['Menunggu Keputusan','Menunggu Dokumen TU','Menunggu Verifikasi'].includes(row.status));
+  const activeAgreements = hubinAgreements.filter((row) => row.status === 'Aktif' || row.status === 'Berlaku');
+  const activePartners = hubinPartners.filter((row) => row.status === 'Aktif');
+  const activePrograms = hubinPrograms.filter((row) => row.status === 'Berjalan' || row.status === 'Aktif');
+  const activeJobs = hubinJobs.filter((row) => row.status === 'Aktif' || row.status === 'Terbuka');
+  const kaprogOpenMaintenance = kaprogMaintenance.filter((row) => !['Selesai','Ditutup'].includes(row.status));
+  const kaprogPendingProcurements = kaprogProcurements.filter((row) => String(row.status || '').toLowerCase().includes('menunggu'));
+  const kaprogActivePlacements = kaprogPlacements.filter((row) => ['Berjalan','Aktif','Penempatan'].includes(row.status));
+  const bkOpenGuidance = bkGuidance.filter((row) => row.status !== 'Selesai');
+  const bkActiveWarnings = bkWarnings.filter((row) => !['Disampaikan','Ditolak','Dibatalkan'].includes(row.status));
+  const studentPresentRecords = studentAttendance.filter((row) => ['HADIR','TERLAMBAT'].includes(String(row.status || '').toUpperCase()));
+  const studentToday = studentAttendance.filter((row) => String(row.date || '') === new Date().toISOString().slice(0,10));
+  const progressRows = kurikulumSummary.reportProgress;
+  const startedProgress = progressRows.filter((row) => Number(row.input || 0) > 0).length;
+  const avgFinalProgress = progressRows.length ? Math.round(progressRows.reduce((sum,row) => sum + Number(row.final || 0) / Math.max(1,Number(row.subjectCount || 0)),0) / progressRows.length * 100) : null;
+
+  const dynamicStats = {
+    STAF_TU: [
+      { label: 'Siswa aktif', value: staffMaster.students.filter((row) => row.isActive !== false).length, hint: 'Master siswa Google Sheets', icon: GraduationCap, tone: 'blue' },
+      { label: 'GTK terdaftar', value: staffMaster.gtk.length, hint: 'Akun GTK pada Users', icon: Users, tone: 'violet' },
+      { label: 'Mutasi menunggu', value: countWhere(staffMutations, (row) => String(row.status || '').toLowerCase().includes('menunggu')), hint: 'Pengajuan di Google Sheets', icon: Activity, tone: 'amber' },
+      { label: 'SPMB perlu tindak lanjut', value: countWhere(staffApplicants, (row) => !['Diterima','Terverifikasi','Disetujui'].includes(row.status)), hint: 'Pendaftar tersimpan', icon: ClipboardList, tone: 'red' }
+    ],
+    BENDAHARA: [
+      { label: 'Tarif aktif', value: finance.tariffs.length, hint: 'Konfigurasi tarif tersimpan', icon: Wallet, tone: 'blue' },
+      { label: 'Tagihan belum lunas', value: pendingBills.length, hint: 'Tagihan tersimpan', icon: ClipboardList, tone: 'amber' },
+      { label: 'Pembayaran menunggu', value: pendingPayments.length, hint: 'Antrean verifikasi', icon: CheckCircle2, tone: 'violet' },
+      { label: 'Penerimaan terverifikasi', value: moneyCompact(verifiedIncome), hint: 'Total kuitansi tersimpan', icon: Activity, tone: 'green' }
+    ],
+    KEPALA_SEKOLAH: [
+      { label: 'Siswa aktif', value: principalSummary?.activeStudents ?? '—', hint: 'Master siswa', icon: GraduationCap, tone: 'blue' },
+      { label: 'GTK aktif', value: principalSummary?.activeGtk ?? '—', hint: 'Master Users', icon: Users, tone: 'violet' },
+      { label: 'Presensi bulan ini', value: principalSummary?.attendanceRecords ?? '—', hint: 'Rekaman valid', icon: CalendarDays, tone: 'green' },
+      { label: 'Dokumen menunggu', value: principalSummary?.pendingDocuments ?? '—', hint: 'Persetujuan Kepala Sekolah', icon: ClipboardList, tone: 'amber' }
+    ],
+    WAKA_KURIKULUM: [
+      { label: 'Jadwal KBM', value: kurikulumSummary.schedules.length, hint: 'Jadwal semester aktif', icon: CalendarDays, tone: 'blue' },
+      { label: 'Penugasan mengajar', value: teacherAssignments.length || kurikulumSummary.schedules.length, hint: 'Sumber penugasan akademik', icon: Users, tone: 'violet' },
+      { label: 'Kelas mulai input rapor', value: progressRows.length ? startedProgress + ' / ' + progressRows.length : '—', hint: 'Progres dari Nilai Google Sheets', icon: BookOpen, tone: 'green' },
+      { label: 'Rata-rata finalisasi', value: avgFinalProgress === null ? '—' : avgFinalProgress + '%', hint: 'Persentase final per kelas', icon: CheckCircle2, tone: 'amber' }
+    ],
+    WAKA_KESISWAAN: [
+      { label: 'Catatan kedisiplinan', value: disciplineRows.length, hint: 'Catatan tersimpan', icon: ClipboardList, tone: 'blue' },
+      { label: 'Perlu tindak lanjut', value: disciplineOpen.length, hint: 'Kasus belum selesai', icon: Activity, tone: 'amber' },
+      { label: 'Ekstrakurikuler aktif', value: countWhere(extracurricularRows, (row) => row.status === 'Aktif'), hint: 'Kegiatan tersimpan', icon: Award, tone: 'green' },
+      { label: 'SPMB menunggu', value: kesiswaanPending.length, hint: 'Keputusan atau dokumen', icon: Users, tone: 'violet' }
+    ],
+    WAKASEK_HUBIN: [
+      { label: 'MoU / PKS aktif', value: activeAgreements.length, hint: 'Kerja sama sekolah', icon: Handshake, tone: 'blue' },
+      { label: 'Mitra DUDI aktif', value: activePartners.length, hint: 'Direktori mitra', icon: Users, tone: 'violet' },
+      { label: 'Program Hubin berjalan', value: activePrograms.length, hint: 'Program dan sinkronisasi', icon: Activity, tone: 'amber' },
+      { label: 'Lowongan BKK aktif', value: activeJobs.length, hint: 'Informasi lowongan', icon: BriefcaseBusiness, tone: 'green' }
+    ],
+    KAPROG: [
+      { label: 'Penempatan PKL', value: kaprogActivePlacements.length, hint: 'Penempatan program keahlian', icon: GraduationCap, tone: 'blue' },
+      { label: 'Usulan mitra / PKS', value: kaprogProposals.length, hint: 'Usulan jurusan tersimpan', icon: Handshake, tone: 'violet' },
+      { label: 'Perawatan terbuka', value: kaprogOpenMaintenance.length, hint: 'Kartu perawatan bengkel/lab', icon: Activity, tone: 'amber' },
+      { label: 'Usulan alat / bahan', value: kaprogPendingProcurements.length, hint: 'Antrean Bendahara', icon: BriefcaseBusiness, tone: 'green' }
+    ],
+    GURU_BK: [
+      { label: 'Catatan pembinaan', value: bkGuidance.length, hint: 'Catatan layanan BK', icon: ClipboardList, tone: 'blue' },
+      { label: 'Perlu tindak lanjut', value: bkOpenGuidance.length, hint: 'Pembinaan belum selesai', icon: Activity, tone: 'amber' },
+      { label: 'Prestasi tercatat', value: countWhere(bkPoints, (row) => row.kind === 'Prestasi'), hint: 'Poin prestasi', icon: Award, tone: 'green' },
+      { label: 'Rekomendasi aktif', value: bkActiveWarnings.length, hint: 'Rekomendasi peringatan', icon: FileText, tone: 'violet' }
+    ],
+    SISWA: [
+      { label: 'Kehadiran terekam', value: studentToday.length, hint: 'Rekaman hari ini', icon: CalendarDays, tone: 'blue' },
+      { label: 'Rata-rata nilai', value: (() => { const scores = (studentSummary?.grades || []).map((item) => Number(item.score)).filter(Number.isFinite); return scores.length ? fmt(scores.reduce((sum,score)=>sum+score,0)/scores.length) : '—'; })(), hint: 'Semester aktif', icon: BookOpen, tone: 'violet' },
+      { label: 'Tugas aktif', value: studentLearning.filter((row) => row.status === 'PUBLISHED').length, hint: 'Materi/tugas tersedia', icon: ClipboardList, tone: 'amber' },
+      { label: 'Jurnal PKL', value: studentJournal.length, hint: 'Jurnal tersimpan', icon: Activity, tone: 'green' }
+    ]
+  };
+  const roleSummaryGroups = roles.filter((role) => ROLE_SUMMARY_META[role]).map((role) => ({
+    role, label: ROLE_SUMMARY_META[role].label, stats: dynamicStats[role] || [],
     scopeLabel: role === 'KAPROG'
       ? 'Cakupan Program Keahlian: ' + ((user?.jurusanCodes || []).join(', ') || 'Belum ditetapkan oleh Admin')
       : ''
-  }));
-  const hasAnyData = teacherSubjects.length > 0 || Boolean(homeroomData) || roleSummaryGroups.length > 0;
+  })).filter((group) => group.stats.length > 0);
+  const hasAnyData = teacherSubjects.length > 0 || Boolean(homeroomData) ||
+    roleSummaryGroups.some((group) => group.stats.some((item) => item.value !== 0 && item.value !== '—'));
   const periodLabel = term
     ? `${term.academicYear} · ${String(term.semester).toUpperCase() === 'GENAP' ? 'Genap' : 'Ganjil'}`
     : 'Periode aktif';
