@@ -391,7 +391,7 @@ export default function DigitalAttendancePreviewPage() {
   const nowSlot = Math.floor(clock / (QR_ROTATION_SECONDS * 1000));
   const secondsRemaining = QR_ROTATION_SECONDS - Math.floor((clock / 1000) % QR_ROTATION_SECONDS);
   const activeQrValue = qrSession ? JSON.stringify({
-    app: 'TH-PRESENSI-PREVIEW',
+    app: 'TH-PRESENSI',
     sessionId: qrSession.sessionId,
     slot: nowSlot,
     nonce: qrSession.nonce,
@@ -802,7 +802,7 @@ export default function DigitalAttendancePreviewPage() {
             <div className="attendance-eyebrow"><span className="attendance-live-dot"/><span>SMK TUTWURI HANDAYANI</span><span className="hidden text-white/35 sm:inline">/</span><span className="hidden sm:inline">DIGITAL CAMPUS</span></div>
             <div className="mt-3 flex flex-wrap items-center gap-3">
               <h1>Presensi Digital</h1>
-              <span className="attendance-preview-chip"><ShieldCheck size={12}/> PREVIEW</span>
+              <span className="attendance-preview-chip"><ShieldCheck size={12}/> VALIDASI SERVER</span>
             </div>
             <p className="attendance-hero-copy">Satu pusat kendali kehadiran siswa dan guru. Pantau presensi sekolah, pembelajaran, kegiatan PKL, hingga dinas luar dalam satu alur.</p>
             <div className="attendance-hero-tags">
@@ -913,7 +913,7 @@ export default function DigitalAttendancePreviewPage() {
               <label className="block"><span className="form-label">Untuk siapa</span><select value={schoolQrTarget} onChange={(event) => setSchoolQrTarget(event.target.value)} className="field-control"><option value="SISWA">Siswa</option><option value="GURU">Guru & Pegawai</option></select></label>
               <label className="block"><span className="form-label">Jenis presensi</span><select value={schoolQrAction} onChange={(event) => setSchoolQrAction(event.target.value)} className="field-control"><option value="MASUK">Masuk</option><option value="PULANG">Pulang</option></select></label>
             </div>
-            <div className="mt-4 flex flex-wrap gap-2"><button type="button" onClick={() => openQrSession(schoolQrTarget, schoolQrAction)} className="button-primary inline-flex items-center gap-2"><QrCode size={16}/>Tampilkan QR dinamis</button><button type="button" onClick={() => { setQrSession(null); setScanValue(''); }} className="button-secondary">Akhiri sesi</button></div>
+            <div className="mt-4 flex flex-wrap gap-2"><button type="button" onClick={() => openQrSession(schoolQrTarget, schoolQrAction)} className="button-primary inline-flex items-center gap-2"><QrCode size={16}/>Tampilkan QR dinamis</button><button type="button" onClick={() => { closeQrSession(); setScanValue(''); }} className="button-secondary">Akhiri sesi</button></div>
             <div className="mt-4 rounded-xl bg-canvas p-3 text-xs leading-5 text-muted"><p className="font-semibold text-ink">Aturan yang digunakan</p><p className="mt-1">QR berputar tiap {QR_ROTATION_SECONDS} detik · validasi sesi · identitas dari akun login · satu akun tidak boleh memakai sesi yang sama dua kali.</p></div>
           </SectionCard>
 
@@ -929,7 +929,7 @@ export default function DigitalAttendancePreviewPage() {
             ) : <div className="rounded-xl bg-canvas px-4 py-12 text-center"><QrCode size={26} className="mx-auto text-slate-300"/><p className="mt-2 text-sm font-semibold text-ink">Belum ada QR aktif</p><p className="mt-1 text-xs text-muted">Buka sesi untuk menampilkan QR yang berganti otomatis.</p></div>}
           </SectionCard>
 
-          <SectionCard title="Simulasi scan siswa / guru" description="Masukkan hasil pindai QR untuk validasi server. Lokasi GPS diperiksa untuk presensi di lingkungan sekolah.">
+          <SectionCard title="Validasi hasil scan QR" description="Masukkan hasil pindai QR untuk validasi server. Lokasi GPS diperiksa untuk presensi di lingkungan sekolah.">
             {qrSession && qrSession.target !== 'MAPEL' ? (
               <>
                 <div className="grid gap-3 sm:grid-cols-2">
@@ -973,7 +973,7 @@ export default function DigitalAttendancePreviewPage() {
             <p className="mt-3 text-[11px] leading-5 text-muted">Jadwal blok, jam ke-berapa, ruang, dan status praktik perlu diambil dari modul Jadwal KBM yang belum memiliki kontrak API terstruktur pada GAS saat ini.</p>
           </SectionCard>
 
-          <SectionCard title="QR sesi pelajaran" description="QR berisi identitas sesi dan penugasan. Perubahan token tiap 15 detik.">
+          <SectionCard title="QR sesi pelajaran" description="QR berisi identitas sesi dan penugasan. Token berubah tiap 15 detik, sedangkan validitas sesi diperiksa server.">
             {qrSession?.target === 'MAPEL' ? (
               <div className="flex flex-col items-center text-center">
                 <div className="attendance-qr-frame"><QRCodeSVG value={activeQrValue} size={220} level="M" title="QR sesi mata pelajaran"/></div>
@@ -983,7 +983,7 @@ export default function DigitalAttendancePreviewPage() {
             ) : <div className="rounded-xl bg-canvas px-4 py-12 text-center"><QrCode size={26} className="mx-auto text-slate-300"/><p className="mt-2 text-sm font-semibold text-ink">Sesi belum dibuka</p><p className="mt-1 text-xs text-muted">Pilih penugasan, lalu buka QR sesi pelajaran.</p></div>}
           </SectionCard>
 
-          <SectionCard title="Simulasi pemindaian siswa" description="Daftar siswa dibatasi otomatis ke kelas yang sedang menjalankan sesi.">
+          <SectionCard title="Validasi hasil pemindaian" description="Daftar siswa dibatasi otomatis ke kelas yang sedang menjalankan sesi.">
             {qrSession?.target === 'MAPEL' ? (
               <>
                 <label className="block"><span className="form-label">Siswa</span><select value={selectedStudent} onChange={(event) => setSelectedStudent(event.target.value)} className="field-control">{students.filter((item) => String(item.classId) === String(qrSession.classId)).map((item) => <option key={item.studentId} value={item.studentId}>{item.fullName} · {item.nis || 'Tanpa NIS'}</option>)}</select></label>
@@ -1003,7 +1003,7 @@ export default function DigitalAttendancePreviewPage() {
             ) : <p className="rounded-xl bg-canvas p-4 text-xs leading-5 text-muted">Belum ada sesi mapel yang aktif.</p>}
           </SectionCard>
 
-          <SectionCard title="Presensi sesi mata pelajaran" description="Catatan QR mapel tersimpan dalam daftar preview dan dapat diekspor.">
+          <SectionCard title="Presensi sesi mata pelajaran" description="Catatan QR mapel tersimpan di Google Sheets dan dapat diekspor.">
             <div className="max-h-72 space-y-2 overflow-y-auto">
               {records.filter((item) => item.channel === 'QR MAPEL' && item.date === date).length ? records.filter((item) => item.channel === 'QR MAPEL + GPS' && item.date === date).map((item) => <div key={item.id} className="flex items-center justify-between gap-3 rounded-lg bg-canvas p-3"><div className="min-w-0"><p className="truncate text-xs font-semibold text-ink">{item.personName}</p><p className="mt-1 truncate text-[10px] text-muted">{item.className} · {item.detail}</p></div><div className="shrink-0 text-right"><StatusPill status={item.status}/><p className="mt-1 text-[10px] text-muted">{formatTime(item.timestamp)}</p></div></div>) : <p className="py-7 text-center text-xs text-muted">Belum ada presensi mapel pada tanggal ini.</p>}
             </div>
