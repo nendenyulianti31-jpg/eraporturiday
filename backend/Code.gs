@@ -306,7 +306,7 @@ function listTeachingSchedules_(data, user) {
   const term = getActiveTerm_(data || {});
   const roles = normalizeRoleList_(user.roles);
   let rows = getRows_('JadwalKBM').filter(function (row) {
-    return String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
+    return String(row.academicYear || '').trim() === term.academicYear && String(row.semester || '').trim().toUpperCase() === term.semester;
   });
   const canViewAll = ['ADMIN', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM'].some(function (role) {
     return roles.indexOf(role) !== -1;
@@ -314,7 +314,7 @@ function listTeachingSchedules_(data, user) {
   if (!canViewAll) {
     const allowedAssignments = Object.create(null);
     const assignmentsForTerm = getRows_('Pengampu').filter(function (item) {
-      return String(item.academicYear) === term.academicYear && String(item.semester) === term.semester;
+      return String(item.academicYear || '').trim() === term.academicYear && String(item.semester || '').trim().toUpperCase() === term.semester;
     });
     if (roles.indexOf('GURU_MAPEL') !== -1) {
       // Gunakan sumber penugasan yang sama dengan modul Guru Mapel agar
@@ -337,7 +337,7 @@ function listTeachingSchedules_(data, user) {
   const subjects = getRows_('Mapel');
   const users = getRows_('Users');
   const assignmentCatalog = canViewAll ? assignments.filter(function (item) {
-    return String(item.academicYear) === term.academicYear && String(item.semester) === term.semester;
+    return String(item.academicYear || '').trim() === term.academicYear && String(item.semester || '').trim().toUpperCase() === term.semester;
   }).map(function (item) {
     const classRecord = classes.find(function (entry) { return String(entry.classId) === String(item.classId); });
     const subject = subjects.find(function (entry) { return String(entry.subjectId) === String(item.subjectId); });
@@ -388,7 +388,7 @@ function saveTeachingSchedule_(data, user) {
   const term = getActiveTerm_(data);
   return withWriteLock_(function () {
     const assignment = findByField_('Pengampu', 'assignmentId', assignmentId, false);
-    if (!assignment || String(assignment.academicYear) !== term.academicYear || String(assignment.semester) !== term.semester) {
+    if (!assignment || String(assignment.academicYear || '').trim() !== term.academicYear || String(assignment.semester || '').trim().toUpperCase() !== term.semester) {
       throw apiError_('INVALID_ASSIGNMENT', 'Penugasan guru tidak ditemukan pada tahun ajaran dan semester aktif.');
     }
     const existing = scheduleId ? findById_('JadwalKBM', scheduleId) : null;
@@ -3340,7 +3340,7 @@ function getTeacherGradeList_(data, user) {
   getRows_('NilaiAsesmen').filter(function (row) {
     const student = studentById[String(row.studentId || '').trim()];
     return student && String(row.classId || '').trim() === String(student.classId || '').trim() && String(row.subjectId || '').trim() === subjectId &&
-      String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
+      String(row.academicYear || '').trim() === term.academicYear && String(row.semester || '').trim().toUpperCase() === term.semester;
   }).forEach(function (row) {
     const studentKey = String(row.studentId || '').trim();
     if (assessmentMap[studentKey]) {
@@ -3351,7 +3351,7 @@ function getTeacherGradeList_(data, user) {
   getRows_('Nilai').filter(function (row) {
     const student = studentById[String(row.studentId || '').trim()];
     return student && String(row.classId || '').trim() === String(student.classId || '').trim() && String(row.subjectId || '').trim() === subjectId &&
-      String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
+      String(row.academicYear || '').trim() === term.academicYear && String(row.semester || '').trim().toUpperCase() === term.semester;
   }).forEach(function (grade) {
     const studentKey = String(grade.studentId || '').trim();
     if (gradeMap[studentKey]) {
@@ -3583,7 +3583,7 @@ function saveTeacherGrade_(data, user) {
     if (!subject || !toBoolean_(subject.isActive)) throw apiError_('NOT_FOUND', 'Mata pelajaran tidak ditemukan atau tidak aktif.');
     const matchingGrades = getRows_('Nilai').filter(function (row) {
       return String(row.studentId) === studentId && String(row.subjectId) === subjectId && String(row.classId) === String(student.classId) &&
-        String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
+        String(row.academicYear || '').trim() === term.academicYear && String(row.semester || '').trim().toUpperCase() === term.semester;
     });
     if (matchingGrades.length > 1) {
       throw apiError_('DATA_INCONSISTENT', 'Ditemukan lebih dari satu data nilai untuk siswa, mapel, kelas, dan semester ini. Periksa sheet Nilai sebelum menyimpan.');
@@ -4160,7 +4160,7 @@ function getGradeCompleteness_(data, homeroomUser) {
   });
 
   const grades = getRows_('Nilai').filter(function (row) {
-    return String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
+    return String(row.academicYear || '').trim() === term.academicYear && String(row.semester || '').trim().toUpperCase() === term.semester;
   });
   const gradeByKey = Object.create(null);
   grades.forEach(function (grade) {
@@ -4276,15 +4276,15 @@ function getHomeroomDashboard_(data, user) {
   });
   const finalScores = finalGrades.map(function (row) { return Number(row.finalScore); });
   const attendanceRows = getRows_('Absensi').filter(function (row) {
-    return String(row.academicYear) === term.academicYear && String(row.semester) === term.semester &&
+    return String(row.academicYear || '').trim() === term.academicYear && String(row.semester || '').trim().toUpperCase() === term.semester &&
       Boolean(studentById[String(row.studentId || '').trim()]);
   });
   const extracurricularRows = getRows_('Ekskul').filter(function (row) {
-    return String(row.academicYear) === term.academicYear && String(row.semester) === term.semester &&
+    return String(row.academicYear || '').trim() === term.academicYear && String(row.semester || '').trim().toUpperCase() === term.semester &&
       Boolean(studentById[String(row.studentId || '').trim()]);
   });
   const p5Rows = getRows_('P5').filter(function (row) {
-    return String(row.academicYear) === term.academicYear && String(row.semester) === term.semester &&
+    return String(row.academicYear || '').trim() === term.academicYear && String(row.semester || '').trim().toUpperCase() === term.semester &&
       Boolean(studentById[String(row.studentId || '').trim()]);
   });
 
@@ -4633,7 +4633,7 @@ function generateHomeroomNarrative_(studentId, classId, term) {
   const student = findUniqueEntityById_('Siswa', studentId);
   const grades = getRows_('Nilai').filter(function (row) {
     return String(row.studentId) === studentId && String(row.classId) === classId &&
-      String(row.academicYear) === term.academicYear && String(row.semester) === term.semester &&
+      String(row.academicYear || '').trim() === term.academicYear && String(row.semester || '').trim().toUpperCase() === term.semester &&
       String(row.status || '').toUpperCase() === 'FINAL';
   }).map(function (row) { return Number(row.finalScore); }).filter(function (score) {
     return Number.isFinite(score) && score >= 0 && score <= 100;
@@ -4641,12 +4641,12 @@ function generateHomeroomNarrative_(studentId, classId, term) {
   const average = grades.length ? grades.reduce(function (sum, score) { return sum + score; }, 0) / grades.length : null;
   const attendanceRows = getRows_('Absensi').filter(function (row) {
     return String(row.studentId) === studentId && String(row.classId) === classId &&
-      String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
+      String(row.academicYear || '').trim() === term.academicYear && String(row.semester || '').trim().toUpperCase() === term.semester;
   });
   const alpha = attendanceRows.length ? Number(attendanceRows[0].alphaDays || 0) : 0;
   const p5Rows = getRows_('P5').filter(function (row) {
     return String(row.studentId) === studentId && String(row.classId) === classId &&
-      String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
+      String(row.academicYear || '').trim() === term.academicYear && String(row.semester || '').trim().toUpperCase() === term.semester;
   });
   const predicates = Object.create(null);
   p5Rows.forEach(function (row) {
@@ -4740,7 +4740,7 @@ function saveP5_(data, user) {
     } else {
       const sameTheme = getRows_('P5').filter(function (row) {
         return String(row.studentId) === studentId && String(row.classId) === classId &&
-          String(row.academicYear) === term.academicYear && String(row.semester) === term.semester &&
+          String(row.academicYear || '').trim() === term.academicYear && String(row.semester || '').trim().toUpperCase() === term.semester &&
           String(row.theme || '').trim().toLowerCase() === theme.toLowerCase();
       });
       if (sameTheme.length > 1) {
@@ -5241,7 +5241,7 @@ function buildStudentReport_(studentId, classId, term, owned, teacherPreviewOpti
   const teacherPreviewSubjectId = teacherPreviewOptions ? String(teacherPreviewOptions.subjectId || '') : '';
   const allStudentTermGrades = getRows_('Nilai').filter(function (row) {
     return String(row.studentId) === studentId && String(row.classId) === classId &&
-      String(row.academicYear) === term.academicYear && String(row.semester) === term.semester &&
+      String(row.academicYear || '').trim() === term.academicYear && String(row.semester || '').trim().toUpperCase() === term.semester &&
       (!teacherPreviewSubjectId || String(row.subjectId) === teacherPreviewSubjectId);
   });
   // Guru tetap dapat melihat baris mapelnya saat belum ada nilai yang disimpan,
@@ -5450,24 +5450,24 @@ function buildStudentReport_(studentId, classId, term, owned, teacherPreviewOpti
   });
   const matchingAttendance = getRows_('Absensi').filter(function (row) {
     return String(row.studentId) === studentId && String(row.classId) === classId &&
-      String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
+      String(row.academicYear || '').trim() === term.academicYear && String(row.semester || '').trim().toUpperCase() === term.semester;
   });
   if (matchingAttendance.length > 1) {
     throw apiError_('DATA_INCONSISTENT', 'Rapor tidak dapat dibuat karena ditemukan data absensi ganda untuk siswa ini. Periksa sheet Absensi.');
   }
   const attendance = matchingAttendance[0] || { sakitDays: 0, izinDays: 0, alphaDays: 0 };
   const extracurriculars = getRows_('Ekskul').filter(function (row) {
-    return String(row.studentId) === studentId && String(row.classId) === classId && String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
+    return String(row.studentId) === studentId && String(row.classId) === classId && String(row.academicYear || '').trim() === term.academicYear && String(row.semester || '').trim().toUpperCase() === term.semester;
   });
   const savedP5Themes = homeroomP5ThemeListFromValue_(getSettingsObject_()[homeroomP5ThemeSettingKey_(classId, term)] || '');
   const p5Records = getRows_('P5').filter(function (row) {
-    return String(row.studentId) === studentId && String(row.classId) === classId && String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
+    return String(row.studentId) === studentId && String(row.classId) === classId && String(row.academicYear || '').trim() === term.academicYear && String(row.semester || '').trim().toUpperCase() === term.semester;
   }).map(function (row) {
     return String(row.theme || '').trim() ? row : Object.assign({}, row, { theme: savedP5Themes[0] || '' });
   });
   const matchingNotes = getRows_('CatatanWali').filter(function (row) {
     return String(row.studentId) === studentId && String(row.classId) === classId &&
-      String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
+      String(row.academicYear || '').trim() === term.academicYear && String(row.semester || '').trim().toUpperCase() === term.semester;
   });
   if (matchingNotes.length > 1) {
     throw apiError_('DATA_INCONSISTENT', 'Rapor tidak dapat dibuat karena ditemukan catatan wali kelas ganda untuk siswa ini. Periksa sheet CatatanWali.');
