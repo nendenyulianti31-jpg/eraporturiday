@@ -845,6 +845,18 @@ button:focus-visible, a:focus-visible { outline-color: rgba(20,50,92,.42); }
 @media (prefers-reduced-motion: reduce) {
   .pkl-modal-backdrop, .pkl-assessment-modal { animation: none !important; }
 }
+/* Admin group capsules hug their label and stay left-aligned. */
+.sidebar-scroll-area .sidebar-section-label {
+  width: fit-content;
+  max-width: 100%;
+  flex: 0 0 auto;
+  justify-content: flex-start;
+  text-align: left;
+}
+.sidebar-scroll-area .sidebar-section-label > span {
+  flex: 0 1 auto;
+  text-align: left;
+}
 .sidebar-section-label {
   @apply flex min-w-0 max-w-full items-center rounded-full border border-line bg-white px-2 text-[9px] font-bold uppercase text-slate-500;
   height: 26px;
