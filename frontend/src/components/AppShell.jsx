@@ -149,24 +149,23 @@ const iconMap = {
 };
 
 const adminMenuGroups = [
-  { label: 'Ringkasan', items: [{ id: 'overview', label: 'Ringkasan', icon: LayoutDashboard }] },
-  { label: 'Data Sekolah & Integrasi', items: [
-    { id: 'settings', label: 'Sekolah & Periode', icon: Settings2 },
+  { label: 'Operator', items: [
+    { id: 'overview', label: 'Ringkasan', icon: LayoutDashboard },
     { id: 'Jurusan', label: 'Jurusan', icon: GraduationCap },
     { id: 'Kelas', label: 'Kelas & Wali', icon: School },
     { id: 'Siswa', label: 'Siswa', icon: ContactRound },
-    { id: 'operatorDapodik', label: 'Operator Dapodik', icon: Database }
-  ] },
-  { label: 'Akademik', items: [
+    { id: 'operatorDapodik', label: 'Operator Dapodik', icon: Database },
     { id: 'Mapel', label: 'Mata Pelajaran', icon: BookOpen },
     { id: 'Pengampu', label: 'Penugasan', icon: ClipboardList },
     { id: 'elective', label: 'Mapel Pilihan', icon: Users },
+    { id: 'lock', label: 'Kunci Semester', icon: Lock },
+    { id: 'settings', label: 'Pengaturan', icon: Settings2 }
   ] },
   { label: 'Pengguna', items: [
-    { id: 'users', label: 'Pengguna & Guru', icon: Users },
+    { id: 'users', label: 'Guru & Tendik', icon: Users },
+    { id: 'usersStudents', label: 'Siswa', icon: GraduationCap },
     { id: 'switch', label: 'Tukar Akses', icon: ArrowLeftRight }
-  ] },
-  { label: 'Pengendalian', items: [{ id: 'lock', label: 'Kunci Semester', icon: Lock }] },
+  ] }
 ];
 
 const adminPreviewPaths = {
@@ -187,7 +186,7 @@ const adminPreviewPaths = {
 };
 
 function adminMenuPath(id) {
-  return adminPreviewPaths[id] || (id === 'overview' ? '/admin' : '/admin?section=' + encodeURIComponent(id));
+  return adminPreviewPaths[id] || (id === 'overview' ? '/admin' : id === 'usersStudents' ? '/admin?section=users&account=students' : id === 'users' ? '/admin?section=users&account=staff' : '/admin?section=' + encodeURIComponent(id));
 }
 
 function ProfileAvatar({ gender, roles = [], className = 'h-9 w-9' }) {
@@ -392,9 +391,9 @@ export default function AppShell() {
     : (new URLSearchParams(location.search).get('section') || 'overview');
   const activeAdminItem = adminMenuGroups.flatMap((group) => group.items).find((item) => item.id === adminSection);
   const activeAdminGroup = adminMenuGroups.find((group) => group.items.some((item) => item.id === adminSection))?.label || 'Ringkasan';
-  // Semua kelompok menu terbuka saat pertama kali masuk. Setiap kelompok
-  // dapat dilipat sendiri tanpa menutup kelompok menu lainnya.
-  const [expandedAdminGroups, setExpandedAdminGroups] = useState(() => new Set(adminMenuGroups.map((group) => group.label)));
+  // Menu dikelompokkan agar sidebar ringkas; hanya grup aktif yang dibuka.
+  const [expandedAdminGroups, setExpandedAdminGroups] = useState(() => new Set(['Operator']));
+  useEffect(() => { const activeGroup = adminMenuGroups.find((group) => group.items.some((item) => item.id === adminSection))?.label; if (activeGroup) setExpandedAdminGroups((current) => new Set([...current, activeGroup])); }, [adminSection]);
   function toggleAdminGroup(label) {
     setExpandedAdminGroups((current) => {
       const next = new Set(current);
@@ -480,11 +479,8 @@ export default function AppShell() {
   }, [navItems, isAssignedPklMentor]);
   // Sidebar semua role memakai perilaku yang sama dengan Admin:
   // setiap grup dapat dibuka atau dilipat secara independen.
-  const [expandedStaffGroups, setExpandedStaffGroups] = useState(() => new Set([
-    'Ringkasan', 'Pembelajaran', 'Pengelolaan Rapor', 'Presensi',
-    'Kesiswaan & BK', 'Hubungan Industri & Program Keahlian',
-    'Manajemen Sekolah', 'Keuangan', 'Portal Siswa'
-  ]));
+  const [expandedStaffGroups, setExpandedStaffGroups] = useState(() => new Set(['Ringkasan']));
+  useEffect(() => { const activeGroup = staffNavGroups.find((group) => group.items.some((item) => { const [path, query] = item.to.split('?'); return location.pathname === path && (query ? location.search === '?' + query : !location.search); }))?.label; if (activeGroup) setExpandedStaffGroups((current) => new Set([...current, activeGroup])); }, [location.pathname, location.search, staffNavGroups]);
   function toggleStaffGroup(label) {
     setExpandedStaffGroups((current) => {
       const next = new Set(current);
