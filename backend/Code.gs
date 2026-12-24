@@ -107,8 +107,8 @@ const SIAKAD_MODULE_ACCESS = Object.freeze({
   'siswa.learningMaterials': { read: ['ADMIN', 'SISWA', 'GURU_MAPEL'], write: ['ADMIN', 'GURU_MAPEL'] },
   'siswa.learningSubmissions': { read: ['ADMIN', 'SISWA', 'GURU_MAPEL'], write: ['ADMIN', 'SISWA'] },
   'presensi.config': { read: ['ADMIN', 'WAKA_KURIKULUM', 'KEPALA_SEKOLAH'], write: ['ADMIN', 'WAKA_KURIKULUM'] },
-  'presensi.sessions': { read: ['ADMIN', 'WAKA_KURIKULUM'], write: ['ADMIN', 'WAKA_KURIKULUM'] },
-  'presensi.piketAssignments': { read: ['ADMIN', 'WAKA_KURIKULUM', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK'], write: ['ADMIN', 'WAKA_KURIKULUM'] },
+  'presensi.sessions': { read: ['ADMIN', 'WAKA_KURIKULUM', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'KAPROG', 'WAKASEK_HUBIN', 'WAKA_KESISWAAN'], write: ['ADMIN', 'WAKA_KURIKULUM'] },
+  'presensi.piketAssignments': { read: ['ADMIN', 'WAKA_KURIKULUM', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'KAPROG', 'WAKASEK_HUBIN', 'WAKA_KESISWAAN'], write: ['ADMIN', 'WAKA_KURIKULUM'] },
   'presensi.pklSites': { read: ['ADMIN', 'SISWA', 'WAKA_KURIKULUM', 'WAKASEK_HUBIN', 'KAPROG'], write: ['ADMIN', 'WAKA_KURIKULUM', 'WAKASEK_HUBIN'] },
   'presensi.requests': { read: ['ADMIN', 'SISWA', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'STAF_TU', 'KEPALA_TU', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'BENDAHARA', 'KEPALA_SEKOLAH'], write: ['ADMIN', 'SISWA', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'STAF_TU'] },
   'presensi.audit': { read: ['ADMIN', 'STAF_TU', 'KEPALA_TU', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'KEPALA_SEKOLAH'], write: ['ADMIN', 'STAF_TU', 'WAKA_KURIKULUM'] },
@@ -2704,6 +2704,27 @@ function getStudentRecordForAccount_(user) {
   }) || null;
 }
 
+function isActiveStudentPiketSessionAllowed_(record, username) {
+  if (String(record.target || '') !== 'SISWA' || String(record.status || '').toUpperCase() !== 'AKTIF') return false;
+  if (Number(record.expiresAt || 0) <= Date.now()) return false;
+  const now = new Date();
+  const today = Utilities.formatDate(now, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  const minute = Number(Utilities.formatDate(now, Session.getScriptTimeZone(), 'H')) * 60 +
+    Number(Utilities.formatDate(now, Session.getScriptTimeZone(), 'm'));
+  const assignments = getRows_('DataSIAKAD').filter(function (row) {
+    return String(row.moduleKey || '') === 'presensi.piketAssignments';
+  }).map(parseSIAKADPayload_);
+  return assignments.some(function (item) {
+    if (String(item.username || '').trim().toLowerCase() !== String(username || '').trim().toLowerCase()) return false;
+    if (String(item.status || '') !== 'Aktif' || (String(item.date || '') !== 'ALL' && String(item.date || '') !== today)) return false;
+    const start = String(item.startTime || '06:30').split(':').map(Number);
+    const end = String(item.endTime || '15:30').split(':').map(Number);
+    const startMinute = (Number(start[0]) || 0) * 60 + (Number(start[1]) || 0);
+    const endMinute = (Number(end[0]) || 0) * 60 + (Number(end[1]) || 0);
+    return minute >= startMinute && minute <= endMinute;
+  });
+}
+
 function listSIAKADRecords_(data, user) {
   const access = getSIAKADModulePolicy_(data.moduleKey, user, 'read');
   const roles = access.roles;
@@ -2757,6 +2778,8 @@ function listSIAKADRecords_(data, user) {
       records = records.filter(function (record) {
         return String(record.username || '').trim().toLowerCase() === username;
       });
+    } else if (access.key === 'presensi.sessions') {
+      records = records.filter(function (record) { return isActiveStudentPiketSessionAllowed_(record, username); });
     } else if (access.key === 'hubin.mentorAssignments') {
       records = records.filter(function (record) {
         return String(record.username || '').trim().toLowerCase() === username;
@@ -2779,6 +2802,9 @@ function listSIAKADRecords_(data, user) {
       records = records.filter(function (record) {
         return String(record.username || '').trim().toLowerCase() === username;
       });
+    } else if (!privileged && access.key === 'presensi.sessions') {
+      const username = String(user.username || '').trim().toLowerCase();
+      records = records.filter(function (record) { return isActiveStudentPiketSessionAllowed_(record, username); });
     }
   }
   return { moduleKey: access.key, records: records };
