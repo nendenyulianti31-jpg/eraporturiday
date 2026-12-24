@@ -12,7 +12,7 @@ const WRITE_ACTIONS = new Set([
   'auth.switchAccess.end',
   'admin.settings.update', 'admin.loginImage.upload', 'admin.loginImage.delete', 'admin.users.create', 'admin.users.update', 'admin.users.resetPassword',
   'admin.switchAccess.start', 'admin.crud.create', 'admin.crud.update', 'admin.crud.delete',
-  'stafftu.students.create', 'stafftu.students.update',
+  'stafftu.students.create', 'stafftu.students.update', 'schedule.save', 'schedule.delete',
   'admin.students.importCsv', 'admin.semester.setLock', 'admin.elective.groups.save', 'admin.elective.groups.delete',
   'teacher.grade.save', 'teacher.grade.save.bulk', 'teacher.grade.finalize', 'teacher.tp.save', 'teacher.tp.assess', 'teacher.tp.assess.bulk',
   'homeroom.profile.update', 'homeroom.pkl.save', 'homeroom.attendance.save', 'homeroom.extracurricular.save', 'homeroom.p5.save', 'homeroom.note.save'
@@ -240,7 +240,10 @@ export const api = {
   getCompleteness: (academicYear, semester, token) => apiCall('admin.grade.completeness', { academicYear, semester }, token),
   electiveGroups: (token) => apiCall('admin.elective.groups.list', {}, token),
   saveElectiveGroup: (payload, token) => apiCall('admin.elective.groups.save', payload, token),
-  deleteElectiveGroup: (groupId, token) => apiCall('admin.elective.groups.delete', { groupId }, token)
+  deleteElectiveGroup: (groupId, token) => apiCall('admin.elective.groups.delete', { groupId }, token),
+  listTeachingSchedules: (term, token) => apiCall('schedule.list', term || {}, token),
+  saveTeachingSchedule: (record, scheduleId, token) => apiCall('schedule.save', { record, scheduleId: scheduleId || '' }, token),
+  deleteTeachingSchedule: (scheduleId, token) => apiCall('schedule.delete', { scheduleId }, token)
 };
 
 // API Guru Mata Pelajaran
