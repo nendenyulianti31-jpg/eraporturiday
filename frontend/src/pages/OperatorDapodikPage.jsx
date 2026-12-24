@@ -545,7 +545,7 @@ export default function OperatorDapodikPage() {
           </div>
           <div className="flex flex-wrap gap-2">
             {activeModule === 'siswa' && <span className="inline-flex min-h-10 items-center rounded-lg border border-line bg-slate-50 px-3 text-xs text-muted">Sumber: master siswa Google Sheets</span>}
-            <button type="button" onClick={() => exportCsv(filteredRows, 'dapodik-' + activeModule + '.csv', columns) className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button>
+            <button type="button" onClick={() => exportCsv(filteredRows, 'dapodik-' + activeModule + '.csv', columns)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button>
           </div>
         </div>
 
