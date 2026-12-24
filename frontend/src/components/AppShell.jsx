@@ -455,27 +455,33 @@ export default function AppShell() {
     });
   }, [roles, isAssignedStudentPiket]);
   const staffNavGroups = useMemo(() => {
-    const definitions = roles.includes('STAF_TU') ? [
-      { label: 'Ringkasan', match: (item) => item.to === '/dashboard' },
-      { label: 'Presensi Online', match: (item) => item.to === '/presensi-online' },
+    // Gabungkan seluruh kelompok menu dari semua role yang dimiliki akun.
+    // Dua menu umum selalu berada di urutan pertama untuk setiap role.
+    const definitions = [
+      { label: 'Ringkasan', match: (item) => item.to === '/dashboard' || item.to === '/siswa' },
+      { label: 'Presensi Online', match: (item) => item.to === '/presensi-online' }
+    ];
+
+    if (roles.includes('STAF_TU')) definitions.push(
       { label: 'Tugas dari Kepala TU', match: (item) => item.to === '/tu?module=tugas' },
       { label: 'Data Siswa & GTK', match: (item) => ['/tu?module=master','/tu?module=gtk','/tu?module=dokumen','/tu?module=arsip-dokumen'].includes(item.to) },
       { label: 'Administrasi & Rekap', match: (item) => ['/tu?module=ppdb','/tu?module=presensi','/tu?module=buku'].includes(item.to) }
-    ] : roles.includes('KEPALA_TU') ? [
-      { label: 'Ringkasan', match: (item) => item.to === '/dashboard' },
-      { label: 'Presensi Online', match: (item) => item.to === '/presensi-online' },
+    );
+
+    if (roles.includes('KEPALA_TU')) definitions.push(
       { label: 'Supervisi TU', match: (item) => ['/kepala-tu?module=monitoring','/kepala-tu?module=persetujuan','/kepala-tu?module=laporan'].includes(item.to) },
       { label: 'Administrasi Siswa', match: (item) => ['/kepala-tu?module=master','/kepala-tu?module=mutasi','/kepala-tu?module=ppdb'].includes(item.to) },
       { label: 'Surat & Kepegawaian', match: (item) => ['/kepala-tu?module=surat','/kepala-tu?module=arsip'].includes(item.to) },
-      { label: 'Sarana & Prasarana', match: (item) => ['/kepala-tu?module=inventaris','/kepala-tu?module=ruangan'].includes(item.to) },
-    ] : roles.includes('WAKA_KURIKULUM') ? [
-      { label: 'Ringkasan', match: (item) => item.to === '/dashboard' },
-      { label: 'Presensi Online', match: (item) => item.to === '/presensi-online' },
+      { label: 'Sarana & Prasarana', match: (item) => ['/kepala-tu?module=inventaris','/kepala-tu?module=ruangan'].includes(item.to) }
+    );
+
+    if (roles.includes('WAKA_KURIKULUM')) definitions.push(
       { label: 'Pengelolaan Akademik', match: (item) => ['/waka-kurikulum?module=jadwal','/waka-kurikulum?module=beban','/waka-kurikulum?module=erapor','/waka-kurikulum?module=kalender'].includes(item.to) },
       { label: 'Presensi Guru & Siswa', match: (item) => ['/waka-kurikulum?module=presensi','/waka-kurikulum?module=aturan','/presensi-monitoring','/presensi-siswa-piket'].includes(item.to) }
-    ] : [
-      { label: 'Ringkasan', match: (item) => item.to === '/dashboard' || item.to === '/siswa' },
-      { label: 'Presensi Online', match: (item) => item.to === '/presensi-online' },
+    );
+
+    const generalRoles = ['GURU_MAPEL','WALI_KELAS','BENDAHARA','KEPALA_SEKOLAH','WAKA_KESISWAAN','WAKASEK_HUBIN','KAPROG','GURU_BK','SISWA'];
+    if (roles.some((role) => generalRoles.includes(role))) definitions.push(
       { label: 'Pembelajaran', match: (item) => item.to.startsWith('/teacher') },
       { label: 'Pengelolaan Rapor', match: (item) => item.to.startsWith('/homeroom/') },
       { label: 'Monitoring Presensi', match: (item) => ['/presensi-monitoring', '/presensi-siswa-piket'].includes(item.to) },
@@ -484,7 +490,8 @@ export default function AppShell() {
       { label: 'Manajemen Sekolah', match: (item) => ['/tu', '/kepala-tu', '/kepala-sekolah', '/waka-kurikulum'].some((path) => item.to === path || item.to.startsWith(path + '?')) },
       { label: 'Keuangan', match: (item) => item.to.startsWith('/bendahara') },
       { label: 'Portal Siswa', match: (item) => item.to === '/siswa' }
-    ];
+    );
+
     const resolved = definitions.map((group) => ({
       label: group.label,
       items: navItems.filter(group.match)
@@ -506,7 +513,7 @@ export default function AppShell() {
         return true;
       })
     })).filter((group) => group.items.length > 0);
-  }, [navItems, isAssignedPklMentor]);
+  }, [roles, navItems, isAssignedPklMentor]);
   // Sidebar semua role memakai perilaku yang sama dengan Admin:
   // setiap grup dapat dibuka atau dilipat secara independen.
   const [expandedStaffGroups, setExpandedStaffGroups] = useState(() => new Set(roles.includes('STAF_TU') ? ['Ringkasan', 'Manajemen Sekolah'] : ['Ringkasan']));
