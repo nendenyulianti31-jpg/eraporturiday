@@ -336,7 +336,7 @@ export default function WakaKurikulumPage() {
     anchor.download = filename;
     anchor.click();
     URL.revokeObjectURL(url);
-    notify('CSV berhasil dibuat.');
+    notify('CSV berhasil diekspor.');
   }
 
   function renderDashboard() {
@@ -344,13 +344,13 @@ export default function WakaKurikulumPage() {
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Jadwal terisi" value="92%" helper="Slot KBM contoh" icon={CalendarDays}/>
         <StatCard label="Jam mengajar terjadwal" value={plannedJp + ' JP'} helper="Akumulasi data guru contoh" icon={Users} tone="violet"/>
-        <StatCard label="Kelas lengkap input e-Rapor" value={classesReady + '/' + RAPOR_PROGRESS.length} helper="Seluruh mapel sudah mulai diinput" icon={BookOpen} tone="emerald"/>
+        <StatCard label="Kelas lengkap input e-Rapor" value={classesReady + '/' + reportProgress.length} helper="Seluruh mapel sudah mulai diinput" icon={BookOpen} tone="emerald"/>
         <StatCard label="Progres finalisasi e-Rapor" value={finalProgress + '%'} helper="Rata-rata progres per kelas" icon={ShieldCheck} tone="amber"/>
       </section>
       <section className="grid gap-4 xl:grid-cols-[1.2fr_1fr]">
         <div className="rounded-2xl border border-line bg-white p-4 shadow-sm sm:p-5">
           <div className="flex items-center justify-between gap-2"><div><h2 className="text-sm font-bold text-ink">Progres e-Rapor per kelas</h2><p className="mt-1 text-xs text-muted">Jumlah mapel yang sudah final dibandingkan total mapel · data simulasi</p></div><button type="button" onClick={() => openModule('erapor')} className="text-xs font-semibold text-brand-700">Lihat detail <ChevronRight size={14} className="inline"/></button></div>
-          <div className="mt-4 space-y-3">{RAPOR_PROGRESS.slice(0,4).map((item) => { const percent = Math.round(item.final / item.subjectCount * 100); return <div key={item.id}><div className="mb-1 flex justify-between gap-2 text-xs"><span className="font-semibold text-ink">{item.className}</span><span className="tabular-nums text-muted">{item.final}/{item.subjectCount} mapel final</span></div><div className="h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-brand-600" style={{ width: percent + '%' }}/></div></div>; })}</div>
+          <div className="mt-4 space-y-3">{reportLoading ? <Empty text="Memuat progres e-Rapor dari Google Sheets…"/> : reportProgress.slice(0,4).map((item) => { const percent = item.subjectCount ? Math.round(item.final / item.subjectCount * 100) : 0; return <div key={item.id}><div className="mb-1 flex justify-between gap-2 text-xs"><span className="font-semibold text-ink">{item.className}</span><span className="tabular-nums text-muted">{item.final}/{item.subjectCount} mapel final</span></div><div className="h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-brand-600" style={{ width: percent + '%' }}/></div></div>; })}</div>
         </div>
         <div className="rounded-2xl border border-line bg-white p-4 shadow-sm sm:p-5">
           <div className="flex items-center gap-2"><AlertCircleIcon/><h2 className="text-sm font-bold text-ink">Perlu tindak lanjut</h2></div>
@@ -396,22 +396,13 @@ export default function WakaKurikulumPage() {
 
   function renderTeacherLoad() {
     return <div className="space-y-4">
-      <div><h2 className="text-base font-bold text-ink">Pembagian Jam Mengajar</h2><p className="mt-1 text-xs text-muted">Ringkasan jam terjadwal dan sebaran kelas per guru. Angka bukan batas beban kerja resmi.</p></div>
-      <div className="rounded-2xl border border-line bg-white p-4 shadow-sm">
-        <div className="mb-3 flex flex-col gap-2 sm:flex-row"><label className="relative min-w-0 flex-1"><Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/><input value={loadQuery} onChange={(event) => setLoadQuery(event.target.value)} className="field-control min-h-10 pl-9" placeholder="Cari nama guru, mapel, atau kelas..."/></label><button type="button" onClick={() => exportCsv('pembagian-jam-mengajar-preview.csv', filteredLoads)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button><button type="button" onClick={() => openLoadForm()} className="button-primary min-h-10 gap-2"><Plus size={15}/>Tambah Pembagian</button></div>
-        {loadFormOpen && <form onSubmit={saveLoad} className="mb-4 rounded-xl border border-brand-200 bg-brand-50/30 p-4">
-          <div className="mb-3 flex items-center justify-between gap-2"><div><h3 className="text-sm font-bold text-ink">{loadEditingId ? 'Edit Pembagian Jam' : 'Tambah Pembagian Jam Mengajar'}</h3><p className="mt-0.5 text-[11px] text-muted">Isi guru, mapel, kelas, dan jumlah JP sesuai pembagian kurikulum.</p></div><button type="button" onClick={() => setLoadFormOpen(false)} className="icon-button" aria-label="Tutup formulir"><X size={16}/></button></div>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            <label className="block"><span className="mb-1 block text-xs font-semibold text-muted">Nama guru</span><input required list="waka-load-teachers" value={loadForm.teacher} onChange={(e) => setLoadForm((v) => ({...v,teacher:e.target.value}))} placeholder="Pilih / ketik nama guru" className="field-control min-h-10"/><datalist id="waka-load-teachers">{[...new Set(teacherLoads.map((item) => item.teacher))].map((name) => <option key={name} value={name}/>)}</datalist></label>
-            <label className="block"><span className="mb-1 block text-xs font-semibold text-muted">Mata pelajaran</span><input required value={loadForm.subject} onChange={(e) => setLoadForm((v) => ({...v,subject:e.target.value}))} placeholder="Nama mata pelajaran" className="field-control min-h-10"/></label>
-            <label className="block"><span className="mb-1 block text-xs font-semibold text-muted">Kelompok / Program</span><select value={loadForm.major} onChange={(e) => setLoadForm((v) => ({...v,major:e.target.value}))} className="field-control min-h-10"><option>Umum</option><option>RPL</option><option>TKR</option><option>TPM</option><option>Lintas Jurusan</option></select></label>
-            <label className="block sm:col-span-2"><span className="mb-1 block text-xs font-semibold text-muted">Kelas yang diampu</span><input required value={loadForm.classes} onChange={(e) => setLoadForm((v) => ({...v,classes:e.target.value}))} placeholder="Contoh: X-RPL.1, XI-RPL.1" className="field-control min-h-10"/></label>
-            <label className="block"><span className="mb-1 block text-xs font-semibold text-muted">Jumlah JP</span><input required type="number" min="1" max="48" value={loadForm.jp} onChange={(e) => setLoadForm((v) => ({...v,jp:e.target.value}))} className="field-control min-h-10"/></label>
-            <label className="block"><span className="mb-1 block text-xs font-semibold text-muted">Status pembagian</span><select value={loadForm.status} onChange={(e) => setLoadForm((v) => ({...v,status:e.target.value}))} className="field-control min-h-10"><option>Terjadwal</option><option>Perlu Konfirmasi</option></select></label>
-          </div>
-          <div className="mt-3 flex flex-wrap justify-end gap-2"><button type="button" onClick={() => setLoadFormOpen(false)} className="button-secondary min-h-10">Batal</button><button type="submit" className="button-primary min-h-10 gap-2"><CheckCircle2 size={15}/>Simpan Pembagian</button></div>
-        </form>}
-        <div className="overflow-x-auto"><table className="w-full min-w-[790px] text-left text-sm"><thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr>{['Nama guru', 'Mata pelajaran', 'Kelompok', 'Kelas', 'Total JP', 'Status', 'Aksi'].map((x) => <th key={x} className="px-4 py-3">{x}</th>)}</tr></thead><tbody className="divide-y divide-line">{filteredLoads.map((item) => <tr key={item.id}><td className="px-4 py-3 font-semibold text-ink">{item.teacher}</td><td className="px-4 py-3">{item.subject}</td><td className="px-4 py-3">{item.major}</td><td className="px-4 py-3 text-xs">{item.classes}</td><td className="px-4 py-3 font-bold tabular-nums">{item.jp} JP</td><td className="px-4 py-3"><Status value={item.status}/></td><td className="px-4 py-3"><div className="flex gap-1"><button type="button" onClick={() => openLoadForm(item)} className="icon-button" aria-label="Edit pembagian"><Pencil size={15}/></button><button type="button" onClick={() => deleteLoad(item)} className="icon-button text-rose-700" aria-label="Hapus pembagian"><Trash2 size={15}/></button></div></td></tr>)}</tbody></table>{!filteredLoads.length && <Empty/>}</div>
+      <div><h2 className="text-base font-bold text-ink">Pembagian Jam Mengajar</h2><p className="mt-1 text-xs text-muted">Ringkasan jam yang sudah tercantum pada Jadwal KBM aktif. Penugasan dasarnya berasal dari Google Sheets.</p></div>
+      <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm">
+        <div className="flex flex-col gap-2 border-b border-line p-4 sm:flex-row sm:items-center sm:justify-between">
+          <label className="relative min-w-0 flex-1"><Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/><input value={loadQuery} onChange={(event) => setLoadQuery(event.target.value)} className="field-control min-h-10 pl-9" placeholder="Cari nama guru, mapel, atau kelas..."/></label>
+          <button type="button" onClick={() => exportCsv('pembagian-jam-mengajar.csv', filteredLoads)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button>
+        </div>
+        {scheduleLoading ? <Empty text="Memuat penugasan dan jadwal dari Google Sheets…"/> : <div className="overflow-x-auto"><table className="w-full min-w-[760px] text-left text-sm"><thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr>{['Nama guru','Mata pelajaran','Program','Kelas','JP terjadwal','Status'].map((x)=><th key={x} className="px-4 py-3">{x}</th>)}</tr></thead><tbody className="divide-y divide-line">{filteredLoads.map((item)=><tr key={item.id}><td className="px-4 py-3 font-semibold text-ink">{item.teacher}</td><td className="px-4 py-3">{item.subject}</td><td className="px-4 py-3">{item.major}</td><td className="px-4 py-3 text-xs">{item.classes}</td><td className="px-4 py-3 font-bold tabular-nums">{item.jp} JP</td><td className="px-4 py-3"><Status value={item.status}/></td></tr>)}</tbody></table>{!filteredLoads.length&&<Empty text="Belum ada jadwal yang terhubung dengan penugasan aktif."/>}</div>}
       </div>
     </div>;
   }
@@ -420,8 +411,8 @@ export default function WakaKurikulumPage() {
     return <div className="space-y-4">
       <div><h2 className="text-base font-bold text-ink">Monitoring e-Rapor</h2><p className="mt-1 text-xs text-muted">Pantau jumlah mapel yang sudah input, masih draft, dan sudah final per kelas.</p></div>
       <div className="rounded-2xl border border-line bg-white p-4 shadow-sm">
-        <div className="mb-3 flex flex-col gap-2 sm:flex-row"><label className="relative min-w-0 flex-1"><Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/><input value={progressQuery} onChange={(event) => setProgressQuery(event.target.value)} className="field-control min-h-10 pl-9" placeholder="Cari kelas atau guru..."/></label><button type="button" onClick={() => exportCsv('monitoring-erapor-preview.csv', filteredProgress)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button></div>
-        <div className="space-y-3">{filteredProgress.map((item) => { const percent = Math.round(item.final / item.subjectCount * 100); return <div key={item.id} className="rounded-xl border border-line p-3"><div className="flex flex-wrap items-center justify-between gap-2"><div><strong className="text-sm text-ink">{item.className}</strong><p className="mt-0.5 text-[11px] text-muted">Koordinator contoh: {item.teacher} · Pembaruan {dateLabel(item.lastUpdate)}</p></div><strong className="text-sm tabular-nums text-ink">{percent}% final</strong></div><div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-brand-600" style={{width:percent+'%'}}/></div><div className="mt-2 flex flex-wrap gap-2 text-[11px] text-muted"><span>{item.input}/{item.subjectCount} mapel mulai diinput</span><span>·</span><span>{item.draft} draft</span><span>·</span><span>{item.final} final</span></div></div>; })}{!filteredProgress.length && <Empty/>}</div>
+        <div className="mb-3 flex flex-col gap-2 sm:flex-row"><label className="relative min-w-0 flex-1"><Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/><input value={progressQuery} onChange={(event) => setProgressQuery(event.target.value)} className="field-control min-h-10 pl-9" placeholder="Cari kelas atau guru..."/></label><button type="button" onClick={() => exportCsv('monitoring-erapor.csv', filteredProgress)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button></div>
+        <div className="space-y-3">{filteredProgress.map((item) => { const percent = Math.round(item.final / item.subjectCount * 100); return <div key={item.id} className="rounded-xl border border-line p-3"><div className="flex flex-wrap items-center justify-between gap-2"><div><strong className="text-sm text-ink">{item.className}</strong><p className="mt-0.5 text-[11px] text-muted">Koordinator contoh: {item.teacher} · Pembaruan {dateLabel(item.lastUpdate)}</p></div><strong className="text-sm tabular-nums text-ink">{percent}% final</strong></div><div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-brand-600" style={{width:percent+'%'}}/></div><div className="mt-2 flex flex-wrap gap-2 text-[11px] text-muted"><span>{item.input}/{item.subjectCount} mapel mulai diinput</span><span>·</span><span>{item.draft} draft</span><span>·</span><span>{item.final} final</span></div></div>; })}{!reportLoading && !filteredProgress.length && <Empty text={reportError || 'Belum ada data penilaian pada periode aktif.'}/ >}</div>
       </div>
     </div>;
   }
@@ -517,16 +508,7 @@ export default function WakaKurikulumPage() {
       onSubmit={submitScheduleEdit}
       submitLabel="Simpan Perubahan"
     />}
-    {loadEditModal && <Modal
-      key={'load-edit-' + loadEditingId}
-      title={loadEditModal.title}
-      description="Perbarui penugasan guru, mata pelajaran, kelas, dan jumlah jam pelajaran."
-      fields={loadEditModal.fields}
-      record={loadEditModal.record}
-      onClose={() => { setLoadEditModal(null); setLoadEditingId(null); }}
-      onSubmit={submitLoadEdit}
-      submitLabel="Simpan Perubahan"
-    />}
+
   </div>;
 }
 
