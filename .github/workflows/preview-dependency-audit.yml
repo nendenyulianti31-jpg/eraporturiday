@@ -11,6 +11,7 @@ on:
   push:
     branches:
       - preview/staf-tu-student-master-api
+      - preview/dependency-security-test
     paths:
       - 'frontend/package.json'
       - 'frontend/package-lock.json'
@@ -37,8 +38,8 @@ jobs:
         run: npm install --package-lock-only --ignore-scripts
       - name: Record installed direct dependency versions
         run: npm ls --depth=0
-      - name: Check non-breaking audit fixes without applying them
-        run: npm audit fix --dry-run --ignore-scripts > npm-audit-fix-dry-run.txt 2>&1 || true
+      - name: Build frontend
+        run: npm ci --ignore-scripts && npm run build
       - name: Run npm audit
         id: audit
         continue-on-error: true
@@ -50,7 +51,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: frontend-npm-audit-report
-          path: |\n            frontend/npm-audit-report.json\n            frontend/npm-audit-fix-dry-run.txt
+          path: frontend/npm-audit-report.json
           if-no-files-found: warn
-
-# Audit workflow is mirrored on the preview base branch for pull-request events.
