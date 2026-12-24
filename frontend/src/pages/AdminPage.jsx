@@ -169,7 +169,8 @@ export default function AdminPage() {
   const [modal, setModal] = useState(null);
   const [busy, setBusy] = useState(false);
   const [studentAccountsBusy, setStudentAccountsBusy] = useState(false);
-  const [userAccountTab, setUserAccountTab] = useState('staff');
+  const [userAccountTab, setUserAccountTab] = useState(searchParams.get('account') === 'students' ? 'students' : 'staff');
+  useEffect(() => { if (section === 'users') setUserAccountTab(searchParams.get('account') === 'students' ? 'students' : 'staff'); }, [section, searchParams]);
   const [studentAccountsPage, setStudentAccountsPage] = useState(1);
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
@@ -1436,8 +1437,8 @@ export default function AdminPage() {
       {section === 'users' && (
         <div className="space-y-4">
           <div className="flex w-full gap-2 rounded-xl border border-line bg-slate-100 p-1 sm:w-fit" role="tablist" aria-label="Jenis akun">
-            <button type="button" role="tab" aria-selected={userAccountTab === 'staff'} onClick={() => setUserAccountTab('staff')} className={`min-h-10 flex-1 rounded-lg px-4 text-sm font-semibold transition-colors sm:flex-none ${userAccountTab === 'staff' ? 'bg-white text-ink shadow-sm' : 'text-muted hover:text-ink'}`}>Guru &amp; Staf</button>
-            <button type="button" role="tab" aria-selected={userAccountTab === 'students'} onClick={() => setUserAccountTab('students')} className={`min-h-10 flex-1 rounded-lg px-4 text-sm font-semibold transition-colors sm:flex-none ${userAccountTab === 'students' ? 'bg-white text-ink shadow-sm' : 'text-muted hover:text-ink'}`}>Siswa</button>
+            <button type="button" role="tab" aria-selected={userAccountTab === 'staff'} onClick={() => { setUserAccountTab('staff'); const next = new URLSearchParams(searchParams); next.set('section','users'); next.set('account','staff'); setSearchParams(next); }} className={`min-h-10 flex-1 rounded-lg px-4 text-sm font-semibold transition-colors sm:flex-none ${userAccountTab === 'staff' ? 'bg-white text-ink shadow-sm' : 'text-muted hover:text-ink'}`}>Guru &amp; Staf</button>
+            <button type="button" role="tab" aria-selected={userAccountTab === 'students'} onClick={() => { setUserAccountTab('students'); const next = new URLSearchParams(searchParams); next.set('section','users'); next.set('account','students'); setSearchParams(next); }} className={`min-h-10 flex-1 rounded-lg px-4 text-sm font-semibold transition-colors sm:flex-none ${userAccountTab === 'students' ? 'bg-white text-ink shadow-sm' : 'text-muted hover:text-ink'}`}>Siswa</button>
           </div>
           {userAccountTab === 'staff' && (
             <section className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm">
