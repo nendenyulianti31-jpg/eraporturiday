@@ -317,9 +317,12 @@ function listTeachingSchedules_(data, user) {
       return String(item.academicYear) === term.academicYear && String(item.semester) === term.semester;
     });
     if (roles.indexOf('GURU_MAPEL') !== -1) {
-      assignmentsForTerm.filter(function (item) {
-        return String(item.teacherId) === String(user.userId);
-      }).forEach(function (item) { allowedAssignments[String(item.assignmentId)] = true; });
+      // Gunakan sumber penugasan yang sama dengan modul Guru Mapel agar
+      // filter jadwal konsisten dengan validasi assignment pada input nilai.
+      const teacherAssignments = getTeacherAssignments_(data || {}, user).assignments;
+      teacherAssignments.forEach(function (item) {
+        allowedAssignments[String(item.assignmentId)] = true;
+      });
     }
     if (roles.indexOf('WALI_KELAS') !== -1) {
       const ownClasses = getHomeroomClassRecords_(user).map(function (item) { return String(item.classId); });
