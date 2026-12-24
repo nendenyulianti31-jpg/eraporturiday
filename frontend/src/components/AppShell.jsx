@@ -8,7 +8,8 @@ import {
 import { useAuth } from '../AuthContext.jsx';
 import { USER_ROLE_LABELS } from '../adminConfig.js';
 import { api } from '../api.js';
-import { normalizePklMentorUsername, readPklMentorAssignments } from '../utils/pklMentorAccess.js';
+import { useSheetCollection } from '../utils/useSheetCollection.js';
+import { normalizePklMentorUsername } from '../utils/pklMentorAccess.js';
 import { isAssignedPiket, normalizePiketUsername, readPiketDutyAssignments } from '../utils/piketDutyAccess.js';
 import { DeleteManagerProvider } from './DeleteManager.jsx';
 import { ToastProvider } from './ui/Toast.jsx';
@@ -343,16 +344,11 @@ export default function AppShell() {
     const rawRoles = Array.isArray(user?.roles) ? user.roles : [];
     return [...new Set(rawRoles.map((role) => role === 'WAKA_HUMASTRI_KAPROG' ? 'KAPROG' : role))];
   }, [user?.roles]);
-  const [pklMentorAssignments, setPklMentorAssignments] = useState(() => readPklMentorAssignments());
-  useEffect(() => {
-    const refreshAssignments = () => setPklMentorAssignments(readPklMentorAssignments());
-    window.addEventListener('storage', refreshAssignments);
-    window.addEventListener('erapor:pkl-mentor-assignments', refreshAssignments);
-    return () => {
-      window.removeEventListener('storage', refreshAssignments);
-      window.removeEventListener('erapor:pkl-mentor-assignments', refreshAssignments);
-    };
-  }, []);
+  const { items: pklMentorAssignments } = useSheetCollection(
+    'hubin.mentorAssignments',
+    token,
+    ['ADMIN', 'WAKASEK_HUBIN', 'KAPROG', 'GURU_MAPEL'].some((role) => roles.includes(role))
+  );
   const currentUsername = normalizePklMentorUsername(user?.username);
   const isAssignedPklMentor = roles.includes('GURU_MAPEL') && Boolean(currentUsername) && pklMentorAssignments.some((item) =>
     normalizePklMentorUsername(item.username) === currentUsername && item.status === 'Aktif'
