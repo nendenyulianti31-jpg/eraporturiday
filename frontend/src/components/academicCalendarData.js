@@ -40,31 +40,3 @@ export const OFFICIAL_EVENTS = [
   { id: 'KMD-05', title: 'Pelaksanaan susulan TKA dan AN', startDate: '2026-11-16', endDate: '2026-11-29', source: 'national', category: 'TKA / AN', description: 'Pelaksanaan susulan TKA dan AN jenjang SMA/MA/SMK/MAK.' },
   { id: 'KMD-06', title: 'Pengumuman hasil TKA 2026', startDate: '2026-12-23', endDate: '2026-12-23', source: 'national', category: 'TKA / AN', description: 'Pengumuman hasil TKA Tahun 2026 dan penerbitan SHTKA resmi.' }
 ];
-
-const SCHOOL_EVENTS_KEY = 'erapor.academicCalendar.schoolEvents';
-
-export function readSchoolCalendarEvents() {
-  try {
-    const stored = window.localStorage.getItem(SCHOOL_EVENTS_KEY);
-    const parsed = stored ? JSON.parse(stored) : [];
-    return Array.isArray(parsed) ? parsed.filter((item) => item && item.source === 'school') : [];
-  } catch {
-    return [];
-  }
-}
-
-export function saveSchoolCalendarEvents(events) {
-  const safeEvents = Array.isArray(events)
-    ? events.filter((item) => item && item.source === 'school')
-    : [];
-  try {
-    window.localStorage.setItem(SCHOOL_EVENTS_KEY, JSON.stringify(safeEvents));
-    window.dispatchEvent(new CustomEvent('academic-calendar-updated'));
-  } catch {
-    // The preview remains usable if browser storage is unavailable.
-  }
-}
-
-export function getAcademicCalendarEvents() {
-  return [...OFFICIAL_EVENTS, ...readSchoolCalendarEvents()];
-}
