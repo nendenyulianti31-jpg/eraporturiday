@@ -397,12 +397,6 @@ export default function DigitalAttendancePreviewPage() {
     nonce: qrSession.nonce,
     target: qrSession.target,
     action: qrSession.action,
-    classId: qrSession.classId || '',
-    className: qrSession.className || '',
-    subjectName: qrSession.subjectName || '',
-    partnerName: qrSession.partnerName || '',
-    destination: qrSession.destination || '',
-    purpose: qrSession.purpose || '',
     classId: qrSession.classId || ''
   }) : '';
   const todayRecords = records.filter((item) => item.date === date);
@@ -451,7 +445,7 @@ export default function DigitalAttendancePreviewPage() {
     const current = attendanceConfig[0] || { id: 'attendance-rules', rules };
     setAttendanceConfig([{ ...current, id: 'attendance-rules', rules: current.rules || rules, schoolFence: fence, updatedAt: new Date().toISOString() }]);
     setSchoolFence(fence);
-    setNotice('Geofence sekolah tersimpan ke Google Sheets.');
+    setNotice('Titik geofence sekolah disimpan ke Google Sheets.');
     setError('');
   }
 
@@ -480,7 +474,7 @@ export default function DigitalAttendancePreviewPage() {
       ? items.map((item) => item.id === existing.id ? site : item)
       : [site, ...items]);
     setPartnerFence(site);
-    setNotice('Lokasi mitra PKL tersimpan ke Google Sheets.');
+    setNotice('Lokasi mitra PKL disimpan ke Google Sheets.');
     setError('');
   }
 
@@ -723,25 +717,19 @@ export default function DigitalAttendancePreviewPage() {
     }
     try {
       const position = await captureLocation('dinas luar');
-      setRecords((current) => [{
-        id: idValue('DINAS'),
-        date,
-        timestamp: new Date().toISOString(),
-        personType: 'GURU',
+      await api.presensiManualSubmit({
+        target: 'DINAS',
         personId: selectedTeacherRecord.userId,
-        personName: selectedTeacherRecord.fullName,
-        classId: '',
-        className: '—',
+        date,
         status: 'HADIR',
         action: 'DINAS LUAR',
-        channel: 'GPS + PERSETUJUAN MANUAL',
-        detail: tripDestination.trim() + ' · ' + tripPurpose.trim(),
+        reason: tripDestination.trim() + ' · ' + tripPurpose.trim(),
         latitude: position.latitude,
         longitude: position.longitude,
-        accuracy: position.accuracy,
-        actor: selectedTeacherRecord.fullName
-      }, ...current]);
-      setNotice('Catatan dinas luar berhasil dibuat pada simulasi.');
+        accuracy: position.accuracy
+      }, token);
+      await refreshRecords();
+      setNotice('Catatan dinas luar ' + selectedTeacherRecord.fullName + ' tersimpan ke Google Sheets.');
       setTripDestination('');
       setTripPurpose('');
     } catch (tripFailure) {
@@ -1072,8 +1060,8 @@ export default function DigitalAttendancePreviewPage() {
           </SectionCard>
 
           <SectionCard title="Pemantauan pembimbing" description="Pantau presensi GPS + selfie dan jurnal harian siswa kelas XII.">
-            <div className="grid grid-cols-2 gap-3"><div className="rounded-xl bg-canvas p-3"><p className="text-[10px] text-muted">Presensi PKL</p><p className="mt-1 text-xl font-bold text-ink">{records.filter((item) => item.channel === 'GPS MITRA + SELFIE' && item.date === date).length}</p></div><div className="rounded-xl bg-canvas p-3"><p className="text-[10px] text-muted">Jurnal</p><p className="mt-1 text-xl font-bold text-ink">{journalEntries.filter((item) => item.date === date).length}</p></div></div>
-            <div className="mt-3 space-y-2">{records.filter((item) => item.channel === 'GPS MITRA + SELFIE' && item.date === date).map((item) => <div key={item.id} className="flex items-center justify-between gap-2 rounded-lg border border-line p-3"><div><p className="text-xs font-semibold text-ink">{item.personName}</p><p className="mt-1 text-[10px] text-muted">{item.detail}</p></div><span className="text-[10px] font-semibold text-emerald-700">{item.action}</span></div>)}</div>
+            <div className="grid grid-cols-2 gap-3"><div className="rounded-xl bg-canvas p-3"><p className="text-[10px] text-muted">Presensi PKL</p><p className="mt-1 text-xl font-bold text-ink">{records.filter((item) => item.target === 'PKL' && item.date === date).length}</p></div><div className="rounded-xl bg-canvas p-3"><p className="text-[10px] text-muted">Jurnal</p><p className="mt-1 text-xl font-bold text-ink">{journalEntries.filter((item) => item.date === date).length}</p></div></div>
+            <div className="mt-3 space-y-2">{records.filter((item) => item.target === 'PKL' && item.date === date).map((item) => <div key={item.id} className="flex items-center justify-between gap-2 rounded-lg border border-line p-3"><div><p className="text-xs font-semibold text-ink">{item.personName}</p><p className="mt-1 text-[10px] text-muted">{item.detail}</p></div><span className="text-[10px] font-semibold text-emerald-700">{item.action}</span></div>)}</div>
           </SectionCard>
         </div>
       )}
