@@ -64,6 +64,7 @@ const PRIMARY_KEYS = Object.freeze({
 
 const ADMIN_CRUD_ENTITIES = Object.freeze(['Jurusan', 'Kelas', 'Siswa', 'Mapel', 'Pengampu', 'TemplateCP']);
 const SIAKAD_MODULE_ACCESS = Object.freeze({
+  'stafftu.gtkProfiles': { read: ['ADMIN', 'STAF_TU', 'KEPALA_TU'], write: ['ADMIN', 'STAF_TU'] },
   'stafftu.mutations': { read: ['ADMIN', 'STAF_TU', 'KEPALA_TU'], write: ['ADMIN', 'STAF_TU', 'KEPALA_TU'] },
   'stafftu.letters': { read: ['ADMIN', 'STAF_TU', 'KEPALA_TU'], write: ['ADMIN', 'STAF_TU', 'KEPALA_TU'] },
   'stafftu.applicants': { read: ['ADMIN', 'STAF_TU', 'KEPALA_TU', 'WAKA_KESISWAAN'], write: ['ADMIN', 'STAF_TU', 'KEPALA_TU', 'WAKA_KESISWAAN'] },
@@ -2376,11 +2377,44 @@ function assertAdminEntity_(entity) {
 
 function staffTuListGtk_() {
   const allowedRoles = ['GURU_MAPEL','WALI_KELAS','GURU_BK','KAPROG','KEPALA_TU','STAF_TU','BENDAHARA','KEPALA_SEKOLAH','WAKA_KURIKULUM','WAKA_KESISWAAN','WAKASEK_HUBIN'];
-  const records = getRows_('Users').filter(function (row) { return normalizeRoleList_(row.roles).some(function (role) { return allowedRoles.indexOf(role) !== -1; }); }).map(function (row) {
+  const users = getRows_('Users').filter(function (row) {
+    return normalizeRoleList_(row.roles).some(function (role) { return allowedRoles.indexOf(role) !== -1; });
+  }).map(function (row) {
     const item = publicUser_(row);
     return { userId:item.userId, username:item.username, fullName:item.fullName, gender:item.gender, roles:item.roles, isActive:item.isActive };
-  }).sort(function (a,b) { return String(a.fullName).localeCompare(String(b.fullName),'id'); });
-  return { records:records };
+  });
+  const profiles = getRows_('DataSIAKAD').filter(function (row) {
+    return String(row.moduleKey || '') === 'stafftu.gtkProfiles';
+  }).map(function (row) {
+    const profile = parseSIAKADPayload_(row);
+    if (!profile.id) profile.id = String(row.recordId).replace('stafftu.gtkProfiles::', '');
+    const linkedUser = users.find(function (item) {
+      return String(item.userId) === String(profile.linkedUserId || '');
+    });
+    return Object.assign({}, profile, {
+      userId: linkedUser ? linkedUser.userId : '',
+      username: linkedUser ? linkedUser.username : '',
+      gender: profile.gender || (linkedUser && linkedUser.gender) || '',
+      accountLinked: Boolean(linkedUser),
+      accountStatus: linkedUser ? (linkedUser.isActive ? 'Aktif' : 'Nonaktif') : 'Belum ditautkan',
+      roles: linkedUser ? linkedUser.roles : []
+    });
+  });
+  const linkedIds = Object.create(null);
+  profiles.forEach(function (profile) {
+    if (profile.linkedUserId) linkedIds[String(profile.linkedUserId)] = true;
+  });
+  users.forEach(function (item) {
+    if (linkedIds[String(item.userId)]) return;
+    profiles.push({
+      id: String(item.userId), linkedUserId: String(item.userId), userId: item.userId,
+      username: item.username, fullName: item.fullName, gender: item.gender,
+      role: item.roles.join(', '), roles: item.roles, status: item.isActive ? 'Aktif' : 'Nonaktif',
+      accountLinked: true, accountStatus: item.isActive ? 'Aktif' : 'Nonaktif', source: 'Users'
+    });
+  });
+  profiles.sort(function (a, b) { return String(a.fullName || '').localeCompare(String(b.fullName || ''), 'id'); });
+  return { records: profiles };
 }
 
 function staffTuListStudents_() {
@@ -3023,6 +3057,33 @@ function saveSIAKADRecord_(data, user) {
     if (allowedCodes.indexOf(String(record.program || '').trim().toUpperCase()) === -1) {
       throw apiError_('FORBIDDEN', 'Program keahlian di luar cakupan akun Kaprog.');
     }
+  }
+  if (access.key === 'stafftu.gtkProfiles') {
+    record.fullName = requiredString_(record.fullName, 'Nama GTK', 160);
+    record.role = requiredString_(record.role, 'Jabatan / tugas', 120);
+    record.status = String(record.status || 'Aktif') === 'Nonaktif' ? 'Nonaktif' : 'Aktif';
+    record.nik = String(record.nik || '').trim();
+    record.nip = String(record.nip || '').trim();
+    record.nuptk = String(record.nuptk || '').trim();
+    record.linkedUserId = String(record.linkedUserId || '').trim();
+    if (record.linkedUserId && !findByIdCached_('Users', record.linkedUserId)) {
+      throw apiError_('VALIDATION_ERROR', 'Akun yang ditautkan tidak ditemukan.');
+    }
+    const existingProfiles = getRows_('DataSIAKAD').filter(function (row) {
+      return String(row.moduleKey || '') === 'stafftu.gtkProfiles';
+    }).map(parseSIAKADPayload_);
+    ['nik', 'nip', 'nuptk'].forEach(function (field) {
+      if (!record[field]) return;
+      const duplicate = existingProfiles.some(function (item) {
+        return String(item.id) !== String(record.id) &&
+          String(item[field] || '').trim().toLowerCase() === record[field].toLowerCase();
+      });
+      if (duplicate) throw apiError_('VALIDATION_ERROR', field.toUpperCase() + ' sudah digunakan pada data GTK lain.');
+    });
+    const duplicateLink = record.linkedUserId && existingProfiles.some(function (item) {
+      return String(item.id) !== String(record.id) && String(item.linkedUserId || '') === record.linkedUserId;
+    });
+    if (duplicateLink) throw apiError_('VALIDATION_ERROR', 'Akun login tersebut sudah ditautkan ke data GTK lain.');
   }
   const payloadJson = JSON.stringify(record);
   if (payloadJson.length > 40000) throw apiError_('PAYLOAD_TOO_LARGE', 'Satu data modul maksimal 40 KB. Simpan berkas di Drive dan tautkan ID/URL-nya.');
