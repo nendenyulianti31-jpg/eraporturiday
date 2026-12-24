@@ -545,14 +545,11 @@ export default function StudentPortalPreviewPage() {
     <div className="space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl font-bold tracking-tight text-ink">Portal Siswa</h1>
-            <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-amber-800">Simulasi</span>
-          </div>
-          <p className="mt-1 text-sm text-muted">Pratinjau menu dan informasi yang dapat diakses siswa.</p>
+          <h1 className="text-2xl font-bold tracking-tight text-ink">Portal Siswa</h1>
+          <p className="mt-1 text-sm text-muted">Informasi akademik dan layanan siswa.</p>
         </div>
         <div className="inline-flex items-center gap-2 self-start rounded-xl border border-line bg-white px-3 py-2 text-xs font-medium text-muted">
-          <ShieldCheck size={15} className="text-emerald-600" /> {isAdminPreview ? "Mode uji coba Admin" : "Mode akun Siswa"}
+          <ShieldCheck size={15} className="text-emerald-600" /> Tahun Pelajaran {portalData.term?.academicYear || '—'}
         </div>
       </div>
 
@@ -570,12 +567,12 @@ export default function StudentPortalPreviewPage() {
         </div>
       </div>
 
+      {portalLoading && <div className="rounded-xl bg-canvas p-3 text-xs text-muted">Memuat data siswa dari Google Sheets…</div>}
+      {[portalError, attendanceError, learningMaterialsError, learningSubmissionsError, pklJournalErrorFromServer].filter(Boolean).length > 0 && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">{[portalError, attendanceError, learningMaterialsError, learningSubmissionsError, pklJournalErrorFromServer].filter(Boolean).join(' · ')}</div>}
       <div aria-live="polite">
         {renderContent()}
       </div>
-      <div className="rounded-xl border border-dashed border-amber-300 bg-amber-50/70 px-4 py-3 text-xs leading-5 text-amber-900">
-        <span className="font-semibold">Catatan preview:</span> Identitas dasar ditampilkan dari akun yang sedang login. Jadwal, nilai, kehadiran, tagihan, dan pengumuman masih data simulasi dan belum terhubung ke Google Sheets/GAS.
-      </div>
+
     </div>
   );
 }
