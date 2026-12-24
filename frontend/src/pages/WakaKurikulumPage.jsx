@@ -436,7 +436,7 @@ export default function WakaKurikulumPage() {
         <div className="mb-3 flex flex-col gap-2 sm:flex-row">
           <select value={day} onChange={(event) => setDay(event.target.value)} className="field-control min-h-10 sm:w-44">{DAYS.map((x) => <option key={x}>{x}</option>)}</select>
           <select value={classFilter} onChange={(event) => setClassFilter(event.target.value)} className="field-control min-h-10 sm:w-44">{CLASSES.map((x) => <option key={x}>{x}</option>)}</select>
-          <button type="button" onClick={() => exportCsv('jadwal-kbm.csv', filteredSchedule.map((item) => ({ ...scheduleView(item), start: timeLabel(item.start), end: timeLabel(item.end) }))) className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button>
+          <button type="button" onClick={() => exportCsv('jadwal-kbm.csv', filteredSchedule.map((item) => ({ ...scheduleView(item), start: timeLabel(item.start), end: timeLabel(item.end) }))) } className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button>
           <button type="button" onClick={() => openScheduleForm()} className="button-primary min-h-10 gap-2" disabled={!scheduleAssignments.length}><Plus size={15}/>Tambah Jadwal</button>
         </div>
         {scheduleFormOpen && <form onSubmit={saveSchedule} className="mb-4 rounded-xl border border-brand-200 bg-brand-50/30 p-4">
