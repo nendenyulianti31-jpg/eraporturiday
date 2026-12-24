@@ -105,6 +105,7 @@ const SIAKAD_MODULE_ACCESS = Object.freeze({
   'presensi.sessions': { read: ['ADMIN', 'WAKA_KURIKULUM'], write: ['ADMIN', 'WAKA_KURIKULUM'] },
   'presensi.pklSites': { read: ['ADMIN', 'SISWA', 'WAKA_KURIKULUM', 'WAKASEK_HUBIN', 'KAPROG'], write: ['ADMIN', 'WAKA_KURIKULUM', 'WAKASEK_HUBIN'] },
   'presensi.requests': { read: ['ADMIN', 'SISWA', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'STAF_TU', 'KEPALA_TU', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'BENDAHARA', 'KEPALA_SEKOLAH'], write: ['ADMIN', 'SISWA', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'STAF_TU'] },
+  'presensi.audit': { read: ['ADMIN', 'STAF_TU', 'KEPALA_TU', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'KEPALA_SEKOLAH'], write: ['ADMIN', 'STAF_TU', 'WAKA_KURIKULUM'] },
   'presensi.records': { read: ['ADMIN', 'SISWA', 'WAKA_KURIKULUM', 'KEPALA_TU', 'STAF_TU', 'BENDAHARA', 'WALI_KELAS', 'GURU_MAPEL', 'GURU_BK', 'KEPALA_SEKOLAH', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'KAPROG'], write: ['ADMIN', 'WAKA_KURIKULUM', 'STAF_TU'] }
 });
 const REFERENCE_SHEETS = Object.freeze(['Pengaturan', 'Jurusan', 'Kelas', 'Mapel', 'Pengampu', 'TemplateCP', 'KelompokMapelPilihan', 'PesertaMapelPilihan']);
@@ -277,6 +278,9 @@ function dispatchAuthenticated_(action, data, user) {
     case 'presensi.manual.submit':
       requireRole_(user, ['ADMIN', 'WAKA_KURIKULUM', 'STAF_TU']);
       return submitManualPresensi_(data, user);
+    case 'presensi.request.review':
+      requireRole_(user, ['ADMIN', 'KEPALA_TU', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'WALI_KELAS']);
+      return reviewPresensiRequest_(data, user);
     case 'presensi.selfie.upload':
       requireRole_(user, ['ADMIN', 'SISWA', 'WAKA_KURIKULUM']);
       return uploadPresensiSelfie_(data, user);
@@ -2532,6 +2536,51 @@ function submitPresensiQr_(data, user) {
     actorUserId: user.userId
   });
   return savePresensiRecord_(record, user);
+}
+
+function reviewPresensiRequest_(data, user) {
+  const requestId = requiredString_(data.id, 'ID pengajuan', 160);
+  const nextStatus = String(data.status || '').trim();
+  if (['Disetujui', 'Ditolak', 'Perlu Dilengkapi'].indexOf(nextStatus) === -1) {
+    throw apiError_('VALIDATION_ERROR', 'Status keputusan tidak valid.');
+  }
+  const note = String(data.note || '').slice(0, 1000);
+  return withWriteLock_(function () {
+    const row = getRows_('DataSIAKAD').find(function (item) {
+      return String(item.moduleKey) === 'presensi.requests' && String(item.recordId) === 'presensi.requests::' + requestId;
+    });
+    if (!row) throw apiError_('NOT_FOUND', 'Pengajuan presensi tidak ditemukan.');
+    const request = parseSIAKADPayload_(row);
+    const roles = normalizeRoleList_(user.roles);
+    const isAdmin = roles.indexOf('ADMIN') !== -1;
+    const isPrincipal = roles.indexOf('KEPALA_TU') !== -1;
+    const allowed = isAdmin || isPrincipal ||
+      (request.personType === 'SISWA' && roles.indexOf('WAKA_KESISWAAN') !== -1) ||
+      (request.personType !== 'SISWA' && roles.indexOf('WAKA_KURIKULUM') !== -1) ||
+      (request.type === 'Verifikasi PKL' && roles.indexOf('WAKASEK_HUBIN') !== -1) ||
+      (roles.indexOf('WALI_KELAS') !== -1 && String(request.classId || '') === String(user.classId || ''));
+    if (!allowed) throw apiError_('FORBIDDEN', 'Role ini tidak berwenang memutuskan pengajuan presensi tersebut.');
+    request.status = nextStatus;
+    request.reviewNote = note;
+    request.reviewedAt = nowIso_();
+    request.reviewedBy = user.fullName || user.username;
+    writeRecord_('DataSIAKAD', row._rowNumber, Object.assign({}, row, {
+      payloadJson: JSON.stringify(request), updatedAt: nowIso_(), updatedBy: user.userId
+    }));
+    try {
+      appendRecords_('DataSIAKAD', [{
+        recordId: 'presensi.audit::' + makeId_(), moduleKey: 'presensi.audit',
+        payloadJson: JSON.stringify({
+          id: makeId_(), action: 'Verifikasi pengajuan presensi', requestId: requestId,
+          status: nextStatus, performedBy: user.fullName || user.username,
+          date: Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd'),
+          detail: request.personName + ' · ' + request.type + ' · ' + nextStatus
+        }),
+        createdAt: nowIso_(), createdBy: user.userId, updatedAt: nowIso_(), updatedBy: user.userId
+      }]);
+    } catch (error) { console.warn('Audit verifikasi pengajuan presensi gagal ditulis: ' + error.message); }
+    return { id: requestId, request: request };
+  });
 }
 
 function submitManualPresensi_(data, user) {
