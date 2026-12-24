@@ -541,7 +541,7 @@ export default function OverviewPage() {
                 <h2 className="text-sm font-bold text-ink">Detail penilaian guru</h2>
                 <span className="text-[10px] text-muted">{teacherAssignments.length} penugasan aktif · {fmt(teacherStats.uniqueStudents)} siswa</span>
               </div>
-              <div className="grid grid-cols-3 divide-x divide-line">
+              <div className="grid siakad-auto-grid-compact divide-x-0 sm:divide-x divide-line">
                 {[
                   ['Rata-rata FINAL', teacherStats.average],
                   ['Tertinggi', teacherStats.highest],
@@ -576,7 +576,7 @@ export default function OverviewPage() {
               <Panel title="Kelengkapan rapor" icon={CheckCircle2} subtitle="Perbandingan nilai FINAL, DRAFT, dan yang belum diisi.">
                 <div className="grid min-w-0 gap-4">
                   <ProgressRing value={homeroom.completionPercent} label="Sudah final" detail={`${homeroom.finalized} dari ${homeroom.totalGradeEntries} entri penilaian telah difinalisasi.`}/>
-                  <div className="grid min-w-0 grid-cols-3 gap-2">
+                  <div className="grid min-w-0 siakad-auto-grid-compact gap-2">
                     {[
                       ['Final', homeroom.finalized, 'bg-emerald-500', 'text-emerald-700'],
                       ['Draft', homeroom.drafts, 'bg-blue-500', 'text-blue-700'],
@@ -617,7 +617,7 @@ export default function OverviewPage() {
               <>
               <div data-dashboard-enter className="grid gap-4 xl:grid-cols-2">
                 <Panel title="Rekap ketidakhadiran" icon={CalendarDays} subtitle="Akumulasi hari sakit, izin, dan tanpa keterangan seluruh kelas wali.">
-                  <div className="grid grid-cols-3 gap-2">
+                  <div className="grid siakad-auto-grid-compact gap-2">
                     {[
                       ['Sakit', attendance.sakitDays, 'bg-blue-50 text-blue-700'],
                       ['Izin', attendance.izinDays, 'bg-amber-50 text-amber-800'],
