@@ -2384,7 +2384,11 @@ function listSIAKADRecords_(data, user) {
     }
   } else if (roles.indexOf('GURU_MAPEL') !== -1 && roles.indexOf('ADMIN') === -1) {
     const username = String(user.username || '').trim().toLowerCase();
-    if (access.key === 'siswa.learningMaterials') {
+    if (access.key === 'hubin.mentorAssignments') {
+      records = records.filter(function (record) {
+        return String(record.username || '').trim().toLowerCase() === username;
+      });
+    } else if (access.key === 'siswa.learningMaterials') {
       records = records.filter(function (record) {
         return String(record.teacherUsername || '').trim().toLowerCase() === username;
       });
