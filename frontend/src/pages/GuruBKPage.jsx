@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useAuth } from '../AuthContext.jsx';
+import { useSheetCollection } from '../utils/useSheetCollection.js';
 import { useSearchParams } from 'react-router-dom';
 import Modal from '../components/Modal.jsx';
 import {
@@ -12,30 +13,6 @@ const MODULES = [
   { id: 'konseling', title: 'Riwayat Konseling (Rahasia)', icon: ClipboardList },
   { id: 'poin', title: 'Poin Pelanggaran & Prestasi', icon: Award },
   { id: 'peringatan', title: 'Rekomendasi Peringatan', icon: FilePenLine }
-];
-
-const STORE_KEY = 'erapor.preview.guruBK.v1';
-
-const INITIAL_GUIDANCE = [
-  { id: 'BK-PB-001', date: '2026-12-18', student: 'Rafi Maulana', nis: '26018', className: 'X-RPL.1', category: 'Kedisiplinan', reason: 'Perlu pembiasaan hadir tepat waktu', action: 'Kesepakatan target kehadiran dan evaluasi mingguan', status: 'Dalam Pembinaan', nextDate: '2026-12-28' },
-  { id: 'BK-PB-002', date: '2026-12-17', student: 'Nadia Putri', nis: '25027', className: 'XI-RPL.1', category: 'Karier', reason: 'Eksplorasi pilihan pendidikan setelah lulus', action: 'Pemetaan minat dan informasi jalur pendidikan', status: 'Perlu Tindak Lanjut', nextDate: '2027-01-08' },
-  { id: 'BK-PB-003', date: '2026-12-15', student: 'Fajar Ramadhan', nis: '25011', className: 'XI-TPM.1', category: 'Akademik', reason: 'Strategi belajar untuk mata pelajaran produktif', action: 'Rencana belajar mandiri dan koordinasi seperlunya', status: 'Selesai', nextDate: '' }
-];
-
-const INITIAL_COUNSELING = [
-  { id: 'BK-KS-001', date: '2026-12-18', student: 'Dinda Lestari', nis: '26024', className: 'X-TKR.1', sessionType: 'Individu', topic: 'Adaptasi belajar', privateNote: 'Siswa telah menyampaikan kendala belajar dan menyepakati langkah tindak lanjut.', followUp: 'Pemantauan perkembangan belajar', nextDate: '2027-01-05', status: 'Tindak Lanjut Terjadwal' },
-  { id: 'BK-KS-002', date: '2026-12-16', student: 'Bagas Pratama', nis: '26032', className: 'X-TKR.1', sessionType: 'Individu', topic: 'Perencanaan karier', privateNote: 'Diskusi minat, kekuatan, dan pilihan bidang kerja.', followUp: 'Inventori minat dan bakat', nextDate: '2027-01-12', status: 'Berjalan' }
-];
-
-const INITIAL_POINTS = [
-  { id: 'BK-PT-001', date: '2026-12-18', student: 'Rafi Maulana', nis: '26018', className: 'X-RPL.1', kind: 'Pelanggaran', category: 'Terlambat', points: 5, source: 'Catatan Kesiswaan', note: 'Tercatat pada rekap kedisiplinan.' },
-  { id: 'BK-PT-002', date: '2026-12-17', student: 'Dinda Lestari', nis: '26024', className: 'X-TKR.1', kind: 'Prestasi', category: 'Kehadiran penuh', points: 5, source: 'Wali Kelas', note: 'Rekap kedisiplinan kelas.' },
-  { id: 'BK-PT-003', date: '2026-12-16', student: 'Fajar Ramadhan', nis: '25011', className: 'XI-TPM.1', kind: 'Pelanggaran', category: 'Tidak mengikuti kegiatan tanpa keterangan', points: 8, source: 'Catatan Kesiswaan', note: 'Perlu ditinjau bersama wali kelas.' }
-];
-
-const INITIAL_WARNINGS = [
-  { id: 'BK-SP-001', letterNo: 'BK-RKM-001', date: '2026-12-18', student: 'Rafi Maulana', nis: '26018', className: 'X-RPL.1', level: 'Peringatan I', reason: 'Akumulasi catatan kedisiplinan', recommendation: 'Pembinaan lanjutan dan komunikasi dengan wali kelas', status: 'Menunggu Persetujuan Waka Kesiswaan' },
-  { id: 'BK-SP-002', letterNo: 'BK-RKM-002', date: '2026-12-10', student: 'Fajar Ramadhan', nis: '25011', className: 'XI-TPM.1', level: 'Teguran Tertulis', reason: 'Ketidakhadiran tanpa keterangan', recommendation: 'Pemantauan kehadiran bersama wali kelas', status: 'Disampaikan' }
 ];
 
 const GUIDANCE_FIELDS = [
@@ -86,23 +63,6 @@ const WARNING_FIELDS = [
   { name: 'recommendation', label: 'Rekomendasi pembinaan', type: 'textarea', required: true },
 ];
 
-function loadStore() {
-  if (typeof window === 'undefined') return null;
-  try {
-    const parsed = JSON.parse(window.localStorage.getItem(STORE_KEY) || 'null');
-    return parsed && typeof parsed === 'object' ? parsed : null;
-  } catch {
-    return null;
-  }
-}
-
-function saveStore(value) {
-  if (typeof window !== 'undefined') {
-    window.localStorage.setItem(STORE_KEY, JSON.stringify(value));
-    window.dispatchEvent(new CustomEvent('siakad:bk-recommendations-updated'));
-  }
-}
-
 function dateLabel(value) {
   if (!value) return '—';
   const date = new Date(value + 'T00:00:00');
@@ -135,16 +95,15 @@ function EmptyRow({ colSpan, children }) {
 }
 
 export default function GuruBKPage() {
-  const { user } = useAuth();
+  const { user, token } = useAuth();
   const isAdminPreview = user?.roles?.includes('ADMIN') === true;
   const [searchParams, setSearchParams] = useSearchParams();
   const activeModule = searchParams.get('module') || 'pembinaan';
   const selected = useMemo(() => MODULES.find((item) => item.id === activeModule), [activeModule]);
-  const stored = useMemo(() => loadStore(), []);
-  const [guidance, setGuidance] = useState(stored?.guidance || INITIAL_GUIDANCE);
-  const [counseling, setCounseling] = useState(stored?.counseling || INITIAL_COUNSELING);
-  const [points, setPoints] = useState(stored?.points || INITIAL_POINTS);
-  const [warnings, setWarnings] = useState(stored?.warnings || INITIAL_WARNINGS);
+  const { items: guidance, setItems: setGuidance, error: guidanceError } = useSheetCollection('bk.guidance', token);
+  const { items: counseling, setItems: setCounseling, error: counselingError } = useSheetCollection('bk.counseling', token);
+  const { items: points, setItems: setPoints, error: pointsError } = useSheetCollection('bk.points', token);
+  const { items: warnings, setItems: setWarnings, error: warningsError } = useSheetCollection('bk.warnings', token);
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('Semua Status');
   const [sort, setSort] = useState({ key: 'date', direction: 'desc' });
@@ -152,22 +111,7 @@ export default function GuruBKPage() {
   const [editingId, setEditingId] = useState(null);
   const [notice, setNotice] = useState('');
 
-  useEffect(() => {
-    const refreshRecommendations = () => {
-      const latest = loadStore();
-      if (Array.isArray(latest?.warnings)) setWarnings(latest.warnings);
-    };
-    window.addEventListener('storage', refreshRecommendations);
-    window.addEventListener('siakad:bk-recommendations-updated', refreshRecommendations);
-    return () => {
-      window.removeEventListener('storage', refreshRecommendations);
-      window.removeEventListener('siakad:bk-recommendations-updated', refreshRecommendations);
-    };
-  }, []);
 
-  function persist(next) {
-    saveStore(next);
-  }
 
   function notify(message) {
     setNotice(message);
@@ -280,8 +224,7 @@ export default function GuruBKPage() {
       points: modal.kind === 'point' ? next : points,
       warnings: modal.kind === 'warning' ? next : warnings
     };
-    persist(allNext);
-    notify('Data disimpan pada simulasi preview Guru BK.');
+    notify('Data tersimpan ke Google Sheets.');
     setModal(null);
     setEditingId(null);
   }
@@ -296,7 +239,7 @@ export default function GuruBKPage() {
     anchor.download = filename;
     anchor.click();
     URL.revokeObjectURL(url);
-    notify('CSV dibuat dari simulasi preview.');
+    notify('CSV berhasil diekspor.');
   }
 
   function tools(placeholder, options = []) {
@@ -372,7 +315,7 @@ export default function GuruBKPage() {
     return (
       <div className="space-y-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div><h2 className="text-base font-bold text-ink">Poin Pelanggaran & Prestasi</h2><p className="mt-1 text-xs text-muted">Rekap catatan poin dari Kesiswaan, Wali Kelas, Guru Mapel, dan pembina kegiatan. Data ini belum tersinkron otomatis.</p></div>
+          <div><h2 className="text-base font-bold text-ink">Poin Pelanggaran & Prestasi</h2><p className="mt-1 text-xs text-muted">Rekap poin yang dikelola Guru BK dan disimpan di Google Sheets.</p></div>
           <div className="flex gap-2"><button type="button" onClick={() => exportCsv('poin-pelanggaran-prestasi-preview.csv',filteredPoints)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button><button type="button" onClick={() => openCreate('point')} className="button-primary min-h-10 gap-2"><Plus size={15}/>Tambah Catatan</button></div>
         </div>
         {tools('Cari siswa, NIS, kelas, kategori, atau sumber...', ['Pelanggaran', 'Prestasi'])}
@@ -387,8 +330,7 @@ export default function GuruBKPage() {
   function sendWarningForApproval(id) {
     const next = warnings.map((item) => item.id === id ? { ...item, status: 'Menunggu Persetujuan Waka Kesiswaan' } : item);
     setWarnings(next);
-    persist({ guidance, counseling, points, warnings: next });
-    notify('Rekomendasi dikirim ke antrean Waka Kesiswaan pada simulasi preview. Surat resmi tetap diterbitkan Kepala TU.');
+    notify('Rekomendasi dikirim ke Google Sheets untuk ditinjau Waka Kesiswaan. Surat resmi tetap diterbitkan Kepala TU.');
   }
 
   function renderWarnings() {
@@ -434,7 +376,7 @@ export default function GuruBKPage() {
       {activeModule === 'poin' && renderPoints()}
       {activeModule === 'peringatan' && renderWarnings()}
       <div className="border-t border-line pt-3 text-[10px] leading-5 text-muted">Mode preview: data pembinaan, konseling, poin, dan surat peringatan tersimpan sementara pada browser ini dan belum terhubung ke Google Sheets.</div>
-      {modal && <Modal key={modal.kind + ':' + (editingId || 'new')} title={modal.title} description={modal.kind === 'counseling' ? 'Data rahasia untuk simulasi preview Guru BK. Belum digunakan untuk catatan peserta didik sebenarnya.' : 'Data contoh untuk simulasi preview.'} fields={modal.fields} record={modal.record} onClose={() => { setModal(null); setEditingId(null); }} onSubmit={saveModal} submitLabel="Simpan catatan"/>}
+      {modal && <Modal key={modal.kind + ':' + (editingId || 'new')} title={modal.title} description={modal.kind === 'counseling' ? 'Catatan konseling rahasia tersimpan di Google Sheets dan hanya dapat diakses Guru BK.' : 'Data disimpan ke Google Sheets.'} fields={modal.fields} record={modal.record} onClose={() => { setModal(null); setEditingId(null); }} onSubmit={saveModal} submitLabel="Simpan catatan"/>}
     </div>
   );
 }
