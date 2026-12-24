@@ -74,6 +74,7 @@ const SIAKAD_MODULE_ACCESS = Object.freeze({
   'kepalatu.workspace': { read: ['ADMIN', 'KEPALA_TU'], write: ['ADMIN', 'KEPALA_TU'] },
   'kepalatu.letterBranding': { read: ['ADMIN', 'KEPALA_TU'], write: ['ADMIN', 'KEPALA_TU'] },
   'kepalasekolah.documents': { read: ['ADMIN', 'KEPALA_SEKOLAH'], write: ['ADMIN', 'KEPALA_SEKOLAH'] },
+  'operator.dapodik.history': { read: ['ADMIN'], write: ['ADMIN'] },
   'bendahara.finance': { read: ['ADMIN', 'BENDAHARA', 'KEPALA_SEKOLAH'], write: ['ADMIN', 'BENDAHARA'] },
   'bendahara.payroll': { read: ['ADMIN', 'BENDAHARA', 'KEPALA_SEKOLAH'], write: ['ADMIN', 'BENDAHARA'] },
   'wakakur.agenda': { read: ['ADMIN', 'WAKA_KURIKULUM', 'KEPALA_SEKOLAH', 'BENDAHARA', 'STAF_TU', 'KEPALA_TU', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'KAPROG', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'SISWA'], write: ['ADMIN', 'WAKA_KURIKULUM'] },
@@ -275,6 +276,9 @@ function dispatchAuthenticated_(action, data, user) {
     case 'kepalasekolah.dashboard.summary':
       requireRole_(user, ['ADMIN', 'KEPALA_SEKOLAH']);
       return getKepalaSekolahDashboardSummary_();
+    case 'operator.dapodik.snapshot':
+      requireRole_(user, ['ADMIN']);
+      return getOperatorDapodikSnapshot_();
     case 'student.portal.data':
       requireRole_(user, ['ADMIN', 'SISWA']);
       return getStudentPortalData_(user);
@@ -475,6 +479,148 @@ function getStudentPortalData_(user) {
     schedules: schedules,
     announcements: announcements,
     payments: payments
+  };
+}
+
+function getOperatorDapodikSnapshot_() {
+  const term = getActiveTerm_({});
+  const settings = getSettingsObject_();
+  const students = getRows_('Siswa');
+  const users = getRows_('Users');
+  const classes = getRows_('Kelas');
+  const majors = getRows_('Jurusan');
+  const subjects = getRows_('Mapel');
+  const assignments = getRows_('Pengampu').filter(function (row) {
+    return String(row.academicYear || '') === term.academicYear &&
+      String(row.semester || '').toUpperCase() === term.semester;
+  });
+  const schedules = getRows_('JadwalKBM').filter(function (row) {
+    return String(row.academicYear || '') === term.academicYear &&
+      String(row.semester || '').toUpperCase() === term.semester;
+  });
+  const usersById = Object.create(null);
+  users.forEach(function (row) { usersById[String(row.userId)] = row; });
+  const classesById = Object.create(null);
+  classes.forEach(function (row) { classesById[String(row.classId)] = row; });
+  const majorsById = Object.create(null);
+  majors.forEach(function (row) { majorsById[String(row.jurusanId)] = row; });
+  const subjectsById = Object.create(null);
+  subjects.forEach(function (row) { subjectsById[String(row.subjectId)] = row; });
+  const durationHours = function (start, end) {
+    const from = String(start || '').split(':').map(Number);
+    const to = String(end || '').split(':').map(Number);
+    if (from.length < 2 || to.length < 2) return 0;
+    const minutes = ((to[0] || 0) * 60 + (to[1] || 0)) - ((from[0] || 0) * 60 + (from[1] || 0));
+    return minutes > 0 ? minutes / 60 : 0;
+  };
+  const staffTuMutations = getRows_('DataSIAKAD').filter(function (row) {
+    return String(row.moduleKey) === 'stafftu.mutations';
+  }).map(parseSIAKADPayload_);
+  const placements = getRows_('DataSIAKAD').filter(function (row) {
+    return String(row.moduleKey) === 'hubin.placements';
+  }).map(parseSIAKADPayload_);
+  const history = getRows_('DataSIAKAD').filter(function (row) {
+    return String(row.moduleKey) === 'operator.dapodik.history';
+  }).map(parseSIAKADPayload_);
+  const school = [
+    { id: 'school-name', field: 'Nama Sekolah', value: settings.schoolName || '', target: 'nama', status: settings.schoolName ? 'Terisi dari Pengaturan' : 'Belum diisi' },
+    { id: 'school-npsn', field: 'NPSN', value: settings.schoolNpsn || settings.npsn || '', target: 'npsn', status: settings.schoolNpsn || settings.npsn ? 'Terisi dari Pengaturan' : 'Belum tersedia di Pengaturan' },
+    { id: 'school-address', field: 'Alamat Sekolah', value: settings.schoolAddress || '', target: 'alamat_jalan', status: settings.schoolAddress ? 'Terisi dari Pengaturan' : 'Belum diisi' },
+    { id: 'school-year', field: 'Tahun Ajaran Aktif', value: term.academicYear, target: 'semester_id', status: 'Terisi dari Pengaturan' }
+  ];
+  const studentRows = students.map(function (student) {
+    const classRow = classesById[String(student.classId)] || {};
+    return {
+      id: student.studentId, studentId: student.studentId,
+      nis: student.nis || '', nisn: student.nisn || '', fullName: student.fullName || '',
+      gender: student.gender || '', classId: student.classId || '',
+      className: classRow.className || '', source: 'Google Sheets · Siswa',
+      status: student.nis && student.nisn && student.fullName && classRow.className ? 'Siap dipetakan' : 'Perlu dilengkapi'
+    };
+  });
+  const staffRows = users.filter(function (row) {
+    return toBoolean_(row.isActive) && normalizeRoleList_(row.roles).some(function (role) { return role !== 'SISWA'; });
+  }).map(function (row) {
+    const roles = normalizeRoleList_(row.roles);
+    const isTeacher = roles.some(function (role) { return ['GURU_MAPEL', 'WALI_KELAS', 'GURU_BK'].indexOf(role) !== -1; });
+    return {
+      id: row.userId, userId: row.userId, fullName: row.fullName || '',
+      username: row.username || '', identityNo: row.nip || row.nuptk || '',
+      type: isTeacher ? 'Guru' : 'Tenaga Kependidikan',
+      roles: roles.join(', '), status: (row.nip || row.nuptk) ? 'Identitas GTK terisi' : 'NIP/NUPTK belum tersedia di Users'
+    };
+  });
+  const classRows = classes.map(function (classRow) {
+    const major = majorsById[String(classRow.jurusanId)] || {};
+    const homeroom = usersById[String(classRow.homeroomTeacherId)] || {};
+    return {
+      id: classRow.classId, classId: classRow.classId,
+      className: classRow.className || '', grade: classRow.tingkat || '',
+      major: major.code || major.name || '', academicYear: classRow.academicYear || '',
+      homeroomTeacher: homeroom.fullName || '',
+      dapodikCode: classRow.dapodikCode || '',
+      status: classRow.className && classRow.homeroomTeacherId ? 'Data rombel tersedia' : 'Wali kelas atau nama rombel perlu dilengkapi'
+    };
+  });
+  const learningRows = assignments.map(function (assignment) {
+    const classRow = classesById[String(assignment.classId)] || {};
+    const subject = subjectsById[String(assignment.subjectId)] || {};
+    const teacher = usersById[String(assignment.teacherId)] || {};
+    const hours = schedules.filter(function (item) { return String(item.assignmentId) === String(assignment.assignmentId); })
+      .reduce(function (sum, item) { return sum + durationHours(item.startTime, item.endTime); }, 0);
+    return {
+      id: assignment.assignmentId, assignmentId: assignment.assignmentId,
+      className: classRow.className || '', subject: subject.subjectName || '',
+      teacher: teacher.fullName || '', hours: hours,
+      academicYear: term.academicYear, semester: term.semester,
+      status: classRow.className && subject.subjectName && teacher.fullName ? 'Penugasan aktif' : 'Perlu dilengkapi'
+    };
+  });
+  const placementRows = placements.map(function (item) {
+    const student = students.find(function (row) {
+      return String(row.nis || '') === String(item.nis || '') ||
+        String(row.studentId || '') === String(item.studentId || '');
+    }) || {};
+    const classRow = classesById[String(student.classId || item.classId || '')] || {};
+    const major = majorsById[String(classRow.jurusanId || '')] || {};
+    return {
+      id: item.id || item.placementId || item.nis || makeId_(),
+      nis: student.nis || item.nis || '',
+      studentName: student.fullName || item.studentName || item.name || '',
+      className: classRow.className || item.className || '',
+      major: major.code || item.program || '',
+      academicYear: item.academicYear || term.academicYear,
+      status: item.status || 'Belum ditetapkan'
+    };
+  });
+  const mutationRows = staffTuMutations.map(function (item) {
+    return Object.assign({}, item, {
+      id: item.id || item.mutationId || makeId_(),
+      studentName: item.studentName || item.fullName || item.name || '',
+      status: item.status || 'Menunggu'
+    });
+  });
+  const periodikRows = students.map(function (student) {
+    return {
+      id: student.studentId, nis: student.nis || '', fullName: student.fullName || '',
+      address: student.address || '', gender: student.gender || '',
+      birthPlace: student.birthPlace || '', birthDate: student.birthDate || '',
+      updatedAt: student.updatedAt || '',
+      status: student.address ? 'Data tersedia pada master siswa' : 'Alamat belum diisi pada master siswa'
+    };
+  });
+  return {
+    term: term,
+    sekolah: school,
+    siswa: studentRows,
+    ptk: staffRows,
+    rombel: classRows,
+    pembelajaran: learningRows,
+    penempatan: placementRows,
+    periodik: periodikRows,
+    mutasi: mutationRows,
+    validasi: [],
+    riwayat: history
   };
 }
 
