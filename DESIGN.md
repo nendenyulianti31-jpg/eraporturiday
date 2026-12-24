@@ -61,6 +61,9 @@ Use Plus Jakarta Sans throughout; tabular numerals for IDs, counts, scores and c
 - Mobile-only layout adjustments belong under the 640px breakpoint.
 - Do not change desktop/tablet structure while fixing phone layouts.
 - Prevent horizontal page overflow; allow horizontal scrolling only within table containers.
+- Grid items and text containers must be shrinkable (`min-width: 0`) so content adapts to the available width.
+- Wrap at natural word boundaries; never force ordinary labels, years, amounts or IDs to split at arbitrary characters.
+- Use content-driven grid columns for compact metric groups so they can reflow before labels become cramped.
 - Preserve readable controls, navigation labels and table headers on phones.
 
 ## Quality bar
