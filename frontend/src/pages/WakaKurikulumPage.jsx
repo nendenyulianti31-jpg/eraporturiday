@@ -4,6 +4,8 @@ import Modal from '../components/Modal.jsx';
 import AcademicCalendar from '../components/AcademicCalendar.jsx';
 import { QRCodeSVG } from 'qrcode.react';
 import { readAttendancePreviewStore, saveAttendanceRules } from '../utils/attendancePreviewStore.js';
+import { api } from '../api.js';
+import { useAuth } from '../AuthContext.jsx';
 import {
   BookOpen, CalendarDays, CheckCircle2, ChevronRight, Clock3, Download,
   GraduationCap, LayoutDashboard, Search, ShieldCheck, Users, Wrench,
@@ -79,9 +81,7 @@ const SCHEDULE_EDIT_FIELDS = [
   { name: 'day', label: 'Hari', type: 'select', required: true, options: DAYS.filter((day) => day !== 'Semua Hari').map((day) => ({ value: day, label: day })) },
   { name: 'start', label: 'Jam mulai', type: 'time', required: true },
   { name: 'end', label: 'Jam selesai', type: 'time', required: true },
-  { name: 'className', label: 'Kelas', required: true },
-  { name: 'subject', label: 'Mata pelajaran', required: true },
-  { name: 'teacher', label: 'Guru pengampu', required: true },
+  { name: 'assignmentId', label: 'Penugasan · kelas · mapel · guru', type: 'select', required: true, options: [] },
   { name: 'room', label: 'Ruang / Bengkel', required: true },
   { name: 'type', label: 'Jenis pembelajaran', type: 'select', required: true, options: [{ value: 'Teori', label: 'Teori' }, { value: 'Praktik', label: 'Praktik' }] }
 ];
@@ -135,13 +135,17 @@ export default function WakaKurikulumPage() {
   const [staffQrNow, setStaffQrNow] = useState(Date.now());
   const [attendanceRules, setAttendanceRules] = useState(() => readAttendancePreviewStore().rules);
   const selected = useMemo(() => MODULES.find((item) => item.id === activeModule), [activeModule]);
-  const [schedules, setSchedules] = useState(() => readTeachingSchedulePreview().schedules);
+  const { token } = useAuth();
+  const [schedules, setSchedules] = useState([]);
+  const [scheduleAssignments, setScheduleAssignments] = useState([]);
+  const [scheduleLoading, setScheduleLoading] = useState(false);
+  const [scheduleSaving, setScheduleSaving] = useState(false);
   const [teacherLoads, setTeacherLoads] = useState(() => readTeachingSchedulePreview().teacherLoads);
   const [day, setDay] = useState('Semua Hari');
   const [scheduleFormOpen, setScheduleFormOpen] = useState(false);
   const [scheduleEditModal, setScheduleEditModal] = useState(null);
   const [scheduleEditingId, setScheduleEditingId] = useState(null);
-  const [scheduleForm, setScheduleForm] = useState({ day: 'Senin', start: '07:00', end: '08:30', className: 'X-RPL.1', subject: '', teacher: '', room: '', type: 'Teori' });
+  const [scheduleForm, setScheduleForm] = useState({ day: 'Senin', start: '07:00', end: '08:30', assignmentId: '', room: '', type: 'Teori' });
   const [loadFormOpen, setLoadFormOpen] = useState(false);
   const [loadEditModal, setLoadEditModal] = useState(null);
   const [loadEditingId, setLoadEditingId] = useState(null);
@@ -168,14 +172,28 @@ export default function WakaKurikulumPage() {
   }, [staffQrSession]);
 
   useEffect(() => {
-    try {
-      const payload = { schedules, teacherLoads };
-      window.localStorage.setItem(TEACHING_SCHEDULE_STORAGE_KEY, JSON.stringify(payload));
-      window.dispatchEvent(new CustomEvent('siakad:teaching-schedule-updated', { detail: payload }));
-    } catch {
-      notify('Jadwal preview tidak dapat disimpan pada browser ini.');
+    let active = true;
+    async function loadSchedules() {
+      setScheduleLoading(true);
+      try {
+        const result = await api.listTeachingSchedules({}, token);
+        if (!active) return;
+        setScheduleAssignments(result.assignments || []);
+        setSchedules((result.schedules || []).map((item) => ({
+          id: item.scheduleId, assignmentId: item.assignmentId, day: item.day,
+          start: item.startTime, end: item.endTime, room: item.room,
+          type: item.learningType, className: item.className, subject: item.subjectName,
+          teacher: item.teacherName
+        })));
+      } catch (error) {
+        if (active) notify(error.message || 'Jadwal KBM gagal dimuat dari server.');
+      } finally {
+        if (active) setScheduleLoading(false);
+      }
     }
-  }, [schedules, teacherLoads]);
+    loadSchedules();
+    return () => { active = false; };
+  }, [token]);
 
 
 
@@ -222,16 +240,31 @@ export default function WakaKurikulumPage() {
     notify('QR dinamis presensi pegawai ditampilkan. Kode berganti setiap 15 detik.');
   }
 
+  function scheduleView(item) {
+    const assignment = scheduleAssignments.find((entry) => entry.assignmentId === item.assignmentId);
+    return {
+      ...item,
+      className: assignment?.className || item.className || '',
+      subject: assignment?.subjectName || item.subject || '',
+      teacher: assignment?.teacherName || item.teacher || ''
+    };
+  }
+
   function openScheduleForm(item = null) {
     const record = item ? {
-      ...item,
-      start: String(item.start).replace('.', ':'),
-      end: String(item.end).replace('.', ':')
-    } : { day: 'Senin', start: '07:00', end: '08:30', className: 'X-RPL.1', subject: '', teacher: '', room: '', type: 'Teori' };
+      day: item.day, start: item.start, end: item.end, assignmentId: item.assignmentId,
+      room: item.room, type: item.type
+    } : {
+      day: 'Senin', start: '07:00', end: '08:30',
+      assignmentId: scheduleAssignments[0]?.assignmentId || '', room: '', type: 'Teori'
+    };
     setScheduleEditingId(item?.id || null);
     setScheduleForm(record);
     if (item) {
-      setScheduleEditModal({ title: 'Edit Jadwal KBM & Bengkel', fields: SCHEDULE_EDIT_FIELDS, record });
+      const fields = SCHEDULE_EDIT_FIELDS.map((field) => field.name === 'assignmentId'
+        ? { ...field, options: scheduleAssignments.map((entry) => ({ value: entry.assignmentId, label: [entry.className, entry.subjectName, entry.teacherName].filter(Boolean).join(' · ') })) }
+        : field);
+      setScheduleEditModal({ title: 'Edit Jadwal KBM & Bengkel', fields, record });
       setScheduleFormOpen(false);
     } else {
       setScheduleEditModal(null);
@@ -239,55 +272,61 @@ export default function WakaKurikulumPage() {
     }
   }
 
-  function saveScheduleValues(values, editingId = null) {
+  async function saveScheduleValues(values, editingId = null) {
     const clean = Object.fromEntries(Object.entries(values).map(([key, value]) => [key, String(value ?? '').trim()]));
-    if (!clean.subject || !clean.teacher || !clean.room || !clean.className) {
-      return 'Lengkapi kelas, mata pelajaran, guru, dan lokasi.';
+    if (!clean.assignmentId || !clean.room || !clean.day || !clean.start || !clean.end) {
+      return 'Pilih penugasan guru dan lengkapi hari, waktu, serta ruang.';
     }
-    if (timeMinutes(clean.end) <= timeMinutes(clean.start)) {
-      return 'Jam selesai harus lebih besar daripada jam mulai.';
-    }
-    const conflict = schedules.find((item) => {
-      if (item.id === editingId || item.day !== clean.day) return false;
-      const overlaps = timeMinutes(clean.start) < timeMinutes(item.end) && timeMinutes(clean.end) > timeMinutes(item.start);
-      if (!overlaps) return false;
-      return item.teacher.toLowerCase() === clean.teacher.toLowerCase() ||
-        item.className.toLowerCase() === clean.className.toLowerCase() ||
-        item.room.toLowerCase() === clean.room.toLowerCase();
-    });
-    if (conflict) {
-      const target = conflict.teacher.toLowerCase() === clean.teacher.toLowerCase() ? 'guru' :
-        conflict.className.toLowerCase() === clean.className.toLowerCase() ? 'kelas' : 'ruang';
-      return 'Jadwal bentrok: ' + target + ' sudah terjadwal pada ' + conflict.day + ' ' + timeLabel(conflict.start) + '–' + timeLabel(conflict.end) + '.';
-    }
-    if (editingId) {
-      setSchedules((current) => current.map((item) => item.id === editingId ? { ...item, ...clean } : item));
-      notify('Jadwal diperbarui pada simulasi preview.');
+    if (timeMinutes(clean.end) <= timeMinutes(clean.start)) return 'Jam selesai harus lebih besar daripada jam mulai.';
+    const assignment = scheduleAssignments.find((entry) => entry.assignmentId === clean.assignmentId);
+    if (!assignment) return 'Penugasan tidak ditemukan. Muat ulang data jadwal.';
+    setScheduleSaving(true);
+    try {
+      const result = await api.saveTeachingSchedule({
+        assignmentId: clean.assignmentId, day: clean.day, startTime: clean.start,
+        endTime: clean.end, room: clean.room, learningType: clean.type
+      }, editingId || null, token);
+      const saved = result.schedule;
+      const next = {
+        id: saved.scheduleId, assignmentId: saved.assignmentId, day: saved.day,
+        start: saved.startTime, end: saved.endTime, room: saved.room, type: saved.learningType,
+        className: assignment.className, subject: assignment.subjectName, teacher: assignment.teacherName
+      };
+      setSchedules((current) => editingId
+        ? current.map((item) => item.id === editingId ? next : item)
+        : [next, ...current]);
+      notify(editingId ? 'Jadwal berhasil diperbarui di Google Sheets.' : 'Jadwal berhasil disimpan ke Google Sheets.');
       setScheduleEditModal(null);
-    } else {
-      setSchedules((current) => [{ ...clean, id: 'J-' + String(Date.now()).slice(-5) }, ...current]);
-      notify('Jadwal ditambahkan pada simulasi preview.');
       setScheduleFormOpen(false);
+      setScheduleEditingId(null);
+      return null;
+    } catch (error) {
+      return error.message || 'Jadwal gagal disimpan.';
+    } finally {
+      setScheduleSaving(false);
     }
-    setScheduleEditingId(null);
-    return null;
   }
 
-  function saveSchedule(event) {
+  async function saveSchedule(event) {
     event.preventDefault();
-    const error = saveScheduleValues(scheduleForm, null);
+    const error = await saveScheduleValues(scheduleForm, null);
     if (error) notify(error);
   }
 
   async function submitScheduleEdit(values) {
-    const error = saveScheduleValues(values, scheduleEditingId);
+    const error = await saveScheduleValues(values, scheduleEditingId);
     if (error) throw new Error(error);
   }
 
-  function deleteSchedule(item) {
+  async function deleteSchedule(item) {
     if (!window.confirm('Hapus jadwal ' + item.className + ' · ' + item.subject + '?')) return;
-    setSchedules((current) => current.filter((entry) => entry.id !== item.id));
-    notify('Jadwal dihapus dari simulasi preview.');
+    try {
+      await api.deleteTeachingSchedule(item.id, token);
+      setSchedules((current) => current.filter((entry) => entry.id !== item.id));
+      notify('Jadwal berhasil dihapus dari Google Sheets.');
+    } catch (error) {
+      notify(error.message || 'Jadwal gagal dihapus.');
+    }
   }
 
   function openLoadForm(item = null) {
