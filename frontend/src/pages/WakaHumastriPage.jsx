@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../AuthContext.jsx';
 import { useSheetCollection } from '../utils/useSheetCollection.js';
-import { normalizePklMentorUsername, readPklMentorAssignments, writePklMentorAssignments } from '../utils/pklMentorAccess.js';
+import { normalizePklMentorUsername } from '../utils/pklMentorAccess.js';
 import Modal from '../components/Modal.jsx';
 import {
   Activity, Award, BriefcaseBusiness, Building2, CalendarDays, CheckCircle2,
@@ -217,7 +217,7 @@ function TableEmpty({ colSpan, children = 'Tidak ada data yang sesuai.' }) {
 }
 
 export default function WakaHumastriPage() {
-  const { user } = useAuth();
+  const { user, token } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -242,16 +242,7 @@ export default function WakaHumastriPage() {
       : field)
     : fields;
   const currentUsername = normalizePklMentorUsername(user?.username);
-  const [mentorAssignments, setMentorAssignments] = useState(() => readPklMentorAssignments());
-  useEffect(() => {
-    const refreshAssignments = () => setMentorAssignments(readPklMentorAssignments());
-    window.addEventListener('storage', refreshAssignments);
-    window.addEventListener('erapor:pkl-mentor-assignments', refreshAssignments);
-    return () => {
-      window.removeEventListener('storage', refreshAssignments);
-      window.removeEventListener('erapor:pkl-mentor-assignments', refreshAssignments);
-    };
-  }, []);
+  const { items: mentorAssignments, setItems: setMentorAssignments, error: mentorAssignmentsError } = useSheetCollection('hubin.mentorAssignments', token);
   const currentMentorAssignments = mentorAssignments.filter((item) =>
     normalizePklMentorUsername(item.username) === currentUsername && item.status === 'Aktif'
   );
@@ -415,7 +406,6 @@ export default function WakaHumastriPage() {
         ? mentorAssignments.map((item) => item.id === editingId ? record : item)
         : [record, ...mentorAssignments];
       setMentorAssignments(nextAssignments);
-      writePklMentorAssignments(nextAssignments);
       notify('Penugasan guru pembimbing diperbarui. Menu PKL akan tersedia pada akun guru sesuai username dan kelas yang ditunjuk.');
       setModal(null);
       setEditingId(null);
@@ -485,10 +475,10 @@ export default function WakaHumastriPage() {
     const setter = setters[modal.kind];
     if (editingId) {
       setter((current) => current.map((item) => item.id === editingId ? { ...item, ...clean } : item));
-      notify('Data diperbarui pada simulasi preview.');
+      notify('Data diperbarui di Google Sheets.');
     } else {
       setter((current) => [{ ...clean, id: 'SIM-' + String(Date.now()).slice(-5) }, ...current]);
-      notify('Data ditambahkan pada simulasi preview.');
+      notify('Data ditambahkan di Google Sheets.');
     }
     setModal(null);
     setEditingId(null);
@@ -643,8 +633,7 @@ export default function WakaHumastriPage() {
   function revokeMentorAssignment(id) {
     const nextAssignments = mentorAssignments.map((item) => item.id === id ? { ...item, status: 'Dicabut' } : item);
     setMentorAssignments(nextAssignments);
-    writePklMentorAssignments(nextAssignments);
-    notify('Akses tugas pembimbing PKL sudah dicabut pada simulasi preview.');
+    notify('Akses tugas pembimbing PKL sudah dicabut di Google Sheets.');
   }
 
   function renderMentorAssignments() {
@@ -658,7 +647,7 @@ export default function WakaHumastriPage() {
           <button type="button" onClick={() => openCreate('mentorAssignment')} className="button-primary min-h-10 gap-2"><Plus size={15}/>Tunjuk Guru</button>
         </div>
         <div className="rounded-xl border border-blue-100 bg-blue-50/60 px-3 py-2 text-xs leading-5 text-blue-900">
-          Mode preview: penugasan tersimpan sementara pada browser ini. Username harus sama persis dengan username login guru. Integrasi penyimpanan lintas perangkat akan dilakukan pada backend setelah rancangan disetujui.
+          Penugasan tersimpan di Google Sheets dan berlaku lintas perangkat. Username harus sama persis dengan username akun guru.
         </div>
         {tableTools('Cari nama guru, username, jurusan, atau kelas...', ['Aktif', 'Dicabut'])}
         <DataTable label="Tabel penugasan guru pembimbing PKL" minWidth="930px">
