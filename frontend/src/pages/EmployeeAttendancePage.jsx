@@ -29,17 +29,13 @@ function isGradeTwelve(user) {
 function parseQr(value) {
   let payload;
   try { payload = JSON.parse(value); } catch { throw new Error('Kode QR tidak terbaca. Arahkan kamera ke QR presensi yang benar.'); }
-  if (payload?.app !== 'TH-PRESENSI-PREVIEW' || !payload.sessionId || !payload.nonce) throw new Error('QR bukan kode presensi sekolah yang dikenali.');
+  if (payload?.app !== 'TH-PRESENSI' || !payload.sessionId || !payload.nonce) throw new Error('QR bukan kode presensi sekolah yang dikenali.');
   const rotation = Number(payload.attendanceRules?.qrRotationSeconds) || QR_ROTATION_SECONDS;
   const currentSlot = Math.floor(Date.now() / (rotation * 1000));
   const slot = Number(payload.slot);
   if (!Number.isFinite(slot) || slot > currentSlot || currentSlot - slot > 1) throw new Error('QR sudah kedaluwarsa. Pindai QR terbaru yang tampil di layar petugas.');
   if (!['SISWA', 'GURU', 'MAPEL', 'DINAS'].includes(String(payload.target).toUpperCase())) throw new Error('Jenis presensi pada QR tidak dikenali.');
   return payload;
-}
-function toMinutes(value) {
-  const [hour, minute] = String(value || '07:00').split(':').map(Number);
-  return (hour || 0) * 60 + (minute || 0);
 }
 function getCurrentPosition() {
   return new Promise((resolve, reject) => {
@@ -54,14 +50,6 @@ function getCurrentPosition() {
       { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
     );
   });
-}
-function distanceMeters(a, b) {
-  const rad = (value) => value * Math.PI / 180;
-  const earth = 6371000;
-  const dLat = rad(b.latitude - a.latitude), dLng = rad(b.longitude - a.longitude);
-  const lat1 = rad(a.latitude), lat2 = rad(b.latitude);
-  const h = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) ** 2;
-  return 2 * earth * Math.asin(Math.sqrt(h));
 }
 function readImage(file, maxBytes) {
   return new Promise((resolve, reject) => {
@@ -103,7 +91,7 @@ export default function EmployeeAttendancePage() {
   const videoRef = useRef(null);
 
   const { items: accountEvents, error: eventsError, refresh: refreshEvents } = useSheetCollection('presensi.records', token);
-  const { items: myRequests, setItems: setMyRequests, error: requestsError } = useSheetCollection('presensi.requests', token);
+  const { items: requestRecords, setItems: setMyRequests, error: requestsError } = useSheetCollection('presensi.requests', token);
   const { items: pklSites, error: sitesError } = useSheetCollection('presensi.pklSites', token, isStudent);
   const canReadAttendanceConfig = roles.some((role) => ['ADMIN', 'WAKA_KURIKULUM', 'KEPALA_SEKOLAH'].includes(role));
   const { items: attendanceConfig, error: configError } = useSheetCollection('presensi.config', token, canReadAttendanceConfig);
@@ -171,7 +159,7 @@ export default function EmployeeAttendancePage() {
   const leaveRecord = todayRecords.find((item) => item.target === schoolTarget && ['PULANG', 'PULANG_AWAL'].includes(String(item.action || '').toUpperCase()));
   const pklRecord = todayRecords.find((item) => item.target === 'PKL');
   const status = leaveRecord ? 'Sudah pulang' : schoolRecord ? (schoolRecord.status === 'TERLAMBAT' ? 'Terlambat' : 'Sudah masuk') : 'Belum presensi';
-  const myRequestsForUser = myRequests.filter((item) =>
+  const myRequestsForUser = requestRecords.filter((item) =>
     (user?.username && String(item.username || '').toLowerCase() === String(user.username).toLowerCase()) ||
     (user?.userId && String(item.personId || '') === String(user.userId))
   );
@@ -460,7 +448,7 @@ export default function EmployeeAttendancePage() {
           <span className="text-[10px] text-muted">Foto maksimal 1,2 MB</span>
           <input type="file" accept="image/*" capture="user" onChange={handlePklPhoto} className="sr-only"/>
         </label>
-        <button type="button" onClick={recordPklAttendance} disabled={!pklSite || !pklPhoto || pklBusy || Boolean(pklRecord && pklRecord.action===pklAction)} className="button-primary mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 disabled:opacity-50"><MapPin size={15}/>{pklBusy ? 'Memeriksa GPS…' : 'Validasi GPS + selfie & catat'}</button>
+        <button type="button" onClick={recordPklAttendance} disabled={!pklSite || !pklPhoto || pklBusy || pklAttendanceDone} className="button-primary mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 disabled:opacity-50"><MapPin size={15}/>{pklBusy ? 'Memeriksa GPS…' : 'Validasi GPS + selfie & catat'}</button>
         {pklRecord && <p className="mt-3 rounded-lg bg-emerald-50 p-3 text-xs text-emerald-800">Presensi PKL tercatat pukul {fmtTime(new Date(pklRecord.at || pklRecord.timestamp))}.</p>}
       </section>
         <section data-attendance-reveal className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
