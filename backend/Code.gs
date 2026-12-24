@@ -2651,6 +2651,16 @@ function listSIAKADRecords_(data, user) {
       records = records.filter(function (record) {
         return String(record.username || '').trim().toLowerCase() === username;
       });
+    } else if (access.key === 'presensi.pklSites') {
+      const placements = getRows_('DataSIAKAD').filter(function (row) { return String(row.moduleKey) === 'hubin.placements'; }).map(parseSIAKADPayload_);
+      const currentPlacement = placements.find(function (item) {
+        return String(item.nis || '').trim().toLowerCase() === username &&
+          ['Berjalan', 'Aktif', 'Penempatan'].indexOf(String(item.status || '')) !== -1;
+      });
+      const assignedCompany = String(currentPlacement && currentPlacement.company || '').trim().toLowerCase();
+      records = assignedCompany ? records.filter(function (site) {
+        return String(site.name || '').trim().toLowerCase() === assignedCompany;
+      }) : [];
     } else if (access.key === 'siswa.learningMaterials') {
       records = records.filter(function (record) {
         if (String(record.status || '').toUpperCase() !== 'PUBLISHED') return false;
@@ -2675,6 +2685,16 @@ function listSIAKADRecords_(data, user) {
     } else if (access.key === 'siswa.learningSubmissions') {
       records = records.filter(function (record) {
         return String(record.teacherUsername || '').trim().toLowerCase() === username;
+      });
+    }
+  } else {
+    const privileged = roles.some(function (role) {
+      return ['ADMIN', 'STAF_TU', 'KEPALA_TU', 'BENDAHARA', 'WAKA_KURIKULUM'].indexOf(role) !== -1;
+    });
+    if (!privileged && (access.key === 'presensi.records' || access.key === 'presensi.requests')) {
+      const username = String(user.username || '').trim().toLowerCase();
+      records = records.filter(function (record) {
+        return String(record.username || '').trim().toLowerCase() === username;
       });
     }
   }
