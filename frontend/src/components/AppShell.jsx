@@ -41,6 +41,7 @@ const iconMap = {
     { to: '/kepala-tu?module=surat', label: 'Surat Menyurat & Disposisi', icon: FilePenLine },
     { to: '/kepala-tu?module=arsip', label: 'Kepegawaian & Arsip', icon: Archive },
     { to: '/kepala-tu?module=inventaris', label: 'Inventaris & Sarpras', icon: BriefcaseBusiness },
+    { to: '/kepala-tu?module=ruangan', label: 'Peminjaman Ruangan', icon: Building2 },
     { to: '/kepala-tu?module=ppdb', label: 'PPDB / SPMB', icon: GraduationCap },
     { to: '/kepala-tu?module=laporan', label: 'Laporan Administrasi', icon: FileText },
     { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint }
@@ -53,8 +54,6 @@ const iconMap = {
     { to: '/tu?module=ppdb', label: 'Penerimaan Siswa Baru', icon: GraduationCap },
     { to: '/tu?module=dokumen', label: 'Dokumen Siswa', icon: FileText },
     { to: '/tu?module=arsip-dokumen', label: 'Arsip Dokumen Siswa', icon: Archive },
-    { to: '/tu?module=inventaris', label: 'Inventaris Sarpras', icon: BriefcaseBusiness },
-    { to: '/tu?module=ruangan', label: 'Peminjaman Ruangan', icon: Building2 },
     { to: '/tu?module=presensi', label: 'Rekap Presensi', icon: CalendarDays },
     { to: '/tu?module=buku', label: 'Rekap Buku', icon: Archive },
     { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint }
@@ -447,7 +446,24 @@ export default function AppShell() {
     });
   }, [roles, isAssignedStudentPiket]);
   const staffNavGroups = useMemo(() => {
-    const definitions = [
+    const definitions = roles.includes('STAF_TU') ? [
+      { label: 'Ringkasan', match: (item) => item.to === '/dashboard' },
+      { label: 'Data Siswa & GTK', match: (item) => ['/tu?module=master','/tu?module=gtk','/tu?module=dokumen','/tu?module=arsip-dokumen'].includes(item.to) },
+      { label: 'Penerimaan Siswa', match: (item) => item.to === '/tu?module=ppdb' },
+      { label: 'Administrasi & Rekap', match: (item) => ['/tu?module=presensi','/tu?module=buku'].includes(item.to) },
+      { label: 'Tugas & Presensi', match: (item) => ['/tu?module=tugas','/presensi-online'].includes(item.to) }
+    ] : roles.includes('KEPALA_TU') ? [
+      { label: 'Ringkasan', match: (item) => item.to === '/dashboard' },
+      { label: 'Supervisi TU', match: (item) => ['/kepala-tu?module=monitoring','/kepala-tu?module=persetujuan','/kepala-tu?module=laporan'].includes(item.to) },
+      { label: 'Administrasi Siswa', match: (item) => ['/kepala-tu?module=master','/kepala-tu?module=mutasi','/kepala-tu?module=ppdb'].includes(item.to) },
+      { label: 'Surat & Kepegawaian', match: (item) => ['/kepala-tu?module=surat','/kepala-tu?module=arsip'].includes(item.to) },
+      { label: 'Sarana & Prasarana', match: (item) => ['/kepala-tu?module=inventaris','/kepala-tu?module=ruangan'].includes(item.to) },
+      { label: 'Presensi', match: (item) => item.to === '/presensi-online' }
+    ] : roles.includes('WAKA_KURIKULUM') ? [
+      { label: 'Ringkasan', match: (item) => item.to === '/dashboard' },
+      { label: 'Pengelolaan Akademik', match: (item) => ['/waka-kurikulum?module=jadwal','/waka-kurikulum?module=beban','/waka-kurikulum?module=erapor','/waka-kurikulum?module=kalender'].includes(item.to) },
+      { label: 'Presensi Guru & Siswa', match: (item) => ['/waka-kurikulum?module=presensi','/waka-kurikulum?module=aturan','/presensi-monitoring','/presensi-siswa-piket','/presensi-online'].includes(item.to) }
+    ] : [
       { label: 'Ringkasan', match: (item) => item.to === '/dashboard' },
       { label: 'Pembelajaran', match: (item) => item.to.startsWith('/teacher') },
       { label: 'Pengelolaan Rapor', match: (item) => item.to.startsWith('/homeroom/') },
