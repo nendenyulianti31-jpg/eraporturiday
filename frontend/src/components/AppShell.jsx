@@ -606,7 +606,7 @@ export default function AppShell() {
 
   const renderSidebar = (collapsed = false, mobileDrawer = false) => (
     <>
-      <div className={"relative flex items-center border-b border-line transition-all duration-300 " + (collapsed ? "justify-center px-2 pb-4 pt-5" : "gap-3 px-4 pb-5 pt-5")}>
+      <div className={"relative flex h-[68px] shrink-0 items-center border-b border-line transition-all duration-300 " + (collapsed ? "justify-center px-2" : "gap-3 px-4")}>
         {collapsed && !mobileDrawer ? (
           <button
             type="button"
@@ -898,7 +898,7 @@ export default function AppShell() {
         <header className="siakad-reference-topbar sticky top-0 z-20 flex h-[68px] items-center justify-between border-b border-line bg-white/90 px-4 backdrop-blur-xl sm:px-7">
           <div className="mobile-header-left flex items-center gap-3">
             <button type="button" onClick={() => setMobileOpen((open) => !open)} className="rounded-xl p-2 text-muted hover:bg-canvas lg:hidden" aria-label={mobileOpen ? "Tutup menu" : "Buka menu"} aria-expanded={mobileOpen}><span aria-hidden="true" className={"menu-morph " + (mobileOpen ? "is-open" : "")}><i /><i /><i /></span></button>
-            <div className="mobile-header-title"><p className="whitespace-normal break-words text-sm font-semibold leading-4 text-ink" style={{ viewTransitionName: "active-page-label" }}>{activeLabel}</p><p className="hidden text-[11px] text-muted sm:block">{schoolBranding.schoolName}</p></div>
+            
           </div>
           <div className="mobile-header-meta flex items-center gap-2">
             {activeTerm.academicYear && <div className="mobile-term-pill inline-flex min-w-max shrink-0 flex-nowrap items-center whitespace-nowrap rounded-full border border-line bg-white px-2 py-1.5 text-[10px] text-muted sm:px-3 sm:text-xs"><span className="shrink-0 whitespace-nowrap font-semibold text-ink">{activeTerm.academicYear}</span><span className="mx-1 text-slate-300">·</span>{activeTerm.semester === "GANJIL" ? "Ganjil" : activeTerm.semester === "GENAP" ? "Genap" : activeTerm.semester}</div>}
