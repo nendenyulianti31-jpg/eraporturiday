@@ -8,6 +8,13 @@ on:
       - 'frontend/package.json'
       - 'frontend/package-lock.json'
       - '.github/workflows/preview-dependency-audit.yml'
+  push:
+    branches:
+      - preview/layout-referensi-semua-role
+    paths:
+      - 'frontend/package.json'
+      - 'frontend/package-lock.json'
+      - '.github/workflows/preview-dependency-audit.yml'
   workflow_dispatch:
 
 permissions:
@@ -28,7 +35,15 @@ jobs:
           node-version: 22
       - name: Generate lockfile without running install scripts
         run: npm install --package-lock-only --ignore-scripts
+      - name: Install dependencies without lifecycle scripts
+        run: npm ci --ignore-scripts
+      - name: Record installed direct dependency versions
+        run: npm ls --depth=0
+      - name: Build frontend
+        run: npm run build
       - name: Run npm audit
+        id: audit
+        continue-on-error: true
         run: |
           npm audit --json > npm-audit-report.json || true
           node -e "const r=require('./npm-audit-report.json'); const v=r.metadata?.vulnerabilities||{}; console.log(JSON.stringify({total:v.total||0,critical:v.critical||0,high:v.high||0,moderate:v.moderate||0,low:v.low||0,info:v.info||0},null,2));"
