@@ -386,6 +386,7 @@ export default function EmployeeAttendancePage() {
       </div>
     </section>
 
+    {(eventsError || requestsError || sitesError || configError || profileError) && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs leading-5 text-rose-800">{[eventsError, requestsError, sitesError, configError, profileError].filter(Boolean).join(' · ')}</div>}
     <div role="tablist" aria-label="Bagian presensi" className={'grid gap-2 rounded-xl border border-line bg-white p-1.5 ' + (isStudent && gradeTwelve ? 'grid-cols-3' : 'grid-cols-2')}>
       <button id="tab-presensi" type="button" role="tab" aria-selected={activeTab === 'PRESENSI'} aria-controls="presensi-panel" onClick={() => { setActiveTab('PRESENSI'); setError(''); setMessage(''); setCameraStatus(''); }} className={'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 text-xs font-semibold transition sm:text-sm ' + (activeTab === 'PRESENSI' ? 'bg-brand-700 text-white shadow-sm' : 'text-slate-600 hover:bg-canvas')}>
         <QrCode size={16}/> Presensi
@@ -449,7 +450,7 @@ export default function EmployeeAttendancePage() {
           <input type="file" accept="image/*" capture="user" onChange={handlePklPhoto} className="sr-only"/>
         </label>
         <button type="button" onClick={recordPklAttendance} disabled={!pklSite || !pklPhoto || pklBusy || pklAttendanceDone} className="button-primary mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 disabled:opacity-50"><MapPin size={15}/>{pklBusy ? 'Memeriksa GPS…' : 'Validasi GPS + selfie & catat'}</button>
-        {pklRecord && <p className="mt-3 rounded-lg bg-emerald-50 p-3 text-xs text-emerald-800">Presensi PKL tercatat pukul {fmtTime(new Date(pklRecord.at || pklRecord.timestamp))}.</p>}
+        {pklRecord && <p className="mt-3 rounded-lg bg-emerald-50 p-3 text-xs text-emerald-800">Presensi PKL tercatat pukul {fmtTime(new Date(pklRecord.at || pklRecord.timestamp))}. {pklRecord.activityNote ? 'Catatan: ' + pklRecord.activityNote : ''}</p>}
       </section>
         <section data-attendance-reveal className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
           <div className="flex items-center gap-2"><FileCheck2 size={17} className="text-brand-700"/><h2 className="text-sm font-bold text-ink">Verifikasi PKL</h2></div>
