@@ -1708,51 +1708,87 @@ function setSemesterLock_(data, user) {
 /** Buat akun SISWA dari master siswa aktif. Username=NIS; hash password dibuat di browser. */
 function provisionStudentAccounts_(data, actor) {
   const items = Array.isArray(data.accounts) ? data.accounts : [];
-  if (!items.length || items.length > 300) throw apiError_('VALIDATION_ERROR', 'Daftar akun siswa kosong atau melebihi batas 300 akun.');
+  if (!items.length || items.length > 300) {
+    throw apiError_('VALIDATION_ERROR', 'Daftar akun siswa kosong atau melebihi batas 300 akun.');
+  }
+
   return withWriteLock_(function () {
     const students = getRows_('Siswa').filter(function (row) { return toBoolean_(row.isActive); });
     const users = getRows_('Users');
     const studentByNis = Object.create(null);
     students.forEach(function (student) {
       const nis = String(student.nis || '').trim();
-      if (nis) {
-        if (studentByNis[nis]) throw apiError_('DATA_INCONSISTENT', 'NIS terduplikasi pada master siswa: ' + nis);
-        studentByNis[nis] = student;
+      if (!nis) return;
+      if (studentByNis[nis]) {
+        throw apiError_('DATA_INCONSISTENT', 'NIS terduplikasi pada master siswa: ' + nis);
       }
+      studentByNis[nis] = student;
     });
+
     const existingByUsername = Object.create(null);
     users.forEach(function (user) {
       const key = String(user.username || '').trim().toLowerCase();
       if (key) existingByUsername[key] = user;
     });
-    const seen = Object.create(null), records = [], skipped = [];
+
+    const seen = Object.create(null);
+    const records = [];
+    const skipped = [];
     items.forEach(function (item) {
-      const nis = String(item.nis || '').trim(), student = studentByNis[nis];
+      const nis = String(item.nis || '').trim();
+      const student = studentByNis[nis];
       if (!nis || !student || String(student.studentId) !== String(item.studentId || '')) {
         throw apiError_('VALIDATION_ERROR', 'Data akun tidak cocok dengan master siswa aktif. Muat ulang data siswa.');
       }
       if (seen[nis]) throw apiError_('DUPLICATE', 'NIS muncul lebih dari sekali: ' + nis);
       seen[nis] = true;
+
       const existing = existingByUsername[nis.toLowerCase()];
       if (existing) {
         if (normalizeRoleList_(existing.roles).indexOf('SISWA') !== -1) {
-          skipped.push({ nis: nis, reason: 'Akun sudah ada' }); return;
+          skipped.push({ nis: nis, reason: 'Akun sudah ada' });
+          return;
         }
         throw apiError_('DUPLICATE', 'NIS ' + nis + ' sudah digunakan akun non-siswa.');
       }
-      const salt = String(item.passwordSalt || ''), storedKey = String(item.passwordStoredKey || ''), iterations = Number(item.passwordIterations);
-      if (!/^[0-9a-f]{32}$/i.test(salt) || !/^[A-Za-z0-9+/=]{40,50}$/.test(storedKey) ||
+
+      const salt = String(item.passwordSalt || '');
+      const storedKey = String(item.passwordStoredKey || '');
+      const iterations = Number(item.passwordIterations);
+      if (!/^[0-9a-f]{32}$/i.test(salt) ||
+          !/^[A-Za-z0-9+/=]{40,50}$/.test(storedKey) ||
           !Number.isInteger(iterations) || iterations !== getPasswordIterations_()) {
         throw apiError_('VALIDATION_ERROR', 'Kredensial salah satu akun siswa tidak valid. Silakan ulangi proses.');
       }
+
       const now = nowIso_();
       records.push({
-        userId: makeId_(), username: nis, fullName: String(student.fullName || '').trim(),
-        roles: JSON.stringify(['SISWA']), isActive: true, mustChangePassword: true,
-        createdAt: now, updatedAt: now, gender: normalizeProfileGender_(student.gender),
-        jurusanIds: JSON.stringify([]), passwordSalt: salt, passwordHash: storedKey,
-        passwordAlgorithm: 'SCRAM-PBKDF2-HMAC-SHA256                                                       */
+        userId: makeId_(),
+        username: nis,
+        fullName: String(student.fullName || '').trim(),
+        roles: JSON.stringify(['SISWA']),
+        isActive: true,
+        mustChangePassword: true,
+        createdAt: now,
+        updatedAt: now,
+        gender: normalizeProfileGender_(student.gender),
+        jurusanIds: JSON.stringify([]),
+        passwordSalt: salt,
+        passwordHash: storedKey,
+        passwordAlgorithm: 'SCRAM-PBKDF2-HMAC-SHA256$' + iterations + '$32'
+      });
+    });
 
+    if (records.length) {
+      appendRecords_('Users', records);
+      addLog_(actor, 'PROVISION_STUDENT_ACCOUNTS', 'Users', '', {
+        created: records.length,
+        skipped: skipped.length
+      });
+    }
+    return { created: records.length, skipped: skipped };
+  });
+}
 function listUsers_() {
   return { users: getRows_('Users').map(publicUser_) };
 }
