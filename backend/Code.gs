@@ -2524,18 +2524,27 @@ function submitManualPresensi_(data, user) {
   const allowed = ['HADIR', 'SAKIT', 'IZIN', 'ALPA', 'TERLAMBAT', 'PULANG_AWAL', 'DISPENSASI'];
   if (allowed.indexOf(status) === -1) throw apiError_('VALIDATION_ERROR', 'Status presensi manual tidak valid.');
   const reason = requiredString_(data.reason || (status === 'HADIR' ? 'Input manual petugas piket' : ''), 'Alasan presensi', 500);
+  const actor = getRows_('Users').find(function (row) { return String(row.userId) === String(user.userId); }) || {};
   const record = Object.assign({}, person, {
     id: makeId_(), date: date, timestamp: nowIso_(), at: nowIso_(),
     target: target, action: String(data.action || 'HARIAN').toUpperCase(), status: status,
     channel: 'INPUT MANUAL PETUGAS', detail: reason, actorUserId: user.userId,
-    classId: data.classId || person.classId || '', className: data.className || person.className || ''
+    actor: actor.fullName || user.fullName || user.username,
+    classId: data.classId || person.classId || '', className: data.className || person.className || '',
+    latitude: Number.isFinite(Number(data.latitude)) ? Number(data.latitude) : null,
+    longitude: Number.isFinite(Number(data.longitude)) ? Number(data.longitude) : null,
+    locationAccuracy: Number.isFinite(Number(data.accuracy)) ? Number(data.accuracy) : null,
+    locationVerified: target === 'DINAS' ? Boolean(Number.isFinite(Number(data.latitude)) && Number.isFinite(Number(data.longitude))) : false
   });
   return savePresensiRecord_(record, user);
 }
 
 function uploadPresensiSelfie_(data, user) {
+  const roles = normalizeRoleList_(user.roles);
   const student = getStudentRecordForAccount_(user);
-  if (normalizeRoleList_(user.roles).indexOf('SISWA') !== -1 && !student) throw apiError_('NOT_FOUND', 'Data siswa untuk akun ini belum ditemukan.');
+  if (roles.indexOf('SISWA') !== -1 && (!student || !isGradeTwelveStudent_({ classId: student.classId }))) {
+    throw apiError_('FORBIDDEN', 'Unggahan selfie presensi PKL hanya tersedia untuk akun siswa kelas XII.');
+  }
   const dataUrl = String(data.imageDataUrl || '');
   if (dataUrl.length > 1800000) throw apiError_('PAYLOAD_TOO_LARGE', 'Foto selfie maksimal 1,2 MB setelah kompresi.');
   const match = dataUrl.match(/^data:image\/(?:jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/);
