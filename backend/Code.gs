@@ -2399,7 +2399,7 @@ function staffTuListGtk_(includeProfiles) {
       accountStatus: linkedUser ? (linkedUser.isActive ? 'Aktif' : 'Nonaktif') : 'Belum ditautkan',
       roles: linkedUser ? linkedUser.roles : []
     });
-  });
+  }) : [];
   const linkedIds = Object.create(null);
   profiles.forEach(function (profile) {
     if (profile.linkedUserId) linkedIds[String(profile.linkedUserId)] = true;
