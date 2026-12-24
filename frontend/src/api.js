@@ -12,7 +12,7 @@ const WRITE_ACTIONS = new Set([
   'auth.switchAccess.end',
   'admin.settings.update', 'admin.loginImage.upload', 'admin.loginImage.delete', 'admin.users.create', 'admin.users.update', 'admin.users.resetPassword', 'admin.students.accounts.provision',
   'admin.switchAccess.start', 'admin.crud.create', 'admin.crud.update', 'admin.crud.delete',
-  'stafftu.students.create', 'stafftu.students.update', 'siakad.records.save', 'siakad.records.delete', 'kepalatu.workspace.letterBranding.upload', 'kepalatu.workspace.letterBranding.delete', 'schedule.save', 'schedule.delete',
+  'stafftu.students.create', 'stafftu.students.update', 'siakad.records.save', 'siakad.records.delete', 'kepalatu.workspace.letterBranding.upload', 'kepalatu.workspace.letterBranding.delete', 'learning.attachment.upload', 'schedule.save', 'schedule.delete',
   'admin.students.importCsv', 'admin.semester.setLock', 'admin.elective.groups.save', 'admin.elective.groups.delete',
   'teacher.grade.save', 'teacher.grade.save.bulk', 'teacher.grade.finalize', 'teacher.tp.save', 'teacher.tp.assess', 'teacher.tp.assess.bulk',
   'homeroom.profile.update', 'homeroom.pkl.save', 'homeroom.attendance.save', 'homeroom.extracurricular.save', 'homeroom.p5.save', 'homeroom.note.save'
@@ -247,6 +247,7 @@ export const api = {
   siakadRecordsDelete: (moduleKey, id, token) => apiCall('siakad.records.delete', { moduleKey, id }, token),
   uploadKepalaTULetterBranding: (field, imageDataUrl, fileName, previousFileId, token) => apiCall('kepalatu.workspace.letterBranding.upload', { field, imageDataUrl, fileName, previousFileId }, token),
   deleteKepalaTULetterBranding: (field, token) => apiCall('kepalatu.workspace.letterBranding.delete', { field }, token),
+  uploadLearningAttachment: (assignmentId, fileDataUrl, fileName, token) => apiCall('learning.attachment.upload', { assignmentId, fileDataUrl, fileName }, token),
   createStaffTuStudent: (record, token) => apiCall('stafftu.students.create', { record }, token),
   updateStaffTuStudent: (id, record, token) => apiCall('stafftu.students.update', { id, record }, token),
   createEntity: (entity, record, token) => apiCall('admin.crud.create', { entity, record }, token),
