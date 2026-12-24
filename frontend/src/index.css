@@ -2362,3 +2362,149 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .data-table thead th { padding: 10px 12px; font-size: 11px; }
   .data-table tbody td { padding: 10px 12px; font-size: 13px; }
 }
+
+
+/* Shared role sidebar: one visual language for Admin and every staff role. */
+.siakad-reference-sidebar,
+.siakad-reference-mobile-drawer {
+  color: #1C1F24;
+  background: #fff;
+}
+.siakad-reference-sidebar .sidebar-scroll-area,
+.siakad-reference-mobile-drawer .sidebar-scroll-area {
+  min-width: 0;
+}
+.siakad-reference-sidebar .sidebar-section-label,
+.siakad-reference-mobile-drawer .sidebar-section-label {
+  color: #687487 !important;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.siakad-reference-sidebar .sidebar-scroll-area nav a,
+.siakad-reference-mobile-drawer .sidebar-scroll-area nav a {
+  box-sizing: border-box;
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  color: #526071;
+  font-size: 13px;
+  font-weight: 550;
+  line-height: 1.35;
+  text-decoration: none;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  box-shadow: none;
+  transform: none;
+}
+.siakad-reference-sidebar .sidebar-scroll-area nav a > svg,
+.siakad-reference-mobile-drawer .sidebar-scroll-area nav a > svg {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 17px;
+}
+.siakad-reference-sidebar .sidebar-scroll-area nav a > span,
+.siakad-reference-mobile-drawer .sidebar-scroll-area nav a > span {
+  min-width: 0;
+  flex: 1 1 auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.siakad-reference-sidebar .sidebar-scroll-area nav a[aria-current="page"],
+.siakad-reference-mobile-drawer .sidebar-scroll-area nav a[aria-current="page"] {
+  border-color: #E1E8F0 !important;
+  background: #EDF2F7 !important;
+  color: #14325C !important;
+  font-weight: 650;
+  box-shadow: inset 3px 0 0 #E8A317 !important;
+}
+.siakad-reference-sidebar .sidebar-scroll-area nav a:hover:not([aria-current="page"]),
+.siakad-reference-mobile-drawer .sidebar-scroll-area nav a:hover:not([aria-current="page"]) {
+  border-color: #E8ECF1 !important;
+  background: #F7F8FA !important;
+  color: #14325C !important;
+  transform: none !important;
+}
+.siakad-reference-sidebar .sidebar-scroll-area section > button,
+.siakad-reference-mobile-drawer .sidebar-scroll-area section > button {
+  min-width: 0;
+  color: #687487;
+  font-size: 10px;
+  line-height: 1.35;
+}
+.siakad-reference-sidebar .sidebar-scroll-area section > button > span:first-child,
+.siakad-reference-mobile-drawer .sidebar-scroll-area section > button > span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.siakad-reference-sidebar .sidebar-scroll-area section > div[hidden],
+.siakad-reference-mobile-drawer .sidebar-scroll-area section > div[hidden] {
+  display: none !important;
+}
+.siakad-reference-sidebar .sidebar-scroll-area nav a:focus-visible,
+.siakad-reference-mobile-drawer .sidebar-scroll-area nav a:focus-visible {
+  outline: 2px solid rgba(20,50,92,.28);
+  outline-offset: 2px;
+}
+
+/* Prevent long content from escaping dashboard panels. */
+.siakad-reference-main,
+.siakad-reference-main > *,
+.siakad-reference-main section,
+.siakad-reference-main article,
+.siakad-reference-main [class*="rounded-"],
+.siakad-reference-main [class*="shadow-"] {
+  min-width: 0;
+}
+.siakad-reference-main :where(h1,h2,h3,h4,p,span,strong,label,a) {
+  overflow-wrap: anywhere;
+}
+.siakad-reference-main :where(button,input,select,textarea) {
+  max-width: 100%;
+}
+.siakad-reference-main .overflow-hidden {
+  min-width: 0;
+}
+.academic-calendar-mini {
+  width: 100%;
+  max-width: 260px;
+  padding: 10px !important;
+  border-radius: 10px !important;
+}
+.academic-calendar-mini .grid.grid-cols-7 button {
+  min-width: 0;
+}
+.academic-calendar-mini .hidden.lg\\:block button.h-7.w-7 {
+  width: 25px;
+  height: 25px;
+}
+.academic-calendar-mini .hidden.lg\\:block .grid.grid-cols-7 button {
+  width: 24px;
+  height: 24px;
+  font-size: 10px;
+}
+.academic-calendar-mini .hidden.lg\\:block .mt-3 {
+  margin-top: 9px;
+  padding-top: 8px;
+}
+.academic-calendar-mini .hidden.lg\\:block .space-y-2 {
+  gap: 6px;
+}
+@media (max-width: 640px) {
+  .siakad-reference-sidebar .sidebar-scroll-area nav a,
+  .siakad-reference-mobile-drawer .sidebar-scroll-area nav a {
+    min-height: 44px;
+    font-size: 13px;
+  }
+  .academic-calendar-mini {
+    max-width: 100%;
+  }
+}
