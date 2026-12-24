@@ -119,9 +119,8 @@ export default function WakaKurikulumPage() {
   const [agendaForm, setAgendaForm] = useState({ date: new Date().toISOString().slice(0, 10), title: '', category: 'Rapat', description: '' });
   const staffQrSlot = Math.floor(staffQrNow / 15000);
   const staffQrValue = useMemo(() => staffQrSession ? JSON.stringify({
-    app: 'TH-PRESENSI-PREVIEW', sessionId: staffQrSession.sessionId, nonce: staffQrSession.nonce,
-    target: 'GURU', action: staffQrSession.action, slot: staffQrSlot,
-    attendanceRules: staffQrSession.attendanceRules
+    app: 'TH-PRESENSI', sessionId: staffQrSession.sessionId, nonce: staffQrSession.nonce,
+    target: 'GURU', action: staffQrSession.action, slot: staffQrSlot
   }) : '', [staffQrSession, staffQrSlot]);
   const staffQrRemaining = Math.max(1, Math.ceil(((staffQrSlot + 1) * 15000 - staffQrNow) / 1000));
 
@@ -214,18 +213,40 @@ export default function WakaKurikulumPage() {
     window.setTimeout(() => setNotice(''), 2800);
   }
 
-  function startStaffQrSession() {
-    const bytes = new Uint8Array(12);
-    if (globalThis.crypto?.getRandomValues) globalThis.crypto.getRandomValues(bytes);
-    const nonce = globalThis.crypto?.getRandomValues
-      ? Array.from(bytes).map((value) => value.toString(16).padStart(2, '0')).join('')
-      : Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
-    setStaffQrNow(Date.now());
-    setStaffQrSession({
-      sessionId: 'STAFF-' + (globalThis.crypto?.randomUUID?.() || Math.random().toString(36).slice(2)),
-      nonce, action: staffQrAction, attendanceRules: { ...attendanceRules }
-    });
-    notify('QR dinamis presensi pegawai ditampilkan. Kode berganti setiap 15 detik.');
+  async function startStaffQrSession() {
+    const bytes = new Uint8Array(16);
+    if (!globalThis.crypto?.getRandomValues) {
+      notify('Perangkat tidak mendukung pembuat kunci QR yang aman.');
+      return;
+    }
+    globalThis.crypto.getRandomValues(bytes);
+    const nonce = Array.from(bytes).map((value) => value.toString(16).padStart(2, '0')).join('');
+    const sessionId = 'STAFF-' + (globalThis.crypto.randomUUID?.() || nonce);
+    const session = {
+      id: sessionId, sessionId, nonce, target: 'GURU', action: staffQrAction,
+      status: 'AKTIF', createdAt: new Date().toISOString(),
+      expiresAt: Date.now() + (2 * 60 * 60 * 1000),
+      createdBy: user?.userId || ''
+    };
+    try {
+      await api.siakadRecordsSave('presensi.sessions', session, token);
+      setStaffQrNow(Date.now());
+      setStaffQrSession(session);
+      notify('Sesi QR pegawai tersimpan di Google Sheets dan aktif selama 2 jam.');
+    } catch (error) {
+      notify(error.message || 'Sesi QR gagal disimpan.');
+    }
+  }
+
+  async function endStaffQrSession() {
+    if (!staffQrSession) return;
+    try {
+      await api.siakadRecordsSave('presensi.sessions', { ...staffQrSession, status: 'DITUTUP', closedAt: new Date().toISOString() }, token);
+      setStaffQrSession(null);
+      notify('Sesi QR pegawai diakhiri dan diperbarui di Google Sheets.');
+    } catch (error) {
+      notify(error.message || 'Sesi QR belum dapat ditutup.');
+    }
   }
 
   function scheduleView(item) {
@@ -451,7 +472,7 @@ export default function WakaKurikulumPage() {
           <label className="block"><span className="form-label">Jam pulang sekolah</span><input type="time" required value={attendanceRules.schoolEndTime} onChange={(event) => setAttendanceRules((current) => ({ ...current, schoolEndTime: event.target.value }))} className="field-control"/></label>
           <label className="block"><span className="form-label">Maksimal akurasi GPS PKL (meter)</span><input type="number" min="10" max="500" required value={attendanceRules.pklGpsMaxAccuracy} onChange={(event) => setAttendanceRules((current) => ({ ...current, pklGpsMaxAccuracy: event.target.value }))} className="field-control"/></label>
           <label className="block"><span className="form-label">Radius default mitra PKL (meter)</span><input type="number" min="20" max="1000" required value={attendanceRules.defaultGeofenceRadius} onChange={(event) => setAttendanceRules((current) => ({ ...current, defaultGeofenceRadius: event.target.value }))} className="field-control"/></label>
-          <div className="rounded-xl bg-canvas p-3"><p className="text-[10px] font-semibold uppercase text-muted">Rotasi QR</p><p className="mt-1 text-lg font-bold text-ink">15 detik</p><p className="text-[10px] text-muted">Tetap selama preview ini.</p></div>
+          <div className="rounded-xl bg-canvas p-3"><p className="text-[10px] font-semibold uppercase text-muted">Rotasi QR</p><p className="mt-1 text-lg font-bold text-ink">15 detik</p><p className="text-[10px] text-muted">Rotasi dan kedaluwarsa diperiksa server.</p></div>
         </div>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
           <p className="max-w-xl text-[10px] leading-5 text-muted">Penentuan terlambat: waktu scan melewati jam masuk ditambah toleransi. Contoh 07.00 + toleransi 10 menit, status terlambat mulai 07.11.</p>
@@ -472,10 +493,10 @@ export default function WakaKurikulumPage() {
           <label className="mt-4 block"><span className="mb-1 block text-xs font-semibold text-muted">Jenis presensi</span><select value={staffQrAction} onChange={(event) => setStaffQrAction(event.target.value)} className="field-control min-h-10" disabled={Boolean(staffQrSession)}><option value="MASUK">Masuk</option><option value="PULANG">Pulang</option></select></label>
           <div className="mt-4 flex flex-wrap gap-2">
             <button type="button" onClick={startStaffQrSession} disabled={Boolean(staffQrSession)} className="button-primary min-h-10 gap-2 disabled:opacity-50"><QrCode size={15}/>Tampilkan QR dinamis</button>
-            <button type="button" onClick={() => { setStaffQrSession(null); notify('Sesi QR pegawai diakhiri.'); }} disabled={!staffQrSession} className="button-secondary min-h-10 disabled:opacity-50">Akhiri sesi</button>
+            <button type="button" onClick={endStaffQrSession} disabled={!staffQrSession} className="button-secondary min-h-10 disabled:opacity-50">Akhiri sesi</button>
           </div>
           <div className="mt-4 rounded-xl bg-slate-50 p-3 text-xs leading-5 text-muted"><strong className="text-ink">Cara menggunakan</strong><ol className="mt-1 list-decimal space-y-1 pl-4"><li>Waka Kurikulum membuka QR ini di layar sekolah.</li><li>Guru atau pegawai login dari HP masing-masing.</li><li>Buka menu Presensi Online, pindai QR, lalu verifikasi.</li></ol></div>
-          <p className="mt-3 text-[10px] leading-5 text-amber-700">Mode preview: token dan riwayat belum disimpan ke Google Sheets. Validasi tanda tangan dan anti-duplikasi harus dilakukan oleh server GAS sebelum digunakan resmi.</p>
+          <p className="mt-3 text-[10px] leading-5 text-muted">Sesi QR, masa aktif, dan validasi presensi diproses oleh server GAS dan Google Sheets.</p>
         </section>
         <section className="flex min-h-[360px] flex-col items-center justify-center rounded-2xl border border-line bg-white p-5 text-center shadow-sm">
           {staffQrSession ? <>
