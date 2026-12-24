@@ -138,7 +138,7 @@ export default function AcademicCalendarMini() {
           })}
         </div>
 
-        <div className="mt-3 border-t border-line pt-2.5" aria-live="polite">
+        <div className="mt-2 border-t border-line pt-2" aria-live="polite">
           <div className="mb-2 flex items-center justify-between gap-2">
             <p className="text-[10px] font-semibold text-slate-600">{dateLabel(selectedDate)}</p>
             <span className="shrink-0 text-[9px] text-muted">{selectedEvents.length} agenda</span>
@@ -175,7 +175,7 @@ export default function AcademicCalendarMini() {
           <button type="button" onClick={() => changeMonth(1)} className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100" aria-label="Bulan berikutnya"><ChevronRight size={16}/></button>
         </div>
 
-        <div className="grid grid-cols-7 gap-y-1 text-center">
+        <div className="grid grid-cols-7 gap-y-0.5 text-center">
           {WEEKDAYS.map((day) => <span key={day} className="pb-1 text-[9px] font-medium text-slate-400">{day}</span>)}
           {monthDays.map((date) => {
             const key = dateKey(date);
@@ -186,7 +186,7 @@ export default function AcademicCalendarMini() {
             return (
               <button key={key} type="button" onClick={() => setSelectedDate(date)} aria-pressed={isSelected}
                 aria-label={dateLabel(date) + (hasEvents ? ', ada agenda' : '')}
-                className={'relative mx-auto flex h-7 w-7 flex-col items-center justify-center rounded-lg text-[11px] tabular-nums transition ' +
+                className={'relative mx-auto flex h-6 w-6 flex-col items-center justify-center rounded-md text-[10px] tabular-nums transition ' +
                   (isSelected ? 'bg-[#14325C] font-semibold text-white shadow-sm ' : inMonth ? 'text-slate-700 hover:bg-slate-100 ' : 'text-slate-300 hover:bg-slate-50 ') +
                   (isToday && !isSelected ? 'ring-1 ring-inset ring-[#E8A317] ' : '')}>
                 <span className="leading-none">{date.getDate()}</span>
