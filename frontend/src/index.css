@@ -467,9 +467,9 @@ button:focus-visible, a:focus-visible { outline-color: rgba(20,50,92,.42); }
   box-shadow: 0 5px 14px rgba(20,50,92,.18);
 }
 .icon-button:hover { background: #EFF4FF; color: #0F284A; }
-.mobile-bottom-nav [aria-current="page"] { color: #14325C; }
-.mobile-bottom-nav [aria-current="page"] > span:last-child { color: #14325C; }
-.sidebar-scroll-area a[aria-current="page"] { background: #EFF4FF; color: #0F284A; }
+.mobile-bottom-nav [aria-current="page"] { color: #214BC4; }
+.mobile-bottom-nav [aria-current="page"] > span:last-child { color: #214BC4; }
+.sidebar-scroll-area a[aria-current="page"] { background: #EFF4FF; color: #214BC4; }
 @keyframes command-palette-backdrop-in {
   from { opacity: 0; }
   to { opacity: 1; }
@@ -846,8 +846,19 @@ button:focus-visible, a:focus-visible { outline-color: rgba(20,50,92,.42); }
   .pkl-modal-backdrop, .pkl-assessment-modal { animation: none !important; }
 }
 .sidebar-section-label {
-  @apply inline-flex max-w-full items-center rounded-full border border-line bg-white px-2 py-1 text-[9px] font-bold uppercase tracking-[0.12em] text-slate-500;
-  line-height: 1.15;
+  @apply flex min-w-0 max-w-full items-center rounded-full border border-line bg-white px-2 text-[9px] font-bold uppercase text-slate-500;
+  height: 26px;
+  line-height: 1;
+  letter-spacing: .035em;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.sidebar-section-label > span {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .sidebar-section-label:focus-visible {
   outline: 2px solid rgba(20,50,92,.3);
@@ -868,8 +879,8 @@ button:focus-visible, a:focus-visible { outline-color: rgba(20,50,92,.42); }
 .sidebar-scroll-area nav a[aria-current="page"] {
   background-color: #EFF4FF !important;
   background-image: none !important;
-  color: #0F284A !important;
-  box-shadow: inset 0 0 0 1px rgba(20,50,92,.035);
+  color: #214BC4 !important;
+  box-shadow: inset 0 0 0 1px rgba(33,75,196,.08);
 }
 .sidebar-scroll-area {
   scrollbar-width: thin;
@@ -1794,13 +1805,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     gap: 6px;
   }
 
-  .mobile-term-pill {
-    min-width: 0;
-    max-width: 116px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    font-size: 9px;
-  }
+  .mobile-term-pill { min-width: max-content; max-width: none; flex: 0 0 auto; flex-wrap: nowrap; white-space: nowrap; font-size: 10px; }
 
   .mobile-network-indicator {
     gap: 0;
@@ -2275,7 +2280,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   [class~="text-[10px]"] { font-size: 11px !important; line-height: 1.15rem !important; }
   [class~="text-[9px]"] { font-size: 10px !important; line-height: 1.1rem !important; }
 
-  .mobile-term-pill { font-size: 11px !important; }
+  .mobile-term-pill { min-width: max-content !important; max-width: none !important; flex: 0 0 auto !important; flex-wrap: nowrap !important; white-space: nowrap !important; font-size: 10px !important; }
   .mobile-bottom-nav button > span:last-child { font-size: 11px !important; line-height: 1.2 !important; }
 
   .mobile-card-table {
@@ -2421,10 +2426,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .siakad-reference-sidebar .sidebar-scroll-area nav a[aria-current="page"],
 .siakad-reference-mobile-drawer .sidebar-scroll-area nav a[aria-current="page"] {
   border-color: #E1E8F0 !important;
-  background: #EDF2F7 !important;
-  color: #14325C !important;
+  background: #EFF4FF !important;
+  color: #214BC4 !important;
   font-weight: 650;
-  box-shadow: inset 3px 0 0 #E8A317 !important;
+  box-shadow: inset 3px 0 0 #5B83EB !important;
 }
 .siakad-reference-sidebar .sidebar-scroll-area nav a:hover:not([aria-current="page"]),
 .siakad-reference-mobile-drawer .sidebar-scroll-area nav a:hover:not([aria-current="page"]) {
