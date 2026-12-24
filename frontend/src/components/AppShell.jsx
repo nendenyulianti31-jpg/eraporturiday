@@ -26,6 +26,7 @@ const iconMap = {
     { to: '/teacher?tab=nilai', label: 'Input Penilaian', icon: Users },
     { to: '/teacher?tab=capaian', label: 'Capaian Kompetensi', icon: FilePenLine },
     { to: '/teacher/learning', label: 'Materi & Tugas', icon: ClipboardList },
+    { to: '/teacher/schedule', label: 'Jadwal KBM', icon: CalendarDays },
     { to: '/teacher/attendance-journal', label: 'Administrasi Guru Harian', icon: CalendarDays },
     { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint }
   ],
@@ -135,6 +136,7 @@ const iconMap = {
   WALI_KELAS: [
     { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
     { to: '/homeroom/completeness', label: 'Monitoring Kelengkapan Rapor', icon: ClipboardCheck },
+    { to: '/homeroom/schedule', label: 'Jadwal KBM', icon: CalendarDays },
     { to: '/homeroom/attendance', label: 'Rekap Absensi Rapor', icon: CalendarDays },
     { to: '/homeroom/kokurikuler', label: 'Deskripsi Kokurikuler', icon: GraduationCap },
     { to: '/homeroom/extracurricular', label: 'Ekstrakurikuler', icon: Award },
