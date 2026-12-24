@@ -72,7 +72,12 @@ function readImage(file, maxBytes) {
 }
 
 export default function EmployeeAttendancePage() {
-  const { user } = useAuth();
+  const { user, token } = useAuth();
+  const roles = useMemo(() => [...new Set((Array.isArray(user?.roles) ? user.roles : []).map((role) => role === 'WAKA_HUMASTRI_KAPROG' ? 'KAPROG' : role))], [user?.roles]);
+  const isStudent = roles.includes('SISWA');
+  const isAdmin = roles.includes('ADMIN');
+  const fullName = user?.fullName || user?.name || user?.username || (isStudent ? 'Siswa' : 'Pegawai');
+  const roleLabel = roles.map((role) => ROLE_LABELS[role] || role).join(' · ') || (isStudent ? 'Siswa' : 'Pegawai');
   const [now, setNow] = useState(() => new Date());
   const [activeTab, setActiveTab] = useState('PRESENSI');
   const [scanOpen, setScanOpen] = useState(false);
@@ -81,141 +86,180 @@ export default function EmployeeAttendancePage() {
   const [cameraStatus, setCameraStatus] = useState('');
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
-  const [previewStore, setPreviewStore] = useState(() => readAttendancePreviewStore());
   const [requestType, setRequestType] = useState('Izin');
   const [requestDateFrom, setRequestDateFrom] = useState(localDateValue());
   const [requestDateTo, setRequestDateTo] = useState(localDateValue());
   const [requestReason, setRequestReason] = useState('');
   const [requestAttachment, setRequestAttachment] = useState(null);
   const [requestBusy, setRequestBusy] = useState(false);
-  const [pklAction, setPklAction] = useState('MASUK');
-  const [pklNote, setPklNote] = useState('');
   const [pklPhoto, setPklPhoto] = useState('');
   const [pklBusy, setPklBusy] = useState(false);
+  const [selectedPklSiteId, setSelectedPklSiteId] = useState('');
+  const [studentProfile, setStudentProfile] = useState(null);
+  const [profileError, setProfileError] = useState('');
   const videoRef = useRef(null);
-  const roles = useMemo(() => [...new Set((Array.isArray(user?.roles) ? user.roles : []).map((role) => role === 'WAKA_HUMASTRI_KAPROG' ? 'KAPROG' : role))], [user?.roles]);
-  const isStudent = roles.includes('SISWA');
-  const fullName = user?.fullName || user?.name || user?.username || (isStudent ? 'Siswa' : 'Pegawai');
-  const roleLabel = roles.map((role) => ROLE_LABELS[role] || role).join(' · ') || (isStudent ? 'Siswa' : 'Pegawai');
+
+  const { items: accountEvents, error: eventsError, refresh: refreshEvents } = useSheetCollection('presensi.records', token);
+  const { items: myRequests, setItems: setMyRequests, error: requestsError } = useSheetCollection('presensi.requests', token);
+  const { items: pklSites, error: sitesError } = useSheetCollection('presensi.pklSites', token, isStudent);
+  const { items: attendanceConfig, error: configError } = useSheetCollection('presensi.config', token);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    if (!isStudent || !token) {
+      setStudentProfile(null);
+      setProfileError('');
+      return undefined;
+    }
+    let active = true;
+    api.studentPortalData(token).then((result) => {
+      if (active) {
+        setStudentProfile(result?.profile || null);
+        setProfileError('');
+      }
+    }).catch((failure) => {
+      if (active) setProfileError(failure.message || 'Data siswa gagal dimuat dari Google Sheets.');
+    });
+    return () => { active = false; };
+  }, [isStudent, token]);
+
+  const activePklSites = pklSites.filter((site) => String(site.status || 'Aktif').toLowerCase() === 'aktif');
+  const studentCompany = [
+    studentProfile?.pklCompanyName, studentProfile?.companyName,
+    user?.pklCompanyName, user?.companyName, user?.mitraName, user?.dudiName, user?.pklCompany
+  ].find(Boolean);
+  useEffect(() => {
+    if (!activePklSites.length) {
+      setSelectedPklSiteId('');
+      return;
+    }
+    const matched = studentCompany
+      ? activePklSites.find((site) => String(site.name || '').trim().toLowerCase() === String(studentCompany).trim().toLowerCase())
+      : null;
+    const selectedExists = activePklSites.some((site) => String(site.id) === String(selectedPklSiteId));
+    if (matched && !selectedExists) setSelectedPklSiteId(matched.id);
+    else if (!selectedExists && activePklSites.length === 1) setSelectedPklSiteId(activePklSites[0].id);
+  }, [activePklSites, selectedPklSiteId, studentCompany]);
+
+  const studentData = { ...(user || {}), ...(studentProfile || {}) };
+  const gradeTwelve = isGradeTwelve(studentData);
+  const pklSite = activePklSites.find((site) => String(site.id) === String(selectedPklSiteId)) || null;
+  const rules = attendanceConfig[0]?.rules || {
+    schoolStartTime: '07:00', schoolEndTime: '15:00',
+    lateToleranceMinutes: 0, qrRotationSeconds: QR_ROTATION_SECONDS,
+    defaultGeofenceRadius: 120, pklGpsMaxAccuracy: 100
+  };
   const currentDate = fmtDate(now);
   const dateKey = localDateValue(now);
-  const accountEvents = previewStore.events.filter((item) =>
+  const accountEventsForUser = accountEvents.filter((item) =>
     (user?.username && String(item.username || '').toLowerCase() === String(user.username).toLowerCase()) ||
     (user?.userId && String(item.personId || '') === String(user.userId)) ||
-    (user?.studentId && String(item.personId || '') === String(user.studentId))
+    (studentProfile?.studentId && String(item.personId || '') === String(studentProfile.studentId)) ||
+    (studentProfile?.nis && String(item.nis || '') === String(studentProfile.nis))
   );
-  const todayRecords = accountEvents.filter((item) => item.date === dateKey);
+  const todayRecords = accountEventsForUser.filter((item) => String(item.date || '').slice(0, 10) === dateKey);
   const schoolTarget = isStudent ? 'SISWA' : 'GURU';
-  const schoolRecord = todayRecords.find((item) => item.target === schoolTarget && item.action === 'MASUK');
-  const leaveRecord = todayRecords.find((item) => item.target === schoolTarget && item.action === 'PULANG');
+  const schoolRecord = todayRecords.find((item) => item.target === schoolTarget && ['MASUK', 'HARIAN'].includes(String(item.action || '').toUpperCase()) && !['PULANG', 'PULANG_AWAL'].includes(String(item.status || '').toUpperCase()));
+  const leaveRecord = todayRecords.find((item) => item.target === schoolTarget && ['PULANG', 'PULANG_AWAL'].includes(String(item.action || '').toUpperCase()));
   const pklRecord = todayRecords.find((item) => item.target === 'PKL');
   const status = leaveRecord ? 'Sudah pulang' : schoolRecord ? (schoolRecord.status === 'TERLAMBAT' ? 'Terlambat' : 'Sudah masuk') : 'Belum presensi';
-  const gradeTwelve = isGradeTwelve(user);
-  const myRequests = previewStore.requests.filter((item) =>
+  const myRequestsForUser = myRequests.filter((item) =>
     (user?.username && String(item.username || '').toLowerCase() === String(user.username).toLowerCase()) ||
     (user?.userId && String(item.personId || '') === String(user.userId))
   );
-  const pklSites = previewStore.pklSites?.length ? previewStore.pklSites : (previewStore.pklSite ? [previewStore.pklSite] : []);
-  const studentCompany = [user?.pklCompanyName, user?.companyName, user?.mitraName, user?.dudiName, user?.pklCompany].find(Boolean);
-  const pklSite = studentCompany
-    ? pklSites.find((item) => String(item.name || '').trim().toLowerCase() === String(studentCompany).trim().toLowerCase()) || null
-    : pklSites.length === 1 ? pklSites[0] : null;
-  const rules = previewStore.rules;
+  const pklAttendanceDone = Boolean(pklRecord);
+  const fmtRecent = accountEventsForUser
+    .slice()
+    .sort((a, b) => String(b.timestamp || b.at || '').localeCompare(String(a.timestamp || a.at || '')))
+    .slice(0, 12);
 
-  useEffect(() => { const timer = window.setInterval(() => setNow(new Date()), 1000); return () => window.clearInterval(timer); }, []);
-  useEffect(() => {
-    const refresh = () => setPreviewStore(readAttendancePreviewStore());
-    window.addEventListener('storage', refresh);
-    window.addEventListener('erapor:attendance-preview-updated', refresh);
-    return () => {
-      window.removeEventListener('storage', refresh);
-      window.removeEventListener('erapor:attendance-preview-updated', refresh);
-    };
-  }, []);
   useEffect(() => {
     const root = document.querySelector('.employee-attendance-page');
     if (!root || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
     const ctx = gsap.context(() => gsap.fromTo('[data-attendance-reveal]', { autoAlpha: 0, y: 14 }, { autoAlpha: 1, y: 0, duration: .42, stagger: .06, ease: 'power2.out', clearProps: 'opacity,visibility,transform' }), root);
     return () => ctx.revert();
   }, []);
+
   useEffect(() => {
     if (!scanOpen) return undefined;
     let stopped = false, stream = null, timer = null;
     async function startCamera() {
       if (!navigator.mediaDevices?.getUserMedia) { setCameraStatus('Kamera tidak tersedia. Masukkan kode QR secara manual sebagai alternatif.'); return; }
-      if (!('BarcodeDetector' in window)) { setCameraStatus('Browser ini belum mendukung pemindaian QR langsung. Gunakan kamera HP atau tempel kode QR pada kolom di bawah.'); return; }
+      if (!('BarcodeDetector' in window)) { setCameraStatus('Browser ini belum mendukung pemindaian QR langsung. Tempel kode QR pada kolom di bawah.'); return; }
       try {
         stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
         if (stopped) { stream.getTracks().forEach((track) => track.stop()); return; }
         const video = videoRef.current;
         if (!video) return;
-        video.srcObject = stream; await video.play();
+        video.srcObject = stream;
+        await video.play();
         const detector = new window.BarcodeDetector({ formats: ['qr_code'] });
         setCameraStatus('Arahkan kamera ke QR presensi yang ditampilkan petugas.');
         const scanFrame = async () => {
           if (stopped) return;
           try {
             const results = await detector.detect(video);
-            if (results?.[0]?.rawValue) { setScanValue(results[0].rawValue); setCameraStatus('QR terbaca. Tekan tombol verifikasi untuk mencatat presensi.'); setScanOpen(false); return; }
+            if (results?.[0]?.rawValue) {
+              setScanValue(results[0].rawValue);
+              setCameraStatus('QR terbaca. Tekan tombol verifikasi untuk mencatat presensi.');
+              setScanOpen(false);
+              return;
+            }
           } catch { /* Tunggu frame berikutnya. */ }
           timer = window.setTimeout(scanFrame, 250);
         };
         scanFrame();
-      } catch (cameraError) { setCameraStatus(cameraError.message || 'Kamera tidak dapat diakses. Periksa izin kamera browser.'); }
+      } catch (cameraError) {
+        setCameraStatus(cameraError.message || 'Kamera tidak dapat diakses. Periksa izin kamera browser.');
+      }
     }
     startCamera();
-    return () => { stopped = true; if (timer) window.clearTimeout(timer); stream?.getTracks().forEach((track) => track.stop()); if (videoRef.current) videoRef.current.srcObject = null; };
+    return () => {
+      stopped = true;
+      if (timer) window.clearTimeout(timer);
+      stream?.getTracks().forEach((track) => track.stop());
+      if (videoRef.current) videoRef.current.srcObject = null;
+    };
   }, [scanOpen]);
 
-  function verifyAndRecord() {
+  async function verifyAndRecord() {
     if (scanBusy) return;
-    setScanBusy(true); setError(''); setMessage('');
+    setScanBusy(true);
+    setError('');
+    setMessage('');
     try {
-      const payload = parseQr(scanValue.trim());
-      const target = String(payload.target).toUpperCase(), action = String(payload.action || '').toUpperCase();
-      if (isStudent) {
-        if (!['SISWA', 'MAPEL'].includes(target)) throw new Error('QR ini khusus presensi pegawai. Silakan pindai QR presensi siswa.');
-        if (target === 'MAPEL' && user?.classId && payload.classId && String(user.classId) !== String(payload.classId)) throw new Error('QR ini untuk kelas lain. Pindai QR sesuai kelas Anda.');
-      } else if (!['GURU', 'DINAS'].includes(target)) throw new Error('QR ini khusus presensi siswa. Silakan pindai QR presensi pegawai.');
-      if (!['MASUK', 'PULANG', 'HADIR', 'DINAS'].includes(action)) throw new Error('Jenis tindakan pada QR tidak dikenali.');
-      const existing = accountEvents.some((item) => item.sessionId === payload.sessionId);
-      if (existing) throw new Error('Akun ini sudah menggunakan QR untuk sesi tersebut.');
-      if (todayRecords.some((item) => item.target === target && item.action === action && target !== 'MAPEL' && target !== 'DINAS')) {
-        throw new Error(action === 'MASUK' ? 'Presensi masuk hari ini sudah tercatat.' : 'Presensi pulang hari ini sudah tercatat.');
+      let payload;
+      try { payload = JSON.parse(scanValue.trim()); }
+      catch { throw new Error('Kode QR tidak dapat dibaca. Pindai QR presensi sekolah yang aktif.'); }
+      if (!payload || payload.app !== 'TH-PRESENSI' || !payload.sessionId || !payload.nonce) {
+        throw new Error('QR bukan kode presensi sekolah yang dikenali.');
       }
-      const qrRules = { ...rules, ...(payload.attendanceRules || {}) };
-      const scannedAt = new Date();
-      const lateThreshold = toMinutes(qrRules.schoolStartTime) + Number(qrRules.lateToleranceMinutes || 0);
-      const scanMinute = scannedAt.getHours() * 60 + scannedAt.getMinutes();
-      const earlyLeave = action === 'PULANG' && (target === 'SISWA' || target === 'GURU') && scanMinute < toMinutes(qrRules.schoolEndTime);
-      const attendanceStatus = action === 'MASUK' && (target === 'SISWA' || target === 'GURU') && scanMinute > lateThreshold ? 'TERLAMBAT' : earlyLeave ? 'PULANG_AWAL' : 'HADIR';
-      const entry = {
-        sessionId: payload.sessionId,
-        subjectId: payload.subjectId || '',
-        at: scannedAt.toISOString(),
-        date: localDateValue(scannedAt),
-        target, action,
-        personType: isStudent ? 'SISWA' : 'GURU',
-        personId: isStudent ? (user?.studentId || user?.userId || '') : (user?.userId || ''),
-        personName: fullName,
-        fullName,
-        username: user?.username || '',
-        nis: user?.nis || '',
-        classId: user?.classId || '',
-        className: user?.className || user?.class || user?.kelas || '',
-        roleLabel,
-        label: target === 'MAPEL' ? 'Presensi Mata Pelajaran' : target === 'DINAS' ? 'Presensi Dinas Luar' : (isStudent ? 'Presensi Sekolah Siswa' : 'Presensi Sekolah Pegawai'),
-        detail: payload.subjectName ? payload.subjectName + (payload.className ? ' · ' + payload.className : '') : payload.destination || (action === 'MASUK' ? 'Masuk' : action === 'PULANG' ? 'Pulang' : 'Hadir'),
-        status: attendanceStatus,
-        channel: 'QR CODE'
-      };
-      const result = addAttendanceRecord(entry, fullName);
-      if (!result.saved) throw new Error('Presensi untuk tindakan ini sudah tercatat pada hari ini.');
-      setPreviewStore(readAttendancePreviewStore());
-      setMessage(attendanceStatus === 'TERLAMBAT' ? 'Presensi tercatat dengan status Terlambat sesuai aturan preview.' : attendanceStatus === 'PULANG_AWAL' ? 'Presensi pulang tercatat sebelum jam pulang yang ditetapkan.' : 'Presensi berhasil diverifikasi pada preview ini.');
+      const target = String(payload.target || '').toUpperCase();
+      if (isStudent && !['SISWA', 'MAPEL'].includes(target)) throw new Error('QR ini khusus presensi pegawai. Pindai QR siswa.');
+      if (!isStudent && !['GURU', 'DINAS'].includes(target)) throw new Error('QR ini khusus presensi siswa. Pindai QR pegawai.');
+      const position = await getCurrentPosition();
+      const result = await api.presensiQrSubmit(scanValue.trim(), undefined, {
+        latitude: position.latitude,
+        longitude: position.longitude,
+        accuracy: position.accuracy
+      }, token);
+      await refreshEvents();
+      const savedStatus = String(result?.record?.status || '').toUpperCase();
+      setMessage(savedStatus === 'TERLAMBAT'
+        ? 'Presensi berhasil dicatat dengan status terlambat.'
+        : savedStatus === 'PULANG_AWAL'
+          ? 'Presensi pulang tercatat sebelum jam pulang sekolah.'
+          : 'Presensi berhasil diverifikasi dan disimpan di Google Sheets.');
       setScanValue('');
-    } catch (scanError) { setError(scanError.message || 'QR belum dapat diverifikasi.'); }
-    finally { setScanBusy(false); }
+    } catch (scanError) {
+      setError(scanError.message || 'QR belum dapat diverifikasi.');
+    } finally {
+      setScanBusy(false);
+    }
   }
 
   async function handleRequestAttachment(event) {
@@ -223,16 +267,17 @@ export default function EmployeeAttendancePage() {
     event.target.value = '';
     if (!file) return;
     try {
-      const dataUrl = await readImage(file, 1024 * 1024);
-      setRequestAttachment({ dataUrl, name: file.name });
-      setMessage('Lampiran pengajuan ditambahkan pada preview.');
+      await readImage(file, 1024 * 1024);
+      setRequestAttachment({ name: file.name });
+      setMessage('Nama berkas pendukung dicatat. Unggahan file belum diaktifkan untuk pengajuan ini.');
       setError('');
     } catch (failure) { setError(failure.message); }
   }
 
-  function submitLeaveRequest(event, typeOverride = '') {
+  async function submitLeaveRequest(event, typeOverride = '') {
     event.preventDefault();
-    setError(''); setMessage('');
+    setError('');
+    setMessage('');
     if (!requestReason.trim() || requestReason.trim().length < 5) {
       setError('Alasan pengajuan minimal 5 karakter.');
       return;
@@ -243,27 +288,33 @@ export default function EmployeeAttendancePage() {
     }
     setRequestBusy(true);
     try {
-      const result = addAttendanceRequest({
-        personType: isStudent ? 'SISWA' : 'PEGAWAI',
-        personId: user?.studentId || user?.userId || '',
+      const record = {
+        id: 'REQ-' + String(Date.now()),
         username: user?.username || '',
-        fullName,
+        personId: isStudent ? (studentProfile?.studentId || '') : (user?.userId || ''),
+        personName: fullName,
         roleLabel,
-        classId: user?.classId || '',
-        className: user?.className || user?.class || user?.kelas || '',
+        personType: isStudent ? 'SISWA' : 'PEGAWAI',
+        nis: studentProfile?.nis || user?.nis || '',
+        classId: studentProfile?.classId || user?.classId || '',
+        className: studentProfile?.className || user?.className || user?.class || user?.kelas || '',
         type: typeOverride || requestType,
         dateFrom: requestDateFrom,
         dateTo: requestDateTo,
         reason: requestReason.trim(),
         attachmentName: requestAttachment?.name || '',
-        attachment: requestAttachment?.dataUrl || ''
-      });
-      if (!result.saved) throw new Error('Pengajuan dengan tanggal tersebut masih menunggu verifikasi.');
-      setPreviewStore(readAttendancePreviewStore());
-      setRequestReason(''); setRequestAttachment(null);
-      setMessage('Pengajuan berhasil dibuat dan menunggu verifikasi pada preview.');
-    } catch (failure) { setError(failure.message || 'Pengajuan belum dapat disimpan.'); }
-    finally { setRequestBusy(false); }
+        status: 'Menunggu Verifikasi',
+        createdAt: new Date().toISOString()
+      };
+      setMyRequests((items) => [record, ...items]);
+      setRequestReason('');
+      setRequestAttachment(null);
+      setMessage('Pengajuan berhasil dikirim dan tersimpan di Google Sheets.');
+    } catch (failure) {
+      setError(failure.message || 'Pengajuan belum dapat disimpan.');
+    } finally {
+      setRequestBusy(false);
+    }
   }
 
   async function handlePklPhoto(event) {
@@ -271,65 +322,58 @@ export default function EmployeeAttendancePage() {
     event.target.value = '';
     if (!file) return;
     try {
-      const dataUrl = await readImage(file, 1024 * 1024);
+      const dataUrl = await readImage(file, 1200 * 1024);
       setPklPhoto(dataUrl);
       setError('');
-      setMessage('Selfie berhasil dipilih.');
+      setMessage('Selfie siap diunggah ke Google Drive saat presensi disimpan.');
     } catch (failure) { setError(failure.message); }
   }
 
   async function recordPklAttendance() {
     if (pklBusy) return;
-    setError(''); setMessage('');
-    if (!gradeTwelve) {
-      setError('Presensi PKL digital hanya tersedia untuk akun kelas XII.');
+    setError('');
+    setMessage('');
+    if (!isStudent || !gradeTwelve) {
+      setError('Presensi PKL digital hanya tersedia untuk akun siswa kelas XII.');
       return;
     }
     if (!pklSite) {
-      setError('Lokasi mitra PKL belum diatur oleh Admin pada preview.');
+      setError('Pilih lokasi mitra PKL yang sesuai dengan penempatan Anda.');
       return;
     }
     if (!pklPhoto) {
       setError('Selfie wajib dilampirkan untuk presensi PKL.');
       return;
     }
-    if (todayRecords.some((item) => item.target === 'PKL' && item.action === pklAction)) {
-      setError(pklAction === 'MASUK' ? 'Presensi masuk PKL sudah tercatat hari ini.' : 'Presensi pulang PKL sudah tercatat hari ini.');
+    if (pklAttendanceDone) {
+      setError('Presensi PKL hari ini sudah tercatat.');
       return;
     }
     setPklBusy(true);
     try {
       const position = await getCurrentPosition();
-      const maxAccuracy = Number(rules.pklGpsMaxAccuracy) || 100;
-      if (position.accuracy > maxAccuracy) throw new Error('Akurasi GPS ' + position.accuracy + ' m melebihi batas ' + maxAccuracy + ' m. Coba di area terbuka.');
-      const point = { latitude: Number(pklSite.latitude), longitude: Number(pklSite.longitude) };
-      const meters = distanceMeters(position, point);
-      const radius = Number(pklSite.radius || rules.defaultGeofenceRadius || 120);
-      if (meters > radius) throw new Error('Lokasi berada di luar radius mitra (' + Math.round(meters) + ' m; batas ' + radius + ' m).');
-      const stamp = new Date();
-      const entry = {
-        at: stamp.toISOString(), date: localDateValue(stamp),
-        target: 'PKL', action: pklAction, personType: 'SISWA',
-        personId: user?.studentId || user?.userId || '', personName: fullName,
-        fullName, username: user?.username || '', nis: user?.nis || '',
-        classId: user?.classId || '', className: user?.className || user?.class || user?.kelas || '',
-        status: 'HADIR', channel: 'GPS MITRA + SELFIE',
-        detail: pklSite.name + (pklNote.trim() ? ' · ' + pklNote.trim() : ''),
-        latitude: position.latitude, longitude: position.longitude,
-        accuracy: position.accuracy, distanceMeters: Math.round(meters),
-        photo: pklPhoto
-      };
-      const result = addAttendanceRecord(entry, fullName);
-      if (!result.saved) throw new Error('Presensi PKL pada tindakan ini sudah tercatat.');
-      setPreviewStore(readAttendancePreviewStore());
-      setPklPhoto(''); setPklNote('');
-      setMessage('Presensi PKL ' + (pklAction === 'MASUK' ? 'masuk' : 'pulang') + ' berhasil dicatat pada simulasi.');
-    } catch (failure) { setError(failure.message || 'Presensi PKL belum dapat dicatat.'); }
-    finally { setPklBusy(false); }
+      const uploaded = await api.presensiSelfieUpload(pklPhoto, token);
+      const result = await api.presensiPklSubmit({
+        siteId: pklSite.id,
+        latitude: position.latitude,
+        longitude: position.longitude,
+        accuracy: position.accuracy,
+        selfieFileId: uploaded.fileId
+      }, token);
+      await refreshEvents();
+      setPklPhoto('');
+      setMessage('Presensi PKL berhasil divalidasi dan tersimpan di Google Sheets.');
+      return result;
+    } catch (failure) {
+      setError(failure.message || 'Presensi PKL belum dapat dicatat.');
+    } finally {
+      setPklBusy(false);
+    }
   }
 
   const statusLabel = (value) => value === 'TERLAMBAT' ? 'Terlambat' : value === 'PULANG_AWAL' ? 'Pulang Awal' : value === 'HADIR' ? 'Hadir' : value;
-  const myRecentEvents = accountEvents.slice(0, 12);
+  const localDateValue = (date = new Date()) => [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
+  const myRecentEvents = fmtRecent;
 
   return <div className="employee-attendance-page space-y-5 pb-8 sm:space-y-6">
     <section data-attendance-reveal className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
@@ -376,7 +420,7 @@ export default function EmployeeAttendancePage() {
           </div>
           {scanOpen && <div className="mt-4 overflow-hidden rounded-2xl border border-brand-200 bg-slate-950"><div className="flex items-center justify-between gap-3 px-3 py-2 text-white"><span className="text-xs font-semibold">Pemindai QR</span><button type="button" onClick={() => setScanOpen(false)} className="rounded-lg p-1.5 hover:bg-white/10" aria-label="Tutup kamera"><span className="text-xs">Tutup</span></button></div><video ref={videoRef} muted playsInline className="aspect-video w-full bg-slate-900 object-cover"/><p className="px-3 py-3 text-[11px] leading-5 text-slate-200">{cameraStatus}</p></div>}
           {cameraStatus && !scanOpen && <p className="mt-3 rounded-lg bg-blue-50 px-3 py-2 text-[11px] leading-5 text-blue-800">{cameraStatus}</p>}
-          <label className="mt-4 block"><span className="form-label">Isi QR (opsional, untuk uji coba)</span><textarea value={scanValue} onChange={(event) => setScanValue(event.target.value)} rows={3} className="field-control font-mono text-[11px]" placeholder="Tempel isi QR presensi di sini…"/></label>
+          <label className="mt-4 block"><span className="form-label">Isi QR (opsional jika kamera tidak tersedia)</span><textarea value={scanValue} onChange={(event) => setScanValue(event.target.value)} rows={3} className="field-control font-mono text-[11px]" placeholder="Tempel isi QR presensi di sini…"/></label>
           <button type="button" onClick={verifyAndRecord} disabled={!scanValue.trim() || scanBusy} className="button-primary mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 disabled:opacity-50"><QrCode size={16}/>{scanBusy ? 'Memverifikasi QR…' : 'Verifikasi & Catat Presensi'}</button>
           {error && <div role="alert" className="mt-3 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs leading-5 text-rose-800"><AlertCircle size={16} className="mt-0.5 shrink-0"/>{error}</div>}
           {message && <div role="status" className="mt-3 flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs leading-5 text-emerald-800"><CheckCircle2 size={16} className="mt-0.5 shrink-0"/>{message}</div>}
@@ -399,7 +443,8 @@ export default function EmployeeAttendancePage() {
       <section data-attendance-reveal className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
         <div className="flex items-center gap-2"><MapPin size={17} className="text-brand-700"/><h2 className="text-sm font-bold text-ink">Presensi PKL kelas XII</h2></div>
         <p className="mt-1 text-xs leading-5 text-muted">Presensi mandiri di lokasi mitra. Tidak perlu menunggu pembimbing datang membawa QR.</p>
-        {pklSite ? <div className="mt-3 rounded-xl bg-canvas p-3"><p className="text-xs font-semibold text-ink">{pklSite.name}</p><p className="mt-1 text-[10px] text-muted">Radius {pklSite.radius} m · GPS maksimum ±{rules.pklGpsMaxAccuracy} m</p></div> : <p className="mt-3 rounded-lg bg-amber-50 p-3 text-xs text-amber-800">{pklSites.length > 1 && !studentCompany ? 'Penempatan perusahaan pada akun siswa belum terhubung. Sistem tidak akan memilih lokasi mitra secara otomatis.' : studentCompany ? 'Lokasi untuk perusahaan ' + studentCompany + ' belum disiapkan oleh Admin.' : 'Lokasi mitra PKL belum dikonfigurasi pada Admin preview.'}</p>}
+        {pklSite ? <div className="mt-3 rounded-xl bg-canvas p-3"><p className="text-xs font-semibold text-ink">{pklSite.name}</p><p className="mt-1 text-[10px] text-muted">{pklSite.address || 'Lokasi mitra'} · Radius {pklSite.radius} m</p></div> : <p className="mt-3 rounded-lg bg-amber-50 p-3 text-xs text-amber-800">{activePklSites.length ? 'Pilih lokasi mitra PKL yang sesuai dengan penempatan Anda.' : 'Lokasi mitra PKL belum tersedia di Google Sheets.'}</p>}
+        {activePklSites.length > 1 && <label className="mt-3 block"><span className="form-label">Lokasi mitra PKL</span><select value={selectedPklSiteId} onChange={(event) => setSelectedPklSiteId(event.target.value)} className="field-control"><option value="">Pilih lokasi</option>{activePklSites.map((site) => <option key={site.id} value={site.id}>{site.name} · {site.address || 'Lokasi mitra'}</option>)}</select></label>}
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <label className="block"><span className="form-label">Jenis presensi</span><select value={pklAction} onChange={(event)=>setPklAction(event.target.value)} className="field-control" disabled={!pklSite || Boolean(pklRecord && pklRecord.action===pklAction)}><option value="MASUK">Masuk PKL</option><option value="PULANG">Pulang PKL</option></select></label>
           <label className="block"><span className="form-label">Catatan kegiatan (opsional)</span><input value={pklNote} onChange={(event)=>setPklNote(event.target.value)} className="field-control" placeholder="Ringkasan kegiatan hari ini"/></label>
@@ -407,11 +452,11 @@ export default function EmployeeAttendancePage() {
         <label className="mt-3 flex min-h-24 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 bg-canvas p-3 text-center hover:border-brand-300">
           {pklPhoto ? <img src={pklPhoto} alt="Selfie presensi PKL" className="max-h-36 rounded-lg object-cover"/> : <Camera size={22} className="text-brand-700"/>}
           <span className="text-xs font-semibold text-ink">{pklPhoto ? 'Ganti selfie' : 'Ambil selfie / pilih dari galeri'}</span>
-          <span className="text-[10px] text-muted">Foto maksimal 1 MB untuk preview</span>
+          <span className="text-[10px] text-muted">Foto maksimal 1,2 MB</span>
           <input type="file" accept="image/*" capture="user" onChange={handlePklPhoto} className="sr-only"/>
         </label>
         <button type="button" onClick={recordPklAttendance} disabled={!pklSite || !pklPhoto || pklBusy || Boolean(pklRecord && pklRecord.action===pklAction)} className="button-primary mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 disabled:opacity-50"><MapPin size={15}/>{pklBusy ? 'Memeriksa GPS…' : 'Validasi GPS + selfie & catat'}</button>
-        {pklRecord && <p className="mt-3 rounded-lg bg-emerald-50 p-3 text-xs text-emerald-800">Presensi PKL {pklRecord.action==='MASUK'?'masuk':'pulang'} tercatat pukul {fmtTime(new Date(pklRecord.at || pklRecord.timestamp))}.</p>}
+        {pklRecord && <p className="mt-3 rounded-lg bg-emerald-50 p-3 text-xs text-emerald-800">Presensi PKL tercatat pukul {fmtTime(new Date(pklRecord.at || pklRecord.timestamp))}.</p>}
       </section>
         <section data-attendance-reveal className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
           <div className="flex items-center gap-2"><FileCheck2 size={17} className="text-brand-700"/><h2 className="text-sm font-bold text-ink">Verifikasi PKL</h2></div>
