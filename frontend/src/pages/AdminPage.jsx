@@ -169,6 +169,7 @@ export default function AdminPage() {
   const [modal, setModal] = useState(null);
   const [busy, setBusy] = useState(false);
   const [studentAccountsBusy, setStudentAccountsBusy] = useState(false);
+  const [studentAccountsPage, setStudentAccountsPage] = useState(1);
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -276,7 +277,7 @@ export default function AdminPage() {
     teachers: Object.fromEntries(users.map((item) => [item.userId, item.fullName]))
   }), [records, users]);
   const entityFilterColumns = useMemo(() => ENTITY_KEYS.includes(section) ? ENTITY_CONFIG[section].columns.map((key) => ({ key, label: columnLabel(key) })) : [], [section]);
-  const userFilterColumns = [{key:'fullName',label:'Nama pengguna'},{key:'username',label:'Username'},{key:'roles',label:'Hak akses'},{key:'isActive',label:'Status'}];
+  const userFilterColumns = [{key:'fullName',label:'Nama'},{key:'username',label:'Username / NIS'},{key:'roles',label:'Hak akses'},{key:'isActive',label:'Status'}];
   const activeFilterColumns = section === 'users' ? userFilterColumns : entityFilterColumns;
   const filteredEntityRows = useMemo(() => {
     if (!ENTITY_KEYS.includes(section)) return [];
@@ -296,7 +297,7 @@ export default function AdminPage() {
   },[section,records,search,lookups,filterKey,filterValue,sortKey,sortDirection]);
   const filteredUsers = useMemo(() => {
     const query=search.trim().toLowerCase();
-    const filtered=users.filter((item)=>{
+    const filtered=users.filter((item)=>!item.roles?.includes('SISWA')).filter((item)=>{
       const vals={fullName:item.fullName,username:item.username,roles:(item.roles||[]).join(' '),isActive:displayBoolean(item.isActive)};
       return (!query||Object.values(vals).some(v=>String(v??'').toLowerCase().includes(query))) &&
         (!filterKey||!filterValue.trim()||String(vals[filterKey]??'').toLowerCase().includes(filterValue.trim().toLowerCase()));
@@ -308,6 +309,26 @@ export default function AdminPage() {
       return sortDirection==='desc'?-cmp:cmp;
     });
   },[users,search,filterKey,filterValue,sortKey,sortDirection]);
+  const filteredStudentUsers = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    const studentsById = new Map(records.Siswa.map((student) => [String(student.studentId || ''), student]));
+    const studentsByNis = new Map(records.Siswa.map((student) => [String(student.nis || '').trim().toLowerCase(), student]));
+    const filtered = users.filter((item) => item.roles?.includes('SISWA')).map((item) => {
+      const master = studentsById.get(String(item.studentId || '')) || studentsByNis.get(String(item.username || '').trim().toLowerCase());
+      return { ...item, masterStudent: master || null, displayStudentName: master?.fullName || item.fullName || '—', displayStudentNis: master?.nis || item.username || '—' };
+    }).filter((item) => {
+      const values = { fullName: item.displayStudentName, username: item.displayStudentNis, roles: 'SISWA', isActive: displayBoolean(item.isActive) };
+      return (!query || Object.values(values).some((value) => String(value ?? '').toLowerCase().includes(query))) &&
+        (!filterKey || !filterValue.trim() || String(values[filterKey] ?? '').toLowerCase().includes(filterValue.trim().toLowerCase()));
+    });
+    if (!sortKey) return filtered;
+    return [...filtered].sort((a, b) => {
+      const get = (item) => sortKey === 'roles' ? 'SISWA' : sortKey === 'isActive' ? displayBoolean(item.isActive) : sortKey === 'username' ? item.displayStudentNis : item.displayStudentName;
+      const cmp = String(get(a) ?? '').localeCompare(String(get(b) ?? ''), 'id', { numeric: true, sensitivity: 'base' });
+      return sortDirection === 'desc' ? -cmp : cmp;
+    });
+  }, [users, records.Siswa, search, filterKey, filterValue, sortKey, sortDirection]);
+  const studentUserPageRows = useMemo(() => filteredStudentUsers.slice((studentAccountsPage - 1) * pageSize, studentAccountsPage * pageSize), [filteredStudentUsers, studentAccountsPage, pageSize]);
   const entityPageRows = useMemo(() => filteredEntityRows.slice((page-1)*pageSize,page*pageSize),[filteredEntityRows,page,pageSize]);
   const userPageRows = useMemo(() => filteredUsers.slice((page-1)*pageSize,page*pageSize),[filteredUsers,page,pageSize]);
   const completenessPageRows = useMemo(
@@ -1412,13 +1433,21 @@ export default function AdminPage() {
       {section === 'studentAccounts' && <StudentAccountsPreview students={records.Siswa} classes={records.Kelas} users={users} />}
 
       {section === 'users' && (
-        <section className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm">
-          <div className="flex flex-col gap-3 border-b border-line p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5"><div><h2 className="text-sm font-semibold text-ink">Pengguna & guru</h2><p className="mt-1 text-xs text-muted">Akun guru dikelola di sini. Satu akun dapat memiliki lebih dari satu peran.</p></div><div className="flex flex-wrap items-center gap-2"><button type="button" onClick={handleProvisionStudentAccounts} disabled={studentAccountsBusy || loading} className="button-secondary inline-flex items-center justify-center gap-2 disabled:opacity-60"><GraduationCap size={16} />{studentAccountsBusy ? 'Membuat akun…' : 'Buat akun siswa'}</button><button type="button" onClick={() => openUserModal()} className="button-primary inline-flex items-center justify-center gap-2"><Plus size={16} />Tambah pengguna</button></div></div>
-          <div className="border-b border-line px-4 py-3 sm:px-5"><AdvancedTableToolbar search={search} onSearch={(v)=>{setSearch(v);setPage(1);}} columns={userFilterColumns} filterKey={filterKey} onFilterKey={(v)=>{setFilterKey(v);setPage(1);}} filterValue={filterValue} onFilterValue={(v)=>{setFilterValue(v);setPage(1);}} sortKey={sortKey} onSortKey={(v)=>{setSortKey(v);setPage(1);}} sortDirection={sortDirection} onSortDirection={(v)=>{setSortDirection(v);setPage(1);}} onReset={()=>{setSearch('');setFilterKey('');setFilterValue('');setSortKey('');setSortDirection('asc');setPage(1);}} /></div>
-          <div className="w-full max-w-full overflow-x-auto" role="region" aria-label="Daftar pengguna dan guru" tabIndex={0}><table className="mobile-card-table mobile-card-table-admin-users w-full min-w-[700px] table-auto text-left"><thead className="bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-400"><tr><th className="px-5 py-3">Pengguna</th><th className="px-4 py-3">Hak akses</th><th className="px-4 py-3">Status</th><th className="px-5 py-3 text-right">Aksi</th></tr></thead><tbody key={page} className="divide-y divide-line pagination-content-enter">{userPageRows.map((item) => <tr key={item.userId} className="hover:bg-slate-50/70"><td data-label="Pengguna" className="px-5 py-3"><p className="text-sm font-semibold text-ink">{item.fullName}</p><p className="text-xs text-muted">@{item.username}</p>{item.roles?.includes('KAPROG') && <p className="mt-1 text-[10px] text-brand-700">Program: {(item.jurusanIds || []).map((id) => lookups.jurusan[id] || id).join(', ') || 'Belum ditetapkan'}</p>}</td><td data-label="Hak akses" className="px-4 py-3"><div className="flex flex-wrap gap-1">{item.roles?.map((role) => <span key={role} className="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-semibold text-slate-600">{{ ADMIN: 'Admin', STAF_TU: 'Staf Tata Usaha', BENDAHARA: 'Bendahara', KEPALA_SEKOLAH: 'Kepala Sekolah', WAKA_KURIKULUM: 'Waka Kurikulum', WAKA_KESISWAAN: 'Waka Kesiswaan', WAKASEK_HUBIN: 'Wakasek Hubungan Industri', KAPROG: 'Kepala Program Keahlian (Kaprog)', WAKA_HUMASTRI_KAPROG: 'Kepala Program Keahlian (Kaprog)', GURU_MAPEL: 'Guru Mapel / Produktif', WALI_KELAS: 'Wali Kelas', GURU_BK: 'Guru BK', SISWA: 'Siswa',  }[role] || role}</span>)}</div></td><TableCell dataLabel="Status"><span className={`rounded-full px-2 py-1 text-[10px] font-semibold ${isActive(item.isActive) ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>{displayBoolean(item.isActive)}</span></TableCell><td data-label="Aksi" className="px-5 py-3"><div className="flex justify-end gap-1"><button type="button" title="Edit akun" onClick={() => openUserModal(item)} className="icon-button"><Pencil size={15} /></button><button type="button" title="Reset password" onClick={() => handleResetPassword(item)} className="icon-button"><KeyRound size={15} /></button></div></td></tr>)}</tbody></table></div>
-          <Pagination page={page} pageSize={pageSize} total={filteredUsers.length} onPageChange={setPage} onPageSizeChange={(size) => { setPageSize(size); setPage(1); }} />
-          {filteredUsers.length === 0 && <EmptyState title="Belum ada pengguna" description="Tambahkan akun Admin, Guru Mata Pelajaran, atau Wali Kelas." />}
-        </section>
+        <div className="space-y-4">
+          <section className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm">
+            <div className="flex flex-col gap-3 border-b border-line p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5"><div><h2 className="text-sm font-semibold text-ink">Akun Guru & Staf</h2></div><button type="button" onClick={() => openUserModal()} className="button-primary inline-flex items-center justify-center gap-2"><Plus size={16} />Tambah akun</button></div>
+            <div className="border-b border-line px-4 py-3 sm:px-5"><AdvancedTableToolbar search={search} onSearch={(v)=>{setSearch(v);setPage(1);setStudentAccountsPage(1);}} columns={userFilterColumns} filterKey={filterKey} onFilterKey={(v)=>{setFilterKey(v);setPage(1);setStudentAccountsPage(1);}} filterValue={filterValue} onFilterValue={(v)=>{setFilterValue(v);setPage(1);setStudentAccountsPage(1);}} sortKey={sortKey} onSortKey={(v)=>{setSortKey(v);setPage(1);setStudentAccountsPage(1);}} sortDirection={sortDirection} onSortDirection={setSortDirection} onReset={()=>{setSearch('');setFilterKey('');setFilterValue('');setSortKey('');setSortDirection('asc');setPage(1);setStudentAccountsPage(1);}} /></div>
+            <div className="w-full max-w-full overflow-x-auto" role="region" aria-label="Daftar akun guru dan staf" tabIndex={0}><table className="mobile-card-table mobile-card-table-admin-users w-full min-w-[700px] table-auto text-left"><thead className="bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-400"><tr><th className="px-5 py-3">Nama</th><th className="px-4 py-3">Username</th><th className="px-4 py-3">Hak akses</th><th className="px-4 py-3">Status</th><th className="px-5 py-3 text-right">Aksi</th></tr></thead><tbody key={page} className="divide-y divide-line pagination-content-enter">{userPageRows.map((item) => <tr key={item.userId} className="hover:bg-slate-50/70"><td data-label="Nama" className="px-5 py-3"><p className="text-sm font-semibold text-ink">{item.fullName}</p>{item.roles?.includes('KAPROG') && <p className="mt-1 text-[10px] text-brand-700">Program: {(item.jurusanIds || []).map((id) => lookups.jurusan[id] || id).join(', ') || 'Belum ditetapkan'}</p>}</td><td data-label="Username" className="px-4 py-3 text-xs text-muted">{item.username || '—'}</td><td data-label="Hak akses" className="px-4 py-3"><div className="flex flex-wrap gap-1">{item.roles?.map((role) => <span key={role} className="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-semibold text-slate-600">{{ ADMIN: 'Admin', STAF_TU: 'Staf Tata Usaha', BENDAHARA: 'Bendahara', KEPALA_TU: 'Kepala TU', KEPALA_SEKOLAH: 'Kepala Sekolah', WAKA_KURIKULUM: 'Waka Kurikulum', WAKA_KESISWAAN: 'Waka Kesiswaan', WAKASEK_HUBIN: 'Wakasek Hubungan Industri', KAPROG: 'Kepala Program Keahlian (Kaprog)', WAKA_HUMASTRI_KAPROG: 'Kepala Program Keahlian (Kaprog)', GURU_MAPEL: 'Guru Mapel / Produktif', WALI_KELAS: 'Wali Kelas', GURU_BK: 'Guru BK' }[role] || role}</span>)}</div></td><td data-label="Status" className="px-4 py-3"><span className={isActive(item.isActive) ? 'rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-semibold text-emerald-700' : 'rounded-full bg-slate-100 px-2 py-1 text-[10px] font-semibold text-slate-500'}>{displayBoolean(item.isActive)}</span></td><td data-label="Aksi" className="px-5 py-3"><div className="flex justify-end gap-1"><button type="button" title="Edit akun" onClick={() => openUserModal(item)} className="icon-button"><Pencil size={15} /></button><button type="button" title="Reset password" onClick={() => handleResetPassword(item)} className="icon-button"><KeyRound size={15} /></button></div></td></tr>)}</tbody></table></div>
+            <Pagination page={page} pageSize={pageSize} total={filteredUsers.length} onPageChange={setPage} onPageSizeChange={(size) => { setPageSize(size); setPage(1); setStudentAccountsPage(1); }} />
+            {filteredUsers.length === 0 && <EmptyState title="Belum ada akun guru atau staf" description="Tambahkan akun tenaga pendidik atau kependidikan." />}
+          </section>
+          <section className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm">
+            <div className="flex flex-col gap-3 border-b border-line p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5"><div><h2 className="text-sm font-semibold text-ink">Akun Siswa</h2><p className="mt-1 text-xs text-muted">Nama dan NIS diambil otomatis dari Master Siswa.</p></div><button type="button" onClick={handleProvisionStudentAccounts} disabled={studentAccountsBusy || loading} className="button-secondary inline-flex items-center justify-center gap-2 disabled:opacity-60"><GraduationCap size={16} />{studentAccountsBusy ? 'Membuat akun…' : 'Buat akun siswa'}</button></div>
+            <div className="w-full max-w-full overflow-x-auto" role="region" aria-label="Daftar akun siswa" tabIndex={0}><table className="mobile-card-table mobile-card-table-admin-users w-full min-w-[620px] table-auto text-left"><thead className="bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-400"><tr><th className="px-5 py-3">Nama siswa</th><th className="px-4 py-3">NIS / Username</th><th className="px-4 py-3">Status akun</th><th className="px-5 py-3 text-right">Aksi</th></tr></thead><tbody key={studentAccountsPage} className="divide-y divide-line pagination-content-enter">{studentUserPageRows.map((item) => <tr key={item.userId} className="hover:bg-slate-50/70"><td data-label="Nama siswa" className="px-5 py-3"><p className="text-sm font-semibold text-ink">{item.displayStudentName}</p>{!item.masterStudent && <p className="text-[10px] text-amber-700">Tidak ditemukan di Master Siswa</p>}</td><td data-label="NIS / Username" className="px-4 py-3 text-xs tabular-nums text-muted">{item.displayStudentNis}</td><td data-label="Status akun" className="px-4 py-3"><span className={isActive(item.isActive) ? 'rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-semibold text-emerald-700' : 'rounded-full bg-slate-100 px-2 py-1 text-[10px] font-semibold text-slate-500'}>{displayBoolean(item.isActive)}</span></td><td data-label="Aksi" className="px-5 py-3"><div className="flex justify-end gap-1"><button type="button" title="Edit akun siswa" onClick={() => openUserModal(item)} className="icon-button"><Pencil size={15}/></button><button type="button" title="Reset password siswa" onClick={() => handleResetPassword(item)} className="icon-button"><KeyRound size={15}/></button></div></td></tr>)}</tbody></table></div>
+            <Pagination page={studentAccountsPage} pageSize={pageSize} total={filteredStudentUsers.length} onPageChange={setStudentAccountsPage} onPageSizeChange={(size) => { setPageSize(size); setPage(1); setStudentAccountsPage(1); }} />
+            {filteredStudentUsers.length === 0 && <EmptyState title="Belum ada akun siswa" description="Buat akun dari data siswa aktif yang memiliki NIS." />}
+          </section>
+        </div>
       )}
 
       {section === 'elective' && <ElectiveGroupsPage token={token} />}
