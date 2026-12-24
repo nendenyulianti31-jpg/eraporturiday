@@ -48,3 +48,5 @@ jobs:
           name: frontend-npm-audit-report
           path: frontend/npm-audit-report.json
           if-no-files-found: warn
+
+# Audit workflow is mirrored on the preview base branch for pull-request events.
