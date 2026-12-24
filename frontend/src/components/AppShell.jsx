@@ -51,7 +51,7 @@ const iconMap = {
     { to: '/tu?module=master', label: 'Data Master', icon: Users },
     { to: '/tu?module=gtk', label: 'Data GTK', icon: Users },
     { to: '/tu?module=tugas', label: 'Tugas dari Kepala TU', icon: ClipboardList },
-    { to: '/tu?module=ppdb', label: 'Penerimaan Siswa Baru', icon: GraduationCap },
+    { to: '/tu?module=ppdb', label: 'Data Siswa Baru', icon: GraduationCap },
     { to: '/tu?module=dokumen', label: 'Dokumen Siswa', icon: FileText },
     { to: '/tu?module=arsip-dokumen', label: 'Arsip Dokumen Siswa', icon: Archive },
     { to: '/tu?module=presensi', label: 'Rekap Presensi', icon: CalendarDays },
@@ -456,7 +456,7 @@ export default function AppShell() {
       { label: 'Presensi Online', match: (item) => item.to === '/presensi-online' },
       { label: 'Tugas dari Kepala TU', match: (item) => item.to === '/tu?module=tugas' },
       { label: 'Data Siswa & GTK', match: (item) => ['/tu?module=master','/tu?module=gtk','/tu?module=dokumen','/tu?module=arsip-dokumen'].includes(item.to) },
-      { label: 'Penerimaan Siswa', match: (item) => item.to === '/tu?module=ppdb' },
+      { label: 'Data Siswa Baru', match: (item) => item.to === '/tu?module=ppdb' },
       { label: 'Administrasi & Rekap', match: (item) => ['/tu?module=presensi','/tu?module=buku'].includes(item.to) }
     ] : roles.includes('KEPALA_TU') ? [
       { label: 'Ringkasan', match: (item) => item.to === '/dashboard' },
