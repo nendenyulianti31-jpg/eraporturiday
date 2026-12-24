@@ -12,7 +12,7 @@ const WRITE_ACTIONS = new Set([
   'auth.switchAccess.end',
   'admin.settings.update', 'admin.loginImage.upload', 'admin.loginImage.delete', 'admin.users.create', 'admin.users.update', 'admin.users.resetPassword', 'admin.students.accounts.provision',
   'admin.switchAccess.start', 'admin.crud.create', 'admin.crud.update', 'admin.crud.delete',
-  'stafftu.students.create', 'stafftu.students.update', 'siakad.records.save', 'siakad.records.delete', 'kepalatu.workspace.letterBranding.upload', 'kepalatu.workspace.letterBranding.delete', 'learning.attachment.upload', 'presensi.qr.submit', 'presensi.manual.submit', 'presensi.selfie.upload', 'presensi.pkl.submit', 'schedule.save', 'schedule.delete',
+  'stafftu.students.create', 'stafftu.students.update', 'siakad.records.save', 'siakad.records.delete', 'kepalatu.workspace.letterBranding.upload', 'kepalatu.workspace.letterBranding.delete', 'learning.attachment.upload', 'presensi.qr.submit', 'presensi.manual.submit', 'presensi.selfie.upload', 'presensi.pkl.submit', 'presensi.request.review', 'schedule.save', 'schedule.delete',
   'admin.students.importCsv', 'admin.semester.setLock', 'admin.elective.groups.save', 'admin.elective.groups.delete',
   'teacher.grade.save', 'teacher.grade.save.bulk', 'teacher.grade.finalize', 'teacher.tp.save', 'teacher.tp.assess', 'teacher.tp.assess.bulk',
   'homeroom.profile.update', 'homeroom.pkl.save', 'homeroom.attendance.save', 'homeroom.extracurricular.save', 'homeroom.p5.save', 'homeroom.note.save'
@@ -253,6 +253,7 @@ export const api = {
   presensiManualSubmit: (record, token) => apiCall('presensi.manual.submit', record, token),
   presensiSelfieUpload: (imageDataUrl, token) => apiCall('presensi.selfie.upload', { imageDataUrl }, token),
   presensiPklSubmit: (record, token) => apiCall('presensi.pkl.submit', record, token),
+  presensiRequestReview: (id, status, note, token) => apiCall('presensi.request.review', { id, status, note }, token),
   createStaffTuStudent: (record, token) => apiCall('stafftu.students.create', { record }, token),
   updateStaffTuStudent: (id, record, token) => apiCall('stafftu.students.update', { id, record }, token),
   createEntity: (entity, record, token) => apiCall('admin.crud.create', { entity, record }, token),
