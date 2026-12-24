@@ -94,9 +94,10 @@ export default function WakaKurikulumPage() {
   const { items: attendanceConfig, setItems: setAttendanceConfig, error: attendanceConfigError } = useSheetCollection('presensi.config', token);
   const attendanceRules = attendanceConfig[0]?.rules || DEFAULT_ATTENDANCE_RULES;
   const setAttendanceRules = (updater) => {
-    const current = attendanceConfig[0]?.rules || DEFAULT_ATTENDANCE_RULES;
+    const existing = attendanceConfig[0] || {};
+    const current = existing.rules || DEFAULT_ATTENDANCE_RULES;
     const next = typeof updater === 'function' ? updater(current) : updater;
-    setAttendanceConfig([{ id: 'attendance-rules', rules: next, updatedAt: new Date().toISOString(), updatedBy: user?.fullName || user?.username || 'Waka Kurikulum' }]);
+    setAttendanceConfig([{ ...existing, id: 'attendance-rules', rules: next, updatedAt: new Date().toISOString(), updatedBy: user?.fullName || user?.username || 'Waka Kurikulum' }]);
   };
   const [schedules, setSchedules] = useState([]);
   const [scheduleAssignments, setScheduleAssignments] = useState([]);
@@ -115,7 +116,7 @@ export default function WakaKurikulumPage() {
   const [loadQuery, setLoadQuery] = useState('');
   const [progressQuery, setProgressQuery] = useState('');
   const [notice, setNotice] = useState('');
-  const [calendarMonth, setCalendarMonth] = useState('2026-12');
+  const [calendarMonth, setCalendarMonth] = useState(() => new Date().toISOString().slice(0, 7));
   const [agendaForm, setAgendaForm] = useState({ date: new Date().toISOString().slice(0, 10), title: '', category: 'Rapat', description: '' });
   const staffQrSlot = Math.floor(staffQrNow / 15000);
   const staffQrValue = useMemo(() => staffQrSession ? JSON.stringify({
@@ -382,7 +383,7 @@ export default function WakaKurikulumPage() {
         </div>
       </section>
       <section className="rounded-2xl border border-line bg-white p-4 shadow-sm">
-        <div className="mb-3 flex items-center justify-between gap-2"><div><h2 className="text-sm font-bold text-ink">Agenda akademik terdekat</h2><p className="mt-1 text-xs text-muted">Agenda contoh pada preview</p></div><button type="button" onClick={() => openModule('kalender')} className="text-xs font-semibold text-brand-700">Buka kalender <ChevronRight size={14} className="inline"/></button></div>
+        <div className="mb-3 flex items-center justify-between gap-2"><div><h2 className="text-sm font-bold text-ink">Agenda akademik terdekat</h2><p className="mt-1 text-xs text-muted">Agenda dari Google Sheets</p></div><button type="button" onClick={() => openModule('kalender')} className="text-xs font-semibold text-brand-700">Buka kalender <ChevronRight size={14} className="inline"/></button></div>
         <div className="grid gap-2 sm:grid-cols-2">{agenda.slice(0,4).map((item) => <div key={item.id} className="flex items-start gap-3 rounded-xl border border-line p-3"><span className="flex h-10 w-10 shrink-0 flex-col items-center justify-center rounded-lg bg-brand-50 text-brand-700"><strong className="text-sm leading-4">{new Date(item.date + 'T00:00:00').getDate()}</strong><small className="text-[9px] uppercase">{new Intl.DateTimeFormat('id-ID',{month:'short'}).format(new Date(item.date+'T00:00:00'))}</small></span><span className="min-w-0"><strong className="block text-xs text-ink">{item.title}</strong><small className="mt-1 block text-[11px] text-muted">{item.category} · {dateLabel(item.date)}</small></span></div>)}</div>
       </section>
     </div>;
