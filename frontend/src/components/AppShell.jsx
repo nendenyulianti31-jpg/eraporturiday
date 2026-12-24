@@ -479,22 +479,20 @@ export default function AppShell() {
       })
     })).filter((group) => group.items.length > 0);
   }, [navItems, isAssignedPklMentor]);
-  const [expandedStaffGroup, setExpandedStaffGroup] = useState(() => {
-    try {
-      const saved = window.localStorage.getItem('erapor.sidebar.staff-group');
-      return saved === null ? null : saved;
-    } catch {
-      return null;
-    }
-  });
-  useEffect(() => {
-    try {
-      if (expandedStaffGroup === null) window.localStorage.removeItem('erapor.sidebar.staff-group');
-      else window.localStorage.setItem('erapor.sidebar.staff-group', expandedStaffGroup);
-    } catch { /* storage may be unavailable */ }
-  }, [expandedStaffGroup]);
+  // Sidebar semua role memakai perilaku yang sama dengan Admin:
+  // setiap grup dapat dibuka atau dilipat secara independen.
+  const [expandedStaffGroups, setExpandedStaffGroups] = useState(() => new Set([
+    'Ringkasan', 'Pembelajaran', 'Pengelolaan Rapor', 'Presensi',
+    'Kesiswaan & BK', 'Hubungan Industri & Program Keahlian',
+    'Manajemen Sekolah', 'Keuangan', 'Portal Siswa'
+  ]));
   function toggleStaffGroup(label) {
-    setExpandedStaffGroup((current) => current === label ? '' : label);
+    setExpandedStaffGroups((current) => {
+      const next = new Set(current);
+      if (next.has(label)) next.delete(label);
+      else next.add(label);
+      return next;
+    });
   }
 
   const commandItems = useMemo(() => {
@@ -785,17 +783,10 @@ export default function AppShell() {
                       const [path, query] = item.to.split("?");
                       const active = location.pathname === path && (query ? location.search === "?" + query : !location.search);
                       return (
-                        <Link
-                          key={item.to}
-                          to={item.to}
-                          viewTransition
-                          onClick={() => setMobileOpen(false)}
-                          title={item.label}
-                          aria-label={item.label}
-                          aria-current={active ? "page" : undefined}
-                          className={"mx-auto flex h-11 w-11 items-center justify-center rounded-xl border transition-all " + (active ? "border-[#D8E4FF] bg-[#EFF4FF] text-[#14325C] shadow-sm" : "border-transparent text-slate-600 hover:bg-slate-100 hover:text-ink")}
-                        >
-                          <Icon size={18} strokeWidth={1.8}/>
+                        <Link key={item.to} to={item.to} viewTransition onClick={() => setMobileOpen(false)}
+                          title={item.label} aria-label={item.label} aria-current={active ? "page" : undefined}
+                          className={"mx-auto flex h-11 w-11 items-center justify-center rounded-xl border transition-all " + (active ? "border-[#D8E4FF] bg-[#EFF4FF] text-[#14325C] shadow-sm" : "border-transparent text-slate-600 hover:bg-slate-100 hover:text-ink")}>
+                          <Icon size={19} strokeWidth={1.8}/>
                         </Link>
                       );
                     })}
@@ -804,16 +795,14 @@ export default function AppShell() {
               ))}
             </nav>
           ) : (
-            <nav className="space-y-2" aria-label="Menu utama">
+            <nav className="space-y-4" aria-label="Menu utama pengguna">
               {staffNavGroups.map((group) => {
+                const expanded = expandedStaffGroups.has(group.label);
                 const groupActive = group.items.some((item) => {
                   const [path, query] = item.to.split("?");
                   return location.pathname === path && (query ? location.search === "?" + query : !location.search);
                 });
-                const expanded = expandedStaffGroup === null
-                  ? (groupActive || (roles.includes('BENDAHARA') && group.label === 'Keuangan'))
-                  : expandedStaffGroup === group.label;
-                const groupId = 'staff-menu-' + group.label.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+                const groupId = "staff-menu-" + group.label.toLowerCase().replace(/[^a-z0-9]+/g, "-");
                 if (group.items.length === 1) {
                   const item = group.items[0];
                   const Icon = item.icon;
@@ -823,46 +812,43 @@ export default function AppShell() {
                     <Link key={item.to} to={item.to} viewTransition onClick={() => setMobileOpen(false)} aria-current={active ? "page" : undefined}
                       className={"flex min-h-11 items-center gap-3 rounded-xl border px-3 py-2.5 text-sm font-medium transition-all " + (active ? "border-[#D8E4FF] bg-[#EFF4FF] text-[#14325C] shadow-sm" : "border-transparent text-slate-600 hover:bg-slate-100 hover:text-ink")}>
                       <Icon size={17} strokeWidth={1.8}/>
-                      <span className="min-w-0 truncate whitespace-nowrap leading-5">{item.label}</span>
+                      <span className="min-w-0 flex-1 truncate whitespace-nowrap leading-5">{item.label}</span>
                     </Link>
                   );
                 }
                 return (
-                  <section key={group.label} className="rounded-xl">
-                    <button
-                      type="button"
-                      aria-expanded={expanded}
-                      aria-controls={groupId}
-                      onClick={() => toggleStaffGroup(group.label)}
-                      className={"flex min-h-10 w-full items-center justify-between gap-2 rounded-lg px-3 text-left transition hover:bg-slate-50 " + (groupActive ? "text-brand-700" : "text-slate-600")}
-                    >
-                      <span className="min-w-0 flex-1 truncate whitespace-nowrap text-[11px] font-bold leading-4 uppercase tracking-[.12em]">{group.label}</span>
-                      <span className="flex shrink-0 items-center gap-2">
-                        <span className="text-[10px] tabular-nums text-slate-400">{group.items.length}</span>
-                        <ChevronDown size={14} className={"transition-transform duration-200 " + (expanded ? "rotate-0" : "-rotate-90")}/>
-                      </span>
-                    </button>
-                    <div id={groupId} hidden={!expanded} className="space-y-1 pb-2 pt-1 pl-1">
-                      {group.items.map((item) => {
-                        const Icon = item.icon;
-                        const [path, query] = item.to.split("?");
-                        const active = location.pathname === path && (query ? location.search === "?" + query : !location.search);
-                        return (
-                          <Link
-                            key={item.to}
-                            to={item.to}
-                            viewTransition
-                            onClick={() => setMobileOpen(false)}
-                            aria-current={active ? "page" : undefined}
-                            className={"flex min-h-11 items-center gap-3 rounded-xl border px-3 py-2.5 text-sm font-medium transition-all " + (active ? "border-[#D8E4FF] bg-[#EFF4FF] text-[#14325C] shadow-sm" : "border-transparent text-slate-600 hover:bg-slate-100 hover:text-ink")}
-                          >
-                            <Icon size={17} strokeWidth={1.8}/>
-                            <span className="min-w-0 truncate whitespace-nowrap leading-5">{item.label}</span>
-                          </Link>
-                        );
-                      })}
+                  <div key={group.label} className="px-1">
+                    <div className="mb-2 flex items-center justify-start gap-2 px-1">
+                      <button type="button" aria-expanded={expanded} aria-controls={groupId}
+                        onClick={() => toggleStaffGroup(group.label)}
+                        className="sidebar-section-label inline-flex w-fit max-w-full flex-none items-center justify-start whitespace-nowrap text-left">
+                        <span className="block min-w-0 flex-1 truncate whitespace-nowrap">{group.label}</span>
+                      </button>
+                      <button type="button" aria-expanded={expanded} aria-controls={groupId}
+                        onClick={() => toggleStaffGroup(group.label)}
+                        aria-label={(expanded ? "Tutup " : "Buka ") + group.label}
+                        className={"flex h-6 w-6 items-center justify-center rounded-md text-slate-400 transition hover:bg-slate-100 hover:text-brand-700 " + (groupActive ? "text-brand-700" : "")}>
+                        <ChevronDown size={13} className={"transition-transform duration-200 " + (expanded ? "rotate-0" : "-rotate-90")}/>
+                      </button>
                     </div>
-                  </section>
+                    <div id={groupId} aria-hidden={!expanded} className={"admin-nav-collapse " + (expanded ? "is-open" : "")}>
+                      <div className="admin-nav-collapse-inner space-y-1 pb-1">
+                        {group.items.map((item) => {
+                          const Icon = item.icon;
+                          const [path, query] = item.to.split("?");
+                          const active = location.pathname === path && (query ? location.search === "?" + query : !location.search);
+                          return (
+                            <Link key={item.to} to={item.to} viewTransition onClick={() => setMobileOpen(false)}
+                              aria-current={active ? "page" : undefined} tabIndex={expanded ? 0 : -1}
+                              className={"group flex min-h-11 items-center gap-3 rounded-xl border px-3 py-2.5 text-sm font-medium transition-all " + (active ? "border-[#D8E4FF] bg-[#EFF4FF] text-[#14325C] shadow-sm" : "border-transparent text-slate-600 hover:bg-slate-100 hover:text-ink")}>
+                              <Icon size={17} strokeWidth={1.8}/>
+                              <span className="min-w-0 flex-1 truncate whitespace-nowrap leading-5">{item.label}</span>
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
                 );
               })}
             </nav>
