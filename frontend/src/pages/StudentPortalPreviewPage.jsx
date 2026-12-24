@@ -286,16 +286,19 @@ export default function StudentPortalPreviewPage() {
     </div>
   );
 
+  const todayDay = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'][new Date().getDay()];
+  const todaySchedule = schedules.filter((item) => item.day === todayDay).sort((a,b) => String(a.start || '').localeCompare(String(b.start || '')));
+
   const renderOverview = () => (
     <div className="space-y-6">
       <div className="overflow-hidden rounded-3xl bg-[#14325C] p-5 text-white shadow-soft sm:p-7">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="max-w-2xl">
             <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[11px] font-semibold text-blue-100">
-              <GraduationCap size={14} /> Portal Siswa · Tahun Ajaran 2026/2027
+              <GraduationCap size={14} /> Portal Siswa · Tahun Pelajaran {portalData.term?.academicYear || '—'}
             </div>
             <h2 className="mt-4 text-2xl font-bold tracking-tight sm:text-3xl">Selamat belajar, {studentName}!</h2>
-            <p className="mt-2 max-w-xl text-sm leading-6 text-blue-100">Semangat belajar hari ini. Pantau jadwal, kehadiran, hasil belajar, dan informasi sekolah dari satu tempat.</p>
+            <p className="mt-2 max-w-xl text-sm leading-6 text-blue-100">Pantau jadwal, kehadiran, hasil belajar, dan informasi sekolah dari satu tempat.</p>
             <div className="mt-4 flex flex-wrap gap-2 text-xs">
               <span className="rounded-full bg-white/10 px-3 py-1.5">{studentClass}</span>
               <span className="rounded-full bg-white/10 px-3 py-1.5">NIS {studentNis}</span>
@@ -309,10 +312,10 @@ export default function StudentPortalPreviewPage() {
       </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <SummaryCard label="Kehadiran Semester Ini" value="96,2%" note="52 hadir · 2 sakit · 1 izin" icon={ShieldCheck} tone="green" />
-        <SummaryCard label="Rata-rata Nilai" value={average} note="6 mata pelajaran ditampilkan" icon={TrendingUp} tone="blue" />
-        <SummaryCard label="Jadwal Hari Ini" value="4 Mapel" note="07.00–14.00 WIB" icon={CalendarDays} tone="violet" />
-        <SummaryCard label="Tagihan Aktif" value="Rp225.000" note="Termasuk menunggu verifikasi" icon={CreditCard} tone="amber" />
+        <SummaryCard label="Kehadiran Semester Ini" value={attendanceRate === null ? '—' : attendanceRate.toLocaleString('id-ID') + '%'} note={currentAttendance.length + ' rekaman presensi'} icon={ShieldCheck} tone="green" />
+        <SummaryCard label="Rata-rata Nilai" value={average} note={grades.length + ' mata pelajaran tersimpan'} icon={TrendingUp} tone="blue" />
+        <SummaryCard label="Jadwal Hari Ini" value={todaySchedule.length + ' Mapel'} note={todaySchedule.length ? todaySchedule[0].time + ' hingga ' + todaySchedule[todaySchedule.length - 1].time : 'Belum ada jadwal'} icon={CalendarDays} tone="violet" />
+        <SummaryCard label="Tagihan Aktif" value={new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(outstandingAmount)} note={activeBills.length + ' tagihan belum lunas'} icon={CreditCard} tone="amber" />
       </div>
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.3fr)_minmax(300px,.7fr)]">
@@ -320,27 +323,28 @@ export default function StudentPortalPreviewPage() {
           <div className="mb-4 flex items-center justify-between gap-3">
             <div>
               <h3 className="font-semibold text-ink">Jadwal Pelajaran</h3>
-              <p className="mt-1 text-xs text-muted">Ringkasan jadwal hari Senin</p>
+              <p className="mt-1 text-xs text-muted">Ringkasan jadwal hari ini · {todayDay}</p>
             </div>
             <button type="button" onClick={() => setActiveSection('jadwal')} className="inline-flex items-center gap-1 text-xs font-semibold text-brand-700 hover:text-brand-800">Lihat jadwal <ChevronRight size={14} /></button>
           </div>
           <div className="space-y-3">
-            {timetable.Senin.slice(0, 3).map((item) => (
-              <div key={item[0] + item[1]} className="flex gap-3 rounded-xl bg-canvas p-3">
-                <div className="w-24 shrink-0 text-xs font-semibold text-brand-700">{item[0]}</div>
+            {todaySchedule.slice(0, 3).map((item) => (
+              <div key={item.scheduleId || item.assignmentId + item.start} className="flex gap-3 rounded-xl bg-canvas p-3">
+                <div className="w-24 shrink-0 text-xs font-semibold text-brand-700">{item.time}</div>
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold text-ink">{item[1]}</p>
-                  <p className="mt-1 text-xs text-muted">{item[2]} · {item[3]}</p>
+                  <p className="text-sm font-semibold text-ink">{item.subject}</p>
+                  <p className="mt-1 text-xs text-muted">{item.room} · {item.teacher}</p>
                 </div>
               </div>
             ))}
+            {!todaySchedule.length && <p className="rounded-xl bg-canvas p-4 text-center text-xs text-muted">Belum ada jadwal pada hari ini.</p>}
           </div>
         </section>
 
         <section className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
           <div className="mb-4 flex items-center justify-between gap-3">
             <div>
-              <h3 className="font-semibold text-ink">Pengumuman Terbaru</h3>
+              <h3 className="font-semibold text-ink">Agenda Terbaru</h3>
               <p className="mt-1 text-xs text-muted">Informasi dari sekolah</p>
             </div>
             <button type="button" onClick={() => setActiveSection('pengumuman')} className="inline-flex items-center gap-1 text-xs font-semibold text-brand-700 hover:text-brand-800">Semua <ChevronRight size={14} /></button>
@@ -388,7 +392,7 @@ export default function StudentPortalPreviewPage() {
 
   const renderSchedule = () => (
     <section className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
-      <SectionTitle eyebrow="Kegiatan belajar mengajar" title="Jadwal Pelajaran" description={`Contoh jadwal mingguan untuk ${studentClass}. Jadwal resmi belum terhubung ke data sekolah.`} />
+      <SectionTitle eyebrow="Kegiatan belajar mengajar" title="Jadwal Pelajaran" description={`Jadwal KBM resmi untuk ${studentClass}.`} />
       <div className="mb-5 flex gap-2 overflow-x-auto pb-1">
         {weekDays.map((day) => (
           <button type="button" key={day} onClick={() => setSelectedDay(day)} className={`min-h-10 shrink-0 rounded-xl border px-4 text-sm font-semibold transition ${selectedDay === day ? 'border-brand-600 bg-brand-600 text-white' : 'border-line bg-white text-slate-600 hover:bg-canvas'}`}>{day}</button>
@@ -407,30 +411,27 @@ export default function StudentPortalPreviewPage() {
         ))}
         {!schedule.length && <p className="rounded-xl bg-canvas p-5 text-center text-sm text-muted">Tidak ada jadwal pada hari ini.</p>}
       </div>
-      <p className="mt-4 text-xs text-muted">Jadwal pada halaman ini merupakan contoh untuk preview.</p>
     </section>
   );
 
   const renderAttendance = () => (
     <div className="space-y-5">
       <section className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
-        <SectionTitle title="Riwayat Kehadiran" description="Contoh rekap kehadiran semester ganjil 2026/2027." />
+        <SectionTitle title="Riwayat Kehadiran" description="Rekaman presensi yang tersimpan untuk akun siswa ini." />
         <div className="overflow-x-auto">
           <table className="w-full min-w-[520px] text-left text-sm">
             <thead><tr className="border-b border-line text-xs text-muted"><th className="py-3 pr-4 font-semibold">Tanggal</th><th className="py-3 pr-4 font-semibold">Kegiatan</th><th className="py-3 font-semibold">Status</th></tr></thead>
             <tbody>
-              {[
-                ['21 Desember 2026', 'Kegiatan belajar di kelas', 'Hadir'],
-                ['18 Desember 2026', 'Kegiatan belajar di kelas', 'Hadir'],
-                ['15 Desember 2026', 'Kegiatan belajar di kelas', 'Sakit'],
-                ['11 Desember 2026', 'Kegiatan belajar di kelas', 'Hadir'],
-                ['08 Desember 2026', 'Kegiatan belajar di kelas', 'Izin']
-              ].map((row) => (
-                <tr key={row[0]} className="border-b border-line last:border-0">
-                  <td className="py-3 pr-4 text-ink">{row[0]}</td><td className="py-3 pr-4 text-muted">{row[1]}</td>
-                  <td className="py-3"><span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${row[2] === 'Hadir' ? 'bg-emerald-50 text-emerald-700' : row[2] === 'Sakit' ? 'bg-blue-50 text-blue-700' : 'bg-amber-50 text-amber-700'}`}>{row[2]}</span></td>
-                </tr>
-              ))}
+              {currentAttendance.map((row) => {
+                const status = String(row.status || '').toUpperCase();
+                const label = status === 'HADIR' ? 'Hadir' : status === 'TERLAMBAT' ? 'Terlambat' : status === 'SAKIT' ? 'Sakit' : status === 'IZIN' ? 'Izin' : status === 'ALPA' ? 'Alpa' : status;
+                const dateLabel = new Date(String(row.date).slice(0,10) + 'T00:00:00').toLocaleDateString('id-ID', { day:'2-digit', month:'long', year:'numeric' });
+                return <tr key={row.id} className="border-b border-line last:border-0">
+                  <td className="py-3 pr-4 text-ink">{dateLabel}</td><td className="py-3 pr-4 text-muted">{row.detail || row.channel || 'Kegiatan belajar'}</td>
+                  <td className="py-3"><span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${['HADIR','TERLAMBAT'].includes(status) ? 'bg-emerald-50 text-emerald-700' : status === 'SAKIT' ? 'bg-blue-50 text-blue-700' : 'bg-amber-50 text-amber-700'}`}>{label}</span></td>
+                </tr>;
+              })}
+              {!currentAttendance.length && <tr><td colSpan={3} className="py-8 text-center text-xs text-muted">Belum ada rekaman presensi pada Google Sheets.</td></tr>}
             </tbody>
           </table>
         </div>
@@ -441,7 +442,7 @@ export default function StudentPortalPreviewPage() {
   const renderGrades = () => (
     <div className="space-y-5">
       <section className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
-        <SectionTitle title="Hasil Belajar" description="Nilai contoh untuk semester ganjil 2026/2027." />
+        <SectionTitle title="Hasil Belajar" description="Nilai yang telah disimpan guru pada semester aktif." />
         <div className="overflow-x-auto">
           <table className="w-full min-w-[480px] text-left text-sm">
             <thead><tr className="border-b border-line text-xs text-muted"><th className="py-3 pr-4 font-semibold">Mata Pelajaran</th><th className="py-3 pr-4 text-center font-semibold">Nilai Akhir</th><th className="py-3 text-right font-semibold">Keterangan</th></tr></thead>
@@ -451,7 +452,9 @@ export default function StudentPortalPreviewPage() {
                 <td className="py-3 pr-4 text-center font-bold tabular-nums text-ink">{item.score}</td>
                 <td className="py-3 text-right"><span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">{item.status}</span></td>
               </tr>
-            ))}</tbody>
+            ))}
+              {!grades.length && <tr><td colSpan={3} className="py-8 text-center text-xs text-muted">Belum ada nilai yang disimpan untuk semester aktif.</td></tr>}
+            </tbody>
           </table>
         </div>
         <div className="mt-4 flex flex-col gap-3 rounded-xl bg-canvas p-4 sm:flex-row sm:items-center sm:justify-between">
@@ -465,19 +468,20 @@ export default function StudentPortalPreviewPage() {
   const renderPayments = () => (
     <div className="space-y-5">
       <section className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
-        <SectionTitle title="Tagihan Saya" description="Informasi tagihan yang tercatat pada simulasi." action={<button type="button" onClick={() => setShowPaymentDetails((value) => !value)} className="min-h-9 rounded-lg border border-line px-3 text-xs font-semibold text-slate-600 hover:bg-canvas">{showPaymentDetails ? 'Sembunyikan rincian' : 'Lihat rincian'}</button>} />
+        <SectionTitle title="Tagihan Saya" description="Informasi tagihan yang tercatat oleh Bendahara." action={<button type="button" onClick={() => setShowPaymentDetails((value) => !value)} className="min-h-9 rounded-lg border border-line px-3 text-xs font-semibold text-slate-600 hover:bg-canvas">{showPaymentDetails ? 'Sembunyikan rincian' : 'Lihat rincian'}</button>} />
         <div className="space-y-3">
           {payments.map((item) => (
-            <div key={item.name} className="flex flex-col gap-3 rounded-xl border border-line p-4 sm:flex-row sm:items-center sm:justify-between">
-              <div><p className="text-sm font-semibold text-ink">{item.name}</p><p className="mt-1 text-xs text-muted">Jatuh tempo {item.due}</p></div>
+            <div key={item.id} className="flex flex-col gap-3 rounded-xl border border-line p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div><p className="text-sm font-semibold text-ink">{item.name} · {item.period}</p><p className="mt-1 text-xs text-muted">Jatuh tempo {item.dueDate ? new Date(item.dueDate + 'T00:00:00').toLocaleDateString('id-ID') : '—'}</p></div>
               <div className="flex items-center justify-between gap-3 sm:justify-end">
-                <p className="text-sm font-bold tabular-nums text-ink">{item.amount}</p>
-                <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${item.status === 'Lunas' ? 'bg-emerald-50 text-emerald-700' : item.status === 'Belum dibayar' ? 'bg-amber-50 text-amber-700' : 'bg-blue-50 text-blue-700'}`}>{item.status}</span>
+                <p className="text-sm font-bold tabular-nums text-ink">{new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(item.amount || 0)}</p>
+                <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${item.status === 'Lunas' ? 'bg-emerald-50 text-emerald-700' : item.status === 'Belum Dibayar' ? 'bg-amber-50 text-amber-700' : 'bg-blue-50 text-blue-700'}`}>{item.status}</span>
               </div>
             </div>
           ))}
+          {!payments.length && <p className="rounded-xl bg-canvas p-5 text-center text-sm text-muted">Belum ada tagihan yang tercatat untuk NIS ini.</p>}
         </div>
-        {showPaymentDetails && <div className="mt-4 rounded-xl bg-blue-50 p-4 text-xs leading-5 text-blue-800">Rincian pembayaran dan konfirmasi transaksi pada aplikasi sesungguhnya akan dikelola oleh Bendahara. Halaman ini hanya menampilkan contoh informasi tagihan, bukan instruksi pembayaran.</div>}
+        {showPaymentDetails && <div className="mt-4 rounded-xl bg-blue-50 p-4 text-xs leading-5 text-blue-800">Rincian pembayaran dikelola oleh Bendahara. Informasi ini menampilkan catatan keuangan yang tersimpan untuk NIS Anda.</div>}
       </section>
     </div>
   );
