@@ -333,8 +333,21 @@ function listTeachingSchedules_(data, user) {
   const classes = getRows_('Kelas');
   const subjects = getRows_('Mapel');
   const users = getRows_('Users');
+  const assignmentCatalog = canViewAll ? assignments.filter(function (item) {
+    return String(item.academicYear) === term.academicYear && String(item.semester) === term.semester;
+  }).map(function (item) {
+    const classRecord = classes.find(function (entry) { return String(entry.classId) === String(item.classId); });
+    const subject = subjects.find(function (entry) { return String(entry.subjectId) === String(item.subjectId); });
+    const teacher = users.find(function (entry) { return String(entry.userId) === String(item.teacherId); });
+    return {
+      assignmentId: item.assignmentId, classId: item.classId, className: classRecord ? classRecord.className : '',
+      subjectId: item.subjectId, subjectName: subject ? subject.subjectName : '',
+      teacherId: item.teacherId, teacherName: teacher ? teacher.fullName : ''
+    };
+  }) : [];
   return {
     term: term,
+    assignments: assignmentCatalog,
     schedules: rows.map(function (row) {
       const assignment = assignments.find(function (item) { return String(item.assignmentId) === String(row.assignmentId); });
       const classRecord = assignment && classes.find(function (item) { return String(item.classId) === String(assignment.classId); });
