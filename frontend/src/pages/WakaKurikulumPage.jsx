@@ -3,7 +3,8 @@ import { useSearchParams } from 'react-router-dom';
 import Modal from '../components/Modal.jsx';
 import AcademicCalendar from '../components/AcademicCalendar.jsx';
 import { QRCodeSVG } from 'qrcode.react';
-import { readAttendancePreviewStore, saveAttendanceRules } from '../utils/attendancePreviewStore.js';
+import { DEFAULT_ATTENDANCE_RULES } from '../utils/attendancePreviewStore.js';
+import { useSheetCollection } from '../utils/useSheetCollection.js';
 import { api } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
 import {
@@ -21,59 +22,13 @@ const MODULES = [
   { id: 'aturan', title: 'Aturan Presensi', subtitle: 'Atur jam masuk, toleransi terlambat, dan validasi PKL', icon: Clock3 }
 ];
 
-const SCHEDULES = [
-  { id: 'J-001', day: 'Senin', start: '07.00', end: '08.30', className: 'X-RPL.1', subject: 'Informatika', teacher: 'Ratna Sari', room: 'Lab RPL', type: 'Teori' },
-  { id: 'J-002', day: 'Senin', start: '08.30', end: '10.00', className: 'X-TKR.1', subject: 'Dasar-dasar Otomotif', teacher: 'Dedi Kurniawan', room: 'Bengkel TKR', type: 'Praktik' },
-  { id: 'J-003', day: 'Senin', start: '10.15', end: '11.45', className: 'XI-RPL.1', subject: 'Pemrograman Web', teacher: 'Asep Hidayat', room: 'Lab RPL', type: 'Praktik' },
-  { id: 'J-004', day: 'Selasa', start: '07.00', end: '08.30', className: 'X-TPM.1', subject: 'Dasar Teknik Mesin', teacher: 'Budi Santoso', room: 'Bengkel TPM', type: 'Praktik' },
-  { id: 'J-005', day: 'Selasa', start: '08.30', end: '10.00', className: 'X-RPL.1', subject: 'Matematika', teacher: 'Ratna Sari', room: 'Ruang  X-RPL.1', type: 'Teori' },
-  { id: 'J-006', day: 'Rabu', start: '07.00', end: '08.30', className: 'XI-TKR.1', subject: 'Pemeliharaan Mesin', teacher: 'Dedi Kurniawan', room: 'Bengkel TKR', type: 'Praktik' },
-  { id: 'J-007', day: 'Rabu', start: '08.30', end: '10.00', className: 'XII-TPM.1', subject: 'Teknik Pemesinan', teacher: 'Budi Santoso', room: 'Bengkel TPM', type: 'Praktik' },
-  { id: 'J-008', day: 'Kamis', start: '07.00', end: '08.30', className: 'X-TKR.1', subject: 'Matematika', teacher: 'Ratna Sari', room: 'Ruang X-TKR.1', type: 'Teori' },
-  { id: 'J-009', day: 'Kamis', start: '08.30', end: '10.00', className: 'XI-RPL.1', subject: 'Basis Data', teacher: 'Asep Hidayat', room: 'Lab RPL', type: 'Praktik' },
-  { id: 'J-010', day: 'Jumat', start: '07.00', end: '08.30', className: 'X-RPL.1', subject: 'Bahasa Indonesia', teacher: 'Siti Nurhaliza', room: 'Ruang X-RPL.1', type: 'Teori' },
-  { id: 'J-011', day: 'Jumat', start: '08.30', end: '10.00', className: 'XII-TKR.1', subject: 'Sistem Kelistrikan', teacher: 'Dedi Kurniawan', room: 'Bengkel TKR', type: 'Praktik' }
-];
 
-const TEACHER_LOADS = [
-  { id: 'T-001', teacher: 'Ratna Sari', subject: 'Matematika', major: 'Umum', classes: 'X-RPL.1, X-TKR.1', jp: 26, status: 'Terjadwal' },
-  { id: 'T-002', teacher: 'Asep Hidayat', subject: 'Produktif RPL', major: 'RPL', classes: 'XI-RPL.1, XII-RPL.1', jp: 28, status: 'Terjadwal' },
-  { id: 'T-003', teacher: 'Dedi Kurniawan', subject: 'Produktif TKR', major: 'TKR', classes: 'X-TKR.1, XI-TKR.1', jp: 30, status: 'Terjadwal' },
-  { id: 'T-004', teacher: 'Budi Santoso', subject: 'Produktif TPM', major: 'TPM', classes: 'X-TPM.1, XII-TPM.1', jp: 24, status: 'Terjadwal' },
-  { id: 'T-005', teacher: 'Siti Nurhaliza', subject: 'Bahasa Indonesia', major: 'Umum', classes: 'X-RPL.1, XI-RPL.1, XII-TPM.1', jp: 22, status: 'Perlu Konfirmasi' },
-  { id: 'T-006', teacher: 'Rina Puspitasari', subject: 'Bahasa Inggris', major: 'Umum', classes: 'X-TKR.1, XI-TKR.1', jp: 20, status: 'Terjadwal' },
-  { id: 'T-007', teacher: 'Agus Setiawan', subject: 'Projek Kreatif', major: 'Lintas Jurusan', classes: 'XI-RPL.1, XI-TKR.1', jp: 16, status: 'Perlu Konfirmasi' }
-];
 
-const RAPOR_PROGRESS = [
-  { id: 'R-001', className: 'X-RPL.1', subjectCount: 14, input: 12, draft: 2, final: 10, teacher: 'Asep Hidayat', lastUpdate: '2026-12-20' },
-  { id: 'R-002', className: 'X-TKR.1', subjectCount: 14, input: 10, draft: 3, final: 7, teacher: 'Dedi Kurniawan', lastUpdate: '2026-12-20' },
-  { id: 'R-003', className: 'X-TPM.1', subjectCount: 14, input: 14, draft: 0, final: 14, teacher: 'Budi Santoso', lastUpdate: '2026-12-21' },
-  { id: 'R-004', className: 'XI-RPL.1', subjectCount: 16, input: 13, draft: 2, final: 11, teacher: 'Asep Hidayat', lastUpdate: '2026-12-21' },
-  { id: 'R-005', className: 'XI-TKR.1', subjectCount: 16, input: 11, draft: 4, final: 7, teacher: 'Dedi Kurniawan', lastUpdate: '2026-12-19' },
-  { id: 'R-006', className: 'XII-TPM.1', subjectCount: 16, input: 16, draft: 0, final: 16, teacher: 'Budi Santoso', lastUpdate: '2026-12-21' }
-];
 
-const AGENDA = [
-  { id: 'K-001', date: '2026-12-22', title: 'Batas pengumpulan nilai semester', category: 'Penilaian', description: 'Pengingat penyelesaian input dan pemeriksaan nilai oleh guru mata pelajaran.' },
-  { id: 'K-002', date: '2026-12-23', title: 'Rapat evaluasi pembelajaran', category: 'Rapat', description: 'Evaluasi pelaksanaan pembelajaran dan tindak lanjut akhir semester.' },
-  { id: 'K-003', date: '2026-12-24', title: 'Pemeriksaan finalisasi e-Rapor', category: 'e-Rapor', description: 'Pemeriksaan kelengkapan data sebelum rapor dicetak.' },
-  { id: 'K-004', date: '2026-12-28', title: 'Pembagian rapor', category: 'Kegiatan Sekolah', description: 'Pelaksanaan pembagian hasil belajar semester.' }
-];
 
-const TEACHING_SCHEDULE_STORAGE_KEY = 'siakad.waka-kurikulum.schedule.preview.v1';
 
-function readTeachingSchedulePreview() {
-  try {
-    const saved = JSON.parse(window.localStorage.getItem(TEACHING_SCHEDULE_STORAGE_KEY) || 'null');
-    return {
-      schedules: Array.isArray(saved?.schedules) ? saved.schedules : SCHEDULES,
-      teacherLoads: Array.isArray(saved?.teacherLoads) ? saved.teacherLoads : TEACHER_LOADS
-    };
-  } catch {
-    return { schedules: SCHEDULES, teacherLoads: TEACHER_LOADS };
-  }
-}
+
+
 
 const DAYS = ['Semua Hari', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat'];
 
@@ -133,14 +88,23 @@ export default function WakaKurikulumPage() {
   const [staffQrAction, setStaffQrAction] = useState('MASUK');
   const [staffQrSession, setStaffQrSession] = useState(null);
   const [staffQrNow, setStaffQrNow] = useState(Date.now());
-  const [attendanceRules, setAttendanceRules] = useState(() => readAttendancePreviewStore().rules);
   const selected = useMemo(() => MODULES.find((item) => item.id === activeModule), [activeModule]);
-  const { token } = useAuth();
+  const { token, user } = useAuth();
+  const { items: agenda, setItems: setAgenda, error: agendaError } = useSheetCollection('wakakur.agenda', token);
+  const { items: attendanceConfig, setItems: setAttendanceConfig, error: attendanceConfigError } = useSheetCollection('presensi.config', token);
+  const attendanceRules = attendanceConfig[0]?.rules || DEFAULT_ATTENDANCE_RULES;
+  const setAttendanceRules = (updater) => {
+    const current = attendanceConfig[0]?.rules || DEFAULT_ATTENDANCE_RULES;
+    const next = typeof updater === 'function' ? updater(current) : updater;
+    setAttendanceConfig([{ id: 'attendance-rules', rules: next, updatedAt: new Date().toISOString(), updatedBy: user?.fullName || user?.username || 'Waka Kurikulum' }]);
+  };
   const [schedules, setSchedules] = useState([]);
   const [scheduleAssignments, setScheduleAssignments] = useState([]);
   const [scheduleLoading, setScheduleLoading] = useState(false);
   const [scheduleSaving, setScheduleSaving] = useState(false);
-  const [teacherLoads, setTeacherLoads] = useState(() => readTeachingSchedulePreview().teacherLoads);
+  const [reportProgress, setReportProgress] = useState([]);
+  const [reportLoading, setReportLoading] = useState(false);
+  const [reportError, setReportError] = useState('');
   const [day, setDay] = useState('Semua Hari');
   const [scheduleFormOpen, setScheduleFormOpen] = useState(false);
   const [scheduleEditModal, setScheduleEditModal] = useState(null);
@@ -153,10 +117,9 @@ export default function WakaKurikulumPage() {
   const [classFilter, setClassFilter] = useState('Semua Kelas');
   const [loadQuery, setLoadQuery] = useState('');
   const [progressQuery, setProgressQuery] = useState('');
-  const [agenda, setAgenda] = useState(AGENDA);
   const [notice, setNotice] = useState('');
   const [calendarMonth, setCalendarMonth] = useState('2026-12');
-  const [agendaForm, setAgendaForm] = useState({ date: '2026-12-29', title: '', category: 'Rapat', description: '' });
+  const [agendaForm, setAgendaForm] = useState({ date: new Date().toISOString().slice(0, 10), title: '', category: 'Rapat', description: '' });
   const staffQrSlot = Math.floor(staffQrNow / 15000);
   const staffQrValue = useMemo(() => staffQrSession ? JSON.stringify({
     app: 'TH-PRESENSI-PREVIEW', sessionId: staffQrSession.sessionId, nonce: staffQrSession.nonce,
