@@ -3146,6 +3146,10 @@ function reviewPresensiRequest_(data, user) {
     const request = parseSIAKADPayload_(row);
     const roles = normalizeRoleList_(user.roles);
     const isAdmin = roles.indexOf('ADMIN') !== -1;
+    const currentStatus = String(request.status || '').trim();
+    if (['Disetujui', 'Ditolak'].indexOf(currentStatus) !== -1) {
+      throw apiError_('CONFLICT', 'Pengajuan presensi ini sudah diputuskan dan tidak dapat diverifikasi ulang.');
+    }
     const allowed = isAdmin ||
       (request.personType === 'SISWA' && roles.indexOf('WAKA_KESISWAAN') !== -1) ||
       (request.personType !== 'SISWA' && roles.indexOf('WAKA_KURIKULUM') !== -1) ||
@@ -3541,6 +3545,14 @@ function saveSIAKADRecord_(data, user) {
         const changedReviewMetadata = protectedReviewFields.some(function (field) {
           return JSON.stringify(record[field]) !== JSON.stringify(previousRequest[field]);
         });
+        const immutableRequestFields = ['personType', 'personId', 'personName', 'username', 'nis', 'classId', 'className', 'type', 'date', 'createdAt', 'submittedAt', 'createdBy'];
+        const changedIdentityOrScope = immutableRequestFields.some(function (field) {
+          return Object.prototype.hasOwnProperty.call(record, field) &&
+            JSON.stringify(record[field]) !== JSON.stringify(previousRequest[field]);
+        });
+        if (changedIdentityOrScope) {
+          throw apiError_('FORBIDDEN', 'Identitas, jenis, kelas, dan tanggal pengajuan tidak dapat diubah setelah dikirim.');
+        }
         if (changedReviewMetadata) {
           throw apiError_('FORBIDDEN', 'Pemilik pengajuan tidak dapat mengubah catatan atau metadata verifikasi.');
         }
@@ -3663,6 +3675,7 @@ function deleteSIAKADRecord_(data, user) {
     if (roles.indexOf('ADMIN') === -1) {
       if (access.key === 'presensi.requests') {
         if (String(record.username || '').trim().toLowerCase() !== String(user.username || '').trim().toLowerCase()) throw apiError_('FORBIDDEN', 'Akun hanya dapat menghapus pengajuan miliknya sendiri.');
+        if (['Disetujui', 'Ditolak'].indexOf(String(record.status || '').trim()) !== -1) throw apiError_('FORBIDDEN', 'Pengajuan yang sudah diputuskan tidak dapat dihapus.');
       } else if (access.key === 'siswa.pklJournal' || access.key === 'siswa.learningSubmissions') {
         if (roles.indexOf('SISWA') === -1 || String(record.username || '').trim().toLowerCase() !== String(user.username || '').trim().toLowerCase()) throw apiError_('FORBIDDEN', 'Akun hanya dapat menghapus catatannya sendiri.');
       } else if (access.key === 'siswa.learningMaterials') {
