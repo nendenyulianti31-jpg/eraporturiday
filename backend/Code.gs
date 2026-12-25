@@ -3329,7 +3329,7 @@ function submitPklPresensi_(data, user) {
     throw apiError_('FORBIDDEN', 'Bukti selfie harus diunggah melalui akun yang sama sebelum presensi PKL.');
   }
   const selfieDescription = String(selfie.getDescription() || '');
-  const createdMatch = selfieDescription.match(/\\|created=([^|]+)$/);
+  const createdMatch = selfieDescription.match(/\|created=([^|]+)$/);
   const selfieCreatedAt = createdMatch ? new Date(createdMatch[1]).getTime() : NaN;
   const selfieAgeMs = Date.now() - selfieCreatedAt;
   if (!Number.isFinite(selfieCreatedAt) || selfieAgeMs < -60000 || selfieAgeMs > 30 * 60 * 1000) {
