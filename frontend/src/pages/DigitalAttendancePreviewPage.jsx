@@ -634,7 +634,7 @@ export default function DigitalAttendancePreviewPage() {
     }
     try {
       const position = await captureLocation('presensi PKL');
-      const uploaded = await api.presensiSelfieUpload(pklPhoto, token);
+      const uploaded = await api.presensiSelfieUpload(pklPhoto, pklStudentRecord.studentId, token);
       await api.presensiPklSubmit({
         personId: pklStudentRecord.studentId,
         siteId: partnerFence.id,
