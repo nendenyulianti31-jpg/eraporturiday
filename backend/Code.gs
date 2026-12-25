@@ -4531,6 +4531,29 @@ function assertStudentClassChangeSafe_(studentId) {
       return String(row.studentId) === String(studentId);
     });
   });
+  // Riwayat akademik SIAKAD juga harus tetap terikat pada kelas saat kejadian.
+  // Arsip dokumen siswa sengaja tidak dimasukkan karena bukan catatan akademik.
+  const siakadHistoryModules = {
+    'siswa.pklJournal': 'Jurnal PKL',
+    'siswa.learningSubmissions': 'Pengumpulan tugas',
+    'presensi.records': 'Riwayat presensi',
+    'presensi.requests': 'Pengajuan presensi'
+  };
+  const hasSiakadHistory = getRows_('DataSIAKAD').some(function (row) {
+    const moduleKey = String(row.moduleKey || '');
+    if (!siakadHistoryModules[moduleKey]) return false;
+    const payload = parseSIAKADPayload_(row);
+    if (moduleKey === 'presensi.requests') {
+      return String(payload.personType || '').toUpperCase() === 'SISWA' &&
+        String(payload.personId || '') === String(studentId);
+    }
+    if (moduleKey === 'presensi.records') {
+      return String(payload.personId || '') === String(studentId) &&
+        ['SISWA', 'MAPEL', 'PKL'].indexOf(String(payload.target || '').toUpperCase()) !== -1;
+    }
+    return String(payload.studentId || '') === String(studentId);
+  });
+  if (hasSiakadHistory) usedIn.push('DataSIAKAD (riwayat akademik SIAKAD)');
   if (usedIn.length) {
     throw apiError_(
       'STUDENT_TRANSFER_REQUIRES_HISTORY',
