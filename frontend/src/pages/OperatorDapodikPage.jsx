@@ -9,6 +9,22 @@ import {
 } from 'lucide-react';
 import AcademicCalendarMini from '../components/AcademicCalendarMini.jsx';
 
+function isBrowserFile(value) { return typeof File !== 'undefined' && value instanceof File; }
+function readFileAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(new Error('Berkas surat permohonan gagal dibaca.'));
+    reader.readAsDataURL(file);
+  });
+}
+async function uploadMutationLetter(file, token) {
+  if (!isBrowserFile(file)) throw new Error('Surat permohonan orang tua wajib diunggah.');
+  if (!['application/pdf', 'image/jpeg', 'image/png'].includes(file.type)) throw new Error('Surat permohonan harus PDF, JPG, atau PNG.');
+  if (file.size > 500 * 1024) throw new Error('Ukuran surat permohonan maksimal 500 KB.');
+  return api.uploadStaffTuDocument(await readFileAsDataUrl(file), file.name, token);
+}
+
 const MODULES = [
   { id: 'overview', label: 'Ringkasan', icon: Building2 },
   { id: 'sekolah', label: 'Identitas Sekolah', icon: Building2 },
@@ -146,7 +162,7 @@ const CONFIG = {
       { key: 'studentName', label: 'Nama siswa', required: true },
       { key: 'nis', label: 'NIS' },
       { key: 'className', label: 'Rombel saat ini' },
-      { key: 'type', label: 'Jenis mutasi', required: true, options: ['Mutasi Masuk', 'Mutasi Keluar', 'Keluar / DO'] },
+      { key: 'type', label: 'Jenis mutasi', required: true, options: ['Pindah Masuk', 'Pindah Keluar', 'Keluar / Lulus'] },
       { key: 'destination', label: 'Sekolah asal / tujuan', required: true },
       { key: 'parentName', label: 'Nama orang tua / wali', required: true },
       { key: 'reason', label: 'Alasan pengajuan', type: 'textarea', required: true },
@@ -199,6 +215,8 @@ export default function OperatorDapodikPage() {
   const [snapshotLoading, setSnapshotLoading] = useState(true);
   const [snapshotError, setSnapshotError] = useState('');
   const { items: dapodikHistory, setItems: setDapodikHistory, error: historyError } = useSheetCollection('operator.dapodik.history', token);
+  const { setItems: setMutationRecords, error: mutationSaveError } = useSheetCollection('stafftu.mutations', token);
+  const [mutationSaving, setMutationSaving] = useState(false);
   const [activeModule, setActiveModule] = useState('overview');
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('Semua Status');
@@ -286,10 +304,51 @@ export default function OperatorDapodikPage() {
     setModal({ mode: 'edit', record: { ...record } });
   }
 
-  function saveRecord(event) {
+  async function saveRecord(event) {
     event.preventDefault();
-    setNotice('Data master bersifat baca-saja. Perubahan identitas dilakukan pada modul master yang berwenang.');
-    setModal(null);
+    if (activeModule !== 'mutasi') {
+      setNotice('Data master bersifat baca-saja. Perubahan identitas dilakukan pada modul master yang berwenang.');
+      setModal(null);
+      return;
+    }
+    if (mutationSaving) return;
+    setMutationSaving(true);
+    let uploadedFileId = '';
+    try {
+      const form = modal.record;
+      const uploaded = await uploadMutationLetter(form.parentLetter, token);
+      uploadedFileId = uploaded?.fileId || '';
+      if (!uploadedFileId) throw new Error('Berkas berhasil dikirim tetapi ID Drive tidak diterima.');
+      const now = new Date().toISOString();
+      const record = {
+        id: 'MTS-' + String(Date.now()).slice(-8),
+        date: form.date,
+        student: String(form.studentName || '').trim(),
+        studentName: String(form.studentName || '').trim(),
+        nis: String(form.nis || '').trim(),
+        className: String(form.className || '').trim(),
+        type: form.type,
+        destination: String(form.destination || '').trim(),
+        parentName: String(form.parentName || '').trim(),
+        reason: String(form.reason || '').trim(),
+        attachmentName: uploaded.name || form.parentLetter.name,
+        attachmentDocument: { fileId: uploaded.fileId, name: uploaded.name || form.parentLetter.name, mimeType: uploaded.mimeType || form.parentLetter.type, size: uploaded.size || form.parentLetter.size, url: uploaded.url || '' },
+        status: 'Menunggu Persetujuan Kepala TU',
+        source: 'operator-dapodik',
+        createdAt: now,
+        createdBy: 'Operator Dapodik'
+      };
+      const result = await setMutationRecords((items) => [record, ...items]);
+      if (!result?.ok) throw new Error(result?.error || 'Pengajuan mutasi gagal disimpan ke Google Sheets.');
+      setData((current) => ({ ...current, mutasi: [record, ...current.mutasi] }));
+      setModal(null);
+      setNotice('Pengajuan mutasi dan surat permohonan berhasil dikirim ke Kepala TU. Master siswa tidak diubah.');
+    } catch (error) {
+      if (uploadedFileId) await api.deleteStaffTuDocument(uploadedFileId, token).catch(() => null);
+      setNotice(error.message || 'Pengajuan mutasi gagal disimpan.');
+    } finally {
+      setMutationSaving(false);
+    }
   }
 
   function updateModalField(key, value) {
@@ -629,7 +688,7 @@ export default function OperatorDapodikPage() {
                       <div className="space-y-1">
                         <input type="file" accept={field.accept || undefined} onChange={(event) => {
                           const file = event.target.files?.[0];
-                          updateModalField(field.key, file ? { name: file.name, size: file.size, type: file.type } : null);
+                          updateModalField(field.key, file ? (activeModule === 'mutasi' ? file : { name: file.name, size: file.size, type: file.type }) : null);
                         }} className="field-control file:mr-3 file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-brand-700"/>
                         {modal.record[field.key]?.name && <p className="break-all text-[11px] text-muted">{modal.record[field.key].name}</p>}
                       </div>
@@ -648,7 +707,7 @@ export default function OperatorDapodikPage() {
               </div>
               <div className="modal-footer">
                 <button type="button" onClick={() => setModal(null)} className="button-secondary">Batal</button>
-                <button type="submit" className="button-primary gap-2"><Save size={15}/>Tutup</button>
+                <button type="submit" disabled={mutationSaving} className="button-primary gap-2 disabled:cursor-wait disabled:opacity-60"><Save size={15}/>{mutationSaving ? 'Mengirim…' : activeModule === 'mutasi' ? 'Ajukan ke Kepala TU' : 'Simpan'}</button>
               </div>
             </form>
           </section>
