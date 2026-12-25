@@ -641,7 +641,10 @@ export default function DigitalAttendancePreviewPage() {
         latitude: position.latitude,
         longitude: position.longitude,
         accuracy: position.accuracy,
-        selfieFileId: uploaded.fileId
+        selfieFileId: uploaded.fileId,
+        action: pklAction,
+        workHours: Number(pklHours || 8),
+        note: pklNote
       }, token);
       await refreshRecords();
       setNotice('Presensi PKL ' + pklAction.toLowerCase() + ' divalidasi server dan tersimpan di Google Sheets.');
