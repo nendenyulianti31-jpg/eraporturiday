@@ -405,7 +405,8 @@ export default function WakaHumastriPage() {
       const nextAssignments = editingId
         ? mentorAssignments.map((item) => item.id === editingId ? record : item)
         : [record, ...mentorAssignments];
-      setMentorAssignments(nextAssignments);
+      const result = await setMentorAssignments(nextAssignments);
+      if (!result?.ok) return;
       notify('Penugasan guru pembimbing tersimpan di Google Sheets. Menu PKL tersedia pada akun guru sesuai username dan kelas yang ditunjuk.');
       setModal(null);
       setEditingId(null);
@@ -630,9 +631,10 @@ export default function WakaHumastriPage() {
   }
 
 
-  function revokeMentorAssignment(id) {
+  async function revokeMentorAssignment(id) {
     const nextAssignments = mentorAssignments.map((item) => item.id === id ? { ...item, status: 'Dicabut' } : item);
-    setMentorAssignments(nextAssignments);
+    const result = await setMentorAssignments(nextAssignments);
+    if (!result?.ok) return;
     notify('Akses tugas pembimbing PKL sudah dicabut di Google Sheets.');
   }
 
