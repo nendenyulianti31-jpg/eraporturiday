@@ -34,6 +34,15 @@ export function ToastProvider({ children }) {
   const info = useCallback((message, options) => show('info', message, options), [show]);
   const loading = useCallback((message, options) => show('loading', message, { ...options, duration: 0 }), [show]);
 
+  useEffect(() => {
+    const handleCollectionWriteError = (event) => {
+      const message = event.detail?.message || 'Perubahan gagal disimpan ke Google Sheets.';
+      error(message, { title: 'Penyimpanan gagal' });
+    };
+    window.addEventListener('erapor:siakad-write-error', handleCollectionWriteError);
+    return () => window.removeEventListener('erapor:siakad-write-error', handleCollectionWriteError);
+  }, [error]);
+
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
   return (
