@@ -1044,7 +1044,7 @@ export default function StaffTUPage() {
       : [];
     const normalizeStudentName = (value) => String(value || '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('id-ID');
     const inboundNameMatches = isInbound && !nis
-      ? students.filter((item) => item.status === 'Aktif' && normalizeStudentName(item.fullName) === normalizeStudentName(record.student || record.studentName))
+      ? students.filter((item) => normalizeStudentName(item.fullName) === normalizeStudentName(record.student || record.studentName))
       : [];
     if (matches.length > 1) {
       showNotice('Ditemukan lebih dari satu siswa dengan NIS ' + nis + '. Periksa duplikasi Master Siswa terlebih dahulu.');
@@ -1089,7 +1089,11 @@ export default function StaffTUPage() {
       return;
     }
     if (!nis && inboundNameMatches.length > 1) {
-      showNotice('Ada beberapa siswa dengan nama yang sama. Cocokkan identitas dan NIS terlebih dahulu; sistem tidak akan memilih secara otomatis.');
+      showNotice('Ada beberapa siswa dengan nama yang sama, termasuk data Nonaktif. Cocokkan identitas dan NIS terlebih dahulu; sistem tidak akan memilih secara otomatis atau membuat data baru.');
+      return;
+    }
+    if (!nis && inboundNameMatches.length === 1 && inboundNameMatches[0].status !== 'Aktif') {
+      showNotice('Ditemukan data siswa dengan nama yang sama tetapi berstatus Nonaktif (NIS ' + (inboundNameMatches[0].nis || '—') + '). Periksa dan selesaikan status data tersebut terlebih dahulu; sistem tidak akan membuat siswa baru agar tidak terjadi duplikasi.');
       return;
     }
     if (!nis && inboundNameMatches.length === 1) {
