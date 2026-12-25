@@ -127,20 +127,24 @@ export default function KepalaTUPage() {
     };
   }, [printLetter]);
 
-  const updateStatus=(id,next)=>{
+  const updateStatus=async (id,next)=>{
     if (tasks.some((item) => item.id === id)) {
-      setTasks((items) => items.map((item) => item.id === id ? { ...item, status: next, updatedAt: new Date().toISOString(), lastUpdatedBy: user?.fullName || user?.username || 'Kepala TU' } : item));
+      const result = await setTasks((items) => items.map((item) => item.id === id ? { ...item, status: next, updatedAt: new Date().toISOString(), lastUpdatedBy: user?.fullName || user?.username || 'Kepala TU' } : item));
+      if (!result?.ok) return;
       setSelected(null); return;
     }
     if (mutations.some((item) => item.id === id)) {
-      setMutations((items) => items.map((item) => item.id === id ? { ...item, status: next, approvalNote: next === 'Perlu Dilengkapi' ? 'Perlu perbaikan administrasi dari Kepala TU.' : '', decidedAt: new Date().toISOString(), decidedBy: user?.fullName || user?.username || 'Kepala TU' } : item));
+      const result = await setMutations((items) => items.map((item) => item.id === id ? { ...item, status: next, approvalNote: next === 'Perlu Dilengkapi' ? 'Perlu perbaikan administrasi dari Kepala TU.' : '', decidedAt: new Date().toISOString(), decidedBy: user?.fullName || user?.username || 'Kepala TU' } : item));
+      if (!result?.ok) return;
       setSelected(null); return;
     }
     if (applicants.some((item) => item.id === id)) {
-      setApplicants((items) => items.map((item) => item.id === id ? { ...item, status: next, approvalNote: next === 'Perlu Dilengkapi' ? 'Perlu perbaikan berkas dari Kepala TU.' : '', decidedAt: new Date().toISOString(), decidedBy: user?.fullName || user?.username || 'Kepala TU' } : item));
+      const result = await setApplicants((items) => items.map((item) => item.id === id ? { ...item, status: next, approvalNote: next === 'Perlu Dilengkapi' ? 'Perlu perbaikan berkas dari Kepala TU.' : '', decidedAt: new Date().toISOString(), decidedBy: user?.fullName || user?.username || 'Kepala TU' } : item));
+      if (!result?.ok) return;
       setSelected(null); return;
     }
-    setRows((items) => items.map((item) => item.id === id ? { ...item, status: next, updatedAt: new Date().toISOString() } : item));
+    const result = await setRows((items) => items.map((item) => item.id === id ? { ...item, status: next, updatedAt: new Date().toISOString() } : item));
+    if (!result?.ok) return;
     setSelected(null);
   };
 
@@ -149,7 +153,7 @@ export default function KepalaTUPage() {
     setTaskModal(true);
   };
 
-  const saveTask = (event) => {
+  const saveTask = async (event) => {
     event.preventDefault();
     if (!taskForm.title.trim() || !taskForm.assignee.trim() || !taskForm.due) return;
     const record = {
@@ -162,7 +166,8 @@ export default function KepalaTUPage() {
       assignedBy: 'Kepala TU',
       createdAt: new Date().toISOString()
     };
-    setTasks([record, ...tasks]);
+    const result = await setTasks([record, ...tasks]);
+    if (!result?.ok) return;
     setTaskModal(false);
     setSelected(record);
   };
@@ -206,7 +211,7 @@ export default function KepalaTUPage() {
     setIncludeStamp(false);
     setLetterModal(true);
   };
-  const saveLetter = (event) => {
+  const saveLetter = async (event) => {
     event.preventDefault();
     const category = LETTER_CATEGORIES.find((item) => item.label === letterCategory) || LETTER_CATEGORIES[0];
     const template = category.items.find((item) => item[0] === letterType) || category.items[0];
@@ -224,7 +229,8 @@ export default function KepalaTUPage() {
       stampEnabled: Boolean(includeStamp && letterBranding.schoolStamp?.dataUrl),
       detail: [letterFields.recipient,letterFields.identity,letterFields.className,letterFields.purpose,letterFields.notes].filter(Boolean).join(' · ')
     };
-    setRows((currentRows) => [record, ...currentRows]);
+    const result = await setRows((currentRows) => [record, ...currentRows]);
+    if (!result?.ok) return;
     setLetterModal(false);
     setSelected(record);
   };
