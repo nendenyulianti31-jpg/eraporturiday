@@ -104,10 +104,20 @@ export function useSheetCollection(moduleKey, token, enabled = true) {
       pendingWritesRef.current += 1;
       setSaving(true);
       try {
-        const results = await Promise.allSettled(writes.map((write) => write()));
-        const failed = results.find((result) => result.status === 'rejected');
+        let failed = null;
+        // Setiap operasi backend memakai ScriptLock global. Jalankan satu per
+        // satu agar perubahan paralel tidak saling berebut lock dan berhenti
+        // segera setelah satu operasi gagal.
+        for (const write of writes) {
+          try {
+            await write();
+          } catch (writeError) {
+            failed = writeError;
+            break;
+          }
+        }
         if (failed) {
-          let message = failed.reason?.message || 'Perubahan gagal disimpan ke Google Sheets.';
+          let message = failed?.message || 'Perubahan gagal disimpan ke Google Sheets.';
           try {
             const refreshed = await api.siakadRecordsList(moduleKey, token);
             const authoritativeRows = Array.isArray(refreshed?.records) ? refreshed.records : [];
