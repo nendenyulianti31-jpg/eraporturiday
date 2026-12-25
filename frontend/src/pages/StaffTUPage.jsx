@@ -1024,6 +1024,12 @@ export default function StaffTUPage() {
         showNotice('Siswa dengan NIS ' + nis + ' tidak ditemukan di Master Siswa. Periksa identitas sebelum menindaklanjuti.');
         return;
       }
+      const submittedName = String(record.student || record.studentName || '').trim().replace(/\\s+/g, ' ').toLocaleLowerCase('id-ID');
+      const masterName = String(student.fullName || '').trim().replace(/\\s+/g, ' ').toLocaleLowerCase('id-ID');
+      if (!submittedName || !masterName || submittedName !== masterName) {
+        showNotice('Nama pada pengajuan mutasi tidak sama dengan nama di Master Siswa untuk NIS ' + nis + '. Periksa dokumen dan identitas; siswa tidak dinonaktifkan.');
+        return;
+      }
       if (student.status === 'Nonaktif') {
         showNotice('Siswa ' + student.fullName + ' sudah berstatus Nonaktif dan telah masuk daftar Arsip Dokumen Siswa.');
         return;
@@ -1046,8 +1052,14 @@ export default function StaffTUPage() {
     const existing = matches[0];
     setDetail(null);
     if (existing) {
+      const submittedName = String(record.student || record.studentName || '').trim().replace(/\\s+/g, ' ').toLocaleLowerCase('id-ID');
+      const masterName = String(existing.fullName || '').trim().replace(/\\s+/g, ' ').toLocaleLowerCase('id-ID');
+      if (!submittedName || !masterName || submittedName !== masterName) {
+        showNotice('NIS ' + nis + ' sudah terdaftar, tetapi nama pada pengajuan berbeda dengan Master Siswa. Periksa dokumen dan identitas sebelum mengubah data siswa.');
+        return;
+      }
       editRecord('siswa', existing);
-      showNotice('NIS ' + nis + ' sudah terdaftar. Periksa dan lengkapi data siswa yang ada; sistem tidak membuat NIS duplikat.');
+      showNotice('NIS dan nama siswa cocok dengan Master Siswa. Periksa dan lengkapi data yang ada; sistem tidak membuat NIS duplikat.');
       return;
     }
     openForm({
