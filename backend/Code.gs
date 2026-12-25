@@ -3529,6 +3529,32 @@ function saveSIAKADRecord_(data, user) {
     if (payloadJson.length > 40000) throw apiError_('PAYLOAD_TOO_LARGE', 'Satu data modul maksimal 40 KB. Simpan berkas di Drive dan tautkan ID/URL-nya.');
     if (rows.length > 1) throw apiError_('DATA_INCONSISTENT', 'Arsip dokumen siswa terduplikasi. Periksa DataSIAKAD sebelum melanjutkan.');
     const existing = rows[0] || null;
+    if (access.key === 'stafftu.mutations' && roles.indexOf('ADMIN') === -1) {
+      if (!existing) {
+        throw apiError_('FORBIDDEN', 'Hanya Admin/Operator Dapodik yang dapat membuat pengajuan mutasi.');
+      }
+      if (roles.indexOf('KEPALA_TU') === -1) {
+        throw apiError_('FORBIDDEN', 'Hanya Kepala TU yang dapat memutuskan pengajuan mutasi.');
+      }
+      const previousMutation = parseSIAKADPayload_(existing);
+      const previousStatus = String(previousMutation.status || '').trim();
+      const nextStatus = String(record.status || '').trim();
+      const allowedDecisions = ['Disetujui', 'Ditolak', 'Perlu Dilengkapi'];
+      if (previousStatus !== 'Menunggu Persetujuan Kepala TU' || allowedDecisions.indexOf(nextStatus) === -1) {
+        throw apiError_('CONFLICT', 'Pengajuan mutasi ini tidak sedang menunggu keputusan Kepala TU atau status keputusan tidak valid.');
+      }
+      const editableDecisionFields = ['status', 'approvalNote', 'decidedAt', 'decidedBy'];
+      const allMutationKeys = Object.keys(previousMutation).concat(Object.keys(record)).filter(function (key, index, list) {
+        return list.indexOf(key) === index;
+      });
+      const changedOutsideDecision = allMutationKeys.some(function (key) {
+        return editableDecisionFields.indexOf(key) === -1 &&
+          JSON.stringify(previousMutation[key]) !== JSON.stringify(record[key]);
+      });
+      if (changedOutsideDecision) {
+        throw apiError_('FORBIDDEN', 'Kepala TU hanya dapat mengubah keputusan dan catatan persetujuan, bukan isi pengajuan mutasi.');
+      }
+    }
     if (access.key === 'stafftu.applicants') {
       const allowedStatuses = ['Perlu Dilengkapi', 'Menunggu Persetujuan Kepala TU', 'Siap Diajukan', 'Disetujui', 'Ditolak'];
       const nextStatus = String(record.status || '').trim();
@@ -3598,6 +3624,9 @@ function saveSIAKADRecord_(data, user) {
 function deleteSIAKADRecord_(data, user) {
   const access = getSIAKADModulePolicy_(data.moduleKey, user, 'write');
   const id = requiredString_(data.id, 'ID data', 160);
+  if (access.key === 'stafftu.mutations' && access.roles.indexOf('ADMIN') === -1) {
+    throw apiError_('FORBIDDEN', 'Pengajuan mutasi tidak dapat dihapus oleh Kepala TU.');
+  }
   if (access.key === 'stafftu.tasks' && access.roles.indexOf('STAF_TU') !== -1 && access.roles.indexOf('KEPALA_TU') === -1 && access.roles.indexOf('ADMIN') === -1) {
     throw apiError_('FORBIDDEN', 'Staf TU tidak dapat menghapus tugas dari Kepala TU.');
   }
