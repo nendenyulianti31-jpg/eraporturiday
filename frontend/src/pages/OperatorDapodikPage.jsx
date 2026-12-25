@@ -353,13 +353,12 @@ export default function OperatorDapodikPage() {
         attachmentName: uploaded.name || form.parentLetter.name,
         attachmentDocument: { fileId: uploaded.fileId, name: uploaded.name || form.parentLetter.name, mimeType: uploaded.mimeType || form.parentLetter.type, size: uploaded.size || form.parentLetter.size, url: uploaded.url || '' },
         status: 'Menunggu Persetujuan Kepala TU',
-        source: 'operator-dapodik',
-        createdAt: now,
-        createdBy: 'Operator Dapodik'
+        source: isResubmission ? modal.original.source : 'operator-dapodik',
+        createdAt: isResubmission ? modal.original.createdAt : now,
+        createdBy: isResubmission ? modal.original.createdBy : 'Operator Dapodik',
+        ...(isResubmission ? { approvalNote: '', decidedAt: '', decidedBy: '' } : {})
       };
-      const savedRecord = isResubmission
-        ? { ...modal.original, ...record, revisionHistory: modal.original.revisionHistory || [] }
-        : record;
+      const savedRecord = isResubmission ? { ...modal.original, ...record } : record;
       const result = await setMutationRecords((items) => isResubmission
         ? items.map((item) => item.id === savedRecord.id ? savedRecord : item)
         : [savedRecord, ...items]);
