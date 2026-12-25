@@ -3834,7 +3834,7 @@ function saveSIAKADRecord_(data, user) {
           if (previousStatus !== 'Perlu Dilengkapi' || nextStatus !== 'Menunggu Persetujuan Kepala TU') {
             throw apiError_('CONFLICT', 'Pengajuan ulang hanya diizinkan untuk mutasi berstatus Perlu Dilengkapi.');
           }
-          const editableSubmissionFields = ['date', 'student', 'studentName', 'nis', 'className', 'type', 'destination', 'parentName', 'reason', 'attachmentName', 'attachmentDocument', 'status'];
+          const editableSubmissionFields = ['date', 'student', 'studentName', 'nis', 'className', 'type', 'destination', 'parentName', 'reason', 'attachmentName', 'attachmentDocument', 'status', 'approvalNote', 'decidedAt', 'decidedBy'];
           const allKeys = Object.keys(previousMutation).concat(Object.keys(record)).filter(function (key, index, list) {
             return list.indexOf(key) === index;
           });
