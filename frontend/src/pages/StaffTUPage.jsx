@@ -27,6 +27,28 @@ const MODULES = [
 
 
 
+function isBrowserFile(value) {
+  return typeof File !== 'undefined' && value instanceof File;
+}
+
+function readFileAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(new Error('Berkas gagal dibaca dari perangkat.'));
+    reader.readAsDataURL(file);
+  });
+}
+
+async function uploadStaffTuDocument(file, token) {
+  if (!isBrowserFile(file)) return null;
+  if (!['application/pdf', 'image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+    throw new Error('Format berkas harus PDF, JPG, PNG, atau WebP.');
+  }
+  if (file.size > 500 * 1024) throw new Error('Ukuran setiap berkas maksimal 500 KB.');
+  return api.uploadStaffTuDocument(await readFileAsDataUrl(file), file.name, token);
+}
+
 function mapStaffTuStudent(record, classes = []) {
   const classInfo = classes.find((item) => String(item.classId) === String(record.classId));
   const isActive = record.isActive === true || String(record.isActive).toUpperCase() === 'TRUE';
@@ -78,6 +100,8 @@ const MASTER_FIELDS = {
     { name: 'birthDate', label: 'Tanggal lahir', type: 'date' },
     { name: 'education', label: 'Pendidikan terakhir' },
     { name: 'appointmentDate', label: 'Tanggal mulai bertugas', type: 'date' },
+    { name: 'appointmentFile', label: 'SK Pengangkatan', type: 'file', upload: true, accept: '.pdf,.jpg,.jpeg,.png,.webp' },
+    { name: 'educationFile', label: 'Ijazah / Sertifikat Pendidikan', type: 'file', upload: true, accept: '.pdf,.jpg,.jpeg,.png,.webp' },
     { name: 'phone', label: 'Nomor HP' },
     { name: 'status', label: 'Status', type: 'select', options: [{ value: 'Aktif', label: 'Aktif' }, { value: 'Nonaktif', label: 'Nonaktif' }] }
   ]
@@ -130,11 +154,11 @@ const APPLICANT_FIELDS = [
   { name: 'phone', label: 'Nomor HP orang tua', required: true },
   { name: 'address', label: 'Alamat lengkap', type: 'textarea' },
   { name: 'kk', label: 'Kartu Keluarga diterima', type: 'checkbox', defaultValue: false },
-  { name: 'kkFile', label: 'Unggah scan Kartu Keluarga', type: 'file', accept: '.pdf,.jpg,.jpeg,.png' },
+  { name: 'kkFile', label: 'Unggah scan Kartu Keluarga', type: 'file', upload: true, accept: '.pdf,.jpg,.jpeg,.png,.webp' },
   { name: 'akta', label: 'Akta Kelahiran diterima', type: 'checkbox', defaultValue: false },
-  { name: 'aktaFile', label: 'Unggah scan Akta Kelahiran', type: 'file', accept: '.pdf,.jpg,.jpeg,.png' },
+  { name: 'aktaFile', label: 'Unggah scan Akta Kelahiran', type: 'file', upload: true, accept: '.pdf,.jpg,.jpeg,.png,.webp' },
   { name: 'ijazah', label: 'Ijazah / SKL diterima', type: 'checkbox', defaultValue: false },
-  { name: 'ijazahFile', label: 'Unggah scan Ijazah SMP / SKL', type: 'file', accept: '.pdf,.jpg,.jpeg,.png' },
+  { name: 'ijazahFile', label: 'Unggah scan Ijazah SMP / SKL', type: 'file', upload: true, accept: '.pdf,.jpg,.jpeg,.png,.webp' },
   { name: 'photo', label: 'Pas foto diterima', type: 'checkbox', defaultValue: false }
 ];
 
@@ -254,7 +278,7 @@ export default function StaffTUPage() {
   const { items: tuTasks, setItems: setTuTasks, status: tasksStatus, error: tasksError } = useSheetCollection('stafftu.tasks', token);
   const { items: mutations, setItems: setMutations, error: mutationsError } = useSheetCollection('stafftu.mutations', token);
   const { items: letters, setItems: setLetters, error: lettersError } = useSheetCollection('stafftu.letters', token);
-  const { items: applicants, setItems: setApplicants, error: applicantsError } = useSheetCollection('stafftu.applicants', token);
+  const { items: applicants, setItems: setApplicants, refresh: refreshApplicants, error: applicantsError } = useSheetCollection('stafftu.applicants', token);
   const { items: studentDocumentRecords, setItems: setStudentDocumentRecords, status: documentsStatus, error: documentsError } = useSheetCollection('stafftu.documents', token);
   const { items: bookRecords, setItems: setBookRecords, status: booksStatus, error: booksError } = useSheetCollection('stafftu.books', token);
   const { items: attendanceRecords, setItems: setAttendanceRecords, error: attendanceError } = useSheetCollection('stafftu.attendance', token);
@@ -370,35 +394,72 @@ export default function StaffTUPage() {
       showNotice(current.mode === 'edit' ? 'Data siswa berhasil diperbarui di Google Sheets.' : 'Data siswa berhasil ditambahkan ke Google Sheets.');
       return;
     }
+    if (current.kind === 'acceptApplicant') {
+      const accepted = await api.acceptStaffTuApplicant(current.record.id, values.classId, token);
+      if (!accepted?.student || !accepted?.applicant) throw new Error('Server belum mengembalikan data siswa hasil penerimaan.');
+      const newStudent = mapStaffTuStudent(accepted.student, studentClasses);
+      setStudents((items) => items.some((item) => String(item.id) === String(newStudent.id) || String(item.nis) === String(newStudent.nis))
+        ? items.map((item) => String(item.id) === String(newStudent.id) ? newStudent : item)
+        : [newStudent, ...items]);
+      setModal(null);
+      setDetail(null);
+      const refreshResult = await refreshApplicants();
+      showNotice(refreshResult?.ok === false
+        ? 'Siswa ' + newStudent.fullName + ' masuk Data Master dengan NIS ' + newStudent.nis + '. Daftar SPMB belum berhasil dimuat ulang.'
+        : 'Siswa ' + newStudent.fullName + ' masuk Data Master dengan NIS ' + newStudent.nis + ' dan kelas ' + newStudent.className + '.');
+      return;
+    }
     const id = current.record?.id || current.prefix + '-' + String(Date.now());
     const record = { ...current.record, ...values, id };
     if (current.kind === 'teacher' || current.kind === 'gtk') {
-      const payload = {
-        id,
-        linkedUserId: String(current.record?.linkedUserId || current.record?.userId || '').trim(),
-        nik: String(values.nik || '').trim(),
-        nip: String(values.nip || '').trim(),
-        nuptk: String(values.nuptk || '').trim(),
-        fullName: String(values.fullName || '').trim(),
-        gender: String(values.gender || '').toUpperCase(),
-        role: String(values.role || '').trim(),
-        birthPlace: String(values.birthPlace || '').trim(),
-        birthDate: String(values.birthDate || ''),
-        education: String(values.education || '').trim(),
-        appointmentDate: String(values.appointmentDate || ''),
-        phone: String(values.phone || '').trim(),
-        appointmentFile: values.appointmentFile?.name || current.record?.appointmentFile || '',
-        educationFile: values.educationFile?.name || current.record?.educationFile || '',
-        status: String(values.status || 'Aktif')
-      };
-      const saved = await api.saveStaffTuGtkProfile(payload, token);
+      const uploadedFiles = [];
+      const oldAppointmentDocument = current.record?.appointmentDocument || null;
+      const oldEducationDocument = current.record?.educationDocument || null;
+      let appointmentDocument = oldAppointmentDocument;
+      let educationDocument = oldEducationDocument;
+      let saved;
+      try {
+        if (isBrowserFile(values.appointmentFile)) {
+          appointmentDocument = await uploadStaffTuDocument(values.appointmentFile, token);
+          uploadedFiles.push(appointmentDocument);
+        }
+        if (isBrowserFile(values.educationFile)) {
+          educationDocument = await uploadStaffTuDocument(values.educationFile, token);
+          uploadedFiles.push(educationDocument);
+        }
+        const payload = {
+          id,
+          linkedUserId: String(current.record?.linkedUserId || current.record?.userId || '').trim(),
+          nik: String(values.nik || '').trim(),
+          nip: String(values.nip || '').trim(),
+          nuptk: String(values.nuptk || '').trim(),
+          fullName: String(values.fullName || '').trim(),
+          gender: String(values.gender || '').toUpperCase(),
+          role: String(values.role || '').trim(),
+          birthPlace: String(values.birthPlace || '').trim(),
+          birthDate: String(values.birthDate || ''),
+          education: String(values.education || '').trim(),
+          appointmentDate: String(values.appointmentDate || ''),
+          phone: String(values.phone || '').trim(),
+          appointmentDocument: appointmentDocument,
+          educationDocument: educationDocument,
+          appointmentFile: appointmentDocument?.name || current.record?.appointmentFile || '',
+          educationFile: educationDocument?.name || current.record?.educationFile || '',
+          status: String(values.status || 'Aktif')
+        };
+        saved = await api.saveStaffTuGtkProfile(payload, token);
+      } catch (error) {
+        await Promise.allSettled(uploadedFiles.map((item) => api.deleteStaffTuDocument(item.fileId, token)));
+        throw error;
+      }
       const savedProfile = {
-        ...current.record,
-        ...(saved?.record || payload),
-        id: saved?.record?.id || payload.id,
-        linkedUserId: payload.linkedUserId,
-        status: payload.status,
-        role: payload.role
+        ...current.record, ...(saved?.record || {}),
+        id: saved?.record?.id || id,
+        linkedUserId: String(current.record?.linkedUserId || current.record?.userId || '').trim(),
+        status: String(values.status || 'Aktif'),
+        role: String(values.role || '').trim(),
+        appointmentDocument: appointmentDocument,
+        educationDocument: educationDocument
       };
       setTeachers((items) => {
         const index = items.findIndex((item) =>
@@ -409,21 +470,24 @@ export default function StaffTUPage() {
         return items.map((item, itemIndex) => itemIndex === index ? { ...item, ...savedProfile } : item);
       });
       setModal(null);
+      const replacedFileIds = [];
+      if (uploadedFiles.length && oldAppointmentDocument?.fileId && appointmentDocument?.fileId !== oldAppointmentDocument.fileId) replacedFileIds.push(oldAppointmentDocument.fileId);
+      if (uploadedFiles.length && oldEducationDocument?.fileId && educationDocument?.fileId !== oldEducationDocument.fileId) replacedFileIds.push(oldEducationDocument.fileId);
+      if (replacedFileIds.length) await Promise.allSettled(replacedFileIds.map((fileId) => api.deleteStaffTuDocument(fileId, token)));
       try {
         const refreshed = await api.staffTuGtk(token);
         setTeachers((refreshed?.records || []).map((item) => ({
-          ...item,
-          id: item.id || item.userId,
+          ...item, id: item.id || item.userId,
           status: item.status || (item.isActive ? 'Aktif' : 'Nonaktif'),
           role: item.role || (item.roles || []).join(', ')
         })));
         setGtkError('');
         setGtkStatus('ready');
-        showNotice(current.mode === 'edit' ? 'Data GTK diperbarui di Google Sheets.' : 'Data GTK disimpan di Google Sheets.');
+        showNotice(current.mode === 'edit' ? 'Data GTK dan berkasnya diperbarui di Google Sheets/Drive.' : 'Data GTK dan berkasnya disimpan di Google Sheets/Drive.');
       } catch (refreshError) {
         setGtkError(refreshError.message || 'Data GTK tersimpan, tetapi daftar belum berhasil dimuat ulang.');
         setGtkStatus('ready');
-        showNotice('Data GTK sudah tersimpan di Google Sheets. Daftar belum berhasil dimuat ulang; coba muat ulang menu.');
+        showNotice('Data GTK sudah tersimpan. Daftar belum berhasil dimuat ulang; coba muat ulang menu.');
       }
       return;
     }
@@ -453,26 +517,49 @@ export default function StaffTUPage() {
       if (!result?.ok) return;
     }
     if (current.kind === 'applicant') {
-      const docs = {
-        kk: Boolean(values.kk || values.kkFile?.name),
-        akta: Boolean(values.akta || values.aktaFile?.name),
-        ijazah: Boolean(values.ijazah || values.ijazahFile?.name),
-        photo: Boolean(values.photo)
-      };
-      const applicant = {
-        ...record,
-        docFiles: {
-          kk: values.kkFile?.name ? { name: values.kkFile.name } : null,
-          akta: values.aktaFile?.name ? { name: values.aktaFile.name } : null,
-          ijazah: values.ijazahFile?.name ? { name: values.ijazahFile.name } : null
-        },
-        docs,
-        status: Object.values(docs).every(Boolean) ? 'Siap Diajukan' : 'Perlu Dilengkapi'
-      };
-      delete applicant.kk; delete applicant.akta; delete applicant.ijazah; delete applicant.photo;
-      delete applicant.kkFile; delete applicant.aktaFile; delete applicant.ijazahFile;
-      const result = await setApplicants((items) => current.mode === 'edit' ? items.map((item) => item.id === id ? applicant : item) : [applicant, ...items]);
-      if (!result?.ok) return;
+      const uploadedFiles = [];
+      const existingDocFiles = current.record?.docFiles || {};
+      const savedDocFiles = {};
+      try {
+        for (const [key, fieldName] of [['kk', 'kkFile'], ['akta', 'aktaFile'], ['ijazah', 'ijazahFile']]) {
+          const selectedFile = values[fieldName];
+          if (isBrowserFile(selectedFile)) {
+            const uploaded = await uploadStaffTuDocument(selectedFile, token);
+            uploadedFiles.push(uploaded);
+            savedDocFiles[key] = uploaded;
+          } else {
+            savedDocFiles[key] = selectedFile?.fileId
+              ? selectedFile
+              : (existingDocFiles[key] || (selectedFile?.name ? selectedFile : null));
+          }
+        }
+        const docs = {
+          kk: Boolean(values.kk || savedDocFiles.kk?.name),
+          akta: Boolean(values.akta || savedDocFiles.akta?.name),
+          ijazah: Boolean(values.ijazah || savedDocFiles.ijazah?.name),
+          photo: Boolean(values.photo)
+        };
+        const applicant = {
+          ...record, docFiles: savedDocFiles, documentNames: savedDocFiles, docs,
+          status: Object.values(docs).every(Boolean) ? 'Siap Diajukan' : 'Perlu Dilengkapi'
+        };
+        delete applicant.kk; delete applicant.akta; delete applicant.ijazah; delete applicant.photo;
+        delete applicant.kkFile; delete applicant.aktaFile; delete applicant.ijazahFile;
+        const result = await setApplicants((items) => current.mode === 'edit'
+          ? items.map((item) => item.id === id ? applicant : item)
+          : [applicant, ...items]);
+        if (!result?.ok) throw new Error(result?.error || 'Data pendaftar gagal disimpan ke Google Sheets.');
+        const replacedFileIds = [];
+        [['kk', 'kkFile'], ['akta', 'aktaFile'], ['ijazah', 'ijazahFile']].forEach(([key]) => {
+          const oldFileId = existingDocFiles[key]?.fileId;
+          const newFileId = savedDocFiles[key]?.fileId;
+          if (oldFileId && oldFileId !== newFileId && newFileId) replacedFileIds.push(oldFileId);
+        });
+        if (replacedFileIds.length) await Promise.allSettled(replacedFileIds.map((fileId) => api.deleteStaffTuDocument(fileId, token)));
+      } catch (error) {
+        await Promise.allSettled(uploadedFiles.map((item) => api.deleteStaffTuDocument(item.fileId, token)));
+        throw error;
+      }
     }
     setModal(null);
     if (current.kind === 'mutation') {
@@ -500,8 +587,8 @@ export default function StaffTUPage() {
   function editRecord(kind, record) {
     const map = {
       siswa: { kind: 'student', title: 'Edit data siswa', fields: studentFormFields, prefix: 'S' },
-      guru: { kind: 'teacher', title: 'Edit data guru', fields: MASTER_FIELDS.guru, prefix: 'G' },
-      gtk: { kind: 'gtk', title: 'Edit data GTK', fields: MASTER_FIELDS.guru, prefix: 'GTK' },
+      guru: { kind: 'teacher', title: 'Edit data guru', fields: MASTER_FIELDS.guru, prefix: 'G', record: { ...record, appointmentFile: record.appointmentDocument || (record.appointmentFile ? { name: record.appointmentFile } : null), educationFile: record.educationDocument || (record.educationFile ? { name: record.educationFile } : null) } },
+      gtk: { kind: 'gtk', title: 'Edit data GTK', fields: MASTER_FIELDS.guru, prefix: 'GTK', record: { ...record, appointmentFile: record.appointmentDocument || (record.appointmentFile ? { name: record.appointmentFile } : null), educationFile: record.educationDocument || (record.educationFile ? { name: record.educationFile } : null) } },
       mutation: { kind: 'mutation', title: 'Edit data mutasi', fields: MUTATION_FIELDS, prefix: 'MTS' },
       letter: { kind: 'letter', title: 'Edit surat', fields: LETTER_FIELDS, prefix: 'SK' },
       asset: { kind: 'asset', title: 'Edit inventaris', fields: ASSET_FIELDS, prefix: 'INV' },
@@ -599,15 +686,36 @@ export default function StaffTUPage() {
     return candidate;
   }
 
+  function openApplicantAcceptance(record) {
+    const eligibleClasses = studentClasses.filter((item) =>
+      item.isActive &&
+      String(item.tingkat || '').toUpperCase() === 'X' &&
+      String(item.majorCode || '').trim().toUpperCase() === String(record.major || '').trim().toUpperCase()
+    );
+    if (!eligibleClasses.length) {
+      showNotice('Belum ada kelas X aktif untuk jurusan ' + record.major + '. Buat atau aktifkan kelasnya terlebih dahulu.');
+      return;
+    }
+    openForm({
+      kind: 'acceptApplicant', prefix: 'SPMB', title: 'Tetapkan Kelas Siswa Baru',
+      mode: 'create', record: record,
+      fields: [{
+        name: 'classId', label: 'Kelas masuk', type: 'select', required: true,
+        options: eligibleClasses.map((item) => ({ value: item.classId, label: item.className + ' · ' + item.majorCode }))
+      }]
+    });
+  }
+
   async function updateApplicantStatus(record, status) {
-    const generatedNis = status === 'Diterima'
-      ? (record.generatedNis || generateNextStudentNis(record.date))
-      : record.generatedNis;
-    const updated = { ...record, status, generatedNis };
+    if (status === 'Diterima') {
+      openApplicantAcceptance(record);
+      return;
+    }
+    const updated = { ...record, status };
     const result = await setApplicants((items) => items.map((item) => item.id === record.id ? updated : item));
     if (!result?.ok) return;
     setDetail(null);
-    showNotice(status === 'Diterima' ? 'Pendaftar diterima. NIS ' + generatedNis + ' tersimpan ke Google Sheets.' : 'Status pendaftar diperbarui ke Google Sheets.');
+    showNotice('Status pendaftar diperbarui ke Google Sheets.');
   }
 
   async function toggleDocument(record, key) {
@@ -957,7 +1065,7 @@ export default function StaffTUPage() {
     if (detail.kind === 'letter') return <DetailModal title={record.subject} subtitle={record.number} onClose={close} footer={<button type="button" onClick={() => { setDetail(null); editRecord('letter', record); }} className="button-primary min-h-10 gap-2"><Pencil size={15}/>Edit surat</button>}><DetailLine label="Tanggal" value={formatDate(record.date)}/><DetailLine label="Jenis surat" value={record.category}/><DetailLine label={record.direction === 'Masuk' ? 'Pengirim' : 'Tujuan'} value={record.sender}/><DetailLine label="Status" value={<StatusPill value={record.status}/>}/></DetailModal>;
     if (detail.kind === 'asset') return <DetailModal title={record.name} subtitle={record.code} onClose={close} footer={<button type="button" onClick={() => { setDetail(null); editRecord('asset', record); }} className="button-primary min-h-10 gap-2"><Pencil size={15}/>Edit inventaris</button>}><DetailLine label="Kategori" value={record.category}/><DetailLine label="Lokasi" value={record.workshop}/><DetailLine label="Jumlah" value={record.quantity + ' ' + record.unit}/><DetailLine label="Kondisi" value={<StatusPill value={record.condition}/>}/><DetailLine label="Pemeriksaan terakhir" value={formatDate(record.checkedAt)}/></DetailModal>;
     const item = record;
-    return <DetailModal title={item.fullName} subtitle={detail.kind === 'siswa' ? 'Data siswa · ' + item.id : 'Data guru · ' + item.id} onClose={close} footer={<button type="button" onClick={() => { setDetail(null); editRecord(detail.kind, item); }} className="button-primary min-h-10 gap-2"><Pencil size={15}/>Edit data</button>}>{detail.kind === 'siswa' ? <><DetailLine label="NIS / NISN" value={item.nis + ' / ' + item.nisn}/><DetailLine label="Kelas" value={item.className}/><DetailLine label="Jurusan" value={item.major}/><DetailLine label="Jenis kelamin" value={item.gender === 'L' ? 'Laki-laki' : 'Perempuan'}/></> : <><DetailLine label="NIP / NUPTK" value={item.nip || '—'}/><DetailLine label="Jabatan / tugas" value={item.role}/><DetailLine label="Nomor HP" value={item.phone || '—'}/></>}<DetailLine label="Status" value={<StatusPill value={item.status}/>}/></DetailModal>;
+    return <DetailModal title={item.fullName} subtitle={detail.kind === 'siswa' ? 'Data siswa · ' + item.id : 'Data guru · ' + item.id} onClose={close} footer={<button type="button" onClick={() => { setDetail(null); editRecord(detail.kind, item); }} className="button-primary min-h-10 gap-2"><Pencil size={15}/>Edit data</button>}>{detail.kind === 'siswa' ? <><DetailLine label="NIS / NISN" value={item.nis + ' / ' + item.nisn}/><DetailLine label="Kelas" value={item.className}/><DetailLine label="Jurusan" value={item.major}/><DetailLine label="Jenis kelamin" value={item.gender === 'L' ? 'Laki-laki' : 'Perempuan'}/></> : <><DetailLine label="NIP / NUPTK" value={item.nip || '—'}/><DetailLine label="Jabatan / tugas" value={item.role}/><DetailLine label="Nomor HP" value={item.phone || '—'}/><DetailLine label="SK Pengangkatan" value={item.appointmentDocument?.url ? <a href={item.appointmentDocument.url} target="_blank" rel="noreferrer" className="font-semibold text-brand-700 underline">{item.appointmentDocument.name}</a> : (item.appointmentFile || '—')}/><DetailLine label="Ijazah / Sertifikat" value={item.educationDocument?.url ? <a href={item.educationDocument.url} target="_blank" rel="noreferrer" className="font-semibold text-brand-700 underline">{item.educationDocument.name}</a> : (item.educationFile || '—')}/></>}<DetailLine label="Status" value={<StatusPill value={item.status}/>}/></DetailModal>;
   }
 
   return (
