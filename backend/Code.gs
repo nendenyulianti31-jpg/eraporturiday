@@ -3813,7 +3813,7 @@ function saveSIAKADRecord_(data, user) {
           throw apiError_('FORBIDDEN', 'Pengajuan mutasi baru wajib masuk antrean persetujuan Kepala TU.');
         }
         const mutationDate = requiredString_(record.date, 'Tanggal pengajuan', 20);
-        if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(mutationDate) ||
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(mutationDate) ||
             isNaN(new Date(mutationDate + 'T12:00:00').getTime())) {
           throw apiError_('VALIDATION_ERROR', 'Tanggal pengajuan mutasi tidak valid.');
         }
