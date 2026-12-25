@@ -215,7 +215,7 @@ export default function OperatorDapodikPage() {
   const [snapshotLoading, setSnapshotLoading] = useState(true);
   const [snapshotError, setSnapshotError] = useState('');
   const { items: dapodikHistory, setItems: setDapodikHistory, error: historyError } = useSheetCollection('operator.dapodik.history', token);
-  const { setItems: setMutationRecords, error: mutationSaveError } = useSheetCollection('stafftu.mutations', token);
+  const { setItems: setMutationRecords, status: mutationStatus, error: mutationSaveError } = useSheetCollection('stafftu.mutations', token);
   const [mutationSaving, setMutationSaving] = useState(false);
   const [activeModule, setActiveModule] = useState('overview');
   const [query, setQuery] = useState('');
@@ -454,7 +454,7 @@ export default function OperatorDapodikPage() {
         </div>
       </header>
 
-      {(snapshotLoading || snapshotError || historyError) && <div role={snapshotError || historyError ? 'alert' : 'status'} className={'rounded-xl border px-4 py-3 text-xs ' + (snapshotError || historyError ? 'border-rose-200 bg-rose-50 text-rose-800' : 'border-line bg-white text-muted')}>{snapshotLoading ? 'Memuat master siswa, GTK, rombel, dan pembelajaran dari Google Sheets…' : [snapshotError, historyError].filter(Boolean).join(' · ')}</div>}
+      {(snapshotLoading || snapshotError || historyError || mutationSaveError) && <div role={snapshotError || historyError || mutationSaveError ? 'alert' : 'status'} className={'rounded-xl border px-4 py-3 text-xs ' + (snapshotError || historyError || mutationSaveError ? 'border-rose-200 bg-rose-50 text-rose-800' : 'border-line bg-white text-muted')}>{snapshotLoading ? 'Memuat master siswa, GTK, rombel, dan pembelajaran dari Google Sheets…' : [snapshotError, historyError, mutationSaveError].filter(Boolean).join(' · ')}</div>}
       {notice && <div role="status" className="flex items-start gap-2 rounded-xl border border-line bg-white px-3 py-2.5 text-xs text-muted"><CheckCircle2 size={15} className="mt-0.5 shrink-0 text-brand-600"/><span>{notice}</span></div>}
 
       <nav aria-label="Modul Operator Dapodik" className="flex min-w-0 gap-1 overflow-x-auto rounded-xl border border-line bg-white p-1.5 shadow-sm">
@@ -707,7 +707,7 @@ export default function OperatorDapodikPage() {
               </div>
               <div className="modal-footer">
                 <button type="button" onClick={() => setModal(null)} className="button-secondary">Batal</button>
-                <button type="submit" disabled={mutationSaving} className="button-primary gap-2 disabled:cursor-wait disabled:opacity-60"><Save size={15}/>{mutationSaving ? 'Mengirim…' : activeModule === 'mutasi' ? 'Ajukan ke Kepala TU' : 'Simpan'}</button>
+                <button type="submit" disabled={mutationSaving || (activeModule === 'mutasi' && mutationStatus !== 'ready')} className="button-primary gap-2 disabled:cursor-wait disabled:opacity-60"><Save size={15}/>{mutationSaving ? 'Mengirim…' : activeModule === 'mutasi' && mutationStatus !== 'ready' ? 'Memuat data…' : activeModule === 'mutasi' ? 'Ajukan ke Kepala TU' : 'Simpan'}</button>
               </div>
             </form>
           </section>
