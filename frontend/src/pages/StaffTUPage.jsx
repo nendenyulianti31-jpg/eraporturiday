@@ -1000,11 +1000,6 @@ export default function StaffTUPage() {
       return;
     }
     const nis = String(record.nis || '').trim();
-    if (!nis) {
-      showNotice('NIS pada pengajuan mutasi belum tersedia. Periksa dokumen sebelum melanjutkan.');
-      return;
-    }
-    const matches = students.filter((item) => String(item.nis || '').trim() === nis);
     const type = String(record.type || '').trim().toLowerCase();
     const isOutbound = type === 'pindah keluar' || type === 'keluar / lulus';
     const isInbound = type === 'pindah masuk';
@@ -1012,6 +1007,13 @@ export default function StaffTUPage() {
       showNotice('Jenis mutasi tidak dikenali. Tidak ada perubahan data yang dilakukan.');
       return;
     }
+    if (isOutbound && !nis) {
+      showNotice('NIS pada pengajuan mutasi keluar belum tersedia. Periksa dokumen sebelum menonaktifkan siswa.');
+      return;
+    }
+    const matches = nis
+      ? students.filter((item) => String(item.nis || '').trim() === nis)
+      : [];
     if (matches.length > 1) {
       showNotice('Ditemukan lebih dari satu siswa dengan NIS ' + nis + '. Periksa duplikasi Master Siswa terlebih dahulu.');
       return;
@@ -1056,7 +1058,7 @@ export default function StaffTUPage() {
       mode: 'create',
       record: { nis: nis, fullName: String(record.student || record.studentName || '').trim(), status: 'Aktif' }
     });
-    showNotice('Lengkapi NISN, jenis kelamin, dan kelas sebelum menyimpan siswa pindah masuk ke Master Siswa.');
+    showNotice('Lengkapi NIS, NISN, jenis kelamin, dan kelas sebelum menyimpan siswa pindah masuk ke Master Siswa.');
   }
 
   function renderMutations() {
