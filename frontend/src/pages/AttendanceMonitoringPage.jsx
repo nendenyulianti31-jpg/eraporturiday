@@ -169,11 +169,12 @@ export default function AttendanceMonitoringPage() {
     }
     const reviewer = user?.fullName || user?.username || 'Petugas';
     const correctedAt = new Date().toISOString();
-    setEvents((items) => items.map((item) => String(item.id) === String(correctionId) ? {
+    const eventResult = await setEvents((items) => items.map((item) => String(item.id) === String(correctionId) ? {
       ...item, status: correctionStatus, correctedBy: reviewer,
       correctionReason: correctionReason.trim(), correctedAt
     } : item));
-    setAudit((items) => [{
+    if (!eventResult?.ok) throw new Error(eventResult?.error || 'Koreksi presensi gagal disimpan.');
+    const auditResult = await setAudit((items) => [{
       id: 'AUD-' + String(Date.now()),
       action: 'Koreksi presensi',
       performedBy: reviewer,
@@ -184,6 +185,7 @@ export default function AttendanceMonitoringPage() {
       target: current.target,
       createdAt: correctedAt
     }, ...items]);
+    if (!auditResult?.ok) throw new Error(auditResult?.error || 'Jejak audit koreksi belum berhasil disimpan.');
     setCorrectionId('');
     setCorrectionReason('');
     refreshNotice('Koreksi presensi dan jejak audit tersimpan ke Google Sheets.');
