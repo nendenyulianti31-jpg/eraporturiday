@@ -16,7 +16,7 @@ const MODULES = [
   { id: 'tugas', title: 'Tugas dari Kepala TU', subtitle: 'Daftar tugas, tenggat, dan pemeriksaan hasil pekerjaan', icon: ClipboardCheck, tone: 'amber' },
   { id: 'ppdb', title: 'SPMB', subtitle: 'Input data calon siswa dan verifikasi berkas', icon: FileCheck2, tone: 'rose' },
   { id: 'dokumen', title: 'Dokumen Siswa', subtitle: 'Kelola kelengkapan dokumen siswa aktif', icon: FileText, tone: 'blue' },
-  { id: 'arsip-dokumen', title: 'Arsip Dokumen Siswa', subtitle: 'Arsip berkas siswa pindah dan lulus', icon: Archive, tone: 'amber' },
+  { id: 'arsip-dokumen', title: 'Arsip Dokumen Siswa', subtitle: 'Berkas siswa nonaktif yang tetap tersimpan pada data induk', icon: Archive, tone: 'amber' },
   { id: 'gtk', title: 'Data GTK', subtitle: 'Biodata, pendidikan, dan SK guru / tendik', icon: Users, tone: 'blue' },
   { id: 'presensi', title: 'Rekap Presensi', subtitle: 'Impor mesin, izin, sakit, dan rekap bulanan', icon: CalendarDays, tone: 'violet' },
   { id: 'buku', title: 'Rekap Buku Pelajaran', subtitle: 'Rekap koleksi, distribusi, dan ketersediaan buku pelajaran', icon: BookOpen, tone: 'amber' }
@@ -1015,7 +1015,7 @@ export default function StaffTUPage() {
   }
 
   function renderStudentDocuments(archived = false) {
-    const archivedStatuses = ['Pindah', 'Lulus', 'Nonaktif'];
+    const archivedStatuses = ['Nonaktif'];
     const rows = students
       .filter((item) => archived ? archivedStatuses.includes(item.status) : !archivedStatuses.includes(item.status))
       .filter((item) => [item.nis, item.nisn, item.fullName, item.className, item.major].join(' ').toLowerCase().includes(query.toLowerCase()));
