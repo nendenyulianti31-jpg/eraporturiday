@@ -2959,6 +2959,13 @@ function savePresensiRecord_(record, user) {
     const attendanceRows = getRows_('DataSIAKAD').filter(function (row) {
       return String(row.moduleKey || '') === 'presensi.records';
     });
+    const selfieFileId = String(record.selfieFileId || '').trim();
+    if (selfieFileId && attendanceRows.some(function (row) {
+      const existing = parseSIAKADPayload_(row);
+      return String(existing.selfieFileId || '').trim() === selfieFileId;
+    })) {
+      throw apiError_('SELFIE_ALREADY_USED', 'Foto selfie ini sudah pernah digunakan untuk presensi PKL. Silakan unggah selfie baru.');
+    }
     const sameAttendanceAlreadyExists = attendanceRows.some(function (row) {
       const existing = parseSIAKADPayload_(row);
       const samePersonDateTarget = String(existing.personId || '') === String(record.personId || '') &&
@@ -3320,6 +3327,13 @@ function submitPklPresensi_(data, user) {
   const expectedDescription = 'TH_PRESENSI_PKL_SELFIE|user=' + String(user.userId) + '|';
   if (String(selfie.getDescription() || '').indexOf(expectedDescription) !== 0) {
     throw apiError_('FORBIDDEN', 'Bukti selfie harus diunggah melalui akun yang sama sebelum presensi PKL.');
+  }
+  const selfieDescription = String(selfie.getDescription() || '');
+  const createdMatch = selfieDescription.match(/\\|created=([^|]+)$/);
+  const selfieCreatedAt = createdMatch ? new Date(createdMatch[1]).getTime() : NaN;
+  const selfieAgeMs = Date.now() - selfieCreatedAt;
+  if (!Number.isFinite(selfieCreatedAt) || selfieAgeMs < -60000 || selfieAgeMs > 30 * 60 * 1000) {
+    throw apiError_('SELFIE_EXPIRED', 'Selfie PKL harus diambil ulang. Foto hanya berlaku selama 30 menit.');
   }
   const parents = selfie.getParents();
   let storedInAttendanceFolder = false;
