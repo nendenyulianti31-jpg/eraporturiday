@@ -3853,7 +3853,7 @@ function saveSIAKADRecord_(data, user) {
           allowedDecisions.indexOf(nextStatus) !== -1;
         if (isHeadTuDecision) {
           record.decidedAt = nowIso_();
-          record.decidedBy = user.userId;
+          record.decidedBy = user.fullName || user.username || user.userId;
           record.approvalNote = String(record.approvalNote || '').trim().slice(0, 2000);
           const editableDecisionFields = ['status', 'approvalNote', 'decidedAt', 'decidedBy'];
           const allMutationKeys = Object.keys(previousMutation).concat(Object.keys(record)).filter(function (key, index, list) {
