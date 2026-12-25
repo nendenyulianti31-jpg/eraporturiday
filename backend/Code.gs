@@ -3301,6 +3301,20 @@ function submitPklPresensi_(data, user) {
     return String(row.id) === siteId && String(row.status || 'Aktif') === 'Aktif';
   });
   if (!site) throw apiError_('NOT_FOUND', 'Lokasi mitra PKL tidak ditemukan atau tidak aktif.');
+  const studentNis = String(person.nis || '').trim().toLowerCase();
+  if (!studentNis) throw apiError_('DATA_INCONSISTENT', 'NIS siswa belum tersedia untuk memverifikasi penempatan PKL.');
+  const activePlacements = getPresensiModuleRows_('hubin.placements').filter(function (item) {
+    return String(item.nis || '').trim().toLowerCase() === studentNis &&
+      ['Berjalan', 'Aktif', 'Penempatan'].indexOf(String(item.status || '')) !== -1;
+  });
+  if (activePlacements.length !== 1) {
+    throw apiError_(activePlacements.length ? 'DATA_INCONSISTENT' : 'FORBIDDEN',
+      activePlacements.length ? 'Penempatan PKL siswa terdeteksi ganda. Hubungi admin Hubin.' : 'Siswa belum memiliki penempatan PKL aktif.');
+  }
+  const assignedCompany = String(activePlacements[0].company || '').trim().toLowerCase();
+  if (!assignedCompany || assignedCompany !== String(site.name || '').trim().toLowerCase()) {
+    throw apiError_('FORBIDDEN', 'Lokasi mitra tidak sesuai dengan penempatan PKL siswa ini.');
+  }
   const lat = Number(data.latitude), lng = Number(data.longitude), accuracy = Number(data.accuracy);
   if (!Number.isFinite(lat) || lat < -90 || lat > 90 || !Number.isFinite(lng) || lng < -180 || lng > 180) {
     throw apiError_('LOCATION_REQUIRED', 'Koordinat GPS wajib valid untuk presensi PKL.');
