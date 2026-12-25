@@ -14,6 +14,7 @@ import { useSheetCollection } from '../utils/useSheetCollection.js';
 const MODULES = [
   { id: 'master', title: 'Data Master', subtitle: 'Data siswa dan guru', icon: Users, tone: 'blue' },
   { id: 'tugas', title: 'Tugas dari Kepala TU', subtitle: 'Daftar tugas, tenggat, dan pemeriksaan hasil pekerjaan', icon: ClipboardCheck, tone: 'amber' },
+  { id: 'mutasi', title: 'Mutasi Siswa', subtitle: 'Tindak lanjut mutasi masuk dan keluar yang telah disetujui', icon: ArrowLeftRight, tone: 'amber' },
   { id: 'ppdb', title: 'SPMB', subtitle: 'Input data calon siswa dan verifikasi berkas', icon: FileCheck2, tone: 'rose' },
   { id: 'dokumen', title: 'Dokumen Siswa', subtitle: 'Kelola kelengkapan dokumen siswa aktif', icon: FileText, tone: 'blue' },
   { id: 'arsip-dokumen', title: 'Arsip Dokumen Siswa', subtitle: 'Berkas siswa nonaktif yang tetap tersimpan pada data induk', icon: Archive, tone: 'amber' },
@@ -1367,6 +1368,7 @@ export default function StaffTUPage() {
       ) : (
         <section>
           {activeModule === 'tugas' && renderTuTasks()}
+          {activeModule === 'mutasi' && renderMutations()}
           {activeModule === 'master' && renderMaster()}
           {activeModule === 'gtk' && renderGtk()}
           {activeModule === 'presensi' && renderAttendance()}
