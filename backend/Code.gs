@@ -302,7 +302,7 @@ function dispatchAuthenticated_(action, data, user) {
       requireRole_(user, ['ADMIN', 'WAKA_KURIKULUM', 'STAF_TU']);
       return submitManualPresensi_(data, user);
     case 'presensi.request.review':
-      requireRole_(user, ['ADMIN', 'KEPALA_TU', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'WALI_KELAS']);
+      requireRole_(user, ['ADMIN', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'WALI_KELAS']);
       return reviewPresensiRequest_(data, user);
     case 'presensi.selfie.upload':
       requireRole_(user, ['ADMIN', 'SISWA', 'WAKA_KURIKULUM']);
@@ -3146,8 +3146,7 @@ function reviewPresensiRequest_(data, user) {
     const request = parseSIAKADPayload_(row);
     const roles = normalizeRoleList_(user.roles);
     const isAdmin = roles.indexOf('ADMIN') !== -1;
-    const isPrincipal = roles.indexOf('KEPALA_TU') !== -1;
-    const allowed = isAdmin || isPrincipal ||
+    const allowed = isAdmin ||
       (request.personType === 'SISWA' && roles.indexOf('WAKA_KESISWAAN') !== -1) ||
       (request.personType !== 'SISWA' && roles.indexOf('WAKA_KURIKULUM') !== -1) ||
       (request.type === 'Verifikasi PKL' && roles.indexOf('WAKASEK_HUBIN') !== -1) ||
