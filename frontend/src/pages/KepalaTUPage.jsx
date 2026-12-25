@@ -139,7 +139,11 @@ export default function KepalaTUPage() {
       setSelected(null); return;
     }
     if (mutations.some((item) => item.id === id)) {
-      const result = await setMutations((items) => items.map((item) => item.id === id ? { ...item, status: next, approvalNote: next === 'Perlu Dilengkapi' ? 'Perlu perbaikan administrasi dari Kepala TU.' : '', decidedAt: new Date().toISOString(), decidedBy: user?.fullName || user?.username || 'Kepala TU' } : item));
+      const approvalNote = ['Ditolak', 'Perlu Dilengkapi'].includes(next)
+        ? String(window.prompt(next === 'Ditolak' ? 'Tuliskan alasan penolakan mutasi:' : 'Tuliskan dokumen atau perbaikan yang harus dilengkapi:', '') || '').trim()
+        : '';
+      if (['Ditolak', 'Perlu Dilengkapi'].includes(next) && !approvalNote) return;
+      const result = await setMutations((items) => items.map((item) => item.id === id ? { ...item, status: next, approvalNote, decidedAt: new Date().toISOString(), decidedBy: user?.fullName || user?.username || 'Kepala TU' } : item));
       if (!result?.ok) return;
       setSelected(null); return;
     }
