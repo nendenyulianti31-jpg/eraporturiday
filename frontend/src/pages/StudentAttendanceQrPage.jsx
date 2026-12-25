@@ -70,9 +70,15 @@ export default function StudentAttendanceQrPage() {
   }, [session]);
 
   async function saveAssignments(next) {
-    setAssignments(next);
-    setNotice('Perubahan penugasan guru piket dikirim ke Google Sheets.');
+    const result = await setAssignments(next);
+    if (!result?.ok) {
+      setError(result?.error || 'Perubahan penugasan guru piket gagal disimpan.');
+      setNotice('');
+      return false;
+    }
+    setNotice('Perubahan penugasan guru piket berhasil disimpan ke Google Sheets.');
     setError('');
+    return true;
   }
 
   async function addPiketTeacher(event) {
@@ -104,19 +110,18 @@ export default function StudentAttendanceQrPage() {
       assignedBy: user?.fullName || user?.username || 'Waka Kurikulum',
       createdAt: new Date().toISOString()
     };
-    setAssignments([entry, ...assignments]);
+    const saved = await saveAssignments([entry, ...assignments]);
+    if (!saved) return;
     setTeacherName('');
     setTeacherUsername('');
-    setNotice('Jadwal Guru Piket disimpan ke Google Sheets.');
   }
 
-  function removePiketTeacher(targetUsername, date) {
+  async function removePiketTeacher(targetUsername, date) {
     const next = assignments.filter((item) => !(
       String(item.username || '').trim().toLowerCase() === String(targetUsername).trim().toLowerCase() &&
       item.date === date
     ));
-    setAssignments(next);
-    setNotice('Jadwal Guru Piket dihapus dari Google Sheets.');
+    await saveAssignments(next);
   }
 
   async function startQr() {
