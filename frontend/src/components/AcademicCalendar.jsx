@@ -154,7 +154,7 @@ export default function AcademicCalendar() {
     setDialog('form');
   }
 
-  function saveAgenda(event) {
+  async function saveAgenda(event) {
     event.preventDefault();
     if (!draft.title.trim() || !draft.startDate || !draft.endDate) return;
     if (draft.endDate < draft.startDate) {
@@ -176,10 +176,11 @@ export default function AcademicCalendar() {
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString()
     };
-    setSchoolAgenda((current) => editingId
+    const result = await setSchoolAgenda((current) => editingId
       ? current.map((item) => item.id === editingId ? { ...item, ...savedRecord } : item)
       : [savedRecord, ...current]
     );
+    if (!result?.ok) return;
     setMonth(new Date(parseDate(next.startDate).getFullYear(), parseDate(next.startDate).getMonth(), 1));
     setSelectedDate(parseDate(next.startDate));
     setDialog(null);
@@ -187,10 +188,11 @@ export default function AcademicCalendar() {
     setEditingId(null);
   }
 
-  function deleteAgenda() {
+  async function deleteAgenda() {
     if (!activeEvent || activeEvent.source !== 'school') return;
     if (!window.confirm('Hapus agenda sekolah ini dari Google Sheets?')) return;
-    setSchoolAgenda((current) => current.filter((item) => item.id !== activeEvent.id));
+    const result = await setSchoolAgenda((current) => current.filter((item) => item.id !== activeEvent.id));
+    if (!result?.ok) return;
     setDialog(null);
     setActiveEvent(null);
   }
