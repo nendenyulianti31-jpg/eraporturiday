@@ -3881,9 +3881,25 @@ function saveSIAKADRecord_(data, user) {
           if (changedOutsideSubmission) {
             throw apiError_('FORBIDDEN', 'Pengajuan ulang hanya boleh memperbarui isi pengajuan dan surat permohonan.');
           }
-          ['date', 'studentName', 'type', 'destination', 'parentName', 'reason'].forEach(function (field) {
-            requiredString_(record[field], field, 500);
-          });
+          const mutationDate = requiredString_(record.date, 'Tanggal pengajuan', 20);
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(mutationDate) ||
+              isNaN(new Date(mutationDate + 'T12:00:00').getTime())) {
+            throw apiError_('VALIDATION_ERROR', 'Tanggal pengajuan mutasi tidak valid.');
+          }
+          record.date = mutationDate;
+          record.studentName = requiredString_(record.studentName || record.student, 'Nama siswa', 160);
+          record.student = record.studentName;
+          record.type = requiredString_(record.type, 'Jenis mutasi', 40);
+          if (['Pindah Masuk', 'Pindah Keluar', 'Keluar / Lulus'].indexOf(record.type) === -1) {
+            throw apiError_('VALIDATION_ERROR', 'Jenis mutasi tidak dikenal.');
+          }
+          record.nis = String(record.nis || '').trim();
+          if (record.type !== 'Pindah Masuk' && !record.nis) {
+            throw apiError_('VALIDATION_ERROR', 'NIS wajib diisi untuk mutasi keluar atau keluar/lulus.');
+          }
+          record.destination = requiredString_(record.destination, 'Sekolah asal / tujuan', 300);
+          record.parentName = requiredString_(record.parentName, 'Nama orang tua / wali', 160);
+          record.reason = requiredString_(record.reason, 'Alasan pengajuan', 1000);
           if (!record.attachmentDocument || !record.attachmentDocument.fileId ||
               String(record.attachmentDocument.fileId) === String(previousMutation.attachmentDocument && previousMutation.attachmentDocument.fileId || '')) {
             throw apiError_('VALIDATION_ERROR', 'Surat permohonan terbaru wajib diunggah sebelum pengajuan ulang.');
