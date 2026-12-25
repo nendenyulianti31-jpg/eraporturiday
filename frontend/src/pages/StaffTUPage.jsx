@@ -319,6 +319,24 @@ export default function StaffTUPage() {
       }
     : field), [studentClasses]);
 
+  const gtkFormFields = useMemo(() => [
+    ...MASTER_FIELDS.guru,
+    {
+      name: 'linkedUserId',
+      label: 'Akun login',
+      type: 'select',
+      options: [
+        { value: '', label: 'Tidak ditautkan' },
+        ...Array.from(new Map(teachers.filter((item) => item.userId && Array.isArray(item.roles) && item.roles.length)
+          .map((item) => [String(item.userId), item])).values())
+          .map((item) => ({
+            value: String(item.userId),
+            label: String(item.username || item.fullName || item.userId) + ' · ' + (item.roles || []).join(', ') + (item.accountStatus === 'Nonaktif' ? ' (Nonaktif)' : '')
+          }))
+      ]
+    }
+  ], [teachers]);
+
   useEffect(() => {
     let active = true;
     if (!token) {
@@ -465,7 +483,7 @@ export default function StaffTUPage() {
         }
         const payload = {
           id,
-          linkedUserId: String(current.record?.linkedUserId || current.record?.userId || '').trim(),
+          linkedUserId: String(values.linkedUserId || current.record?.linkedUserId || current.record?.userId || '').trim(),
           nik: String(values.nik || '').trim(),
           nip: String(values.nip || '').trim(),
           nuptk: String(values.nuptk || '').trim(),
@@ -491,7 +509,7 @@ export default function StaffTUPage() {
       const savedProfile = {
         ...current.record, ...(saved?.record || {}),
         id: saved?.record?.id || id,
-        linkedUserId: String(current.record?.linkedUserId || current.record?.userId || '').trim(),
+        linkedUserId: String(values.linkedUserId || current.record?.linkedUserId || current.record?.userId || '').trim(),
         status: String(values.status || 'Aktif'),
         role: String(values.role || '').trim(),
         appointmentDocument: appointmentDocument,
@@ -618,7 +636,7 @@ export default function StaffTUPage() {
     const map = {
       siswa: { kind: 'student', prefix: 'S', title: 'Tambah data siswa', fields: studentFormFields },
       guru: { kind: 'teacher', prefix: 'G', title: 'Tambah data guru', fields: MASTER_FIELDS.guru },
-      gtk: { kind: 'gtk', prefix: 'GTK', title: 'Entri Data GTK Baru', fields: MASTER_FIELDS.guru },
+      gtk: { kind: 'gtk', prefix: 'GTK', title: 'Entri Data GTK Baru', fields: gtkFormFields },
       mutation: { kind: 'mutation', prefix: 'MTS', title: 'Catat mutasi siswa', fields: MUTATION_FIELDS },
       letter: { kind: 'letter', prefix: 'SK', title: 'Buat / catat surat', fields: LETTER_FIELDS },
       asset: { kind: 'asset', prefix: 'INV', title: 'Tambah inventaris', fields: ASSET_FIELDS },
@@ -634,7 +652,7 @@ export default function StaffTUPage() {
     const map = {
       siswa: { kind: 'student', title: 'Edit data siswa', fields: studentFormFields, prefix: 'S' },
       guru: { kind: 'teacher', title: 'Edit data guru', fields: MASTER_FIELDS.guru, prefix: 'G', record: { ...record, appointmentFile: record.appointmentDocument || (record.appointmentFile ? { name: record.appointmentFile } : null), educationFile: record.educationDocument || (record.educationFile ? { name: record.educationFile } : null) } },
-      gtk: { kind: 'gtk', title: 'Edit data GTK', fields: MASTER_FIELDS.guru, prefix: 'GTK', record: { ...record, appointmentFile: record.appointmentDocument || (record.appointmentFile ? { name: record.appointmentFile } : null), educationFile: record.educationDocument || (record.educationFile ? { name: record.educationFile } : null) } },
+      gtk: { kind: 'gtk', title: 'Edit data GTK', fields: gtkFormFields, prefix: 'GTK', record: { ...record, appointmentFile: record.appointmentDocument || (record.appointmentFile ? { name: record.appointmentFile } : null), educationFile: record.educationDocument || (record.educationFile ? { name: record.educationFile } : null) } },
       mutation: { kind: 'mutation', title: 'Edit data mutasi', fields: MUTATION_FIELDS, prefix: 'MTS' },
       letter: { kind: 'letter', title: 'Edit surat', fields: LETTER_FIELDS, prefix: 'SK' },
       asset: { kind: 'asset', title: 'Edit inventaris', fields: ASSET_FIELDS, prefix: 'INV' },
