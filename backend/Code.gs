@@ -2526,7 +2526,7 @@ function staffTuLinkInboundMutationStudent_(data, user) {
       throw apiError_('VALIDATION_ERROR', 'Siswa aktif yang akan ditautkan tidak ditemukan.');
     }
     const normalizeName = function (value) {
-      return String(value || '').trim().replace(/\\s+/g, ' ').toLowerCase();
+      return String(value || '').trim().replace(/\s+/g, ' ').toLowerCase();
     };
     if (!normalizeName(mutation.studentName || mutation.student) ||
         normalizeName(mutation.studentName || mutation.student) !== normalizeName(student.fullName)) {
