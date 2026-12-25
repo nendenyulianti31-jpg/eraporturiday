@@ -3509,11 +3509,14 @@ function saveSIAKADRecord_(data, user) {
     let rows;
     if (access.key === 'stafftu.documents') {
       const studentId = requiredString_(record.studentId || record.id, 'ID siswa', 160);
-      if (!findUniqueEntityById_('Siswa', studentId)) {
+      const masterStudent = findUniqueEntityById_('Siswa', studentId);
+      if (!masterStudent) {
         throw apiError_('NOT_FOUND', 'Data master siswa untuk arsip dokumen tidak ditemukan.');
       }
       record.id = studentId;
       record.studentId = studentId;
+      record.nis = String(masterStudent.nis || '');
+      record.fullName = String(masterStudent.fullName || '');
       recordId = access.key + '::' + studentId;
       rows = staffTuFindStudentDocumentArchiveRows_(studentId);
     } else {
