@@ -3568,10 +3568,10 @@ function saveSIAKADRecord_(data, user) {
           throw apiError_('FORBIDDEN', 'Pemilik pengajuan tidak dapat mengubah catatan atau metadata verifikasi.');
         }
       } else {
-        const initialStatus = String(record.status || '').trim().toLowerCase();
-        if (['disetujui', 'ditolak', 'perlu dilengkapi', 'approved', 'rejected'].indexOf(initialStatus) !== -1 ||
+        const initialStatus = String(record.status || '').trim();
+        if (initialStatus !== 'Menunggu Verifikasi' ||
             protectedReviewFields.some(function (field) { return record[field] !== undefined && record[field] !== null && record[field] !== ''; })) {
-          throw apiError_('FORBIDDEN', 'Pengajuan baru tidak dapat membawa keputusan atau metadata verifikasi.');
+          throw apiError_('FORBIDDEN', 'Pengajuan baru harus berstatus Menunggu Verifikasi dan tidak dapat membawa metadata keputusan.');
         }
       }
     }
