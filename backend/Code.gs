@@ -259,6 +259,9 @@ function dispatchAuthenticated_(action, data, user) {
     case 'stafftu.mutations.linkInboundStudent':
       requireRole_(user, ['STAF_TU']);
       return staffTuLinkInboundMutationStudent_(data, user);
+    case 'stafftu.mutations.completeOutbound':
+      requireRole_(user, ['STAF_TU']);
+      return staffTuCompleteOutboundMutation_(data, user);
     case 'stafftu.document.upload':
       requireRole_(user, ['ADMIN', 'STAF_TU']);
       return uploadStaffTuDocument_(data, user);
@@ -2569,6 +2572,92 @@ function staffTuLinkInboundMutationStudent_(data, user) {
       throw apiError_('AUDIT_LOG_FAILED', 'Tautan mutasi dibatalkan karena audit log gagal. Data sebelumnya telah dipulihkan.');
     }
     return { record: mutation };
+  });
+}
+
+
+function staffTuCompleteOutboundMutation_(data, user) {
+  const mutationId = requiredString_(data.mutationId, 'ID mutasi', 160);
+  return withWriteLock_(function () {
+    const recordId = 'stafftu.mutations::' + mutationId;
+    const mutationRows = getRows_('DataSIAKAD').filter(function (row) {
+      return String(row.moduleKey || '') === 'stafftu.mutations' && String(row.recordId || '') === recordId;
+    });
+    if (mutationRows.length > 1) throw apiError_('DATA_INCONSISTENT', 'ID pengajuan mutasi terduplikasi.');
+    if (!mutationRows.length) throw apiError_('NOT_FOUND', 'Pengajuan mutasi tidak ditemukan.');
+    const mutationRow = mutationRows[0];
+    const mutation = parseSIAKADPayload_(mutationRow);
+    const type = String(mutation.type || '').trim();
+    if (String(mutation.status || '').trim() !== 'Disetujui' ||
+        ['Pindah Keluar', 'Keluar / Lulus'].indexOf(type) === -1) {
+      throw apiError_('CONFLICT', 'Hanya mutasi keluar yang sudah disetujui yang dapat diselesaikan.');
+    }
+
+    const nis = requiredString_(mutation.nis, 'NIS pada pengajuan', 40);
+    const students = getRows_('Siswa').filter(function (row) {
+      return String(row.nis || '').trim() === nis;
+    });
+    if (students.length > 1) throw apiError_('DATA_INCONSISTENT', 'NIS siswa terduplikasi. Periksa Master Siswa sebelum menindaklanjuti mutasi.');
+    if (!students.length) throw apiError_('NOT_FOUND', 'Siswa dengan NIS pada pengajuan tidak ditemukan.');
+    const student = students[0];
+    const normalizeName = function (value) {
+      return String(value || '').trim().replace(/\\s+/g, ' ').toLowerCase();
+    };
+    if (!normalizeName(mutation.studentName || mutation.student) ||
+        normalizeName(mutation.studentName || mutation.student) !== normalizeName(student.fullName)) {
+      throw apiError_('VALIDATION_ERROR', 'Nama siswa pada pengajuan tidak cocok dengan Master Siswa.');
+    }
+    if (mutation.followUpStudentId) {
+      if (String(mutation.followUpStudentId) !== String(student.studentId)) {
+        throw apiError_('CONFLICT', 'Pengajuan mutasi sudah ditautkan ke siswa lain.');
+      }
+      if (!toBoolean_(student.isActive)) return { record: mutation, student: student, unchanged: true };
+      throw apiError_('DATA_INCONSISTENT', 'Pengajuan sudah ditandai selesai tetapi siswa masih aktif. Periksa data sebelum mengulang.');
+    }
+    if (!toBoolean_(student.isActive)) {
+      throw apiError_('CONFLICT', 'Siswa sudah Nonaktif. Periksa status pengajuan sebelum menandai tindak lanjut.');
+    }
+
+    const now = nowIso_();
+    const updatedStudent = Object.assign({}, student, { isActive: false, updatedAt: now });
+    const updatedMutation = Object.assign({}, mutation, {
+      followUpStudentId: String(student.studentId),
+      followUpAt: now,
+      followUpBy: user.fullName || user.username || user.userId,
+      nis: String(student.nis || '').trim()
+    });
+    const updatedMutationRow = Object.assign({}, mutationRow, {
+      payloadJson: JSON.stringify(updatedMutation), updatedAt: now, updatedBy: user.userId
+    });
+    let studentUpdated = false;
+    let mutationUpdated = false;
+    try {
+      writeRecord_('Siswa', student._rowNumber, updatedStudent);
+      studentUpdated = true;
+      writeRecord_('DataSIAKAD', mutationRow._rowNumber, updatedMutationRow);
+      mutationUpdated = true;
+      addLog_(user, 'COMPLETE_OUTBOUND_MUTATION', 'DataSIAKAD', recordId, {
+        studentId: student.studentId, nis: nis, type: type
+      });
+    } catch (error) {
+      let rollbackError = null;
+      if (mutationUpdated) {
+        try { writeRecord_('DataSIAKAD', mutationRow._rowNumber, mutationRow); }
+        catch (restoreError) { rollbackError = restoreError; }
+      }
+      if (studentUpdated) {
+        try { writeRecord_('Siswa', student._rowNumber, student); }
+        catch (restoreError) { rollbackError = rollbackError || restoreError; }
+      }
+      invalidateReferenceCache_('Siswa');
+      if (rollbackError) {
+        throw apiError_('SAVE_INCONSISTENT', 'Mutasi keluar gagal diselesaikan dan pemulihan otomatis tidak tuntas. Periksa status Master Siswa dan pengajuan mutasi.');
+      }
+      throw error;
+    }
+    invalidateReferenceCache_('Siswa');
+    delete updatedStudent._rowNumber;
+    return { record: updatedMutation, student: updatedStudent };
   });
 }
 
