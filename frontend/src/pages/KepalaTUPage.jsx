@@ -115,7 +115,7 @@ export default function KepalaTUPage() {
   const [printLetter,setPrintLetter]=useState(null);
   const current=MODULES[module];
   const mutationRows = mutations.map((item) => ({ ...item, module:'mutasi', requestType:'mutasi', source:'staff-tu', title:(item.type||'Mutasi siswa')+' · '+(item.student||''), owner:'Staf TU', unit:'Mutasi Siswa', date:item.date, due:item.date, priority:'Normal' }));
-  const applicantRows = applicants.map((item) => ({ ...item, module:'ppdb', requestType:'ppdb', source:'staff-tu', title:'Verifikasi SPMB · '+(item.fullName||''), owner:'Staf TU', unit:'SPMB', date:item.date, due:item.date, priority:'Normal' }));
+  const applicantRows = applicants.map((item) => ({ ...item, status: item.status === 'Siap Diajukan' ? 'Menunggu Persetujuan Kepala TU' : item.status, module:'ppdb', requestType:'ppdb', source:'staff-tu', title:'Verifikasi SPMB · '+(item.fullName||''), owner:'Staf TU', unit:'SPMB', date:item.date, due:item.date, priority:'Normal' }));
   const approvalRows = [...rows.filter((item)=>item.module==='persetujuan'), ...mutationRows.map((item)=>({...item,module:'persetujuan'})), ...applicantRows.map((item)=>({...item,module:'persetujuan'}))];
   const activeRows = module==='monitoring' ? tasks : module==='persetujuan' ? approvalRows : module==='mutasi' ? mutationRows : module==='ppdb' ? applicantRows : rows;
   const visible=useMemo(()=>activeRows.filter(r=>(!module||r.module===module)&&[r.id,r.title,r.owner,r.assignee,r.unit,r.letterCategory,r.letterType,r.number].join(' ').toLowerCase().includes(query.toLowerCase())&&(status==='Semua'||r.status===status)),[activeRows,module,query,status]);
