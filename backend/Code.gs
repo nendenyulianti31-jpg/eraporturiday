@@ -4131,6 +4131,9 @@ function saveSIAKADRecord_(data, user) {
           if (changedOutsideDecision) {
             throw apiError_('FORBIDDEN', 'Kepala TU hanya dapat mengubah keputusan dan catatan verifikasi SPMB, bukan data pendaftar atau berkasnya.');
           }
+        } else if (roles.indexOf('STAF_TU') !== -1 &&
+            ['Menunggu Persetujuan Kepala TU', 'Siap Diajukan', 'Disetujui', 'Ditolak'].indexOf(previousStatus) !== -1) {
+          throw apiError_('FORBIDDEN', 'Data pendaftar yang sedang menunggu keputusan atau sudah diputuskan tidak dapat diubah oleh Staf TU. Jika perlu perbaikan, minta Kepala TU mengembalikan pendaftar ke status Perlu Dilengkapi.');
         } else if (nextStatus && nextStatus !== previousStatus && roles.indexOf('ADMIN') === -1) {
           const isStaffTuSubmission = roles.indexOf('STAF_TU') !== -1 &&
             ['Menunggu Persetujuan Kepala TU', 'Siap Diajukan'].indexOf(nextStatus) !== -1;
