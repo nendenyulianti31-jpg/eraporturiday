@@ -2643,6 +2643,16 @@ function deleteStaffTuDocument_(data, user) {
   });
 }
 
+function staffTuFindStudentDocumentArchiveRows_(studentId) {
+  const targetId = String(studentId || '').trim();
+  if (!targetId) return [];
+  return getRows_('DataSIAKAD').filter(function (row) {
+    if (String(row.moduleKey || '') !== 'stafftu.documents') return false;
+    const payload = parseSIAKADPayload_(row);
+    return String(payload.studentId || payload.id || '').trim() === targetId;
+  });
+}
+
 function acceptStaffTuApplicant_(data, user) {
   const applicantId = requiredString_(data.id, 'ID pendaftar', 160);
   const classId = requiredString_(data.classId, 'Kelas masuk', 100);
@@ -2665,10 +2675,7 @@ function acceptStaffTuApplicant_(data, user) {
       // Backfill arsip untuk penerimaan lama yang terjadi sebelum arsip dokumen
       // otomatis dibuat. Baris yang sudah ada tidak pernah ditimpa.
       const archiveRecordId = 'stafftu.documents::' + applicant.studentId;
-      const archiveRows = getRows_('DataSIAKAD').filter(function (row) {
-        return String(row.moduleKey) === 'stafftu.documents' &&
-          String(row.recordId) === archiveRecordId;
-      });
+      const archiveRows = staffTuFindStudentDocumentArchiveRows_(applicant.studentId);
       if (archiveRows.length > 1) {
         throw apiError_('DATA_INCONSISTENT', 'Arsip dokumen siswa terduplikasi. Periksa DataSIAKAD sebelum melanjutkan.');
       }
@@ -3455,7 +3462,7 @@ function saveSIAKADRecord_(data, user) {
       throw apiError_('FORBIDDEN', 'Program keahlian di luar cakupan akun Kaprog.');
     }
   }
-  const recordId = access.key + '::' + record.id;
+  let recordId = access.key + '::' + record.id;
   return withWriteLock_(function () {
   if (access.key === 'stafftu.gtkProfiles') {
     record.fullName = requiredString_(record.fullName, 'Nama GTK', 160);
@@ -3499,10 +3506,22 @@ function saveSIAKADRecord_(data, user) {
     }
     const payloadJson = JSON.stringify(record);
     if (payloadJson.length > 40000) throw apiError_('PAYLOAD_TOO_LARGE', 'Satu data modul maksimal 40 KB. Simpan berkas di Drive dan tautkan ID/URL-nya.');
-    const rows = getRows_('DataSIAKAD').filter(function (row) {
-      return String(row.moduleKey) === access.key && String(row.recordId) === recordId;
-    });
-    if (rows.length > 1) throw apiError_('DATA_INCONSISTENT', 'ID data modul terduplikasi.');
+    let rows;
+    if (access.key === 'stafftu.documents') {
+      const studentId = requiredString_(record.studentId || record.id, 'ID siswa', 160);
+      if (!findUniqueEntityById_('Siswa', studentId)) {
+        throw apiError_('NOT_FOUND', 'Data master siswa untuk arsip dokumen tidak ditemukan.');
+      }
+      record.id = studentId;
+      record.studentId = studentId;
+      recordId = access.key + '::' + studentId;
+      rows = staffTuFindStudentDocumentArchiveRows_(studentId);
+    } else {
+      rows = getRows_('DataSIAKAD').filter(function (row) {
+        return String(row.moduleKey) === access.key && String(row.recordId) === recordId;
+      });
+    }
+    if (rows.length > 1) throw apiError_('DATA_INCONSISTENT', 'Arsip dokumen siswa terduplikasi. Periksa DataSIAKAD sebelum melanjutkan.');
     const existing = rows[0] || null;
     if (access.key === 'stafftu.applicants') {
       const allowedStatuses = ['Perlu Dilengkapi', 'Menunggu Persetujuan Kepala TU', 'Siap Diajukan', 'Disetujui', 'Ditolak'];
