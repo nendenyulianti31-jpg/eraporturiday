@@ -258,8 +258,8 @@ export default function StaffTUPage() {
   const { items: studentDocumentRecords, setItems: setStudentDocumentRecords, status: documentsStatus, error: documentsError } = useSheetCollection('stafftu.documents', token);
   const { items: bookRecords, setItems: setBookRecords, status: booksStatus, error: booksError } = useSheetCollection('stafftu.books', token);
   const { items: attendanceRecords, setItems: setAttendanceRecords, error: attendanceError } = useSheetCollection('stafftu.attendance', token);
-  const [assets, setAssets] = useState([]);
-  const [roomBookings, setRoomBookings] = useState([]);
+  const { items: assets, setItems: setAssets, status: assetsStatus, error: assetsError } = useSheetCollection('stafftu.assets', token);
+  const { items: roomBookings, setItems: setRoomBookings, status: roomBookingsStatus, error: roomBookingsError } = useSheetCollection('stafftu.roomBookings', token);
   const [attendanceMonth, setAttendanceMonth] = useState('2026-12');
   const [attendanceCategory, setAttendanceCategory] = useState('Semua');
   const [assetTab, setAssetTab] = useState('barang');
@@ -442,6 +442,14 @@ export default function StaffTUPage() {
     }
     if (current.kind === 'attendance') {
       const result = await setAttendanceRecords((items) => current.mode === 'edit' ? items.map((item) => item.id === id ? { ...record, source: 'Input TU' } : item) : [{ ...record, source: 'Input TU' }, ...items]);
+      if (!result?.ok) return;
+    }
+    if (current.kind === 'asset') {
+      const result = await setAssets((items) => current.mode === 'edit' ? items.map((item) => item.id === id ? record : item) : [record, ...items]);
+      if (!result?.ok) return;
+    }
+    if (current.kind === 'roomBooking') {
+      const result = await setRoomBookings((items) => current.mode === 'edit' ? items.map((item) => item.id === id ? record : item) : [record, ...items]);
       if (!result?.ok) return;
     }
     if (current.kind === 'applicant') {
@@ -964,7 +972,7 @@ export default function StaffTUPage() {
       </div>
 
       {notice && <div role="status" className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"><CheckCircle2 size={16}/>{notice}</div>}
-      {[tasksError, mutationsError, lettersError, applicantsError, documentsError, booksError, attendanceError].filter(Boolean).length > 0 && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800">{[tasksError, mutationsError, lettersError, applicantsError, documentsError, booksError, attendanceError].filter(Boolean).join(' · ')}</div>}
+      {[tasksError, mutationsError, lettersError, applicantsError, documentsError, booksError, attendanceError, assetsError, roomBookingsError].filter(Boolean).length > 0 && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800">{[tasksError, mutationsError, lettersError, applicantsError, documentsError, booksError, attendanceError, assetsError, roomBookingsError].filter(Boolean).join(' · ')}</div>}
 
       {!selected ? (
         <div className="space-y-5">
