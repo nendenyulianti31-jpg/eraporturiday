@@ -401,13 +401,21 @@ export default function StaffTUPage() {
     }
     if (current.kind === 'mutation') {
       const mutation = { ...record, status: 'Menunggu Persetujuan Kepala TU' };
-      setMutations((items) => current.mode === 'edit' ? items.map((item) => item.id === id ? mutation : item) : [mutation, ...items]);
+      const result = await setMutations((items) => current.mode === 'edit' ? items.map((item) => item.id === id ? mutation : item) : [mutation, ...items]);
+      if (!result?.ok) return;
     }
-    if (current.kind === 'letter') setLetters((items) => current.mode === 'edit' ? items.map((item) => item.id === id ? record : item) : [record, ...items]);
-    if (current.kind === 'book') setBookRecords((items) => current.mode === 'edit' ? items.map((item) => item.id === id ? record : item) : [record, ...items]);
-    if (current.kind === 'asset') setAssets((items) => current.mode === 'edit' ? items.map((item) => item.id === id ? record : item) : [record, ...items]);
-    if (current.kind === 'roomBooking') setRoomBookings((items) => current.mode === 'edit' ? items.map((item) => item.id === id ? record : item) : [record, ...items]);
-    if (current.kind === 'attendance') setAttendanceRecords((items) => current.mode === 'edit' ? items.map((item) => item.id === id ? record : item) : [{ ...record, source: 'Input TU' }, ...items]);
+    if (current.kind === 'letter') {
+      const result = await setLetters((items) => current.mode === 'edit' ? items.map((item) => item.id === id ? record : item) : [record, ...items]);
+      if (!result?.ok) return;
+    }
+    if (current.kind === 'book') {
+      const result = await setBookRecords((items) => current.mode === 'edit' ? items.map((item) => item.id === id ? record : item) : [record, ...items]);
+      if (!result?.ok) return;
+    }
+    if (current.kind === 'attendance') {
+      const result = await setAttendanceRecords((items) => current.mode === 'edit' ? items.map((item) => item.id === id ? { ...record, source: 'Input TU' } : item) : [{ ...record, source: 'Input TU' }, ...items]);
+      if (!result?.ok) return;
+    }
     if (current.kind === 'applicant') {
       const docs = {
         kk: Boolean(values.kk || values.kkFile?.name),
@@ -511,7 +519,8 @@ export default function StaffTUPage() {
         };
       }).filter((row) => row.date && row.name);
       if (!imported.length) { showNotice('Kolom tanggal dan nama tidak ditemukan. Periksa format CSV mesin.'); return; }
-      setAttendanceRecords((items) => [...imported, ...items]);
+      const result = await setAttendanceRecords((items) => [...imported, ...items]);
+      if (!result?.ok) return;
       showNotice(imported.length + ' baris presensi tersimpan ke Google Sheets.');
     };
     reader.onerror = () => showNotice('File CSV gagal dibaca.');
@@ -519,7 +528,7 @@ export default function StaffTUPage() {
     event.target.value = '';
   }
 
-  function submitApplicantForApproval(record) {
+  async function submitApplicantForApproval(record) {
     const requiredDocs = ['kk', 'akta', 'ijazah', 'photo'];
     const complete = requiredDocs.every((key) => Boolean(record.docs?.[key]));
     if (!complete) {
@@ -527,13 +536,15 @@ export default function StaffTUPage() {
       return;
     }
     const updated = { ...record, status: 'Menunggu Persetujuan Kepala TU', approvalNote: '' };
-    setApplicants((items) => items.map((item) => item.id === record.id ? updated : item));
+    const result = await setApplicants((items) => items.map((item) => item.id === record.id ? updated : item));
+    if (!result?.ok) return;
     setDetail({ kind: 'applicant', record: updated });
     showNotice('Berkas SPMB dikirim untuk pemeriksaan Kepala TU melalui Google Sheets.');
   }
 
-  function updateMutationStatus(record, status) {
-    setMutations((items) => items.map((item) => item.id === record.id ? { ...item, status } : item));
+  async function updateMutationStatus(record, status) {
+    const result = await setMutations((items) => items.map((item) => item.id === record.id ? { ...item, status } : item));
+    if (!result?.ok) return;
     setDetail(null);
     showNotice('Status mutasi diperbarui ke Google Sheets.');
   }
@@ -551,19 +562,20 @@ export default function StaffTUPage() {
     return candidate;
   }
 
-  function updateApplicantStatus(record, status) {
+  async function updateApplicantStatus(record, status) {
     const generatedNis = status === 'Diterima'
       ? (record.generatedNis || generateNextStudentNis(record.date))
       : record.generatedNis;
     const updated = { ...record, status, generatedNis };
-    setApplicants((items) => items.map((item) => item.id === record.id ? updated : item));
+    const result = await setApplicants((items) => items.map((item) => item.id === record.id ? updated : item));
+    if (!result?.ok) return;
     setDetail(null);
     showNotice(status === 'Diterima' ? 'Pendaftar diterima. NIS ' + generatedNis + ' tersimpan ke Google Sheets.' : 'Status pendaftar diperbarui ke Google Sheets.');
   }
 
-  function toggleDocument(record, key) {
+  async function toggleDocument(record, key) {
     let updatedRecord = record;
-    setApplicants((items) => items.map((item) => {
+    const result = await setApplicants((items) => items.map((item) => {
       if (item.id !== record.id) return item;
       const docs = { ...item.docs, [key]: !item.docs?.[key] };
       const complete = Object.values(docs).every(Boolean);
@@ -573,6 +585,7 @@ export default function StaffTUPage() {
       updatedRecord = { ...item, docs, status };
       return updatedRecord;
     }));
+    if (!result?.ok) return;
     setDetail((current) => current?.id === record.id ? { ...current, ...updatedRecord } : current);
   }
 
@@ -758,11 +771,12 @@ export default function StaffTUPage() {
     );
   }
 
-  function updateTuTaskStatus(task, nextStatus) {
+  async function updateTuTaskStatus(task, nextStatus) {
     const updated = tuTasks.map((item) => item.id === task.id
       ? { ...item, status: nextStatus, updatedAt: new Date().toISOString(), lastUpdatedBy: user?.fullName || user?.name || user?.username || 'Staf TU' }
       : item);
-    setTuTasks(updated);
+    const result = await setTuTasks(updated);
+    if (!result?.ok) return;
     showNotice(nextStatus === 'Berjalan' ? 'Tugas diperbarui di Google Sheets.' : 'Pekerjaan dikirim untuk pemeriksaan Kepala TU melalui Google Sheets.');
   }
 
@@ -837,7 +851,7 @@ export default function StaffTUPage() {
     );
   }
 
-  function updateStudentDocument(student, key, checked) {
+  async function updateStudentDocument(student, key, checked) {
     const existing = studentDocumentRecords.find((item) => String(item.studentId || item.id) === String(student.id));
     const next = {
       ...(existing || {}),
@@ -849,9 +863,10 @@ export default function StaffTUPage() {
       updatedAt: new Date().toISOString(),
       updatedBy: user?.fullName || user?.username || ''
     };
-    setStudentDocumentRecords((items) => existing
+    const result = await setStudentDocumentRecords((items) => existing
       ? items.map((item) => String(item.id) === String(existing.id) ? next : item)
       : [next, ...items]);
+    if (!result?.ok) return;
   }
 
   function renderStudentDocuments(archived = false) {
