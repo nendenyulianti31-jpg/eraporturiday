@@ -752,9 +752,9 @@ export default function StaffTUPage() {
           <h2 className="text-base font-bold text-ink">{title}</h2>
           <p className="mt-1 text-xs leading-5 text-muted">{description}</p>
         </div>
-        <button type="button" onClick={onAction} className="button-primary min-h-10 shrink-0 gap-2">
+        {actionLabel && <button type="button" onClick={onAction} className="button-primary min-h-10 shrink-0 gap-2">
           <Icon size={16}/>{actionLabel}
-        </button>
+        </button>}
       </div>
     );
   }
@@ -958,7 +958,7 @@ export default function StaffTUPage() {
   function renderMutations() {
     return (
       <div className="space-y-4">
-        {moduleHeader('Mutasi Siswa', 'Catat perpindahan siswa dan tindak lanjuti berkas administrasinya.', 'Catat Mutasi', () => startCreate('mutation'), ArrowLeftRight)}
+        {moduleHeader('Mutasi Siswa', 'Pantau pengajuan Operator Dapodik serta bantu kelengkapan dokumen dan arsip mutasi.', null, null, ArrowLeftRight)}
         <div className="rounded-2xl border border-line bg-white p-4 shadow-sm">
           <div className="mb-3 flex flex-col gap-2 sm:flex-row">{searchBar('Cari nama siswa atau nomor mutasi...')}<select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="field-control min-h-10 sm:w-52"><option>Semua</option><option>Menunggu Persetujuan Kepala TU</option><option>Disetujui</option><option>Perlu Dilengkapi</option><option>Ditolak</option></select></div>
           <TableWrap><thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr>{['Nomor', 'Tanggal', 'Siswa', 'Jenis', 'Tujuan / asal', 'Status', 'Aksi'].map((x) => <th key={x} className="px-4 py-3">{x}</th>)}</tr></thead><tbody className="divide-y divide-line">{visibleMutations.map((item) => <tr key={item.id} className="hover:bg-slate-50/70"><td className="px-4 py-3 text-xs font-semibold text-slate-500">{item.id}</td><td className="px-4 py-3 whitespace-nowrap">{formatDate(item.date)}</td><td className="px-4 py-3 font-semibold text-ink">{item.student}<p className="text-[11px] font-normal text-muted">{item.nis} · {item.className}</p></td><td className="px-4 py-3">{item.type}</td><td className="px-4 py-3">{item.destination}</td><td className="px-4 py-3"><StatusPill value={item.status}/></td><td className="px-4 py-3 text-right"><button type="button" onClick={() => setDetail({ kind: 'mutation', record: item })} className="button-secondary min-h-8 gap-1 px-2.5 text-xs">Proses <ChevronRight size={13}/></button></td></tr>)}</tbody></TableWrap>
@@ -1056,7 +1056,7 @@ export default function StaffTUPage() {
     if (!detail) return null;
     const record = detail.record;
     const close = () => setDetail(null);
-    if (detail.kind === 'mutation') return <DetailModal title={record.student} subtitle={record.id + ' · ' + record.type} onClose={close} footer={<>{!['Menunggu Persetujuan Kepala TU','Disetujui','Ditolak'].includes(record.status)&&<button type="button" onClick={() => { setDetail(null); editRecord('mutation', record); }} className="button-secondary min-h-10 gap-2"><Pencil size={15}/>Edit pengajuan</button>}<button type="button" onClick={close} className="button-primary min-h-10">Tutup</button></>}><DetailLine label="Tanggal" value={formatDate(record.date)}/><DetailLine label="NIS / Kelas" value={record.nis + ' · ' + record.className}/><DetailLine label="Sekolah tujuan / asal" value={record.destination}/><DetailLine label="Alasan" value={record.reason}/><DetailLine label="Catatan Kepala TU" value={record.approvalNote}/><DetailLine label="Status" value={<StatusPill value={record.status}/>}/></DetailModal>;
+    if (detail.kind === 'mutation') return <DetailModal title={record.student || record.studentName} subtitle={record.id + ' · ' + record.type} onClose={close} footer={<button type="button" onClick={close} className="button-primary min-h-10">Tutup</button>}><DetailLine label="Tanggal" value={formatDate(record.date)}/><DetailLine label="NIS / Kelas" value={record.nis + ' · ' + record.className}/><DetailLine label="Sekolah tujuan / asal" value={record.destination}/><DetailLine label="Orang tua / wali" value={record.parentName}/><DetailLine label="Surat permohonan" value={record.attachmentDocument?.url ? <a href={record.attachmentDocument.url} target="_blank" rel="noreferrer" className="font-semibold text-brand-700 underline">{record.attachmentDocument.name || record.attachmentName || 'Buka surat'}</a> : record.attachmentName || 'Belum diunggah'}/><DetailLine label="Alasan" value={record.reason}/><DetailLine label="Catatan Kepala TU" value={record.approvalNote}/><DetailLine label="Status" value={<StatusPill value={record.status}/>}/></DetailModal>;
     if (detail.kind === 'applicant') {
       const current = applicants.find((item) => item.id === record.id) || record;
       const docLabels = [{ key: 'kk', label: 'Kartu Keluarga' }, { key: 'akta', label: 'Akta Kelahiran' }, { key: 'ijazah', label: 'Ijazah / SKL' }, { key: 'photo', label: 'Pas foto' }];
