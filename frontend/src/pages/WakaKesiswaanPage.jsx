@@ -179,17 +179,18 @@ export default function WakaKesiswaanPage() {
     }));
   }
 
-  function reviewBkRecommendation(record, decision) {
+  async function reviewBkRecommendation(record, decision) {
     const note = decision === 'Perlu Revisi'
       ? window.prompt('Catatan perbaikan untuk Guru BK:', '')
       : decision === 'Ditolak' ? window.prompt('Alasan penolakan (opsional):', '') : '';
     if (note === null) return;
-    setBkRecommendations((items) => items.map((item) => item.id === record.id ? {
+    const result = await setBkRecommendations((items) => items.map((item) => item.id === record.id ? {
       ...item, status: decision, reviewNote: note.trim(),
       reviewedBy: user?.fullName || user?.username || 'Waka Kesiswaan',
       reviewedAt: new Date().toISOString(),
       forwardedToHeadTu: decision === 'Disetujui' ? true : item.forwardedToHeadTu
     } : item));
+    if (!result?.ok) return;
     notify(decision === 'Disetujui'
       ? 'Rekomendasi disetujui dan tersimpan untuk proses surat.'
       : decision === 'Perlu Revisi'
@@ -239,10 +240,12 @@ export default function WakaKesiswaanPage() {
         throw new Error('Lengkapi identitas siswa, jenis pelanggaran, dan poin yang valid.');
       }
       if (editingId) {
-        setDiscipline((current) => current.map((item) => item.id === editingId ? { ...item, ...clean } : item));
+        const result = await setDiscipline((current) => current.map((item) => item.id === editingId ? { ...item, ...clean } : item));
+        if (!result?.ok) return;
         notify('Catatan kedisiplinan diperbarui di Google Sheets.');
       } else {
-        setDiscipline((current) => [{ ...clean, id: 'KS-' + String(Date.now()).slice(-5) }, ...current]);
+        const result = await setDiscipline((current) => [{ ...clean, id: 'KS-' + String(Date.now()).slice(-5) }, ...current]);
+        if (!result?.ok) return;
         notify('Catatan pelanggaran ditambahkan di Google Sheets.');
       }
     } else if (modal?.kind === 'activity') {
@@ -258,19 +261,22 @@ export default function WakaKesiswaanPage() {
         throw new Error('Lengkapi nama kegiatan, pembina, jadwal, lokasi, dan jumlah anggota.');
       }
       if (editingId) {
-        setActivities((current) => current.map((item) => item.id === editingId ? { ...item, ...clean } : item));
+        const result = await setActivities((current) => current.map((item) => item.id === editingId ? { ...item, ...clean } : item));
+        if (!result?.ok) return;
         notify('Data ekstrakurikuler diperbarui di Google Sheets.');
       } else {
-        setActivities((current) => [{ ...clean, id: 'EK-' + String(Date.now()).slice(-5) }, ...current]);
+        const result = await setActivities((current) => [{ ...clean, id: 'EK-' + String(Date.now()).slice(-5) }, ...current]);
+        if (!result?.ok) return;
         notify('Ekstrakurikuler ditambahkan di Google Sheets.');
       }
     } else if (modal?.kind === 'applicant') {
-      setApplicants((current) => current.map((item) => item.id === editingId ? {
+      const result = await setApplicants((current) => current.map((item) => item.id === editingId ? {
         ...item,
         stage: values.stage,
         status: values.status,
         note: String(values.note || '').trim()
       } : item));
+      if (!result?.ok) return;
       notify('Tahapan PPDB / SPMB diperbarui di Google Sheets.');
     }
     setModal(null);
