@@ -2956,11 +2956,26 @@ function getPresensiConfig_() {
 
 function savePresensiRecord_(record, user) {
   return withWriteLock_(function () {
-    const recordId = 'presensi.records::' + record.id;
-    const duplicates = getRows_('DataSIAKAD').filter(function (row) {
-      return String(row.moduleKey) === 'presensi.records' && String(row.recordId) === recordId;
+    const attendanceRows = getRows_('DataSIAKAD').filter(function (row) {
+      return String(row.moduleKey || '') === 'presensi.records';
     });
-    if (duplicates.length) throw apiError_('DUPLICATE_ATTENDANCE', 'Presensi untuk orang ini sudah tercatat pada sesi tersebut.');
+    const sameAttendanceAlreadyExists = attendanceRows.some(function (row) {
+      const existing = parseSIAKADPayload_(row);
+      const samePersonDateTarget = String(existing.personId || '') === String(record.personId || '') &&
+        String(existing.date || '') === String(record.date || '') &&
+        String(existing.target || '') === String(record.target || '');
+      if (!samePersonDateTarget) return false;
+      if (String(record.target || '') === 'PKL') return true;
+      return String(existing.action || '') === String(record.action || '');
+    });
+    if (sameAttendanceAlreadyExists) {
+      throw apiError_('DUPLICATE_ATTENDANCE', 'Presensi untuk orang ini sudah tercatat pada tanggal dan sesi tersebut.');
+    }
+    const recordId = 'presensi.records::' + record.id;
+    const duplicateIds = attendanceRows.filter(function (row) {
+      return String(row.recordId) === recordId;
+    });
+    if (duplicateIds.length) throw apiError_('DUPLICATE_ATTENDANCE', 'ID catatan presensi sudah digunakan.');
     const now = nowIso_();
     appendRecords_('DataSIAKAD', [{
       recordId: recordId, moduleKey: 'presensi.records', payloadJson: JSON.stringify(record),
