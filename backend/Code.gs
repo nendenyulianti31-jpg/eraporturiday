@@ -3340,7 +3340,7 @@ function submitPklPresensi_(data, user) {
   try { selfie = DriveApp.getFileById(selfieFileId); }
   catch (error) { throw apiError_('NOT_FOUND', 'Berkas selfie PKL tidak ditemukan.'); }
   if (selfie.isTrashed()) throw apiError_('NOT_FOUND', 'Berkas selfie tidak tersedia.');
-  if (!/^image\\/(jpeg|png|webp)$/i.test(String(selfie.getMimeType() || ''))) {
+  if (!/^image\/(jpeg|png|webp)$/i.test(String(selfie.getMimeType() || ''))) {
     throw apiError_('VALIDATION_ERROR', 'Berkas bukti PKL harus berupa foto.');
   }
   const expectedDescription = 'TH_PRESENSI_PKL_SELFIE|user=' + String(user.userId) + '|person=' + String(person.personId) + '|';
