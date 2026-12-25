@@ -474,13 +474,12 @@ export default function WakaHumastriPage() {
       program: setPrograms
     };
     const setter = setters[modal.kind];
-    if (editingId) {
-      setter((current) => current.map((item) => item.id === editingId ? { ...item, ...clean } : item));
-      notify('Data diperbarui di Google Sheets.');
-    } else {
-      setter((current) => [{ ...clean, id: 'SIM-' + String(Date.now()).slice(-5) }, ...current]);
-      notify('Data ditambahkan di Google Sheets.');
-    }
+    if (!setter) throw new Error('Jenis data tidak dikenali.');
+    const result = editingId
+      ? await setter((current) => current.map((item) => item.id === editingId ? { ...item, ...clean } : item))
+      : await setter((current) => [{ ...clean, id: 'SIM-' + String(Date.now()).slice(-5) }, ...current]);
+    if (!result?.ok) return;
+    notify(editingId ? 'Data diperbarui di Google Sheets.' : 'Data ditambahkan di Google Sheets.');
     setModal(null);
     setEditingId(null);
   }
