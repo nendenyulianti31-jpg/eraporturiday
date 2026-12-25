@@ -431,7 +431,7 @@ export default function DigitalAttendancePreviewPage() {
     }
   }, []);
 
-  function configureSchoolFence() {
+  async function configureSchoolFence() {
     if (!lastPosition) {
       setError('Ambil lokasi perangkat terlebih dahulu, lalu simpan sebagai titik sekolah.');
       return;
@@ -443,13 +443,14 @@ export default function DigitalAttendancePreviewPage() {
       updatedAt: new Date().toISOString()
     };
     const current = attendanceConfig[0] || { id: 'attendance-rules', rules };
-    setAttendanceConfig([{ ...current, id: 'attendance-rules', rules: current.rules || rules, schoolFence: fence, updatedAt: new Date().toISOString() }]);
+    const result = await setAttendanceConfig([{ ...current, id: 'attendance-rules', rules: current.rules || rules, schoolFence: fence, updatedAt: new Date().toISOString() }]);
+    if (!result?.ok) return;
     setSchoolFence(fence);
     setNotice('Titik geofence sekolah disimpan ke Google Sheets.');
     setError('');
   }
 
-  function configurePartnerFence() {
+  async function configurePartnerFence() {
     if (!partnerName.trim()) {
       setError('Nama perusahaan atau lokasi mitra PKL wajib diisi.');
       return;
@@ -470,9 +471,10 @@ export default function DigitalAttendancePreviewPage() {
       updatedAt: new Date().toISOString(),
       updatedBy: user?.fullName || user?.username || ''
     };
-    setPklSites((items) => existing
+    const result = await setPklSites((items) => existing
       ? items.map((item) => item.id === existing.id ? site : item)
       : [site, ...items]);
+    if (!result?.ok) return;
     setPartnerFence(site);
     setNotice('Lokasi mitra PKL disimpan ke Google Sheets.');
     setError('');
@@ -493,9 +495,10 @@ export default function DigitalAttendancePreviewPage() {
     setError('');
   }
 
-  function deletePartnerFence(site) {
+  async function deletePartnerFence(site) {
     if (!window.confirm('Hapus titik lokasi mitra ' + site.name + '?')) return;
-    setPklSites((items) => items.filter((item) => item.id !== site.id));
+    const result = await setPklSites((items) => items.filter((item) => item.id !== site.id));
+    if (!result?.ok) return;
     setPartnerFence(null);
     setPartnerName('');
     setPartnerAddress('');
@@ -672,7 +675,7 @@ export default function DigitalAttendancePreviewPage() {
     reader.readAsDataURL(file);
   }
 
-  function savePklJournal() {
+  async function savePklJournal() {
     if (!pklStudentRecord) {
       setError('Pilih siswa peserta PKL terlebih dahulu.');
       return;
@@ -697,7 +700,8 @@ export default function DigitalAttendancePreviewPage() {
       photoName: journalPhotoName,
       createdAt: new Date().toISOString()
     };
-    setJournalEntries((current) => [entry, ...current]);
+    const result = await setJournalEntries((current) => [entry, ...current]);
+    if (!result?.ok) return;
     setJournalActivity('');
     setJournalLearning('');
     setJournalPhotoName('');
