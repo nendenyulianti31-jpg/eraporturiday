@@ -401,18 +401,26 @@ export default function StaffTUPage() {
       const savedStudent = mapStaffTuStudent(result?.record || result, studentClasses);
       let followupNote = '';
       if (current.mutationFollowup) {
+        let linkSaved = false;
         try {
           await api.linkStaffTuInboundMutationStudent(current.mutationFollowup.id, savedStudent.id, token);
-          const refreshedMutations = await refreshMutations();
-          if (refreshedMutations?.ok === false) {
-            followupNote = ' Data siswa tersimpan, tetapi daftar mutasi belum berhasil dimuat ulang.';
-          }
+          linkSaved = true;
         } catch (linkError) {
-          const refreshedMutations = await refreshMutations();
-          const linkedRecord = refreshedMutations?.items?.find((item) => String(item.id) === String(current.mutationFollowup.id));
-          followupNote = linkedRecord?.followUpStudentId === savedStudent.id
-            ? ''
-            : ' Data siswa sudah tersimpan dengan NIS ' + savedStudent.nis + ', tetapi tautan ke pengajuan mutasi belum terkonfirmasi. Jangan buat siswa yang sama lagi.';
+          // Refresh di bawah akan memeriksa apakah server sebenarnya sudah
+          // menyimpan tautan sebelum request mengalami gangguan.
+        }
+        let refreshedMutations = null;
+        try {
+          refreshedMutations = await refreshMutations();
+        } catch (refreshError) {
+          // Data siswa sudah tersimpan; jangan mengubah hasil simpan menjadi gagal.
+        }
+        const linkedRecord = refreshedMutations?.items?.find((item) => String(item.id) === String(current.mutationFollowup.id));
+        const linkConfirmed = linkedRecord?.followUpStudentId === savedStudent.id;
+        if (!linkSaved && !linkConfirmed) {
+          followupNote = ' Data siswa sudah tersimpan dengan NIS ' + savedStudent.nis + ', tetapi tautan ke pengajuan mutasi belum dapat dipastikan. Jangan buat siswa yang sama lagi.';
+        } else if (!refreshedMutations || refreshedMutations?.ok === false) {
+          followupNote = ' Tautan mutasi sudah tersimpan, tetapi daftar pengajuan belum berhasil dimuat ulang.';
         }
       }
       setStudents((items) => current.mode === 'edit'
@@ -1088,23 +1096,31 @@ export default function StaffTUPage() {
       const candidate = inboundNameMatches[0];
       if (!window.confirm('Ditemukan satu siswa dengan nama yang sama di Master Siswa. Tautkan pengajuan ini ke data berikut?\n\n' + candidate.fullName + '\nNIS: ' + candidate.nis + '\nKelas: ' + candidate.className)) return;
       setMutationFollowupBusy(true);
+      let linkSaved = false;
+      let linkError = null;
       try {
         await api.linkStaffTuInboundMutationStudent(record.id, candidate.id, token);
-        await refreshMutations();
-        setDetail(null);
-        showNotice('Pengajuan mutasi berhasil ditautkan ke siswa ' + candidate.fullName + ' (NIS ' + candidate.nis + ').');
+        linkSaved = true;
       } catch (error) {
-        const refreshed = await refreshMutations();
-        const linked = refreshed?.items?.find((item) => String(item.id) === String(record.id));
-        if (linked?.followUpStudentId === candidate.id) {
-          setDetail(null);
-          showNotice('Pengajuan mutasi berhasil ditautkan ke siswa ' + candidate.fullName + ' (NIS ' + candidate.nis + ').');
-        } else {
-          showNotice(error.message || 'Tautan mutasi ke Master Siswa gagal disimpan.');
-        }
-      } finally {
-        setMutationFollowupBusy(false);
+        linkError = error;
       }
+      let refreshed = null;
+      try {
+        refreshed = await refreshMutations();
+      } catch (refreshError) {
+        // Hindari mengubah error pemuatan ulang menjadi kegagalan transaksi.
+      }
+      const linked = refreshed?.items?.find((item) => String(item.id) === String(record.id));
+      if (linkSaved || linked?.followUpStudentId === candidate.id) {
+        setDetail(null);
+        showNotice('Pengajuan mutasi berhasil ditautkan ke siswa ' + candidate.fullName + ' (NIS ' + candidate.nis + ').' +
+          (refreshed ? '' : ' Daftar pengajuan belum berhasil dimuat ulang.'));
+      } else if (!refreshed) {
+        showNotice('Status tautan belum dapat dipastikan karena daftar mutasi gagal dimuat. Jangan ulangi pembuatan siswa; muat ulang data sebelum mencoba lagi.');
+      } else {
+        showNotice(linkError?.message || 'Tautan mutasi ke Master Siswa gagal disimpan.');
+      }
+      setMutationFollowupBusy(false);
       return;
     }
     const existing = matches[0];
