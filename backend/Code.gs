@@ -4342,9 +4342,9 @@ function assertUniqueEntity_(entity, record, existingId) {
   const fields = entity === 'Jurusan' ? ['code'] :
     entity === 'Siswa' ? ['nis'] : [];
   fields.forEach(function (field) {
-    const normalizedValue = String(record[field] || '').trim().toLowerCase();
+    const normalizedValue = String(record[field] === null || record[field] === undefined ? '' : record[field]).trim().toLowerCase();
     const duplicate = getRows_(entity).find(function (row) {
-      return String(row[field] || '').trim().toLowerCase() === normalizedValue &&
+      return String(row[field] === null || row[field] === undefined ? '' : row[field]).trim().toLowerCase() === normalizedValue &&
         String(row[PRIMARY_KEYS[entity]]) !== String(existingId || '');
     });
     if (duplicate) throw apiError_('DUPLICATE', field + ' sudah digunakan.');
