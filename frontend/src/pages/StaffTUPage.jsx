@@ -1040,7 +1040,7 @@ export default function StaffTUPage() {
                   <td className="px-4 py-3 text-xs tabular-nums text-muted">{item.nis || '—'}</td>
                   <td className="px-4 py-3 font-semibold text-ink">{item.fullName}<span className="mt-0.5 block text-[10px] font-normal text-muted">NISN {item.nisn || '—'}</span></td>
                   <td className="px-4 py-3">{item.className || 'Belum ditempatkan'}</td>
-                  {documentKeys.map((doc) => <td key={doc.key} className="px-4 py-3 text-center"><label className="inline-flex items-center gap-2 text-xs"><input type="checkbox" checked={Boolean(docs[doc.key])} disabled={documentsStatus !== 'ready'} onChange={(event) => updateStudentDocument(item, doc.key, event.target.checked)} className="h-4 w-4 rounded border-line text-brand-600"/><span>{docs[doc.key] ? 'Lengkap' : 'Belum'}</span></label></td>)}
+                  {documentKeys.map((doc) => { const file = documentRecord(item).files?.[doc.key]; return <td key={doc.key} className="px-4 py-3 text-center"><div className="flex flex-col items-center gap-1"><label className="inline-flex items-center gap-2 text-xs"><input type="checkbox" checked={Boolean(docs[doc.key])} disabled={documentsStatus !== 'ready'} onChange={(event) => updateStudentDocument(item, doc.key, event.target.checked)} className="h-4 w-4 rounded border-line text-brand-600"/><span>{docs[doc.key] ? 'Lengkap' : 'Belum'}</span></label>{file?.url && <a href={file.url} target="_blank" rel="noreferrer" className="text-[10px] font-semibold text-brand-700 underline">Buka berkas</a>}</div></td>; })}
                   <td className="px-4 py-3"><StatusPill value={item.status}/></td>
                 </tr>;
               })}
