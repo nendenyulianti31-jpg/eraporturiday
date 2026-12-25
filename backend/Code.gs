@@ -3352,6 +3352,10 @@ function listSIAKADRecords_(data, user) {
       records = records.filter(function (record) {
         return String(record.username || '').trim().toLowerCase() === username;
       });
+    } else if (access.key === 'presensi.sessions') {
+      records = records.filter(function (record) {
+        return isActiveStudentPiketSessionAllowed_(record, username);
+      });
     } else if (access.key === 'presensi.pklSites') {
       const placements = getRows_('DataSIAKAD').filter(function (row) { return String(row.moduleKey) === 'hubin.placements'; }).map(parseSIAKADPayload_);
       const currentPlacement = placements.find(function (item) {
