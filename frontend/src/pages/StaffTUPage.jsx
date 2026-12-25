@@ -49,6 +49,17 @@ async function uploadStaffTuDocument(file, token) {
   return api.uploadStaffTuDocument(await readFileAsDataUrl(file), file.name, token);
 }
 
+async function cleanupReplacedStaffTuDocuments(fileIds, token) {
+  const uniqueIds = [...new Set(fileIds.filter(Boolean))];
+  if (!uniqueIds.length) return 0;
+  const results = await Promise.allSettled(
+    uniqueIds.map((fileId) => api.deleteStaffTuDocument(fileId, token))
+  );
+  return results.filter((result) =>
+    result.status !== 'fulfilled' || result.value?.deleted !== true
+  ).length;
+}
+
 function mapStaffTuStudent(record, classes = []) {
   const classInfo = classes.find((item) => String(item.classId) === String(record.classId));
   const isActive = record.isActive === true || String(record.isActive).toUpperCase() === 'TRUE';
@@ -473,7 +484,10 @@ export default function StaffTUPage() {
       const replacedFileIds = [];
       if (uploadedFiles.length && oldAppointmentDocument?.fileId && appointmentDocument?.fileId !== oldAppointmentDocument.fileId) replacedFileIds.push(oldAppointmentDocument.fileId);
       if (uploadedFiles.length && oldEducationDocument?.fileId && educationDocument?.fileId !== oldEducationDocument.fileId) replacedFileIds.push(oldEducationDocument.fileId);
-      if (replacedFileIds.length) await Promise.allSettled(replacedFileIds.map((fileId) => api.deleteStaffTuDocument(fileId, token)));
+      const retainedReplacedFiles = await cleanupReplacedStaffTuDocuments(replacedFileIds, token);
+      const retainedNotice = retainedReplacedFiles
+        ? ' ' + retainedReplacedFiles + ' berkas lama tetap disimpan karena masih dirujuk data lain atau penghapusannya perlu diperiksa.'
+        : '';
       try {
         const refreshed = await api.staffTuGtk(token);
         setTeachers((refreshed?.records || []).map((item) => ({
@@ -483,11 +497,11 @@ export default function StaffTUPage() {
         })));
         setGtkError('');
         setGtkStatus('ready');
-        showNotice(current.mode === 'edit' ? 'Data GTK dan berkasnya diperbarui di Google Sheets/Drive.' : 'Data GTK dan berkasnya disimpan di Google Sheets/Drive.');
+        showNotice((current.mode === 'edit' ? 'Data GTK dan berkasnya diperbarui di Google Sheets/Drive.' : 'Data GTK dan berkasnya disimpan di Google Sheets/Drive.') + retainedNotice);
       } catch (refreshError) {
         setGtkError(refreshError.message || 'Data GTK tersimpan, tetapi daftar belum berhasil dimuat ulang.');
         setGtkStatus('ready');
-        showNotice('Data GTK sudah tersimpan. Daftar belum berhasil dimuat ulang; coba muat ulang menu.');
+        showNotice('Data GTK sudah tersimpan. Daftar belum berhasil dimuat ulang; coba muat ulang menu.' + retainedNotice);
       }
       return;
     }
@@ -555,7 +569,10 @@ export default function StaffTUPage() {
           const newFileId = savedDocFiles[key]?.fileId;
           if (oldFileId && oldFileId !== newFileId && newFileId) replacedFileIds.push(oldFileId);
         });
-        if (replacedFileIds.length) await Promise.allSettled(replacedFileIds.map((fileId) => api.deleteStaffTuDocument(fileId, token)));
+        const retainedReplacedFiles = await cleanupReplacedStaffTuDocuments(replacedFileIds, token);
+        if (retainedReplacedFiles) {
+          record._retainedDocumentCount = retainedReplacedFiles;
+        }
       } catch (error) {
         await Promise.allSettled(uploadedFiles.map((item) => api.deleteStaffTuDocument(item.fileId, token)));
         throw error;
@@ -565,7 +582,11 @@ export default function StaffTUPage() {
     if (current.kind === 'mutation') {
       showNotice('Pengajuan mutasi tersimpan di Google Sheets untuk diperiksa Kepala TU.');
     } else {
-      showNotice(current.mode === 'edit' ? 'Perubahan dikirim ke Google Sheets.' : 'Data ditambahkan ke Google Sheets.');
+      const savedMessage = current.mode === 'edit' ? 'Perubahan dikirim ke Google Sheets.' : 'Data ditambahkan ke Google Sheets.';
+      const retainedCount = Number(record._retainedDocumentCount || 0);
+      showNotice(savedMessage + (retainedCount
+        ? ' ' + retainedCount + ' berkas lama tetap disimpan karena masih dirujuk arsip/data lain atau penghapusannya perlu diperiksa.'
+        : ''));
     }
   }
   function startCreate(kind) {
