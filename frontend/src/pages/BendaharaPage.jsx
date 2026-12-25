@@ -280,9 +280,9 @@ export default function BendaharaPage() {
           return { student: item.fullName || item.name || '', nis: item.nis || '', className: item.className || classItem.name || classItem.className || '' };
         }).filter((item) => item.student));
         setGtkEmployees((gtkResult?.records || []).map((item) => ({
-          id: item.userId, fullName: item.fullName, username: item.username, nip: item.nip || '',
-          nuptk: item.nuptk || '', nik: item.nik || '', role: (item.roles || []).join(', '),
-          status: item.isActive ? 'Aktif' : 'Nonaktif'
+          id: item.id || item.userId, fullName: item.fullName, username: item.username, nip: item.nip || '',
+          nuptk: item.nuptk || '', nik: item.nik || '', role: item.role || (item.roles || []).join(', '),
+          status: item.status || (item.isActive ? 'Aktif' : 'Nonaktif')
         })));
         setTeachingPreview({ schedules: scheduleResult?.records || [], teacherLoads: scheduleResult?.teacherLoads || [] });
       }).catch((error) => {
