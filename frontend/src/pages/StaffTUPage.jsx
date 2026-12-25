@@ -1174,7 +1174,8 @@ export default function StaffTUPage() {
       const type = String(record.type || '').trim().toLowerCase();
       const isOutbound = type === 'pindah keluar' || type === 'keluar / lulus';
       const isInbound = type === 'pindah masuk';
-      const matches = students.filter((item) => String(item.nis || '').trim() === String(record.nis || '').trim());
+      const recordNis = String(record.nis || '').trim();
+      const matches = recordNis ? students.filter((item) => String(item.nis || '').trim() === recordNis) : [];
       const approved = record.status === 'Disetujui';
       const followupLabel = isOutbound
         ? matches.length === 1 && matches[0].status === 'Nonaktif' ? 'Sudah masuk Arsip' : 'Konfirmasi Nonaktifkan Siswa'
