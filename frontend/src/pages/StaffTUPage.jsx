@@ -1198,21 +1198,30 @@ export default function StaffTUPage() {
   }
 
   async function updateStudentDocument(student, key, checked) {
-    const existing = studentDocumentRecords.find((item) => String(item.studentId || item.id) === String(student.id));
-    const next = {
-      ...(existing || {}),
-      id: existing?.id || student.id,
-      studentId: student.id,
-      nis: student.nis,
-      fullName: student.fullName,
-      documents: { ...(existing?.documents || existing?.docs || {}), [key]: Boolean(checked) },
-      files: existing?.files || existing?.docFiles || {},
-      updatedAt: new Date().toISOString(),
-      updatedBy: user?.fullName || user?.username || ''
-    };
-    const result = await setStudentDocumentRecords((items) => existing
-      ? items.map((item) => String(item.studentId || item.id) === String(student.id) ? next : item)
-      : [next, ...items]);
+    const result = await setStudentDocumentRecords((items) => {
+      // Baca arsip terbaru di dalam antrean tulis. Ini mencegah dua checklist
+      // yang diklik berdekatan saling menimpa perubahan satu sama lain.
+      const existing = items.find((item) =>
+        String(item.studentId || item.id) === String(student.id)
+      );
+      const next = {
+        ...(existing || {}),
+        id: existing?.id || student.id,
+        studentId: student.id,
+        nis: student.nis,
+        fullName: student.fullName,
+        documents: {
+          ...(existing?.documents || existing?.docs || {}),
+          [key]: Boolean(checked)
+        },
+        files: existing?.files || existing?.docFiles || {},
+        updatedAt: new Date().toISOString(),
+        updatedBy: user?.fullName || user?.username || ''
+      };
+      return existing
+        ? items.map((item) => String(item.studentId || item.id) === String(student.id) ? next : item)
+        : [next, ...items];
+    });
     if (!result?.ok) return;
   }
 
