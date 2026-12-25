@@ -1034,7 +1034,7 @@ export default function StaffTUPage() {
     const matches = nis
       ? students.filter((item) => String(item.nis || '').trim() === nis)
       : [];
-    const normalizeStudentName = (value) => String(value || '').trim().replace(/\\s+/g, ' ').toLocaleLowerCase('id-ID');
+    const normalizeStudentName = (value) => String(value || '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('id-ID');
     const inboundNameMatches = isInbound && !nis
       ? students.filter((item) => normalizeStudentName(item.fullName) === normalizeStudentName(record.student || record.studentName))
       : [];
@@ -1079,7 +1079,7 @@ export default function StaffTUPage() {
     }
     if (!nis && inboundNameMatches.length === 1) {
       const candidate = inboundNameMatches[0];
-      if (!window.confirm('Ditemukan satu siswa dengan nama yang sama di Master Siswa. Tautkan pengajuan ini ke data berikut?\\n\\n' + candidate.fullName + '\\nNIS: ' + candidate.nis + '\\nKelas: ' + candidate.className)) return;
+      if (!window.confirm('Ditemukan satu siswa dengan nama yang sama di Master Siswa. Tautkan pengajuan ini ke data berikut?\n\n' + candidate.fullName + '\nNIS: ' + candidate.nis + '\nKelas: ' + candidate.className)) return;
       setMutationFollowupBusy(true);
       try {
         await api.linkStaffTuInboundMutationStudent(record.id, candidate.id, token);
