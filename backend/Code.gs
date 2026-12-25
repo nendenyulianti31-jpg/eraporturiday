@@ -3528,6 +3528,30 @@ function saveSIAKADRecord_(data, user) {
     if (payloadJson.length > 40000) throw apiError_('PAYLOAD_TOO_LARGE', 'Satu data modul maksimal 40 KB. Simpan berkas di Drive dan tautkan ID/URL-nya.');
     if (rows.length > 1) throw apiError_('DATA_INCONSISTENT', 'Arsip dokumen siswa terduplikasi. Periksa DataSIAKAD sebelum melanjutkan.');
     const existing = rows[0] || null;
+    if (access.key === 'presensi.requests' && !isAdmin) {
+      const protectedReviewFields = ['reviewedAt', 'reviewedBy', 'reviewNote'];
+      if (existing) {
+        const previousRequest = parseSIAKADPayload_(existing);
+        if (String(previousRequest.username || '').trim().toLowerCase() !== username.toLowerCase()) {
+          throw apiError_('FORBIDDEN', 'Pengajuan presensi hanya dapat diubah oleh pemilik akun.');
+        }
+        if (String(record.status || '') !== String(previousRequest.status || '')) {
+          throw apiError_('FORBIDDEN', 'Status pengajuan hanya dapat diubah oleh petugas verifikasi.');
+        }
+        const changedReviewMetadata = protectedReviewFields.some(function (field) {
+          return JSON.stringify(record[field]) !== JSON.stringify(previousRequest[field]);
+        });
+        if (changedReviewMetadata) {
+          throw apiError_('FORBIDDEN', 'Pemilik pengajuan tidak dapat mengubah catatan atau metadata verifikasi.');
+        }
+      } else {
+        const initialStatus = String(record.status || '').trim().toLowerCase();
+        if (['disetujui', 'ditolak', 'perlu dilengkapi', 'approved', 'rejected'].indexOf(initialStatus) !== -1 ||
+            protectedReviewFields.some(function (field) { return record[field] !== undefined && record[field] !== null && record[field] !== ''; })) {
+          throw apiError_('FORBIDDEN', 'Pengajuan baru tidak dapat membawa keputusan atau metadata verifikasi.');
+        }
+      }
+    }
     if (access.key === 'stafftu.mutations' && roles.indexOf('ADMIN') === -1) {
       if (!existing) {
         throw apiError_('FORBIDDEN', 'Hanya Admin/Operator Dapodik yang dapat membuat pengajuan mutasi.');
