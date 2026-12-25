@@ -291,7 +291,7 @@ export default function WakaKesiswaanPage() {
     link.download = filename;
     link.click();
     URL.revokeObjectURL(url);
-    notify('File CSV dibuat dari data simulasi.');
+    notify('File CSV dibuat dari data yang sedang ditampilkan dari Google Sheets.');
   }
 
   const summaryRows = [
