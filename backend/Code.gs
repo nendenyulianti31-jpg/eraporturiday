@@ -3676,8 +3676,6 @@ function saveSIAKADRecord_(data, user) {
         return String(row.moduleKey) === access.key && String(row.recordId) === recordId;
       });
     }
-    const payloadJson = JSON.stringify(record);
-    if (payloadJson.length > 40000) throw apiError_('PAYLOAD_TOO_LARGE', 'Satu data modul maksimal 40 KB. Simpan berkas di Drive dan tautkan ID/URL-nya.');
     if (rows.length > 1) throw apiError_('DATA_INCONSISTENT', 'Arsip dokumen siswa terduplikasi. Periksa DataSIAKAD sebelum melanjutkan.');
     const existing = rows[0] || null;
     if (access.key === 'presensi.sessions' && !isAdmin && roles.indexOf('WAKA_KURIKULUM') === -1) {
@@ -3918,6 +3916,8 @@ function saveSIAKADRecord_(data, user) {
       });
       if (changedForbidden) throw apiError_('FORBIDDEN', 'Staf TU hanya dapat memperbarui progres dan catatan penyelesaian tugas.');
     }
+    const payloadJson = JSON.stringify(record);
+    if (payloadJson.length > 40000) throw apiError_('PAYLOAD_TOO_LARGE', 'Satu data modul maksimal 40 KB. Simpan berkas di Drive dan tautkan ID/URL-nya.');
     const now = nowIso_();
     if (existing) {
       const next = Object.assign({}, existing, { payloadJson: payloadJson, updatedAt: now, updatedBy: user.userId });
