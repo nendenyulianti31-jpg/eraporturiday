@@ -97,7 +97,7 @@ export default function WakaKurikulumPage() {
     const existing = attendanceConfig[0] || {};
     const current = existing.rules || DEFAULT_ATTENDANCE_RULES;
     const next = typeof updater === 'function' ? updater(current) : updater;
-    setAttendanceConfig([{ ...existing, id: 'attendance-rules', rules: next, updatedAt: new Date().toISOString(), updatedBy: user?.fullName || user?.username || 'Waka Kurikulum' }]);
+    return setAttendanceConfig([{ ...existing, id: 'attendance-rules', rules: next, updatedAt: new Date().toISOString(), updatedBy: user?.fullName || user?.username || 'Waka Kurikulum' }]);
   };
   const [schedules, setSchedules] = useState([]);
   const [scheduleAssignments, setScheduleAssignments] = useState([]);
@@ -345,10 +345,11 @@ export default function WakaKurikulumPage() {
     }
   }
 
-  function saveAgenda(event) {
+  async function saveAgenda(event) {
     event.preventDefault();
     if (!agendaForm.title.trim() || !agendaForm.date) return;
-    setAgenda((current) => [{ ...agendaForm, id: 'K-' + String(Date.now()).slice(-5) }, ...current]);
+    const result = await setAgenda((current) => [{ ...agendaForm, id: 'K-' + String(Date.now()).slice(-5) }, ...current]);
+    if (!result?.ok) return;
     setAgendaForm({ date: new Date().toISOString().slice(0, 10), title: '', category: 'Rapat', description: '' });
     notify('Agenda disimpan ke Google Sheets.');
   }
@@ -449,7 +450,7 @@ export default function WakaKurikulumPage() {
     return <AcademicCalendar/>;
   }
 
-  function saveAttendanceRuleForm(event) {
+  async function saveAttendanceRuleForm(event) {
     event.preventDefault();
     const clean = {
       schoolStartTime: attendanceRules.schoolStartTime,
@@ -465,7 +466,8 @@ export default function WakaKurikulumPage() {
       notify('Periksa kembali angka toleransi, akurasi GPS, dan radius lokasi.');
       return;
     }
-    setAttendanceRules({ ...clean, qrRotationSeconds: 15 });
+    const result = await setAttendanceRules({ ...clean, qrRotationSeconds: 15 });
+    if (!result?.ok) return;
     notify('Aturan presensi disimpan ke Google Sheets.');
   }
 
