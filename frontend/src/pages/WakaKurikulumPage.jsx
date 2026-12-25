@@ -184,6 +184,12 @@ export default function WakaKurikulumPage() {
     return [...rows.values()].map((row) => ({ ...row, classes: [...row.classes].join(', '), jp: Math.round(row.jp * 10) / 10, status: row.jp > 0 ? 'Terjadwal' : 'Perlu Konfirmasi' }));
   }, [scheduleAssignments, schedules]);
   const plannedJp = teacherLoads.reduce((total, item) => total + Number(item.jp || 0), 0);
+  const unplannedAssignmentCount = scheduleAssignments.filter((assignment) =>
+    !schedules.some((item) => String(item.assignmentId) === String(assignment.assignmentId))
+  ).length;
+  const incompleteFinalizationCount = reportProgress.filter((item) =>
+    item.subjectCount > 0 && Number(item.final || 0) < Number(item.subjectCount || 0)
+  ).length;
   const classesReady = reportProgress.filter((item) => item.subjectCount > 0 && item.input === item.subjectCount).length;
   const finalProgress = reportProgress.length
     ? Math.round(reportProgress.reduce((total, item) => total + (item.subjectCount ? item.final / item.subjectCount : 0), 0) / reportProgress.length * 100)
@@ -365,20 +371,20 @@ export default function WakaKurikulumPage() {
     return <div className="space-y-5">
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Jadwal terisi" value="92%" helper="Slot KBM contoh" icon={CalendarDays}/>
-        <StatCard label="Jam mengajar terjadwal" value={plannedJp + ' JP'} helper="Akumulasi data guru contoh" icon={Users} tone="violet"/>
+        <StatCard label="Jam mengajar terjadwal" value={plannedJp + ' JP'} helper="Akumulasi jadwal yang tersimpan di Google Sheets" icon={Users} tone="violet"/>
         <StatCard label="Kelas lengkap input e-Rapor" value={classesReady + '/' + reportProgress.length} helper="Seluruh mapel sudah mulai diinput" icon={BookOpen} tone="emerald"/>
         <StatCard label="Progres finalisasi e-Rapor" value={finalProgress + '%'} helper="Rata-rata progres per kelas" icon={ShieldCheck} tone="amber"/>
       </section>
       <section className="grid gap-4 xl:grid-cols-[1.2fr_1fr]">
         <div className="rounded-2xl border border-line bg-white p-4 shadow-sm sm:p-5">
-          <div className="flex items-center justify-between gap-2"><div><h2 className="text-sm font-bold text-ink">Progres e-Rapor per kelas</h2><p className="mt-1 text-xs text-muted">Jumlah mapel yang sudah final dibandingkan total mapel · data simulasi</p></div><button type="button" onClick={() => openModule('erapor')} className="text-xs font-semibold text-brand-700">Lihat detail <ChevronRight size={14} className="inline"/></button></div>
+          <div className="flex items-center justify-between gap-2"><div><h2 className="text-sm font-bold text-ink">Progres e-Rapor per kelas</h2><p className="mt-1 text-xs text-muted">Jumlah mapel final dibandingkan total penugasan dari Google Sheets</p></div><button type="button" onClick={() => openModule('erapor')} className="text-xs font-semibold text-brand-700">Lihat detail <ChevronRight size={14} className="inline"/></button></div>
           <div className="mt-4 space-y-3">{reportLoading ? <Empty text="Memuat progres e-Rapor dari Google Sheets…"/> : reportProgress.slice(0,4).map((item) => { const percent = item.subjectCount ? Math.round(item.final / item.subjectCount * 100) : 0; return <div key={item.id}><div className="mb-1 flex justify-between gap-2 text-xs"><span className="font-semibold text-ink">{item.className}</span><span className="tabular-nums text-muted">{item.final}/{item.subjectCount} mapel final</span></div><div className="h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-brand-600" style={{ width: percent + '%' }}/></div></div>; })}</div>
         </div>
         <div className="rounded-2xl border border-line bg-white p-4 shadow-sm sm:p-5">
           <div className="flex items-center gap-2"><AlertCircleIcon/><h2 className="text-sm font-bold text-ink">Perlu tindak lanjut</h2></div>
           <div className="mt-4 space-y-3">
-            <button type="button" onClick={() => openModule('beban')} className="flex w-full items-center gap-3 rounded-xl border border-line p-3 text-left hover:bg-slate-50"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-50 text-amber-700"><Users size={17}/></span><span className="min-w-0 flex-1"><strong className="block text-xs text-ink">2 pembagian jam perlu konfirmasi</strong><span className="mt-0.5 block text-[11px] text-muted">Pastikan jadwal mengajar sudah sesuai.</span></span><ChevronRight size={15}/></button>
-            <button type="button" onClick={() => openModule('erapor')} className="flex w-full items-center gap-3 rounded-xl border border-line p-3 text-left hover:bg-slate-50"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-rose-50 text-rose-700"><BookOpen size={17}/></span><span className="min-w-0 flex-1"><strong className="block text-xs text-ink">4 kelas belum menyelesaikan finalisasi</strong><span className="mt-0.5 block text-[11px] text-muted">Tinjau progres mapel dan wali kelas.</span></span><ChevronRight size={15}/></button>
+            <button type="button" onClick={() => openModule('beban')} className="flex w-full items-center gap-3 rounded-xl border border-line p-3 text-left hover:bg-slate-50"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-50 text-amber-700"><Users size={17}/></span><span className="min-w-0 flex-1"><strong className="block text-xs text-ink">{scheduleLoading ? 'Memuat pembagian jam…' : `${unplannedAssignmentCount} pembagian jam belum terjadwal`}</strong><span className="mt-0.5 block text-[11px] text-muted">{scheduleLoading ? 'Mengambil penugasan dan jadwal dari Google Sheets.' : unplannedAssignmentCount ? 'Periksa jadwal untuk penugasan yang belum memiliki jam KBM.' : 'Semua penugasan yang tersedia sudah memiliki jadwal KBM.'}</span></span><ChevronRight size={15}/></button>
+            <button type="button" onClick={() => openModule('erapor')} className="flex w-full items-center gap-3 rounded-xl border border-line p-3 text-left hover:bg-slate-50"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-rose-50 text-rose-700"><BookOpen size={17}/></span><span className="min-w-0 flex-1"><strong className="block text-xs text-ink">{reportLoading ? 'Memuat progres finalisasi…' : reportError ? 'Progres e-Rapor belum tersedia' : `${incompleteFinalizationCount} kelas belum menyelesaikan finalisasi`}</strong><span className="mt-0.5 block text-[11px] text-muted">{reportLoading ? 'Mengambil status nilai dari Google Sheets.' : reportError ? reportError : incompleteFinalizationCount ? 'Tinjau mapel yang belum final pada kelas terkait.' : 'Semua kelas dengan penugasan mapel sudah final.'}</span></span><ChevronRight size={15}/></button>
           </div>
         </div>
       </section>
