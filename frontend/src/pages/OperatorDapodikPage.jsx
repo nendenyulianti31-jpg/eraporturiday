@@ -296,6 +296,21 @@ export default function OperatorDapodikPage() {
     setModal({ mode: 'create', record: { ...record, status: 'Belum diperiksa' } });
   }
 
+  function openResubmit(record) {
+    if (String(record.status || '').trim() !== 'Perlu Dilengkapi') return;
+    setModal({ mode: 'resubmit', original: record, record: {
+      date: record.date || '',
+      studentName: record.studentName || record.student || '',
+      nis: record.nis || '',
+      className: record.className || '',
+      type: record.type || '',
+      destination: record.destination || '',
+      parentName: record.parentName || '',
+      reason: record.reason || '',
+      parentLetter: null
+    } });
+  }
+
   function openEdit(record) {
     if (activeModule === 'siswa') {
       setNotice('Perubahan identitas siswa harus dilakukan Staf TU pada Data Induk Siswa.');
@@ -316,12 +331,16 @@ export default function OperatorDapodikPage() {
     let uploadedFileId = '';
     try {
       const form = modal.record;
+      const isResubmission = modal.mode === 'resubmit';
+      if (isResubmission && !isBrowserFile(form.parentLetter)) {
+        throw new Error('Unggah surat permohonan terbaru untuk mengajukan ulang.');
+      }
       const uploaded = await uploadMutationLetter(form.parentLetter, token);
       uploadedFileId = uploaded?.fileId || '';
       if (!uploadedFileId) throw new Error('Berkas berhasil dikirim tetapi ID Drive tidak diterima.');
       const now = new Date().toISOString();
       const record = {
-        id: 'MTS-' + String(Date.now()).slice(-8),
+        id: isResubmission ? modal.original.id : 'MTS-' + String(Date.now()).slice(-8),
         date: form.date,
         student: String(form.studentName || '').trim(),
         studentName: String(form.studentName || '').trim(),
@@ -338,11 +357,20 @@ export default function OperatorDapodikPage() {
         createdAt: now,
         createdBy: 'Operator Dapodik'
       };
-      const result = await setMutationRecords((items) => [record, ...items]);
+      const savedRecord = isResubmission
+        ? { ...modal.original, ...record, revisionHistory: modal.original.revisionHistory || [] }
+        : record;
+      const result = await setMutationRecords((items) => isResubmission
+        ? items.map((item) => item.id === savedRecord.id ? savedRecord : item)
+        : [savedRecord, ...items]);
       if (!result?.ok) throw new Error(result?.error || 'Pengajuan mutasi gagal disimpan ke Google Sheets.');
-      setData((current) => ({ ...current, mutasi: [record, ...current.mutasi] }));
+      setData((current) => ({ ...current, mutasi: isResubmission
+        ? current.mutasi.map((item) => item.id === savedRecord.id ? savedRecord : item)
+        : [savedRecord, ...current.mutasi] }));
       setModal(null);
-      setNotice('Pengajuan mutasi dan surat permohonan berhasil dikirim ke Kepala TU. Master siswa tidak diubah.');
+      setNotice(isResubmission
+        ? 'Perbaikan mutasi berhasil dikirim ulang kepada Kepala TU. Riwayat pengajuan tetap menggunakan ID yang sama.'
+        : 'Pengajuan mutasi dan surat permohonan berhasil dikirim ke Kepala TU. Master siswa tidak diubah.');
     } catch (error) {
       if (uploadedFileId) await api.deleteStaffTuDocument(uploadedFileId, token).catch(() => null);
       setNotice(error.message || 'Pengajuan mutasi gagal disimpan.');
@@ -630,6 +658,7 @@ export default function OperatorDapodikPage() {
                     </button>
                   </th>
                 ))}
+                {activeModule === 'mutasi' && <th className="whitespace-nowrap px-4 py-3">Tindakan</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
@@ -642,9 +671,16 @@ export default function OperatorDapodikPage() {
                         : (row[column.key] || '—')}
                     </td>
                   ))}
+                  {activeModule === 'mutasi' && (
+                    <td data-label="Tindakan" className="whitespace-nowrap px-4 py-3">
+                      {row.status === 'Perlu Dilengkapi' ? (
+                        <button type="button" onClick={() => openResubmit(row)} className="button-secondary min-h-9">Perbaiki & Ajukan Ulang</button>
+                      ) : <span className="text-muted">—</span>}
+                    </td>
+                  )}
                 </tr>
               ))}
-              {!filteredRows.length && <tr><td colSpan={columns.length} className="px-4 py-12 text-center text-sm text-muted">{activeModule === 'validasi' ? 'Belum ada hasil. Jalankan Validasi Data untuk memeriksa kelengkapan.' : activeModule === 'riwayat' ? 'Belum ada riwayat pemeriksaan di Google Sheets.' : 'Data tidak ditemukan.'}</td></tr>}
+              {!filteredRows.length && <tr><td colSpan={columns.length + (activeModule === 'mutasi' ? 1 : 0)} className="px-4 py-12 text-center text-sm text-muted">{activeModule === 'validasi' ? 'Belum ada hasil. Jalankan Validasi Data untuk memeriksa kelengkapan.' : activeModule === 'riwayat' ? 'Belum ada riwayat pemeriksaan di Google Sheets.' : 'Data tidak ditemukan.'}</td></tr>}
             </tbody>
           </table>
         </div>
@@ -676,7 +712,7 @@ export default function OperatorDapodikPage() {
         <div className="modal-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) setModal(null); }}>
           <section role="dialog" aria-modal="true" aria-labelledby="dapodik-modal-title" className="modal-panel modal-panel-enter !max-w-lg">
             <div className="modal-header">
-              <div><h2 id="dapodik-modal-title" className="font-bold text-ink">{modal.mode === 'create' ? 'Tambah ' : 'Edit '}{config.title}</h2></div>
+              <div><h2 id="dapodik-modal-title" className="font-bold text-ink">{modal.mode === 'create' ? 'Tambah ' : modal.mode === 'resubmit' ? 'Perbaiki & Ajukan Ulang ' : 'Edit '}{config.title}</h2></div>
               <button type="button" onClick={() => setModal(null)} aria-label="Tutup" className="icon-button"><X size={17}/></button>
             </div>
             <form onSubmit={saveRecord}>
@@ -691,6 +727,7 @@ export default function OperatorDapodikPage() {
                           updateModalField(field.key, file ? (activeModule === 'mutasi' ? file : { name: file.name, size: file.size, type: file.type }) : null);
                         }} className="field-control file:mr-3 file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-brand-700"/>
                         {modal.record[field.key]?.name && <p className="break-all text-[11px] text-muted">{modal.record[field.key].name}</p>}
+                        {modal.mode === 'resubmit' && field.key === 'parentLetter' && <p className="text-[11px] text-amber-700">Surat lama tetap tersimpan. Pilih berkas terbaru untuk pengajuan ulang.</p>}
                       </div>
                     ) : field.type === 'textarea' ? (
                       <textarea rows={3} value={modal.record[field.key] || ''} onChange={(event) => updateModalField(field.key, event.target.value)} className="field-control min-h-24 resize-y" required={field.required}/>
@@ -707,7 +744,7 @@ export default function OperatorDapodikPage() {
               </div>
               <div className="modal-footer">
                 <button type="button" onClick={() => setModal(null)} className="button-secondary">Batal</button>
-                <button type="submit" disabled={mutationSaving || (activeModule === 'mutasi' && mutationStatus !== 'ready')} className="button-primary gap-2 disabled:cursor-wait disabled:opacity-60"><Save size={15}/>{mutationSaving ? 'Mengirim…' : activeModule === 'mutasi' && mutationStatus !== 'ready' ? 'Memuat data…' : activeModule === 'mutasi' ? 'Ajukan ke Kepala TU' : 'Simpan'}</button>
+                <button type="submit" disabled={mutationSaving || (activeModule === 'mutasi' && mutationStatus !== 'ready')} className="button-primary gap-2 disabled:cursor-wait disabled:opacity-60"><Save size={15}/>{mutationSaving ? 'Mengirim…' : activeModule === 'mutasi' && mutationStatus !== 'ready' ? 'Memuat data…' : modal.mode === 'resubmit' ? 'Kirim Ulang ke Kepala TU' : activeModule === 'mutasi' ? 'Ajukan ke Kepala TU' : 'Simpan'}</button>
               </div>
             </form>
           </section>
