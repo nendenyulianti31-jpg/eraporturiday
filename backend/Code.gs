@@ -4105,15 +4105,39 @@ function saveSIAKADRecord_(data, user) {
         throw apiError_('VALIDATION_ERROR', 'Status pendaftar tidak dikenal.');
       }
       if (existing) {
-        const previousStatus = String(parseSIAKADPayload_(existing).status || '').trim();
+        const previousApplicant = parseSIAKADPayload_(existing);
+        const previousStatus = String(previousApplicant.status || '').trim();
         if (nextStatus && nextStatus !== previousStatus && roles.indexOf('ADMIN') === -1) {
-          const isHeadTuDecision = ['Disetujui', 'Ditolak', 'Perlu Dilengkapi'].indexOf(nextStatus) !== -1;
-          const isStaffTuSubmission = roles.indexOf('STAF_TU') !== -1 && ['Menunggu Persetujuan Kepala TU', 'Siap Diajukan'].indexOf(nextStatus) !== -1;
-          if (isHeadTuDecision && roles.indexOf('KEPALA_TU') === -1) {
+          const isHeadTuDecision = roles.indexOf('KEPALA_TU') !== -1 &&
+            ['Menunggu Persetujuan Kepala TU', 'Siap Diajukan'].indexOf(previousStatus) !== -1 &&
+            ['Disetujui', 'Ditolak', 'Perlu Dilengkapi'].indexOf(nextStatus) !== -1;
+          const isStaffTuSubmission = roles.indexOf('STAF_TU') !== -1 &&
+            ['Menunggu Persetujuan Kepala TU', 'Siap Diajukan'].indexOf(nextStatus) !== -1;
+          if (['Disetujui', 'Ditolak'].indexOf(nextStatus) !== -1 &&
+              roles.indexOf('KEPALA_TU') === -1) {
             throw apiError_('FORBIDDEN', 'Keputusan verifikasi SPMB hanya dapat diberikan oleh Kepala TU.');
           }
           if (!isHeadTuDecision && !isStaffTuSubmission) {
-            throw apiError_('FORBIDDEN', 'Perubahan status SPMB tidak diizinkan untuk peran ini.');
+            throw apiError_('FORBIDDEN', 'Perubahan status SPMB tidak diizinkan untuk peran ini atau status belum masuk antrean persetujuan.');
+          }
+          if (isHeadTuDecision) {
+            record.decidedAt = nowIso_();
+            record.decidedBy = user.fullName || user.username || user.userId;
+            record.approvalNote = String(record.approvalNote || '').trim().slice(0, 2000);
+            if (['Ditolak', 'Perlu Dilengkapi'].indexOf(nextStatus) !== -1 && !record.approvalNote) {
+              throw apiError_('VALIDATION_ERROR', 'Catatan wajib diisi untuk penolakan atau permintaan perbaikan SPMB.');
+            }
+            const editableDecisionFields = ['status', 'approvalNote', 'decidedAt', 'decidedBy'];
+            const allApplicantKeys = Object.keys(previousApplicant).concat(Object.keys(record)).filter(function (key, index, list) {
+              return list.indexOf(key) === index;
+            });
+            const changedOutsideDecision = allApplicantKeys.some(function (key) {
+              return editableDecisionFields.indexOf(key) === -1 &&
+                JSON.stringify(previousApplicant[key]) !== JSON.stringify(record[key]);
+            });
+            if (changedOutsideDecision) {
+              throw apiError_('FORBIDDEN', 'Kepala TU hanya dapat mengubah keputusan dan catatan verifikasi SPMB, bukan data pendaftar atau berkasnya.');
+            }
           }
         }
       } else if (roles.indexOf('ADMIN') === -1 && roles.indexOf('STAF_TU') !== -1 &&
