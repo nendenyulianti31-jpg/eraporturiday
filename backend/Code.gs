@@ -2577,29 +2577,70 @@ function uploadStaffTuDocument_(data, user) {
   };
 }
 
+function staffTuDocumentValueReferencesFile_(value, fileId, depth) {
+  if (depth > 12 || value === null || value === undefined) return false;
+  if (typeof value === 'string') return value.indexOf(fileId) !== -1;
+  if (Array.isArray(value)) {
+    return value.some(function (item) {
+      return staffTuDocumentValueReferencesFile_(item, fileId, depth + 1);
+    });
+  }
+  if (typeof value === 'object') {
+    return Object.keys(value).some(function (key) {
+      if (String(key).toLowerCase() === 'fileid' && String(value[key] || '') === fileId) return true;
+      return staffTuDocumentValueReferencesFile_(value[key], fileId, depth + 1);
+    });
+  }
+  return false;
+}
+
+function staffTuDocumentIsReferenced_(fileId) {
+  // Semua dokumen GTK, pendaftar SPMB, dan arsip siswa disimpan sebagai
+  // payload modul di DataSIAKAD. Periksa seluruh modul agar file bersama
+  // tidak terhapus hanya karena satu formulir mengganti lampirannya.
+  return getRows_('DataSIAKAD').some(function (row) {
+    const payload = String(row.payloadJson || '');
+    if (!payload) return false;
+    if (payload.indexOf(fileId) === -1) return false;
+    try {
+      return staffTuDocumentValueReferencesFile_(JSON.parse(payload), fileId, 0);
+    } catch (error) {
+      // Payload yang tidak dapat dibaca diperlakukan sebagai referensi
+      // potensial: lebih aman mempertahankan berkas daripada menghapusnya.
+      return true;
+    }
+  });
+}
+
 function deleteStaffTuDocument_(data, user) {
   const fileId = requiredString_(data.fileId, 'ID berkas', 160);
-  let file;
-  try {
-    file = DriveApp.getFileById(fileId);
-    if (String(file.getDescription() || '').indexOf('SIAKAD_STAF_TU_DOCUMENT:') !== 0) {
-      throw apiError_('FORBIDDEN', 'Berkas bukan dokumen yang dikelola modul Staf TU.');
+  return withWriteLock_(function () {
+    if (staffTuDocumentIsReferenced_(fileId)) {
+      return { deleted: false, referenced: true, fileId: fileId,
+        message: 'Berkas masih digunakan oleh data GTK, SPMB, atau arsip siswa sehingga dipertahankan.' };
     }
-    const folder = getLoginImageFolder_();
-    const parents = file.getParents();
-    let belongsToSchoolFolder = false;
-    while (parents.hasNext()) {
-      if (String(parents.next().getId()) === String(folder.getId())) { belongsToSchoolFolder = true; break; }
+    let file;
+    try {
+      file = DriveApp.getFileById(fileId);
+      if (String(file.getDescription() || '').indexOf('SIAKAD_STAF_TU_DOCUMENT:') !== 0) {
+        throw apiError_('FORBIDDEN', 'Berkas bukan dokumen yang dikelola modul Staf TU.');
+      }
+      const folder = getLoginImageFolder_();
+      const parents = file.getParents();
+      let belongsToSchoolFolder = false;
+      while (parents.hasNext()) {
+        if (String(parents.next().getId()) === String(folder.getId())) { belongsToSchoolFolder = true; break; }
+      }
+      if (!belongsToSchoolFolder) throw apiError_('FORBIDDEN', 'Berkas tidak berada pada folder dokumen sekolah.');
+      file.setTrashed(true);
+    } catch (error) {
+      if (error && error.apiCode) throw error;
+      throw apiError_('DRIVE_DELETE_FAILED', 'Berkas tidak dapat dihapus dari Google Drive.');
     }
-    if (!belongsToSchoolFolder) throw apiError_('FORBIDDEN', 'Berkas tidak berada pada folder dokumen sekolah.');
-    file.setTrashed(true);
-  } catch (error) {
-    if (error && error.apiCode) throw error;
-    throw apiError_('DRIVE_DELETE_FAILED', 'Berkas tidak dapat dihapus dari Google Drive.');
-  }
-  try { addLog_(user, 'DELETE', 'DokumenStafTU', fileId, {}); }
-  catch (error) { console.warn('Audit penghapusan dokumen Staf TU tidak berhasil ditulis.'); }
-  return { deleted: true, fileId: fileId };
+    try { addLog_(user, 'DELETE', 'DokumenStafTU', fileId, {}); }
+    catch (error) { console.warn('Audit penghapusan dokumen Staf TU tidak berhasil ditulis.'); }
+    return { deleted: true, fileId: fileId };
+  });
 }
 
 function acceptStaffTuApplicant_(data, user) {
