@@ -1087,7 +1087,14 @@ export default function StaffTUPage() {
         setDetail(null);
         showNotice('Pengajuan mutasi berhasil ditautkan ke siswa ' + candidate.fullName + ' (NIS ' + candidate.nis + ').');
       } catch (error) {
-        showNotice(error.message || 'Tautan mutasi ke Master Siswa gagal disimpan.');
+        const refreshed = await refreshMutations();
+        const linked = refreshed?.items?.find((item) => String(item.id) === String(record.id));
+        if (linked?.followUpStudentId === candidate.id) {
+          setDetail(null);
+          showNotice('Pengajuan mutasi berhasil ditautkan ke siswa ' + candidate.fullName + ' (NIS ' + candidate.nis + ').');
+        } else {
+          showNotice(error.message || 'Tautan mutasi ke Master Siswa gagal disimpan.');
+        }
       } finally {
         setMutationFollowupBusy(false);
       }
