@@ -112,7 +112,7 @@ const SIAKAD_MODULE_ACCESS = Object.freeze({
   'siswa.learningMaterials': { read: ['ADMIN', 'SISWA', 'GURU_MAPEL'], write: ['ADMIN', 'GURU_MAPEL'] },
   'siswa.learningSubmissions': { read: ['ADMIN', 'SISWA', 'GURU_MAPEL'], write: ['ADMIN', 'SISWA'] },
   'presensi.config': { read: ['ADMIN', 'WAKA_KURIKULUM', 'KEPALA_SEKOLAH'], write: ['ADMIN', 'WAKA_KURIKULUM'] },
-  'presensi.sessions': { read: ['ADMIN', 'SISWA', 'WAKA_KURIKULUM', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'KAPROG', 'WAKASEK_HUBIN', 'WAKA_KESISWAAN'], write: ['ADMIN', 'WAKA_KURIKULUM'] },
+  'presensi.sessions': { read: ['ADMIN', 'SISWA', 'WAKA_KURIKULUM', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'KAPROG', 'WAKASEK_HUBIN', 'WAKA_KESISWAAN'], write: ['ADMIN', 'WAKA_KURIKULUM', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'KAPROG', 'WAKASEK_HUBIN', 'WAKA_KESISWAAN'] },
   'presensi.piketAssignments': { read: ['ADMIN', 'WAKA_KURIKULUM', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'KAPROG', 'WAKASEK_HUBIN', 'WAKA_KESISWAAN'], write: ['ADMIN', 'WAKA_KURIKULUM'] },
   'presensi.pklSites': { read: ['ADMIN', 'SISWA', 'WAKA_KURIKULUM', 'WAKASEK_HUBIN', 'KAPROG'], write: ['ADMIN', 'WAKA_KURIKULUM', 'WAKASEK_HUBIN'] },
   'presensi.requests': { read: ['ADMIN', 'SISWA', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'STAF_TU', 'KEPALA_TU', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'BENDAHARA', 'KEPALA_SEKOLAH'], write: ['ADMIN', 'SISWA', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'STAF_TU'] },
@@ -3085,6 +3085,19 @@ function findActivePresensiSession_(payload) {
   if (String(session.target || '') !== String(payload.target || '') || String(session.action || '') !== String(payload.action || '')) {
     throw apiError_('INVALID_QR', 'QR tidak sesuai dengan sesi presensi yang aktif.');
   }
+  if (String(session.target || '') === 'SISWA') {
+    const creator = getRows_('Users').find(function (item) {
+      return String(item.userId || '') === String(session.createdBy || '');
+    });
+    if (!creator || !toBoolean_(creator.isActive)) {
+      throw apiError_('SESSION_NOT_ALLOWED', 'Akun pembuat sesi QR sudah tidak aktif.');
+    }
+    const creatorRoles = normalizeRoleList_(creator.roles);
+    const canManageAllSessions = creatorRoles.indexOf('ADMIN') !== -1 || creatorRoles.indexOf('WAKA_KURIKULUM') !== -1;
+    if (!canManageAllSessions && !hasActivePiketAssignment_(creator.username, new Date())) {
+      throw apiError_('SESSION_NOT_ALLOWED', 'Masa tugas Guru Piket untuk sesi QR ini sudah berakhir.');
+    }
+  }
   const expiresAt = Number(session.expiresAt || 0);
   if (expiresAt && Date.now() > expiresAt) throw apiError_('SESSION_EXPIRED', 'Masa sesi presensi telah berakhir.');
   return session;
@@ -3315,10 +3328,17 @@ function getStudentRecordForAccount_(user) {
   }) || null;
 }
 
-function isActiveStudentPiketSessionAllowed_(record, username) {
-  if (String(record.target || '') !== 'SISWA' || String(record.status || '').toUpperCase() !== 'AKTIF') return false;
-  if (Number(record.expiresAt || 0) <= Date.now()) return false;
-  const now = new Date();
+function hasActivePiketAssignment_(username, at) {
+  const normalizedUsername = String(username || '').trim().toLowerCase();
+  if (!normalizedUsername) return false;
+  const account = getRows_('Users').find(function (item) {
+    return String(item.username || '').trim().toLowerCase() === normalizedUsername;
+  });
+  if (!account || !toBoolean_(account.isActive)) return false;
+  const eligibleRoles = ['GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'KAPROG'];
+  const accountRoles = normalizeRoleList_(account.roles);
+  if (!eligibleRoles.some(function (role) { return accountRoles.indexOf(role) !== -1; })) return false;
+  const now = at instanceof Date ? at : new Date();
   const today = Utilities.formatDate(now, Session.getScriptTimeZone(), 'yyyy-MM-dd');
   const minute = Number(Utilities.formatDate(now, Session.getScriptTimeZone(), 'H')) * 60 +
     Number(Utilities.formatDate(now, Session.getScriptTimeZone(), 'm'));
@@ -3326,7 +3346,7 @@ function isActiveStudentPiketSessionAllowed_(record, username) {
     return String(row.moduleKey || '') === 'presensi.piketAssignments';
   }).map(parseSIAKADPayload_);
   return assignments.some(function (item) {
-    if (String(item.username || '').trim().toLowerCase() !== String(username || '').trim().toLowerCase()) return false;
+    if (String(item.username || '').trim().toLowerCase() !== normalizedUsername) return false;
     if (String(item.status || '') !== 'Aktif' || (String(item.date || '') !== 'ALL' && String(item.date || '') !== today)) return false;
     const start = String(item.startTime || '06:30').split(':').map(Number);
     const end = String(item.endTime || '15:30').split(':').map(Number);
@@ -3334,6 +3354,13 @@ function isActiveStudentPiketSessionAllowed_(record, username) {
     const endMinute = (Number(end[0]) || 0) * 60 + (Number(end[1]) || 0);
     return minute >= startMinute && minute <= endMinute;
   });
+}
+
+function isActiveStudentPiketSessionAllowed_(record, username) {
+  return String(record.target || '') === 'SISWA' &&
+    String(record.status || '').toUpperCase() === 'AKTIF' &&
+    Number(record.expiresAt || 0) > Date.now() &&
+    hasActivePiketAssignment_(username, new Date());
 }
 
 function listSIAKADRecords_(data, user) {
@@ -3557,6 +3584,42 @@ function saveSIAKADRecord_(data, user) {
     if (payloadJson.length > 40000) throw apiError_('PAYLOAD_TOO_LARGE', 'Satu data modul maksimal 40 KB. Simpan berkas di Drive dan tautkan ID/URL-nya.');
     if (rows.length > 1) throw apiError_('DATA_INCONSISTENT', 'Arsip dokumen siswa terduplikasi. Periksa DataSIAKAD sebelum melanjutkan.');
     const existing = rows[0] || null;
+    if (access.key === 'presensi.sessions' && !isAdmin && roles.indexOf('WAKA_KURIKULUM') === -1) {
+      const assignedUsername = String(user.username || '').trim().toLowerCase();
+      if (String(record.target || '') !== 'SISWA' || !hasActivePiketAssignment_(assignedUsername, new Date())) {
+        throw apiError_('FORBIDDEN', 'Hanya Guru Piket yang sedang bertugas dapat mengelola sesi QR siswa.');
+      }
+      if (existing) {
+        const previousSession = parseSIAKADPayload_(existing);
+        const immutableFields = ['id', 'sessionId', 'nonce', 'target', 'action', 'createdAt', 'expiresAt', 'createdBy'];
+        const changedSessionFields = immutableFields.some(function (field) {
+          return JSON.stringify(record[field]) !== JSON.stringify(previousSession[field]);
+        });
+        if (String(previousSession.createdBy || '') !== String(user.userId || '') ||
+            String(previousSession.status || '').toUpperCase() !== 'AKTIF' ||
+            String(record.status || '').toUpperCase() !== 'DITUTUP' ||
+            changedSessionFields) {
+          throw apiError_('FORBIDDEN', 'Guru Piket hanya dapat menutup sesi QR siswa miliknya sendiri yang masih aktif.');
+        }
+        record.closedAt = nowIso_();
+      } else {
+        const sessionId = requiredString_(record.sessionId, 'ID sesi QR', 160);
+        const nonce = String(record.nonce || '').trim();
+        const action = String(record.action || '').toUpperCase();
+        if (sessionId !== record.id || !/^[a-f0-9]{32}$/i.test(nonce) ||
+            ['MASUK', 'PULANG'].indexOf(action) === -1 ||
+            String(record.status || '').toUpperCase() !== 'AKTIF') {
+          throw apiError_('VALIDATION_ERROR', 'Data sesi QR siswa tidak valid.');
+        }
+        record.sessionId = sessionId;
+        record.nonce = nonce;
+        record.action = action;
+        record.status = 'AKTIF';
+        record.createdBy = user.userId;
+        record.createdAt = nowIso_();
+        record.expiresAt = Date.now() + (2 * 60 * 60 * 1000);
+      }
+    }
     if (access.key === 'presensi.piketAssignments') {
       const assignedUsername = requiredString_(record.username, 'Username Guru Piket', 100).toLowerCase();
       const assignedEmployee = getRows_('Users').find(function (item) {
