@@ -4228,9 +4228,11 @@ function validateEntityRecord_(entity, record, existingId) {
       throw apiError_('VALIDATION_ERROR', 'Wali kelas harus merupakan pengguna dengan role WALI_KELAS.');
     }
   } else if (entity === 'Siswa') {
-    requiredString_(record.nis, 'NIS', 30);
-    requiredString_(record.fullName, 'Nama siswa', 150);
-    if (['L', 'P'].indexOf(String(record.gender || '').toUpperCase()) === -1) throw apiError_('VALIDATION_ERROR', 'Jenis kelamin harus L atau P.');
+    record.nis = requiredString_(record.nis, 'NIS', 30);
+    record.fullName = requiredString_(record.fullName, 'Nama siswa', 150).replace(/\\s+/g, ' ');
+    record.gender = String(record.gender || '').trim().toUpperCase();
+    record.classId = requiredString_(record.classId, 'Kelas', 100);
+    if (['L', 'P'].indexOf(record.gender) === -1) throw apiError_('VALIDATION_ERROR', 'Jenis kelamin harus L atau P.');
     const studentClass = findUniqueEntityById_('Kelas', record.classId);
     if (!studentClass || (toBoolean_(record.isActive) && !toBoolean_(studentClass.isActive))) {
       throw apiError_('VALIDATION_ERROR', 'Siswa aktif harus ditempatkan pada kelas yang masih aktif.');
@@ -4269,8 +4271,9 @@ function assertUniqueEntity_(entity, record, existingId) {
   const fields = entity === 'Jurusan' ? ['code'] :
     entity === 'Siswa' ? ['nis'] : [];
   fields.forEach(function (field) {
+    const normalizedValue = String(record[field] || '').trim().toLowerCase();
     const duplicate = getRows_(entity).find(function (row) {
-      return String(row[field]).toLowerCase() === String(record[field]).toLowerCase() &&
+      return String(row[field] || '').trim().toLowerCase() === normalizedValue &&
         String(row[PRIMARY_KEYS[entity]]) !== String(existingId || '');
     });
     if (duplicate) throw apiError_('DUPLICATE', field + ' sudah digunakan.');
