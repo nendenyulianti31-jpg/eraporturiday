@@ -105,7 +105,7 @@ export default function KepalaTUPage() {
   const [letterModal,setLetterModal]=useState(false);
   const [letterCategory,setLetterCategory]=useState(LETTER_CATEGORIES[0].label);
   const [letterType,setLetterType]=useState(LETTER_CATEGORIES[0].items[0][0]);
-  const [letterFields,setLetterFields]=useState({ date: '2026-12-23', recipient: '', identity: '', className: '', purpose: '', notes: '' });
+  const [letterFields,setLetterFields]=useState({ date: todayDateInput(), recipient: '', identity: '', className: '', purpose: '', notes: '' });
   const [letterRequiresSignature,setLetterRequiresSignature]=useState(true);
   const [letterBranding,setLetterBranding]=useState({});
   useEffect(() => {
@@ -347,7 +347,7 @@ export default function KepalaTUPage() {
         <div className="mb-5"><div>Nomor: {printLetter.number||'—'}</div><div>Perihal: {printLetter.letterType||printLetter.title}</div></div>
         <div className="mb-5">Yth.<br/><strong>{printLetter.recipient||'Penerima Surat'}</strong>{printLetter.className?<><br/>{printLetter.className}</>:null}<br/>di Tempat</div>
         <div className="letter-body text-justify">Dengan hormat,{'\n\n'}{printLetter.purpose||'Dengan ini kami menyampaikan keperluan sebagaimana perihal surat tersebut.'}{printLetter.identity?'\n\nIdentitas: '+printLetter.identity:''}{printLetter.notes?'\n\nCatatan: '+printLetter.notes:''}{'\n\n'}Demikian surat ini disampaikan. Atas perhatian dan kerja samanya, kami ucapkan terima kasih.</div>
-        <div className="letter-sign-area mt-8 flex justify-end"><div className="relative w-64 text-center">{printLetter.requiresPrincipalSignature&&<><div>Cimahi, {new Date((printLetter.date||'2026-12-23')+'T00:00:00').toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'})}</div><div>Kepala Sekolah,</div>{letterBranding.principalSignature?.dataUrl?<img src={letterBranding.principalSignature.dataUrl} alt="Tanda tangan Kepala Sekolah" className="letter-signature mx-auto"/>:<div className="h-14"/>}{printLetter.stampEnabled&&letterBranding.schoolStamp?.dataUrl&&<img src={letterBranding.schoolStamp.dataUrl} alt="Cap sekolah" className="letter-stamp"/>}<div><strong>( __________________________ )</strong></div></>}</div></div>
+        <div className="letter-sign-area mt-8 flex justify-end"><div className="relative w-64 text-center">{printLetter.requiresPrincipalSignature&&<><div>Cimahi, {new Date((printLetter.date||todayDateInput())+'T00:00:00').toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'})}</div><div>Kepala Sekolah,</div>{letterBranding.principalSignature?.dataUrl?<img src={letterBranding.principalSignature.dataUrl} alt="Tanda tangan Kepala Sekolah" className="letter-signature mx-auto"/>:<div className="h-14"/>}{printLetter.stampEnabled&&letterBranding.schoolStamp?.dataUrl&&<img src={letterBranding.schoolStamp.dataUrl} alt="Cap sekolah" className="letter-stamp"/>}<div><strong>( __________________________ )</strong></div></>}</div></div>
       </article></div>
     </>}
   </div>;
