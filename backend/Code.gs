@@ -68,7 +68,7 @@ const SIAKAD_MODULE_ACCESS = Object.freeze({
   'stafftu.gtkProfiles': { read: ['ADMIN', 'STAF_TU', 'KEPALA_TU'], write: ['ADMIN', 'STAF_TU'] },
   'stafftu.mutations': { read: ['ADMIN', 'STAF_TU', 'KEPALA_TU'], write: ['ADMIN', 'STAF_TU', 'KEPALA_TU'] },
   'stafftu.letters': { read: ['ADMIN', 'STAF_TU', 'KEPALA_TU'], write: ['ADMIN', 'STAF_TU', 'KEPALA_TU'] },
-  'stafftu.applicants': { read: ['ADMIN', 'STAF_TU', 'KEPALA_TU', 'WAKA_KESISWAAN'], write: ['ADMIN', 'STAF_TU', 'KEPALA_TU', 'WAKA_KESISWAAN'] },
+  'stafftu.applicants': { read: ['ADMIN', 'STAF_TU', 'KEPALA_TU', 'WAKA_KESISWAAN'], write: ['ADMIN', 'STAF_TU', 'KEPALA_TU'] },
   'stafftu.documents': { read: ['ADMIN', 'STAF_TU', 'KEPALA_TU'], write: ['ADMIN', 'STAF_TU'] },
   'stafftu.books': { read: ['ADMIN', 'STAF_TU', 'KEPALA_TU'], write: ['ADMIN', 'STAF_TU'] },
   'stafftu.attendance': { read: ['ADMIN', 'STAF_TU', 'KEPALA_TU'], write: ['ADMIN', 'STAF_TU'] },
@@ -3361,6 +3361,29 @@ function saveSIAKADRecord_(data, user) {
     });
     if (rows.length > 1) throw apiError_('DATA_INCONSISTENT', 'ID data modul terduplikasi.');
     const existing = rows[0] || null;
+    if (access.key === 'stafftu.applicants') {
+      const allowedStatuses = ['Perlu Dilengkapi', 'Menunggu Persetujuan Kepala TU', 'Siap Diajukan', 'Disetujui', 'Ditolak'];
+      const nextStatus = String(record.status || '').trim();
+      if (nextStatus && allowedStatuses.indexOf(nextStatus) === -1) {
+        throw apiError_('VALIDATION_ERROR', 'Status pendaftar tidak dikenal.');
+      }
+      if (existing) {
+        const previousStatus = String(parseSIAKADPayload_(existing).status || '').trim();
+        if (nextStatus && nextStatus !== previousStatus && roles.indexOf('ADMIN') === -1) {
+          const isHeadTuDecision = ['Disetujui', 'Ditolak', 'Perlu Dilengkapi'].indexOf(nextStatus) !== -1;
+          const isStaffTuSubmission = roles.indexOf('STAF_TU') !== -1 && ['Menunggu Persetujuan Kepala TU', 'Siap Diajukan'].indexOf(nextStatus) !== -1;
+          if (isHeadTuDecision && roles.indexOf('KEPALA_TU') === -1) {
+            throw apiError_('FORBIDDEN', 'Keputusan verifikasi SPMB hanya dapat diberikan oleh Kepala TU.');
+          }
+          if (!isHeadTuDecision && !isStaffTuSubmission) {
+            throw apiError_('FORBIDDEN', 'Perubahan status SPMB tidak diizinkan untuk peran ini.');
+          }
+        }
+      } else if (roles.indexOf('ADMIN') === -1 && roles.indexOf('STAF_TU') !== -1 &&
+          ['Perlu Dilengkapi', 'Menunggu Persetujuan Kepala TU', 'Siap Diajukan'].indexOf(nextStatus) === -1) {
+        throw apiError_('FORBIDDEN', 'Staf TU hanya dapat mengirim pendaftar untuk verifikasi Kepala TU.');
+      }
+    }
     if (access.key === 'stafftu.applicants' && existing) {
       const previousApplicant = parseSIAKADPayload_(existing);
       if (String(previousApplicant.status || '').trim().toLowerCase() === 'diterima') {
