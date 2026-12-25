@@ -10,6 +10,7 @@ on:
       - '.github/workflows/preview-dependency-audit.yml'
   push:
     branches:
+      - preview/layout-referensi-semua-role
       - preview/staf-tu-student-master-api
     paths:
       - 'frontend/package.json'
