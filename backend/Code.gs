@@ -2778,7 +2778,7 @@ function acceptStaffTuApplicant_(data, user) {
           updatedAt: now,
           updatedBy: user.fullName || user.username || user.userId
         };
-        appendRecords_('DataSIAKAD', [{
+        const archiveRow = {
           recordId: archiveRecordId,
           moduleKey: 'stafftu.documents',
           payloadJson: JSON.stringify(studentDocuments),
@@ -2786,11 +2786,24 @@ function acceptStaffTuApplicant_(data, user) {
           createdBy: user.userId,
           updatedAt: now,
           updatedBy: user.userId
-        }]);
-        addLog_(user, 'BACKFILL_SPMB_DOCUMENT_ARCHIVE', 'Siswa', applicant.studentId, {
-          applicantId: applicantId,
-          nis: studentDocuments.nis
-        });
+        };
+        appendRecords_('DataSIAKAD', [archiveRow]);
+        try {
+          addLog_(user, 'BACKFILL_SPMB_DOCUMENT_ARCHIVE', 'Siswa', applicant.studentId, {
+            applicantId: applicantId,
+            nis: studentDocuments.nis
+          });
+        } catch (auditError) {
+          try {
+            const insertedRows = staffTuFindStudentDocumentArchiveRows_(applicant.studentId);
+            insertedRows.forEach(function (row) {
+              if (String(row.recordId || '') === archiveRecordId) deleteRecord_('DataSIAKAD', row._rowNumber);
+            });
+          } catch (rollbackError) {
+            throw apiError_('SAVE_INCONSISTENT', 'Arsip dokumen berhasil dibuat tetapi audit gagal dan pemulihan otomatis tidak tuntas. Periksa arsip siswa.');
+          }
+          throw auditError;
+        }
       }
       return { applicant: applicant, student: existingStudent, alreadyAccepted: true,
         archiveCreated: archiveRows.length === 0 };
