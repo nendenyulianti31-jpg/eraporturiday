@@ -3573,12 +3573,12 @@ function saveSIAKADRecord_(data, user) {
         throw apiError_('VALIDATION_ERROR', 'Penugasan Guru Piket hanya dapat diberikan kepada akun GTK/pegawai aktif.');
       }
       const dutyDate = String(record.date || '').trim();
-      if (dutyDate !== 'ALL' && !/^\\d{4}-\\d{2}-\\d{2}$/.test(dutyDate)) {
+      if (dutyDate !== 'ALL' && !/^\d{4}-\d{2}-\d{2}$/.test(dutyDate)) {
         throw apiError_('VALIDATION_ERROR', 'Tanggal Guru Piket harus menggunakan format kalender yang valid.');
       }
       const startTime = String(record.startTime || '').trim();
       const endTime = String(record.endTime || '').trim();
-      const validTime = /^(?:[01]\\d|2[0-3]):[0-5]\\d$/;
+      const validTime = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
       if (!validTime.test(startTime) || !validTime.test(endTime) || startTime >= endTime) {
         throw apiError_('VALIDATION_ERROR', 'Rentang jam Guru Piket tidak valid. Jam selesai harus setelah jam mulai.');
       }
