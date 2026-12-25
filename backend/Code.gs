@@ -2972,7 +2972,6 @@ function savePresensiRecord_(record, user) {
         String(existing.date || '') === String(record.date || '') &&
         String(existing.target || '') === String(record.target || '');
       if (!samePersonDateTarget) return false;
-      if (String(record.target || '') === 'PKL') return true;
       return String(existing.action || '') === String(record.action || '');
     });
     if (sameAttendanceAlreadyExists) {
@@ -3362,18 +3361,32 @@ function submitPklPresensi_(data, user) {
   }
   if (!storedInAttendanceFolder) throw apiError_('FORBIDDEN', 'Berkas selfie tidak berada di folder bukti presensi sekolah.');
   const date = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
-  const prior = getPresensiModuleRows_('presensi.records').some(function (row) {
-    return String(row.personId || '') === String(person.personId) && String(row.date || '') === date && String(row.target || '') === 'PKL';
+  const action = String(data.action || '').trim().toUpperCase();
+  if (['MASUK', 'PULANG'].indexOf(action) === -1) {
+    throw apiError_('VALIDATION_ERROR', 'Jenis presensi PKL harus Masuk atau Pulang.');
+  }
+  const todayRecords = getPresensiModuleRows_('presensi.records').filter(function (row) {
+    return String(row.personId || '') === String(person.personId) &&
+      String(row.date || '') === date && String(row.target || '') === 'PKL';
   });
-  if (prior) throw apiError_('DUPLICATE_ATTENDANCE', 'Presensi PKL hari ini sudah tercatat.');
+  if (todayRecords.some(function (row) { return String(row.action || '').toUpperCase() === action; })) {
+    throw apiError_('DUPLICATE_ATTENDANCE', 'Presensi PKL ' + action.toLowerCase() + ' hari ini sudah tercatat.');
+  }
+  if (action === 'PULANG' && !todayRecords.some(function (row) { return String(row.action || '').toUpperCase() === 'MASUK'; })) {
+    throw apiError_('ATTENDANCE_ORDER', 'Presensi Pulang hanya dapat dicatat setelah presensi Masuk pada hari yang sama.');
+  }
+  const workHours = Number(data.workHours || 8);
+  if (!Number.isFinite(workHours) || workHours < 1 || workHours > 16) {
+    throw apiError_('VALIDATION_ERROR', 'Durasi kerja PKL harus antara 1 sampai 16 jam.');
+  }
   const now = nowIso_();
   const record = Object.assign({}, person, {
-    id: makeId_(), date: date, timestamp: now, at: now, target: 'PKL', action: 'HARIAN', status: 'HADIR',
+    id: makeId_(), date: date, timestamp: now, at: now, target: 'PKL', action: action, status: 'HADIR',
     channel: 'GPS + SELFIE PKL', siteId: siteId, partnerName: site.name || '',
     latitude: lat, longitude: lng, locationAccuracy: Number.isFinite(accuracy) ? accuracy : null,
     distanceMeters: Math.round(distance), selfieFileId: selfieFileId,
     selfieUrl: 'https://drive.google.com/uc?export=view&id=' + encodeURIComponent(selfieFileId),
-    activityNote: String(data.note || '').slice(0, 500),
+    workHours: workHours, activityNote: String(data.note || '').slice(0, 500),
     locationVerified: true, actorUserId: user.userId
   });
   return savePresensiRecord_(record, user);
