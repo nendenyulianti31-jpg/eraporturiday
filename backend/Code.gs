@@ -3812,11 +3812,11 @@ function saveSIAKADRecord_(data, user) {
         const previousMutation = parseSIAKADPayload_(existing);
         const previousStatus = String(previousMutation.status || '').trim();
         const nextStatus = String(record.status || '').trim();
-        if (roles.indexOf('KEPALA_TU') !== -1 && !isAdmin) {
-          const allowedDecisions = ['Disetujui', 'Ditolak', 'Perlu Dilengkapi'];
-          if (previousStatus !== 'Menunggu Persetujuan Kepala TU' || allowedDecisions.indexOf(nextStatus) === -1) {
-            throw apiError_('CONFLICT', 'Pengajuan mutasi ini tidak sedang menunggu keputusan Kepala TU atau status keputusan tidak valid.');
-          }
+        const allowedDecisions = ['Disetujui', 'Ditolak', 'Perlu Dilengkapi'];
+        const isHeadTuDecision = roles.indexOf('KEPALA_TU') !== -1 &&
+          previousStatus === 'Menunggu Persetujuan Kepala TU' &&
+          allowedDecisions.indexOf(nextStatus) !== -1;
+        if (isHeadTuDecision) {
           const editableDecisionFields = ['status', 'approvalNote', 'decidedAt', 'decidedBy'];
           const allMutationKeys = Object.keys(previousMutation).concat(Object.keys(record)).filter(function (key, index, list) {
             return list.indexOf(key) === index;
