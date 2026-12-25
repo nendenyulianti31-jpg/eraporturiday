@@ -2614,12 +2614,15 @@ function staffTuCompleteOutboundMutation_(data, user) {
       if (!toBoolean_(student.isActive)) return { record: mutation, student: student, unchanged: true };
       throw apiError_('DATA_INCONSISTENT', 'Pengajuan sudah ditandai selesai tetapi siswa masih aktif. Periksa data sebelum mengulang.');
     }
-    if (!toBoolean_(student.isActive)) {
-      throw apiError_('CONFLICT', 'Siswa sudah Nonaktif. Periksa status pengajuan sebelum menandai tindak lanjut.');
+    const wasAlreadyInactive = !toBoolean_(student.isActive);
+    if (wasAlreadyInactive && !toBoolean_(data.confirmAlreadyInactive)) {
+      throw apiError_('CONFIRMATION_REQUIRED', 'Siswa sudah Nonaktif. Konfirmasikan penautan ke arsip sebelum menyelesaikan pengajuan mutasi.');
     }
 
     const now = nowIso_();
-    const updatedStudent = Object.assign({}, student, { isActive: false, updatedAt: now });
+    const updatedStudent = wasAlreadyInactive
+      ? Object.assign({}, student)
+      : Object.assign({}, student, { isActive: false, updatedAt: now });
     const updatedMutation = Object.assign({}, mutation, {
       followUpStudentId: String(student.studentId),
       followUpAt: now,
@@ -2632,12 +2635,14 @@ function staffTuCompleteOutboundMutation_(data, user) {
     let studentUpdated = false;
     let mutationUpdated = false;
     try {
-      writeRecord_('Siswa', student._rowNumber, updatedStudent);
-      studentUpdated = true;
+      if (!wasAlreadyInactive) {
+        writeRecord_('Siswa', student._rowNumber, updatedStudent);
+        studentUpdated = true;
+      }
       writeRecord_('DataSIAKAD', mutationRow._rowNumber, updatedMutationRow);
       mutationUpdated = true;
-      addLog_(user, 'COMPLETE_OUTBOUND_MUTATION', 'DataSIAKAD', recordId, {
-        studentId: student.studentId, nis: nis, type: type
+      addLog_(user, wasAlreadyInactive ? 'LINK_INACTIVE_OUTBOUND_MUTATION' : 'COMPLETE_OUTBOUND_MUTATION', 'DataSIAKAD', recordId, {
+        studentId: student.studentId, nis: nis, type: type, alreadyInactive: wasAlreadyInactive
       });
     } catch (error) {
       let rollbackError = null;
