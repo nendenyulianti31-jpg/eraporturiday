@@ -3507,8 +3507,6 @@ function saveSIAKADRecord_(data, user) {
         delete record[field];
       });
     }
-    const payloadJson = JSON.stringify(record);
-    if (payloadJson.length > 40000) throw apiError_('PAYLOAD_TOO_LARGE', 'Satu data modul maksimal 40 KB. Simpan berkas di Drive dan tautkan ID/URL-nya.');
     let rows;
     if (access.key === 'stafftu.documents') {
       const studentId = requiredString_(record.studentId || record.id, 'ID siswa', 160);
@@ -3527,6 +3525,8 @@ function saveSIAKADRecord_(data, user) {
         return String(row.moduleKey) === access.key && String(row.recordId) === recordId;
       });
     }
+    const payloadJson = JSON.stringify(record);
+    if (payloadJson.length > 40000) throw apiError_('PAYLOAD_TOO_LARGE', 'Satu data modul maksimal 40 KB. Simpan berkas di Drive dan tautkan ID/URL-nya.');
     if (rows.length > 1) throw apiError_('DATA_INCONSISTENT', 'Arsip dokumen siswa terduplikasi. Periksa DataSIAKAD sebelum melanjutkan.');
     const existing = rows[0] || null;
     if (access.key === 'stafftu.applicants') {
