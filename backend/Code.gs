@@ -3806,30 +3806,65 @@ function saveSIAKADRecord_(data, user) {
         }
       }
     }
-    if (access.key === 'stafftu.mutations' && roles.indexOf('ADMIN') === -1) {
-      if (!existing) {
+    if (access.key === 'stafftu.mutations') {
+      if (!existing && !isAdmin) {
         throw apiError_('FORBIDDEN', 'Hanya Admin/Operator Dapodik yang dapat membuat pengajuan mutasi.');
       }
-      if (roles.indexOf('KEPALA_TU') === -1) {
-        throw apiError_('FORBIDDEN', 'Hanya Kepala TU yang dapat memutuskan pengajuan mutasi.');
-      }
-      const previousMutation = parseSIAKADPayload_(existing);
-      const previousStatus = String(previousMutation.status || '').trim();
-      const nextStatus = String(record.status || '').trim();
-      const allowedDecisions = ['Disetujui', 'Ditolak', 'Perlu Dilengkapi'];
-      if (previousStatus !== 'Menunggu Persetujuan Kepala TU' || allowedDecisions.indexOf(nextStatus) === -1) {
-        throw apiError_('CONFLICT', 'Pengajuan mutasi ini tidak sedang menunggu keputusan Kepala TU atau status keputusan tidak valid.');
-      }
-      const editableDecisionFields = ['status', 'approvalNote', 'decidedAt', 'decidedBy'];
-      const allMutationKeys = Object.keys(previousMutation).concat(Object.keys(record)).filter(function (key, index, list) {
-        return list.indexOf(key) === index;
-      });
-      const changedOutsideDecision = allMutationKeys.some(function (key) {
-        return editableDecisionFields.indexOf(key) === -1 &&
-          JSON.stringify(previousMutation[key]) !== JSON.stringify(record[key]);
-      });
-      if (changedOutsideDecision) {
-        throw apiError_('FORBIDDEN', 'Kepala TU hanya dapat mengubah keputusan dan catatan persetujuan, bukan isi pengajuan mutasi.');
+      if (existing) {
+        const previousMutation = parseSIAKADPayload_(existing);
+        const previousStatus = String(previousMutation.status || '').trim();
+        const nextStatus = String(record.status || '').trim();
+        if (roles.indexOf('KEPALA_TU') !== -1 && !isAdmin) {
+          const allowedDecisions = ['Disetujui', 'Ditolak', 'Perlu Dilengkapi'];
+          if (previousStatus !== 'Menunggu Persetujuan Kepala TU' || allowedDecisions.indexOf(nextStatus) === -1) {
+            throw apiError_('CONFLICT', 'Pengajuan mutasi ini tidak sedang menunggu keputusan Kepala TU atau status keputusan tidak valid.');
+          }
+          const editableDecisionFields = ['status', 'approvalNote', 'decidedAt', 'decidedBy'];
+          const allMutationKeys = Object.keys(previousMutation).concat(Object.keys(record)).filter(function (key, index, list) {
+            return list.indexOf(key) === index;
+          });
+          const changedOutsideDecision = allMutationKeys.some(function (key) {
+            return editableDecisionFields.indexOf(key) === -1 &&
+              JSON.stringify(previousMutation[key]) !== JSON.stringify(record[key]);
+          });
+          if (changedOutsideDecision) {
+            throw apiError_('FORBIDDEN', 'Kepala TU hanya dapat mengubah keputusan dan catatan persetujuan, bukan isi pengajuan mutasi.');
+          }
+        } else if (isAdmin) {
+          if (previousStatus !== 'Perlu Dilengkapi' || nextStatus !== 'Menunggu Persetujuan Kepala TU') {
+            throw apiError_('CONFLICT', 'Pengajuan ulang hanya diizinkan untuk mutasi berstatus Perlu Dilengkapi.');
+          }
+          const editableSubmissionFields = ['date', 'student', 'studentName', 'nis', 'className', 'type', 'destination', 'parentName', 'reason', 'attachmentName', 'attachmentDocument', 'status'];
+          const allKeys = Object.keys(previousMutation).concat(Object.keys(record)).filter(function (key, index, list) {
+            return list.indexOf(key) === index;
+          });
+          const changedOutsideSubmission = allKeys.some(function (key) {
+            return editableSubmissionFields.indexOf(key) === -1 &&
+              JSON.stringify(previousMutation[key]) !== JSON.stringify(record[key]);
+          });
+          if (changedOutsideSubmission) {
+            throw apiError_('FORBIDDEN', 'Pengajuan ulang hanya boleh memperbarui isi pengajuan dan surat permohonan.');
+          }
+          ['date', 'studentName', 'type', 'destination', 'parentName', 'reason'].forEach(function (field) {
+            requiredString_(record[field], field, 500);
+          });
+          if (!record.attachmentDocument || !record.attachmentDocument.fileId ||
+              String(record.attachmentDocument.fileId) === String(previousMutation.attachmentDocument && previousMutation.attachmentDocument.fileId || '')) {
+            throw apiError_('VALIDATION_ERROR', 'Surat permohonan terbaru wajib diunggah sebelum pengajuan ulang.');
+          }
+          record.revisionHistory = (Array.isArray(previousMutation.revisionHistory) ? previousMutation.revisionHistory : []).concat([{
+            submittedAt: nowIso_(),
+            submittedBy: user.userId,
+            previousStatus: previousStatus,
+            previousAttachmentDocument: previousMutation.attachmentDocument || null,
+            previousApprovalNote: previousMutation.approvalNote || ''
+          }]).slice(-20);
+          record.approvalNote = '';
+          record.decidedAt = '';
+          record.decidedBy = '';
+        } else {
+          throw apiError_('FORBIDDEN', 'Hanya Kepala TU yang dapat memutuskan mutasi, dan Admin/Operator Dapodik hanya dapat mengajukan ulang status Perlu Dilengkapi.');
+        }
       }
     }
     if (access.key === 'stafftu.applicants') {
