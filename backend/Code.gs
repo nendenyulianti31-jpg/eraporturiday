@@ -72,6 +72,8 @@ const SIAKAD_MODULE_ACCESS = Object.freeze({
   'stafftu.documents': { read: ['ADMIN', 'STAF_TU', 'KEPALA_TU'], write: ['ADMIN', 'STAF_TU'] },
   'stafftu.books': { read: ['ADMIN', 'STAF_TU', 'KEPALA_TU'], write: ['ADMIN', 'STAF_TU'] },
   'stafftu.attendance': { read: ['ADMIN', 'STAF_TU', 'KEPALA_TU'], write: ['ADMIN', 'STAF_TU'] },
+  'stafftu.assets': { read: ['ADMIN', 'STAF_TU', 'KEPALA_TU'], write: ['ADMIN', 'STAF_TU'] },
+  'stafftu.roomBookings': { read: ['ADMIN', 'STAF_TU', 'KEPALA_TU'], write: ['ADMIN', 'STAF_TU'] },
   'stafftu.tasks': { read: ['ADMIN', 'STAF_TU', 'KEPALA_TU'], write: ['ADMIN', 'STAF_TU', 'KEPALA_TU'] },
   'kepalatu.workspace': { read: ['ADMIN', 'KEPALA_TU'], write: ['ADMIN', 'KEPALA_TU'] },
   'kepalatu.letterBranding': { read: ['ADMIN', 'KEPALA_TU'], write: ['ADMIN', 'KEPALA_TU'] },
