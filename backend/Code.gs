@@ -2513,7 +2513,12 @@ function uploadStaffTuDocument_(data, user) {
   let file;
   try { file = getLoginImageFolder_().createFile(Utilities.newBlob(bytes, match[1], safeName)); }
   catch (error) { throw apiError_('DRIVE_UPLOAD_FAILED', 'Berkas gagal disimpan ke Google Drive sekolah.'); }
-  file.setDescription('SIAKAD_STAF_TU_DOCUMENT:' + String(user.userId || ''));
+  try {
+    file.setDescription('SIAKAD_STAF_TU_DOCUMENT:' + String(user.userId || ''));
+  } catch (error) {
+    try { file.setTrashed(true); } catch (cleanupError) { console.warn('Berkas gagal dibersihkan setelah penanda keamanan gagal.'); }
+    throw apiError_('DRIVE_UPLOAD_FAILED', 'Berkas gagal diamankan setelah diunggah ke Google Drive sekolah.');
+  }
   try {
     addLog_(user, 'UPLOAD', 'DokumenStafTU', file.getId(), { fileName: safeName, mimeType: match[1], size: bytes.length });
   } catch (error) {
@@ -7454,6 +7459,8 @@ function staffTuListStudents_() {
       jurusanId: classRecord.jurusanId,
       majorCode: major.code || '',
       majorName: major.name || '',
+      tingkat: String(classRecord.tingkat || ''),
+      academicYear: String(classRecord.academicYear || ''),
       isActive: toBoolean_(classRecord.isActive)
     };
     classById[String(item.classId)] = item;
