@@ -2617,8 +2617,61 @@ function acceptStaffTuApplicant_(data, user) {
 
     if (String(applicant.status || '') === 'Diterima' && applicant.studentId) {
       const existingStudent = findUniqueEntityById_('Siswa', applicant.studentId);
-      if (existingStudent) return { applicant: applicant, student: existingStudent, alreadyAccepted: true };
-      throw apiError_('DATA_INCONSISTENT', 'Pendaftar sudah diterima tetapi data master siswanya tidak ditemukan.');
+      if (!existingStudent) {
+        throw apiError_('DATA_INCONSISTENT', 'Pendaftar sudah diterima tetapi data master siswanya tidak ditemukan.');
+      }
+
+      // Backfill arsip untuk penerimaan lama yang terjadi sebelum arsip dokumen
+      // otomatis dibuat. Baris yang sudah ada tidak pernah ditimpa.
+      const archiveRecordId = 'stafftu.documents::' + applicant.studentId;
+      const archiveRows = getRows_('DataSIAKAD').filter(function (row) {
+        return String(row.moduleKey) === 'stafftu.documents' &&
+          String(row.recordId) === archiveRecordId;
+      });
+      if (archiveRows.length > 1) {
+        throw apiError_('DATA_INCONSISTENT', 'Arsip dokumen siswa terduplikasi. Periksa DataSIAKAD sebelum melanjutkan.');
+      }
+      if (!archiveRows.length) {
+        const sourceFiles = applicant.docFiles || {};
+        ['kk', 'akta', 'ijazah', 'photo'].forEach(function (key) {
+          const document = sourceFiles[key];
+          if (document && document.fileId) assertStaffTuDocumentUpload_(document);
+        });
+        const sourceDocs = applicant.docs || {};
+        const now = nowIso_();
+        const studentDocuments = {
+          id: applicant.studentId,
+          studentId: applicant.studentId,
+          nis: existingStudent.nis || applicant.generatedNis || '',
+          fullName: existingStudent.fullName || applicant.fullName || '',
+          documents: {
+            kk: Boolean(sourceDocs.kk),
+            akta: Boolean(sourceDocs.akta),
+            ijazah: Boolean(sourceDocs.ijazah),
+            photo: Boolean(sourceDocs.photo)
+          },
+          files: sourceFiles,
+          sourceApplicantId: applicantId,
+          createdAt: now,
+          updatedAt: now,
+          updatedBy: user.fullName || user.username || user.userId
+        };
+        appendRecords_('DataSIAKAD', [{
+          recordId: archiveRecordId,
+          moduleKey: 'stafftu.documents',
+          payloadJson: JSON.stringify(studentDocuments),
+          createdAt: now,
+          createdBy: user.userId,
+          updatedAt: now,
+          updatedBy: user.userId
+        }]);
+        addLog_(user, 'BACKFILL_SPMB_DOCUMENT_ARCHIVE', 'Siswa', applicant.studentId, {
+          applicantId: applicantId,
+          nis: studentDocuments.nis
+        });
+      }
+      return { applicant: applicant, student: existingStudent, alreadyAccepted: true,
+        archiveCreated: archiveRows.length === 0 };
     }
     if (String(applicant.status || '') !== 'Disetujui') {
       throw apiError_('CONFLICT', 'Pendaftar harus disetujui Kepala TU sebelum ditetapkan sebagai siswa.');
