@@ -4132,8 +4132,20 @@ function saveSIAKADRecord_(data, user) {
             throw apiError_('FORBIDDEN', 'Kepala TU hanya dapat mengubah keputusan dan catatan verifikasi SPMB, bukan data pendaftar atau berkasnya.');
           }
         } else if (roles.indexOf('ADMIN') === -1 && roles.indexOf('STAF_TU') !== -1 &&
-            ['Menunggu Persetujuan Kepala TU', 'Siap Diajukan', 'Disetujui', 'Ditolak'].indexOf(previousStatus) !== -1) {
+            ['Menunggu Persetujuan Kepala TU', 'Disetujui', 'Ditolak'].indexOf(previousStatus) !== -1) {
           throw apiError_('FORBIDDEN', 'Data pendaftar yang sedang menunggu keputusan atau sudah diputuskan tidak dapat diubah oleh Staf TU. Jika perlu perbaikan, minta Kepala TU mengembalikan pendaftar ke status Perlu Dilengkapi.');
+        } else if (roles.indexOf('ADMIN') === -1 && roles.indexOf('STAF_TU') !== -1 && previousStatus === 'Siap Diajukan') {
+          const submissionFields = ['status', 'approvalNote'];
+          const applicantKeys = Object.keys(previousApplicant).concat(Object.keys(record)).filter(function (key, index, list) {
+            return list.indexOf(key) === index;
+          });
+          const changedOutsideSubmission = applicantKeys.some(function (key) {
+            return submissionFields.indexOf(key) === -1 &&
+              JSON.stringify(previousApplicant[key]) !== JSON.stringify(record[key]);
+          });
+          if (nextStatus !== 'Menunggu Persetujuan Kepala TU' || changedOutsideSubmission) {
+            throw apiError_('FORBIDDEN', 'Pendaftar yang siap diajukan hanya dapat dikirim ke antrean persetujuan Kepala TU tanpa mengubah identitas atau berkas.');
+          }
         } else if (nextStatus && nextStatus !== previousStatus && roles.indexOf('ADMIN') === -1) {
           const isStaffTuSubmission = roles.indexOf('STAF_TU') !== -1 &&
             ['Menunggu Persetujuan Kepala TU', 'Siap Diajukan'].indexOf(nextStatus) !== -1;
