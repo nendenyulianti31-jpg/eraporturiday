@@ -558,7 +558,7 @@ export default function BendaharaPage() {
     .reduce((sum, line) => sum + Number(line.amount || 0), 0);
   const payrollNetPreview = payrollEarningsPreview - payrollDeductionsPreview;
 
-  function savePayroll() {
+  async function savePayroll() {
     const employeeName = payrollForm.employeeName.trim();
     if (!employeeName) { notify('Nama pegawai wajib diisi.'); return; }
     if (!payrollForm.period) { notify('Periode penggajian wajib dipilih.'); return; }
@@ -569,7 +569,7 @@ export default function BendaharaPage() {
     if (deductions > earnings) { notify('Total potongan tidak boleh melebihi total pendapatan.'); return; }
     const duplicate = payrolls.some((item) => item.employeeName.toLowerCase() === employeeName.toLowerCase() && item.period === payrollForm.period);
     if (duplicate) { notify('Penggajian pegawai tersebut untuk periode ini sudah dibuat.'); return; }
-    setPayrolls((current) => [{
+    const result = await setPayrolls((current) => [{
       id: 'PGJ-' + payrollForm.period.replace('-', '') + '-' + String(Date.now()).slice(-6),
       employeeName, employeeId: payrollForm.employeeId, identity: payrollForm.identity.trim(), identityType: payrollForm.identityType, position: payrollForm.position.trim(),
       period: payrollForm.period, notes: payrollForm.notes.trim(), lines,
@@ -577,18 +577,20 @@ export default function BendaharaPage() {
       paymentDate: '', paymentMethod: '', receiptStatus: 'Belum Ditandatangani', createdAt: todayISO(),
       teachingJp: Number(payrollForm.jp || 0), attendanceDays: getEmployeeAttendanceSummary(employeeName, payrollForm.period).presentDays
     }, ...current]);
+    if (!result?.ok) return;
     setPayrollComposerOpen(false);
     notify('Gaji bulanan tersimpan ke Google Sheets.');
   }
 
-  function decideAttendance(row, decision) {
+  async function decideAttendance(row, decision) {
     const label = decision === 'LAYAK' ? 'Layak Dibayar' : 'Tidak Layak';
     const note = window.prompt('Catatan verifikasi ' + row.employeeName + ' · ' + dateLabel(row.date) + ' (opsional):', '');
     if (note === null) return;
-    setAttendanceDecisions((current) => ({
+    const result = await setAttendanceDecisions((current) => ({
       ...current,
       [row.key]: { decision, note: note.trim(), reviewedBy: 'Bendahara', reviewedAt: new Date().toISOString() }
     }));
+    if (!result?.ok) return;
     notify('Status honor kehadiran disimpan di Google Sheets: ' + label + '.');
   }
 
@@ -598,47 +600,51 @@ export default function BendaharaPage() {
     setPokjaComposerOpen(true);
   }
 
-  function savePokjaPayment() {
+  async function savePokjaPayment() {
     const tariff = honorRates.find((item) => item.id === pokjaForm.typeId && item.kind === 'pokja');
     if (!tariff || !pokjaForm.employeeName.trim()) { notify('Pilih jenis Pokja dan isi nama pegawai.'); return; }
     const rate = Number(pokjaForm.rate || tariff.rate || 0);
     const quantity = Number(pokjaForm.quantity || 1);
     if (rate <= 0 || quantity <= 0) { notify('Tarif dan volume penugasan Pokja harus lebih dari nol.'); return; }
-    setPokjaPayments((current) => [{
+    const result = await setPokjaPayments((current) => [{
       id: 'PKJ-' + String(Date.now()).slice(-7), typeId: tariff.id, typeName: tariff.name,
       eventName: pokjaForm.eventName.trim() || tariff.name, date: pokjaForm.date,
       employeeName: pokjaForm.employeeName.trim(), duty: pokjaForm.duty.trim(),
       quantity, rate, amount: quantity * rate, status: 'Menunggu Pembayaran', paymentDate: ''
     }, ...current]);
+    if (!result?.ok) return;
     setPokjaComposerOpen(false);
     notify('Penugasan Pokja dicatat. Honor hanya muncul untuk event ini.');
   }
 
-  function markPokjaPaid(item) {
-    setPokjaPayments((current) => current.map((row) => row.id === item.id
+  async function markPokjaPaid(item) {
+    const result = await setPokjaPayments((current) => current.map((row) => row.id === item.id
       ? { ...row, status: 'Sudah Dibayar', paymentDate: todayISO() } : row));
+    if (!result?.ok) return;
     notify('Pembayaran honor Pokja ditandai selesai.');
   }
 
-  function markPayrollPaid(payroll) {
+  async function markPayrollPaid(payroll) {
     if (payroll.status === 'Sudah Dibayar') { notify('Penggajian ini sudah ditandai dibayar.'); return; }
     const method = window.prompt('Metode pembayaran (Tunai / Transfer bank):', 'Transfer bank');
     if (method === null) return;
     const date = window.prompt('Tanggal pembayaran (YYYY-MM-DD):', todayISO());
     if (date === null) return;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { notify('Format tanggal harus YYYY-MM-DD.'); return; }
-    setPayrolls((current) => current.map((item) => item.id === payroll.id
+    const result = await setPayrolls((current) => current.map((item) => item.id === payroll.id
       ? { ...item, status: 'Sudah Dibayar', paymentDate: date, paymentMethod: method.trim() || 'Tunai' }
       : item));
+    if (!result?.ok) return;
     notify('Status penggajian ditandai sudah dibayar.');
   }
 
-  function markReceiptSigned(payroll) {
+  async function markReceiptSigned(payroll) {
     if (payroll.status !== 'Sudah Dibayar') { notify('Tanda terima baru dapat disahkan setelah pembayaran dilakukan.'); return; }
     if (!window.confirm('Pastikan lembar tanda terima fisik sudah ditandatangani penerima dan dikembalikan. Tandai sudah diterima?')) return;
-    setPayrolls((current) => current.map((item) => item.id === payroll.id
+    const result = await setPayrolls((current) => current.map((item) => item.id === payroll.id
       ? { ...item, receiptStatus: 'Sudah Ditandatangani', receiptSignedAt: todayISO() }
       : item));
+    if (!result?.ok) return;
     notify('Status tanda terima diperbarui.');
   }
 
@@ -672,10 +678,12 @@ export default function BendaharaPage() {
       if (duplicate) { notify('Nama komponen honor sudah ada.'); return; }
       const next = { ...values, name, defaultAmount: Number(values.defaultAmount || 0) };
       if (modal.kind === 'honorComponent') {
-        setHonorComponents((current) => [{ ...next, id: 'HON-' + String(Date.now()).slice(-6) }, ...current]);
+        const result = await setHonorComponents((current) => [{ ...next, id: 'HON-' + String(Date.now()).slice(-6) }, ...current]);
+        if (!result?.ok) return;
         notify('Komponen honor ditambahkan.');
       } else {
-        setHonorComponents((current) => current.map((item) => item.id === modal.record.id ? { ...item, ...next } : item));
+        const result = await setHonorComponents((current) => current.map((item) => item.id === modal.record.id ? { ...item, ...next } : item));
+        if (!result?.ok) return;
         notify('Komponen honor diperbarui.');
       }
     }
@@ -686,10 +694,12 @@ export default function BendaharaPage() {
       if (duplicate) { notify('Nama tarif sudah digunakan.'); return; }
       const next = { ...values, name, amount: Number(values.amount || 0) };
       if (modal.kind === 'tariff') {
-        setTariffs((current) => [{ ...next, id: 'TRF-' + String(Date.now()).slice(-6) }, ...current]);
+        const result = await setTariffs((current) => [{ ...next, id: 'TRF-' + String(Date.now()).slice(-6) }, ...current]);
+        if (!result?.ok) return;
         notify('Tarif pembayaran tersimpan ke Google Sheets.');
       } else {
-        setTariffs((current) => current.map((item) => item.id === modal.record.id ? { ...item, ...next } : item));
+        const result = await setTariffs((current) => current.map((item) => item.id === modal.record.id ? { ...item, ...next } : item));
+        if (!result?.ok) return;
         notify('Tarif pembayaran diperbarui di Google Sheets.');
       }
     }
@@ -699,11 +709,12 @@ export default function BendaharaPage() {
       if (!student) { notify('Data siswa tidak ditemukan di Google Sheets.'); return; }
       const duplicate = bills.some((item) => item.student === student.student && item.item === values.item && item.period.toLowerCase() === String(values.period).toLowerCase());
       if (duplicate) { notify('Tagihan untuk siswa, jenis, dan periode tersebut sudah ada.'); return; }
-      setBills((current) => [{
+      const result = await setBills((current) => [{
         id: 'TAG-' + String(values.dueDate || todayISO()).slice(0, 4) + '-' + String(Date.now()).slice(-6),
         student: student.student, nis: student.nis, className: student.className, item: values.item,
         period: values.period, amount: Number(values.amount), paidAmount: 0, dueDate: values.dueDate
       }, ...current]);
+      if (!result?.ok) return;
       notify('Tagihan siswa tersimpan ke Google Sheets.');
     }
 
@@ -717,7 +728,8 @@ export default function BendaharaPage() {
         item: values.item, period: values.period, amount: Number(values.amount), paidAmount: 0, dueDate: values.dueDate
       }));
       if (!newBills.length) { notify('Tidak ada siswa baru yang perlu ditagihkan pada kelas tersebut.'); return; }
-      setBills((current) => [...newBills, ...current]);
+      const result = await setBills((current) => [...newBills, ...current]);
+      if (!result?.ok) return;
       notify(newBills.length + ' tagihan tersimpan ke Google Sheets untuk ' + values.className + '.');
     }
 
@@ -730,20 +742,21 @@ export default function BendaharaPage() {
       }
       const duplicateReference = payments.some((item) => item.reference && item.reference.toLowerCase() === String(values.reference || '').trim().toLowerCase());
       if (duplicateReference) { notify('Nomor referensi transaksi sudah pernah digunakan.'); return; }
-      setPayments((current) => [{
+      const result = await setPayments((current) => [{
         id: 'BYR-' + String(values.date || todayISO()).slice(0, 4) + '-' + String(Date.now()).slice(-6),
         billId: bill.id, student: bill.student, nis: bill.nis, className: bill.className,
         item: bill.item, amount, date: values.date, method: values.method,
         reference: String(values.reference || '').trim(),
         proofName: values.proof?.name || '', status: 'Menunggu Verifikasi'
       }, ...current]);
+      if (!result?.ok) return;
       notify('Pembayaran tersimpan ke Google Sheets dan masuk antrean verifikasi.');
     }
 
     setModal(null);
   }
 
-  function decidePayment(payment, approved) {
+  async function decidePayment(payment, approved) {
     if (!payment || payment.status !== 'Menunggu Verifikasi') {
       notify('Transaksi ini sudah pernah diproses.');
       setDetail(null);
@@ -756,19 +769,22 @@ export default function BendaharaPage() {
       return;
     }
     const reason = approved ? '' : (window.prompt('Alasan penolakan pembayaran:', 'Bukti atau referensi belum sesuai') || 'Bukti atau referensi belum sesuai');
-    setPayments((current) => current.map((item) => item.id === payment.id
+    const paymentResult = await setPayments((current) => current.map((item) => item.id === payment.id
       ? { ...item, status: approved ? 'Terverifikasi' : 'Ditolak', decisionNote: reason, verifiedAt: approved ? todayISO() : '' }
       : item));
+    if (!paymentResult?.ok) return;
     if (approved) {
-      setBills((current) => current.map((item) => item.id === payment.billId
+      const billResult = await setBills((current) => current.map((item) => item.id === payment.billId
         ? { ...item, paidAmount: Math.min(Number(item.amount || 0), Number(item.paidAmount || 0) + Number(payment.amount || 0)) }
         : item));
-      setReceipts((current) => current.some((item) => item.paymentId === payment.id) ? current : [{
+      if (!billResult?.ok) return;
+      const receiptResult = await setReceipts((current) => current.some((item) => item.paymentId === payment.id) ? current : [{
         id: 'KWT-' + String(payment.date || todayISO()).slice(0, 4) + '-' + String(Date.now()).slice(-6),
         paymentId: payment.id, billId: payment.billId, student: payment.student, nis: payment.nis,
         className: payment.className, item: payment.item, amount: Number(payment.amount || 0),
         date: payment.date, method: payment.method
       }, ...current]);
+      if (!receiptResult?.ok) return;
       notify('Pembayaran disetujui. Saldo tagihan diperbarui dan kuitansi diterbitkan.');
     } else {
       notify('Pembayaran ditolak. Tagihan tetap memiliki sisa yang harus dibayar.');
@@ -776,15 +792,17 @@ export default function BendaharaPage() {
     setDetail(null);
   }
 
-  function toggleHonorComponent(component) {
+  async function toggleHonorComponent(component) {
     const nextStatus = component.status === 'Aktif' ? 'Nonaktif' : 'Aktif';
-    setHonorComponents((current) => current.map((item) => item.id === component.id ? { ...item, status: nextStatus } : item));
+    const result = await setHonorComponents((current) => current.map((item) => item.id === component.id ? { ...item, status: nextStatus } : item));
+    if (!result?.ok) return;
     notify('Komponen honor disimpan ke Google Sheets: ' + nextStatus.toLowerCase() + '.');
   }
 
-  function toggleTariff(tariff) {
+  async function toggleTariff(tariff) {
     const nextStatus = tariff.status === 'Aktif' ? 'Nonaktif' : 'Aktif';
-    setTariffs((current) => current.map((item) => item.id === tariff.id ? { ...item, status: nextStatus } : item));
+    const result = await setTariffs((current) => current.map((item) => item.id === tariff.id ? { ...item, status: nextStatus } : item));
+    if (!result?.ok) return;
     notify('Status tarif diubah menjadi ' + nextStatus + '.');
   }
 
