@@ -327,9 +327,10 @@ export default function GuruBKPage() {
     );
   }
 
-  function sendWarningForApproval(id) {
+  async function sendWarningForApproval(id) {
     const next = warnings.map((item) => item.id === id ? { ...item, status: 'Menunggu Persetujuan Waka Kesiswaan' } : item);
-    setWarnings(next);
+    const result = await setWarnings(next);
+    if (!result?.ok) return;
     notify('Rekomendasi dikirim ke Google Sheets untuk ditinjau Waka Kesiswaan. Surat resmi tetap diterbitkan Kepala TU.');
   }
 
