@@ -3814,7 +3814,8 @@ function saveSIAKADRecord_(data, user) {
         }
         const mutationDate = requiredString_(record.date, 'Tanggal pengajuan', 20);
         if (!/^\d{4}-\d{2}-\d{2}$/.test(mutationDate) ||
-            isNaN(new Date(mutationDate + 'T12:00:00').getTime())) {
+            isNaN(new Date(mutationDate + 'T00:00:00Z').getTime()) ||
+            new Date(mutationDate + 'T00:00:00Z').toISOString().slice(0, 10) !== mutationDate) {
           throw apiError_('VALIDATION_ERROR', 'Tanggal pengajuan mutasi tidak valid.');
         }
         record.date = mutationDate;
@@ -3855,6 +3856,9 @@ function saveSIAKADRecord_(data, user) {
           record.decidedAt = nowIso_();
           record.decidedBy = user.fullName || user.username || user.userId;
           record.approvalNote = String(record.approvalNote || '').trim().slice(0, 2000);
+          if (['Ditolak', 'Perlu Dilengkapi'].indexOf(nextStatus) !== -1 && !record.approvalNote) {
+            throw apiError_('VALIDATION_ERROR', 'Catatan wajib diisi untuk penolakan atau permintaan kelengkapan dokumen.');
+          }
           const editableDecisionFields = ['status', 'approvalNote', 'decidedAt', 'decidedBy'];
           const allMutationKeys = Object.keys(previousMutation).concat(Object.keys(record)).filter(function (key, index, list) {
             return list.indexOf(key) === index;
@@ -3883,7 +3887,8 @@ function saveSIAKADRecord_(data, user) {
           }
           const mutationDate = requiredString_(record.date, 'Tanggal pengajuan', 20);
           if (!/^\d{4}-\d{2}-\d{2}$/.test(mutationDate) ||
-              isNaN(new Date(mutationDate + 'T12:00:00').getTime())) {
+              isNaN(new Date(mutationDate + 'T00:00:00Z').getTime()) ||
+            new Date(mutationDate + 'T00:00:00Z').toISOString().slice(0, 10) !== mutationDate) {
             throw apiError_('VALIDATION_ERROR', 'Tanggal pengajuan mutasi tidak valid.');
           }
           record.date = mutationDate;
