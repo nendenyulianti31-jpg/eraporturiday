@@ -483,7 +483,7 @@ export default function StaffTUPage() {
         }
         const payload = {
           id,
-          linkedUserId: String(values.linkedUserId || current.record?.linkedUserId || current.record?.userId || '').trim(),
+          linkedUserId: String(Object.prototype.hasOwnProperty.call(values, 'linkedUserId') ? values.linkedUserId : (current.record?.linkedUserId || current.record?.userId || '')).trim(),
           nik: String(values.nik || '').trim(),
           nip: String(values.nip || '').trim(),
           nuptk: String(values.nuptk || '').trim(),
@@ -509,7 +509,7 @@ export default function StaffTUPage() {
       const savedProfile = {
         ...current.record, ...(saved?.record || {}),
         id: saved?.record?.id || id,
-        linkedUserId: String(values.linkedUserId || current.record?.linkedUserId || current.record?.userId || '').trim(),
+        linkedUserId: String(Object.prototype.hasOwnProperty.call(values, 'linkedUserId') ? values.linkedUserId : (current.record?.linkedUserId || current.record?.userId || '')).trim(),
         status: String(values.status || 'Aktif'),
         role: String(values.role || '').trim(),
         appointmentDocument: appointmentDocument,
