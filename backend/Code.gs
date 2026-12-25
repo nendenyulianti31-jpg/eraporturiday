@@ -3281,8 +3281,6 @@ function saveSIAKADRecord_(data, user) {
       throw apiError_('FORBIDDEN', 'Program keahlian di luar cakupan akun Kaprog.');
     }
   }
-  const payloadJson = JSON.stringify(record);
-  if (payloadJson.length > 40000) throw apiError_('PAYLOAD_TOO_LARGE', 'Satu data modul maksimal 40 KB. Simpan berkas di Drive dan tautkan ID/URL-nya.');
   const recordId = access.key + '::' + record.id;
   return withWriteLock_(function () {
   if (access.key === 'stafftu.gtkProfiles') {
