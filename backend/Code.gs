@@ -256,6 +256,15 @@ function dispatchAuthenticated_(action, data, user) {
     case 'stafftu.students.update':
       requireRole_(user, ['STAF_TU']);
       return adminUpdateEntity_({ entity: 'Siswa', id: data.id, record: data.record || {} }, user);
+    case 'stafftu.document.upload':
+      requireRole_(user, ['ADMIN', 'STAF_TU']);
+      return uploadStaffTuDocument_(data, user);
+    case 'stafftu.document.delete':
+      requireRole_(user, ['ADMIN', 'STAF_TU']);
+      return deleteStaffTuDocument_(data, user);
+    case 'stafftu.applicants.accept':
+      requireRole_(user, ['ADMIN', 'STAF_TU']);
+      return acceptStaffTuApplicant_(data, user);
     case 'kepalatu.workspace.letterBranding.upload':
       requireRole_(user, ['ADMIN', 'KEPALA_TU']);
       return uploadKepalaTULetterBranding_(data, user);
@@ -2473,6 +2482,8 @@ function staffTuListStudents_() {
       jurusanId: classRecord.jurusanId,
       majorCode: major.code || '',
       majorName: major.name || '',
+      tingkat: String(classRecord.tingkat || ''),
+      academicYear: String(classRecord.academicYear || ''),
       isActive: toBoolean_(classRecord.isActive)
     };
     classById[String(item.classId)] = item;
@@ -2487,6 +2498,167 @@ function staffTuListStudents_() {
     return item;
   });
   return { entity: 'Siswa', primaryKey: 'studentId', records: records, classes: classOptions };
+}
+
+
+function uploadStaffTuDocument_(data, user) {
+  const dataUrl = String(data.fileDataUrl || '');
+  if (!dataUrl || dataUrl.length > 800000) throw apiError_('PAYLOAD_TOO_LARGE', 'Ukuran berkas maksimal 550 KB.');
+  const match = dataUrl.match(/^data:(application\/pdf|image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]+={0,2})$/);
+  if (!match) throw apiError_('VALIDATION_ERROR', 'Format berkas harus PDF, JPG, PNG, atau WebP.');
+  const bytes = Utilities.base64Decode(match[2]);
+  if (!bytes || !bytes.length || bytes.length > 550000) throw apiError_('PAYLOAD_TOO_LARGE', 'Ukuran berkas maksimal 550 KB.');
+  const rawName = String(data.fileName || 'dokumen');
+  const safeName = rawName.replace(/[^A-Za-z0-9._ -]/g, '_').slice(0, 100) || 'dokumen';
+  let file;
+  try { file = getLoginImageFolder_().createFile(Utilities.newBlob(bytes, match[1], safeName)); }
+  catch (error) { throw apiError_('DRIVE_UPLOAD_FAILED', 'Berkas gagal disimpan ke Google Drive sekolah.'); }
+  try {
+    addLog_(user, 'UPLOAD', 'DokumenStafTU', file.getId(), { fileName: safeName, mimeType: match[1], size: bytes.length });
+  } catch (error) {
+    try { file.setTrashed(true); } catch (cleanupError) { console.warn('Berkas gagal dibersihkan setelah audit gagal.'); }
+    throw apiError_('AUDIT_LOG_FAILED', 'Unggahan dibatalkan karena audit log gagal.');
+  }
+  return {
+    fileId: file.getId(), name: safeName, mimeType: match[1], size: bytes.length,
+    url: 'https://drive.google.com/uc?export=download&id=' + encodeURIComponent(file.getId())
+  };
+}
+
+function deleteStaffTuDocument_(data, user) {
+  const fileId = requiredString_(data.fileId, 'ID berkas', 160);
+  let file;
+  try {
+    file = DriveApp.getFileById(fileId);
+    const folder = getLoginImageFolder_();
+    const parents = file.getParents();
+    let belongsToSchoolFolder = false;
+    while (parents.hasNext()) {
+      if (String(parents.next().getId()) === String(folder.getId())) { belongsToSchoolFolder = true; break; }
+    }
+    if (!belongsToSchoolFolder) throw apiError_('FORBIDDEN', 'Berkas tidak berada pada folder dokumen sekolah.');
+    file.setTrashed(true);
+  } catch (error) {
+    if (error && error.apiCode) throw error;
+    throw apiError_('DRIVE_DELETE_FAILED', 'Berkas tidak dapat dihapus dari Google Drive.');
+  }
+  try { addLog_(user, 'DELETE', 'DokumenStafTU', fileId, {}); }
+  catch (error) { console.warn('Audit penghapusan dokumen Staf TU tidak berhasil ditulis.'); }
+  return { deleted: true, fileId: fileId };
+}
+
+function acceptStaffTuApplicant_(data, user) {
+  const applicantId = requiredString_(data.id, 'ID pendaftar', 160);
+  const classId = requiredString_(data.classId, 'Kelas masuk', 100);
+  return withWriteLock_(function () {
+    const recordId = 'stafftu.applicants::' + applicantId;
+    const rows = getRows_('DataSIAKAD').filter(function (row) {
+      return String(row.moduleKey) === 'stafftu.applicants' && String(row.recordId) === recordId;
+    });
+    if (rows.length > 1) throw apiError_('DATA_INCONSISTENT', 'ID pendaftar terduplikasi.');
+    if (!rows.length) throw apiError_('NOT_FOUND', 'Data pendaftar tidak ditemukan.');
+    const applicantRow = rows[0];
+    const applicant = parseSIAKADPayload_(applicantRow);
+
+    if (String(applicant.status || '') === 'Diterima' && applicant.studentId) {
+      const existingStudent = findUniqueEntityById_('Siswa', applicant.studentId);
+      if (existingStudent) return { applicant: applicant, student: existingStudent, alreadyAccepted: true };
+      throw apiError_('DATA_INCONSISTENT', 'Pendaftar sudah diterima tetapi data master siswanya tidak ditemukan.');
+    }
+    if (String(applicant.status || '') !== 'Disetujui') {
+      throw apiError_('CONFLICT', 'Pendaftar harus disetujui Kepala TU sebelum ditetapkan sebagai siswa.');
+    }
+    const docs = applicant.docs || {};
+    if (!['kk', 'akta', 'ijazah', 'photo'].every(function (key) { return Boolean(docs[key]); })) {
+      throw apiError_('VALIDATION_ERROR', 'Kelengkapan berkas pendaftar belum terpenuhi.');
+    }
+
+    const classRecord = findUniqueEntityById_('Kelas', classId);
+    if (!classRecord || !toBoolean_(classRecord.isActive)) throw apiError_('VALIDATION_ERROR', 'Kelas masuk tidak ditemukan atau tidak aktif.');
+    if (String(classRecord.tingkat || '').toUpperCase() !== 'X') {
+      throw apiError_('VALIDATION_ERROR', 'Siswa baru SPMB harus ditempatkan pada kelas X.');
+    }
+    const major = findUniqueEntityById_('Jurusan', classRecord.jurusanId);
+    if (!major || !toBoolean_(major.isActive) ||
+        String(major.code || '').trim().toUpperCase() !== String(applicant.major || '').trim().toUpperCase()) {
+      throw apiError_('VALIDATION_ERROR', 'Jurusan kelas masuk harus sesuai pilihan jurusan pendaftar.');
+    }
+
+    const registrationDate = String(applicant.date || '').slice(0, 10);
+    const yearCode = /^\d{4}-\d{2}-\d{2}$/.test(registrationDate)
+      ? registrationDate.slice(2, 4) : String(new Date().getFullYear()).slice(2, 4);
+    const usedNis = Object.create(null);
+    getRows_('Siswa').forEach(function (student) {
+      const value = String(student.nis || '').trim();
+      if (value) usedNis[value] = true;
+    });
+    getRows_('DataSIAKAD').filter(function (row) {
+      return String(row.moduleKey) === 'stafftu.applicants';
+    }).forEach(function (row) {
+      const item = parseSIAKADPayload_(row);
+      const value = String(item.generatedNis || '').trim();
+      if (value) usedNis[value] = true;
+    });
+    let serial = 1;
+    let nis = yearCode + String(serial).padStart(5, '0');
+    while (usedNis[nis]) {
+      serial += 1;
+      if (serial > 99999) throw apiError_('CONFLICT', 'Nomor NIS tahun ini sudah mencapai batas.');
+      nis = yearCode + String(serial).padStart(5, '0');
+    }
+
+    const now = nowIso_();
+    const student = {
+      studentId: makeId_(), nis: nis, nisn: String(applicant.nisn || '').trim(),
+      fullName: requiredString_(applicant.fullName, 'Nama siswa', 150),
+      gender: String(applicant.gender || '').toUpperCase(),
+      birthPlace: String(applicant.birthPlace || '').trim(), birthDate: String(applicant.birthDate || ''),
+      address: String(applicant.address || '').trim(), classId: classId,
+      enrollmentYear: String(classRecord.academicYear || '').slice(0, 4),
+      isActive: true, createdAt: now, updatedAt: now
+    };
+    normalizeEntityDefaults_('Siswa', student);
+    validateEntityRecord_('Siswa', student, null);
+    assertUniqueEntity_('Siswa', student, null);
+
+    const updatedApplicant = Object.assign({}, applicant, {
+      status: 'Diterima', generatedNis: nis, studentId: student.studentId,
+      assignedClassId: classId, assignedClassName: classRecord.className,
+      acceptedAt: now, acceptedBy: user.fullName || user.username || user.userId
+    });
+    const updatedApplicantRow = Object.assign({}, applicantRow, {
+      payloadJson: JSON.stringify(updatedApplicant), updatedAt: now, updatedBy: user.userId
+    });
+
+    let studentCreated = false;
+    let applicantUpdated = false;
+    try {
+      appendRecords_('Siswa', [student]);
+      studentCreated = true;
+      writeRecord_('DataSIAKAD', applicantRow._rowNumber, updatedApplicantRow);
+      applicantUpdated = true;
+      addLog_(user, 'ACCEPT_SPMB', 'Siswa', student.studentId, {
+        applicantId: applicantId, nis: nis, classId: classId
+      });
+    } catch (error) {
+      let rollbackError = null;
+      if (applicantUpdated) {
+        try { writeRecord_('DataSIAKAD', applicantRow._rowNumber, applicantRow); }
+        catch (restoreError) { rollbackError = restoreError; }
+      }
+      if (studentCreated) {
+        try {
+          const inserted = findUniqueEntityById_('Siswa', student.studentId);
+          if (inserted) deleteRecord_('Siswa', inserted._rowNumber);
+        } catch (removeError) { rollbackError = rollbackError || removeError; }
+      }
+      if (rollbackError) {
+        throw apiError_('SAVE_INCONSISTENT', 'Penerimaan SPMB gagal dan pemulihan otomatis tidak tuntas. Periksa master Siswa dan daftar pendaftar.');
+      }
+      throw error;
+    }
+    return { applicant: updatedApplicant, student: student, alreadyAccepted: false };
+  });
 }
 
 function uploadLearningAttachment_(data, user) {
