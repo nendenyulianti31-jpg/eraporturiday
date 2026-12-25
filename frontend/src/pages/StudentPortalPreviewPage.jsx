@@ -144,7 +144,7 @@ export default function StudentPortalPreviewPage() {
   const outstandingAmount = activeBills.reduce((sum, item) => sum + Number(item.remainingAmount || 0), 0);
 
 
-  function submitLearningAnswer(event, item) {
+  async function submitLearningAnswer(event, item) {
     event.preventDefault();
     const answer = String(learningAnswers[item.id] || '').trim();
     if (answer.length < 3) {
@@ -153,7 +153,7 @@ export default function StudentPortalPreviewPage() {
       return;
     }
     const existing = learningSubmissions.find((row) => row.itemId === item.id && String(row.username || '').toLowerCase() === studentIdentity);
-    setLearningSubmissions((rows) => {
+    const result = await setLearningSubmissions((rows) => {
       const submission = {
         id: existing?.id || undefined,
         itemId: item.id,
@@ -168,6 +168,11 @@ export default function StudentPortalPreviewPage() {
         ? rows.map((row) => row.id === existing.id ? { ...row, ...submission } : row)
         : [submission, ...rows];
     });
+    if (!result?.ok) {
+      setLearningError(result?.error || 'Jawaban tugas belum berhasil disimpan.');
+      setLearningMessage('');
+      return;
+    }
     setLearningError('');
     setLearningMessage('Jawaban tugas dikirim ke Google Sheets.');
   }
@@ -226,7 +231,7 @@ export default function StudentPortalPreviewPage() {
     </div>
   );
 
-  function submitPklJournal(event) {
+  async function submitPklJournal(event) {
     event.preventDefault();
     const activity = pklJournalForm.activity.trim();
     const competency = pklJournalForm.competency.trim();
@@ -249,7 +254,12 @@ export default function StudentPortalPreviewPage() {
       reflection: pklJournalForm.reflection.trim(),
       createdAt: new Date().toISOString()
     };
-    setPklJournalEntries((rows) => [entry, ...rows]);
+    const result = await setPklJournalEntries((rows) => [entry, ...rows]);
+    if (!result?.ok) {
+      setPklJournalError(result?.error || 'Jurnal PKL belum berhasil disimpan.');
+      setPklJournalNotice('');
+      return;
+    }
     setPklJournalForm((current) => ({ ...current, activity: '', competency: '', reflection: '' }));
     setPklJournalError('');
     setPklJournalNotice('Jurnal kegiatan PKL tersimpan ke Google Sheets.');
