@@ -243,10 +243,10 @@ function dispatchAuthenticated_(action, data, user) {
       return staffTuListGtk_(true);
     case 'bendahara.students.list':
       requireRole_(user, ['BENDAHARA']);
-      return staffTuListStudents_();
+      return bendaharaListStudents_();
     case 'bendahara.gtk.list':
       requireRole_(user, ['BENDAHARA']);
-      return staffTuListGtk_(false);
+      return bendaharaListGtk_();
     case 'stafftu.students.create':
       requireRole_(user, ['STAF_TU']);
       return adminCreateEntity_({ entity: 'Siswa', record: data.record || {} }, user);
@@ -2415,6 +2415,45 @@ function staffTuListGtk_(includeProfiles) {
   });
   profiles.sort(function (a, b) { return String(a.fullName || '').localeCompare(String(b.fullName || ''), 'id'); });
   return { records: includeProfiles ? profiles : users };
+}
+
+function bendaharaListStudents_() {
+  const classes = getRows_('Kelas').map(function (classRecord) {
+    return { classId: classRecord.classId, className: classRecord.className };
+  });
+  const classById = Object.create(null);
+  classes.forEach(function (item) { classById[String(item.classId)] = item; });
+  const records = getRows_('Siswa').map(function (student) {
+    const classInfo = classById[String(student.classId)] || {};
+    return {
+      studentId: student.studentId,
+      nis: student.nis || '',
+      fullName: student.fullName || '',
+      classId: student.classId || '',
+      className: classInfo.className || 'Belum ditempatkan',
+      isActive: toBoolean_(student.isActive)
+    };
+  });
+  return { entity: 'Siswa', primaryKey: 'studentId', records: records, classes: classes };
+}
+
+function bendaharaListGtk_() {
+  const result = staffTuListGtk_(true);
+  const records = (result.records || []).map(function (item) {
+    return {
+      id: item.id || item.userId || '',
+      userId: item.userId || '',
+      username: item.username || '',
+      fullName: item.fullName || '',
+      nik: item.nik || '',
+      nip: item.nip || '',
+      nuptk: item.nuptk || '',
+      role: item.role || (item.roles || []).join(', '),
+      roles: item.roles || [],
+      status: item.status || (item.accountStatus === 'Nonaktif' ? 'Nonaktif' : 'Aktif')
+    };
+  });
+  return { records: records };
 }
 
 function staffTuListStudents_() {
