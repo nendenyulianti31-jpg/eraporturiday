@@ -1064,9 +1064,15 @@ export default function StaffTUPage() {
         const saved = await api.completeStaffTuOutboundMutation(record.id, token);
         const updated = mapStaffTuStudent(saved?.student || saved?.record?.student, studentClasses);
         setStudents((items) => items.map((item) => String(item.id) === String(updated.id) ? updated : item));
-        await refreshMutations();
+        let followupNote = '';
+        try {
+          const refreshed = await refreshMutations();
+          if (refreshed?.ok === false) followupNote = ' Daftar mutasi belum berhasil dimuat ulang.';
+        } catch (refreshError) {
+          followupNote = ' Daftar mutasi belum berhasil dimuat ulang.';
+        }
         setDetail(null);
-        showNotice('Mutasi selesai. Status ' + updated.fullName + ' menjadi Nonaktif dan pengajuan ditandai selesai; riwayat akademik tetap tersimpan.');
+        showNotice('Mutasi selesai. Status ' + updated.fullName + ' menjadi Nonaktif dan pengajuan ditandai selesai; riwayat akademik tetap tersimpan.' + followupNote);
       } catch (error) {
         showNotice(error.message || 'Status siswa gagal diperbarui. Tidak ada perubahan yang dikonfirmasi.');
       } finally {
