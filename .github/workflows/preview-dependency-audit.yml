@@ -5,8 +5,8 @@ on:
     branches:
       - preview/layout-referensi-semua-role
     paths:
-      - 'frontend/package.json'
-      - 'frontend/package-lock.json'
+      - 'frontend/**'
+      - 'backend/Code.gs'
       - '.github/workflows/preview-dependency-audit.yml'
   push:
     branches:
