@@ -4229,7 +4229,7 @@ function validateEntityRecord_(entity, record, existingId) {
     }
   } else if (entity === 'Siswa') {
     record.nis = requiredString_(record.nis, 'NIS', 30);
-    record.fullName = requiredString_(record.fullName, 'Nama siswa', 150).replace(/\\s+/g, ' ');
+    record.fullName = requiredString_(record.fullName, 'Nama siswa', 150).replace(/\s+/g, ' ');
     record.gender = String(record.gender || '').trim().toUpperCase();
     record.classId = requiredString_(record.classId, 'Kelas', 100);
     if (['L', 'P'].indexOf(record.gender) === -1) throw apiError_('VALIDATION_ERROR', 'Jenis kelamin harus L atau P.');
