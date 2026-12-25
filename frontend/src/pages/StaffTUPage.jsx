@@ -541,7 +541,7 @@ export default function StaffTUPage() {
         };
         const applicant = {
           ...record, docFiles: savedDocFiles, documentNames: savedDocFiles, docs,
-          status: Object.values(docs).every(Boolean) ? 'Siap Diajukan' : 'Perlu Dilengkapi'
+          status: Object.values(docs).every(Boolean) ? 'Menunggu Persetujuan Kepala TU' : 'Perlu Dilengkapi'
         };
         delete applicant.kk; delete applicant.akta; delete applicant.ijazah; delete applicant.photo;
         delete applicant.kkFile; delete applicant.aktaFile; delete applicant.ijazahFile; delete applicant.photoFile;
