@@ -435,7 +435,8 @@ export default function StaffTUPage() {
       };
       delete applicant.kk; delete applicant.akta; delete applicant.ijazah; delete applicant.photo;
       delete applicant.kkFile; delete applicant.aktaFile; delete applicant.ijazahFile;
-      setApplicants((items) => current.mode === 'edit' ? items.map((item) => item.id === id ? applicant : item) : [applicant, ...items]);
+      const result = await setApplicants((items) => current.mode === 'edit' ? items.map((item) => item.id === id ? applicant : item) : [applicant, ...items]);
+      if (!result?.ok) return;
     }
     setModal(null);
     if (current.kind === 'mutation') {
@@ -487,7 +488,7 @@ export default function StaffTUPage() {
     const file = event.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = () => {
+    reader.onload = async () => {
       const lines = String(reader.result || '').split(/\r?\n/).filter(Boolean);
       if (lines.length < 2) { showNotice('File CSV tidak berisi baris data.'); return; }
       const delimiter = lines[0].includes(';') ? ';' : ',';
