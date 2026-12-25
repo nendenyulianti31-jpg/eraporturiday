@@ -3281,6 +3281,10 @@ function saveSIAKADRecord_(data, user) {
       throw apiError_('FORBIDDEN', 'Program keahlian di luar cakupan akun Kaprog.');
     }
   }
+  const payloadJson = JSON.stringify(record);
+  if (payloadJson.length > 40000) throw apiError_('PAYLOAD_TOO_LARGE', 'Satu data modul maksimal 40 KB. Simpan berkas di Drive dan tautkan ID/URL-nya.');
+  const recordId = access.key + '::' + record.id;
+  return withWriteLock_(function () {
   if (access.key === 'stafftu.gtkProfiles') {
     record.fullName = requiredString_(record.fullName, 'Nama GTK', 160);
     record.role = requiredString_(record.role, 'Jabatan / tugas', 120);
@@ -3313,15 +3317,27 @@ function saveSIAKADRecord_(data, user) {
     });
     if (duplicateLink) throw apiError_('VALIDATION_ERROR', 'Akun login tersebut sudah ditautkan ke data GTK lain.');
   }
-  const payloadJson = JSON.stringify(record);
-  if (payloadJson.length > 40000) throw apiError_('PAYLOAD_TOO_LARGE', 'Satu data modul maksimal 40 KB. Simpan berkas di Drive dan tautkan ID/URL-nya.');
-  const recordId = access.key + '::' + record.id;
-  return withWriteLock_(function () {
+    if (access.key === 'stafftu.applicants') {
+      if (String(record.status || '').trim().toLowerCase() === 'diterima') {
+        throw apiError_('FORBIDDEN', 'Status Diterima hanya dapat ditetapkan melalui proses penerimaan SPMB agar data master siswa dibuat secara bersamaan.');
+      }
+      ['studentId', 'generatedNis', 'assignedClassId', 'assignedClassName', 'acceptedAt', 'acceptedBy'].forEach(function (field) {
+        delete record[field];
+      });
+    }
+    const payloadJson = JSON.stringify(record);
+    if (payloadJson.length > 40000) throw apiError_('PAYLOAD_TOO_LARGE', 'Satu data modul maksimal 40 KB. Simpan berkas di Drive dan tautkan ID/URL-nya.');
     const rows = getRows_('DataSIAKAD').filter(function (row) {
       return String(row.moduleKey) === access.key && String(row.recordId) === recordId;
     });
     if (rows.length > 1) throw apiError_('DATA_INCONSISTENT', 'ID data modul terduplikasi.');
     const existing = rows[0] || null;
+    if (access.key === 'stafftu.applicants' && existing) {
+      const previousApplicant = parseSIAKADPayload_(existing);
+      if (String(previousApplicant.status || '').trim().toLowerCase() === 'diterima') {
+        throw apiError_('FORBIDDEN', 'Data pendaftar yang sudah diterima hanya dapat diubah melalui proses administrasi master siswa.');
+      }
+    }
     if (access.key === 'stafftu.tasks' && access.roles.indexOf('STAF_TU') !== -1 && access.roles.indexOf('KEPALA_TU') === -1 && access.roles.indexOf('ADMIN') === -1) {
       if (!existing) throw apiError_('FORBIDDEN', 'Staf TU hanya dapat memperbarui tugas yang sudah diberikan Kepala TU.');
       const previous = parseSIAKADPayload_(existing);
