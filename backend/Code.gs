@@ -2978,25 +2978,14 @@ function getAttendancePerson_(data, user, target) {
   const mayManageOthers = userIsAdmin ||
     roles.indexOf('WAKA_KURIKULUM') !== -1 ||
     roles.indexOf('STAF_TU') !== -1;
-
-  if (roles.indexOf('SISWA') !== -1 && !userIsAdmin) {
-    const student = getStudentRecordForAccount_(user);
-    if (!student) throw apiError_('NOT_FOUND', 'Data siswa untuk akun ini belum ditemukan.');
-    if (data.personId && String(data.personId) !== String(student.studentId)) {
-      throw apiError_('FORBIDDEN', 'Akun siswa hanya dapat mengisi presensi dirinya sendiri.');
-    }
-    const classRow = getRows_('Kelas').find(function (row) { return String(row.classId) === String(student.classId); }) || {};
-    return {
-      personType: 'SISWA', personId: student.studentId, personName: student.fullName,
-      fullName: student.fullName, username: user.username, nis: student.nis,
-      classId: student.classId, className: classRow.className || '',
-      enrollmentYear: student.enrollmentYear, target: target
-    };
+  const attendanceTarget = String(target || '').toUpperCase();
+  if (['SISWA', 'MAPEL', 'PKL', 'GURU', 'DINAS'].indexOf(attendanceTarget) === -1) {
+    throw apiError_('VALIDATION_ERROR', 'Jenis presensi tidak dikenal.');
   }
 
-  // QR self-check-in for any employee role uses the authenticated account.
-  // Privileged operators may provide a personId for assisted/manual attendance.
-  if (['GURU', 'DINAS'].indexOf(target) !== -1 && !data.personId) {
+  // Employee sessions must resolve the authenticated employee first, including
+  // accounts that also carry a SISWA role.
+  if (['GURU', 'DINAS'].indexOf(attendanceTarget) !== -1 && !data.personId) {
     const employeeRoles = [
       'ADMIN', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'STAF_TU', 'KEPALA_TU',
       'BENDAHARA', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN',
@@ -3012,13 +3001,31 @@ function getAttendancePerson_(data, user, target) {
       personName: employee.fullName || user.fullName || user.username,
       fullName: employee.fullName || user.fullName || user.username,
       username: employee.username || user.username,
-      roleLabel: parseJsonArray_(employee.roles).join(', '), target: target
+      roleLabel: parseJsonArray_(employee.roles).join(', '), target: attendanceTarget
+    };
+  }
+
+  if (roles.indexOf('SISWA') !== -1 && !userIsAdmin) {
+    if (['SISWA', 'MAPEL', 'PKL'].indexOf(attendanceTarget) === -1) {
+      throw apiError_('FORBIDDEN', 'Akun siswa tidak dapat mengisi presensi pegawai.');
+    }
+    const student = getStudentRecordForAccount_(user);
+    if (!student) throw apiError_('NOT_FOUND', 'Data siswa untuk akun ini belum ditemukan.');
+    if (data.personId && String(data.personId) !== String(student.studentId)) {
+      throw apiError_('FORBIDDEN', 'Akun siswa hanya dapat mengisi presensi dirinya sendiri.');
+    }
+    const classRow = getRows_('Kelas').find(function (row) { return String(row.classId) === String(student.classId); }) || {};
+    return {
+      personType: 'SISWA', personId: student.studentId, personName: student.fullName,
+      fullName: student.fullName, username: user.username, nis: student.nis,
+      classId: student.classId, className: classRow.className || '',
+      enrollmentYear: student.enrollmentYear, target: attendanceTarget
     };
   }
 
   if (!mayManageOthers) throw apiError_('FORBIDDEN', 'Akun ini tidak memiliki kewenangan memilih orang lain untuk presensi.');
   const personId = requiredString_(data.personId, 'Identitas orang', 100);
-  if (target === 'SISWA' || target === 'MAPEL' || target === 'PKL') {
+  if (['SISWA', 'MAPEL', 'PKL'].indexOf(attendanceTarget) !== -1) {
     const student = getRows_('Siswa').find(function (row) { return String(row.studentId) === personId; });
     if (!student) throw apiError_('NOT_FOUND', 'Data siswa tidak ditemukan pada master Google Sheets.');
     const classRow = getRows_('Kelas').find(function (row) { return String(row.classId) === String(student.classId); }) || {};
@@ -3026,7 +3033,7 @@ function getAttendancePerson_(data, user, target) {
       personType: 'SISWA', personId: student.studentId, personName: student.fullName,
       fullName: student.fullName, username: '', nis: student.nis,
       classId: student.classId, className: classRow.className || '',
-      enrollmentYear: student.enrollmentYear, target: target
+      enrollmentYear: student.enrollmentYear, target: attendanceTarget
     };
   }
   const staff = getRows_('Users').find(function (row) { return String(row.userId) === personId; });
@@ -3034,7 +3041,7 @@ function getAttendancePerson_(data, user, target) {
   return {
     personType: 'GURU', personId: staff.userId, personName: staff.fullName,
     fullName: staff.fullName, username: staff.username,
-    roleLabel: parseJsonArray_(staff.roles).join(', '), target: target
+    roleLabel: parseJsonArray_(staff.roles).join(', '), target: attendanceTarget
   };
 }
 
