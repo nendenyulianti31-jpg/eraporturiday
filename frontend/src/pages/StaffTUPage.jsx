@@ -308,6 +308,7 @@ export default function StaffTUPage() {
   const [notice, setNotice] = useState('');
   const [assetCategory, setAssetCategory] = useState('Semua');
   const [applicantFilter, setApplicantFilter] = useState('Semua');
+  const [mutationFollowupBusy, setMutationFollowupBusy] = useState(false);
   const studentFormFields = useMemo(() => MASTER_FIELDS.siswa.map((field) => field.name === 'classId'
     ? {
         ...field,
@@ -992,6 +993,72 @@ export default function StaffTUPage() {
     );
   }
 
+  async function followUpApprovedMutation(record) {
+    if (!record || record.status !== 'Disetujui' || mutationFollowupBusy) return;
+    if (studentDataStatus !== 'ready') {
+      showNotice('Data Master Siswa belum siap. Muat ulang data siswa sebelum menindaklanjuti mutasi.');
+      return;
+    }
+    const nis = String(record.nis || '').trim();
+    if (!nis) {
+      showNotice('NIS pada pengajuan mutasi belum tersedia. Periksa dokumen sebelum melanjutkan.');
+      return;
+    }
+    const matches = students.filter((item) => String(item.nis || '').trim() === nis);
+    const type = String(record.type || '').trim().toLowerCase();
+    const isOutbound = type === 'pindah keluar' || type === 'keluar / lulus';
+    const isInbound = type === 'pindah masuk';
+    if (!isOutbound && !isInbound) {
+      showNotice('Jenis mutasi tidak dikenali. Tidak ada perubahan data yang dilakukan.');
+      return;
+    }
+    if (matches.length > 1) {
+      showNotice('Ditemukan lebih dari satu siswa dengan NIS ' + nis + '. Periksa duplikasi Master Siswa terlebih dahulu.');
+      return;
+    }
+    if (isOutbound) {
+      const student = matches[0];
+      if (!student) {
+        showNotice('Siswa dengan NIS ' + nis + ' tidak ditemukan di Master Siswa. Periksa identitas sebelum menindaklanjuti.');
+        return;
+      }
+      if (student.status === 'Nonaktif') {
+        showNotice('Siswa ' + student.fullName + ' sudah berstatus Nonaktif dan telah masuk daftar Arsip Dokumen Siswa.');
+        return;
+      }
+      if (!window.confirm('Nonaktifkan siswa berikut dan masukkan ke daftar Arsip Dokumen Siswa?\n\n' + student.fullName + '\nNIS: ' + student.nis + '\nJenis: ' + record.type + '\n\nData rapor dan riwayat akademik tetap disimpan.')) return;
+      setMutationFollowupBusy(true);
+      try {
+        const saved = await api.updateStaffTuStudent(student.id, { isActive: false }, token);
+        const updated = mapStaffTuStudent(saved?.record || saved, studentClasses);
+        setStudents((items) => items.map((item) => String(item.id) === String(updated.id) ? updated : item));
+        setDetail(null);
+        showNotice('Status ' + updated.fullName + ' berhasil diubah menjadi Nonaktif. Data kini tampil pada Arsip Dokumen Siswa; riwayat akademik tetap tersimpan.');
+      } catch (error) {
+        showNotice(error.message || 'Status siswa gagal diperbarui. Tidak ada perubahan yang dikonfirmasi.');
+      } finally {
+        setMutationFollowupBusy(false);
+      }
+      return;
+    }
+    const existing = matches[0];
+    setDetail(null);
+    if (existing) {
+      editRecord('siswa', existing);
+      showNotice('NIS ' + nis + ' sudah terdaftar. Periksa dan lengkapi data siswa yang ada; sistem tidak membuat NIS duplikat.');
+      return;
+    }
+    openForm({
+      kind: 'student',
+      prefix: 'S',
+      title: 'Lengkapi Data Siswa Pindah Masuk',
+      fields: studentFormFields,
+      mode: 'create',
+      record: { nis: nis, fullName: String(record.student || record.studentName || '').trim(), status: 'Aktif' }
+    });
+    showNotice('Lengkapi NISN, jenis kelamin, dan kelas sebelum menyimpan siswa pindah masuk ke Master Siswa.');
+  }
+
   function renderMutations() {
     return (
       <div className="space-y-4">
@@ -1101,7 +1168,21 @@ export default function StaffTUPage() {
     if (!detail) return null;
     const record = detail.record;
     const close = () => setDetail(null);
-    if (detail.kind === 'mutation') return <DetailModal title={record.student || record.studentName} subtitle={record.id + ' · ' + record.type} onClose={close} footer={<button type="button" onClick={close} className="button-primary min-h-10">Tutup</button>}><DetailLine label="Tanggal" value={formatDate(record.date)}/><DetailLine label="NIS / Kelas" value={record.nis + ' · ' + record.className}/><DetailLine label="Sekolah tujuan / asal" value={record.destination}/><DetailLine label="Orang tua / wali" value={record.parentName}/><DetailLine label="Surat permohonan" value={record.attachmentDocument?.url ? <a href={record.attachmentDocument.url} target="_blank" rel="noreferrer" className="font-semibold text-brand-700 underline">{record.attachmentDocument.name || record.attachmentName || 'Buka surat'}</a> : record.attachmentName || 'Belum diunggah'}/><DetailLine label="Alasan" value={record.reason}/><DetailLine label="Catatan Kepala TU" value={record.approvalNote}/><DetailLine label="Status" value={<StatusPill value={record.status}/>}/></DetailModal>;
+    if (detail.kind === 'mutation') {
+      const type = String(record.type || '').trim().toLowerCase();
+      const isOutbound = type === 'pindah keluar' || type === 'keluar / lulus';
+      const isInbound = type === 'pindah masuk';
+      const matches = students.filter((item) => String(item.nis || '').trim() === String(record.nis || '').trim());
+      const approved = record.status === 'Disetujui';
+      const followupLabel = isOutbound
+        ? matches.length === 1 && matches[0].status === 'Nonaktif' ? 'Sudah masuk Arsip' : 'Konfirmasi Nonaktifkan Siswa'
+        : matches.length === 1 ? 'Periksa / Lengkapi Master Siswa' : 'Lengkapi & Tambah ke Master Siswa';
+      return <DetailModal title={record.student || record.studentName} subtitle={record.id + ' · ' + record.type} onClose={close} footer={<>
+        {approved && (isOutbound || isInbound) && <button type="button" disabled={mutationFollowupBusy || studentDataStatus !== 'ready' || matches.length > 1 || (isOutbound && (matches.length !== 1 || matches[0]?.status === 'Nonaktif'))} onClick={() => followUpApprovedMutation(record)} className="button-primary min-h-10 disabled:cursor-not-allowed disabled:opacity-50">{mutationFollowupBusy ? 'Memproses…' : followupLabel}</button>}
+        {!approved && <span className="self-center text-xs font-semibold text-amber-700">Menunggu persetujuan Kepala TU</span>}
+        <button type="button" onClick={close} className="button-secondary min-h-10">Tutup</button>
+      </>}><DetailLine label="Tanggal" value={formatDate(record.date)}/><DetailLine label="NIS / Kelas" value={record.nis + ' · ' + record.className}/><DetailLine label="Sekolah tujuan / asal" value={record.destination}/><DetailLine label="Orang tua / wali" value={record.parentName}/><DetailLine label="Surat permohonan" value={record.attachmentDocument?.url ? <a href={record.attachmentDocument.url} target="_blank" rel="noreferrer" className="font-semibold text-brand-700 underline">{record.attachmentDocument.name || record.attachmentName || 'Buka surat'}</a> : record.attachmentName || 'Belum diunggah'}/><DetailLine label="Alasan" value={record.reason}/><DetailLine label="Catatan Kepala TU" value={record.approvalNote}/><DetailLine label="Status" value={<StatusPill value={record.status}/>}/>{approved && isInbound && <p className="rounded-lg border border-blue-100 bg-blue-50 p-3 text-xs text-blue-800">{matches.length === 1 ? 'NIS sudah ditemukan di Master Siswa. Data yang ada akan dibuka untuk diperiksa, bukan dibuat ulang.' : matches.length > 1 ? 'NIS ditemukan lebih dari satu kali. Selesaikan duplikasi terlebih dahulu.' : 'Lengkapi NISN, jenis kelamin, dan kelas sebelum membuat data Master Siswa.'}</p>}{approved && isOutbound && <p className="rounded-lg border border-amber-100 bg-amber-50 p-3 text-xs text-amber-800">Status siswa hanya diubah setelah Staf TU mengonfirmasi kecocokan NIS dan nama. Data rapor serta riwayat akademik tidak dihapus.</p>}</DetailModal>;
+    }
     if (detail.kind === 'applicant') {
       const current = applicants.find((item) => item.id === record.id) || record;
       const docLabels = [{ key: 'kk', label: 'Kartu Keluarga' }, { key: 'akta', label: 'Akta Kelahiran' }, { key: 'ijazah', label: 'Ijazah / SKL' }, { key: 'photo', label: 'Pas foto' }];
