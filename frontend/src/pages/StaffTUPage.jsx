@@ -391,12 +391,40 @@ export default function StaffTUPage() {
         educationFile: values.educationFile?.name || current.record?.educationFile || '',
         status: String(values.status || 'Aktif')
       };
-      await api.saveStaffTuGtkProfile(payload, token);
-      const refreshed = await api.staffTuGtk(token);
-      setTeachers((refreshed?.records || []).map((item) => ({ ...item, id:item.id || item.userId, status:item.status || (item.isActive ? 'Aktif' : 'Nonaktif'), role:item.role || (item.roles || []).join(', ') })));
-      setGtkStatus('ready');
+      const saved = await api.saveStaffTuGtkProfile(payload, token);
+      const savedProfile = {
+        ...current.record,
+        ...(saved?.record || payload),
+        id: saved?.record?.id || payload.id,
+        linkedUserId: payload.linkedUserId,
+        status: payload.status,
+        role: payload.role
+      };
+      setTeachers((items) => {
+        const index = items.findIndex((item) =>
+          String(item.id || item.userId) === String(savedProfile.id) ||
+          (savedProfile.linkedUserId && String(item.userId || item.linkedUserId) === String(savedProfile.linkedUserId))
+        );
+        if (index < 0) return [savedProfile, ...items];
+        return items.map((item, itemIndex) => itemIndex === index ? { ...item, ...savedProfile } : item);
+      });
       setModal(null);
-      showNotice(current.mode === 'edit' ? 'Data GTK diperbarui di Google Sheets.' : 'Data GTK disimpan di Google Sheets.');
+      try {
+        const refreshed = await api.staffTuGtk(token);
+        setTeachers((refreshed?.records || []).map((item) => ({
+          ...item,
+          id: item.id || item.userId,
+          status: item.status || (item.isActive ? 'Aktif' : 'Nonaktif'),
+          role: item.role || (item.roles || []).join(', ')
+        })));
+        setGtkError('');
+        setGtkStatus('ready');
+        showNotice(current.mode === 'edit' ? 'Data GTK diperbarui di Google Sheets.' : 'Data GTK disimpan di Google Sheets.');
+      } catch (refreshError) {
+        setGtkError(refreshError.message || 'Data GTK tersimpan, tetapi daftar belum berhasil dimuat ulang.');
+        setGtkStatus('ready');
+        showNotice('Data GTK sudah tersimpan di Google Sheets. Daftar belum berhasil dimuat ulang; coba muat ulang menu.');
+      }
       return;
     }
     if (current.kind === 'mutation') {
