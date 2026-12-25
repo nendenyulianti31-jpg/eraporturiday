@@ -1062,14 +1062,14 @@ export default function StaffTUPage() {
         showNotice('Nama pada pengajuan mutasi tidak sama dengan nama di Master Siswa untuk NIS ' + nis + '. Periksa dokumen dan identitas; siswa tidak dinonaktifkan.');
         return;
       }
-      if (student.status === 'Nonaktif') {
-        showNotice('Siswa ' + student.fullName + ' sudah berstatus Nonaktif dan telah masuk daftar Arsip Dokumen Siswa.');
-        return;
-      }
-      if (!window.confirm('Nonaktifkan siswa berikut dan masukkan ke daftar Arsip Dokumen Siswa?\n\n' + student.fullName + '\nNIS: ' + student.nis + '\nJenis: ' + record.type + '\n\nData rapor dan riwayat akademik tetap disimpan.')) return;
+      const wasAlreadyInactive = student.status === 'Nonaktif';
+      const confirmation = wasAlreadyInactive
+        ? 'Siswa berikut sudah Nonaktif. Tautkan pengajuan mutasi ke arsip siswa yang ada tanpa mengubah status atau riwayatnya?\\n\\n'
+        : 'Nonaktifkan siswa berikut dan masukkan ke daftar Arsip Dokumen Siswa?\\n\\n';
+      if (!window.confirm(confirmation + student.fullName + '\\nNIS: ' + student.nis + '\\nJenis: ' + record.type + '\\n\\nData rapor dan riwayat akademik tetap disimpan.')) return;
       setMutationFollowupBusy(true);
       try {
-        const saved = await api.completeStaffTuOutboundMutation(record.id, token);
+        const saved = await api.completeStaffTuOutboundMutation(record.id, token, wasAlreadyInactive);
         const updated = mapStaffTuStudent(saved?.student || saved?.record?.student, studentClasses);
         setStudents((items) => items.map((item) => String(item.id) === String(updated.id) ? updated : item));
         let followupNote = '';
@@ -1080,7 +1080,9 @@ export default function StaffTUPage() {
           followupNote = ' Daftar mutasi belum berhasil dimuat ulang.';
         }
         setDetail(null);
-        showNotice('Mutasi selesai. Status ' + updated.fullName + ' menjadi Nonaktif dan pengajuan ditandai selesai; riwayat akademik tetap tersimpan.' + followupNote);
+        showNotice((wasAlreadyInactive
+          ? 'Pengajuan mutasi berhasil ditautkan ke arsip siswa ' + updated.fullName + '; status Nonaktif dan riwayat akademik tetap dipertahankan.'
+          : 'Mutasi selesai. Status ' + updated.fullName + ' menjadi Nonaktif dan pengajuan ditandai selesai; riwayat akademik tetap tersimpan.') + followupNote);
       } catch (error) {
         showNotice(error.message || 'Status siswa gagal diperbarui. Tidak ada perubahan yang dikonfirmasi.');
       } finally {
@@ -1287,10 +1289,10 @@ export default function StaffTUPage() {
       const approved = record.status === 'Disetujui';
       const alreadyFollowedUp = Boolean(record.followUpStudentId);
       const followupLabel = alreadyFollowedUp ? 'Tindak Lanjut Selesai' : isOutbound
-        ? matches.length === 1 && matches[0].status === 'Nonaktif' ? 'Sudah masuk Arsip' : 'Konfirmasi Nonaktifkan Siswa'
+        ? matches.length === 1 && matches[0].status === 'Nonaktif' ? 'Tautkan ke Arsip Siswa' : 'Konfirmasi Nonaktifkan Siswa'
         : matches.length === 1 ? 'Periksa / Lengkapi Master Siswa' : 'Lengkapi & Tambah ke Master Siswa';
       return <DetailModal title={record.student || record.studentName} subtitle={record.id + ' · ' + record.type} onClose={close} footer={<>
-        {approved && (isOutbound || isInbound) && !alreadyFollowedUp && <button type="button" disabled={mutationFollowupBusy || studentDataStatus !== 'ready' || matches.length > 1 || (isOutbound && (matches.length !== 1 || matches[0]?.status === 'Nonaktif'))} onClick={() => followUpApprovedMutation(record)} className="button-primary min-h-10 disabled:cursor-not-allowed disabled:opacity-50">{mutationFollowupBusy ? 'Memproses…' : followupLabel}</button>}
+        {approved && (isOutbound || isInbound) && !alreadyFollowedUp && <button type="button" disabled={mutationFollowupBusy || studentDataStatus !== 'ready' || matches.length > 1 || (isOutbound && matches.length !== 1)} onClick={() => followUpApprovedMutation(record)} className="button-primary min-h-10 disabled:cursor-not-allowed disabled:opacity-50">{mutationFollowupBusy ? 'Memproses…' : followupLabel}</button>}
         {approved && alreadyFollowedUp && <span className="self-center text-xs font-semibold text-emerald-700">Tindak lanjut selesai · NIS {record.nis || '—'}</span>}
         {!approved && <span className="self-center text-xs font-semibold text-amber-700">Menunggu persetujuan Kepala TU</span>}
         <button type="button" onClick={close} className="button-secondary min-h-10">Tutup</button>
