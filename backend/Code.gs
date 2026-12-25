@@ -2501,6 +2501,24 @@ function staffTuListStudents_() {
 }
 
 
+function assertStaffTuDocumentUpload_(document) {
+  const fileId = requiredString_(document && document.fileId, 'Dokumen siswa', 160);
+  let file;
+  try { file = DriveApp.getFileById(fileId); }
+  catch (error) { throw apiError_('VALIDATION_ERROR', 'Dokumen siswa tidak ditemukan di Google Drive.'); }
+  if (String(file.getDescription() || '').indexOf('SIAKAD_STAF_TU_DOCUMENT:') !== 0) {
+    throw apiError_('FORBIDDEN', 'Dokumen bukan unggahan resmi modul Staf TU.');
+  }
+  const folder = getLoginImageFolder_();
+  const parents = file.getParents();
+  let belongsToSchoolFolder = false;
+  while (parents.hasNext()) {
+    if (String(parents.next().getId()) === String(folder.getId())) { belongsToSchoolFolder = true; break; }
+  }
+  if (!belongsToSchoolFolder) throw apiError_('FORBIDDEN', 'Dokumen tidak berada pada folder dokumen sekolah.');
+  return true;
+}
+
 function assertStaffTuPhotoUpload_(document) {
   const fileId = requiredString_(document && document.fileId, 'Berkas pas foto', 160);
   let file;
@@ -2670,11 +2688,34 @@ function acceptStaffTuApplicant_(data, user) {
       payloadJson: JSON.stringify(updatedApplicant), updatedAt: now, updatedBy: user.userId
     });
 
+    const documentFiles = applicant.docFiles || {};
+    ['kk', 'akta', 'ijazah', 'photo'].forEach(function (key) {
+      const document = documentFiles[key];
+      if (document && document.fileId) assertStaffTuDocumentUpload_(document);
+    });
+    const studentDocuments = {
+      id: student.studentId, studentId: student.studentId, nis: student.nis,
+      fullName: student.fullName, documents: {
+        kk: Boolean(docs.kk), akta: Boolean(docs.akta),
+        ijazah: Boolean(docs.ijazah), photo: Boolean(docs.photo)
+      },
+      files: documentFiles, sourceApplicantId: applicantId,
+      createdAt: now, updatedAt: now,
+      updatedBy: user.fullName || user.username || user.userId
+    };
+    const studentDocumentsRow = {
+      recordId: 'stafftu.documents::' + student.studentId,
+      moduleKey: 'stafftu.documents', payloadJson: JSON.stringify(studentDocuments),
+      createdAt: now, createdBy: user.userId, updatedAt: now, updatedBy: user.userId
+    };
     let studentCreated = false;
+    let documentsCreated = false;
     let applicantUpdated = false;
     try {
       appendRecords_('Siswa', [student]);
       studentCreated = true;
+      appendRecords_('DataSIAKAD', [studentDocumentsRow]);
+      documentsCreated = true;
       writeRecord_('DataSIAKAD', applicantRow._rowNumber, updatedApplicantRow);
       applicantUpdated = true;
       addLog_(user, 'ACCEPT_SPMB', 'Siswa', student.studentId, {
@@ -2686,6 +2727,14 @@ function acceptStaffTuApplicant_(data, user) {
         try { writeRecord_('DataSIAKAD', applicantRow._rowNumber, applicantRow); }
         catch (restoreError) { rollbackError = restoreError; }
       }
+      if (documentsCreated) {
+        try {
+          const insertedDocuments = getRows_('DataSIAKAD').filter(function (row) {
+            return String(row.moduleKey) === 'stafftu.documents' && String(row.recordId) === studentDocumentsRow.recordId;
+          });
+          insertedDocuments.forEach(function (row) { deleteRecord_('DataSIAKAD', row._rowNumber); });
+        } catch (removeError) { rollbackError = rollbackError || removeError; }
+      }
       if (studentCreated) {
         try {
           const inserted = findUniqueEntityById_('Siswa', student.studentId);
@@ -2693,7 +2742,7 @@ function acceptStaffTuApplicant_(data, user) {
         } catch (removeError) { rollbackError = rollbackError || removeError; }
       }
       if (rollbackError) {
-        throw apiError_('SAVE_INCONSISTENT', 'Penerimaan SPMB gagal dan pemulihan otomatis tidak tuntas. Periksa master Siswa dan daftar pendaftar.');
+        throw apiError_('SAVE_INCONSISTENT', 'Penerimaan SPMB gagal dan pemulihan otomatis tidak tuntas. Periksa master Siswa, arsip dokumen, dan daftar pendaftar.');
       }
       throw error;
     }
