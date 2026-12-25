@@ -1061,11 +1061,12 @@ export default function StaffTUPage() {
       if (!window.confirm('Nonaktifkan siswa berikut dan masukkan ke daftar Arsip Dokumen Siswa?\n\n' + student.fullName + '\nNIS: ' + student.nis + '\nJenis: ' + record.type + '\n\nData rapor dan riwayat akademik tetap disimpan.')) return;
       setMutationFollowupBusy(true);
       try {
-        const saved = await api.updateStaffTuStudent(student.id, { isActive: false }, token);
-        const updated = mapStaffTuStudent(saved?.record || saved, studentClasses);
+        const saved = await api.completeStaffTuOutboundMutation(record.id, token);
+        const updated = mapStaffTuStudent(saved?.student || saved?.record?.student, studentClasses);
         setStudents((items) => items.map((item) => String(item.id) === String(updated.id) ? updated : item));
+        await refreshMutations();
         setDetail(null);
-        showNotice('Status ' + updated.fullName + ' berhasil diubah menjadi Nonaktif. Data kini tampil pada Arsip Dokumen Siswa; riwayat akademik tetap tersimpan.');
+        showNotice('Mutasi selesai. Status ' + updated.fullName + ' menjadi Nonaktif dan pengajuan ditandai selesai; riwayat akademik tetap tersimpan.');
       } catch (error) {
         showNotice(error.message || 'Status siswa gagal diperbarui. Tidak ada perubahan yang dikonfirmasi.');
       } finally {
