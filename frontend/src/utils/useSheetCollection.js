@@ -146,6 +146,15 @@ export function useSheetCollection(moduleKey, token, enabled = true) {
         pendingWritesRef.current = Math.max(0, pendingWritesRef.current - 1);
         setSaving(pendingWritesRef.current > 0);
       }
+    }).catch((requestError) => {
+      const message = requestError?.message || 'Perubahan data gagal diproses.';
+      setError(message);
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('erapor:siakad-write-error', {
+          detail: { moduleKey, message }
+        }));
+      }
+      return { ok: false, error: message };
     });
 
     writeQueueRef.current = operation;
@@ -154,6 +163,7 @@ export function useSheetCollection(moduleKey, token, enabled = true) {
 
   const refresh = useCallback(async () => {
     if (!enabled || !token) return { ok: false };
+    await writeQueueRef.current.catch(() => undefined);
     setStatus('loading');
     setError('');
     try {
