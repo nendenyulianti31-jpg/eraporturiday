@@ -311,7 +311,7 @@ export default function OperatorDapodikPage() {
     setNotice('File CSV berhasil diekspor dari data Google Sheets yang sedang ditampilkan.');
   }
 
-  function runValidation() {
+  async function runValidation() {
     const issues = [];
     const inspectedAt = new Date().toISOString();
     function check(module, moduleLabel, records, fields) {
@@ -348,7 +348,8 @@ export default function OperatorDapodikPage() {
     };
     const stampedIssues = issues.map((issue) => ({ ...issue, checkedAt: completedAt }));
     setData((current) => ({ ...current, validasi: stampedIssues }));
-    setDapodikHistory((current) => [historyEntry, ...current].slice(0, 100));
+    const result = await setDapodikHistory((current) => [historyEntry, ...current].slice(0, 100));
+    if (!result?.ok) return;
     setActiveModule('validasi');
     setNotice('Pemeriksaan kelengkapan data SIAKAD selesai. Hasil disimpan di Google Sheets; ini bukan validasi resmi atau sinkronisasi Dapodik.');
   }
