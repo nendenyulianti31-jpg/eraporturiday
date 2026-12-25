@@ -96,6 +96,11 @@ export function useSheetCollection(moduleKey, token, enabled = true) {
 
       if (!writes.length) return { ok: true, unchanged: true };
 
+      // Keep controlled forms responsive while writes are pending. On failure,
+      // reconcile against the authoritative server list before allowing the
+      // next queued mutation to start.
+      recordsRef.current = next;
+      setItemsState(next);
       pendingWritesRef.current += 1;
       setSaving(true);
       try {
@@ -111,6 +116,8 @@ export function useSheetCollection(moduleKey, token, enabled = true) {
             readyRef.current = true;
             message += ' Data berhasil dimuat ulang dari server.';
           } catch {
+            recordsRef.current = previous;
+            setItemsState(previous);
             message += ' Muat ulang halaman untuk memastikan kondisi data terbaru.';
           }
           setError(message);
