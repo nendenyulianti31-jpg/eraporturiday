@@ -13,8 +13,8 @@ on:
       - preview/layout-referensi-semua-role
       - preview/staf-tu-student-master-api
     paths:
-      - 'frontend/package.json'
-      - 'frontend/package-lock.json'
+      - 'frontend/**'
+      - 'backend/Code.gs'
       - '.github/workflows/preview-dependency-audit.yml'
   workflow_dispatch:
 
