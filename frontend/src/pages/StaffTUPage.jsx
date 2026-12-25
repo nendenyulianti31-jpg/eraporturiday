@@ -1036,7 +1036,7 @@ export default function StaffTUPage() {
       : [];
     const normalizeStudentName = (value) => String(value || '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('id-ID');
     const inboundNameMatches = isInbound && !nis
-      ? students.filter((item) => normalizeStudentName(item.fullName) === normalizeStudentName(record.student || record.studentName))
+      ? students.filter((item) => item.status === 'Aktif' && normalizeStudentName(item.fullName) === normalizeStudentName(record.student || record.studentName))
       : [];
     if (matches.length > 1) {
       showNotice('Ditemukan lebih dari satu siswa dengan NIS ' + nis + '. Periksa duplikasi Master Siswa terlebih dahulu.');
