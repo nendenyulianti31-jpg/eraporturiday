@@ -105,10 +105,10 @@ const CONFIG = {
       { key: 'academicYear', label: 'Tahun Ajaran' }, { key: 'status', label: 'Status' }
     ],
     fields: [
-      { key: 'studentName', label: 'Nama siswa', required: true, options: ['Aditya Pratama', 'Aulia Rahma', 'Bagas Saputra', 'Citra Lestari', 'Fitri Handayani'] },
+      { key: 'studentName', label: 'Nama siswa', required: true },
       { key: 'nis', label: 'NIS', required: true },
-      { key: 'className', label: 'Rombel tujuan', required: true, options: ['X-RPL.1', 'X-TKR.1', 'X-TPM.1', 'XI-RPL.1', 'XI-TKR.1', 'XI-TPM.1', 'XII-RPL.1', 'XII-TKR.1', 'XII-TPM.1'] },
-      { key: 'major', label: 'Program Keahlian', required: true, options: ['RPL', 'TKR', 'TPM'] },
+      { key: 'className', label: 'Rombel tujuan', required: true },
+      { key: 'major', label: 'Program Keahlian', required: true },
       { key: 'academicYear', label: 'Tahun ajaran', required: true },
       { key: 'placementNote', label: 'Catatan penempatan' }
     ]
@@ -595,7 +595,7 @@ export default function OperatorDapodikPage() {
       </section>
 
       <div className="rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-xs leading-5 text-amber-900">
-        Pemeriksaan ini hanya mengecek kelengkapan dasar data contoh. Struktur field, validasi resmi, dan proses pertukaran data harus dicocokkan dengan format serta mekanisme Dapodik yang berlaku sebelum integrasi produksi.
+        Pemeriksaan ini hanya mengecek kelengkapan dasar data master yang tersedia di Google Sheets. Pemeriksaan ini bukan validasi resmi Dapodik; struktur field dan proses pertukaran data tetap harus dicocokkan dengan format serta mekanisme Dapodik yang berlaku sebelum integrasi produksi.
       </div>
       </>
       )}
