@@ -262,6 +262,7 @@ export const api = {
   createStaffTuStudent: (record, token) => apiCall('stafftu.students.create', { record }, token),
   updateStaffTuStudent: (id, record, token) => apiCall('stafftu.students.update', { id, record }, token),
   linkStaffTuInboundMutationStudent: (mutationId, studentId, token) => apiCall('stafftu.mutations.linkInboundStudent', { mutationId, studentId }, token),
+  completeStaffTuOutboundMutation: (mutationId, token) => apiCall('stafftu.mutations.completeOutbound', { mutationId }, token),
   createEntity: (entity, record, token) => apiCall('admin.crud.create', { entity, record }, token),
   updateEntity: (entity, id, record, token) => apiCall('admin.crud.update', { entity, id, record }, token),
   deleteEntity: (entity, id, token) => apiCall('admin.crud.delete', { entity, id }, token),
