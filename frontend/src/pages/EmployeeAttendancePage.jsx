@@ -299,7 +299,8 @@ export default function EmployeeAttendancePage() {
         status: 'Menunggu Verifikasi',
         createdAt: new Date().toISOString()
       };
-      setMyRequests((items) => [record, ...items]);
+      const result = await setMyRequests((items) => [record, ...items]);
+      if (!result?.ok) throw new Error(result?.error || 'Pengajuan belum dapat disimpan.');
       setRequestReason('');
       setRequestAttachment(null);
       setMessage('Pengajuan berhasil dikirim dan tersimpan di Google Sheets.');
