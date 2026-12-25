@@ -2578,7 +2578,10 @@ function uploadStaffTuDocument_(data, user) {
 }
 
 function staffTuDocumentValueReferencesFile_(value, fileId, depth) {
-  if (depth > 12 || value === null || value === undefined) return false;
+  // Jika struktur terlalu dalam untuk diperiksa, anggap masih direferensikan.
+  // Pemeriksaan penghapusan harus fail-closed agar berkas tidak hilang karena batas rekursi.
+  if (depth > 12) return true;
+  if (value === null || value === undefined) return false;
   if (typeof value === 'string') return value.indexOf(fileId) !== -1;
   if (Array.isArray(value)) {
     return value.some(function (item) {
