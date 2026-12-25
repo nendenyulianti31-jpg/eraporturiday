@@ -261,6 +261,7 @@ export const api = {
   presensiRequestReview: (id, status, note, token) => apiCall('presensi.request.review', { id, status, note }, token),
   createStaffTuStudent: (record, token) => apiCall('stafftu.students.create', { record }, token),
   updateStaffTuStudent: (id, record, token) => apiCall('stafftu.students.update', { id, record }, token),
+  linkStaffTuInboundMutationStudent: (mutationId, studentId, token) => apiCall('stafftu.mutations.linkInboundStudent', { mutationId, studentId }, token),
   createEntity: (entity, record, token) => apiCall('admin.crud.create', { entity, record }, token),
   updateEntity: (entity, id, record, token) => apiCall('admin.crud.update', { entity, id, record }, token),
   deleteEntity: (entity, id, token) => apiCall('admin.crud.delete', { entity, id }, token),
