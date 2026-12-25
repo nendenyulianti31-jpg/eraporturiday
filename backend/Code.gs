@@ -3270,7 +3270,9 @@ function uploadPresensiSelfie_(data, user) {
   const bytes = Utilities.base64Decode(match[1]);
   if (!bytes || !bytes.length || bytes.length > 1200000) throw apiError_('PAYLOAD_TOO_LARGE', 'Foto selfie maksimal 1,2 MB setelah kompresi.');
   const safeName = 'presensi-pkl-' + (student ? student.nis : user.username) + '-' + Date.now() + '.jpg';
-  const file = getLoginImageFolder_().createFile(Utilities.newBlob(bytes, 'image/jpeg', safeName));
+  const folder = getLoginImageFolder_();
+  const file = folder.createFile(Utilities.newBlob(bytes, match[0].indexOf('image/jpeg') === 0 ? 'image/jpeg' : match[0].indexOf('image/png') === 0 ? 'image/png' : 'image/webp', safeName));
+  file.setDescription('TH_PRESENSI_PKL_SELFIE|user=' + String(user.userId) + '|created=' + nowIso_());
   try { addLog_(user, 'UPLOAD', 'PresensiPKL', file.getId(), { fileName: safeName }); }
   catch (error) { try { file.setTrashed(true); } catch (cleanupError) {} throw apiError_('AUDIT_LOG_FAILED', 'Unggahan selfie dibatalkan karena audit log gagal.'); }
   return { fileId: file.getId(), fileName: safeName, url: 'https://drive.google.com/uc?export=view&id=' + encodeURIComponent(file.getId()) };
@@ -3293,14 +3295,38 @@ function submitPklPresensi_(data, user) {
   });
   if (!site) throw apiError_('NOT_FOUND', 'Lokasi mitra PKL tidak ditemukan atau tidak aktif.');
   const lat = Number(data.latitude), lng = Number(data.longitude), accuracy = Number(data.accuracy);
-  if (!Number.isFinite(lat) || !Number.isFinite(lng)) throw apiError_('LOCATION_REQUIRED', 'Lokasi GPS wajib diaktifkan untuk presensi PKL.');
-  if (Number.isFinite(accuracy) && accuracy > Number((getPresensiConfig_().rules || {}).pklGpsMaxAccuracy || 100)) throw apiError_('LOCATION_ACCURACY', 'Akurasi GPS belum mencukupi. Coba lagi di area terbuka.');
-  const distance = haversineMeters_(Number(site.latitude), Number(site.longitude), lat, lng);
+  if (!Number.isFinite(lat) || lat < -90 || lat > 90 || !Number.isFinite(lng) || lng < -180 || lng > 180) {
+    throw apiError_('LOCATION_REQUIRED', 'Koordinat GPS wajib valid untuk presensi PKL.');
+  }
+  const maxAccuracy = Number((getPresensiConfig_().rules || {}).pklGpsMaxAccuracy || 100);
+  if (!Number.isFinite(accuracy) || accuracy <= 0 || accuracy > maxAccuracy) {
+    throw apiError_('LOCATION_ACCURACY', 'Akurasi GPS belum mencukupi. Coba lagi di area terbuka.');
+  }
+  const siteLat = Number(site.latitude), siteLng = Number(site.longitude);
+  if (!Number.isFinite(siteLat) || siteLat < -90 || siteLat > 90 || !Number.isFinite(siteLng) || siteLng < -180 || siteLng > 180) {
+    throw apiError_('DATA_INCONSISTENT', 'Koordinat lokasi mitra PKL belum valid. Hubungi administrator.');
+  }
+  const distance = haversineMeters_(siteLat, siteLng, lat, lng);
   const radius = Number(site.radius || 120);
   if (distance > radius) throw apiError_('OUTSIDE_GEOFENCE', 'Lokasi berada di luar geofence mitra PKL (' + Math.round(distance) + ' m).');
   const selfieFileId = requiredString_(data.selfieFileId, 'Selfie PKL', 160);
-  const selfie = DriveApp.getFileById(selfieFileId);
+  let selfie;
+  try { selfie = DriveApp.getFileById(selfieFileId); }
+  catch (error) { throw apiError_('NOT_FOUND', 'Berkas selfie PKL tidak ditemukan.'); }
   if (selfie.isTrashed()) throw apiError_('NOT_FOUND', 'Berkas selfie tidak tersedia.');
+  if (!/^image\\/(jpeg|png|webp)$/i.test(String(selfie.getMimeType() || ''))) {
+    throw apiError_('VALIDATION_ERROR', 'Berkas bukti PKL harus berupa foto.');
+  }
+  const expectedDescription = 'TH_PRESENSI_PKL_SELFIE|user=' + String(user.userId) + '|';
+  if (String(selfie.getDescription() || '').indexOf(expectedDescription) !== 0) {
+    throw apiError_('FORBIDDEN', 'Bukti selfie harus diunggah melalui akun yang sama sebelum presensi PKL.');
+  }
+  const parents = selfie.getParents();
+  let storedInAttendanceFolder = false;
+  while (parents.hasNext()) {
+    if (String(parents.next().getId()) === String(getLoginImageFolder_().getId())) storedInAttendanceFolder = true;
+  }
+  if (!storedInAttendanceFolder) throw apiError_('FORBIDDEN', 'Berkas selfie tidak berada di folder bukti presensi sekolah.');
   const date = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
   const prior = getPresensiModuleRows_('presensi.records').some(function (row) {
     return String(row.personId || '') === String(person.personId) && String(row.date || '') === date && String(row.target || '') === 'PKL';
