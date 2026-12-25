@@ -1020,12 +1020,13 @@ export default function StaffTUPage() {
       studentId: student.id,
       nis: student.nis,
       fullName: student.fullName,
-      documents: { ...(existing?.documents || {}), [key]: Boolean(checked) },
+      documents: { ...(existing?.documents || existing?.docs || {}), [key]: Boolean(checked) },
+      files: existing?.files || existing?.docFiles || {},
       updatedAt: new Date().toISOString(),
       updatedBy: user?.fullName || user?.username || ''
     };
     const result = await setStudentDocumentRecords((items) => existing
-      ? items.map((item) => String(item.id) === String(existing.id) ? next : item)
+      ? items.map((item) => String(item.studentId || item.id) === String(student.id) ? next : item)
       : [next, ...items]);
     if (!result?.ok) return;
   }
@@ -1035,7 +1036,14 @@ export default function StaffTUPage() {
     const rows = students
       .filter((item) => archived ? archivedStatuses.includes(item.status) : !archivedStatuses.includes(item.status))
       .filter((item) => [item.nis, item.nisn, item.fullName, item.className, item.major].join(' ').toLowerCase().includes(query.toLowerCase()));
-    const documentRecord = (student) => studentDocumentRecords.find((entry) => String(entry.studentId || entry.id) === String(student.id)) || {};
+    const documentRecord = (student) => {
+      const entry = studentDocumentRecords.find((item) => String(item.studentId || item.id) === String(student.id)) || {};
+      return {
+        ...entry,
+        documents: entry.documents || entry.docs || {},
+        files: entry.files || entry.docFiles || {}
+      };
+    };
     const documentKeys = [{ key: 'kk', label: 'KK' }, { key: 'akta', label: 'Akta' }, { key: 'ijazah', label: 'Ijazah / SKL' }, { key: 'photo', label: 'Pas Foto' }];
     const title = archived ? 'Arsip Dokumen Siswa' : 'Dokumen Siswa';
     return (
