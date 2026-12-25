@@ -3557,6 +3557,40 @@ function saveSIAKADRecord_(data, user) {
     if (payloadJson.length > 40000) throw apiError_('PAYLOAD_TOO_LARGE', 'Satu data modul maksimal 40 KB. Simpan berkas di Drive dan tautkan ID/URL-nya.');
     if (rows.length > 1) throw apiError_('DATA_INCONSISTENT', 'Arsip dokumen siswa terduplikasi. Periksa DataSIAKAD sebelum melanjutkan.');
     const existing = rows[0] || null;
+    if (access.key === 'presensi.piketAssignments') {
+      const assignedUsername = requiredString_(record.username, 'Username Guru Piket', 100).toLowerCase();
+      const assignedEmployee = getRows_('Users').find(function (item) {
+        return String(item.username || '').trim().toLowerCase() === assignedUsername;
+      });
+      if (!assignedEmployee) throw apiError_('NOT_FOUND', 'Akun Guru Piket tidak ditemukan pada master Users.');
+      const assignedRoles = normalizeRoleList_(assignedEmployee.roles);
+      const eligibleRoles = [
+        'ADMIN', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'STAF_TU', 'KEPALA_TU',
+        'BENDAHARA', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN',
+        'WAKASEK_HUBIN', 'KAPROG'
+      ];
+      if (!eligibleRoles.some(function (role) { return assignedRoles.indexOf(role) !== -1; })) {
+        throw apiError_('VALIDATION_ERROR', 'Penugasan Guru Piket hanya dapat diberikan kepada akun GTK/pegawai aktif.');
+      }
+      const dutyDate = String(record.date || '').trim();
+      if (dutyDate !== 'ALL' && !/^\\d{4}-\\d{2}-\\d{2}$/.test(dutyDate)) {
+        throw apiError_('VALIDATION_ERROR', 'Tanggal Guru Piket harus menggunakan format kalender yang valid.');
+      }
+      const startTime = String(record.startTime || '').trim();
+      const endTime = String(record.endTime || '').trim();
+      const validTime = /^(?:[01]\\d|2[0-3]):[0-5]\\d$/;
+      if (!validTime.test(startTime) || !validTime.test(endTime) || startTime >= endTime) {
+        throw apiError_('VALIDATION_ERROR', 'Rentang jam Guru Piket tidak valid. Jam selesai harus setelah jam mulai.');
+      }
+      const dutyStatus = String(record.status || 'Aktif').trim();
+      if (['Aktif', 'Nonaktif'].indexOf(dutyStatus) === -1) {
+        throw apiError_('VALIDATION_ERROR', 'Status penugasan Guru Piket tidak valid.');
+      }
+      record.username = assignedUsername;
+      record.fullName = String(assignedEmployee.fullName || assignedEmployee.username || assignedUsername);
+      record.status = dutyStatus;
+      record.assignedBy = user.fullName || user.username;
+    }
     if (access.key === 'presensi.requests' && !isAdmin) {
       const protectedReviewFields = ['reviewedAt', 'reviewedBy', 'reviewNote'];
       if (existing) {
