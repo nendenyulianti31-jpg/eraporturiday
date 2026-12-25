@@ -1064,9 +1064,9 @@ export default function StaffTUPage() {
       }
       const wasAlreadyInactive = student.status === 'Nonaktif';
       const confirmation = wasAlreadyInactive
-        ? 'Siswa berikut sudah Nonaktif. Tautkan pengajuan mutasi ke arsip siswa yang ada tanpa mengubah status atau riwayatnya?\\n\\n'
-        : 'Nonaktifkan siswa berikut dan masukkan ke daftar Arsip Dokumen Siswa?\\n\\n';
-      if (!window.confirm(confirmation + student.fullName + '\\nNIS: ' + student.nis + '\\nJenis: ' + record.type + '\\n\\nData rapor dan riwayat akademik tetap disimpan.')) return;
+        ? 'Siswa berikut sudah Nonaktif. Tautkan pengajuan mutasi ke arsip siswa yang ada tanpa mengubah status atau riwayatnya?\n\n'
+        : 'Nonaktifkan siswa berikut dan masukkan ke daftar Arsip Dokumen Siswa?\n\n';
+      if (!window.confirm(confirmation + student.fullName + '\nNIS: ' + student.nis + '\nJenis: ' + record.type + '\n\nData rapor dan riwayat akademik tetap disimpan.')) return;
       setMutationFollowupBusy(true);
       try {
         const saved = await api.completeStaffTuOutboundMutation(record.id, token, wasAlreadyInactive);
