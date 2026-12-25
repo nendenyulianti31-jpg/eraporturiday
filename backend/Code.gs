@@ -3102,7 +3102,21 @@ function submitPresensiQr_(data, user) {
     throw apiError_('FORBIDDEN', 'Siswa bukan anggota kelas pada sesi mata pelajaran.');
   }
   if (target === 'PKL') throw apiError_('USE_PKL_CHECKIN', 'Gunakan alur presensi PKL dengan lokasi mitra dan selfie.');
-  if (target === 'SISWA' || target === 'MAPEL' || target === 'GURU') assertInsideSchoolFence_(data, getPresensiConfig_());
+  const attendanceConfig = getPresensiConfig_();
+  if (target === 'SISWA' || target === 'MAPEL' || target === 'GURU') {
+    assertInsideSchoolFence_(data, attendanceConfig);
+  } else if (target === 'DINAS') {
+    const latitude = Number(data.latitude);
+    const longitude = Number(data.longitude);
+    const accuracy = Number(data.accuracy);
+    const maxAccuracy = Number((attendanceConfig.rules || {}).pklGpsMaxAccuracy || 100);
+    if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+      throw apiError_('LOCATION_REQUIRED', 'Lokasi GPS wajib direkam untuk presensi dinas luar.');
+    }
+    if (!Number.isFinite(accuracy) || accuracy <= 0 || accuracy > maxAccuracy) {
+      throw apiError_('LOCATION_ACCURACY', 'Akurasi GPS belum mencukupi untuk mencatat dinas luar.');
+    }
+  }
   const date = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
   const action = String(session.action || 'MASUK').toUpperCase();
   const nowDate = new Date();
