@@ -2601,7 +2601,7 @@ function staffTuCompleteOutboundMutation_(data, user) {
     if (!students.length) throw apiError_('NOT_FOUND', 'Siswa dengan NIS pada pengajuan tidak ditemukan.');
     const student = students[0];
     const normalizeName = function (value) {
-      return String(value || '').trim().replace(/\\s+/g, ' ').toLowerCase();
+      return String(value || '').trim().replace(/\s+/g, ' ').toLowerCase();
     };
     if (!normalizeName(mutation.studentName || mutation.student) ||
         normalizeName(mutation.studentName || mutation.student) !== normalizeName(student.fullName)) {
