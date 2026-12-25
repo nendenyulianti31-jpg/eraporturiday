@@ -2501,6 +2501,34 @@ function staffTuListStudents_() {
 }
 
 
+function assertStaffTuPhotoUpload_(document) {
+  const fileId = requiredString_(document && document.fileId, 'Berkas pas foto', 160);
+  let file;
+  try { file = DriveApp.getFileById(fileId); }
+  catch (error) { throw apiError_('VALIDATION_ERROR', 'Berkas pas foto tidak ditemukan di Google Drive.'); }
+  const description = String(file.getDescription() || '');
+  if (description.indexOf('SIAKAD_STAF_TU_DOCUMENT:') !== 0) {
+    throw apiError_('FORBIDDEN', 'Berkas pas foto bukan unggahan resmi modul Staf TU.');
+  }
+  const mimeType = String(file.getMimeType() || '').toLowerCase();
+  if (['image/jpeg', 'image/png', 'image/webp'].indexOf(mimeType) === -1) {
+    throw apiError_('VALIDATION_ERROR', 'Pas foto harus berupa JPG, PNG, atau WebP.');
+  }
+  const folder = getLoginImageFolder_();
+  const parents = file.getParents();
+  let belongsToSchoolFolder = false;
+  while (parents.hasNext()) {
+    if (String(parents.next().getId()) === String(folder.getId())) {
+      belongsToSchoolFolder = true;
+      break;
+    }
+  }
+  if (!belongsToSchoolFolder) {
+    throw apiError_('FORBIDDEN', 'Berkas pas foto tidak berada pada folder dokumen sekolah.');
+  }
+  return true;
+}
+
 function uploadStaffTuDocument_(data, user) {
   const dataUrl = String(data.fileDataUrl || '');
   if (!dataUrl || dataUrl.length > 800000) throw apiError_('PAYLOAD_TOO_LARGE', 'Ukuran berkas maksimal 550 KB.');
@@ -2580,6 +2608,9 @@ function acceptStaffTuApplicant_(data, user) {
     const docs = applicant.docs || {};
     if (!['kk', 'akta', 'ijazah', 'photo'].every(function (key) { return Boolean(docs[key]); })) {
       throw apiError_('VALIDATION_ERROR', 'Kelengkapan berkas pendaftar belum terpenuhi.');
+    }
+    if (applicant.docFiles && applicant.docFiles.photo && applicant.docFiles.photo.fileId) {
+      assertStaffTuPhotoUpload_(applicant.docFiles.photo);
     }
 
     const classRecord = findUniqueEntityById_('Kelas', classId);
@@ -3335,6 +3366,18 @@ function saveSIAKADRecord_(data, user) {
       if (String(previousApplicant.status || '').trim().toLowerCase() === 'diterima') {
         throw apiError_('FORBIDDEN', 'Data pendaftar yang sudah diterima hanya dapat diubah melalui proses administrasi master siswa.');
       }
+      if (record.docs && toBoolean_(record.docs.photo)) {
+        if (record.docFiles && record.docFiles.photo && record.docFiles.photo.fileId) {
+          assertStaffTuPhotoUpload_(record.docFiles.photo);
+        } else if (!toBoolean_(previousApplicant.docs && previousApplicant.docs.photo)) {
+          throw apiError_('VALIDATION_ERROR', 'Pas foto harus diunggah ke Google Drive sebelum checklist dinyatakan lengkap.');
+        }
+      }
+    } else if (access.key === 'stafftu.applicants' && record.docs && toBoolean_(record.docs.photo)) {
+      if (!record.docFiles || !record.docFiles.photo || !record.docFiles.photo.fileId) {
+        throw apiError_('VALIDATION_ERROR', 'Pas foto harus diunggah ke Google Drive sebelum checklist dinyatakan lengkap.');
+      }
+      assertStaffTuPhotoUpload_(record.docFiles.photo);
     }
     if (access.key === 'stafftu.tasks' && access.roles.indexOf('STAF_TU') !== -1 && access.roles.indexOf('KEPALA_TU') === -1 && access.roles.indexOf('ADMIN') === -1) {
       if (!existing) throw apiError_('FORBIDDEN', 'Staf TU hanya dapat memperbarui tugas yang sudah diberikan Kepala TU.');
