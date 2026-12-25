@@ -3562,19 +3562,27 @@ function saveSIAKADRecord_(data, user) {
       const assignedEmployee = getRows_('Users').find(function (item) {
         return String(item.username || '').trim().toLowerCase() === assignedUsername;
       });
-      if (!assignedEmployee) throw apiError_('NOT_FOUND', 'Akun Guru Piket tidak ditemukan pada master Users.');
+      if (!assignedEmployee || !toBoolean_(assignedEmployee.isActive)) {
+        throw apiError_('NOT_FOUND', 'Akun Guru Piket tidak ditemukan atau sudah nonaktif.');
+      }
       const assignedRoles = normalizeRoleList_(assignedEmployee.roles);
       const eligibleRoles = [
-        'ADMIN', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'STAF_TU', 'KEPALA_TU',
-        'BENDAHARA', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN',
-        'WAKASEK_HUBIN', 'KAPROG'
+        'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'WAKA_KURIKULUM',
+        'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'KAPROG'
       ];
       if (!eligibleRoles.some(function (role) { return assignedRoles.indexOf(role) !== -1; })) {
-        throw apiError_('VALIDATION_ERROR', 'Penugasan Guru Piket hanya dapat diberikan kepada akun GTK/pegawai aktif.');
+        throw apiError_('VALIDATION_ERROR', 'Penugasan Guru Piket hanya dapat diberikan kepada akun guru/GTK pengajar yang aktif.');
       }
       const dutyDate = String(record.date || '').trim();
-      if (dutyDate !== 'ALL' && !/^\d{4}-\d{2}-\d{2}$/.test(dutyDate)) {
-        throw apiError_('VALIDATION_ERROR', 'Tanggal Guru Piket harus menggunakan format kalender yang valid.');
+      if (dutyDate !== 'ALL') {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(dutyDate)) {
+          throw apiError_('VALIDATION_ERROR', 'Tanggal Guru Piket harus menggunakan format kalender yang valid.');
+        }
+        const dutyDateValue = new Date(dutyDate + 'T12:00:00');
+        if (isNaN(dutyDateValue.getTime()) ||
+            Utilities.formatDate(dutyDateValue, Session.getScriptTimeZone(), 'yyyy-MM-dd') !== dutyDate) {
+          throw apiError_('VALIDATION_ERROR', 'Tanggal Guru Piket tidak valid pada kalender.');
+        }
       }
       const startTime = String(record.startTime || '').trim();
       const endTime = String(record.endTime || '').trim();
@@ -3586,10 +3594,26 @@ function saveSIAKADRecord_(data, user) {
       if (['Aktif', 'Nonaktif'].indexOf(dutyStatus) === -1) {
         throw apiError_('VALIDATION_ERROR', 'Status penugasan Guru Piket tidak valid.');
       }
+      if (dutyStatus === 'Aktif') {
+        const duplicateDuty = getRows_('DataSIAKAD').filter(function (row) {
+          return String(row.moduleKey || '') === 'presensi.piketAssignments' &&
+            String(row.recordId || '') !== recordId;
+        }).map(parseSIAKADPayload_).some(function (item) {
+          const sameTeacher = String(item.username || '').trim().toLowerCase() === assignedUsername;
+          const activeDuty = String(item.status || '') === 'Aktif';
+          const datesOverlap = String(item.date || '') === 'ALL' || dutyDate === 'ALL' ||
+            String(item.date || '') === dutyDate;
+          return sameTeacher && activeDuty && datesOverlap;
+        });
+        if (duplicateDuty) {
+          throw apiError_('CONFLICT', 'Guru tersebut sudah memiliki penugasan piket aktif pada tanggal yang sama atau mencakup tanggal tersebut.');
+        }
+      }
       record.username = assignedUsername;
       record.fullName = String(assignedEmployee.fullName || assignedEmployee.username || assignedUsername);
       record.status = dutyStatus;
       record.assignedBy = user.fullName || user.username;
+      record.createdAt = existing ? String(parseSIAKADPayload_(existing).createdAt || nowIso_()) : nowIso_();
     }
     if (access.key === 'presensi.requests' && !isAdmin) {
       const protectedReviewFields = ['reviewedAt', 'reviewedBy', 'reviewNote'];
