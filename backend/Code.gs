@@ -2513,6 +2513,7 @@ function uploadStaffTuDocument_(data, user) {
   let file;
   try { file = getLoginImageFolder_().createFile(Utilities.newBlob(bytes, match[1], safeName)); }
   catch (error) { throw apiError_('DRIVE_UPLOAD_FAILED', 'Berkas gagal disimpan ke Google Drive sekolah.'); }
+  file.setDescription('SIAKAD_STAF_TU_DOCUMENT:' + String(user.userId || ''));
   try {
     addLog_(user, 'UPLOAD', 'DokumenStafTU', file.getId(), { fileName: safeName, mimeType: match[1], size: bytes.length });
   } catch (error) {
@@ -2530,6 +2531,9 @@ function deleteStaffTuDocument_(data, user) {
   let file;
   try {
     file = DriveApp.getFileById(fileId);
+    if (String(file.getDescription() || '').indexOf('SIAKAD_STAF_TU_DOCUMENT:') !== 0) {
+      throw apiError_('FORBIDDEN', 'Berkas bukan dokumen yang dikelola modul Staf TU.');
+    }
     const folder = getLoginImageFolder_();
     const parents = file.getParents();
     let belongsToSchoolFolder = false;
