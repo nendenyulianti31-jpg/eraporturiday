@@ -3,15 +3,18 @@ import { api } from '../api.js';
 
 /**
  * Shared collection backed by the DataSIAKAD Google Sheets tab.
- * The setter remains compatible with React setState(updater) call sites.
+ * Writes are serialized per collection and local state changes only after
+ * Google Sheets confirms the complete transaction.
  */
 export function useSheetCollection(moduleKey, token, enabled = true) {
   const [items, setItemsState] = useState([]);
   const [status, setStatus] = useState(enabled ? 'loading' : 'idle');
   const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
   const recordsRef = useRef([]);
   const readyRef = useRef(false);
-  const queuesRef = useRef(new Map());
+  const writeQueueRef = useRef(Promise.resolve());
+  const pendingWritesRef = useRef(0);
 
   useEffect(() => {
     let active = true;
@@ -46,53 +49,104 @@ export function useSheetCollection(moduleKey, token, enabled = true) {
     return () => { active = false; };
   }, [moduleKey, token, enabled]);
 
-  const queueRequest = useCallback((id, request) => {
-    const queues = queuesRef.current;
-    const previous = queues.get(id) || Promise.resolve();
-    const next = previous.catch(() => undefined).then(request).catch((requestError) => {
-      setError(requestError?.message || 'Perubahan gagal disimpan ke Google Sheets.');
-      throw requestError;
-    });
-    queues.set(id, next);
-    next.finally(() => {
-      if (queues.get(id) === next) queues.delete(id);
-    }).catch(() => undefined);
-  }, []);
-
   const setItems = useCallback((nextOrUpdater) => {
-    if (!readyRef.current) {
-      setError('Data belum selesai dimuat dari Google Sheets. Perubahan belum disimpan.');
-      return;
-    }
-    const previous = recordsRef.current;
-    const proposed = typeof nextOrUpdater === 'function' ? nextOrUpdater(previous) : nextOrUpdater;
-    if (!Array.isArray(proposed)) return;
-    const next = proposed.map((record) => {
-      if (record && record.id) return record;
-      const id = globalThis.crypto?.randomUUID?.() || ('REC-' + Date.now() + '-' + Math.random().toString(36).slice(2, 9));
-      return { ...record, id };
-    });
-    const previousById = new Map(previous.map((record) => [String(record.id), record]));
-    const nextById = new Map(next.map((record) => [String(record.id), record]));
+    const operation = writeQueueRef.current.catch(() => undefined).then(async () => {
+      if (!enabled || !readyRef.current || !token) {
+        const message = !token
+          ? 'Sesi login tidak tersedia. Silakan login ulang.'
+          : 'Data belum selesai dimuat dari Google Sheets. Perubahan belum disimpan.';
+        setError(message);
+        return { ok: false, error: message };
+      }
 
-    next.forEach((record) => {
-      const id = String(record.id);
-      const before = previousById.get(id);
-      if (!before || JSON.stringify(before) !== JSON.stringify(record)) {
-        queueRequest(id, () => api.siakadRecordsSave(moduleKey, record, token));
+      const previous = recordsRef.current;
+      const proposed = typeof nextOrUpdater === 'function'
+        ? nextOrUpdater(previous)
+        : nextOrUpdater;
+      if (!Array.isArray(proposed)) {
+        const message = 'Perubahan data tidak valid.';
+        setError(message);
+        return { ok: false, error: message };
+      }
+
+      const next = proposed.map((record) => {
+        if (record && record.id) return record;
+        const id = globalThis.crypto?.randomUUID?.() ||
+          ('REC-' + Date.now() + '-' + Math.random().toString(36).slice(2, 9));
+        return { ...record, id };
+      });
+
+      const previousById = new Map(previous.map((record) => [String(record.id), record]));
+      const nextById = new Map(next.map((record) => [String(record.id), record]));
+      const writes = [];
+
+      next.forEach((record) => {
+        const id = String(record.id);
+        const before = previousById.get(id);
+        if (!before || JSON.stringify(before) !== JSON.stringify(record)) {
+          writes.push(() => api.siakadRecordsSave(moduleKey, record, token));
+        }
+      });
+      previous.forEach((record) => {
+        const id = String(record.id);
+        if (!nextById.has(id)) {
+          writes.push(() => api.siakadRecordsDelete(moduleKey, id, token));
+        }
+      });
+
+      if (!writes.length) return { ok: true, unchanged: true };
+
+      pendingWritesRef.current += 1;
+      setSaving(true);
+      try {
+        const results = await Promise.allSettled(writes.map((write) => write()));
+        const failed = results.find((result) => result.status === 'rejected');
+        if (failed) {
+          let message = failed.reason?.message || 'Perubahan gagal disimpan ke Google Sheets.';
+          try {
+            const refreshed = await api.siakadRecordsList(moduleKey, token);
+            const authoritativeRows = Array.isArray(refreshed?.records) ? refreshed.records : [];
+            recordsRef.current = authoritativeRows;
+            setItemsState(authoritativeRows);
+            readyRef.current = true;
+            message += ' Data berhasil dimuat ulang dari server.';
+          } catch {
+            message += ' Muat ulang halaman untuk memastikan kondisi data terbaru.';
+          }
+          setError(message);
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('erapor:siakad-write-error', {
+              detail: { moduleKey, message }
+            }));
+          }
+          return { ok: false, error: message };
+        }
+
+        recordsRef.current = next;
+        setItemsState(next);
+        setError('');
+        return { ok: true, items: next };
+      } catch (requestError) {
+        const message = requestError?.message || 'Perubahan gagal disimpan ke Google Sheets.';
+        setError(message);
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('erapor:siakad-write-error', {
+            detail: { moduleKey, message }
+          }));
+        }
+        return { ok: false, error: message };
+      } finally {
+        pendingWritesRef.current = Math.max(0, pendingWritesRef.current - 1);
+        setSaving(pendingWritesRef.current > 0);
       }
     });
-    previous.forEach((record) => {
-      const id = String(record.id);
-      if (!nextById.has(id)) queueRequest(id, () => api.siakadRecordsDelete(moduleKey, id, token));
-    });
 
-    recordsRef.current = next;
-    setItemsState(next);
-  }, [moduleKey, token, queueRequest]);
+    writeQueueRef.current = operation;
+    return operation;
+  }, [enabled, moduleKey, token]);
 
   const refresh = useCallback(async () => {
-    if (!enabled || !token) return;
+    if (!enabled || !token) return { ok: false };
     setStatus('loading');
     setError('');
     try {
@@ -102,11 +156,14 @@ export function useSheetCollection(moduleKey, token, enabled = true) {
       setItemsState(rows);
       readyRef.current = true;
       setStatus('ready');
+      return { ok: true, items: rows };
     } catch (requestError) {
-      setError(requestError?.message || 'Data gagal dimuat dari Google Sheets.');
+      const message = requestError?.message || 'Data gagal dimuat dari Google Sheets.';
+      setError(message);
       setStatus('error');
+      return { ok: false, error: message };
     }
   }, [enabled, moduleKey, token]);
 
-  return { items, setItems, status, error, refresh };
+  return { items, setItems, status, error, saving, refresh };
 }
