@@ -224,15 +224,19 @@ export default function BengkelLabPage() {
 
     const setters = { asset: setAssets, procurement: setProcurements, sop: setSops, maintenance: setMaintenance, order: setOrders };
     const setter = setters[modal.kind];
+    if (!setter) throw new Error('Jenis data tidak dikenali.');
+    let result;
     if (editingId) {
-      setter((current) => current.map((item) => item.id === editingId ? { ...item, ...clean } : item));
-      notify(modal.kind === 'procurement' ? 'Usulan kebutuhan diperbarui di Google Sheets.' : 'Data berhasil diperbarui di Google Sheets.');
+      result = await setter((current) => current.map((item) => item.id === editingId ? { ...item, ...clean } : item));
     } else {
       const idPrefix = { asset: 'INV', procurement: 'PB', sop: 'POS', maintenance: 'MT', order: 'UP' }[modal.kind];
       const id = idPrefix + '-' + String(Date.now()).slice(-5);
-      setter((current) => [{ ...clean, id }, ...current]);
-      notify(modal.kind === 'procurement' ? 'Usulan tersimpan di Google Sheets dan tersedia untuk Bendahara.' : 'Data baru tersimpan di Google Sheets.');
+      result = await setter((current) => [{ ...clean, id }, ...current]);
     }
+    if (!result?.ok) return;
+    notify(editingId
+      ? (modal.kind === 'procurement' ? 'Usulan kebutuhan diperbarui di Google Sheets.' : 'Data berhasil diperbarui di Google Sheets.')
+      : (modal.kind === 'procurement' ? 'Usulan tersimpan di Google Sheets dan tersedia untuk Bendahara.' : 'Data baru tersimpan di Google Sheets.'));
     setModal(null);
     setEditingId(null);
   }
