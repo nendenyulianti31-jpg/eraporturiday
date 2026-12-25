@@ -3369,6 +3369,9 @@ function submitPklPresensi_(data, user) {
     return String(row.personId || '') === String(person.personId) &&
       String(row.date || '') === date && String(row.target || '') === 'PKL';
   });
+  if (todayRecords.some(function (row) { return String(row.action || '').toUpperCase() === 'HARIAN'; })) {
+    throw apiError_('LEGACY_ATTENDANCE_EXISTS', 'Presensi PKL hari ini sudah tercatat dengan format lama. Hubungi administrator agar data diperiksa sebelum mencatat Masuk atau Pulang.');
+  }
   if (todayRecords.some(function (row) { return String(row.action || '').toUpperCase() === action; })) {
     throw apiError_('DUPLICATE_ATTENDANCE', 'Presensi PKL ' + action.toLowerCase() + ' hari ini sudah tercatat.');
   }
