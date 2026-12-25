@@ -3266,9 +3266,15 @@ function submitManualPresensi_(data, user) {
 
 function uploadPresensiSelfie_(data, user) {
   const roles = normalizeRoleList_(user.roles);
-  const student = getStudentRecordForAccount_(user);
-  if (roles.indexOf('SISWA') !== -1 && (!student || !isGradeTwelveStudent_({ classId: student.classId }))) {
-    throw apiError_('FORBIDDEN', 'Unggahan selfie presensi PKL hanya tersedia untuk akun siswa kelas XII.');
+  const isStudentAccount = roles.indexOf('SISWA') !== -1 && roles.indexOf('ADMIN') === -1;
+  const student = isStudentAccount
+    ? getStudentRecordForAccount_(user)
+    : getRows_('Siswa').find(function (row) { return String(row.studentId) === String(data.personId || ''); });
+  if (!student || !isGradeTwelveStudent_({ classId: student.classId })) {
+    throw apiError_('FORBIDDEN', 'Selfie presensi PKL hanya dapat diunggah untuk siswa kelas XII yang teridentifikasi.');
+  }
+  if (isStudentAccount && String(data.personId || student.studentId) !== String(student.studentId)) {
+    throw apiError_('FORBIDDEN', 'Akun siswa hanya dapat mengunggah selfie untuk dirinya sendiri.');
   }
   const dataUrl = String(data.imageDataUrl || '');
   if (dataUrl.length > 1800000) throw apiError_('PAYLOAD_TOO_LARGE', 'Foto selfie maksimal 1,2 MB setelah kompresi.');
@@ -3279,7 +3285,7 @@ function uploadPresensiSelfie_(data, user) {
   const safeName = 'presensi-pkl-' + (student ? student.nis : user.username) + '-' + Date.now() + '.jpg';
   const folder = getLoginImageFolder_();
   const file = folder.createFile(Utilities.newBlob(bytes, match[0].indexOf('image/jpeg') === 0 ? 'image/jpeg' : match[0].indexOf('image/png') === 0 ? 'image/png' : 'image/webp', safeName));
-  file.setDescription('TH_PRESENSI_PKL_SELFIE|user=' + String(user.userId) + '|created=' + nowIso_());
+  file.setDescription('TH_PRESENSI_PKL_SELFIE|user=' + String(user.userId) + '|person=' + String(student.studentId) + '|created=' + nowIso_());
   try { addLog_(user, 'UPLOAD', 'PresensiPKL', file.getId(), { fileName: safeName }); }
   catch (error) { try { file.setTrashed(true); } catch (cleanupError) {} throw apiError_('AUDIT_LOG_FAILED', 'Unggahan selfie dibatalkan karena audit log gagal.'); }
   return { fileId: file.getId(), fileName: safeName, url: 'https://drive.google.com/uc?export=view&id=' + encodeURIComponent(file.getId()) };
@@ -3338,9 +3344,9 @@ function submitPklPresensi_(data, user) {
   if (!/^image\\/(jpeg|png|webp)$/i.test(String(selfie.getMimeType() || ''))) {
     throw apiError_('VALIDATION_ERROR', 'Berkas bukti PKL harus berupa foto.');
   }
-  const expectedDescription = 'TH_PRESENSI_PKL_SELFIE|user=' + String(user.userId) + '|';
+  const expectedDescription = 'TH_PRESENSI_PKL_SELFIE|user=' + String(user.userId) + '|person=' + String(person.personId) + '|';
   if (String(selfie.getDescription() || '').indexOf(expectedDescription) !== 0) {
-    throw apiError_('FORBIDDEN', 'Bukti selfie harus diunggah melalui akun yang sama sebelum presensi PKL.');
+    throw apiError_('FORBIDDEN', 'Bukti selfie harus diunggah melalui akun yang sama untuk siswa yang dipilih.');
   }
   const selfieDescription = String(selfie.getDescription() || '');
   const createdMatch = selfieDescription.match(/\|created=([^|]+)$/);
