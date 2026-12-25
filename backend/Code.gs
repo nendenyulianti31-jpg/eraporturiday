@@ -63,6 +63,7 @@ const PRIMARY_KEYS = Object.freeze({
 });
 
 const ADMIN_CRUD_ENTITIES = Object.freeze(['Jurusan', 'Kelas', 'Siswa', 'Mapel', 'Pengampu', 'TemplateCP']);
+const GTK_ACCOUNT_ROLES = Object.freeze(['GURU_MAPEL','WALI_KELAS','GURU_BK','KAPROG','KEPALA_TU','STAF_TU','BENDAHARA','KEPALA_SEKOLAH','WAKA_KURIKULUM','WAKA_KESISWAAN','WAKASEK_HUBIN']);
 const SIAKAD_MODULE_ACCESS = Object.freeze({
   'stafftu.gtkProfiles': { read: ['ADMIN', 'STAF_TU', 'KEPALA_TU'], write: ['ADMIN', 'STAF_TU'] },
   'stafftu.mutations': { read: ['ADMIN', 'STAF_TU', 'KEPALA_TU'], write: ['ADMIN', 'STAF_TU', 'KEPALA_TU'] },
@@ -2376,7 +2377,7 @@ function assertAdminEntity_(entity) {
 }
 
 function staffTuListGtk_(includeProfiles) {
-  const allowedRoles = ['GURU_MAPEL','WALI_KELAS','GURU_BK','KAPROG','KEPALA_TU','STAF_TU','BENDAHARA','KEPALA_SEKOLAH','WAKA_KURIKULUM','WAKA_KESISWAAN','WAKASEK_HUBIN'];
+  const allowedRoles = GTK_ACCOUNT_ROLES;
   const users = getRows_('Users').filter(function (row) {
     return normalizeRoleList_(row.roles).some(function (role) { return allowedRoles.indexOf(role) !== -1; });
   }).map(function (row) {
@@ -3105,8 +3106,13 @@ function saveSIAKADRecord_(data, user) {
     record.nip = String(record.nip || '').trim();
     record.nuptk = String(record.nuptk || '').trim();
     record.linkedUserId = String(record.linkedUserId || '').trim();
-    if (record.linkedUserId && !findByIdCached_('Users', record.linkedUserId)) {
-      throw apiError_('VALIDATION_ERROR', 'Akun yang ditautkan tidak ditemukan.');
+    if (record.linkedUserId) {
+      const linkedUser = findByIdCached_('Users', record.linkedUserId);
+      if (!linkedUser) throw apiError_('VALIDATION_ERROR', 'Akun yang ditautkan tidak ditemukan.');
+      const linkedRoles = normalizeRoleList_(linkedUser.roles);
+      if (!linkedRoles.some(function (role) { return GTK_ACCOUNT_ROLES.indexOf(role) !== -1; })) {
+        throw apiError_('VALIDATION_ERROR', 'Akun yang ditautkan harus memiliki role GTK/pegawai yang terdaftar.');
+      }
     }
     const existingProfiles = getRows_('DataSIAKAD').filter(function (row) {
       return String(row.moduleKey || '') === 'stafftu.gtkProfiles';
