@@ -191,10 +191,10 @@ function normalizeError_(error, action) {
   // hanya disimpan di log server dan tidak pernah dikirim ke browser.
   const rawMessage = String(error && error.message || error || 'Kesalahan tidak diketahui.');
   const safeMessage = rawMessage
-    .replace(/https?:\\/\\/[^\\s]+/gi, '[tautan disamarkan]')
-    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/gi, '[email disamarkan]')
-    .replace(/\\b[A-Za-z0-9_-]{25,}\\b/g, '[ID disamarkan]')
-    .replace(/[\\r\\n\\t]+/g, ' ')
+    .replace(/https?:\/\/[^\s]+/gi, '[tautan disamarkan]')
+    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[email disamarkan]')
+    .replace(/\b[A-Za-z0-9_-]{25,}\b/g, '[ID disamarkan]')
+    .replace(/[\r\n\t]+/g, ' ')
     .trim()
     .slice(0, 220);
 
