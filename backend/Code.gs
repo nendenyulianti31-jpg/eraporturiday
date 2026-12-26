@@ -3233,11 +3233,20 @@ function reviewPresensiRequest_(data, user) {
     if (['Disetujui', 'Ditolak'].indexOf(currentStatus) !== -1) {
       throw apiError_('CONFLICT', 'Pengajuan presensi ini sudah diputuskan dan tidak dapat diverifikasi ulang.');
     }
+    const homeroomClasses = roles.indexOf('WALI_KELAS') !== -1
+      ? getRows_('Kelas').filter(function (item) {
+          return String(item.homeroomTeacherId || '') === String(user.userId || '');
+        })
+      : [];
+    const homeroomClassIds = homeroomClasses.map(function (item) { return String(item.classId || ''); });
+    const homeroomClassNames = homeroomClasses.map(function (item) { return String(item.className || '').trim().toLowerCase(); });
+    const isAssignedHomeroomRequest = homeroomClassIds.indexOf(String(request.classId || '')) !== -1 ||
+      homeroomClassNames.indexOf(String(request.className || '').trim().toLowerCase()) !== -1;
     const allowed = isAdmin ||
       (request.personType === 'SISWA' && roles.indexOf('WAKA_KESISWAAN') !== -1) ||
       (request.personType !== 'SISWA' && roles.indexOf('WAKA_KURIKULUM') !== -1) ||
       (request.type === 'Verifikasi PKL' && roles.indexOf('WAKASEK_HUBIN') !== -1) ||
-      (roles.indexOf('WALI_KELAS') !== -1 && String(request.classId || '') === String(user.classId || ''));
+      (roles.indexOf('WALI_KELAS') !== -1 && isAssignedHomeroomRequest);
     if (!allowed) throw apiError_('FORBIDDEN', 'Role ini tidak berwenang memutuskan pengajuan presensi tersebut.');
     request.status = nextStatus;
     request.reviewNote = note;
