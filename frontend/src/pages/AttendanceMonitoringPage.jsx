@@ -207,7 +207,7 @@ export default function AttendanceMonitoringPage() {
 
   const showRequests = isAdmin || isKesiswaan || isKurikulum || isHomeroom || isHubin;
   const showAudit = isAdmin || isKurikulum || isKesiswaan || isHubin;
-  const showCorrections = isAdmin || isKesiswaan;
+  const showCorrections = isAdmin || isKurikulum;
   const canSeeAllEvents = isAdmin || isPrincipal;
   const visibleAudit = useMemo(() => {
     if (isAdmin || isKesiswaan) return store.audit;
