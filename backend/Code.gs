@@ -4380,6 +4380,42 @@ function saveSIAKADRecord_(data, user) {
           ? 'Perubahan status tugas tidak sesuai alur Staf TU.'
           : 'Perubahan status tugas tidak sesuai alur persetujuan Kepala TU.');
       }
+      record.updatedAt = nowIso_();
+      record.lastUpdatedBy = String(user.fullName || user.username || user.userId || '').slice(0, 160);
+    }
+    if (access.key === 'stafftu.tasks' &&
+        access.roles.indexOf('KEPALA_TU') !== -1 &&
+        access.roles.indexOf('ADMIN') === -1 &&
+        access.roles.indexOf('STAF_TU') === -1) {
+      if (existing) {
+        const previous = parseSIAKADPayload_(existing);
+        const editable = ['status', 'updatedAt', 'lastUpdatedBy'];
+        const allKeys = Object.keys(previous).concat(Object.keys(record)).filter(function (key, index, list) {
+          return list.indexOf(key) === index;
+        });
+        const changedForbidden = allKeys.some(function (key) {
+          return editable.indexOf(key) === -1 && JSON.stringify(previous[key]) !== JSON.stringify(record[key]);
+        });
+        if (changedForbidden) {
+          throw apiError_('FORBIDDEN', 'Kepala TU hanya dapat memperbarui status tugas, bukan mengubah isi atau penugasan.');
+        }
+        const previousStatus = String(previous.status || '').trim();
+        const nextStatus = String(record.status || '').trim();
+        const headTransitions = {
+          'Ditugaskan': ['Dibatalkan'],
+          'Berjalan': ['Dibatalkan'],
+          'Revisi': ['Dibatalkan'],
+          'Menunggu Pemeriksaan': ['Revisi', 'Selesai'],
+          'Selesai': [],
+          'Dibatalkan': []
+        };
+        if (!Object.prototype.hasOwnProperty.call(headTransitions, previousStatus) ||
+            (nextStatus !== previousStatus && headTransitions[previousStatus].indexOf(nextStatus) === -1)) {
+          throw apiError_('FORBIDDEN', 'Perubahan status tugas tidak sesuai alur persetujuan Kepala TU.');
+        }
+      }
+      record.updatedAt = nowIso_();
+      record.lastUpdatedBy = String(user.fullName || user.username || user.userId || '').slice(0, 160);
     }
     const payloadJson = JSON.stringify(record);
     if (payloadJson.length > 40000) throw apiError_('PAYLOAD_TOO_LARGE', 'Satu data modul maksimal 40 KB. Simpan berkas di Drive dan tautkan ID/URL-nya.');
