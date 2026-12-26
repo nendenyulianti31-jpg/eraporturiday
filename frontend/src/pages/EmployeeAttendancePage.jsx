@@ -299,16 +299,17 @@ export default function EmployeeAttendancePage() {
     }
     setRequestBusy(true);
     try {
+      const requestIdentity = typeOverride === 'Verifikasi PKL' ? 'SISWA' : requestPersonType;
       const record = {
         id: 'REQ-' + String(Date.now()),
         username: user?.username || '',
-        personId: requestPersonType === 'SISWA' ? (studentProfile?.studentId || '') : (user?.userId || ''),
-        personName: requestPersonType === 'SISWA' ? (studentProfile?.fullName || fullName) : fullName,
-        roleLabel: requestPersonType === 'SISWA' ? 'Siswa' : roleLabel,
-        personType: requestPersonType,
-        nis: requestPersonType === 'SISWA' ? (studentProfile?.nis || user?.nis || '') : '',
-        classId: requestPersonType === 'SISWA' ? (studentProfile?.classId || user?.classId || '') : '',
-        className: requestPersonType === 'SISWA' ? (studentProfile?.className || user?.className || user?.class || user?.kelas || '') : '',
+        personId: requestIdentity === 'SISWA' ? (studentProfile?.studentId || '') : (user?.userId || ''),
+        personName: requestIdentity === 'SISWA' ? (studentProfile?.fullName || fullName) : fullName,
+        roleLabel: requestIdentity === 'SISWA' ? 'Siswa' : roleLabel,
+        personType: requestIdentity,
+        nis: requestIdentity === 'SISWA' ? (studentProfile?.nis || user?.nis || '') : '',
+        classId: requestIdentity === 'SISWA' ? (studentProfile?.classId || user?.classId || '') : '',
+        className: requestIdentity === 'SISWA' ? (studentProfile?.className || user?.className || user?.class || user?.kelas || '') : '',
         type: typeOverride || requestType,
         dateFrom: requestDateFrom,
         dateTo: requestDateTo,
