@@ -488,7 +488,12 @@ function buildStudentPortalData_(student) {
     .map(function (item) { return { id: item.id, category: item.category || 'Akademik', date: item.date || '', title: item.title || '', summary: item.description || '', detail: item.description || '' }; })
     .sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); });
   const financeRows = getRows_('DataSIAKAD').filter(function (row) { return String(row.moduleKey) === 'bendahara.finance'; }).map(parseSIAKADPayload_);
-  const bills = financeRows.filter(function (item) { return item.recordType === 'bill' && String(item.nis || '') === String(student.nis || ''); });
+  const studentNis = String(student.nis || '').trim();
+  const bills = studentNis
+    ? financeRows.filter(function (item) {
+        return item.recordType === 'bill' && String(item.nis || '').trim() === studentNis;
+      })
+    : [];
   const payments = bills.map(function (bill) {
     const paid = Number(bill.paidAmount || 0);
     const total = Number(bill.amount || 0);
