@@ -3644,7 +3644,7 @@ function listSIAKADRecords_(data, user) {
     }
   } else {
     const privileged = roles.some(function (role) {
-      return ['ADMIN', 'STAF_TU', 'KEPALA_TU', 'BENDAHARA', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM'].indexOf(role) !== -1;
+      return ['ADMIN', 'STAF_TU', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM'].indexOf(role) !== -1;
     });
     if (!privileged && (access.key === 'presensi.records' || access.key === 'presensi.requests' || access.key === 'presensi.piketAssignments')) {
       const username = String(user.username || '').trim().toLowerCase();
@@ -3667,7 +3667,8 @@ function listSIAKADRecords_(data, user) {
             ));
         }
         if (access.key === 'presensi.records') {
-          return (roles.indexOf('WAKA_KESISWAAN') !== -1 && (personType === 'SISWA' || String(record.target || '') === 'PKL')) ||
+          return (roles.indexOf('BENDAHARA') !== -1 && ['GURU', 'DINAS'].indexOf(String(record.target || '').toUpperCase()) !== -1) ||
+            (roles.indexOf('WAKA_KESISWAAN') !== -1 && (personType === 'SISWA' || String(record.target || '') === 'PKL')) ||
             (roles.indexOf('WAKASEK_HUBIN') !== -1 && String(record.target || '') === 'PKL') ||
             (roles.indexOf('WALI_KELAS') !== -1 && (
               homeroomClassIds.indexOf(String(record.classId || '')) !== -1 ||
