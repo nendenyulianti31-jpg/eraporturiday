@@ -4218,9 +4218,9 @@ function deleteSIAKADRecord_(data, user) {
   const id = requiredString_(data.id, 'ID data', 160);
   // Profil GTK yang terhubung ke akun, riwayat penerimaan, dan arsip siswa
   // merupakan data induk/audit. Penghapusannya hanya boleh dilakukan Admin.
-  if (['stafftu.gtkProfiles', 'stafftu.applicants', 'stafftu.documents'].indexOf(access.key) !== -1 &&
+  if (['stafftu.gtkProfiles', 'stafftu.applicants', 'stafftu.documents', 'stafftu.attendance', 'stafftu.assets', 'stafftu.roomBookings', 'stafftu.books'].indexOf(access.key) !== -1 &&
       access.roles.indexOf('ADMIN') === -1) {
-    throw apiError_('FORBIDDEN', 'Profil GTK, data pendaftar, dan arsip dokumen siswa tidak dapat dihapus oleh role ini. Gunakan proses koreksi yang tercatat agar riwayat administrasi tetap utuh.');
+    throw apiError_('FORBIDDEN', 'Data induk, riwayat presensi, inventaris, peminjaman ruangan, dan arsip buku tidak dapat dihapus oleh role ini. Gunakan proses koreksi atau pembaruan status agar riwayat administrasi tetap utuh.');
   }
   if (access.key === 'stafftu.mutations' && access.roles.indexOf('ADMIN') === -1) {
     throw apiError_('FORBIDDEN', 'Pengajuan mutasi tidak dapat dihapus oleh Kepala TU.');
