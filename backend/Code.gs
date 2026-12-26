@@ -3975,26 +3975,44 @@ function saveSIAKADRecord_(data, user) {
   const username = String(user.username || '').trim();
   const isAdmin = roles.indexOf('ADMIN') !== -1;
   if (access.key === 'presensi.requests' && !isAdmin) {
-    if (record.username && String(record.username).trim().toLowerCase() !== username.toLowerCase()) throw apiError_('FORBIDDEN', 'Pengajuan hanya boleh dibuat atau diperbarui oleh pemilik akun.');
+    if (record.username && String(record.username).trim().toLowerCase() !== username.toLowerCase()) {
+      throw apiError_('FORBIDDEN', 'Pengajuan hanya boleh dibuat atau diperbarui oleh pemilik akun.');
+    }
     record.username = username;
-    record.personId = user.userId;
-    record.personName = user.fullName || username;
-    record.personType = roles.indexOf('SISWA') !== -1 ? 'SISWA' : 'PEGAWAI';
-    if (roles.indexOf('SISWA') !== -1) {
+    const requestedPersonType = String(record.personType || '').trim().toUpperCase() ||
+      (roles.indexOf('SISWA') !== -1 ? 'SISWA' : 'PEGAWAI');
+    if (requestedPersonType === 'SISWA') {
+      if (roles.indexOf('SISWA') === -1) {
+        throw apiError_('FORBIDDEN', 'Akun ini tidak memiliki identitas siswa untuk pengajuan tersebut.');
+      }
       const student = getStudentRecordForAccount_(user);
       if (!student) throw apiError_('NOT_FOUND', 'Data siswa untuk akun ini tidak ditemukan.');
       record.personId = student.studentId;
       record.personName = student.fullName;
+      record.personType = 'SISWA';
       record.nis = student.nis;
       record.classId = student.classId;
       const studentClass = getRows_('Kelas').find(function (item) { return String(item.classId) === String(student.classId); });
       record.className = studentClass ? String(studentClass.className || '') : '';
-    } else {
+    } else if (requestedPersonType === 'PEGAWAI') {
+      const employeeRoles = [
+        'ADMIN', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'STAF_TU', 'KEPALA_TU',
+        'BENDAHARA', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN',
+        'WAKASEK_HUBIN', 'KAPROG'
+      ];
+      if (!employeeRoles.some(function (role) { return roles.indexOf(role) !== -1; })) {
+        throw apiError_('FORBIDDEN', 'Akun ini tidak memiliki identitas pegawai untuk pengajuan tersebut.');
+      }
+      record.personId = user.userId;
+      record.personName = user.fullName || username;
+      record.personType = 'PEGAWAI';
       // Identitas kelas hanya berasal dari Master Siswa; pegawai tidak boleh
       // menyisipkan classId agar pengajuan pribadinya masuk cakupan Wali Kelas.
       delete record.nis;
       delete record.classId;
       delete record.className;
+    } else {
+      throw apiError_('VALIDATION_ERROR', 'Identitas pengajuan harus Siswa atau Pegawai.');
     }
   }
   if (access.key === 'siswa.pklJournal' && roles.indexOf('SISWA') !== -1 && !isAdmin) {
