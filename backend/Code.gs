@@ -4945,6 +4945,8 @@ function deleteSIAKADRecord_(data, user) {
   }
   const preserveHistoryModules = [
     'bendahara.finance', 'bendahara.payroll',
+    'wakakur.agenda', 'presensi.pklSites', 'presensi.requests',
+    'siswa.pklJournal', 'siswa.learningSubmissions',
     'wakasis.discipline', 'wakasis.extracurricular', 'wakasis.applicants',
     'hubin.mentorAssignments', 'hubin.placements', 'hubin.alumni', 'hubin.partners',
     'hubin.monitorings', 'hubin.jobs', 'hubin.jobFairs', 'hubin.agreements',
