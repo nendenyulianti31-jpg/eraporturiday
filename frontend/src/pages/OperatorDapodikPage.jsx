@@ -221,7 +221,7 @@ export default function OperatorDapodikPage() {
         riwayat: result?.riwayat || []
       });
     }).catch((failure) => {
-      if (active) setSnapshotError(failure.message || 'Data master gagal dimuat dari Google Sheets.');
+      if (active) setSnapshotError(failure.message || 'Data master gagal dimuat dari sistem.');
     }).finally(() => {
       if (active) setSnapshotLoading(false);
     });
@@ -257,7 +257,7 @@ export default function OperatorDapodikPage() {
   }
 
   function pullStudentsFromTu() {
-    setNotice('Daftar siswa sudah dibaca langsung dari master Google Sheets. Tidak diperlukan penyalinan lokal.');
+    setNotice('Daftar siswa sudah dibaca langsung dari master sistem. Tidak diperlukan penyalinan lokal.');
   }
 
   function exportCsv(rows, filename, columns) {
@@ -272,7 +272,7 @@ export default function OperatorDapodikPage() {
     anchor.download = filename;
     anchor.click();
     URL.revokeObjectURL(url);
-    setNotice('File CSV berhasil diekspor dari data Google Sheets yang sedang ditampilkan.');
+    setNotice('File CSV berhasil diekspor dari data sistem yang sedang ditampilkan.');
   }
 
   async function runValidation() {
@@ -315,7 +315,7 @@ export default function OperatorDapodikPage() {
     const result = await setDapodikHistory((current) => [historyEntry, ...current].slice(0, 100));
     if (!result?.ok) return;
     setActiveModule('validasi');
-    setNotice('Pemeriksaan kelengkapan data SIAKAD selesai. Hasil disimpan di Google Sheets; ini bukan validasi resmi atau sinkronisasi Dapodik.');
+    setNotice('Pemeriksaan kelengkapan data SIAKAD selesai. Hasil berhasil disimpan; ini bukan validasi resmi atau sinkronisasi Dapodik.');
   }
 
   const statusOptions = useMemo(() => {
@@ -349,7 +349,7 @@ export default function OperatorDapodikPage() {
         <div className="min-w-0">
           <h1 className="text-2xl font-bold tracking-tight text-ink">Operator Dapodik</h1>
           <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 font-semibold text-blue-800"><Database size={13}/>Data master Google Sheets</span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 font-semibold text-blue-800"><Database size={13}/>Data master sistem</span>
             <span className="text-muted">Bridge Dapodik resmi belum terpasang</span>
           </div>
         </div>
@@ -359,7 +359,7 @@ export default function OperatorDapodikPage() {
         </div>
       </header>
 
-    {(snapshotLoading || snapshotError || historyError) && <div role={snapshotError || historyError ? 'alert' : 'status'} className={'rounded-xl border px-4 py-3 text-xs ' + (snapshotError || historyError ? 'border-rose-200 bg-rose-50 text-rose-800' : 'border-line bg-white text-muted')}>{snapshotLoading ? 'Memuat master siswa, GTK, rombel, dan pembelajaran dari Google Sheets…' : [snapshotError, historyError].filter(Boolean).join(' · ')}</div>}
+    {(snapshotLoading || snapshotError || historyError) && <div role={snapshotError || historyError ? 'alert' : 'status'} className={'rounded-xl border px-4 py-3 text-xs ' + (snapshotError || historyError ? 'border-rose-200 bg-rose-50 text-rose-800' : 'border-line bg-white text-muted')}>{snapshotLoading ? 'Memuat master siswa, GTK, rombel, dan pembelajaran dari sistem…' : [snapshotError, historyError].filter(Boolean).join(' · ')}</div>}
       {notice && <div role="status" className="flex items-start gap-2 rounded-xl border border-line bg-white px-3 py-2.5 text-xs text-muted"><CheckCircle2 size={15} className="mt-0.5 shrink-0 text-brand-600"/><span>{notice}</span></div>}
 
       <nav aria-label="Modul Operator Dapodik" className="flex min-w-0 gap-1 overflow-x-auto rounded-xl border border-line bg-white p-1.5 shadow-sm">
@@ -406,7 +406,7 @@ export default function OperatorDapodikPage() {
             <div className="space-y-3">
               <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4">
                 <div className="flex items-center gap-2 text-amber-900"><AlertTriangle size={16}/><h2 className="text-sm font-semibold">Bridge Lokal belum terpasang</h2></div>
-                <p className="mt-2 text-xs leading-5 text-amber-900">Bridge lokal belum terpasang. Data siswa, GTK, rombel, penugasan, dan penempatan pada tabel ini berasal dari master SIAKAD di Google Sheets, bukan dari server Dapodik.</p>
+                <p className="mt-2 text-xs leading-5 text-amber-900">Bridge lokal belum terpasang. Data siswa, GTK, rombel, penugasan, dan penempatan pada tabel ini berasal dari master SIAKAD di sistem, bukan dari server Dapodik.</p>
                 <button type="button" onClick={() => setModule('bridge')} className="mt-3 text-xs font-semibold text-amber-950 underline underline-offset-2">Siapkan koneksi Bridge</button>
               </div>
               <div className="rounded-2xl border border-line bg-white p-4">
@@ -509,7 +509,7 @@ export default function OperatorDapodikPage() {
             {activeModule === 'siswa' && <p className="mt-1 text-[11px] text-muted">Data bersumber dari Data Induk Staf TU. Operator tidak mengubah identitas siswa di halaman ini.</p>}
           </div>
           <div className="flex flex-wrap gap-2">
-            {activeModule === 'siswa' && <span className="inline-flex min-h-10 items-center rounded-lg border border-line bg-slate-50 px-3 text-xs text-muted">Sumber: master siswa Google Sheets</span>}
+            {activeModule === 'siswa' && <span className="inline-flex min-h-10 items-center rounded-lg border border-line bg-slate-50 px-3 text-xs text-muted">Sumber: Master siswa</span>}
             <button type="button" onClick={() => exportCsv(filteredRows, 'dapodik-' + activeModule + '.csv', columns)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button>
           </div>
         </div>
@@ -549,18 +549,18 @@ export default function OperatorDapodikPage() {
                   ))}
                 </tr>
               ))}
-              {!filteredRows.length && <tr><td colSpan={columns.length + (activeModule === 'mutasi' ? 1 : 0)} className="px-4 py-12 text-center text-sm text-muted">{activeModule === 'validasi' ? 'Belum ada hasil. Jalankan Validasi Data untuk memeriksa kelengkapan.' : activeModule === 'riwayat' ? 'Belum ada riwayat pemeriksaan di Google Sheets.' : activeModule === 'mutasi' ? 'Belum ada catatan murid baru atau mutasi.' : 'Data tidak ditemukan.'}</td></tr>}
+              {!filteredRows.length && <tr><td colSpan={columns.length + (activeModule === 'mutasi' ? 1 : 0)} className="px-4 py-12 text-center text-sm text-muted">{activeModule === 'validasi' ? 'Belum ada hasil. Jalankan Validasi Data untuk memeriksa kelengkapan.' : activeModule === 'riwayat' ? 'Belum ada riwayat pemeriksaan di sistem.' : activeModule === 'mutasi' ? 'Belum ada catatan murid baru atau mutasi.' : 'Data tidak ditemukan.'}</td></tr>}
             </tbody>
           </table>
         </div>
         <div className="flex flex-col gap-2 border-t border-line px-4 py-3 text-[11px] text-muted sm:flex-row sm:items-center sm:justify-between">
           <span>{filteredRows.length} baris ditampilkan</span>
-          <span>Data baca-saja dari Google Sheets · Sinkronisasi Dapodik menunggu Bridge lokal</span>
+          <span>Data baca-saja dari sistem · Sinkronisasi Dapodik menunggu Bridge lokal</span>
         </div>
       </section>
 
       <div className="rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-xs leading-5 text-amber-900">
-        Pemeriksaan ini hanya mengecek kelengkapan dasar data master yang tersedia di Google Sheets. Pemeriksaan ini bukan validasi resmi Dapodik; struktur field dan proses pertukaran data tetap harus dicocokkan dengan format serta mekanisme Dapodik yang berlaku sebelum integrasi produksi.
+        Pemeriksaan ini hanya mengecek kelengkapan dasar data master yang tersedia di sistem. Pemeriksaan ini bukan validasi resmi Dapodik; struktur field dan proses pertukaran data tetap harus dicocokkan dengan format serta mekanisme Dapodik yang berlaku sebelum integrasi produksi.
       </div>
       </>
       )}
