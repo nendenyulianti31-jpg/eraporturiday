@@ -277,12 +277,12 @@ function dispatchAuthenticated_(action, data, user) {
     case 'siakad.records.list':
       return listSIAKADRecords_(data, user);
     case 'siakad.records.save':
-      if (String(data.moduleKey || '') === 'kepalatu.letterBranding') {
+      if (String(data.moduleKey || '').trim() === 'kepalatu.letterBranding') {
         throw apiError_('FORBIDDEN', 'Kop surat, tanda tangan, dan cap hanya dapat diubah melalui unggahan khusus Kepala TU.');
       }
       return saveSIAKADRecord_(data, user);
     case 'siakad.records.delete':
-      if (String(data.moduleKey || '') === 'kepalatu.letterBranding') {
+      if (String(data.moduleKey || '').trim() === 'kepalatu.letterBranding') {
         throw apiError_('FORBIDDEN', 'Atribut surat hanya dapat dihapus melalui pengelolaan khusus Kepala TU.');
       }
       return deleteSIAKADRecord_(data, user);
@@ -2901,8 +2901,14 @@ function uploadLearningAttachment_(data, user) {
   const safeName = rawName.replace(/[^A-Za-z0-9._ -]/g, '_').slice(0, 100) || 'materi-pembelajaran';
   const blob = Utilities.newBlob(bytes, match[1], safeName);
   let file;
-  try { file = getLoginImageFolder_().createFile(blob); }
-  catch (error) { throw apiError_('DRIVE_UPLOAD_FAILED', 'Lampiran gagal disimpan ke Google Drive.'); }
+  try {
+    file = getLoginImageFolder_().createFile(blob);
+    file.setDescription('SIAKAD_LEARNING_ATTACHMENT|user=' + String(user.userId || '') +
+      '|assignment=' + assignmentId);
+  } catch (error) {
+    try { if (file) file.setTrashed(true); } catch (cleanupError) {}
+    throw apiError_('DRIVE_UPLOAD_FAILED', 'Lampiran gagal disimpan atau diamankan di Google Drive.');
+  }
   try {
     addLog_(user, 'UPLOAD', 'LampiranPembelajaran', file.getId(), { assignmentId: assignmentId, fileName: safeName });
   } catch (error) {
@@ -2949,6 +2955,43 @@ function assertKepalaTULetterBrandingFile_(fileId, field) {
   } catch (error) {
     if (error && error.apiCode) throw error;
     throw apiError_('DRIVE_FILE_NOT_FOUND', 'Gambar surat tidak ditemukan atau tidak dapat diakses.');
+  }
+}
+
+function assertLearningAttachmentUpload_(fileId, user, assignmentId) {
+  const id = requiredString_(fileId, 'ID lampiran', 160);
+  let file;
+  try {
+    file = DriveApp.getFileById(id);
+    const expectedMarker = 'SIAKAD_LEARNING_ATTACHMENT|user=' + String(user.userId || '') +
+      '|assignment=' + String(assignmentId || '');
+    if (String(file.getDescription() || '') !== expectedMarker) {
+      throw apiError_('FORBIDDEN', 'Lampiran bukan hasil unggahan akun untuk penugasan ini.');
+    }
+    const folder = getLoginImageFolder_();
+    const parents = file.getParents();
+    let belongsToSchoolFolder = false;
+    while (parents.hasNext()) {
+      if (String(parents.next().getId()) === String(folder.getId())) {
+        belongsToSchoolFolder = true;
+        break;
+      }
+    }
+    if (!belongsToSchoolFolder) throw apiError_('FORBIDDEN', 'Lampiran tidak berada pada folder dokumen sekolah.');
+    const mimeType = String(file.getMimeType() || '').toLowerCase();
+    if (['application/pdf', 'image/jpeg', 'image/png', 'image/webp', 'text/plain'].indexOf(mimeType) === -1) {
+      throw apiError_('VALIDATION_ERROR', 'Jenis file lampiran tidak diizinkan.');
+    }
+    return {
+      fileId: id,
+      name: file.getName(),
+      type: mimeType,
+      size: file.getSize(),
+      url: 'https://drive.google.com/uc?export=download&id=' + encodeURIComponent(id)
+    };
+  } catch (error) {
+    if (error && error.apiCode) throw error;
+    throw apiError_('DRIVE_FILE_NOT_FOUND', 'Lampiran tidak ditemukan atau tidak dapat diakses.');
   }
 }
 
@@ -4012,6 +4055,26 @@ function saveSIAKADRecord_(data, user) {
     }
     if (rows.length > 1) throw apiError_('DATA_INCONSISTENT', 'Arsip dokumen siswa terduplikasi. Periksa DataSIAKAD sebelum melanjutkan.');
     const existing = rows[0] || null;
+    if (access.key === 'siswa.learningMaterials' && !isAdmin) {
+      const previousMaterial = existing ? parseSIAKADPayload_(existing) : null;
+      const incomingAttachment = record.attachment;
+      if (incomingAttachment) {
+        if (typeof incomingAttachment !== 'object' || Array.isArray(incomingAttachment)) {
+          throw apiError_('VALIDATION_ERROR', 'Metadata lampiran tidak valid.');
+        }
+        const incomingFileId = requiredString_(incomingAttachment.fileId, 'ID lampiran', 160);
+        const previousFileId = String(previousMaterial && previousMaterial.attachment &&
+          previousMaterial.attachment.fileId || '');
+        if (previousFileId && incomingFileId === previousFileId) {
+          // Metadata lampiran lama dipertahankan dari server, bukan dari payload browser.
+          record.attachment = previousMaterial.attachment;
+        } else {
+          record.attachment = assertLearningAttachmentUpload_(incomingFileId, user, record.assignmentId);
+        }
+      } else {
+        record.attachment = null;
+      }
+    }
     if (access.key === 'presensi.records' && !isAdmin) {
       // Staf TU mencatat kehadiran melalui endpoint presensi.manual.submit,
       // bukan dengan mengubah payload riwayat melalui CRUD generik.
