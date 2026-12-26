@@ -284,7 +284,16 @@ export default function BendaharaPage() {
           nuptk: item.nuptk || '', nik: item.nik || '', role: item.role || (item.roles || []).join(', '),
           status: item.status || (item.isActive ? 'Aktif' : 'Nonaktif')
         })));
-        setTeachingPreview({ schedules: scheduleResult?.records || [], teacherLoads: scheduleResult?.teacherLoads || [] });
+        setTeachingPreview({
+          schedules: (scheduleResult?.schedules || []).map((item) => ({
+            ...item,
+            teacher: item.teacherName || '',
+            subject: item.subjectName || '',
+            start: item.startTime || '',
+            end: item.endTime || ''
+          })),
+          teacherLoads: scheduleResult?.teacherLoads || []
+        });
       }).catch((error) => {
         if (active) setNotice(error.message || 'Direktori siswa, GTK, atau jadwal gagal dimuat dari Google Sheets.');
       });
