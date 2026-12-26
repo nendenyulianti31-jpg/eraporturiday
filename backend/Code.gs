@@ -3375,7 +3375,10 @@ function reviewPresensiRequest_(data, user) {
 }
 
 function submitManualPresensi_(data, user) {
-  const target = String(data.target || 'SISWA');
+  const target = String(data.target || 'SISWA').trim().toUpperCase();
+  if (['SISWA', 'MAPEL', 'GURU', 'DINAS'].indexOf(target) === -1) {
+    throw apiError_('FORBIDDEN', 'Presensi manual hanya untuk presensi umum siswa dan pegawai. Presensi PKL wajib melalui verifikasi GPS, lokasi mitra, dan selfie.');
+  }
   const person = getAttendancePerson_(data, user, target);
   const date = requiredString_(data.date, 'Tanggal presensi', 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw apiError_('VALIDATION_ERROR', 'Format tanggal presensi tidak valid.');
