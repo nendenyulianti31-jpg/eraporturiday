@@ -86,19 +86,19 @@ const SIAKAD_MODULE_ACCESS = Object.freeze({
   'wakasis.discipline': { read: ['ADMIN', 'WAKA_KESISWAAN', 'KEPALA_SEKOLAH'], write: ['ADMIN', 'WAKA_KESISWAAN'] },
   'wakasis.extracurricular': { read: ['ADMIN', 'WAKA_KESISWAAN'], write: ['ADMIN', 'WAKA_KESISWAAN'] },
   'wakasis.applicants': { read: ['ADMIN', 'WAKA_KESISWAAN', 'STAF_TU'], write: ['ADMIN', 'WAKA_KESISWAAN'] },
-  'hubin.mentorAssignments': { read: ['ADMIN', 'WAKASEK_HUBIN', 'KAPROG', 'GURU_MAPEL'], write: ['ADMIN', 'WAKASEK_HUBIN'] },
+  'hubin.mentorAssignments': { read: ['ADMIN', 'WAKASEK_HUBIN', 'GURU_MAPEL'], write: ['ADMIN', 'WAKASEK_HUBIN'] },
   'hubin.placements': { read: ['ADMIN', 'WAKASEK_HUBIN', 'KAPROG', 'GURU_MAPEL'], write: ['ADMIN', 'WAKASEK_HUBIN', 'KAPROG'] },
   'hubin.alumni': { read: ['ADMIN', 'WAKASEK_HUBIN'], write: ['ADMIN', 'WAKASEK_HUBIN'] },
-  'hubin.partners': { read: ['ADMIN', 'WAKASEK_HUBIN', 'KAPROG'], write: ['ADMIN', 'WAKASEK_HUBIN', 'KAPROG'] },
+  'hubin.partners': { read: ['ADMIN', 'WAKASEK_HUBIN'], write: ['ADMIN', 'WAKASEK_HUBIN'] },
   'hubin.monitorings': { read: ['ADMIN', 'WAKASEK_HUBIN', 'KAPROG', 'GURU_MAPEL'], write: ['ADMIN', 'WAKASEK_HUBIN', 'KAPROG', 'GURU_MAPEL'] },
   'hubin.jobs': { read: ['ADMIN', 'WAKASEK_HUBIN'], write: ['ADMIN', 'WAKASEK_HUBIN'] },
   'hubin.jobFairs': { read: ['ADMIN', 'WAKASEK_HUBIN'], write: ['ADMIN', 'WAKASEK_HUBIN'] },
-  'hubin.agreements': { read: ['ADMIN', 'WAKASEK_HUBIN', 'KAPROG'], write: ['ADMIN', 'WAKASEK_HUBIN', 'KAPROG'] },
+  'hubin.agreements': { read: ['ADMIN', 'WAKASEK_HUBIN'], write: ['ADMIN', 'WAKASEK_HUBIN'] },
   'hubin.pklAdmin': { read: ['ADMIN', 'WAKASEK_HUBIN'], write: ['ADMIN', 'WAKASEK_HUBIN'] },
   'hubin.synchronizations': { read: ['ADMIN', 'WAKASEK_HUBIN'], write: ['ADMIN', 'WAKASEK_HUBIN'] },
   'hubin.proposals': { read: ['ADMIN', 'WAKASEK_HUBIN', 'KAPROG'], write: ['ADMIN', 'WAKASEK_HUBIN', 'KAPROG'] },
-  'hubin.tefa': { read: ['ADMIN', 'WAKASEK_HUBIN', 'KAPROG'], write: ['ADMIN', 'WAKASEK_HUBIN', 'KAPROG'] },
-  'hubin.programs': { read: ['ADMIN', 'WAKASEK_HUBIN', 'KAPROG'], write: ['ADMIN', 'WAKASEK_HUBIN', 'KAPROG'] },
+  'hubin.tefa': { read: ['ADMIN', 'WAKASEK_HUBIN'], write: ['ADMIN', 'WAKASEK_HUBIN'] },
+  'hubin.programs': { read: ['ADMIN', 'WAKASEK_HUBIN'], write: ['ADMIN', 'WAKASEK_HUBIN'] },
   'kaprog.workshopAssets': { read: ['ADMIN', 'KAPROG'], write: ['ADMIN', 'KAPROG'] },
   'kaprog.procurements': { read: ['ADMIN', 'KAPROG', 'BENDAHARA', 'KEPALA_SEKOLAH'], write: ['ADMIN', 'KAPROG', 'BENDAHARA'] },
   'kaprog.sops': { read: ['ADMIN', 'KAPROG', 'KEPALA_SEKOLAH'], write: ['ADMIN', 'KAPROG'] },
@@ -3490,8 +3490,8 @@ function listSIAKADRecords_(data, user) {
     if (!record.id) record.id = String(row.recordId);
     return record;
   });
-  const kaprogScopedModules = ['hubin.placements', 'hubin.monitorings', 'hubin.proposals', 'hubin.tefa', 'hubin.mentorAssignments'];
-  if (roles.indexOf('KAPROG') !== -1 && roles.indexOf('ADMIN') === -1 && (access.key.indexOf('kaprog.') === 0 || kaprogScopedModules.indexOf(access.key) !== -1)) {
+  const kaprogScopedModules = ['hubin.placements', 'hubin.proposals'];
+  if (roles.indexOf('KAPROG') !== -1 && roles.indexOf('ADMIN') === -1 && roles.indexOf('WAKASEK_HUBIN') === -1 && (access.key.indexOf('kaprog.') === 0 || kaprogScopedModules.indexOf(access.key) !== -1)) {
     const allowedIds = parseJsonArray_(user.jurusanIds).map(String);
     const allowedCodes = getRows_('Jurusan').filter(function (major) {
       return allowedIds.indexOf(String(major.jurusanId)) !== -1 && toBoolean_(major.isActive);
@@ -3504,6 +3504,26 @@ function listSIAKADRecords_(data, user) {
     return ['STAF_TU', 'KEPALA_TU', 'BENDAHARA', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'WALI_KELAS', 'KAPROG'].indexOf(role) !== -1;
   });
   const isAttendanceScopeModule = ['presensi.records', 'presensi.requests', 'presensi.sessions'].indexOf(access.key) !== -1;
+  if (roles.indexOf('GURU_MAPEL') !== -1 && roles.indexOf('ADMIN') === -1 &&
+      roles.indexOf('WAKASEK_HUBIN') === -1 && access.key === 'hubin.mentorAssignments') {
+    const teacherUsername = String(user.username || '').trim().toLowerCase();
+    records = records.filter(function (record) {
+      return String(record.username || '').trim().toLowerCase() === teacherUsername;
+    });
+  }
+  if (roles.indexOf('GURU_MAPEL') !== -1 && roles.indexOf('KAPROG') !== -1 &&
+      roles.indexOf('ADMIN') === -1 && roles.indexOf('WAKASEK_HUBIN') === -1 &&
+      access.key === 'hubin.monitorings') {
+    const teacherUsername = String(user.username || '').trim().toLowerCase();
+    const assignedClasses = getRows_('DataSIAKAD').filter(function (row) {
+      return String(row.moduleKey || '') === 'hubin.mentorAssignments';
+    }).map(parseSIAKADPayload_).filter(function (item) {
+      return String(item.username || '').trim().toLowerCase() === teacherUsername && String(item.status || '') === 'Aktif';
+    }).map(function (item) { return String(item.className || '').trim().toLowerCase(); }).filter(Boolean);
+    records = records.filter(function (record) {
+      return assignedClasses.indexOf(String(record.className || '').trim().toLowerCase()) !== -1;
+    });
+  }
   if (roles.indexOf('SISWA') !== -1 && roles.indexOf('ADMIN') === -1 && !(isAttendanceScopeModule && hasBroaderAttendanceScope)) {
     const username = String(user.username || '').trim().toLowerCase();
     const student = getStudentRecordForAccount_(user);
@@ -3669,8 +3689,8 @@ function saveSIAKADRecord_(data, user) {
     if (!assignment) throw apiError_('FORBIDDEN', 'Penugasan mata pelajaran tidak sesuai akun guru.');
     if (String(record.classId || '') !== String(assignment.classId)) throw apiError_('FORBIDDEN', 'Materi hanya boleh dipasang pada kelas penugasan guru.');
   }
-  const kaprogWritableModules = ['hubin.placements', 'hubin.monitorings', 'hubin.proposals', 'hubin.tefa'];
-  if ((access.key.indexOf('kaprog.') === 0 || kaprogWritableModules.indexOf(access.key) !== -1) && access.roles.indexOf('KAPROG') !== -1 && access.roles.indexOf('ADMIN') === -1) {
+  const kaprogWritableModules = ['hubin.placements', 'hubin.proposals'];
+  if ((access.key.indexOf('kaprog.') === 0 || kaprogWritableModules.indexOf(access.key) !== -1) && access.roles.indexOf('KAPROG') !== -1 && access.roles.indexOf('ADMIN') === -1 && access.roles.indexOf('WAKASEK_HUBIN') === -1) {
     const allowedIds = parseJsonArray_(user.jurusanIds).map(String);
     const allowedCodes = getRows_('Jurusan').filter(function (major) {
       return allowedIds.indexOf(String(major.jurusanId)) !== -1 && toBoolean_(major.isActive);
@@ -3743,7 +3763,7 @@ function saveSIAKADRecord_(data, user) {
     const existing = rows[0] || null;
     if (access.key === 'hubin.monitorings' &&
         roles.indexOf('GURU_MAPEL') !== -1 && !isAdmin &&
-        roles.indexOf('WAKASEK_HUBIN') === -1 && roles.indexOf('KAPROG') === -1) {
+        roles.indexOf('WAKASEK_HUBIN') === -1) {
       const teacherUsername = String(user.username || '').trim().toLowerCase();
       const assignedClasses = getRows_('DataSIAKAD').filter(function (row) {
         return String(row.moduleKey || '') === 'hubin.mentorAssignments';
@@ -4300,7 +4320,7 @@ function deleteSIAKADRecord_(data, user) {
   const access = getSIAKADModulePolicy_(data.moduleKey, user, 'write');
   const id = requiredString_(data.id, 'ID data', 160);
   const roles = access.roles;
-  if (access.key === 'hubin.monitorings' && roles.indexOf('GURU_MAPEL') !== -1 && roles.indexOf('ADMIN') === -1 && roles.indexOf('WAKASEK_HUBIN') === -1 && roles.indexOf('KAPROG') === -1) {
+  if (access.key === 'hubin.monitorings' && roles.indexOf('GURU_MAPEL') !== -1 && roles.indexOf('ADMIN') === -1 && roles.indexOf('WAKASEK_HUBIN') === -1) {
     throw apiError_('FORBIDDEN', 'Guru pembimbing dapat memperbarui monitoring kelas penugasannya, tetapi tidak dapat menghapus riwayat monitoring.');
   }
   if (access.key === 'presensi.audit') {
