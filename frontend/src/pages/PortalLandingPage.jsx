@@ -51,8 +51,9 @@ function normalizeProgramCode(value) {
 function resolvePrograms(masterPrograms, configuredPrograms) {
   const iconByCode = { RPL: Laptop, TKR: Car, TP: Cog };
   const configured = Array.isArray(configuredPrograms) ? configuredPrograms : [];
-  const master = Array.isArray(masterPrograms) ? masterPrograms.filter((item) => item?.code && item?.name) : [];
-  const source = master.length ? master : configured;
+  const hasMasterSource = Array.isArray(masterPrograms);
+  const master = hasMasterSource ? masterPrograms.filter((item) => item?.code && item?.name) : [];
+  const source = hasMasterSource ? master : configured;
   return source.map((item, index) => {
     const code = String(item.code || '').trim().toUpperCase();
     const matching = configured.find((entry) => normalizeProgramCode(entry.code) === normalizeProgramCode(code))
