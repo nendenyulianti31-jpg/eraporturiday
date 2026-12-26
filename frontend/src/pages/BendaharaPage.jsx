@@ -284,16 +284,42 @@ export default function BendaharaPage() {
           nuptk: item.nuptk || '', nik: item.nik || '', role: item.role || (item.roles || []).join(', '),
           status: item.status || (item.isActive ? 'Aktif' : 'Nonaktif')
         })));
-        setTeachingPreview({
-          schedules: (scheduleResult?.schedules || []).map((item) => ({
-            ...item,
-            teacher: item.teacherName || '',
-            subject: item.subjectName || '',
-            start: item.startTime || '',
-            end: item.endTime || ''
-          })),
-          teacherLoads: scheduleResult?.teacherLoads || []
+        const schedules = (scheduleResult?.schedules || []).map((item) => ({
+          ...item,
+          teacher: item.teacherName || '',
+          subject: item.subjectName || '',
+          start: item.startTime || '',
+          end: item.endTime || ''
+        }));
+        const toMinutes = (value) => {
+          const [hours, minutes] = String(value || '').split(':').map(Number);
+          return (hours || 0) * 60 + (minutes || 0);
+        };
+        const loadsByTeacher = new Map();
+        (scheduleResult?.assignments || []).forEach((assignment) => {
+          const teacherId = String(assignment.teacherId || assignment.teacherName || '');
+          if (!teacherId) return;
+          if (!loadsByTeacher.has(teacherId)) {
+            loadsByTeacher.set(teacherId, {
+              teacher: assignment.teacherName || '',
+              classes: new Set(),
+              jp: 0
+            });
+          }
+          const load = loadsByTeacher.get(teacherId);
+          if (assignment.className) load.classes.add(assignment.className);
+          schedules.filter((item) => String(item.assignmentId) === String(assignment.assignmentId))
+            .forEach((item) => {
+              load.jp += Math.max(0, toMinutes(item.end) - toMinutes(item.start)) / 40;
+            });
         });
+        const teacherLoads = [...loadsByTeacher.values()].map((item) => ({
+          teacher: item.teacher,
+          classes: [...item.classes].join(', '),
+          jp: Math.round(item.jp * 10) / 10,
+          status: item.jp > 0 ? 'Terjadwal' : 'Perlu Konfirmasi'
+        }));
+        setTeachingPreview({ schedules, teacherLoads });
       }).catch((error) => {
         if (active) setNotice(error.message || 'Direktori siswa, GTK, atau jadwal gagal dimuat dari Google Sheets.');
       });
