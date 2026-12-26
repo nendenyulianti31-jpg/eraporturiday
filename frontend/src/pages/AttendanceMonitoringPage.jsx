@@ -201,15 +201,15 @@ export default function AttendanceMonitoringPage() {
   }
 
   const showRequests = isAdmin || isKesiswaan || isKurikulum || isHomeroom || isHubin;
-  const showAudit = isAdmin || isKurikulum || isKesiswaan || isHubin;
+  const showAudit = isAdmin || isPrincipal || roles.includes('STAF_TU') || isKurikulum || isKesiswaan || isHubin;
   const showCorrections = isAdmin || isKurikulum;
   const canSeeAllEvents = isAdmin || isPrincipal;
   const visibleAudit = useMemo(() => {
-    if (isAdmin || isKesiswaan) return store.audit;
+    if (isAdmin || isPrincipal || roles.includes('STAF_TU') || isKesiswaan) return store.audit;
     if (isKurikulum) return store.audit.filter((item) => /pegawai|piket|aturan/i.test(item.action + ' ' + item.detail));
     if (isHubin) return store.audit.filter((item) => /pkl/i.test(item.action + ' ' + item.detail));
     return [];
-  }, [store.audit, isAdmin, isKesiswaan, isKurikulum, isHubin]);
+  }, [store.audit, isAdmin, isPrincipal, isKesiswaan, isKurikulum, isHubin, roles]);
 
   return <div className="mx-auto w-full max-w-7xl space-y-5 pb-8">
     <header className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
