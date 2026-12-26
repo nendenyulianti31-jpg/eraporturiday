@@ -3965,6 +3965,66 @@ function saveSIAKADRecord_(data, user) {
         throw apiError_('FORBIDDEN', 'Kaprog tidak dapat memperbarui data yang berada di luar Program Keahliannya.');
       }
     }
+    if (access.key === 'hubin.placements') {
+      const nis = requiredString_(record.nis, 'NIS siswa', 40).trim();
+      const student = getRows_('Siswa').find(function (item) {
+        return String(item.nis || '').trim().toLowerCase() === nis.toLowerCase();
+      });
+      if (!student) throw apiError_('NOT_FOUND', 'Siswa dengan NIS tersebut tidak ditemukan pada Master Siswa.');
+      const classRecord = getRows_('Kelas').find(function (item) {
+        return String(item.classId || '') === String(student.classId || '');
+      });
+      if (!classRecord) throw apiError_('DATA_INCONSISTENT', 'Kelas siswa belum terdaftar pada Master Kelas.');
+      const major = getRows_('Jurusan').find(function (item) {
+        return String(item.jurusanId || '') === String(classRecord.jurusanId || '') && toBoolean_(item.isActive);
+      });
+      const programCode = String(record.program || '').trim().toUpperCase();
+      if (!major || String(major.code || '').trim().toUpperCase() !== programCode) {
+        throw apiError_('VALIDATION_ERROR', 'Program Keahlian penempatan harus sesuai dengan jurusan pada Master Siswa dan Kelas.');
+      }
+      if (String(record.student || '').trim().toLowerCase() !== String(student.fullName || '').trim().toLowerCase() ||
+          String(record.className || '').trim().toLowerCase() !== String(classRecord.className || '').trim().toLowerCase()) {
+        throw apiError_('VALIDATION_ERROR', 'Nama dan kelas penempatan harus sesuai dengan data siswa pada Master Siswa.');
+      }
+      const placementStatus = String(record.status || '').trim();
+      if (['Menunggu Penempatan', 'Berjalan', 'Selesai', 'Perlu Penempatan Ulang'].indexOf(placementStatus) === -1) {
+        throw apiError_('VALIDATION_ERROR', 'Status penempatan PKL tidak dikenal.');
+      }
+      const startDate = requiredString_(record.startDate, 'Tanggal mulai PKL', 10);
+      const endDate = requiredString_(record.endDate, 'Tanggal selesai PKL', 10);
+      [startDate, endDate].forEach(function (date) {
+        if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date) ||
+            isNaN(new Date(date + 'T00:00:00Z').getTime()) ||
+            new Date(date + 'T00:00:00Z').toISOString().slice(0, 10) !== date) {
+          throw apiError_('VALIDATION_ERROR', 'Tanggal penempatan PKL tidak valid.');
+        }
+      });
+      if (endDate < startDate) throw apiError_('VALIDATION_ERROR', 'Tanggal selesai PKL tidak boleh mendahului tanggal mulai.');
+      if (placementStatus === 'Berjalan' && !toBoolean_(student.isActive)) {
+        throw apiError_('VALIDATION_ERROR', 'Penempatan PKL berjalan hanya dapat diberikan kepada siswa aktif.');
+      }
+      if (placementStatus === 'Berjalan') {
+        const duplicateActivePlacement = getRows_('DataSIAKAD').filter(function (row) {
+          return String(row.moduleKey || '') === 'hubin.placements' && String(row.recordId || '') !== recordId;
+        }).map(parseSIAKADPayload_).some(function (item) {
+          return String(item.nis || '').trim().toLowerCase() === nis.toLowerCase() &&
+            String(item.status || '') === 'Berjalan';
+        });
+        if (duplicateActivePlacement) {
+          throw apiError_('VALIDATION_ERROR', 'Siswa sudah memiliki penempatan PKL yang sedang berjalan.');
+        }
+      }
+      record.student = String(student.fullName || '').trim();
+      record.nis = String(student.nis || '').trim();
+      record.className = String(classRecord.className || '').trim();
+      record.program = programCode;
+      record.startDate = startDate;
+      record.endDate = endDate;
+      record.status = placementStatus;
+      record.company = requiredString_(record.company, 'Mitra / tempat PKL', 200).trim();
+      record.schoolMentor = requiredString_(record.schoolMentor, 'Pembimbing sekolah', 160).trim();
+      record.industryMentor = String(record.industryMentor || '').trim().slice(0, 160);
+    }
     if (access.key === 'hubin.mentorAssignments') {
       const mentorUsername = String(record.username || '').trim().toLowerCase();
       const mentorAccount = getRows_('Users').find(function (item) {
