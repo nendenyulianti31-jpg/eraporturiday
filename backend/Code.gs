@@ -4865,8 +4865,16 @@ function saveSIAKADRecord_(data, user) {
       const protectedReviewFields = ['reviewedAt', 'reviewedBy', 'reviewNote'];
       if (existing) {
         const previousRequest = parseSIAKADPayload_(existing);
-        if (String(previousRequest.username || '').trim().toLowerCase() !== username.toLowerCase()) {
-          throw apiError_('FORBIDDEN', 'Pengajuan presensi hanya dapat diubah oleh pemilik akun.');
+        const previousPersonId = String(previousRequest.personId || '').trim();
+        const previousCreator = String(existing.createdBy || '').trim();
+        const ownerScope = getAttendanceOwnerScope_(user, roles);
+        const previousOwnerMatches = previousPersonId
+          ? isAttendanceRecordOwnedByUser_(previousRequest, ownerScope)
+          : previousCreator
+            ? Boolean(user.userId) && previousCreator === String(user.userId)
+            : isAttendanceRecordOwnedByUser_(previousRequest, ownerScope);
+        if (!previousOwnerMatches) {
+          throw apiError_('FORBIDDEN', 'Pengajuan presensi hanya dapat diubah oleh pemilik identitas Siswa/Pegawai yang tercatat.');
         }
         if (String(record.status || '') !== String(previousRequest.status || '')) {
           throw apiError_('FORBIDDEN', 'Status pengajuan hanya dapat diubah oleh petugas verifikasi.');
@@ -4874,7 +4882,9 @@ function saveSIAKADRecord_(data, user) {
         const changedReviewMetadata = protectedReviewFields.some(function (field) {
           return JSON.stringify(record[field]) !== JSON.stringify(previousRequest[field]);
         });
-        const immutableRequestFields = ['personType', 'personId', 'personName', 'username', 'nis', 'classId', 'className', 'type', 'date', 'createdAt', 'submittedAt', 'createdBy'];
+        // Username mengikuti akun yang terautentikasi. Identitas subjek dan
+        // cakupan pengajuan tetap immutable; perubahan username tidak memindahkan pemilik.
+        const immutableRequestFields = ['personType', 'personId', 'personName', 'nis', 'classId', 'className', 'type', 'date', 'createdAt', 'submittedAt', 'createdBy'];
         const changedIdentityOrScope = immutableRequestFields.some(function (field) {
           return Object.prototype.hasOwnProperty.call(record, field) &&
             JSON.stringify(record[field]) !== JSON.stringify(previousRequest[field]);
