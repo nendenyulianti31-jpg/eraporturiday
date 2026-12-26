@@ -108,6 +108,11 @@ export default function KepalaTUPage() {
   const { items: tasks, setItems: setTasks, status: tasksStatus, error: tasksError } = useSheetCollection('stafftu.tasks', token);
   const { items: mutations, error: mutationsError } = useSheetCollection('stafftu.mutations', token);
   const { items: applicants, setItems: setApplicants, error: applicantsError } = useSheetCollection('stafftu.applicants', token);
+  const { items: staffLetters, error: staffLettersError } = useSheetCollection('stafftu.letters', token);
+  const { items: staffAssets, error: staffAssetsError } = useSheetCollection('stafftu.assets', token);
+  const { items: staffDocuments, error: staffDocumentsError } = useSheetCollection('stafftu.documents', token);
+  const { items: staffAttendance, error: staffAttendanceError } = useSheetCollection('stafftu.attendance', token);
+  const { items: roomBookings, error: roomBookingsError } = useSheetCollection('stafftu.roomBookings', token);
   const { items: brandingRows, error: brandingError } = useSheetCollection('kepalatu.letterBranding', token);
   const [query,setQuery]=useState('');
   const [status,setStatus]=useState('Semua');
@@ -131,7 +136,16 @@ export default function KepalaTUPage() {
   const mutationRows = [...mutations.map((item) => ({ ...item, module:'mutasi', source:'record', title:(item.type||'Catatan siswa')+' · '+(item.student || item.studentName || ''), owner:'Staf TU', unit:'Mutasi Siswa', date:item.date, status:'Tercatat' })), ...legacyMutationRows];
   const applicantRows = applicants.map((item) => ({ ...item, status: item.status === 'Siap Diajukan' ? 'Menunggu Persetujuan Kepala TU' : item.status, module:'ppdb', requestType:'ppdb', source:'staff-tu', title:'Verifikasi SPMB · '+(item.fullName||''), owner:'Staf TU', unit:'SPMB', date:item.date, due:item.date, priority:'Normal' }));
   const approvalRows = [...rows.filter((item)=>item.module==='persetujuan'&&item.requestType!=='mutasi'), ...applicantRows.map((item)=>({...item,module:'persetujuan'}))];
-  const activeRows = module==='monitoring' ? tasks : module==='persetujuan' ? approvalRows : module==='mutasi' ? mutationRows : module==='ppdb' ? applicantRows : rows;
+  const staffLetterRows = staffLetters.map((item) => ({ ...item, module:'surat', title:item.title || item.letterType || item.subject || 'Surat', number:item.number || item.letterNumber || item.id, owner:item.owner || item.createdByName || 'Staf TU', unit:item.unit || item.letterCategory || 'Persuratan', date:item.date || item.createdAt || '', status:item.status || 'Draft' }));
+  const staffAssetRows = staffAssets.map((item) => ({ ...item, module:'inventaris', title:item.title || item.name || item.itemName || 'Aset', owner:item.owner || item.pic || item.createdByName || 'Staf TU', unit:item.location || item.workshop || item.room || item.category || 'Sarpras', date:item.date || item.updatedAt || item.createdAt || '', status:item.status || item.condition || 'Tercatat' }));
+  const staffDocumentRows = staffDocuments.map((item) => ({ ...item, module:'arsip', title:item.title || item.documentName || item.name || item.fileName || 'Dokumen', owner:item.owner || item.createdByName || 'Staf TU', unit:item.unit || item.category || item.documentType || 'Arsip', date:item.date || item.updatedAt || item.createdAt || '', status:item.status || (item.url || item.fileUrl ? 'Tersimpan' : 'Perlu Dilengkapi') }));
+  const staffAttendanceRows = staffAttendance.map((item) => ({ ...item, module:'laporan', title:item.title || item.activity || item.type || 'Administrasi Kehadiran', owner:item.owner || item.employeeName || item.teacherName || item.createdByName || 'Staf TU', unit:item.unit || item.category || 'Kehadiran', date:item.date || item.attendanceDate || item.createdAt || '', status:item.status || 'Tercatat' }));
+  const roomBookingRows = roomBookings.map((item) => ({ ...item, module:'inventaris', title:item.title || item.activity || item.purpose || 'Peminjaman Ruangan', owner:item.owner || item.requester || item.createdByName || 'Pemohon', unit:item.room || item.location || 'Peminjaman Ruangan', date:item.date || item.startDate || item.createdAt || '', status:item.status || 'Menunggu' }));
+  const suratRows = [...rows.filter((item)=>item.module==='surat'), ...staffLetterRows];
+  const arsipRows = [...rows.filter((item)=>item.module==='arsip'), ...staffDocumentRows];
+  const inventarisRows = [...rows.filter((item)=>item.module==='inventaris'), ...staffAssetRows, ...roomBookingRows];
+  const laporanRows = [...rows.filter((item)=>item.module==='laporan'), ...staffAttendanceRows];
+  const activeRows = module==='monitoring' ? tasks : module==='persetujuan' ? approvalRows : module==='mutasi' ? mutationRows : module==='ppdb' ? applicantRows : module==='surat' ? suratRows : module==='arsip' ? arsipRows : module==='inventaris' ? inventarisRows : module==='laporan' ? laporanRows : rows;
   const visible=useMemo(()=>activeRows.filter(r=>(!module||r.module===module)&&[r.id,r.title,r.owner,r.assignee,r.unit,r.letterCategory,r.letterType,r.number,r.date,r.due,r.student,r.studentName,r.nis,r.className,r.destination,r.reason].join(' ').toLowerCase().includes(query.toLowerCase())&&(status==='Semua'||r.status===status)),[activeRows,module,query,status]);
   const pendingItems = [...rows.filter((row)=>row.requestType!=='mutasi'&&(String(row.status||'').includes('Menunggu')||String(row.status||'').includes('Pending')||row.status==='Perlu Dilengkapi')), ...tasks.filter((task)=>!['Selesai','Dibatalkan'].includes(task.status)), ...applicants.filter((item)=>String(item.status||'').includes('Menunggu'))];
   const pending=pendingItems.length;
@@ -321,7 +335,7 @@ export default function KepalaTUPage() {
       <div className="flex flex-wrap gap-2">{module==='monitoring'&&<button onClick={openTaskComposer} className="button-primary min-h-10 gap-2"><Plus size={15}/>Tugaskan Pekerjaan</button>}{module==='surat'&&<button onClick={openLetterComposer} className="button-primary min-h-10 gap-2"><FileText size={15}/>Buat Surat</button>}</div>
     </header>
     
-     {[rowsError,tasksError,mutationsError,applicantsError,brandingError].filter(Boolean).length>0&&<div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800">{[rowsError,tasksError,mutationsError,applicantsError,brandingError].filter(Boolean).join(' · ')}</div>}
+     {[rowsError,tasksError,mutationsError,applicantsError,staffLettersError,staffAssetsError,staffDocumentsError,staffAttendanceError,roomBookingsError,brandingError].filter(Boolean).length>0&&<div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800">{[rowsError,tasksError,mutationsError,applicantsError,staffLettersError,staffAssetsError,staffDocumentsError,staffAttendanceError,roomBookingsError,brandingError].filter(Boolean).join(' · ')}</div>}
     {!current ? <div className="space-y-5">
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <div className="rounded-2xl border border-line bg-white p-4"><p className="text-xs text-muted">Total pekerjaan</p><p className="mt-2 text-2xl font-bold tabular-nums">{rows.length + tasks.length}</p></div>
