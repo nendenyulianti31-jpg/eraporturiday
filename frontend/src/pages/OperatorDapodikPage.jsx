@@ -5,25 +5,9 @@ import { useSheetCollection } from '../utils/useSheetCollection.js';
 import {
   AlertTriangle, ArrowDownToLine, ArrowUpDown, BookOpen, Building2, CheckCircle2,
   ClipboardCheck, Database, Download, GraduationCap, History, Search, ShieldCheck,
-  Users, X, Save
+  Users, X
 } from 'lucide-react';
 import AcademicCalendarMini from '../components/AcademicCalendarMini.jsx';
-
-function isBrowserFile(value) { return typeof File !== 'undefined' && value instanceof File; }
-function readFileAsDataUrl(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result || ''));
-    reader.onerror = () => reject(new Error('Berkas surat permohonan gagal dibaca.'));
-    reader.readAsDataURL(file);
-  });
-}
-async function uploadMutationLetter(file, token) {
-  if (!isBrowserFile(file)) throw new Error('Surat permohonan orang tua wajib diunggah.');
-  if (!['application/pdf', 'image/jpeg', 'image/png'].includes(file.type)) throw new Error('Surat permohonan harus PDF, JPG, atau PNG.');
-  if (file.size > 500 * 1024) throw new Error('Ukuran surat permohonan maksimal 500 KB.');
-  return api.uploadStaffTuDocument(await readFileAsDataUrl(file), file.name, token);
-}
 
 const MODULES = [
   { id: 'overview', label: 'Ringkasan', icon: Building2 },
@@ -209,13 +193,10 @@ export default function OperatorDapodikPage() {
   const [snapshotLoading, setSnapshotLoading] = useState(true);
   const [snapshotError, setSnapshotError] = useState('');
   const { items: dapodikHistory, setItems: setDapodikHistory, error: historyError } = useSheetCollection('operator.dapodik.history', token);
-  const { setItems: setMutationRecords, status: mutationStatus, error: mutationSaveError } = useSheetCollection('stafftu.mutations', token);
-  const [mutationSaving, setMutationSaving] = useState(false);
   const [activeModule, setActiveModule] = useState('overview');
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('Semua Status');
   const [sort, setSort] = useState({ key: '', direction: 'asc' });
-  const [modal, setModal] = useState(null);
   const [notice, setNotice] = useState('');
   const [bridgeHelpOpen, setBridgeHelpOpen] = useState(false);
   const [syncScope, setSyncScope] = useState(['sekolah', 'siswa', 'ptk', 'rombel', 'pembelajaran']);
@@ -251,7 +232,6 @@ export default function OperatorDapodikPage() {
     if (dapodikHistory.length) setData((current) => ({ ...current, riwayat: dapodikHistory }));
   }, [dapodikHistory]);
 
-  const isDataModule = Boolean(CONFIG[activeModule]);
   const config = CONFIG[activeModule];
   const sourceRows = activeModule === 'validasi' ? data.validasi : activeModule === 'riwayat' ? dapodikHistory : (data[activeModule] || []);
 
@@ -278,106 +258,6 @@ export default function OperatorDapodikPage() {
 
   function pullStudentsFromTu() {
     setNotice('Daftar siswa sudah dibaca langsung dari master Google Sheets. Tidak diperlukan penyalinan lokal.');
-  }
-
-  function openCreate() {
-    if (activeModule === 'mutasi') {
-      setNotice('Pencatatan murid baru dan mutasi dilakukan melalui menu Mutasi Siswa pada Staf TU.');
-      return;
-    }
-    if (activeModule === 'siswa') {
-      setNotice('Data identitas siswa dikelola Staf TU. Operator hanya mengambil dan memetakan data ke Dapodik.');
-      return;
-    }
-    const record = {};
-    config.fields.forEach((field) => { record[field.key] = ''; });
-    setModal({ mode: 'create', record: { ...record, status: 'Belum diperiksa' } });
-  }
-
-  function openResubmit(record) {
-    if (String(record.status || '').trim() !== 'Perlu Dilengkapi') return;
-    setModal({ mode: 'resubmit', original: record, record: {
-      date: record.date || '',
-      studentName: record.studentName || record.student || '',
-      nis: record.nis || '',
-      className: record.className || '',
-      type: record.type || '',
-      destination: record.destination || '',
-      parentName: record.parentName || '',
-      reason: record.reason || '',
-      parentLetter: null
-    } });
-  }
-
-  function openEdit(record) {
-    if (activeModule === 'siswa') {
-      setNotice('Perubahan identitas siswa harus dilakukan Staf TU pada Data Induk Siswa.');
-      return;
-    }
-    setModal({ mode: 'edit', record: { ...record } });
-  }
-
-  async function saveRecord(event) {
-    event.preventDefault();
-    if (activeModule !== 'mutasi') {
-      setNotice('Data master bersifat baca-saja. Perubahan identitas dilakukan pada modul master yang berwenang.');
-      setModal(null);
-      return;
-    }
-    if (mutationSaving) return;
-    setMutationSaving(true);
-    let uploadedFileId = '';
-    try {
-      const form = modal.record;
-      const isResubmission = modal.mode === 'resubmit';
-      if (isResubmission && !isBrowserFile(form.parentLetter)) {
-        throw new Error('Unggah surat permohonan terbaru untuk mengajukan ulang.');
-      }
-      const uploaded = await uploadMutationLetter(form.parentLetter, token);
-      uploadedFileId = uploaded?.fileId || '';
-      if (!uploadedFileId) throw new Error('Berkas berhasil dikirim tetapi ID Drive tidak diterima.');
-      const now = new Date().toISOString();
-      const record = {
-        id: isResubmission ? modal.original.id : 'MTS-' + String(Date.now()).slice(-8),
-        date: form.date,
-        student: String(form.studentName || '').trim(),
-        studentName: String(form.studentName || '').trim(),
-        nis: String(form.nis || '').trim(),
-        className: String(form.className || '').trim(),
-        type: form.type,
-        destination: String(form.destination || '').trim(),
-        parentName: String(form.parentName || '').trim(),
-        reason: String(form.reason || '').trim(),
-        attachmentName: uploaded.name || form.parentLetter.name,
-        attachmentDocument: { fileId: uploaded.fileId, name: uploaded.name || form.parentLetter.name, mimeType: uploaded.mimeType || form.parentLetter.type, size: uploaded.size || form.parentLetter.size, url: uploaded.url || '' },
-        status: 'Menunggu Persetujuan Kepala TU',
-        source: isResubmission ? modal.original.source : 'operator-dapodik',
-        createdAt: isResubmission ? modal.original.createdAt : now,
-        createdBy: isResubmission ? modal.original.createdBy : 'Operator Dapodik',
-        ...(isResubmission ? { approvalNote: '', decidedAt: '', decidedBy: '' } : {})
-      };
-      const savedRecord = isResubmission ? { ...modal.original, ...record } : record;
-      const result = await setMutationRecords((items) => isResubmission
-        ? items.map((item) => item.id === savedRecord.id ? savedRecord : item)
-        : [savedRecord, ...items]);
-      if (!result?.ok) throw new Error(result?.error || 'Pengajuan mutasi gagal disimpan ke Google Sheets.');
-      setData((current) => ({ ...current, mutasi: isResubmission
-        ? current.mutasi.map((item) => item.id === savedRecord.id ? savedRecord : item)
-        : [savedRecord, ...current.mutasi] }));
-      setModal(null);
-      setNotice(isResubmission
-        ? 'Perbaikan mutasi berhasil dikirim ulang kepada Kepala TU. Riwayat pengajuan tetap menggunakan ID yang sama.'
-        : 'Pengajuan mutasi dan surat permohonan berhasil dikirim ke Kepala TU. Master siswa tidak diubah.');
-    } catch (error) {
-      if (uploadedFileId) await api.deleteStaffTuDocument(uploadedFileId, token).catch(() => null);
-      setNotice(error.message || 'Pengajuan mutasi gagal disimpan.');
-    } finally {
-      setMutationSaving(false);
-    }
-  }
-
-  function updateModalField(key, value) {
-    setModal((current) => ({ ...current, record: { ...current.record, [key]: value } }));
   }
 
   function exportCsv(rows, filename, columns) {
@@ -479,7 +359,7 @@ export default function OperatorDapodikPage() {
         </div>
       </header>
 
-      {(snapshotLoading || snapshotError || historyError || mutationSaveError) && <div role={snapshotError || historyError || mutationSaveError ? 'alert' : 'status'} className={'rounded-xl border px-4 py-3 text-xs ' + (snapshotError || historyError || mutationSaveError ? 'border-rose-200 bg-rose-50 text-rose-800' : 'border-line bg-white text-muted')}>{snapshotLoading ? 'Memuat master siswa, GTK, rombel, dan pembelajaran dari Google Sheets…' : [snapshotError, historyError, mutationSaveError].filter(Boolean).join(' · ')}</div>}
+    {(snapshotLoading || snapshotError || historyError) && <div role={snapshotError || historyError ? 'alert' : 'status'} className={'rounded-xl border px-4 py-3 text-xs ' + (snapshotError || historyError ? 'border-rose-200 bg-rose-50 text-rose-800' : 'border-line bg-white text-muted')}>{snapshotLoading ? 'Memuat master siswa, GTK, rombel, dan pembelajaran dari Google Sheets…' : [snapshotError, historyError].filter(Boolean).join(' · ')}</div>}
       {notice && <div role="status" className="flex items-start gap-2 rounded-xl border border-line bg-white px-3 py-2.5 text-xs text-muted"><CheckCircle2 size={15} className="mt-0.5 shrink-0 text-brand-600"/><span>{notice}</span></div>}
 
       <nav aria-label="Modul Operator Dapodik" className="flex min-w-0 gap-1 overflow-x-auto rounded-xl border border-line bg-white p-1.5 shadow-sm">
@@ -697,48 +577,7 @@ export default function OperatorDapodikPage() {
           </section>
         </div>
       )}
-      {modal && isDataModule && (
-        <div className="modal-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) setModal(null); }}>
-          <section role="dialog" aria-modal="true" aria-labelledby="dapodik-modal-title" className="modal-panel modal-panel-enter !max-w-lg">
-            <div className="modal-header">
-              <div><h2 id="dapodik-modal-title" className="font-bold text-ink">{modal.mode === 'create' ? 'Tambah ' : modal.mode === 'resubmit' ? 'Perbaiki & Ajukan Ulang ' : 'Edit '}{config.title}</h2></div>
-              <button type="button" onClick={() => setModal(null)} aria-label="Tutup" className="icon-button"><X size={17}/></button>
-            </div>
-            <form onSubmit={saveRecord}>
-              <div className="modal-content space-y-3">
-                {config.fields.map((field) => (
-                  <label key={field.key} className="block">
-                    <span className="form-label">{field.label}{field.required ? ' *' : ''}</span>
-                    {field.type === 'file' ? (
-                      <div className="space-y-1">
-                        <input type="file" accept={field.accept || undefined} onChange={(event) => {
-                          const file = event.target.files?.[0];
-                          updateModalField(field.key, file ? (activeModule === 'mutasi' ? file : { name: file.name, size: file.size, type: file.type }) : null);
-                        }} className="field-control file:mr-3 file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-brand-700"/>
-                        {modal.record[field.key]?.name && <p className="break-all text-[11px] text-muted">{modal.record[field.key].name}</p>}
-                        {modal.mode === 'resubmit' && field.key === 'parentLetter' && <p className="text-[11px] text-amber-700">Surat lama tetap tersimpan. Pilih berkas terbaru untuk pengajuan ulang.</p>}
-                      </div>
-                    ) : field.type === 'textarea' ? (
-                      <textarea rows={3} value={modal.record[field.key] || ''} onChange={(event) => updateModalField(field.key, event.target.value)} className="field-control min-h-24 resize-y" required={field.required}/>
-                    ) : field.options ? (
-                      <select value={modal.record[field.key] || ''} onChange={(event) => updateModalField(field.key, event.target.value)} className="field-control">
-                        <option value="">Pilih {field.label.toLowerCase()}</option>
-                        {field.options.map((option) => <option key={option}>{option}</option>)}
-                      </select>
-                    ) : (
-                      <input type={field.type || 'text'} min={field.type === 'number' ? '0' : undefined} value={modal.record[field.key] ?? ''} onChange={(event) => updateModalField(field.key, event.target.value)} className="field-control" required={field.required}/>
-                    )}
-                  </label>
-                ))}
-              </div>
-              <div className="modal-footer">
-                <button type="button" onClick={() => setModal(null)} className="button-secondary">Batal</button>
-                <button type="submit" disabled={mutationSaving || (activeModule === 'mutasi' && mutationStatus !== 'ready')} className="button-primary gap-2 disabled:cursor-wait disabled:opacity-60"><Save size={15}/>{mutationSaving ? 'Mengirim…' : activeModule === 'mutasi' && mutationStatus !== 'ready' ? 'Memuat data…' : modal.mode === 'resubmit' ? 'Kirim Ulang ke Kepala TU' : activeModule === 'mutasi' ? 'Ajukan ke Kepala TU' : 'Simpan'}</button>
-              </div>
-            </form>
-          </section>
-        </div>
-      )}
+
     </div>
   );
 }
