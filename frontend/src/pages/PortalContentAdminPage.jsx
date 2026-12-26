@@ -149,6 +149,10 @@ export default function PortalContentAdminPage() {
         </div>
       </section>
 
+      <div className="rounded-xl border border-blue-100 bg-blue-50/60 px-4 py-3 text-xs leading-5 text-blue-900">
+        **Data otomatis:** jumlah siswa aktif, Guru/GTK, dan jumlah konsentrasi keahlian dihitung dari Data Master Siswa, akun GTK aktif, dan Data Master Jurusan. Ubah data pokok melalui menu Administrasi masing-masing; angka di portal akan mengikuti sumber tersebut. Admin mengelola teks, pengumuman, agenda, detail program, unduhan, FAQ, kontak, dan PPDB dari halaman ini.
+      </div>
+
       {error && <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs leading-5 text-rose-700">{error}</div>}
       {notice && <div role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-xs leading-5 text-emerald-800">{notice}</div>}
 
