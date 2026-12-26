@@ -66,7 +66,11 @@ export default function EmployeeAttendancePage() {
   const { user, token } = useAuth();
   const roles = useMemo(() => [...new Set((Array.isArray(user?.roles) ? user.roles : []).map((role) => role === 'WAKA_HUMASTRI_KAPROG' ? 'KAPROG' : role))], [user?.roles]);
   const isStudent = roles.includes('SISWA');
-  const isAdmin = roles.includes('ADMIN');
+  const canAttendAsEmployee = roles.some((role) => [
+    'ADMIN', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'STAF_TU', 'KEPALA_TU',
+    'BENDAHARA', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN',
+    'WAKASEK_HUBIN', 'KAPROG'
+  ].includes(role));
   const fullName = user?.fullName || user?.name || user?.username || (isStudent ? 'Siswa' : 'Pegawai');
   const roleLabel = roles.map((role) => ROLE_LABELS[role] || role).join(' · ') || (isStudent ? 'Siswa' : 'Pegawai');
   const [now, setNow] = useState(() => new Date());
@@ -232,8 +236,15 @@ export default function EmployeeAttendancePage() {
         throw new Error('QR bukan kode presensi sekolah yang dikenali.');
       }
       const target = String(payload.target || '').toUpperCase();
-      if (isStudent && !['SISWA', 'MAPEL'].includes(target)) throw new Error('QR ini khusus presensi pegawai. Pindai QR siswa.');
-      if (!isStudent && !['GURU', 'DINAS'].includes(target)) throw new Error('QR ini khusus presensi siswa. Pindai QR pegawai.');
+      if (!['SISWA', 'MAPEL', 'GURU', 'DINAS'].includes(target)) {
+        throw new Error('Jenis QR presensi tidak dikenali.');
+      }
+      if (['SISWA', 'MAPEL'].includes(target) && !isStudent) {
+        throw new Error('Akun ini tidak memiliki identitas siswa untuk QR tersebut.');
+      }
+      if (['GURU', 'DINAS'].includes(target) && !canAttendAsEmployee) {
+        throw new Error('Akun ini tidak memiliki identitas pegawai untuk QR tersebut.');
+      }
       const position = await getCurrentPosition();
       const result = await api.presensiQrSubmit(scanValue.trim(), undefined, {
         latitude: position.latitude,
