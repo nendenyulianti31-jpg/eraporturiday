@@ -130,11 +130,12 @@ export default function AttendanceMonitoringPage() {
   }
 
   function canReview(request) {
+    const isPklVerification = request.type === 'Verifikasi PKL';
     return isAdmin ||
-      (isKesiswaan && request.personType === 'SISWA' && request.type !== 'Verifikasi PKL') ||
+      (isKesiswaan && request.personType === 'SISWA' && !isPklVerification) ||
       (isKurikulum && request.personType !== 'SISWA') ||
-      (isHubin && request.type === 'Verifikasi PKL') ||
-      isHomeroom;
+      (isHubin && isPklVerification) ||
+      (isHomeroom && !isPklVerification);
   }
 
   async function handleReview(request, status) {
