@@ -421,7 +421,7 @@ export default function KepalaTUPage() {
         </div>
         <div className="modal-footer flex justify-end gap-2 border-t border-line bg-slate-50"><button type="button" onClick={()=>setTaskModal(false)} className="button-secondary min-h-10">Batal</button><button type="submit" className="button-primary min-h-10">Simpan & Tugaskan</button></div>
       </form>
-    </div>}
+    </div></ModalPortal>}
     {letterModal&&<ModalPortal><div className="modal-overlay z-[85]" onMouseDown={(event)=>{if(event.target===event.currentTarget)setLetterModal(false);}}>
       <form onSubmit={saveLetter} className="modal-panel modal-panel-enter kepalatu-modal-large">
         <div className="modal-header flex items-center justify-between gap-3 border-b border-line"><div className="min-w-0"><p className="text-xs font-semibold text-brand-700">PERSURATAN KEPALA TU</p><h2 className="mt-1 text-lg font-bold">Buat Surat dari Template</h2></div><button type="button" onClick={()=>setLetterModal(false)} className="icon-button" aria-label="Tutup"><X size={18}/></button></div>
@@ -439,7 +439,7 @@ export default function KepalaTUPage() {
         </div>
         <div className="modal-footer flex justify-end gap-2 border-t border-line bg-slate-50"><button type="button" onClick={()=>setLetterModal(false)} className="button-secondary min-h-10">Batal</button><button type="submit" className="button-primary min-h-10">Simpan Draft Surat</button></div>
       </form>
-    </div>}
+    </div></ModalPortal>}
     {selected&&<ModalPortal><div className="modal-overlay z-[80]" onMouseDown={e=>{if(e.target===e.currentTarget)setSelected(null);}}>
       <section role="dialog" aria-modal="true" className="modal-panel modal-panel-enter kepalatu-modal-large">
         <div className="modal-header flex items-start justify-between gap-3 border-b border-line"><div className="min-w-0"><p className="text-xs font-semibold text-brand-700">{selected.id}</p><h2 className="mt-1 text-lg font-bold">{selected.title}</h2></div><button onClick={()=>setSelected(null)} className="icon-button" aria-label="Tutup"><X size={18}/></button></div>
@@ -458,7 +458,7 @@ export default function KepalaTUPage() {
           {!selected.status.includes('Menunggu')&&!selected.status.includes('Pending')&&selected.module!=='surat'&&selected.module!=='monitoring'&&selected.module!=='mutasi'&&selected.module!=='persetujuan'&&<button onClick={()=>updateStatus(selected.id,'Selesai')} className="button-primary min-h-10 gap-2"><CheckCircle2 size={15}/>Tandai Selesai</button>}
         </div>
       </section>
-    </div>}
+    </div></ModalPortal>}
     {decisionPrompt&&<ModalPortal><div className="modal-overlay z-[95]" onMouseDown={(event)=>{if(event.target===event.currentTarget)setDecisionPrompt(null);}}>
       <form onSubmit={saveApplicantDecision} className="modal-panel modal-panel-enter kepalatu-modal-large">
         <div className="modal-header flex items-start justify-between gap-3 border-b border-line">
@@ -473,7 +473,7 @@ export default function KepalaTUPage() {
           <button type="submit" className="button-primary min-h-10">Simpan Keputusan</button>
         </div>
       </form>
-    </div>}
+    </div></ModalPortal>}
     {printLetter&&<>
       <style>{`@page{size:A4;margin:20mm 25mm;} .letter-print-root{position:fixed;left:-120vw;top:0;width:210mm;background:#fff;color:#000;} .letter-print-document{font-family:'Times New Roman',Times,serif;font-size:12pt;line-height:1.5;color:#000;} .letter-print-document img{max-width:100%;} @media print{html,body{background:#fff!important;}body *{visibility:hidden!important;}.letter-print-root,.letter-print-root *{visibility:visible!important;}.letter-print-root{display:block!important;position:absolute!important;left:0!important;top:0!important;width:100%!important;margin:0!important;padding:0!important;background:#fff!important;}.letter-print-document{font-family:'Times New Roman',Times,serif!important;font-size:12pt!important;line-height:1.5!important;color:#000!important;}.letter-print-document .letter-body{white-space:pre-wrap;}.letter-print-document .letter-head-img{display:block;width:100%;max-height:38mm;object-fit:contain;margin:0 auto 8mm;}.letter-print-document .letter-signature{height:26mm;max-width:42mm;object-fit:contain;}.letter-print-document .letter-stamp{position:absolute;right:22mm;bottom:7mm;width:28mm;height:28mm;object-fit:contain;opacity:.9;}.letter-print-document .letter-sign-area{position:relative;min-height:55mm;page-break-inside:avoid;}`}</style>
       <div className="letter-print-root" aria-hidden="true"><article className="letter-print-document">
