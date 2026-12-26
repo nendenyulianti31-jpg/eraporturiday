@@ -1816,7 +1816,7 @@ function getPublicSettings_() {
     'activeAcademicYear', 'activeSemester', 'academicYears',
     'schoolName', 'systemName', 'schoolAddress', 'city', 'reportDate',
     'principalName', 'principalNip', 'principalIdType', 'principalId',
-    'schoolLogoUrl', 'schoolLogoDataUrl', 'loginImageUrl', 'parentResponse'
+    'schoolLogoUrl', 'schoolLogoDataUrl', 'loginImageUrl', 'parentResponse', 'portalContent'
   ];
   const result = {};
   allowed.forEach(function (key) {
@@ -1837,7 +1837,77 @@ function getPublicSettings_() {
       console.warn('Gambar login tersimpan tetapi tidak dapat dibaca: ' + error.message);
     }
   }
+  result.publicStats = getPublicPortalSummary_();
   return result;
+}
+
+function getPublicPortalSummary_() {
+  // Hanya kirim agregat publik, tidak pernah mengirim identitas atau daftar akun.
+  const activeStudents = getRows_('Siswa').filter(function (row) {
+    return toBoolean_(row.isActive);
+  }).length;
+  const activeGtk = getRows_('Users').filter(function (row) {
+    if (!toBoolean_(row.isActive)) return false;
+    const roles = Array.isArray(row.roles) ? row.roles : parseJsonArray_(row.roles);
+    return roles.some(function (role) { return GTK_ACCOUNT_ROLES.indexOf(String(role)) !== -1; });
+  }).length;
+  const programs = getRows_('Jurusan').filter(function (row) {
+    return toBoolean_(row.isActive);
+  }).map(function (row) {
+    return { code: String(row.code || ''), name: String(row.name || '') };
+  });
+  return {
+    activeStudents: activeStudents,
+    activeGtk: activeGtk,
+    activePrograms: programs.length,
+    programs: programs
+  };
+}
+
+function validatePortalContent_(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    throw apiError_('VALIDATION_ERROR', 'Konten portal harus berupa objek yang valid.');
+  }
+  let serialized;
+  try { serialized = JSON.stringify(value); }
+  catch (error) { throw apiError_('VALIDATION_ERROR', 'Konten portal tidak dapat dibaca.'); }
+  if (serialized.length > 30000) {
+    throw apiError_('PAYLOAD_TOO_LARGE', 'Ukuran total konten portal maksimal 30.000 karakter.');
+  }
+  const limits = {
+    announcements: 20, agenda: 30, programs: 15, services: 15, downloads: 20, faqs: 20
+  };
+  Object.keys(limits).forEach(function (key) {
+    if (value[key] !== undefined && (!Array.isArray(value[key]) || value[key].length > limits[key])) {
+      throw apiError_('VALIDATION_ERROR', 'Daftar ' + key + ' tidak valid atau melebihi batas item.');
+    }
+  });
+  function inspect(node, depth) {
+    if (depth > 6) throw apiError_('VALIDATION_ERROR', 'Struktur konten portal terlalu dalam.');
+    if (typeof node === 'string' && node.length > 5000) {
+      throw apiError_('VALIDATION_ERROR', 'Salah satu teks konten portal melebihi 5.000 karakter.');
+    }
+    if (Array.isArray(node)) {
+      node.forEach(function (item) { inspect(item, depth + 1); });
+    } else if (node && typeof node === 'object') {
+      Object.keys(node).forEach(function (key) {
+        if (key === '__proto__' || key === 'constructor' || key === 'prototype') {
+          throw apiError_('VALIDATION_ERROR', 'Properti konten portal tidak diizinkan.');
+        }
+        inspect(node[key], depth + 1);
+      });
+    }
+  }
+  inspect(value, 0);
+  if (Array.isArray(value.downloads)) {
+    value.downloads.forEach(function (item) {
+      const url = String(item && item.url || '').trim();
+      if (url && !/^https:\/\//i.test(url)) {
+        throw apiError_('VALIDATION_ERROR', 'Tautan dokumen publik harus menggunakan HTTPS.');
+      }
+    });
+  }
+  return JSON.parse(serialized);
 }
 
 function putSetting_(key, value, type, userId) {
@@ -1856,9 +1926,15 @@ function getPublicLoginSettings_() {
   const settings = getPublicSettings_();
   return {
     schoolName: settings.schoolName || 'SMK Tutwuri Handayani',
-    systemName: settings.systemName || 'e-Rapor',
+    systemName: settings.systemName || 'SIAKAD',
+    schoolAddress: settings.schoolAddress || '',
+    city: settings.city || '',
+    activeAcademicYear: settings.activeAcademicYear || '',
+    activeSemester: settings.activeSemester || '',
     schoolLogoDataUrl: settings.schoolLogoDataUrl || '',
-    loginImageUrl: settings.loginImageUrl || ''
+    loginImageUrl: settings.loginImageUrl || '',
+    portalContent: settings.portalContent || null,
+    publicStats: settings.publicStats || { activeStudents: 0, activeGtk: 0, activePrograms: 0, programs: [] }
   };
 }
 
@@ -1978,7 +2054,7 @@ function deleteLoginImage_(user) {
 }
 
 function updateSchoolSettings_(data, user) {
-  const allowed = ['schoolName', 'systemName', 'schoolAddress', 'city', 'reportDate', 'principalName', 'principalIdType', 'principalId', 'principalNip', 'schoolLogoDataUrl', 'schoolLogoUrl', 'academicYears', 'activeAcademicYear', 'activeSemester'];
+  const allowed = ['schoolName', 'systemName', 'schoolAddress', 'city', 'reportDate', 'principalName', 'principalIdType', 'principalId', 'principalNip', 'schoolLogoDataUrl', 'schoolLogoUrl', 'academicYears', 'activeAcademicYear', 'activeSemester', 'portalContent'];
   const updates = data.settings || {};
   const keys = Object.keys(updates);
   if (!keys.length || keys.some(function (key) { return allowed.indexOf(key) === -1; })) {
@@ -2007,6 +2083,7 @@ function updateSchoolSettings_(data, user) {
         if (['NIP', 'NUPTK'].indexOf(value) === -1) throw apiError_('VALIDATION_ERROR', 'Jenis identitas kepala sekolah harus NIP atau NUPTK.');
       }
       if (key === 'systemName' && value !== '') value = requiredString_(value, 'Nama sistem', 60);
+      if (key === 'portalContent') value = validatePortalContent_(value);
       if (key === 'schoolLogoDataUrl' && value !== '') {
         value = String(value);
         const prefix = 'data:image/jpeg;base64,';
