@@ -1,6 +1,7 @@
 export const ADMIN_NAV = [
   { id: 'overview', label: 'Ringkasan', icon: 'LayoutDashboard' },
   { id: 'settings', label: 'Sekolah & Periode', icon: 'Settings2' },
+  { id: 'portal', label: 'Konten Portal', icon: 'Globe' },
   { id: 'users', label: 'Pengguna & Guru', icon: 'Users' },
   { id: 'studentAccounts', label: 'Akun Siswa (Preview)', icon: 'Users' },
   { id: 'switch', label: 'Tukar Akses', icon: 'KeyRound' },
