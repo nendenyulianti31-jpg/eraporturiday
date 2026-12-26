@@ -102,7 +102,38 @@ function exportCsv(rows) {
 
 export default function KepalaTUPage() {
   const { user, token } = useAuth();
+  const [masterStudents,setMasterStudents]=useState([]);
+  const [masterGtk,setMasterGtk]=useState([]);
+  const [masterStatus,setMasterStatus]=useState('loading');
+  const [masterError,setMasterError]=useState('');
   const [params,setParams]=useSearchParams();
+  useEffect(() => {
+    let active = true;
+    if (!token) { setMasterStatus('error'); setMasterError('Sesi login tidak tersedia.'); return () => { active = false; }; }
+    setMasterStatus('loading'); setMasterError('');
+    Promise.all([api.staffTuStudents(token), api.staffTuGtk(token)]).then(([studentResult, gtkResult]) => {
+      if (!active) return;
+      const students = (studentResult?.records || []).map((item) => ({
+        ...item, id:item.studentId, module:'master', title:item.fullName || 'Siswa',
+        owner:'Data Master', unit:item.className || 'Belum ditempatkan',
+        date:item.updatedAt || item.createdAt || '', status:item.isActive === false ? 'Nonaktif' : 'Aktif'
+      }));
+      const gtk = (gtkResult?.records || []).map((item) => ({
+        ...item, id:item.id || item.userId, module:'master', title:item.fullName || 'GTK',
+        owner:'Data GTK', unit:item.role || (item.roles || []).join(', '),
+        date:item.updatedAt || '', status:item.status || item.accountStatus || (item.isActive ? 'Aktif' : 'Nonaktif')
+      }));
+      setMasterStudents(students);
+      setMasterGtk(gtk);
+      setMasterStatus('ready');
+    }).catch((error) => {
+      if (!active) return;
+      setMasterStudents([]); setMasterGtk([]);
+      setMasterError(error.message || 'Data master gagal dimuat.');
+      setMasterStatus('error');
+    });
+    return () => { active = false; };
+  }, [token]);
   const module=params.get('module')||'';
   const { items: rows, setItems: setRows, status: rowsStatus, error: rowsError } = useSheetCollection('kepalatu.workspace', token);
   const { items: tasks, setItems: setTasks, status: tasksStatus, error: tasksError } = useSheetCollection('stafftu.tasks', token);
@@ -145,7 +176,8 @@ export default function KepalaTUPage() {
   const arsipRows = [...rows.filter((item)=>item.module==='arsip'), ...staffDocumentRows];
   const inventarisRows = [...rows.filter((item)=>item.module==='inventaris'), ...staffAssetRows, ...roomBookingRows];
   const laporanRows = [...rows.filter((item)=>item.module==='laporan'), ...staffAttendanceRows];
-  const activeRows = module==='monitoring' ? tasks : module==='persetujuan' ? approvalRows : module==='mutasi' ? mutationRows : module==='ppdb' ? applicantRows : module==='surat' ? suratRows : module==='arsip' ? arsipRows : module==='inventaris' ? inventarisRows : module==='laporan' ? laporanRows : rows;
+  const masterRows = [...masterStudents, ...masterGtk];
+  const activeRows = module==='monitoring' ? tasks : module==='persetujuan' ? approvalRows : module==='master' ? masterRows : module==='mutasi' ? mutationRows : module==='ppdb' ? applicantRows : module==='surat' ? suratRows : module==='arsip' ? arsipRows : module==='inventaris' ? inventarisRows : module==='laporan' ? laporanRows : rows;
   const visible=useMemo(()=>activeRows.filter(r=>(!module||r.module===module)&&[r.id,r.title,r.owner,r.assignee,r.unit,r.letterCategory,r.letterType,r.number,r.date,r.due,r.student,r.studentName,r.nis,r.className,r.destination,r.reason].join(' ').toLowerCase().includes(query.toLowerCase())&&(status==='Semua'||r.status===status)),[activeRows,module,query,status]);
   const pendingItems = [...rows.filter((row)=>row.requestType!=='mutasi'&&(String(row.status||'').includes('Menunggu')||String(row.status||'').includes('Pending')||row.status==='Perlu Dilengkapi')), ...tasks.filter((task)=>!['Selesai','Dibatalkan'].includes(task.status)), ...applicants.filter((item)=>String(item.status||'').includes('Menunggu'))];
   const pending=pendingItems.length;
@@ -369,7 +401,7 @@ export default function KepalaTUPage() {
         <button onClick={()=>exportCsv(visible)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button>
       </div>
       <div className="overflow-x-auto"><table className="w-full min-w-[760px] text-left text-sm"><thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-muted"><tr>{(current.columns||[]).map(x=><th key={x} className="px-3 py-3">{x}</th>)}<th className="px-3 py-3 text-right">Aksi</th></tr></thead><tbody className="divide-y divide-line">{visible.map(r=><tr key={r.id} className="hover:bg-slate-50/70">{rowCells(r,module).map((cell,i)=><td key={i} className="px-3 py-3">{i===rowCells(r,module).length-1?<Pill value={cell}/>:cell}</td>)}<td className="px-3 py-3 text-right"><button onClick={()=>setSelected(r)} className="icon-button" title="Tinjau detail"><Eye size={16}/></button></td></tr>)}</tbody></table></div>
-      {!visible.length&&<div className="py-12 text-center text-sm text-muted">Tidak ada data yang cocok.</div>}
+      {module==='master'&&masterStatus==='loading'&&<div className="py-8 text-center text-sm text-muted">Memuat data siswa dan GTK…</div>}{module==='master'&&masterStatus==='error'&&<div role="alert" className="py-8 text-center text-sm text-red-700">{masterError}</div>}{!visible.length&&!(module==='master'&&masterStatus==='loading')&&<div className="py-12 text-center text-sm text-muted">Tidak ada data yang cocok.</div>}
     </section>}
     {taskModal&&<div className="kepalatu-modal-overlay z-[86]" onMouseDown={(event)=>{if(event.target===event.currentTarget)setTaskModal(false);}}>
       <form onSubmit={saveTask} className="kepalatu-modal-panel">
