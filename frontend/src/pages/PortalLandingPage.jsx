@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import {
   AlertCircle, ArrowRight, ArrowUpRight, BookOpen, Building2, CalendarDays,
   Car, CheckCircle2, ChevronDown, Clock, Cog, Eye, EyeOff, FileText,
@@ -96,6 +96,7 @@ function SectionHeading({ eyebrow, title, description }) {
 export default function PortalLandingPage() {
   const { user, loading, login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [username, setUsername] = useState(readRememberedUsername);
   const [password, setPassword] = useState('');
   const [rememberUsername, setRememberUsername] = useState(() => Boolean(readRememberedUsername()));
@@ -203,7 +204,7 @@ export default function PortalLandingPage() {
     return <div className="portal-loading"><span className="portal-loading-ring" /><span>Memeriksa sesi pengguna…</span></div>;
   }
   if (user) return <Navigate to={destinationFor(user)} replace />;
-  if (portalContent.published === false) {
+  if (portalContent.published === false && location.pathname !== '/login') {
     return (
       <main className="portal-page grid min-h-screen place-items-center px-5 py-12">
         <section className="max-w-lg rounded-xl border border-line bg-white p-8 text-center shadow-sm">
@@ -357,8 +358,8 @@ export default function PortalLandingPage() {
             <section id="portal-login-card" className="portal-login-card" aria-label="Masuk ke Portal SIAKAD">
               <div className="portal-login-heading">
                 <div>
-                  <h2>Masuk ke Portal SIAKAD</h2>
-                  <p>Satu pintu untuk Guru, Staf, Siswa, dan Pengelola Sekolah.</p>
+                  <h2>{portalContent.login.title || 'Masuk ke Portal SIAKAD'}</h2>
+                  <p>{portalContent.login.description || 'Satu pintu untuk Guru, Staf, Siswa, dan Pengelola Sekolah.'}</p>
                 </div>
                 <span>SSO</span>
               </div>
