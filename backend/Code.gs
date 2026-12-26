@@ -1846,10 +1846,10 @@ function getPublicPortalSummary_() {
   const activeStudents = getRows_('Siswa').filter(function (row) {
     return row.isActive === undefined || row.isActive === null || row.isActive === '' || toBoolean_(row.isActive);
   }).length;
-  const activeGtk = getRows_('Users').filter(function (row) {
-    if (!(row.isActive === undefined || row.isActive === null || row.isActive === '' || toBoolean_(row.isActive))) return false;
-    const roles = Array.isArray(row.roles) ? row.roles : parseJsonArray_(row.roles);
-    return roles.some(function (role) { return GTK_ACCOUNT_ROLES.indexOf(String(role)) !== -1; });
+  const gtkRecords = staffTuListGtk_(true).records || [];
+  const activeGtk = gtkRecords.filter(function (item) {
+    const status = String(item.status || (item.accountStatus === 'Nonaktif' ? 'Nonaktif' : 'Aktif')).trim().toLowerCase();
+    return status !== 'nonaktif';
   }).length;
   const programs = getRows_('Jurusan').filter(function (row) {
     return row.isActive === undefined || row.isActive === null || row.isActive === '' || toBoolean_(row.isActive);
