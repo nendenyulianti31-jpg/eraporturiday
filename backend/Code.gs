@@ -3888,6 +3888,25 @@ function saveSIAKADRecord_(data, user) {
         throw apiError_('FORBIDDEN', 'Jawaban yang sudah dikirim tidak dapat dipindahkan ke tugas lain.');
       }
     }
+    if (existing && !isAdmin && access.key === 'siswa.learningMaterials' &&
+        roles.indexOf('GURU_MAPEL') !== -1) {
+      const previousMaterial = parseSIAKADPayload_(existing);
+      if (String(previousMaterial.teacherUsername || '').trim().toLowerCase() !== username.toLowerCase()) {
+        throw apiError_('FORBIDDEN', 'Guru hanya dapat memperbarui materi dan tugas miliknya sendiri.');
+      }
+    }
+    if (existing && !isAdmin && roles.indexOf('KAPROG') !== -1 &&
+        roles.indexOf('WAKASEK_HUBIN') === -1 &&
+        (access.key.indexOf('kaprog.') === 0 || ['hubin.placements', 'hubin.proposals'].indexOf(access.key) !== -1)) {
+      const previousProgram = String(parseSIAKADPayload_(existing).program || '').trim().toUpperCase();
+      const allowedIds = parseJsonArray_(user.jurusanIds).map(String);
+      const allowedCodes = getRows_('Jurusan').filter(function (major) {
+        return allowedIds.indexOf(String(major.jurusanId)) !== -1 && toBoolean_(major.isActive);
+      }).map(function (major) { return String(major.code || '').trim().toUpperCase(); });
+      if (allowedCodes.indexOf(previousProgram) === -1) {
+        throw apiError_('FORBIDDEN', 'Kaprog tidak dapat memperbarui data yang berada di luar Program Keahliannya.');
+      }
+    }
     if (access.key === 'hubin.monitorings' &&
         roles.indexOf('GURU_MAPEL') !== -1 && !isAdmin &&
         roles.indexOf('WAKASEK_HUBIN') === -1) {
