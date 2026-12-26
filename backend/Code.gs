@@ -66,7 +66,7 @@ const ADMIN_CRUD_ENTITIES = Object.freeze(['Jurusan', 'Kelas', 'Siswa', 'Mapel',
 const GTK_ACCOUNT_ROLES = Object.freeze(['GURU_MAPEL','WALI_KELAS','GURU_BK','KAPROG','KEPALA_TU','STAF_TU','BENDAHARA','KEPALA_SEKOLAH','WAKA_KURIKULUM','WAKA_KESISWAAN','WAKASEK_HUBIN']);
 const SIAKAD_MODULE_ACCESS = Object.freeze({
   'stafftu.gtkProfiles': { read: ['ADMIN', 'STAF_TU', 'KEPALA_TU'], write: ['ADMIN', 'STAF_TU'] },
-  'stafftu.mutations': { read: ['ADMIN', 'STAF_TU', 'KEPALA_TU'], write: ['ADMIN', 'KEPALA_TU'] },
+  'stafftu.mutations': { read: ['ADMIN', 'STAF_TU', 'KEPALA_TU'], write: ['ADMIN', 'STAF_TU'] },
   'stafftu.letters': { read: ['ADMIN', 'STAF_TU', 'KEPALA_TU'], write: ['ADMIN', 'STAF_TU', 'KEPALA_TU'] },
   'stafftu.applicants': { read: ['ADMIN', 'STAF_TU', 'KEPALA_TU', 'WAKA_KESISWAAN'], write: ['ADMIN', 'STAF_TU', 'KEPALA_TU'] },
   'stafftu.documents': { read: ['ADMIN', 'STAF_TU', 'KEPALA_TU'], write: ['ADMIN', 'STAF_TU'] },
@@ -256,12 +256,6 @@ function dispatchAuthenticated_(action, data, user) {
     case 'stafftu.students.update':
       requireRole_(user, ['STAF_TU']);
       return adminUpdateEntity_({ entity: 'Siswa', id: data.id, record: data.record || {} }, user);
-    case 'stafftu.mutations.linkInboundStudent':
-      requireRole_(user, ['STAF_TU']);
-      return staffTuLinkInboundMutationStudent_(data, user);
-    case 'stafftu.mutations.completeOutbound':
-      requireRole_(user, ['STAF_TU']);
-      return staffTuCompleteOutboundMutation_(data, user);
     case 'stafftu.document.upload':
       requireRole_(user, ['ADMIN', 'STAF_TU']);
       return uploadStaffTuDocument_(data, user);
@@ -4152,125 +4146,31 @@ function saveSIAKADRecord_(data, user) {
       }
     }
     if (access.key === 'stafftu.mutations') {
-      if (!existing) {
-        if (!isAdmin) {
-          throw apiError_('FORBIDDEN', 'Hanya Admin/Operator Dapodik yang dapat membuat pengajuan mutasi.');
-        }
-        if (String(record.status || '').trim() !== 'Menunggu Persetujuan Kepala TU') {
-          throw apiError_('FORBIDDEN', 'Pengajuan mutasi baru wajib masuk antrean persetujuan Kepala TU.');
-        }
-        const mutationDate = requiredString_(record.date, 'Tanggal pengajuan', 20);
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(mutationDate) ||
-            isNaN(new Date(mutationDate + 'T00:00:00Z').getTime()) ||
-            new Date(mutationDate + 'T00:00:00Z').toISOString().slice(0, 10) !== mutationDate) {
-          throw apiError_('VALIDATION_ERROR', 'Tanggal pengajuan mutasi tidak valid.');
-        }
-        record.date = mutationDate;
-        record.studentName = requiredString_(record.studentName || record.student, 'Nama siswa', 160);
-        record.student = record.studentName;
-        record.type = requiredString_(record.type, 'Jenis mutasi', 40);
-        if (['Pindah Masuk', 'Pindah Keluar', 'Keluar / Lulus'].indexOf(record.type) === -1) {
-          throw apiError_('VALIDATION_ERROR', 'Jenis mutasi tidak dikenal.');
-        }
-        record.nis = String(record.nis || '').trim();
-        if (record.type !== 'Pindah Masuk' && !record.nis) {
-          throw apiError_('VALIDATION_ERROR', 'NIS wajib diisi untuk mutasi keluar atau keluar/lulus.');
-        }
-        record.destination = requiredString_(record.destination, 'Sekolah asal / tujuan', 300);
-        record.parentName = requiredString_(record.parentName, 'Nama orang tua / wali', 160);
-        record.reason = requiredString_(record.reason, 'Alasan pengajuan', 1000);
-        if (!record.attachmentDocument || !record.attachmentDocument.fileId) {
-          throw apiError_('VALIDATION_ERROR', 'Surat permohonan orang tua wajib diunggah.');
-        }
-        assertStaffTuDocumentUpload_(record.attachmentDocument);
-        record.source = 'operator-dapodik';
-        record.createdAt = nowIso_();
-        record.createdBy = user.userId;
-        record.approvalNote = '';
-        record.decidedAt = '';
-        record.decidedBy = '';
-        delete record.revisionHistory;
+      const date = requiredString_(record.date, 'Tanggal', 20);
+      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date) ||
+          isNaN(new Date(date + 'T00:00:00Z').getTime()) ||
+          new Date(date + 'T00:00:00Z').toISOString().slice(0, 10) !== date) {
+        throw apiError_('VALIDATION_ERROR', 'Tanggal pencatatan tidak valid.');
       }
-      if (existing) {
-        const previousMutation = parseSIAKADPayload_(existing);
-        const previousStatus = String(previousMutation.status || '').trim();
-        const nextStatus = String(record.status || '').trim();
-        const allowedDecisions = ['Disetujui', 'Ditolak', 'Perlu Dilengkapi'];
-        const isHeadTuDecision = roles.indexOf('KEPALA_TU') !== -1 &&
-          previousStatus === 'Menunggu Persetujuan Kepala TU' &&
-          allowedDecisions.indexOf(nextStatus) !== -1;
-        if (isHeadTuDecision) {
-          record.decidedAt = nowIso_();
-          record.decidedBy = user.fullName || user.username || user.userId;
-          record.approvalNote = String(record.approvalNote || '').trim().slice(0, 2000);
-          if (['Ditolak', 'Perlu Dilengkapi'].indexOf(nextStatus) !== -1 && !record.approvalNote) {
-            throw apiError_('VALIDATION_ERROR', 'Catatan wajib diisi untuk penolakan atau permintaan kelengkapan dokumen.');
-          }
-          const editableDecisionFields = ['status', 'approvalNote', 'decidedAt', 'decidedBy'];
-          const allMutationKeys = Object.keys(previousMutation).concat(Object.keys(record)).filter(function (key, index, list) {
-            return list.indexOf(key) === index;
-          });
-          const changedOutsideDecision = allMutationKeys.some(function (key) {
-            return editableDecisionFields.indexOf(key) === -1 &&
-              JSON.stringify(previousMutation[key]) !== JSON.stringify(record[key]);
-          });
-          if (changedOutsideDecision) {
-            throw apiError_('FORBIDDEN', 'Kepala TU hanya dapat mengubah keputusan dan catatan persetujuan, bukan isi pengajuan mutasi.');
-          }
-        } else if (isAdmin) {
-          if (previousStatus !== 'Perlu Dilengkapi' || nextStatus !== 'Menunggu Persetujuan Kepala TU') {
-            throw apiError_('CONFLICT', 'Pengajuan ulang hanya diizinkan untuk mutasi berstatus Perlu Dilengkapi.');
-          }
-          const editableSubmissionFields = ['date', 'student', 'studentName', 'nis', 'className', 'type', 'destination', 'parentName', 'reason', 'attachmentName', 'attachmentDocument', 'status', 'approvalNote', 'decidedAt', 'decidedBy'];
-          const allKeys = Object.keys(previousMutation).concat(Object.keys(record)).filter(function (key, index, list) {
-            return list.indexOf(key) === index;
-          });
-          const changedOutsideSubmission = allKeys.some(function (key) {
-            return editableSubmissionFields.indexOf(key) === -1 &&
-              JSON.stringify(previousMutation[key]) !== JSON.stringify(record[key]);
-          });
-          if (changedOutsideSubmission) {
-            throw apiError_('FORBIDDEN', 'Pengajuan ulang hanya boleh memperbarui isi pengajuan dan surat permohonan.');
-          }
-          const mutationDate = requiredString_(record.date, 'Tanggal pengajuan', 20);
-          if (!/^\d{4}-\d{2}-\d{2}$/.test(mutationDate) ||
-              isNaN(new Date(mutationDate + 'T00:00:00Z').getTime()) ||
-            new Date(mutationDate + 'T00:00:00Z').toISOString().slice(0, 10) !== mutationDate) {
-            throw apiError_('VALIDATION_ERROR', 'Tanggal pengajuan mutasi tidak valid.');
-          }
-          record.date = mutationDate;
-          record.studentName = requiredString_(record.studentName || record.student, 'Nama siswa', 160);
-          record.student = record.studentName;
-          record.type = requiredString_(record.type, 'Jenis mutasi', 40);
-          if (['Pindah Masuk', 'Pindah Keluar', 'Keluar / Lulus'].indexOf(record.type) === -1) {
-            throw apiError_('VALIDATION_ERROR', 'Jenis mutasi tidak dikenal.');
-          }
-          record.nis = String(record.nis || '').trim();
-          if (record.type !== 'Pindah Masuk' && !record.nis) {
-            throw apiError_('VALIDATION_ERROR', 'NIS wajib diisi untuk mutasi keluar atau keluar/lulus.');
-          }
-          record.destination = requiredString_(record.destination, 'Sekolah asal / tujuan', 300);
-          record.parentName = requiredString_(record.parentName, 'Nama orang tua / wali', 160);
-          record.reason = requiredString_(record.reason, 'Alasan pengajuan', 1000);
-          if (!record.attachmentDocument || !record.attachmentDocument.fileId ||
-              String(record.attachmentDocument.fileId) === String(previousMutation.attachmentDocument && previousMutation.attachmentDocument.fileId || '')) {
-            throw apiError_('VALIDATION_ERROR', 'Surat permohonan terbaru wajib diunggah sebelum pengajuan ulang.');
-          }
-          assertStaffTuDocumentUpload_(record.attachmentDocument);
-          record.revisionHistory = (Array.isArray(previousMutation.revisionHistory) ? previousMutation.revisionHistory : []).concat([{
-            submittedAt: nowIso_(),
-            submittedBy: user.userId,
-            previousStatus: previousStatus,
-            previousAttachmentDocument: previousMutation.attachmentDocument || null,
-            previousApprovalNote: previousMutation.approvalNote || ''
-          }]).slice(-20);
-          record.approvalNote = '';
-          record.decidedAt = '';
-          record.decidedBy = '';
-        } else {
-          throw apiError_('FORBIDDEN', 'Hanya Kepala TU yang dapat memutuskan mutasi, dan Admin/Operator Dapodik hanya dapat mengajukan ulang status Perlu Dilengkapi.');
-        }
+      const rawType = requiredString_(record.type, 'Jenis pencatatan', 40);
+      const type = rawType === 'Keluar / Lulus' ? 'Keluar Sekolah' : rawType;
+      if (['Murid Baru', 'Pindah Masuk', 'Pindah Keluar', 'Keluar Sekolah'].indexOf(type) === -1) {
+        throw apiError_('VALIDATION_ERROR', 'Jenis pencatatan siswa tidak dikenal.');
       }
+      const studentName = requiredString_(record.student || record.studentName, 'Nama siswa', 160);
+      const cleaned = {
+        id: record.id,
+        date: date,
+        type: type,
+        student: studentName,
+        studentName: studentName,
+        nis: String(record.nis || '').trim().slice(0, 40),
+        className: String(record.className || '').trim().slice(0, 120),
+        destination: String(record.destination || '').trim().slice(0, 300),
+        reason: String(record.reason || '').trim().slice(0, 2000)
+      };
+      Object.keys(record).forEach(function (key) { delete record[key]; });
+      Object.assign(record, cleaned);
     }
     if (access.key === 'stafftu.applicants') {
       const allowedStatuses = ['Perlu Dilengkapi', 'Menunggu Persetujuan Kepala TU', 'Siap Diajukan', 'Disetujui', 'Ditolak'];
@@ -4470,9 +4370,6 @@ function deleteSIAKADRecord_(data, user) {
   if (['stafftu.gtkProfiles', 'stafftu.applicants', 'stafftu.documents', 'stafftu.attendance', 'stafftu.assets', 'stafftu.roomBookings', 'stafftu.books', 'stafftu.letters'].indexOf(access.key) !== -1 &&
       access.roles.indexOf('ADMIN') === -1) {
     throw apiError_('FORBIDDEN', 'Data induk dan arsip administrasi, termasuk presensi, inventaris, peminjaman ruangan, buku pelajaran, serta surat masuk/keluar, tidak dapat dihapus oleh role ini. Gunakan proses koreksi atau pembaruan status agar riwayat tetap utuh.');
-  }
-  if (access.key === 'stafftu.mutations' && access.roles.indexOf('ADMIN') === -1) {
-    throw apiError_('FORBIDDEN', 'Pengajuan mutasi tidak dapat dihapus oleh Kepala TU.');
   }
   if (access.key === 'stafftu.tasks' && access.roles.indexOf('STAF_TU') !== -1 && access.roles.indexOf('KEPALA_TU') === -1 && access.roles.indexOf('ADMIN') === -1) {
     throw apiError_('FORBIDDEN', 'Staf TU tidak dapat menghapus tugas dari Kepala TU.');
