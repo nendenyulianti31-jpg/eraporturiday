@@ -1844,15 +1844,15 @@ function getPublicSettings_() {
 function getPublicPortalSummary_() {
   // Hanya kirim agregat publik, tidak pernah mengirim identitas atau daftar akun.
   const activeStudents = getRows_('Siswa').filter(function (row) {
-    return toBoolean_(row.isActive);
+    return row.isActive === undefined || row.isActive === null || row.isActive === '' || toBoolean_(row.isActive);
   }).length;
   const activeGtk = getRows_('Users').filter(function (row) {
-    if (!toBoolean_(row.isActive)) return false;
+    if (!(row.isActive === undefined || row.isActive === null || row.isActive === '' || toBoolean_(row.isActive))) return false;
     const roles = Array.isArray(row.roles) ? row.roles : parseJsonArray_(row.roles);
     return roles.some(function (role) { return GTK_ACCOUNT_ROLES.indexOf(String(role)) !== -1; });
   }).length;
   const programs = getRows_('Jurusan').filter(function (row) {
-    return toBoolean_(row.isActive);
+    return row.isActive === undefined || row.isActive === null || row.isActive === '' || toBoolean_(row.isActive);
   }).map(function (row) {
     return { code: String(row.code || ''), name: String(row.name || '') };
   });
