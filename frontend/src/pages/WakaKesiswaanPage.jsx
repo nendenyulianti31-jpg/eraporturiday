@@ -242,11 +242,11 @@ export default function WakaKesiswaanPage() {
       if (editingId) {
         const result = await setDiscipline((current) => current.map((item) => item.id === editingId ? { ...item, ...clean } : item));
         if (!result?.ok) return;
-        notify('Catatan kedisiplinan diperbarui di Google Sheets.');
+        notify('Catatan kedisiplinan berhasil diperbarui.');
       } else {
         const result = await setDiscipline((current) => [{ ...clean, id: 'KS-' + String(Date.now()).slice(-5) }, ...current]);
         if (!result?.ok) return;
-        notify('Catatan pelanggaran ditambahkan di Google Sheets.');
+        notify('Catatan pelanggaran ditambahkan di sistem.');
       }
     } else if (modal?.kind === 'activity') {
       const clean = {
@@ -263,11 +263,11 @@ export default function WakaKesiswaanPage() {
       if (editingId) {
         const result = await setActivities((current) => current.map((item) => item.id === editingId ? { ...item, ...clean } : item));
         if (!result?.ok) return;
-        notify('Data ekstrakurikuler diperbarui di Google Sheets.');
+        notify('Data ekstrakurikuler berhasil diperbarui.');
       } else {
         const result = await setActivities((current) => [{ ...clean, id: 'EK-' + String(Date.now()).slice(-5) }, ...current]);
         if (!result?.ok) return;
-        notify('Ekstrakurikuler ditambahkan di Google Sheets.');
+        notify('Ekstrakurikuler ditambahkan di sistem.');
       }
     } else if (modal?.kind === 'applicant') {
       const result = await setApplicants((current) => current.map((item) => item.id === editingId ? {
@@ -277,7 +277,7 @@ export default function WakaKesiswaanPage() {
         note: String(values.note || '').trim()
       } : item));
       if (!result?.ok) return;
-      notify('Tahapan PPDB / SPMB diperbarui di Google Sheets.');
+      notify('Tahapan PPDB / SPMB berhasil diperbarui.');
     }
     setModal(null);
     setEditingId(null);
@@ -297,7 +297,7 @@ export default function WakaKesiswaanPage() {
     link.download = filename;
     link.click();
     URL.revokeObjectURL(url);
-    notify('File CSV dibuat dari data yang sedang ditampilkan dari Google Sheets.');
+    notify('File CSV dibuat dari data yang sedang ditampilkan dari sistem.');
   }
 
   const summaryRows = [
@@ -351,7 +351,7 @@ export default function WakaKesiswaanPage() {
             </tbody>
           </DataTable>
         </section>
-        <p className="text-[10px] leading-5 text-muted">Data halaman ini dibaca dan disimpan melalui Google Sheets.</p>
+        <p className="text-[10px] leading-5 text-muted">Data halaman ini dibaca dan disimpan melalui sistem.</p>
       </div>
     );
   }
@@ -557,7 +557,7 @@ export default function WakaKesiswaanPage() {
       {notice && <div role="status" className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"><CheckCircle2 size={16}/>{notice}</div>}
       {!selected ? renderDashboard() : <section>{activeModule === 'kedisiplinan' && renderDiscipline()}{activeModule === 'ekstrakurikuler' && renderExtracurricular()}{activeModule === 'ppdb' && renderPpdb()}{activeModule === 'rekomendasi-bk' && renderBkRecommendations()}</section>}
 
-      {modal && <Modal key={modal.kind + ':' + (editingId || 'new')} title={modal.title} description="Data disimpan ke Google Sheets." fields={modal.fields} record={modal.record} onClose={() => { setModal(null); setEditingId(null); }} onSubmit={saveModal} submitLabel="Simpan perubahan"/>}
+      {modal && <Modal key={modal.kind + ':' + (editingId || 'new')} title={modal.title} description="Data berhasil disimpan." fields={modal.fields} record={modal.record} onClose={() => { setModal(null); setEditingId(null); }} onSubmit={saveModal} submitLabel="Simpan perubahan"/>}
     </div>
   );
 }
