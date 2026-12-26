@@ -132,8 +132,9 @@ const iconMap = {
     { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint }
   ],
   SISWA: [
-    { to: '/siswa', label: 'Portal Siswa', icon: GraduationCap },
-    { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint }
+    { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
+    { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint },
+    { to: '/siswa', label: 'Portal Siswa', icon: GraduationCap }
   ],
   WALI_KELAS: [
     { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
@@ -442,7 +443,14 @@ export default function AppShell() {
       '/homeroom/print'
     ];
     const byPath = new Map();
-    roles.flatMap((role) => iconMap[role] || []).forEach((item) => {
+    roles.flatMap((role) => {
+      const items = iconMap[role] || [];
+      if (!items.length) return [];
+      const summary = items.find((item) => item.label === 'Ringkasan') || items[0];
+      const attendance = items.find((item) => item.to === '/presensi-online');
+      const remaining = items.filter((item) => item !== summary && item !== attendance);
+      return [summary, ...(attendance ? [attendance] : []), ...remaining];
+    }).forEach((item) => {
       if (!byPath.has(item.to)) byPath.set(item.to, item.to === '/presensi-monitoring' ? { ...item, label: 'Monitoring Presensi' } : item);
     });
     if (isAssignedStudentPiket) {
