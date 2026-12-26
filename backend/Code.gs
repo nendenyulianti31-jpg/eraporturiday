@@ -245,10 +245,10 @@ function dispatchAuthenticated_(action, data, user) {
       requireRole_(user, ['STAF_TU', 'KEPALA_TU']);
       return staffTuListGtk_(true);
     case 'bendahara.students.list':
-      requireRole_(user, ['BENDAHARA']);
+      requireRole_(user, ['ADMIN', 'BENDAHARA']);
       return bendaharaListStudents_();
     case 'bendahara.gtk.list':
-      requireRole_(user, ['BENDAHARA']);
+      requireRole_(user, ['ADMIN', 'BENDAHARA']);
       return bendaharaListGtk_();
     case 'stafftu.students.create':
       requireRole_(user, ['STAF_TU']);
