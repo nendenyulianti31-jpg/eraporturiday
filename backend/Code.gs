@@ -3600,7 +3600,8 @@ function listSIAKADRecords_(data, user) {
       const homeroomClassIds = homeroomClasses.map(function (item) { return String(item.classId || ''); });
       const homeroomClassNames = homeroomClasses.map(function (item) { return String(item.className || '').trim().toLowerCase(); });
       records = records.filter(function (record) {
-        const own = String(record.username || '').trim().toLowerCase() === username;
+        const own = String(record.username || '').trim().toLowerCase() === username ||
+          (roles.indexOf('SISWA') !== -1 && String(record.nis || '').trim().toLowerCase() === username);
         if (own) return true;
         const personType = String(record.personType || '').toUpperCase();
         if (access.key === 'presensi.requests') {
