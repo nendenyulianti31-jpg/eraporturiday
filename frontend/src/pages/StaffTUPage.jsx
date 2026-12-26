@@ -14,7 +14,7 @@ import { useSheetCollection } from '../utils/useSheetCollection.js';
 const MODULES = [
   { id: 'master', title: 'Data Master', subtitle: 'Data siswa dan guru', icon: Users, tone: 'blue' },
   { id: 'tugas', title: 'Tugas dari Kepala TU', subtitle: 'Daftar tugas, tenggat, dan pemeriksaan hasil pekerjaan', icon: ClipboardCheck, tone: 'amber' },
-  { id: 'mutasi', title: 'Mutasi Siswa', subtitle: 'Tindak lanjut mutasi masuk dan keluar yang telah disetujui', icon: ArrowLeftRight, tone: 'amber' },
+  { id: 'mutasi', title: 'Mutasi Siswa', subtitle: 'Pencatatan murid baru, pindah masuk, pindah keluar, dan keluar sekolah', icon: ArrowLeftRight, tone: 'amber' },
   { id: 'ppdb', title: 'SPMB', subtitle: 'Input data calon siswa dan verifikasi berkas', icon: FileCheck2, tone: 'rose' },
   { id: 'dokumen', title: 'Dokumen Siswa', subtitle: 'Kelola kelengkapan dokumen siswa aktif', icon: FileText, tone: 'blue' },
   { id: 'arsip-dokumen', title: 'Arsip Dokumen Siswa', subtitle: 'Berkas siswa nonaktif yang tetap tersimpan pada data induk', icon: Archive, tone: 'amber' },
@@ -762,12 +762,6 @@ export default function StaffTUPage() {
     showNotice('Berkas SPMB dikirim untuk pemeriksaan Kepala TU melalui Google Sheets.');
   }
 
-  async function updateMutationStatus(record, status) {
-    const result = await setMutations((items) => items.map((item) => item.id === record.id ? { ...item, status } : item));
-    if (!result?.ok) return;
-    setDetail(null);
-    showNotice('Status mutasi diperbarui ke Google Sheets.');
-  }
 
   function generateNextStudentNis(dateValue) {
     const year = String(dateValue || new Date().toISOString().slice(0, 10)).slice(2, 4);
