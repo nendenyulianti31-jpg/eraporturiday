@@ -3131,18 +3131,30 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 
 
-/* Ensure the modal grid has a definite height so its body can scroll independently. */
+/* Use a flex column so the form body gets a real, independently scrollable viewport. */
 .kepalatu-modal-panel {
+  display: flex;
+  flex-direction: column;
+  height: min(88vh, 860px);
   height: min(88dvh, 860px);
+  max-height: min(88vh, 860px);
+  max-height: min(88dvh, 860px);
   min-height: 0;
 }
+.kepalatu-modal-header,
+.kepalatu-modal-footer {
+  flex: 0 0 auto;
+}
 .kepalatu-modal-content {
-  height: 100%;
+  flex: 1 1 0%;
+  height: auto;
   min-height: 0;
-  overflow-y: scroll;
+  max-height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
   overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
   touch-action: pan-y;
-  scrollbar-gutter: stable;
 }
 @media (max-width: 640px) {
   .kepalatu-modal-panel,
