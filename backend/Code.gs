@@ -3098,6 +3098,16 @@ function getPresensiConfig_() {
   }) || { rules: {} };
 }
 
+function getPresensiDuplicateActionKey_(record) {
+  const target = String(record && record.target || '').trim().toUpperCase();
+  const action = String(record && record.action || '').trim().toUpperCase();
+  if (['SISWA', 'MAPEL', 'GURU'].indexOf(target) !== -1 &&
+      ['MASUK', 'HARIAN'].indexOf(action) !== -1) {
+    return 'MASUK';
+  }
+  return action;
+}
+
 function savePresensiRecord_(record, user) {
   return withWriteLock_(function () {
     const attendanceRows = getRows_('DataSIAKAD').filter(function (row) {
@@ -3116,7 +3126,7 @@ function savePresensiRecord_(record, user) {
         String(existing.date || '') === String(record.date || '') &&
         String(existing.target || '') === String(record.target || '');
       if (!samePersonDateTarget) return false;
-      return String(existing.action || '') === String(record.action || '');
+      return getPresensiDuplicateActionKey_(existing) === getPresensiDuplicateActionKey_(record);
     });
     if (sameAttendanceAlreadyExists) {
       throw apiError_('DUPLICATE_ATTENDANCE', 'Presensi untuk orang ini sudah tercatat pada tanggal dan sesi tersebut.');
