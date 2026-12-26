@@ -258,7 +258,7 @@ test('assigned Guru Piket sees only their own active QR session; Admin and Waka 
   }), true);
 });
 
-test('HARIAN and MASUK share a duplicate key for school attendance, while PULANG stays separate', () => {
+test('HARIAN and MASUK share a duplicate key for school attendance; MAPEL uses HADIR', () => {
   const duplicateActionKey = new Function(
     extractFunction('getPresensiDuplicateActionKey_') +
       '; return getPresensiDuplicateActionKey_;'
@@ -266,13 +266,57 @@ test('HARIAN and MASUK share a duplicate key for school attendance, while PULANG
 
   assert.equal(duplicateActionKey({ target: 'SISWA', action: 'HARIAN' }), 'MASUK');
   assert.equal(duplicateActionKey({ target: 'SISWA', action: 'MASUK' }), 'MASUK');
-  assert.equal(duplicateActionKey({ target: 'MAPEL', action: 'HARIAN' }), 'MASUK');
+  assert.equal(duplicateActionKey({ target: 'MAPEL', action: 'HARIAN' }), 'HADIR');
+  assert.equal(duplicateActionKey({ target: 'MAPEL', action: 'HADIR' }), 'HADIR');
   assert.equal(duplicateActionKey({ target: 'GURU', action: 'MASUK' }), 'MASUK');
   assert.equal(duplicateActionKey({ target: 'SISWA', action: 'PULANG' }), 'PULANG');
   assert.equal(duplicateActionKey({ target: 'DINAS', action: 'DINAS LUAR' }), 'DINAS LUAR');
 });
 
-test('savePresensiRecord rejects manual HARIAN after QR MASUK but allows a separate PULANG', () => {
+test('duplicate checks scope MAPEL by class and subject while preserving school attendance rules', () => {
+  const duplicateActionKey = new Function(
+    extractFunction('getPresensiDuplicateActionKey_') +
+      '; return getPresensiDuplicateActionKey_;'
+  )();
+  const isDuplicate = new Function(
+    'getPresensiDuplicateActionKey_',
+    extractFunction('isDuplicatePresensiRecord_') +
+      '; return isDuplicatePresensiRecord_;'
+  )(duplicateActionKey);
+
+  const existingLesson = {
+    personId: 'student-1',
+    date: '2026-12-26',
+    target: 'MAPEL',
+    action: 'HADIR',
+    classId: 'class-rpl',
+    subjectId: 'subject-pemrograman'
+  };
+
+  assert.equal(isDuplicate(existingLesson, {
+    ...existingLesson,
+    action: 'HARIAN'
+  }), true);
+  assert.equal(isDuplicate(existingLesson, {
+    ...existingLesson,
+    subjectId: 'subject-sistem-komputer'
+  }), false);
+  assert.equal(isDuplicate(existingLesson, {
+    ...existingLesson,
+    classId: 'class-tkr'
+  }), false);
+  assert.equal(isDuplicate(existingLesson, {
+    ...existingLesson,
+    date: '2026-12-27'
+  }), false);
+  assert.equal(isDuplicate(existingLesson, {
+    ...existingLesson,
+    target: 'SISWA',
+    action: 'MASUK'
+  }), false);
+});
+
+test('savePresensiRecord rejects manual HARIAN after QR MASUK but allows separate PULANG', () => {
   const storedRows = [{
     recordId: 'presensi.records::qr-in',
     moduleKey: 'presensi.records',
@@ -289,16 +333,21 @@ test('savePresensiRecord rejects manual HARIAN after QR MASUK but allows a separ
     extractFunction('getPresensiDuplicateActionKey_') +
       '; return getPresensiDuplicateActionKey_;'
   )();
+  const isDuplicate = new Function(
+    'getPresensiDuplicateActionKey_',
+    extractFunction('isDuplicatePresensiRecord_') +
+      '; return isDuplicatePresensiRecord_;'
+  )(duplicateActionKey);
   const saveRecord = new Function(
     'withWriteLock_', 'getRows_', 'parseSIAKADPayload_', 'apiError_',
-    'getPresensiDuplicateActionKey_', 'nowIso_', 'appendRecords_', 'addLog_',
+    'isDuplicatePresensiRecord_', 'nowIso_', 'appendRecords_', 'addLog_',
     extractFunction('savePresensiRecord_') + '; return savePresensiRecord_;'
   )(
     (callback) => callback(),
     (sheet) => sheet === 'DataSIAKAD' ? storedRows : [],
     (row) => JSON.parse(row.payloadJson),
     (code, message) => Object.assign(new Error(message), { code }),
-    duplicateActionKey,
+    isDuplicate,
     () => '2026-12-26T07:00:00.000Z',
     (sheet, rows) => appended.push(...rows),
     () => {}
@@ -324,6 +373,72 @@ test('savePresensiRecord rejects manual HARIAN after QR MASUK but allows a separ
     target: 'SISWA',
     action: 'PULANG',
     status: 'HADIR'
+  }, { userId: 'student-1', username: 'student' });
+  assert.equal(result.saved, true);
+  assert.equal(appended.length, 1);
+});
+
+test('savePresensiRecord allows a different MAPEL subject but blocks repeat for the same subject', () => {
+  const storedRows = [{
+    recordId: 'presensi.records::mapel-in',
+    moduleKey: 'presensi.records',
+    payloadJson: JSON.stringify({
+      id: 'mapel-in',
+      personId: 'student-1',
+      date: '2026-12-26',
+      target: 'MAPEL',
+      action: 'HADIR',
+      classId: 'class-rpl',
+      subjectId: 'subject-pemrograman'
+    })
+  }];
+  const appended = [];
+  const duplicateActionKey = new Function(
+    extractFunction('getPresensiDuplicateActionKey_') +
+      '; return getPresensiDuplicateActionKey_;'
+  )();
+  const isDuplicate = new Function(
+    'getPresensiDuplicateActionKey_',
+    extractFunction('isDuplicatePresensiRecord_') +
+      '; return isDuplicatePresensiRecord_;'
+  )(duplicateActionKey);
+  const saveRecord = new Function(
+    'withWriteLock_', 'getRows_', 'parseSIAKADPayload_', 'apiError_',
+    'isDuplicatePresensiRecord_', 'nowIso_', 'appendRecords_', 'addLog_',
+    extractFunction('savePresensiRecord_') + '; return savePresensiRecord_;'
+  )(
+    (callback) => callback(),
+    (sheet) => sheet === 'DataSIAKAD' ? storedRows : [],
+    (row) => JSON.parse(row.payloadJson),
+    (code, message) => Object.assign(new Error(message), { code }),
+    isDuplicate,
+    () => '2026-12-26T07:00:00.000Z',
+    (sheet, rows) => appended.push(...rows),
+    () => {}
+  );
+
+  assert.throws(
+    () => saveRecord({
+      id: 'repeat-lesson',
+      personId: 'student-1',
+      date: '2026-12-26',
+      target: 'MAPEL',
+      action: 'HADIR',
+      classId: 'class-rpl',
+      subjectId: 'subject-pemrograman'
+    }, { userId: 'student-1', username: 'student' }),
+    (error) => error && error.code === 'DUPLICATE_ATTENDANCE'
+  );
+  assert.equal(appended.length, 0);
+
+  const result = saveRecord({
+    id: 'next-lesson',
+    personId: 'student-1',
+    date: '2026-12-26',
+    target: 'MAPEL',
+    action: 'HADIR',
+    classId: 'class-rpl',
+    subjectId: 'subject-sistem-komputer'
   }, { userId: 'student-1', username: 'student' });
   assert.equal(result.saved, true);
   assert.equal(appended.length, 1);
