@@ -219,3 +219,41 @@ test('subject QR attendance keeps its verified class and subject session scope',
     }
   );
 });
+
+test('assigned Guru Piket sees only their own active QR session; Admin and Waka Kurikulum can see all', () => {
+  const isVisible = new Function(
+    'normalizeRoleList_', 'hasActivePiketAssignment_',
+    extractFunction('isActiveStudentPiketSessionAllowed_') +
+      '; return isActiveStudentPiketSessionAllowed_;'
+  )(
+    (value) => Array.isArray(value) ? value : JSON.parse(value || '[]'),
+    () => true
+  );
+
+  const now = Date.now();
+  const ownSession = {
+    target: 'SISWA',
+    status: 'AKTIF',
+    expiresAt: now + 60_000,
+    createdBy: 'teacher-17'
+  };
+  const otherSession = { ...ownSession, createdBy: 'teacher-22' };
+  const assignedTeacher = {
+    userId: 'teacher-17',
+    username: 'guru.piket',
+    roles: ['GURU_MAPEL']
+  };
+
+  assert.equal(isVisible(ownSession, assignedTeacher), true);
+  assert.equal(isVisible(otherSession, assignedTeacher), false);
+  assert.equal(isVisible(otherSession, {
+    userId: 'admin-1',
+    username: 'admin',
+    roles: ['ADMIN']
+  }), true);
+  assert.equal(isVisible(otherSession, {
+    userId: 'wakakur-1',
+    username: 'wakakur',
+    roles: ['WAKA_KURIKULUM']
+  }), true);
+});
