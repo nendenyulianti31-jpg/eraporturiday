@@ -33,7 +33,7 @@ const MODULES = [
   { id: 'rombel', label: 'Rombongan Belajar', icon: Database },
   { id: 'penempatan', label: 'Penempatan Rombel', icon: GraduationCap },
   { id: 'periodik', label: 'Pembaruan Data Periodik', icon: Users },
-  { id: 'mutasi', label: 'Pengajuan Mutasi', icon: ClipboardCheck },
+  { id: 'mutasi', label: 'Catatan Mutasi Siswa', icon: ClipboardCheck },
   { id: 'pembelajaran', label: 'Pembelajaran', icon: BookOpen },
   { id: 'validasi', label: 'Validasi Data', icon: ClipboardCheck },
   { id: 'bridge', label: 'Koneksi Bridge Lokal', icon: Database },
@@ -150,24 +150,18 @@ const CONFIG = {
     ]
   },
   mutasi: {
-    title: 'Pengajuan Mutasi',
+    title: 'Catatan Mutasi Siswa',
     key: 'id',
     columns: [
-      { key: 'date', label: 'Tanggal' }, { key: 'studentName', label: 'Nama Siswa' },
-      { key: 'nis', label: 'NIS' }, { key: 'type', label: 'Jenis Mutasi' },
-      { key: 'destination', label: 'Sekolah Tujuan / Asal' }, { key: 'status', label: 'Status Persetujuan' }
-    ],
-    fields: [
-      { key: 'date', label: 'Tanggal pengajuan', type: 'date', required: true },
-      { key: 'studentName', label: 'Nama siswa', required: true },
+      { key: 'date', label: 'Tanggal' },
+      { key: 'studentName', label: 'Nama Siswa' },
       { key: 'nis', label: 'NIS' },
-      { key: 'className', label: 'Rombel saat ini' },
-      { key: 'type', label: 'Jenis mutasi', required: true, options: ['Pindah Masuk', 'Pindah Keluar', 'Keluar / Lulus'] },
-      { key: 'destination', label: 'Sekolah asal / tujuan', required: true },
-      { key: 'parentName', label: 'Nama orang tua / wali', required: true },
-      { key: 'reason', label: 'Alasan pengajuan', type: 'textarea', required: true },
-      { key: 'parentLetter', label: 'Surat permohonan orang tua', type: 'file', accept: '.pdf,.jpg,.jpeg,.png', required: true }
-    ]
+      { key: 'className', label: 'Kelas' },
+      { key: 'type', label: 'Jenis Pencatatan' },
+      { key: 'destination', label: 'Sekolah Asal / Tujuan' },
+      { key: 'reason', label: 'Keterangan' }
+    ],
+    fields: []
   },
   pembelajaran: {
     title: 'Pembelajaran',
@@ -287,6 +281,10 @@ export default function OperatorDapodikPage() {
   }
 
   function openCreate() {
+    if (activeModule === 'mutasi') {
+      setNotice('Pencatatan murid baru dan mutasi dilakukan melalui menu Mutasi Siswa pada Staf TU.');
+      return;
+    }
     if (activeModule === 'siswa') {
       setNotice('Data identitas siswa dikelola Staf TU. Operator hanya mengambil dan memetakan data ke Dapodik.');
       return;
@@ -657,7 +655,6 @@ export default function OperatorDapodikPage() {
                     </button>
                   </th>
                 ))}
-                {activeModule === 'mutasi' && <th className="whitespace-nowrap px-4 py-3">Tindakan</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
@@ -670,16 +667,9 @@ export default function OperatorDapodikPage() {
                         : (row[column.key] || '—')}
                     </td>
                   ))}
-                  {activeModule === 'mutasi' && (
-                    <td data-label="Tindakan" className="whitespace-nowrap px-4 py-3">
-                      {row.status === 'Perlu Dilengkapi' ? (
-                        <button type="button" onClick={() => openResubmit(row)} className="button-secondary min-h-9">Perbaiki & Ajukan Ulang</button>
-                      ) : <span className="text-muted">—</span>}
-                    </td>
-                  )}
                 </tr>
               ))}
-              {!filteredRows.length && <tr><td colSpan={columns.length + (activeModule === 'mutasi' ? 1 : 0)} className="px-4 py-12 text-center text-sm text-muted">{activeModule === 'validasi' ? 'Belum ada hasil. Jalankan Validasi Data untuk memeriksa kelengkapan.' : activeModule === 'riwayat' ? 'Belum ada riwayat pemeriksaan di Google Sheets.' : 'Data tidak ditemukan.'}</td></tr>}
+              {!filteredRows.length && <tr><td colSpan={columns.length + (activeModule === 'mutasi' ? 1 : 0)} className="px-4 py-12 text-center text-sm text-muted">{activeModule === 'validasi' ? 'Belum ada hasil. Jalankan Validasi Data untuk memeriksa kelengkapan.' : activeModule === 'riwayat' ? 'Belum ada riwayat pemeriksaan di Google Sheets.' : activeModule === 'mutasi' ? 'Belum ada catatan murid baru atau mutasi.' : 'Data tidak ditemukan.'}</td></tr>}
             </tbody>
           </table>
         </div>
