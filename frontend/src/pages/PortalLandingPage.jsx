@@ -74,10 +74,10 @@ function resolvePrograms(masterPrograms, configuredPrograms) {
   });
 }
 
-function PortalLogo({ compact = false }) {
+function PortalLogo({ compact = false, src = '', name = 'sekolah' }) {
   return (
     <span className={compact ? 'portal-logo portal-logo-compact' : 'portal-logo'} aria-hidden="true">
-      <ShieldCheck size={compact ? 19 : 23} strokeWidth={1.7} />
+      {src ? <img src={src} alt={'Logo ' + name} /> : <ShieldCheck size={compact ? 19 : 23} strokeWidth={1.7} />}
     </span>
   );
 }
@@ -202,6 +202,18 @@ export default function PortalLandingPage() {
     return <div className="portal-loading"><span className="portal-loading-ring" /><span>Memeriksa sesi pengguna…</span></div>;
   }
   if (user) return <Navigate to={destinationFor(user)} replace />;
+  if (portalContent.published === false) {
+    return (
+      <main className="portal-page grid min-h-screen place-items-center px-5 py-12">
+        <section className="max-w-lg rounded-xl border border-line bg-white p-8 text-center shadow-sm">
+          <PortalLogo src={publicInfo?.schoolLogoDataUrl} name={schoolName} />
+          <h1 className="mt-5 text-2xl font-bold text-ink">Portal sedang diperbarui</h1>
+          <p className="mt-2 text-sm text-muted">Halaman informasi publik sedang dinonaktifkan sementara oleh Admin sekolah.</p>
+          <a className="portal-button portal-button-forest mt-5" href="/login">Masuk ke Portal SIAKAD <ArrowRight size={15} /></a>
+        </section>
+      </main>
+    );
+  }
 
   function openModal(name, value) {
     setPublicCheckResult('');
@@ -279,7 +291,7 @@ export default function PortalLandingPage() {
       <header className={'portal-header' + (scrolled ? ' is-scrolled' : '')}>
         <div className="portal-container portal-header-inner">
           <a className="portal-brand" href="#beranda" onClick={(event) => scrollToSection(event, 'beranda')}>
-            <PortalLogo />
+            <PortalLogo src={publicInfo?.schoolLogoDataUrl} name={schoolName} />
             <span className="portal-brand-copy">
               <span className="portal-brand-kicker">SIAKAD</span>
               <strong>{schoolName}</strong>
@@ -531,7 +543,7 @@ export default function PortalLandingPage() {
         <div className="portal-container">
           <div className="portal-footer-grid">
             <div className="portal-footer-brand">
-              <div className="portal-footer-brand-line"><PortalLogo compact /><span><small>SIAKAD</small><strong>{schoolName}</strong></span></div>
+              <div className="portal-footer-brand-line"><PortalLogo compact src={publicInfo?.schoolLogoDataUrl} name={schoolName} /><span><small>SIAKAD</small><strong>{schoolName}</strong></span></div>
               <p>{portalContent.footerTagline}</p>
             </div>
             <div><h3>Tautan Cepat</h3><a href="#beranda" onClick={(event) => scrollToSection(event, 'beranda')}>Website Utama</a><a href="#pengumuman" onClick={(event) => scrollToSection(event, 'pengumuman')}>Papan Pengumuman</a><a href="#jurusan" onClick={(event) => scrollToSection(event, 'jurusan')}>Konsentrasi Keahlian</a><a href="#layanan" onClick={(event) => scrollToSection(event, 'layanan')}>Layanan Terintegrasi</a></div>
