@@ -3908,6 +3908,18 @@ function saveSIAKADRecord_(data, user) {
       record.updatedAt = nowIso_();
       record.updatedBy = user.fullName || user.username || user.userId;
     }
+    if (access.key === 'stafftu.attendance') {
+      // Mesin presensi memiliki variasi format kolom; tanggal dan jam dipertahankan
+      // sebagai teks, tetapi panjang dan kolom identitas dibatasi di server.
+      record.date = requiredString_(record.date, 'Tanggal presensi', 30);
+      record.name = requiredString_(record.name, 'Nama pada rekap presensi', 160);
+      record.group = String(record.group || 'Guru').trim().slice(0, 40);
+      record.className = String(record.className || '').trim().slice(0, 120);
+      record.status = String(record.status || 'Hadir').trim().slice(0, 80);
+      record.time = String(record.time || '').trim().slice(0, 30);
+      record.reason = String(record.reason || '').trim().slice(0, 500);
+      record.source = String(record.source || 'Input TU').trim().slice(0, 80);
+    }
     if (access.key === 'stafftu.assets' || access.key === 'stafftu.books') {
       const isAsset = access.key === 'stafftu.assets';
       const codeField = 'code';
