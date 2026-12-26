@@ -258,6 +258,12 @@ export default function AppShell() {
   const location = useLocation();
   const navigate = useNavigate();
   const mainRef = useRef(null);
+
+  // Clear any stale page-level scroll lock when navigating between workspaces.
+  useEffect(() => {
+    document.body.style.removeProperty('overflow');
+    document.documentElement.style.removeProperty('overflow');
+  }, [location.pathname, location.search]);
   useEffect(() => {
     const onGlobalKeyDown = (event) => {
       const isShortcut = (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k';
