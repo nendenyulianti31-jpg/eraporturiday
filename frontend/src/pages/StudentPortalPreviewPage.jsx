@@ -174,7 +174,7 @@ export default function StudentPortalPreviewPage() {
       ? String(item.classId) === String(studentProfile.classId || '')
       : String(item.className || '').trim().toLowerCase() === String(studentClass || '').trim().toLowerCase();
   });
-  const studentIdentity = String(isAdminPreview ? studentNis : (user?.username || '')).toLowerCase();
+  const studentIdentity = String(isAdminPreview ? (studentProfile.nis || '') : (user?.username || '')).trim().toLowerCase();
   const studentPklJournal = useMemo(() => pklJournalEntries
     .filter((item) => String(item.username || '').toLowerCase() === studentIdentity)
     .sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(b.createdAt).localeCompare(String(a.createdAt))), [pklJournalEntries, studentIdentity]);
@@ -185,8 +185,8 @@ export default function StudentPortalPreviewPage() {
     if (!item.status || !item.date) return false;
     if (!isAdminPreview) return true;
     return String(item.personId || '') === String(studentProfile.studentId || '') ||
-      String(item.nis || '').trim().toLowerCase() === studentIdentity ||
-      String(item.username || '').trim().toLowerCase() === studentIdentity;
+      (studentIdentity && String(item.nis || '').trim().toLowerCase() === studentIdentity) ||
+      (studentIdentity && String(item.username || '').trim().toLowerCase() === studentIdentity);
   });
   const presentAttendance = currentAttendance.filter((item) => ['HADIR', 'TERLAMBAT'].includes(String(item.status).toUpperCase())).length;
   const attendanceRate = currentAttendance.length ? Math.round(presentAttendance / currentAttendance.length * 1000) / 10 : null;
