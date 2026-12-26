@@ -3887,7 +3887,7 @@ function saveSIAKADRecord_(data, user) {
         throw apiError_('FORBIDDEN', 'Koreksi tidak dapat membuat catatan presensi baru.');
       }
       const previousAttendance = parseSIAKADPayload_(existing);
-      const editableFields = ['status', 'correctedBy', 'correctionReason', 'correctedAt'];
+      const editableFields = ['status', 'correctedBy', 'correctionReason', 'correctedAt', 'previousStatus'];
       const allAttendanceKeys = Object.keys(previousAttendance).concat(Object.keys(record)).filter(function (field, index, list) {
         return list.indexOf(field) === index;
       });
