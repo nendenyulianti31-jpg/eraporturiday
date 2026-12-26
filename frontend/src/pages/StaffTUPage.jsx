@@ -316,7 +316,7 @@ export default function StaffTUPage() {
         ...field,
         options: studentClasses.map((item) => ({
           value: item.classId,
-          label: `${item.className} · `${item.majorCode || item.majorName || 'Tanpa jurusan'}`${item.isActive ? '' : ' (Nonaktif)'}`
+          label: `${item.className} · ${item.majorCode || item.majorName || 'Tanpa jurusan'}${item.isActive ? '' : ' (Nonaktif)'}`
         }))
       };
     }
