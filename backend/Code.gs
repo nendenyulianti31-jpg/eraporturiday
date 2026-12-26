@@ -3554,8 +3554,18 @@ function listSIAKADRecords_(data, user) {
           String(record.username || '').trim().toLowerCase() === username;
       });
     } else if (access.key === 'siswa.pklJournal') {
+      const homeroomClasses = roles.indexOf('WALI_KELAS') !== -1 && roles.indexOf('WAKASEK_HUBIN') === -1
+        ? getRows_('Kelas').filter(function (item) {
+            return String(item.homeroomTeacherId || '') === String(user.userId || '');
+          })
+        : [];
+      const homeroomClassIds = homeroomClasses.map(function (item) { return String(item.classId || ''); });
+      const homeroomClassNames = homeroomClasses.map(function (item) { return String(item.className || '').trim().toLowerCase(); });
       records = records.filter(function (record) {
-        return String(record.username || '').trim().toLowerCase() === username;
+        const studentOwns = String(record.username || '').trim().toLowerCase() === username;
+        const homeroomOwns = homeroomClassIds.indexOf(String(record.classId || '')) !== -1 ||
+          homeroomClassNames.indexOf(String(record.className || '').trim().toLowerCase()) !== -1;
+        return studentOwns || homeroomOwns;
       });
     } else if (access.key === 'siswa.learningSubmissions') {
       records = records.filter(function (record) {
@@ -3636,18 +3646,6 @@ function listSIAKADRecords_(data, user) {
     const privileged = roles.some(function (role) {
       return ['ADMIN', 'STAF_TU', 'KEPALA_TU', 'BENDAHARA', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM'].indexOf(role) !== -1;
     });
-    if (access.key === 'siswa.pklJournal' && roles.indexOf('WALI_KELAS') !== -1 &&
-        roles.indexOf('WAKASEK_HUBIN') === -1 && roles.indexOf('ADMIN') === -1) {
-      const homeroomClasses = getRows_('Kelas').filter(function (item) {
-        return String(item.homeroomTeacherId || '') === String(user.userId || '');
-      });
-      const homeroomClassIds = homeroomClasses.map(function (item) { return String(item.classId || ''); });
-      const homeroomClassNames = homeroomClasses.map(function (item) { return String(item.className || '').trim().toLowerCase(); });
-      records = records.filter(function (record) {
-        return homeroomClassIds.indexOf(String(record.classId || '')) !== -1 ||
-          homeroomClassNames.indexOf(String(record.className || '').trim().toLowerCase()) !== -1;
-      });
-    }
     if (!privileged && (access.key === 'presensi.records' || access.key === 'presensi.requests' || access.key === 'presensi.piketAssignments')) {
       const username = String(user.username || '').trim().toLowerCase();
       const homeroomClasses = roles.indexOf('WALI_KELAS') !== -1
@@ -3682,6 +3680,19 @@ function listSIAKADRecords_(data, user) {
       const username = String(user.username || '').trim().toLowerCase();
       records = records.filter(function (record) { return isActiveStudentPiketSessionAllowed_(record, username); });
     }
+  }
+  if (access.key === 'siswa.pklJournal' && roles.indexOf('WALI_KELAS') !== -1 &&
+      roles.indexOf('SISWA') === -1 && roles.indexOf('WAKASEK_HUBIN') === -1 &&
+      roles.indexOf('ADMIN') === -1) {
+    const homeroomClasses = getRows_('Kelas').filter(function (item) {
+      return String(item.homeroomTeacherId || '') === String(user.userId || '');
+    });
+    const homeroomClassIds = homeroomClasses.map(function (item) { return String(item.classId || ''); });
+    const homeroomClassNames = homeroomClasses.map(function (item) { return String(item.className || '').trim().toLowerCase(); });
+    records = records.filter(function (record) {
+      return homeroomClassIds.indexOf(String(record.classId || '')) !== -1 ||
+        homeroomClassNames.indexOf(String(record.className || '').trim().toLowerCase()) !== -1;
+    });
   }
   return { moduleKey: access.key, records: records };
 }
