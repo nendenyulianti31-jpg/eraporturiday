@@ -50,6 +50,7 @@ const iconMap = {
   STAF_TU: [
     { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
     { to: '/tu?module=master', label: 'Data Master', icon: Users },
+    { to: '/tu?module=mutasi', label: 'Mutasi Siswa', icon: ArrowLeftRight },
     { to: '/tu?module=gtk', label: 'Data GTK', icon: Users },
     { to: '/tu?module=tugas', label: 'Tugas dari Kepala TU', icon: ClipboardList },
     { to: '/tu?module=ppdb', label: 'Data Siswa Baru', icon: GraduationCap },
@@ -419,8 +420,8 @@ export default function AppShell() {
     // Semua menu Guru ditampilkan terlebih dahulu, lalu menu Wali Kelas.
     const order = [
       '/dashboard',
-      '/siswa',
       '/presensi-online',
+      '/siswa',
       '/presensi-monitoring',
       '/presensi-siswa-piket',
       '/teacher?tab=nilai',
@@ -472,7 +473,7 @@ export default function AppShell() {
 
     if (roles.includes('STAF_TU')) definitions.push(
       { label: 'Tugas dari Kepala TU', match: (item) => item.to === '/tu?module=tugas' },
-      { label: 'Data Siswa & GTK', match: (item) => ['/tu?module=master','/tu?module=gtk','/tu?module=dokumen','/tu?module=arsip-dokumen'].includes(item.to) },
+      { label: 'Data Siswa & GTK', match: (item) => ['/tu?module=master','/tu?module=mutasi','/tu?module=gtk','/tu?module=dokumen','/tu?module=arsip-dokumen'].includes(item.to) },
       { label: 'Administrasi & Rekap', match: (item) => ['/tu?module=ppdb','/tu?module=presensi','/tu?module=buku'].includes(item.to) }
     );
 
