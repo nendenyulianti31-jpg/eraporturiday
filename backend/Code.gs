@@ -4385,8 +4385,7 @@ function saveSIAKADRecord_(data, user) {
     }
     if (access.key === 'stafftu.tasks' &&
         access.roles.indexOf('KEPALA_TU') !== -1 &&
-        access.roles.indexOf('ADMIN') === -1 &&
-        access.roles.indexOf('STAF_TU') === -1) {
+        access.roles.indexOf('ADMIN') === -1) {
       if (existing) {
         const previous = parseSIAKADPayload_(existing);
         const editable = ['status', 'updatedAt', 'lastUpdatedBy'];
