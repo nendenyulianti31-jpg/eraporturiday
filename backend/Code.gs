@@ -3993,7 +3993,7 @@ function saveSIAKADRecord_(data, user) {
       const startDate = requiredString_(record.startDate, 'Tanggal mulai PKL', 10);
       const endDate = requiredString_(record.endDate, 'Tanggal selesai PKL', 10);
       [startDate, endDate].forEach(function (date) {
-        if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date) ||
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(date) ||
             isNaN(new Date(date + 'T00:00:00Z').getTime()) ||
             new Date(date + 'T00:00:00Z').toISOString().slice(0, 10) !== date) {
           throw apiError_('VALIDATION_ERROR', 'Tanggal penempatan PKL tidak valid.');
