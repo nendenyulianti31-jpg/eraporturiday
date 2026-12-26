@@ -4934,8 +4934,8 @@ function deleteSIAKADRecord_(data, user) {
       access.roles.indexOf('ADMIN') === -1) {
     throw apiError_('FORBIDDEN', 'Data induk dan arsip administrasi, termasuk presensi, inventaris, peminjaman ruangan, buku pelajaran, serta surat masuk/keluar, tidak dapat dihapus oleh role ini. Gunakan proses koreksi atau pembaruan status agar riwayat tetap utuh.');
   }
-  if (access.key === 'stafftu.tasks' && access.roles.indexOf('STAF_TU') !== -1 && access.roles.indexOf('KEPALA_TU') === -1 && access.roles.indexOf('ADMIN') === -1) {
-    throw apiError_('FORBIDDEN', 'Staf TU tidak dapat menghapus tugas dari Kepala TU.');
+  if (access.key === 'stafftu.tasks' && access.roles.indexOf('ADMIN') === -1) {
+    throw apiError_('FORBIDDEN', 'Riwayat tugas Kepala TU tidak dapat dihapus. Gunakan perubahan status atau pembatalan agar jejak pekerjaan tetap tersimpan.');
   }
   return withWriteLock_(function () {
     const recordId = access.key + '::' + id;
