@@ -3877,6 +3877,42 @@ function saveSIAKADRecord_(data, user) {
     }
     if (rows.length > 1) throw apiError_('DATA_INCONSISTENT', 'Arsip dokumen siswa terduplikasi. Periksa DataSIAKAD sebelum melanjutkan.');
     const existing = rows[0] || null;
+    if (access.key === 'presensi.records' && !isAdmin) {
+      // Staf TU mencatat kehadiran melalui endpoint presensi.manual.submit,
+      // bukan dengan mengubah payload riwayat melalui CRUD generik.
+      if (roles.indexOf('WAKA_KURIKULUM') === -1) {
+        throw apiError_('FORBIDDEN', 'Riwayat presensi hanya dapat dikoreksi oleh Admin atau Waka Kurikulum melalui alur koreksi resmi.');
+      }
+      if (!existing) {
+        throw apiError_('FORBIDDEN', 'Koreksi tidak dapat membuat catatan presensi baru.');
+      }
+      const previousAttendance = parseSIAKADPayload_(existing);
+      const editableFields = ['status', 'correctedBy', 'correctionReason', 'correctedAt'];
+      const allAttendanceKeys = Object.keys(previousAttendance).concat(Object.keys(record)).filter(function (field, index, list) {
+        return list.indexOf(field) === index;
+      });
+      const changedOutsideCorrection = allAttendanceKeys.some(function (field) {
+        return editableFields.indexOf(field) === -1 &&
+          JSON.stringify(previousAttendance[field]) !== JSON.stringify(record[field]);
+      });
+      if (changedOutsideCorrection) {
+        throw apiError_('FORBIDDEN', 'Koreksi tidak boleh mengubah identitas, tanggal, waktu, lokasi, target, maupun bukti presensi.');
+      }
+      const allowedCorrectionStatuses = ['HADIR', 'TERLAMBAT', 'SAKIT', 'IZIN', 'ALPA', 'DISPENSASI', 'PULANG_AWAL'];
+      if (allowedCorrectionStatuses.indexOf(String(record.status || '').toUpperCase()) === -1) {
+        throw apiError_('VALIDATION_ERROR', 'Status koreksi presensi tidak dikenal.');
+      }
+      record.correctedBy = String(user.fullName || user.username || 'Waka Kurikulum').slice(0, 160);
+      record.correctedAt = nowIso_();
+      record.correctionReason = requiredString_(record.correctionReason, 'Alasan koreksi', 1000);
+    }
+    if (access.key === 'presensi.audit' && !isAdmin) {
+      if (roles.indexOf('WAKA_KURIKULUM') === -1 || existing) {
+        throw apiError_('FORBIDDEN', 'Jejak audit hanya dapat ditambahkan oleh Admin atau Waka Kurikulum dan tidak dapat diubah.');
+      }
+      record.performedBy = String(user.fullName || user.username || 'Waka Kurikulum').slice(0, 160);
+      record.createdAt = nowIso_();
+    }
     if (access.key === 'presensi.requests' && !isAdmin) {
       if (existing) {
         const previousRequest = parseSIAKADPayload_(existing);
