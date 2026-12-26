@@ -3,6 +3,7 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from './AuthContext.jsx';
 import AppShell from './components/AppShell.jsx';
 const LoginPage = lazy(() => import('./pages/LoginPage.jsx'));
+const PortalLandingPage = lazy(() => import('./pages/PortalLandingPage.jsx'));
 const RoleAccessPage = lazy(() => import('./pages/RoleAccessPage.jsx'));
 const AdminPage = lazy(() => import('./pages/AdminPage.jsx'));
 const OperatorDapodikPage = lazy(() => import('./pages/OperatorDapodikPage.jsx'));
@@ -75,7 +76,7 @@ export default function App() {
   return (
     <Suspense fallback={<LoadingScreen/>}>
     <Routes>
-      <Route path="/" element={<HomeRedirect />} />
+      <Route path="/" element={<PortalLandingPage />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/role-access" element={<RoleAccessPage />} />
       <Route element={<ProtectedLayout roles={['KEPALA_TU', 'ADMIN']} />}>
