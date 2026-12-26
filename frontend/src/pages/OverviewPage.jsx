@@ -425,9 +425,9 @@ export default function OverviewPage() {
 
   const dynamicStats = {
     STAF_TU: [
-      { label: 'Siswa aktif', value: staffMaster.students.filter((row) => row.isActive !== false).length, hint: 'Master siswa Google Sheets', icon: GraduationCap, tone: 'blue' },
+      { label: 'Siswa aktif', value: staffMaster.students.filter((row) => row.isActive !== false).length, hint: 'Master siswa', icon: GraduationCap, tone: 'blue' },
       { label: 'GTK terdaftar', value: staffMaster.gtk.length, hint: 'Akun GTK pada Users', icon: Users, tone: 'violet' },
-      { label: 'Mutasi menunggu', value: countWhere(staffMutations, (row) => String(row.status || '').toLowerCase().includes('menunggu')), hint: 'Pengajuan di Google Sheets', icon: Activity, tone: 'amber' },
+      { label: 'Mutasi menunggu', value: countWhere(staffMutations, (row) => String(row.status || '').toLowerCase().includes('menunggu')), hint: 'Pengajuan tercatat', icon: Activity, tone: 'amber' },
       { label: 'SPMB perlu tindak lanjut', value: countWhere(staffApplicants, (row) => !['Diterima','Terverifikasi','Disetujui'].includes(row.status)), hint: 'Pendaftar tersimpan', icon: ClipboardList, tone: 'red' }
     ],
     BENDAHARA: [
@@ -445,7 +445,7 @@ export default function OverviewPage() {
     WAKA_KURIKULUM: [
       { label: 'Jadwal KBM', value: kurikulumSummary.schedules.length, hint: 'Jadwal semester aktif', icon: CalendarDays, tone: 'blue' },
       { label: 'Penugasan mengajar', value: teacherAssignments.length || kurikulumSummary.schedules.length, hint: 'Sumber penugasan akademik', icon: Users, tone: 'violet' },
-      { label: 'Kelas mulai input rapor', value: progressRows.length ? startedProgress + ' / ' + progressRows.length : '—', hint: 'Progres dari Nilai Google Sheets', icon: BookOpen, tone: 'green' },
+      { label: 'Kelas mulai input rapor', value: progressRows.length ? startedProgress + ' / ' + progressRows.length : '—', hint: 'Progres nilai', icon: BookOpen, tone: 'green' },
       { label: 'Rata-rata finalisasi', value: avgFinalProgress === null ? '—' : avgFinalProgress + '%', hint: 'Persentase final per kelas', icon: CheckCircle2, tone: 'amber' }
     ],
     WAKA_KESISWAAN: [
@@ -617,7 +617,7 @@ export default function OverviewPage() {
                 })}
               </div>
               {roleSummaryGroups.some((group) => ['STAF_TU','BENDAHARA','KEPALA_SEKOLAH','WAKA_KURIKULUM','WAKA_KESISWAAN','WAKASEK_HUBIN','KAPROG','GURU_BK'].includes(group.role)) && (
-                <p className="text-[10px] text-muted">Sebagian indikator belum memiliki catatan pada Google Sheets.</p>
+                <p className="text-[10px] text-muted">Sebagian indikator belum memiliki catatan.</p>
               )}
             </section>
           )}
