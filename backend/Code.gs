@@ -3542,7 +3542,8 @@ function listSIAKADRecords_(data, user) {
   }
   if (roles.indexOf('SISWA') !== -1 && roles.indexOf('ADMIN') === -1 &&
       !(isAttendanceScopeModule && hasBroaderAttendanceScope) &&
-      !(isMentorScopeModule && roles.indexOf('GURU_MAPEL') !== -1)) {
+      !(isMentorScopeModule && roles.indexOf('GURU_MAPEL') !== -1) &&
+      !(access.key === 'siswa.pklJournal' && roles.indexOf('WAKASEK_HUBIN') !== -1)) {
     const username = String(user.username || '').trim().toLowerCase();
     const student = getStudentRecordForAccount_(user);
     const classId = String(student && student.classId || '');
