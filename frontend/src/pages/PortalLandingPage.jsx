@@ -131,26 +131,9 @@ export default function PortalLandingPage() {
   useEffect(() => {
     let active = true;
     api.getLoginSettings().then((result) => {
-      if (!active) return;
-      setPublicInfo(result || {});
-      const favicon = document.getElementById('app-favicon');
-      const schoolLogo = String(result?.schoolLogoDataUrl || '');
-      if (favicon && schoolLogo.startsWith('data:image/')) {
-        favicon.href = schoolLogo;
-        favicon.type = schoolLogo.slice(5, schoolLogo.indexOf(';'));
-      } else if (favicon) {
-        favicon.href = '/favicon.svg?v=20261227';
-        favicon.type = 'image/svg+xml';
-      }
+      if (active) setPublicInfo(result || {});
     }).catch(() => {
-      if (active) {
-        setPublicInfo(null);
-        const favicon = document.getElementById('app-favicon');
-        if (favicon) {
-          favicon.href = '/favicon.svg?v=20261227';
-          favicon.type = 'image/svg+xml';
-        }
-      }
+      if (active) setPublicInfo(null);
     });
     return () => { active = false; };
   }, []);
