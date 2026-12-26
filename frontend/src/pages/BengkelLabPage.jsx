@@ -235,8 +235,8 @@ export default function BengkelLabPage() {
     }
     if (!result?.ok) return;
     notify(editingId
-      ? (modal.kind === 'procurement' ? 'Usulan kebutuhan diperbarui di Google Sheets.' : 'Data berhasil diperbarui di Google Sheets.')
-      : (modal.kind === 'procurement' ? 'Usulan tersimpan di Google Sheets dan tersedia untuk Bendahara.' : 'Data baru tersimpan di Google Sheets.'));
+      ? (modal.kind === 'procurement' ? 'Usulan kebutuhan berhasil diperbarui.' : 'Data berhasil diperbarui.')
+      : (modal.kind === 'procurement' ? 'Usulan berhasil disimpan dan tersedia untuk Bendahara.' : 'Data baru berhasil disimpan.'));
     setModal(null);
     setEditingId(null);
   }
@@ -376,8 +376,8 @@ export default function BengkelLabPage() {
       {activeSection === 'pos' && <div className="space-y-4">{renderPosK3lh()}</div>}
       {activeSection === 'maintenance' && <div className="space-y-4">{renderMaintenance()}</div>}
       {activeSection === 'production' && <div className="space-y-4">{renderProduction()}</div>}
-      <div className="border-t border-line pt-3 text-[10px] leading-5 text-muted">Cakupan program akun ini: {allowedProgramCodes.join(', ')}. Data inventaris, usulan, POS/K3LH, perawatan, dan order tersimpan di Google Sheets.</div>
-      {modal && <Modal key={modal.kind + ':' + (editingId || 'new')} title={modal.title} description="Data disimpan ke Google Sheets melalui GAS." fields={modal.fields} record={modal.record} choices={{ programs: programOptions }} onClose={()=>{setModal(null);setEditingId(null);}} onSubmit={saveModal} submitLabel="Simpan ke Google Sheets"/>}
+      <div className="border-t border-line pt-3 text-[10px] leading-5 text-muted">Cakupan program akun ini: {allowedProgramCodes.join(', ')}. Data inventaris, usulan, POS/K3LH, perawatan, dan order tercatat dalam sistem.</div>
+      {modal && <Modal key={modal.kind + ':' + (editingId || 'new')} title={modal.title}  fields={modal.fields} record={modal.record} choices={{ programs: programOptions }} onClose={()=>{setModal(null);setEditingId(null);}} onSubmit={saveModal} submitLabel="Simpan"/>}
     </div>
   );
 }
