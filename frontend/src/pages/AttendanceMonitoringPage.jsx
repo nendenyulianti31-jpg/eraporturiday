@@ -146,7 +146,7 @@ export default function AttendanceMonitoringPage() {
       await api.presensiRequestReview(request.id, status, reviewNote, token);
       await refreshRequests();
       setReviewNote('');
-      refreshNotice(status === 'Disetujui' ? 'Pengajuan berhasil disetujui dan tercatat di Google Sheets.' : 'Pengajuan ditolak dan tercatat di Google Sheets.');
+      refreshNotice(status === 'Disetujui' ? 'Pengajuan berhasil disetujui dan tercatat di sistem.' : 'Pengajuan ditolak dan tercatat di sistem.');
     } catch (failure) {
       setError(failure.message || 'Keputusan belum dapat disimpan.');
     }
@@ -160,7 +160,7 @@ export default function AttendanceMonitoringPage() {
     }
     const current = events.find((item) => String(item.id) === String(correctionId));
     if (!current) {
-      setError('Catatan presensi tidak ditemukan di Google Sheets.');
+      setError('Catatan presensi tidak ditemukan di sistem.');
       return;
     }
     const reviewer = user?.fullName || user?.username || 'Petugas';
@@ -184,7 +184,7 @@ export default function AttendanceMonitoringPage() {
     if (!auditResult?.ok) throw new Error(auditResult?.error || 'Jejak audit koreksi belum berhasil disimpan.');
     setCorrectionId('');
     setCorrectionReason('');
-    refreshNotice('Koreksi presensi dan jejak audit tersimpan ke Google Sheets.');
+    refreshNotice('Koreksi presensi dan jejak audit berhasil disimpan.');
   }
 
   function handleExport() {
@@ -213,10 +213,10 @@ export default function AttendanceMonitoringPage() {
 
   return <div className="mx-auto w-full max-w-7xl space-y-5 pb-8">
     <header className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-      <div><div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-brand-700"><Activity size={15}/> Presensi Digital</div><h1 className="mt-1 text-2xl font-bold tracking-tight text-ink">{heading}</h1><p className="mt-1 text-xs text-muted">Data kehadiran, pengajuan, dan koreksi tersimpan di Google Sheets.</p></div>
+      <div><div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-brand-700"><Activity size={15}/> Presensi Digital</div><h1 className="mt-1 text-2xl font-bold tracking-tight text-ink">{heading}</h1><p className="mt-1 text-xs text-muted">Data kehadiran, pengajuan, dan koreksi berhasil disimpan.</p></div>
       <div className="flex flex-wrap items-end gap-2"><div className="flex rounded-lg border border-line bg-white p-1"><button type="button" onClick={() => setPeriodMode('day')} className={'rounded-md px-3 py-2 text-xs font-semibold '+(periodMode==='day'?'bg-brand-700 text-white':'text-muted')}>Harian</button><button type="button" onClick={() => setPeriodMode('month')} className={'rounded-md px-3 py-2 text-xs font-semibold '+(periodMode==='month'?'bg-brand-700 text-white':'text-muted')}>Bulanan</button></div>{periodMode==='day'?<label className="block"><span className="form-label">Tanggal rekap</span><input type="date" value={date} onChange={(event) => setDate(event.target.value)} className="field-control min-h-10"/></label>:<label className="block"><span className="form-label">Bulan rekap</span><input type="month" value={month} onChange={(event) => setMonth(event.target.value)} className="field-control min-h-10"/></label>}</div>
     </header>
-    <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-900"><strong>Data tersambung.</strong> Presensi, pengajuan, koreksi, dan audit dibaca dari Google Sheets. Keputusan pengajuan diproses dan diperiksa oleh server GAS.</div>
+    <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-900"><strong>Data tersambung.</strong> Presensi, pengajuan, koreksi, dan audit tersedia. Keputusan pengajuan diproses dan diperiksa oleh server GAS.</div>
     {message && <div role="status" className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-800"><CheckCircle2 size={15}/>{message}</div>}
     {error && <div role="alert" className="flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800"><AlertCircle size={15}/>{error}</div>}
 
@@ -224,7 +224,7 @@ export default function AttendanceMonitoringPage() {
       <Metric label={periodMode==='month'?'Presensi tercatat bulan ini':'Presensi tercatat hari ini'} value={dayEvents.length} detail={isPrincipal || isAdmin ? 'Seluruh aktivitas pada periode' : 'Sesuai kewenangan akun'} icon={CalendarDays}/>
       <Metric label="Terlambat" value={dayEvents.filter((item)=>item.status==='TERLAMBAT').length} detail="Berdasarkan jam dan toleransi" icon={FileClock} tone="amber"/>
       <Metric label="Pengajuan menunggu" value={absentRequests} detail="Perlu verifikasi petugas" icon={ClipboardList} tone="violet"/>
-      <Metric label="Pengajuan disetujui" value={approvedRequests} detail="Status keputusan dari Google Sheets" icon={ShieldCheck} tone="green"/>
+      <Metric label="Pengajuan disetujui" value={approvedRequests} detail="Status keputusan dari sistem" icon={ShieldCheck} tone="green"/>
     </section>
 
     
@@ -254,7 +254,7 @@ export default function AttendanceMonitoringPage() {
             <td className="px-3 py-3"><StatusPill value={item.status}/>{item.correctionReason && <p className="mt-1 max-w-36 text-[10px] text-muted">Koreksi: {item.correctionReason}</p>}</td>
             <td className="px-3 py-3">{item.channel || '—'}</td>
           </tr>)}
-          {!filteredEvents.length && <tr><td colSpan="8" className="px-4 py-10 text-center text-xs text-muted">Belum ada presensi tercatat pada tanggal ini di Google Sheets.</td></tr>}</tbody>
+          {!filteredEvents.length && <tr><td colSpan="8" className="px-4 py-10 text-center text-xs text-muted">Belum ada presensi tercatat pada tanggal ini di sistem.</td></tr>}</tbody>
         </table></div>
       </div>
       {classCounts.length>0 && <div className="rounded-2xl border border-line bg-white p-4 shadow-sm"><h2 className="text-sm font-bold text-ink">Rekap siswa per kelas</h2><div className="mt-3 overflow-x-auto"><table className="w-full min-w-[620px] text-left text-xs"><thead className="bg-slate-50 text-[10px] uppercase text-muted"><tr>{['Kelas','Hadir','Terlambat','Izin','Sakit','Alpa'].map((x)=><th key={x} className="px-3 py-2">{x}</th>)}</tr></thead><tbody className="divide-y divide-line">{classCounts.map((item)=><tr key={item.className}><td className="px-3 py-3 font-semibold text-ink">{item.className}</td><td className="px-3 py-3">{item.hadir}</td><td className="px-3 py-3">{item.terlambat}</td><td className="px-3 py-3">{item.izin}</td><td className="px-3 py-3">{item.sakit}</td><td className="px-3 py-3">{item.alpa}</td></tr>)}</tbody></table></div></div>}
@@ -270,7 +270,7 @@ export default function AttendanceMonitoringPage() {
 
     {section==='koreksi' && showCorrections && <div className="grid gap-4 xl:grid-cols-[.9fr_1.1fr]">
       <form onSubmit={saveCorrection} className="rounded-2xl border border-line bg-white p-4 shadow-sm">
-        <h2 className="text-sm font-bold text-ink">Koreksi Status Presensi</h2><p className="mt-1 text-xs leading-5 text-muted">Pilih catatan presensi, status pengganti, dan alasan. Setiap koreksi disimpan bersama jejak audit di Google Sheets.</p>
+        <h2 className="text-sm font-bold text-ink">Koreksi Status Presensi</h2><p className="mt-1 text-xs leading-5 text-muted">Pilih catatan presensi, status pengganti, dan alasan. Setiap koreksi disimpan bersama jejak audit di sistem.</p>
         <label className="mt-4 block"><span className="form-label">Catatan presensi</span><select value={correctionId} onChange={(event)=>setCorrectionId(event.target.value)} className="field-control"><option value="">Pilih catatan</option>{visibleEvents.filter((item)=>item.date===date).map((item)=><option key={item.id} value={item.id}>{item.personName || item.fullName} · {item.action} · {fmtTime(item.at||item.timestamp)}</option>)}</select></label>
         <label className="mt-3 block"><span className="form-label">Status baru</span><select value={correctionStatus} onChange={(event)=>setCorrectionStatus(event.target.value)} className="field-control">{['HADIR','TERLAMBAT','SAKIT','IZIN','ALPA','DISPENSASI'].map((item)=><option key={item} value={item}>{STATUS_LABELS[item]}</option>)}</select></label>
         <label className="mt-3 block"><span className="form-label">Alasan koreksi wajib</span><textarea value={correctionReason} onChange={(event)=>setCorrectionReason(event.target.value)} rows={3} className="field-control" placeholder="Contoh: bukti surat izin telah diverifikasi."/></label>
@@ -279,6 +279,6 @@ export default function AttendanceMonitoringPage() {
       <div className="rounded-2xl border border-line bg-white p-4 shadow-sm"><h2 className="text-sm font-bold text-ink">Riwayat koreksi</h2><div className="mt-3 space-y-2">{store.audit.filter((item)=>item.action==='Koreksi presensi').slice(0,12).map((item)=><div key={item.id} className="rounded-lg bg-canvas p-3"><p className="text-xs font-semibold text-ink">{item.actor || item.performedBy || item.reviewedBy}</p><p className="mt-1 text-[10px] leading-5 text-muted">{item.detail}</p><p className="mt-1 text-[10px] text-muted">{fmtTime(item.at)}</p></div>)}{!store.audit.some((item)=>item.action==='Koreksi presensi')&&<p className="py-8 text-center text-xs text-muted">Belum ada koreksi.</p>}</div></div>
     </div>}
 
-    {section==='audit' && showAudit && <div className="rounded-2xl border border-line bg-white p-4 shadow-sm"><div className="flex items-center gap-2"><ShieldCheck size={17} className="text-brand-700"/><h2 className="text-sm font-bold text-ink">Audit Aktivitas Presensi</h2></div><p className="mt-1 text-xs text-muted">Mencatat pembuatan jadwal, perubahan aturan, pengajuan, persetujuan, presensi, dan koreksi di Google Sheets.</p><div className="mt-3 divide-y divide-line">{visibleAudit.slice(0,100).map((item)=><div key={item.id} className="py-3"><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs font-semibold text-ink">{item.action}</p><span className="text-[10px] tabular-nums text-muted">{fmtDate(item.date || localDateValue(new Date(item.at || item.createdAt)))} · {fmtTime(item.at)}</span></div><p className="mt-1 text-[11px] text-muted">Oleh: {item.actor}</p><p className="mt-1 break-all text-[10px] leading-5 text-slate-600">{item.detail}</p></div>)}{!visibleAudit.length&&<p className="py-8 text-center text-xs text-muted">Belum ada aktivitas audit.</p>}</div></div>}
+    {section==='audit' && showAudit && <div className="rounded-2xl border border-line bg-white p-4 shadow-sm"><div className="flex items-center gap-2"><ShieldCheck size={17} className="text-brand-700"/><h2 className="text-sm font-bold text-ink">Audit Aktivitas Presensi</h2></div><p className="mt-1 text-xs text-muted">Mencatat pembuatan jadwal, perubahan aturan, pengajuan, persetujuan, presensi, dan koreksi di sistem.</p><div className="mt-3 divide-y divide-line">{visibleAudit.slice(0,100).map((item)=><div key={item.id} className="py-3"><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs font-semibold text-ink">{item.action}</p><span className="text-[10px] tabular-nums text-muted">{fmtDate(item.date || localDateValue(new Date(item.at || item.createdAt)))} · {fmtTime(item.at)}</span></div><p className="mt-1 text-[11px] text-muted">Oleh: {item.actor}</p><p className="mt-1 break-all text-[10px] leading-5 text-slate-600">{item.detail}</p></div>)}{!visibleAudit.length&&<p className="py-8 text-center text-xs text-muted">Belum ada aktivitas audit.</p>}</div></div>}
   </div>;
 }
