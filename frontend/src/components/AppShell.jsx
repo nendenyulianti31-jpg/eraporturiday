@@ -169,7 +169,8 @@ const adminMenuGroups = [
     { id: 'Pengampu', label: 'Penugasan', icon: ClipboardList },
     { id: 'elective', label: 'Mapel Pilihan', icon: Users },
     { id: 'lock', label: 'Kunci Semester', icon: Lock },
-    { id: 'settings', label: 'Pengaturan', icon: Settings2 }
+    { id: 'settings', label: 'Pengaturan', icon: Settings2 },
+    { id: 'portal', label: 'Konten Portal', icon: BookOpen }
   ] },
   { label: 'Pengguna', items: [
     { id: 'users', label: 'Guru & Tendik', icon: Users },
