@@ -3229,6 +3229,9 @@ function reviewPresensiRequest_(data, user) {
     const request = parseSIAKADPayload_(row);
     const roles = normalizeRoleList_(user.roles);
     const isAdmin = roles.indexOf('ADMIN') !== -1;
+    if (!isAdmin && String(request.username || '').trim().toLowerCase() === String(user.username || '').trim().toLowerCase()) {
+      throw apiError_('FORBIDDEN', 'Pengajuan presensi milik sendiri tidak dapat diverifikasi oleh akun yang sama, meskipun memiliki role petugas.');
+    }
     const currentStatus = String(request.status || '').trim();
     if (['Disetujui', 'Ditolak'].indexOf(currentStatus) !== -1) {
       throw apiError_('CONFLICT', 'Pengajuan presensi ini sudah diputuskan dan tidak dapat diverifikasi ulang.');
