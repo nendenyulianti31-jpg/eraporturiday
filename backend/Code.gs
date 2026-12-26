@@ -4003,12 +4003,21 @@ function saveSIAKADRecord_(data, user) {
   const username = String(user.username || '').trim();
   const isAdmin = roles.indexOf('ADMIN') !== -1;
   if (access.key === 'presensi.requests' && !isAdmin) {
-    if (record.username && String(record.username).trim().toLowerCase() !== username.toLowerCase()) {
+    const requestedPersonType = String(record.personType || '').trim().toUpperCase() ||
+      (roles.indexOf('SISWA') !== -1 ? 'SISWA' : 'PEGAWAI');
+    let stableRequestOwner = false;
+    if (requestedPersonType === 'SISWA' && roles.indexOf('SISWA') !== -1) {
+      const requestOwnerStudent = getStudentRecordForAccount_(user);
+      stableRequestOwner = Boolean(requestOwnerStudent && record.personId &&
+        String(record.personId) === String(requestOwnerStudent.studentId));
+    } else if (requestedPersonType === 'PEGAWAI') {
+      stableRequestOwner = Boolean(record.personId && user.userId &&
+        String(record.personId) === String(user.userId));
+    }
+    if (record.username && String(record.username).trim().toLowerCase() !== username.toLowerCase() && !stableRequestOwner) {
       throw apiError_('FORBIDDEN', 'Pengajuan hanya boleh dibuat atau diperbarui oleh pemilik akun.');
     }
     record.username = username;
-    const requestedPersonType = String(record.personType || '').trim().toUpperCase() ||
-      (roles.indexOf('SISWA') !== -1 ? 'SISWA' : 'PEGAWAI');
     if (String(record.type || '') === 'Verifikasi PKL' && requestedPersonType !== 'SISWA') {
       throw apiError_('FORBIDDEN', 'Verifikasi PKL harus diajukan menggunakan identitas siswa.');
     }
@@ -4047,21 +4056,34 @@ function saveSIAKADRecord_(data, user) {
     }
   }
   if (access.key === 'siswa.pklJournal' && roles.indexOf('SISWA') !== -1 && !isAdmin) {
-    if (record.username && String(record.username).trim().toLowerCase() !== username.toLowerCase()) throw apiError_('FORBIDDEN', 'Jurnal hanya boleh disimpan atas akun siswa yang sedang login.');
-    record.username = username;
     const student = getStudentRecordForAccount_(user);
     if (!student) throw apiError_('NOT_FOUND', 'Data siswa untuk akun ini tidak ditemukan.');
+    const journalStudentId = String(record.studentId || '').trim();
+    const journalBelongsToStudent = journalStudentId
+      ? journalStudentId === String(student.studentId)
+      : String(record.username || '').trim().toLowerCase() === username.toLowerCase();
+    if (record.username && String(record.username).trim().toLowerCase() !== username.toLowerCase() && !journalBelongsToStudent) {
+      throw apiError_('FORBIDDEN', 'Jurnal hanya boleh disimpan atas akun siswa yang sedang login.');
+    }
+    record.username = username;
     record.studentId = student.studentId;
     record.nis = student.nis;
     record.studentName = student.fullName;
     record.classId = student.classId;
   }
   if (access.key === 'siswa.learningSubmissions' && roles.indexOf('SISWA') !== -1 && !isAdmin) {
-    if (record.username && String(record.username).trim().toLowerCase() !== username.toLowerCase()) throw apiError_('FORBIDDEN', 'Pengumpulan hanya boleh dilakukan oleh akun siswa yang sedang login.');
+    const student = getStudentRecordForAccount_(user);
+    if (!student) throw apiError_('NOT_FOUND', 'Data siswa untuk akun ini tidak ditemukan.');
+    const submissionStudentId = String(record.studentId || '').trim();
+    const submissionBelongsToStudent = submissionStudentId
+      ? submissionStudentId === String(student.studentId)
+      : String(record.username || '').trim().toLowerCase() === username.toLowerCase();
+    if (record.username && String(record.username).trim().toLowerCase() !== username.toLowerCase() && !submissionBelongsToStudent) {
+      throw apiError_('FORBIDDEN', 'Pengumpulan hanya boleh dilakukan oleh akun siswa yang sedang login.');
+    }
     const parentRows = getRows_('DataSIAKAD').filter(function (row) { return row.moduleKey === 'siswa.learningMaterials'; });
     const parent = parentRows.map(parseSIAKADPayload_).find(function (item) { return String(item.id) === String(record.itemId); });
-    const student = getStudentRecordForAccount_(user);
-    if (!parent || !student || String(parent.classId || '') !== String(student.classId || '') || String(parent.status || '').toUpperCase() !== 'PUBLISHED') {
+    if (!parent || String(parent.classId || '') !== String(student.classId || '') || String(parent.status || '').toUpperCase() !== 'PUBLISHED') {
       throw apiError_('FORBIDDEN', 'Tugas tidak ditemukan atau tidak ditujukan untuk kelas akun ini.');
     }
     record.username = username;
@@ -4073,7 +4095,13 @@ function saveSIAKADRecord_(data, user) {
     record.teacherUserId = parent.teacherUserId;
   }
   if (access.key === 'siswa.learningMaterials' && roles.indexOf('GURU_MAPEL') !== -1 && !isAdmin) {
-    if (record.teacherUsername && String(record.teacherUsername).trim().toLowerCase() !== username.toLowerCase()) throw apiError_('FORBIDDEN', 'Guru hanya dapat mengelola materi dan tugas miliknya sendiri.');
+    const materialTeacherUserId = String(record.teacherUserId || '').trim();
+    const materialBelongsToTeacher = materialTeacherUserId
+      ? Boolean(user.userId) && materialTeacherUserId === String(user.userId)
+      : String(record.teacherUsername || '').trim().toLowerCase() === username.toLowerCase();
+    if ((record.teacherUsername || materialTeacherUserId) && !materialBelongsToTeacher) {
+      throw apiError_('FORBIDDEN', 'Guru hanya dapat mengelola materi dan tugas miliknya sendiri.');
+    }
     record.teacherUsername = username;
     record.teacherUserId = user.userId;
     const assignment = getRows_('Pengampu').find(function (item) {
