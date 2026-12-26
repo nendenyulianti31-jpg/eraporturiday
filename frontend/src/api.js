@@ -244,6 +244,7 @@ export const api = {
   bendaharaStudents: (token) => apiCall('bendahara.students.list', {}, token),
   bendaharaGtk: (token) => apiCall('bendahara.gtk.list', {}, token),
   studentPortalData: (token) => apiCall('student.portal.data', {}, token),
+  studentPortalPreview: (studentId, token) => apiCall('student.portal.preview', { studentId }, token),
   operatorDapodikSnapshot: (token) => apiCall('operator.dapodik.snapshot', {}, token),
   siakadRecordsList: (moduleKey, token) => apiCall('siakad.records.list', { moduleKey }, token),
   siakadRecordsSave: (moduleKey, record, token) => apiCall('siakad.records.save', { moduleKey, record }, token),
