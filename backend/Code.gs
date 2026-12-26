@@ -3856,6 +3856,58 @@ function saveSIAKADRecord_(data, user) {
     }
     if (rows.length > 1) throw apiError_('DATA_INCONSISTENT', 'Arsip dokumen siswa terduplikasi. Periksa DataSIAKAD sebelum melanjutkan.');
     const existing = rows[0] || null;
+    if (access.key === 'stafftu.assets' || access.key === 'stafftu.books') {
+      const isAsset = access.key === 'stafftu.assets';
+      const codeField = 'code';
+      record[codeField] = requiredString_(record[codeField], isAsset ? 'Kode inventaris' : 'Kode buku', 100);
+      if (isAsset) {
+        record.name = requiredString_(record.name, 'Nama barang', 180);
+        record.category = requiredString_(record.category, 'Kategori barang', 80);
+        if (['Komputer', 'Alat praktik', 'Mesin', 'Perangkat kantor', 'Perlengkapan'].indexOf(record.category) === -1) {
+          throw apiError_('VALIDATION_ERROR', 'Kategori inventaris tidak valid.');
+        }
+        record.workshop = requiredString_(record.workshop, 'Lokasi bengkel / lab / ruang', 160);
+        record.source = requiredString_(record.source, 'Asal / sumber barang', 180);
+        const receivedAt = requiredString_(record.receivedAt, 'Tanggal barang masuk', 10);
+        if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(receivedAt) ||
+            isNaN(new Date(receivedAt + 'T00:00:00Z').getTime()) ||
+            new Date(receivedAt + 'T00:00:00Z').toISOString().slice(0, 10) !== receivedAt) {
+          throw apiError_('VALIDATION_ERROR', 'Tanggal barang masuk tidak valid.');
+        }
+        record.receivedAt = receivedAt;
+        if (record.checkedAt) {
+          const checkedAt = String(record.checkedAt).trim();
+          if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(checkedAt) ||
+              isNaN(new Date(checkedAt + 'T00:00:00Z').getTime()) ||
+              new Date(checkedAt + 'T00:00:00Z').toISOString().slice(0, 10) !== checkedAt) {
+            throw apiError_('VALIDATION_ERROR', 'Tanggal pemeriksaan inventaris tidak valid.');
+          }
+          record.checkedAt = checkedAt;
+        }
+      } else {
+        record.title = requiredString_(record.title, 'Judul buku', 240);
+        record.subject = requiredString_(record.subject, 'Mata pelajaran', 160);
+      }
+      const quantity = Number(record.quantity);
+      if (!isFinite(quantity) || quantity < 0 || Math.floor(quantity) !== quantity) {
+        throw apiError_('VALIDATION_ERROR', isAsset ? 'Jumlah inventaris harus berupa bilangan bulat minimal 0.' : 'Jumlah buku harus berupa bilangan bulat minimal 0.');
+      }
+      record.quantity = quantity;
+      const duplicateCode = getRows_('DataSIAKAD').some(function (row) {
+        if (String(row.moduleKey || '') !== access.key || String(row.recordId || '') === recordId) return false;
+        const item = parseSIAKADPayload_(row);
+        return String(item.code || '').trim().toLowerCase() === record.code.toLowerCase();
+      });
+      if (duplicateCode) {
+        throw apiError_('VALIDATION_ERROR', (isAsset ? 'Kode inventaris' : 'Kode buku') + ' sudah digunakan pada data lain.');
+      }
+      if (isAsset && record.condition && ['Baik', 'Perlu Perbaikan', 'Rusak'].indexOf(String(record.condition)) === -1) {
+        throw apiError_('VALIDATION_ERROR', 'Kondisi inventaris tidak valid.');
+      }
+      if (!isAsset && record.condition && ['Baik', 'Perlu Perbaikan', 'Rusak'].indexOf(String(record.condition)) === -1) {
+        throw apiError_('VALIDATION_ERROR', 'Kondisi buku tidak valid.');
+      }
+    }
     if (access.key === 'stafftu.roomBookings') {
       const bookingDate = requiredString_(record.date, 'Tanggal peminjaman', 10);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(bookingDate) ||
