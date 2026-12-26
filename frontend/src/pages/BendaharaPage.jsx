@@ -924,8 +924,8 @@ export default function BendaharaPage() {
         <section className="grid gap-4 lg:grid-cols-2">
           <div className="rounded-2xl border border-line bg-white p-4 shadow-sm">
             <div className="mb-3 flex items-center justify-between gap-2"><h2 className="text-sm font-bold text-ink">Pembayaran perlu diverifikasi</h2><Status value={waitingCount + ' menunggu'}/></div>
-            {pendingPayments.length ? <div className="space-y-2">{pendingPayments.slice(0, 5).map((item) => <div key={item.id} className="flex items-center gap-3 rounded-xl border border-line p-3"><div className="min-w-0 flex-1"><p className="truncate text-xs font-semibold text-ink">{item.student}</p><p className="mt-0.5 text-[11px] text-muted">{item.item} · {dateLabel(item.date)}</p></div><div className="text-right"><p className="text-xs font-semibold tabular-nums text-ink">{money(item.amount)}</p><Status value={item.status}/></div><button type="button" onClick={() => openModule('verifikasi')} className="icon-button" aria-label="Buka verifikasi"><ChevronRight size={16}/></button></div>)}</div> : <Empty>Tidak ada pembayaran menunggu verifikasi.</Empty>}
-            {pendingPayments.length > 5 && <button type="button" onClick={() => openModule('verifikasi')} className="mt-3 text-xs font-semibold text-brand-700">Lihat semua transaksi</button>}
+            {pendingPayments.length ? <div className="space-y-2">{pendingPayments.slice(0, 5).map((item) => <div key={item.id} className="flex items-center gap-3 rounded-xl border border-line p-3"><div className="min-w-0 flex-1"><p className="truncate text-xs font-semibold text-ink">{item.student}</p><p className="mt-0.5 text-[11px] text-muted">{item.item} · {dateLabel(item.date)}</p></div><div className="text-right"><p className="text-xs font-semibold tabular-nums text-ink">{money(item.amount)}</p><Status value={item.status}/></div></div>)}</div> : <Empty>Tidak ada pembayaran menunggu verifikasi.</Empty>}
+            {pendingPayments.length > 5 && }
           </div>
           <div className="rounded-2xl border border-line bg-white p-4 shadow-sm">
             <h2 className="mb-3 text-sm font-bold text-ink">Status tagihan siswa</h2>
@@ -939,12 +939,10 @@ export default function BendaharaPage() {
                 return <div key={status}><div className="mb-1 flex justify-between gap-3 text-xs"><span className="text-slate-600">{status}</span><strong className="tabular-nums text-ink">{count} tagihan · {percent}%</strong></div><div className="h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-brand-600" style={{ width: percent + '%' }}/></div></div>;
               })}
             </div>
-            <p className="mt-4 text-xs text-muted">{paidBills} tagihan telah lunas dari total {bills.length} tagihan pada data preview.</p>
+            <p className="mt-4 text-xs text-muted">{paidBills} tagihan telah lunas dari total {bills.length} tagihan.</p>
           </div>
         </section>
-        <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {MODULES.map((item) => { const Icon = item.icon; return <button key={item.id} type="button" onClick={() => openModule(item.id)} className="group flex min-h-16 items-center gap-3 rounded-xl border border-line bg-white p-4 text-left transition hover:border-brand-200 hover:bg-brand-50/30"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700"><Icon size={19}/></span><span className="min-w-0 flex-1 text-sm font-semibold text-ink">{item.title}</span><ChevronRight size={16} className="text-muted"/></button>; })}
-        </section>
+
       </div>
     );
   }
@@ -1196,7 +1194,7 @@ export default function BendaharaPage() {
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-5">
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between"><h1 className="text-2xl font-bold tracking-tight text-ink">{selected?.title || 'Ringkasan Keuangan'}</h1>{selected && <button type="button" onClick={() => openModule('')} className="button-secondary min-h-10 self-start">Kembali ke ringkasan</button>}</header>
+      <header><h1 className="text-2xl font-bold tracking-tight text-ink">{selected?.title || 'Ringkasan Keuangan'}</h1></header>
       {(financeError || payrollError || attendanceError || agendaError) && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs leading-5 text-rose-800">{[financeError,payrollError,attendanceError,agendaError].filter(Boolean).join(' · ')}</div>}
       {(financeStatus === 'loading' || payrollStatus === 'loading' || attendanceStatus === 'loading') && <div className="rounded-xl border border-line bg-white px-4 py-3 text-xs text-muted">Memuat data keuangan, penggajian, dan presensi dari sistem…</div>}
       {notice && <div role="status" className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"><CheckCircle2 size={16}/>{notice}</div>}
