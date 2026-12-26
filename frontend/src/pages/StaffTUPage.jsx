@@ -310,15 +310,21 @@ export default function StaffTUPage() {
   const [assetCategory, setAssetCategory] = useState('Semua');
   const [applicantFilter, setApplicantFilter] = useState('Semua');
   const [mutationFollowupBusy, setMutationFollowupBusy] = useState(false);
-  const studentFormFields = useMemo(() => MASTER_FIELDS.siswa.map((field) => field.name === 'classId'
-    ? {
+  const studentFormFields = useMemo(() => MASTER_FIELDS.siswa.map((field) => {
+    if (field.name === 'classId') {
+      return {
         ...field,
         options: studentClasses.map((item) => ({
           value: item.classId,
-          label: `${item.className} · ${item.majorCode || item.majorName || 'Tanpa jurusan'}${item.isActive ? '' : ' (Nonaktif)'}`
+          label: `${item.className} · `${item.majorCode || item.majorName || 'Tanpa jurusan'}`${item.isActive ? '' : ' (Nonaktif)'}`
         }))
-      }
-    : field), [studentClasses]);
+      };
+    }
+    if (field.name === 'status') {
+      return { ...field, options: [{ value: 'Aktif', label: 'Aktif' }] };
+    }
+    return field;
+  }), [studentClasses]);
 
   function buildGtkFormFields(record = {}) {
     const selectedUserId = String(record.linkedUserId || record.userId || '');
@@ -655,7 +661,12 @@ export default function StaffTUPage() {
 
   function editRecord(kind, record) {
     const map = {
-      siswa: { kind: 'student', title: 'Edit data siswa', fields: studentFormFields, prefix: 'S' },
+      siswa: {
+        kind: 'student', title: 'Edit data siswa', prefix: 'S',
+        fields: studentFormFields.map((field) => field.name === 'status' && record.status === 'Nonaktif'
+          ? { ...field, options: [{ value: 'Aktif', label: 'Aktif' }, { value: 'Nonaktif', label: 'Nonaktif' }] }
+          : field)
+      },
       guru: { kind: 'teacher', title: 'Edit data guru', fields: MASTER_FIELDS.guru, prefix: 'G', record: { ...record, appointmentFile: record.appointmentDocument || (record.appointmentFile ? { name: record.appointmentFile } : null), educationFile: record.educationDocument || (record.educationFile ? { name: record.educationFile } : null) } },
       gtk: { kind: 'gtk', title: 'Edit data GTK', fields: buildGtkFormFields(record), prefix: 'GTK', record: { ...record, appointmentFile: record.appointmentDocument || (record.appointmentFile ? { name: record.appointmentFile } : null), educationFile: record.educationDocument || (record.educationFile ? { name: record.educationFile } : null) } },
       mutation: { kind: 'mutation', title: 'Edit data mutasi', fields: MUTATION_FIELDS, prefix: 'MTS' },
