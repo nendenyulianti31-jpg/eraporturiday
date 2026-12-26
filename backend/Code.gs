@@ -3484,6 +3484,29 @@ function hasActivePiketAssignment_(username, at) {
   });
 }
 
+function filterPresensiSessionsForUser_(records, user, roles) {
+  const normalizedRoles = roles || [];
+  const username = String(user && user.username || '').trim().toLowerCase();
+  const isStudent = normalizedRoles.indexOf('SISWA') !== -1 && normalizedRoles.indexOf('ADMIN') === -1;
+  const employeeRoles = [
+    'ADMIN', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'STAF_TU', 'KEPALA_TU',
+    'BENDAHARA', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN',
+    'WAKASEK_HUBIN', 'KAPROG'
+  ];
+  const canAttendAsEmployee = employeeRoles.some(function (role) {
+    return normalizedRoles.indexOf(role) !== -1;
+  });
+  const isAssignedPiket = hasActivePiketAssignment_(username, new Date());
+  return records.filter(function (record) {
+    if (String(record.status || '').toUpperCase() !== 'AKTIF' ||
+        Number(record.expiresAt || 0) <= Date.now()) return false;
+    const target = String(record.target || '').toUpperCase();
+    if (isStudent && ['SISWA', 'MAPEL'].indexOf(target) !== -1) return true;
+    if (canAttendAsEmployee && ['GURU', 'DINAS'].indexOf(target) !== -1) return true;
+    return isAssignedPiket && target === 'SISWA';
+  });
+}
+
 function isActiveStudentPiketSessionAllowed_(record, username) {
   return String(record.target || '') === 'SISWA' &&
     String(record.status || '').toUpperCase() === 'AKTIF' &&
@@ -3565,9 +3588,7 @@ function listSIAKADRecords_(data, user) {
         return studentOwns || teacherOwns;
       });
     } else if (access.key === 'presensi.sessions') {
-      records = records.filter(function (record) {
-        return isActiveStudentPiketSessionAllowed_(record, username);
-      });
+      records = filterPresensiSessionsForUser_(records, user, roles);
     } else if (access.key === 'presensi.pklSites') {
       const placements = getRows_('DataSIAKAD').filter(function (row) { return String(row.moduleKey) === 'hubin.placements'; }).map(parseSIAKADPayload_);
       const currentPlacement = placements.find(function (item) {
@@ -3601,7 +3622,7 @@ function listSIAKADRecords_(data, user) {
         return String(record.username || '').trim().toLowerCase() === username;
       });
     } else if (access.key === 'presensi.sessions') {
-      records = records.filter(function (record) { return isActiveStudentPiketSessionAllowed_(record, username); });
+      records = filterPresensiSessionsForUser_(records, user, roles);
     } else if (access.key === 'hubin.mentorAssignments') {
       records = records.filter(function (record) {
         return String(record.username || '').trim().toLowerCase() === username;
@@ -3667,8 +3688,7 @@ function listSIAKADRecords_(data, user) {
         return false;
       });
     } else if (!privileged && access.key === 'presensi.sessions') {
-      const username = String(user.username || '').trim().toLowerCase();
-      records = records.filter(function (record) { return isActiveStudentPiketSessionAllowed_(record, username); });
+      records = filterPresensiSessionsForUser_(records, user, roles);
     }
   }
   return { moduleKey: access.key, records: records };
