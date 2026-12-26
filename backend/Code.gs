@@ -2461,7 +2461,6 @@ function bendaharaListGtk_() {
     return {
       id: item.id || item.userId || '',
       userId: item.userId || '',
-      username: item.username || '',
       fullName: item.fullName || '',
       nik: item.nik || '',
       nip: item.nip || '',
