@@ -6,7 +6,7 @@ import {
   ArrowLeftRight, Archive, BadgeCheck, BookOpen, BriefcaseBusiness, Building2, CalendarDays,
   Check, CheckCircle2, ChevronRight, ClipboardCheck, ClipboardList, Download,
   Eye, FileCheck2, FilePlus2, FileText, Filter, LayoutDashboard, Mail, Package,
-  Pencil, Plus, Search, ShieldCheck, Users, X, XCircle
+  Pencil, Plus, Search, ShieldCheck, Trash2, Users, X, XCircle
 } from 'lucide-react';
 import Modal from '../components/Modal.jsx';
 import { useSheetCollection } from '../utils/useSheetCollection.js';
@@ -120,13 +120,18 @@ const MASTER_FIELDS = {
 };
 
 const MUTATION_FIELDS = [
-  { name: 'date', label: 'Tanggal pengajuan', type: 'date', required: true },
+  { name: 'date', label: 'Tanggal', type: 'date', required: true },
+  { name: 'type', label: 'Jenis pencatatan', type: 'select', required: true, options: [
+    { value: 'Murid Baru', label: 'Murid Baru' },
+    { value: 'Pindah Masuk', label: 'Pindah Masuk' },
+    { value: 'Pindah Keluar', label: 'Pindah Keluar' },
+    { value: 'Keluar Sekolah', label: 'Keluar Sekolah' }
+  ] },
   { name: 'student', label: 'Nama siswa', required: true },
   { name: 'nis', label: 'NIS' },
-  { name: 'className', label: 'Kelas asal' },
-  { name: 'type', label: 'Jenis mutasi', type: 'select', required: true, options: [{ value: 'Pindah Masuk', label: 'Pindah Masuk' }, { value: 'Pindah Keluar', label: 'Pindah Keluar' }, { value: 'Keluar / Lulus', label: 'Keluar / Lulus' }] },
-  { name: 'destination', label: 'Sekolah tujuan / asal', required: true },
-  { name: 'reason', label: 'Alasan mutasi', type: 'textarea' }
+  { name: 'className', label: 'Kelas' },
+  { name: 'destination', label: 'Sekolah asal / tujuan' },
+  { name: 'reason', label: 'Keterangan', type: 'textarea' }
 ];
 
 const LETTER_FIELDS = [
@@ -293,7 +298,7 @@ export default function StaffTUPage() {
   const [gtkStatus, setGtkStatus] = useState('loading');
   const [gtkError, setGtkError] = useState('');
   const { items: tuTasks, setItems: setTuTasks, status: tasksStatus, error: tasksError } = useSheetCollection('stafftu.tasks', token);
-  const { items: mutations, setItems: setMutations, refresh: refreshMutations, error: mutationsError } = useSheetCollection('stafftu.mutations', token);
+  const { items: mutations, setItems: setMutations, error: mutationsError } = useSheetCollection('stafftu.mutations', token);
   const { items: letters, setItems: setLetters, error: lettersError } = useSheetCollection('stafftu.letters', token);
   const { items: applicants, setItems: setApplicants, refresh: refreshApplicants, error: applicantsError } = useSheetCollection('stafftu.applicants', token);
   const { items: studentDocumentRecords, setItems: setStudentDocumentRecords, status: documentsStatus, error: documentsError } = useSheetCollection('stafftu.documents', token);
@@ -314,7 +319,6 @@ export default function StaffTUPage() {
   const [notice, setNotice] = useState('');
   const [assetCategory, setAssetCategory] = useState('Semua');
   const [applicantFilter, setApplicantFilter] = useState('Semua');
-  const [mutationFollowupBusy, setMutationFollowupBusy] = useState(false);
   const studentFormFields = useMemo(() => MASTER_FIELDS.siswa.map((field) => {
     if (field.name === 'classId') {
       return {
@@ -393,7 +397,6 @@ export default function StaffTUPage() {
 
 
   const allCount = students.length + teachers.length;
-  const waitingMutations = mutations.filter((item) => item.status === 'Menunggu Verifikasi').length;
   const unfinishedApplicants = applicants.filter((item) => !['Terverifikasi', 'Diterima'].includes(item.status)).length;
   const draftLetters = letters.filter((item) => item.status === 'Draft').length;
 
@@ -433,35 +436,11 @@ export default function StaffTUPage() {
         ? await api.updateStaffTuStudent(current.record.studentId || current.record.id, payload, token)
         : await api.createStaffTuStudent(payload, token);
       const savedStudent = mapStaffTuStudent(result?.record || result, studentClasses);
-      let followupNote = '';
-      if (current.mutationFollowup) {
-        let linkSaved = false;
-        try {
-          await api.linkStaffTuInboundMutationStudent(current.mutationFollowup.id, savedStudent.id, token);
-          linkSaved = true;
-        } catch (linkError) {
-          // Refresh di bawah akan memeriksa apakah server sebenarnya sudah
-          // menyimpan tautan sebelum request mengalami gangguan.
-        }
-        let refreshedMutations = null;
-        try {
-          refreshedMutations = await refreshMutations();
-        } catch (refreshError) {
-          // Data siswa sudah tersimpan; jangan mengubah hasil simpan menjadi gagal.
-        }
-        const linkedRecord = refreshedMutations?.items?.find((item) => String(item.id) === String(current.mutationFollowup.id));
-        const linkConfirmed = linkedRecord?.followUpStudentId === savedStudent.id;
-        if (!linkSaved && !linkConfirmed) {
-          followupNote = ' Data siswa sudah tersimpan dengan NIS ' + savedStudent.nis + ', tetapi tautan ke pengajuan mutasi belum dapat dipastikan. Jangan buat siswa yang sama lagi.';
-        } else if (!refreshedMutations || refreshedMutations?.ok === false) {
-          followupNote = ' Tautan mutasi sudah tersimpan, tetapi daftar pengajuan belum berhasil dimuat ulang.';
-        }
-      }
       setStudents((items) => current.mode === 'edit'
         ? items.map((item) => String(item.id) === String(savedStudent.id) ? savedStudent : item)
         : [savedStudent, ...items]);
       setModal(null);
-      showNotice((current.mode === 'edit' ? 'Data siswa berhasil diperbarui di Google Sheets.' : 'Data siswa berhasil ditambahkan ke Google Sheets.') + followupNote);
+      showNotice(current.mode === 'edit' ? 'Data siswa berhasil diperbarui di Google Sheets.' : 'Data siswa berhasil ditambahkan ke Google Sheets.');
       return;
     }
     if (current.kind === 'acceptApplicant') {
@@ -565,8 +544,20 @@ export default function StaffTUPage() {
       return;
     }
     if (current.kind === 'mutation') {
-      const mutation = { ...record, status: 'Menunggu Persetujuan Kepala TU' };
-      const result = await setMutations((items) => current.mode === 'edit' ? items.map((item) => item.id === id ? mutation : item) : [mutation, ...items]);
+      const mutation = {
+        id,
+        date: String(values.date || ''),
+        type: String(values.type || ''),
+        student: String(values.student || values.studentName || '').trim(),
+        studentName: String(values.student || values.studentName || '').trim(),
+        nis: String(values.nis || '').trim(),
+        className: String(values.className || '').trim(),
+        destination: String(values.destination || '').trim(),
+        reason: String(values.reason || '').trim()
+      };
+      const result = await setMutations((items) => current.mode === 'edit'
+        ? items.map((item) => item.id === id ? mutation : item)
+        : [mutation, ...items]);
       if (!result?.ok) return;
     }
     if (current.kind === 'letter') {
@@ -639,7 +630,7 @@ export default function StaffTUPage() {
     }
     setModal(null);
     if (current.kind === 'mutation') {
-      showNotice('Pengajuan mutasi tersimpan di Google Sheets untuk diperiksa Kepala TU.');
+      showNotice(current.mode === 'edit' ? 'Catatan mutasi berhasil diperbarui.' : 'Catatan mutasi berhasil disimpan.');
     } else {
       const savedMessage = current.mode === 'edit' ? 'Perubahan dikirim ke Google Sheets.' : 'Data ditambahkan ke Google Sheets.';
       const retainedCount = Number(record._retainedDocumentCount || 0);
@@ -653,7 +644,7 @@ export default function StaffTUPage() {
       siswa: { kind: 'student', prefix: 'S', title: 'Tambah data siswa', fields: studentFormFields },
       guru: { kind: 'teacher', prefix: 'G', title: 'Tambah data guru', fields: MASTER_FIELDS.guru },
       gtk: { kind: 'gtk', prefix: 'GTK', title: 'Entri Data GTK Baru', fields: buildGtkFormFields({}) },
-      mutation: { kind: 'mutation', prefix: 'MTS', title: 'Catat mutasi siswa', fields: MUTATION_FIELDS },
+      mutation: { kind: 'mutation', prefix: 'MTS', title: 'Catat data siswa', fields: MUTATION_FIELDS },
       letter: { kind: 'letter', prefix: 'SK', title: 'Buat / catat surat', fields: LETTER_FIELDS },
       asset: { kind: 'asset', prefix: 'INV', title: 'Tambah inventaris', fields: ASSET_FIELDS },
       applicant: { kind: 'applicant', prefix: 'SPMB', title: 'Entri Siswa Baru SPMB', fields: APPLICANT_FIELDS },
@@ -661,7 +652,7 @@ export default function StaffTUPage() {
       attendance: { kind: 'attendance', prefix: 'PRS', title: 'Input Keterangan Presensi', fields: ATTENDANCE_FIELDS }
     };
     const config = map[kind];
-    openForm({ ...config, mode: 'create', record: {} });
+    openForm({ ...config, mode: 'create', record: kind === 'mutation' ? { date: new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10) } : {} });
   }
 
   function editRecord(kind, record) {
@@ -674,7 +665,11 @@ export default function StaffTUPage() {
       },
       guru: { kind: 'teacher', title: 'Edit data guru', fields: MASTER_FIELDS.guru, prefix: 'G', record: { ...record, appointmentFile: record.appointmentDocument || (record.appointmentFile ? { name: record.appointmentFile } : null), educationFile: record.educationDocument || (record.educationFile ? { name: record.educationFile } : null) } },
       gtk: { kind: 'gtk', title: 'Edit data GTK', fields: buildGtkFormFields(record), prefix: 'GTK', record: { ...record, appointmentFile: record.appointmentDocument || (record.appointmentFile ? { name: record.appointmentFile } : null), educationFile: record.educationDocument || (record.educationFile ? { name: record.educationFile } : null) } },
-      mutation: { kind: 'mutation', title: 'Edit data mutasi', fields: MUTATION_FIELDS, prefix: 'MTS' },
+      mutation: { kind: 'mutation', title: 'Edit catatan siswa', fields: MUTATION_FIELDS, prefix: 'MTS', record: {
+        ...record,
+        student: record.student || record.studentName || '',
+        type: record.type === 'Keluar / Lulus' ? 'Keluar Sekolah' : record.type
+      } },
       letter: { kind: 'letter', title: 'Edit surat', fields: LETTER_FIELDS, prefix: 'SK' },
       asset: { kind: 'asset', title: 'Edit inventaris', fields: ASSET_FIELDS, prefix: 'INV' },
       roomBooking: { kind: 'roomBooking', title: 'Edit peminjaman ruangan', fields: ROOM_BOOKING_FIELDS, prefix: 'RU' },
@@ -687,7 +682,7 @@ export default function StaffTUPage() {
 
   const visibleStudents = useMemo(() => students.filter((item) => [item.fullName, item.nis, item.nisn, item.className, item.major].join(' ').toLowerCase().includes(query.toLowerCase()) && (statusFilter === 'Semua' || item.status === statusFilter)), [students, query, statusFilter]);
   const visibleTeachers = useMemo(() => teachers.filter((item) => [item.fullName, item.nip, item.role].join(' ').toLowerCase().includes(query.toLowerCase()) && (statusFilter === 'Semua' || item.status === statusFilter)), [teachers, query, statusFilter]);
-  const visibleMutations = useMemo(() => mutations.filter((item) => [item.id, item.student, item.nis, item.type].join(' ').toLowerCase().includes(query.toLowerCase()) && (statusFilter === 'Semua' || item.status === statusFilter)), [mutations, query, statusFilter]);
+  const visibleMutations = useMemo(() => mutations.filter((item) => [item.id, item.date, item.student, item.studentName, item.nis, item.className, item.type, item.destination, item.reason].join(' ').toLowerCase().includes(query.toLowerCase())), [mutations, query]);
   const visibleLetters = useMemo(() => letters.filter((item) => item.direction === letterTab && [item.number, item.sender, item.subject].join(' ').toLowerCase().includes(query.toLowerCase()) && (statusFilter === 'Semua' || item.status === statusFilter)), [letters, letterTab, query, statusFilter]);
   const visibleAssets = useMemo(() => assets.filter((item) => [item.code, item.name, item.workshop, item.category].join(' ').toLowerCase().includes(query.toLowerCase()) && (assetCategory === 'Semua' || item.category === assetCategory) && (statusFilter === 'Semua' || item.condition === statusFilter)), [assets, query, assetCategory, statusFilter]);
   const visibleApplicants = useMemo(() => applicants.filter((item) => [item.id, item.fullName, item.nisn, item.origin, item.major].join(' ').toLowerCase().includes(query.toLowerCase()) && (applicantFilter === 'Semua' || item.status === applicantFilter)), [applicants, query, applicantFilter]);
@@ -1056,159 +1051,43 @@ export default function StaffTUPage() {
     );
   }
 
-  async function followUpApprovedMutation(record) {
-    if (!record || record.status !== 'Disetujui' || mutationFollowupBusy) return;
-    if (record.followUpStudentId) {
-      showNotice('Pengajuan mutasi ini sudah ditautkan ke Master Siswa dengan NIS ' + (record.nis || '—') + '.');
-      return;
-    }
-    if (studentDataStatus !== 'ready') {
-      showNotice('Data Master Siswa belum siap. Muat ulang data siswa sebelum menindaklanjuti mutasi.');
-      return;
-    }
-    const nis = String(record.nis || '').trim();
-    const type = String(record.type || '').trim().toLowerCase();
-    const isOutbound = type === 'pindah keluar' || type === 'keluar / lulus';
-    const isInbound = type === 'pindah masuk';
-    if (!isOutbound && !isInbound) {
-      showNotice('Jenis mutasi tidak dikenali. Tidak ada perubahan data yang dilakukan.');
-      return;
-    }
-    if (isOutbound && !nis) {
-      showNotice('NIS pada pengajuan mutasi keluar belum tersedia. Periksa dokumen sebelum menonaktifkan siswa.');
-      return;
-    }
-    const matches = nis
-      ? students.filter((item) => String(item.nis || '').trim() === nis)
-      : [];
-    const normalizeStudentName = (value) => String(value || '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('id-ID');
-    const inboundNameMatches = isInbound && !nis
-      ? students.filter((item) => normalizeStudentName(item.fullName) === normalizeStudentName(record.student || record.studentName))
-      : [];
-    if (matches.length > 1) {
-      showNotice('Ditemukan lebih dari satu siswa dengan NIS ' + nis + '. Periksa duplikasi Master Siswa terlebih dahulu.');
-      return;
-    }
-    if (isOutbound) {
-      const student = matches[0];
-      if (!student) {
-        showNotice('Siswa dengan NIS ' + nis + ' tidak ditemukan di Master Siswa. Periksa identitas sebelum menindaklanjuti.');
-        return;
-      }
-      const submittedName = String(record.student || record.studentName || '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('id-ID');
-      const masterName = String(student.fullName || '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('id-ID');
-      if (!submittedName || !masterName || submittedName !== masterName) {
-        showNotice('Nama pada pengajuan mutasi tidak sama dengan nama di Master Siswa untuk NIS ' + nis + '. Periksa dokumen dan identitas; siswa tidak dinonaktifkan.');
-        return;
-      }
-      const wasAlreadyInactive = student.status === 'Nonaktif';
-      const confirmation = wasAlreadyInactive
-        ? 'Siswa berikut sudah Nonaktif. Tautkan pengajuan mutasi ke arsip siswa yang ada tanpa mengubah status atau riwayatnya?\n\n'
-        : 'Nonaktifkan siswa berikut dan masukkan ke daftar Arsip Dokumen Siswa?\n\n';
-      if (!window.confirm(confirmation + student.fullName + '\nNIS: ' + student.nis + '\nJenis: ' + record.type + '\n\nData rapor dan riwayat akademik tetap disimpan.')) return;
-      setMutationFollowupBusy(true);
-      try {
-        const saved = await api.completeStaffTuOutboundMutation(record.id, token, wasAlreadyInactive);
-        const updated = mapStaffTuStudent(saved?.student || saved?.record?.student, studentClasses);
-        setStudents((items) => items.map((item) => String(item.id) === String(updated.id) ? updated : item));
-        let followupNote = '';
-        try {
-          const refreshed = await refreshMutations();
-          if (refreshed?.ok === false) followupNote = ' Daftar mutasi belum berhasil dimuat ulang.';
-        } catch (refreshError) {
-          followupNote = ' Daftar mutasi belum berhasil dimuat ulang.';
-        }
-        setDetail(null);
-        showNotice((wasAlreadyInactive
-          ? 'Pengajuan mutasi berhasil ditautkan ke arsip siswa ' + updated.fullName + '; status Nonaktif dan riwayat akademik tetap dipertahankan.'
-          : 'Mutasi selesai. Status ' + updated.fullName + ' menjadi Nonaktif dan pengajuan ditandai selesai; riwayat akademik tetap tersimpan.') + followupNote);
-      } catch (error) {
-        showNotice(error.message || 'Status siswa gagal diperbarui. Tidak ada perubahan yang dikonfirmasi.');
-      } finally {
-        setMutationFollowupBusy(false);
-      }
-      return;
-    }
-    if (!nis && inboundNameMatches.length > 1) {
-      showNotice('Ada beberapa siswa dengan nama yang sama, termasuk data Nonaktif. Cocokkan identitas dan NIS terlebih dahulu; sistem tidak akan memilih secara otomatis atau membuat data baru.');
-      return;
-    }
-    if (!nis && inboundNameMatches.length === 1 && inboundNameMatches[0].status !== 'Aktif') {
-      showNotice('Ditemukan data siswa dengan nama yang sama tetapi berstatus Nonaktif (NIS ' + (inboundNameMatches[0].nis || '—') + '). Periksa dan selesaikan status data tersebut terlebih dahulu; sistem tidak akan membuat siswa baru agar tidak terjadi duplikasi.');
-      return;
-    }
-    if (!nis && inboundNameMatches.length === 1) {
-      const candidate = inboundNameMatches[0];
-      if (!window.confirm('Ditemukan satu siswa dengan nama yang sama di Master Siswa. Tautkan pengajuan ini ke data berikut?\n\n' + candidate.fullName + '\nNIS: ' + candidate.nis + '\nKelas: ' + candidate.className)) return;
-      setMutationFollowupBusy(true);
-      let linkSaved = false;
-      let linkError = null;
-      try {
-        await api.linkStaffTuInboundMutationStudent(record.id, candidate.id, token);
-        linkSaved = true;
-      } catch (error) {
-        linkError = error;
-      }
-      let refreshed = null;
-      try {
-        refreshed = await refreshMutations();
-      } catch (refreshError) {
-        // Hindari mengubah error pemuatan ulang menjadi kegagalan transaksi.
-      }
-      const linked = refreshed?.items?.find((item) => String(item.id) === String(record.id));
-      if (linkSaved || linked?.followUpStudentId === candidate.id) {
-        setDetail(null);
-        showNotice('Pengajuan mutasi berhasil ditautkan ke siswa ' + candidate.fullName + ' (NIS ' + candidate.nis + ').' +
-          (refreshed ? '' : ' Daftar pengajuan belum berhasil dimuat ulang.'));
-      } else if (!refreshed) {
-        showNotice('Status tautan belum dapat dipastikan karena daftar mutasi gagal dimuat. Jangan ulangi pembuatan siswa; muat ulang data sebelum mencoba lagi.');
-      } else {
-        showNotice(linkError?.message || 'Tautan mutasi ke Master Siswa gagal disimpan.');
-      }
-      setMutationFollowupBusy(false);
-      return;
-    }
-    const existing = matches[0];
-    setDetail(null);
-    if (existing) {
-      const submittedName = String(record.student || record.studentName || '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('id-ID');
-      const masterName = String(existing.fullName || '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('id-ID');
-      if (!submittedName || !masterName || submittedName !== masterName) {
-        showNotice('NIS ' + nis + ' sudah terdaftar, tetapi nama pada pengajuan berbeda dengan Master Siswa. Periksa dokumen dan identitas sebelum mengubah data siswa.');
-        return;
-      }
-      openForm({
-        kind: 'student',
-        prefix: 'S',
-        title: 'Periksa Data Siswa Pindah Masuk',
-        fields: studentFormFields,
-        mode: 'edit',
-        record: existing,
-        mutationFollowup: record
-      });
-      showNotice('NIS dan nama siswa cocok dengan Master Siswa. Periksa dan lengkapi data yang ada; sistem tidak membuat NIS duplikat.');
-      return;
-    }
-    openForm({
-      kind: 'student',
-      prefix: 'S',
-      title: 'Lengkapi Data Siswa Pindah Masuk',
-      fields: studentFormFields,
-      mode: 'create',
-      record: { nis: nis, fullName: String(record.student || record.studentName || '').trim(), status: 'Aktif' },
-      mutationFollowup: record
-    });
-    showNotice('Lengkapi NIS, NISN, jenis kelamin, dan kelas sebelum menyimpan siswa pindah masuk ke Master Siswa.');
-  }
-
   function renderMutations() {
     return (
       <div className="space-y-4">
-        {moduleHeader('Mutasi Siswa', 'Pantau pengajuan Operator Dapodik serta bantu kelengkapan dokumen dan arsip mutasi.', null, null, ArrowLeftRight)}
+        {moduleHeader('Mutasi Siswa', 'Catat murid baru, pindah masuk, pindah keluar, dan keluar sekolah.', 'Tambah Data', () => startCreate('mutation'), ArrowLeftRight)}
+        {mutationsError && <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">{mutationsError}</div>}
         <div className="rounded-2xl border border-line bg-white p-4 shadow-sm">
-          <div className="mb-3 flex flex-col gap-2 sm:flex-row">{searchBar('Cari nama siswa atau nomor mutasi...')}<select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="field-control min-h-10 sm:w-52"><option>Semua</option><option>Menunggu Persetujuan Kepala TU</option><option>Disetujui</option><option>Perlu Dilengkapi</option><option>Ditolak</option></select></div>
-          <TableWrap><thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr>{['Nomor', 'Tanggal', 'Siswa', 'Jenis', 'Tujuan / asal', 'Status', 'Aksi'].map((x) => <th key={x} className="px-4 py-3">{x}</th>)}</tr></thead><tbody className="divide-y divide-line">{visibleMutations.map((item) => <tr key={item.id} className="hover:bg-slate-50/70"><td className="px-4 py-3 text-xs font-semibold text-slate-500">{item.id}</td><td className="px-4 py-3 whitespace-nowrap">{formatDate(item.date)}</td><td className="px-4 py-3 font-semibold text-ink">{item.student}<p className="text-[11px] font-normal text-muted">{item.nis} · {item.className}</p></td><td className="px-4 py-3">{item.type}</td><td className="px-4 py-3">{item.destination}</td><td className="px-4 py-3"><StatusPill value={item.status}/></td><td className="px-4 py-3 text-right"><button type="button" onClick={() => setDetail({ kind: 'mutation', record: item })} className="button-secondary min-h-8 gap-1 px-2.5 text-xs">Proses <ChevronRight size={13}/></button></td></tr>)}</tbody></TableWrap>
-          {!visibleMutations.length && <EmptyRows/>}
+          <div className="mb-3">{searchBar('Cari nama, NIS, tanggal, atau jenis pencatatan...')}</div>
+          <TableWrap>
+            <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+              <tr>{['Tanggal', 'Nama Siswa', 'NIS', 'Kelas', 'Jenis', 'Sekolah Asal / Tujuan', 'Keterangan', 'Aksi'].map((label) => <th key={label} className="px-4 py-3">{label}</th>)}</tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {visibleMutations.map((item) => (
+                <tr key={item.id} className="hover:bg-slate-50/70">
+                  <td className="whitespace-nowrap px-4 py-3">{formatDate(item.date)}</td>
+                  <td className="px-4 py-3 font-semibold text-ink">{item.student || item.studentName || '—'}</td>
+                  <td className="px-4 py-3 tabular-nums">{item.nis || '—'}</td>
+                  <td className="px-4 py-3">{item.className || '—'}</td>
+                  <td className="px-4 py-3">{item.type === 'Keluar / Lulus' ? 'Keluar Sekolah' : item.type || '—'}</td>
+                  <td className="px-4 py-3">{item.destination || '—'}</td>
+                  <td className="max-w-[260px] whitespace-normal px-4 py-3">{item.reason || '—'}</td>
+                  <td className="whitespace-nowrap px-4 py-3">
+                    <div className="flex items-center gap-1">
+                      <button type="button" onClick={() => editRecord('mutation', item)} className="icon-button" title="Edit catatan"><Pencil size={15}/></button>
+                      <button type="button" onClick={async () => {
+                        if (!window.confirm('Hapus catatan mutasi siswa ini?')) return;
+                        const result = await setMutations((items) => items.filter((row) => String(row.id) !== String(item.id)));
+                        if (!result?.ok) showNotice(result?.error || 'Catatan gagal dihapus.');
+                        else showNotice('Catatan berhasil dihapus.');
+                      }} className="icon-button text-rose-600" title="Hapus catatan"><Trash2 size={15}/></button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+              {!visibleMutations.length && <tr><td colSpan={8}><EmptyRows title="Belum ada catatan mutasi siswa."/></td></tr>}
+            </tbody>
+          </TableWrap>
         </div>
       </div>
     );
@@ -1319,24 +1198,6 @@ export default function StaffTUPage() {
     if (!detail) return null;
     const record = detail.record;
     const close = () => setDetail(null);
-    if (detail.kind === 'mutation') {
-      const type = String(record.type || '').trim().toLowerCase();
-      const isOutbound = type === 'pindah keluar' || type === 'keluar / lulus';
-      const isInbound = type === 'pindah masuk';
-      const recordNis = String(record.nis || '').trim();
-      const matches = recordNis ? students.filter((item) => String(item.nis || '').trim() === recordNis) : [];
-      const approved = record.status === 'Disetujui';
-      const alreadyFollowedUp = Boolean(record.followUpStudentId);
-      const followupLabel = alreadyFollowedUp ? 'Tindak Lanjut Selesai' : isOutbound
-        ? matches.length === 1 && matches[0].status === 'Nonaktif' ? 'Tautkan ke Arsip Siswa' : 'Konfirmasi Nonaktifkan Siswa'
-        : matches.length === 1 ? 'Periksa / Lengkapi Master Siswa' : 'Lengkapi & Tambah ke Master Siswa';
-      return <DetailModal title={record.student || record.studentName} subtitle={record.id + ' · ' + record.type} onClose={close} footer={<>
-        {approved && (isOutbound || isInbound) && !alreadyFollowedUp && <button type="button" disabled={mutationFollowupBusy || studentDataStatus !== 'ready' || matches.length > 1 || (isOutbound && matches.length !== 1)} onClick={() => followUpApprovedMutation(record)} className="button-primary min-h-10 disabled:cursor-not-allowed disabled:opacity-50">{mutationFollowupBusy ? 'Memproses…' : followupLabel}</button>}
-        {approved && alreadyFollowedUp && <span className="self-center text-xs font-semibold text-emerald-700">Tindak lanjut selesai · NIS {record.nis || '—'}</span>}
-        {!approved && <span className="self-center text-xs font-semibold text-amber-700">Menunggu persetujuan Kepala TU</span>}
-        <button type="button" onClick={close} className="button-secondary min-h-10">Tutup</button>
-      </>}><DetailLine label="Tanggal" value={formatDate(record.date)}/><DetailLine label="NIS / Kelas" value={record.nis + ' · ' + record.className}/><DetailLine label="Sekolah tujuan / asal" value={record.destination}/><DetailLine label="Orang tua / wali" value={record.parentName}/><DetailLine label="Surat permohonan" value={record.attachmentDocument?.url ? <a href={record.attachmentDocument.url} target="_blank" rel="noreferrer" className="font-semibold text-brand-700 underline">{record.attachmentDocument.name || record.attachmentName || 'Buka surat'}</a> : record.attachmentName || 'Belum diunggah'}/><DetailLine label="Alasan" value={record.reason}/><DetailLine label="Catatan Kepala TU" value={record.approvalNote}/><DetailLine label="Status" value={<StatusPill value={record.status}/>}/>{approved && isInbound && <p className="rounded-lg border border-blue-100 bg-blue-50 p-3 text-xs text-blue-800">{alreadyFollowedUp ? 'Data siswa sudah terhubung. NIS dan kelas Master Siswa tercatat pada pengajuan ini.' : matches.length === 1 ? 'NIS sudah ditemukan di Master Siswa. Data yang ada akan dibuka untuk diperiksa, bukan dibuat ulang.' : matches.length > 1 ? 'NIS ditemukan lebih dari satu kali. Selesaikan duplikasi terlebih dahulu.' : 'Lengkapi NISN, jenis kelamin, dan kelas sebelum membuat data Master Siswa.'}</p>}{approved && isOutbound && <p className="rounded-lg border border-amber-100 bg-amber-50 p-3 text-xs text-amber-800">Status siswa hanya diubah setelah Staf TU mengonfirmasi kecocokan NIS dan nama. Data rapor serta riwayat akademik tidak dihapus.</p>}</DetailModal>;
-    }
     if (detail.kind === 'applicant') {
       const current = applicants.find((item) => item.id === record.id) || record;
       const docLabels = [{ key: 'kk', label: 'Kartu Keluarga' }, { key: 'akta', label: 'Akta Kelahiran' }, { key: 'ijazah', label: 'Ijazah / SKL' }, { key: 'photo', label: 'Pas foto' }];
