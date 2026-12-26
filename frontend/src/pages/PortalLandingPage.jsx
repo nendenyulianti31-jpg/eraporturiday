@@ -131,9 +131,26 @@ export default function PortalLandingPage() {
   useEffect(() => {
     let active = true;
     api.getLoginSettings().then((result) => {
-      if (active) setPublicInfo(result || {});
+      if (!active) return;
+      setPublicInfo(result || {});
+      const favicon = document.getElementById('app-favicon');
+      const schoolLogo = String(result?.schoolLogoDataUrl || '');
+      if (favicon && schoolLogo.startsWith('data:image/')) {
+        favicon.href = schoolLogo;
+        favicon.type = schoolLogo.slice(5, schoolLogo.indexOf(';'));
+      } else if (favicon) {
+        favicon.href = '/favicon.svg?v=20261227';
+        favicon.type = 'image/svg+xml';
+      }
     }).catch(() => {
-      if (active) setPublicInfo(null);
+      if (active) {
+        setPublicInfo(null);
+        const favicon = document.getElementById('app-favicon');
+        if (favicon) {
+          favicon.href = '/favicon.svg?v=20261227';
+          favicon.type = 'image/svg+xml';
+        }
+      }
     });
     return () => { active = false; };
   }, []);
@@ -205,16 +222,7 @@ export default function PortalLandingPage() {
   }
   if (user) return <Navigate to={destinationFor(user)} replace />;
   if (portalContent.published === false && location.pathname !== '/login') {
-    return (
-      <main className="portal-page grid min-h-screen place-items-center px-5 py-12">
-        <section className="max-w-lg rounded-xl border border-line bg-white p-8 text-center shadow-sm">
-          <PortalLogo src={publicInfo?.schoolLogoDataUrl} name={schoolName} />
-          <h1 className="mt-5 text-2xl font-bold text-ink">Portal sedang diperbarui</h1>
-          <p className="mt-2 text-sm text-muted">Halaman informasi publik sedang dinonaktifkan sementara oleh Admin sekolah.</p>
-          <a className="portal-button portal-button-forest mt-5" href="/login">Masuk ke Portal SIAKAD <ArrowRight size={15} /></a>
-        </section>
-      </main>
-    );
+    return <Navigate to="/login" replace />;
   }
 
   function openModal(name, value) {
