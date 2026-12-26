@@ -3715,8 +3715,11 @@ function listSIAKADRecords_(data, user) {
     if (roles.indexOf('BENDAHARA') !== -1 && access.key === 'presensi.records' &&
         roles.indexOf('WAKA_KURIKULUM') === -1 && roles.indexOf('WAKA_KESISWAAN') === -1 &&
         roles.indexOf('WAKASEK_HUBIN') === -1 && roles.indexOf('WALI_KELAS') === -1) {
+      const username = String(user.username || '').trim().toLowerCase();
       records = records.filter(function (record) {
-        return ['GURU', 'DINAS'].indexOf(String(record.target || '').toUpperCase()) !== -1;
+        const own = String(record.username || '').trim().toLowerCase() === username ||
+          (roles.indexOf('SISWA') !== -1 && String(record.nis || '').trim().toLowerCase() === username);
+        return own || ['GURU', 'DINAS'].indexOf(String(record.target || '').toUpperCase()) !== -1;
       });
     }
     if (roles.indexOf('BENDAHARA') !== -1 && access.key === 'presensi.requests' &&
@@ -3734,7 +3737,9 @@ function listSIAKADRecords_(data, user) {
       records = records.filter(function (record) {
         return access.key === 'presensi.requests'
           ? String(record.personType || '').toUpperCase() !== 'SISWA'
-          : ['GURU', 'PEGAWAI', 'DINAS'].indexOf(String(record.personType || record.target || '').toUpperCase()) !== -1 ||
+          : String(record.username || '').trim().toLowerCase() === String(user.username || '').trim().toLowerCase() ||
+            (roles.indexOf('SISWA') !== -1 && String(record.nis || '').trim().toLowerCase() === String(user.username || '').trim().toLowerCase()) ||
+            ['GURU', 'PEGAWAI', 'DINAS'].indexOf(String(record.personType || record.target || '').toUpperCase()) !== -1 ||
             String(record.target || '').toUpperCase() === 'DINAS';
       });
     }
