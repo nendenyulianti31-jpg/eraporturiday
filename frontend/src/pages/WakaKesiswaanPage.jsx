@@ -314,7 +314,7 @@ export default function WakaKesiswaanPage() {
           <DataTable label="Ringkasan Kesiswaan" minWidth="650px">
             <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
               <tr>
-                {['Area', 'Jumlah Data', 'Perlu Perhatian', 'Keterangan', 'Aksi'].map((label) => <th key={label} className="px-3 py-3">{label}</th>)}
+                {['Area', 'Jumlah Data', 'Perlu Perhatian', 'Keterangan'].map((label) => <th key={label} className="px-3 py-3">{label}</th>)}
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
@@ -324,7 +324,6 @@ export default function WakaKesiswaanPage() {
                   <td className="px-3 py-3 tabular-nums">{item.total}</td>
                   <td className="px-3 py-3 tabular-nums">{item.attention}</td>
                   <td className="px-3 py-3 text-muted">{item.detail}</td>
-                  <td className="px-3 py-3"><button type="button" onClick={() => setModule(item.action)} className="whitespace-nowrap font-semibold text-brand-700 hover:underline">Buka data</button></td>
                 </tr>
               ))}
             </tbody>
@@ -552,7 +551,7 @@ export default function WakaKesiswaanPage() {
     <div className="mx-auto w-full max-w-7xl space-y-5">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <h1 className="text-2xl font-bold tracking-tight text-ink">{selected?.title || 'Ringkasan Kesiswaan'}</h1>
-        {selected && <button type="button" onClick={() => setModule('')} className="button-secondary min-h-10 self-start">Kembali</button>}
+        
       </header>
       {notice && <div role="status" className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"><CheckCircle2 size={16}/>{notice}</div>}
       {!selected ? renderDashboard() : <section>{activeModule === 'kedisiplinan' && renderDiscipline()}{activeModule === 'ekstrakurikuler' && renderExtracurricular()}{activeModule === 'ppdb' && renderPpdb()}{activeModule === 'rekomendasi-bk' && renderBkRecommendations()}</section>}
