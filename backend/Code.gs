@@ -3049,7 +3049,7 @@ function getAttendancePerson_(data, user, target) {
     };
   }
 
-  if (roles.indexOf('SISWA') !== -1 && !userIsAdmin) {
+  if (roles.indexOf('SISWA') !== -1 && !userIsAdmin && !mayManageOthers) {
     if (['SISWA', 'MAPEL', 'PKL'].indexOf(attendanceTarget) === -1) {
       throw apiError_('FORBIDDEN', 'Akun siswa tidak dapat mengisi presensi pegawai.');
     }
