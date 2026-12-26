@@ -129,7 +129,7 @@ export default function StudentAccountsPreview({ students = [], classes = [], us
       setInitialPassword('');
       await onProvisioned();
       const skipped = Array.isArray(result?.skipped) ? result.skipped.length : 0;
-      setNotice((result?.created || 0) + ' akun siswa berhasil dibuat di Google Sheets.' +
+      setNotice((result?.created || 0) + ' akun siswa berhasil dibuat.' +
         (skipped ? ' ' + skipped + ' akun dilewati karena sudah terdaftar.' : '') +
         ' Username menggunakan NIS dan akun wajib mengganti password saat login pertama.');
     } catch (failure) {
@@ -150,7 +150,7 @@ export default function StudentAccountsPreview({ students = [], classes = [], us
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat label="Siswa aktif" value={analysis.length} helper="Dibaca dari master Google Sheets" icon={Users}/>
+        <Stat label="Siswa aktif" value={analysis.length} helper="Dibaca dari master SIAKAD" icon={Users}/>
         <Stat label="Siap dibuat" value={readyRows.length} helper="NIS unik dan kelas terisi" icon={CheckCircle2} tone="green"/>
         <Stat label="Akun sudah ada" value={generatedRows.length} helper="Ditemukan pada daftar Users" icon={KeyRound} tone="blue"/>
         <Stat label="Perlu diperiksa" value={blockedRows} helper="Data tidak lengkap atau bentrok" icon={AlertTriangle} tone="amber"/>
@@ -202,10 +202,10 @@ export default function StudentAccountsPreview({ students = [], classes = [], us
           <header className="flex items-center justify-between border-b border-line px-5 py-4"><div><h3 className="text-base font-bold text-ink">Buat akun siswa</h3><p className="mt-1 text-xs text-muted">{readyRows.length} siswa siap diproses.</p></div><button type="button" className="icon-button" onClick={() => setCreateModal(false)} disabled={saving} aria-label="Tutup"><X size={18}/></button></header>
           <div className="space-y-3 p-5">
             <label className="block"><span className="form-label">Password awal bersama *</span><input type="password" autoComplete="new-password" minLength={8} required value={initialPassword} onChange={(event) => setInitialPassword(event.target.value)} className="field-control min-h-11" placeholder="Minimal 8 karakter"/></label>
-            <p className="rounded-xl bg-canvas p-3 text-xs leading-5 text-muted">Username setiap siswa adalah NIS. Password di-hash sebelum disimpan di Google Sheets; nilai teks password tidak disimpan sebagai data akun. Semua siswa wajib mengganti password saat login pertama.</p>
+            <p className="rounded-xl bg-canvas p-3 text-xs leading-5 text-muted">Username setiap siswa adalah NIS. Password di-hash sebelum disimpan; nilai teks password tidak disimpan sebagai data akun. Semua siswa wajib mengganti password saat login pertama.</p>
             {error && <p role="alert" className="text-xs text-rose-700">{error}</p>}
           </div>
-          <footer className="flex justify-end gap-2 border-t border-line bg-slate-50 px-5 py-4"><button type="button" onClick={() => setCreateModal(false)} disabled={saving} className="button-secondary min-h-10">Batal</button><button type="submit" disabled={saving || initialPassword.length < 8} className="button-primary min-h-10 disabled:opacity-50">{saving ? 'Membuat akun…' : 'Buat akun di Google Sheets'}</button></footer>
+          <footer className="flex justify-end gap-2 border-t border-line bg-slate-50 px-5 py-4"><button type="button" onClick={() => setCreateModal(false)} disabled={saving} className="button-secondary min-h-10">Batal</button><button type="submit" disabled={saving || initialPassword.length < 8} className="button-primary min-h-10 disabled:opacity-50">{saving ? 'Membuat akun…' : 'Buat akun'}</button></footer>
         </form>
       </div>}
     </section>
