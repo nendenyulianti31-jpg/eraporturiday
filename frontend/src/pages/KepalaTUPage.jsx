@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../AuthContext.jsx';
 import { api } from '../api.js';
@@ -112,6 +112,7 @@ export default function KepalaTUPage() {
   const [query,setQuery]=useState('');
   const [status,setStatus]=useState('Semua');
   const [selected,setSelected]=useState(null);
+  const [decisionPrompt,setDecisionPrompt]=useState(null);
   const [taskModal,setTaskModal]=useState(false);
   const [taskForm,setTaskForm]=useState({ title:'', assignee:'Staf TU', unit:'Data Master', due:'', priority:'Normal', detail:'' });
   const [letterModal,setLetterModal]=useState(false);
@@ -152,17 +153,12 @@ export default function KepalaTUPage() {
       setSelected(null); return;
     }
     if (applicants.some((item) => item.id === id)) {
-      const approvalNote = ['Ditolak', 'Perlu Dilengkapi'].includes(next)
-        ? String(window.prompt(
-          next === 'Ditolak'
-            ? 'Tuliskan alasan penolakan pendaftar SPMB:'
-            : 'Tuliskan berkas atau perbaikan yang harus dilengkapi:',
-          ''
-        ) || '').trim()
-        : '';
-      if (['Ditolak', 'Perlu Dilengkapi'].includes(next) && !approvalNote) return;
+      if (['Ditolak', 'Perlu Dilengkapi'].includes(next)) {
+        setDecisionPrompt({ id, next, note: '' });
+        return;
+      }
       const result = await setApplicants((items) => items.map((item) => item.id === id ? {
-        ...item, status: next, approvalNote,
+        ...item, status: next, approvalNote: '',
         decidedAt: new Date().toISOString(),
         decidedBy: user?.fullName || user?.username || 'Kepala TU'
       } : item));
@@ -171,6 +167,22 @@ export default function KepalaTUPage() {
     }
     const result = await setRows((items) => items.map((item) => item.id === id ? { ...item, status: next, updatedAt: new Date().toISOString() } : item));
     if (!result?.ok) return;
+    setSelected(null);
+  };
+
+  const saveApplicantDecision = async (event) => {
+    event.preventDefault();
+    if (!decisionPrompt || !String(decisionPrompt.note || '').trim()) return;
+    const approvalNote = String(decisionPrompt.note).trim();
+    const result = await setApplicants((items) => items.map((item) => item.id === decisionPrompt.id ? {
+      ...item,
+      status: decisionPrompt.next,
+      approvalNote,
+      decidedAt: new Date().toISOString(),
+      decidedBy: user?.fullName || user?.username || 'Kepala TU'
+    } : item));
+    if (!result?.ok) return;
+    setDecisionPrompt(null);
     setSelected(null);
   };
 
@@ -260,6 +272,47 @@ export default function KepalaTUPage() {
     setLetterModal(false);
     setSelected(record);
   };
+  const hasOpenModal = Boolean(taskModal || letterModal || selected || decisionPrompt);
+  useEffect(() => {
+    if (!hasOpenModal) return undefined;
+    const previousOverflow = document.body.style.overflow;
+    const previousFocus = document.activeElement;
+    document.body.style.overflow = 'hidden';
+    const focusTopModal = () => {
+      const panels = [...document.querySelectorAll('.kepalatu-modal-panel')];
+      const panel = panels[panels.length - 1];
+      const target = panel?.querySelector('[autofocus], input:not([type="hidden"]), select, textarea, button');
+      target?.focus();
+    };
+    const frame = window.requestAnimationFrame(focusTopModal);
+    const onKeyDown = (event) => {
+      const panels = [...document.querySelectorAll('.kepalatu-modal-panel')];
+      const panel = panels[panels.length - 1];
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        if (decisionPrompt) setDecisionPrompt(null);
+        else if (taskModal) setTaskModal(false);
+        else if (letterModal) setLetterModal(false);
+        else if (selected) setSelected(null);
+        return;
+      }
+      if (event.key !== 'Tab' || !panel) return;
+      const items = [...panel.querySelectorAll('button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [href], [tabindex]:not([tabindex="-1"])')];
+      if (!items.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener('keydown', onKeyDown);
+      document.body.style.overflow = previousOverflow;
+      previousFocus?.focus?.();
+    };
+  }, [hasOpenModal, taskModal, letterModal, selected?.id, decisionPrompt?.id]);
+
   const title=current?.title||'Ringkasan Kepala TU';
 
   return <div className="mx-auto w-full max-w-7xl space-y-5">
@@ -307,10 +360,10 @@ export default function KepalaTUPage() {
       <div className="overflow-x-auto"><table className="w-full min-w-[760px] text-left text-sm"><thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-muted"><tr>{(current.columns||[]).map(x=><th key={x} className="px-3 py-3">{x}</th>)}<th className="px-3 py-3 text-right">Aksi</th></tr></thead><tbody className="divide-y divide-line">{visible.map(r=><tr key={r.id} className="hover:bg-slate-50/70">{rowCells(r,module).map((cell,i)=><td key={i} className="px-3 py-3">{i===rowCells(r,module).length-1?<Pill value={cell}/>:cell}</td>)}<td className="px-3 py-3 text-right"><button onClick={()=>setSelected(r)} className="icon-button" title="Tinjau detail"><Eye size={16}/></button></td></tr>)}</tbody></table></div>
       {!visible.length&&<div className="py-12 text-center text-sm text-muted">Tidak ada data yang cocok.</div>}
     </section>}
-    {taskModal&&<div className="fixed inset-0 z-[86] flex items-center justify-center bg-slate-950/50 p-4" onMouseDown={(event)=>{if(event.target===event.currentTarget)setTaskModal(false);}}>
-      <form onSubmit={saveTask} className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
-        <div className="flex items-center justify-between border-b border-line p-5"><div><p className="text-xs font-semibold text-brand-700">MONITORING TATA USAHA</p><h2 className="mt-1 text-lg font-bold">Tugaskan Pekerjaan</h2></div><button type="button" onClick={()=>setTaskModal(false)} className="icon-button" aria-label="Tutup"><X size={18}/></button></div>
-        <div className="grid gap-3 p-5 sm:grid-cols-2">
+    {taskModal&&<div className="kepalatu-modal-overlay z-[86]" onMouseDown={(event)=>{if(event.target===event.currentTarget)setTaskModal(false);}}>
+      <form onSubmit={saveTask} className="kepalatu-modal-panel">
+        <div className="kepalatu-modal-header flex items-center justify-between gap-3 border-b border-line"><div className="min-w-0"><p className="text-xs font-semibold text-brand-700">MONITORING TATA USAHA</p><h2 className="mt-1 text-lg font-bold">Tugaskan Pekerjaan</h2></div><button type="button" onClick={()=>setTaskModal(false)} className="icon-button" aria-label="Tutup"><X size={18}/></button></div>
+        <div className="kepalatu-modal-content grid gap-3 sm:grid-cols-2">
           <label className="block sm:col-span-2"><span className="form-label">Nama pekerjaan *</span><input required value={taskForm.title} onChange={(event)=>setTaskForm((old)=>({...old,title:event.target.value}))} className="field-control min-h-10" placeholder="Contoh: Pembaruan data GTK"/></label>
           <label className="block"><span className="form-label">Penanggung jawab *</span><select value={taskForm.assignee} onChange={(event)=>setTaskForm((old)=>({...old,assignee:event.target.value}))} className="field-control min-h-10"><option>Staf TU</option><option>Operator Dapodik</option><option>Petugas Persuratan</option><option>Petugas Inventaris</option><option>Petugas SPMB</option></select></label>
           <label className="block"><span className="form-label">Unit pekerjaan</span><select value={taskForm.unit} onChange={(event)=>setTaskForm((old)=>({...old,unit:event.target.value}))} className="field-control min-h-10">{['Data Master','Data GTK','Surat Menyurat','Inventaris Sarpras','SPMB','Kepegawaian & Arsip','Lainnya'].map((unit)=><option key={unit}>{unit}</option>)}</select></label>
@@ -318,13 +371,13 @@ export default function KepalaTUPage() {
           <label className="block"><span className="form-label">Prioritas</span><select value={taskForm.priority} onChange={(event)=>setTaskForm((old)=>({...old,priority:event.target.value}))} className="field-control min-h-10"><option>Normal</option><option>Tinggi</option><option>Mendesak</option></select></label>
           <label className="block sm:col-span-2"><span className="form-label">Instruksi pekerjaan</span><textarea rows={3} value={taskForm.detail} onChange={(event)=>setTaskForm((old)=>({...old,detail:event.target.value}))} className="field-control min-h-24 resize-y" placeholder="Tuliskan instruksi, berkas yang harus diperiksa, atau hasil yang diharapkan."/></label>
         </div>
-        <div className="flex justify-end gap-2 border-t border-line bg-slate-50 p-4"><button type="button" onClick={()=>setTaskModal(false)} className="button-secondary min-h-10">Batal</button><button type="submit" className="button-primary min-h-10">Simpan & Tugaskan</button></div>
+        <div className="kepalatu-modal-footer flex justify-end gap-2 border-t border-line bg-slate-50"><button type="button" onClick={()=>setTaskModal(false)} className="button-secondary min-h-10">Batal</button><button type="submit" className="button-primary min-h-10">Simpan & Tugaskan</button></div>
       </form>
     </div>}
-    {letterModal&&<div className="fixed inset-0 z-[85] flex items-center justify-center bg-slate-950/50 p-4" onMouseDown={(event)=>{if(event.target===event.currentTarget)setLetterModal(false);}}>
-      <form onSubmit={saveLetter} className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
-        <div className="flex items-center justify-between border-b border-line p-5"><div><p className="text-xs font-semibold text-brand-700">PERSURATAN KEPALA TU</p><h2 className="mt-1 text-lg font-bold">Buat Surat dari Template</h2></div><button type="button" onClick={()=>setLetterModal(false)} className="icon-button" aria-label="Tutup"><X size={18}/></button></div>
-        <div className="grid gap-3 p-5 sm:grid-cols-2">
+    {letterModal&&<div className="kepalatu-modal-overlay z-[85]" onMouseDown={(event)=>{if(event.target===event.currentTarget)setLetterModal(false);}}>
+      <form onSubmit={saveLetter} className="kepalatu-modal-panel kepalatu-modal-wide">
+        <div className="kepalatu-modal-header flex items-center justify-between gap-3 border-b border-line"><div className="min-w-0"><p className="text-xs font-semibold text-brand-700">PERSURATAN KEPALA TU</p><h2 className="mt-1 text-lg font-bold">Buat Surat dari Template</h2></div><button type="button" onClick={()=>setLetterModal(false)} className="icon-button" aria-label="Tutup"><X size={18}/></button></div>
+        <div className="kepalatu-modal-content grid gap-3 sm:grid-cols-2">
           <label className="block"><span className="form-label">Kategori Surat</span><select value={letterCategory} onChange={(event)=>{const next=event.target.value;setLetterCategory(next);const group=LETTER_CATEGORIES.find((item)=>item.label===next);const first=group?.items[0];setLetterType(first?.[0]||'');setLetterRequiresSignature(Boolean(first?.[1]));}} className="field-control min-h-10">{LETTER_CATEGORIES.map((item)=><option key={item.label}>{item.label}</option>)}</select></label>
           <label className="block"><span className="form-label">Jenis Surat</span><select value={letterType} onChange={(event)=>{setLetterType(event.target.value);const group=LETTER_CATEGORIES.find((item)=>item.label===letterCategory);setLetterRequiresSignature(Boolean(group?.items.find((item)=>item[0]===event.target.value)?.[1]));}} className="field-control min-h-10">{(LETTER_CATEGORIES.find((item)=>item.label===letterCategory)?.items||[]).map(([label])=><option key={label}>{label}</option>)}</select></label>
           <label className="block"><span className="form-label">Tanggal Surat</span><input required type="date" value={letterFields.date} onChange={(event)=>setLetterFields((old)=>({...old,date:event.target.value}))} className="field-control min-h-10"/></label>
@@ -336,18 +389,18 @@ export default function KepalaTUPage() {
           {letterBranding.schoolStamp?.url&&<label className="flex items-center gap-3 rounded-xl border border-line px-3 py-3 text-sm sm:col-span-2"><input type="checkbox" checked={includeStamp} onChange={(event)=>setIncludeStamp(event.target.checked)} className="h-4 w-4 rounded border-line text-brand-600"/><span><strong>Sertakan cap sekolah</strong><span className="mt-0.5 block text-xs text-muted">Opsional untuk surat ini saja.</span></span></label>}
           <div className="rounded-xl bg-slate-50 p-3 text-xs text-muted sm:col-span-2">Nomor surat dibuat otomatis sebagai nomor draft preview. Perlu tanda tangan Kepala Sekolah: {letterRequiresSignature?'Ya':'Tidak'}. Kop surat dan tanda tangan akan digunakan pada hasil cetak; cap mengikuti pilihan di atas.</div>
         </div>
-        <div className="flex justify-end gap-2 border-t border-line bg-slate-50 p-4"><button type="button" onClick={()=>setLetterModal(false)} className="button-secondary min-h-10">Batal</button><button type="submit" className="button-primary min-h-10">Simpan Draft Surat</button></div>
+        <div className="kepalatu-modal-footer flex justify-end gap-2 border-t border-line bg-slate-50"><button type="button" onClick={()=>setLetterModal(false)} className="button-secondary min-h-10">Batal</button><button type="submit" className="button-primary min-h-10">Simpan Draft Surat</button></div>
       </form>
     </div>}
-    {selected&&<div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/50 p-4" onMouseDown={e=>{if(e.target===e.currentTarget)setSelected(null);}}>
-      <section role="dialog" aria-modal="true" className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
-        <div className="flex items-start justify-between border-b border-line p-5"><div><p className="text-xs font-semibold text-brand-700">{selected.id}</p><h2 className="mt-1 text-lg font-bold">{selected.title}</h2></div><button onClick={()=>setSelected(null)} className="icon-button" aria-label="Tutup"><X size={18}/></button></div>
-        <div className="space-y-3 p-5 text-sm"><p><span className="text-muted">Penanggung jawab: </span><strong>{selected.assignee || selected.owner}</strong></p><p><span className="text-muted">Unit: </span><strong>{selected.unit}</strong></p><p><span className="text-muted">Tanggal: </span><strong>{selected.date}</strong></p><p><span className="text-muted">Tenggat: </span><strong>{selected.due}</strong></p>{selected.module==='monitoring'&&<><p><span className="text-muted">Prioritas: </span><strong>{selected.priority}</strong></p><p><span className="text-muted">Ditugaskan oleh: </span><strong>{selected.assignedBy || 'Kepala TU'}</strong></p></>}<p><span className="text-muted">Detail: </span>{selected.detail}</p>{selected.source==='operator-dapodik'&&<><p><span className="text-muted">NIS: </span><strong>{selected.nis||'—'}</strong></p><p><span className="text-muted">Nama orang tua / wali: </span><strong>{selected.parentName||'—'}</strong></p><p><span className="text-muted">Sekolah asal / tujuan: </span><strong>{selected.destination||'—'}</strong></p><p><span className="text-muted">Surat permohonan: </span><strong className="break-all">{selected.attachmentName||'Nama berkas tidak tercatat'}</strong></p></>}
+    {selected&&<div className="kepalatu-modal-overlay z-[80]" onMouseDown={e=>{if(e.target===e.currentTarget)setSelected(null);}}>
+      <section role="dialog" aria-modal="true" className="kepalatu-modal-panel kepalatu-modal-detail">
+        <div className="kepalatu-modal-header flex items-start justify-between gap-3 border-b border-line"><div className="min-w-0"><p className="text-xs font-semibold text-brand-700">{selected.id}</p><h2 className="mt-1 text-lg font-bold">{selected.title}</h2></div><button onClick={()=>setSelected(null)} className="icon-button" aria-label="Tutup"><X size={18}/></button></div>
+        <div className="kepalatu-modal-content space-y-3 text-sm"><p><span className="text-muted">Penanggung jawab: </span><strong>{selected.assignee || selected.owner}</strong></p><p><span className="text-muted">Unit: </span><strong>{selected.unit}</strong></p><p><span className="text-muted">Tanggal: </span><strong>{selected.date}</strong></p><p><span className="text-muted">Tenggat: </span><strong>{selected.due}</strong></p>{selected.module==='monitoring'&&<><p><span className="text-muted">Prioritas: </span><strong>{selected.priority}</strong></p><p><span className="text-muted">Ditugaskan oleh: </span><strong>{selected.assignedBy || 'Kepala TU'}</strong></p></>}<p><span className="text-muted">Detail: </span>{selected.detail}</p>{selected.source==='operator-dapodik'&&<><p><span className="text-muted">NIS: </span><strong>{selected.nis||'—'}</strong></p><p><span className="text-muted">Nama orang tua / wali: </span><strong>{selected.parentName||'—'}</strong></p><p><span className="text-muted">Sekolah asal / tujuan: </span><strong>{selected.destination||'—'}</strong></p><p><span className="text-muted">Surat permohonan: </span><strong className="break-all">{selected.attachmentName||'Nama berkas tidak tercatat'}</strong></p></>}
           {selected.module==='mutasi'&&<><p><span className="text-muted">Tanggal: </span><strong>{selected.date||'—'}</strong></p><p><span className="text-muted">Nama siswa: </span><strong>{selected.student||selected.studentName||'—'}</strong></p><p><span className="text-muted">Jenis: </span><strong>{normalizeMutationType(selected.type)||'—'}</strong></p><p><span className="text-muted">NIS / Kelas: </span><strong>{(selected.nis||'—')+' · '+(selected.className||'—')}</strong></p><p><span className="text-muted">Sekolah asal / tujuan: </span><strong>{selected.destination||'—'}</strong></p><p><span className="text-muted">Keterangan: </span><strong>{selected.reason||'—'}</strong></p></>}
           {selected.source==='staff-tu'&&selected.requestType==='ppdb'&&<><p><span className="text-muted">NISN: </span><strong>{selected.nisn||'—'}</strong></p><p><span className="text-muted">Asal sekolah: </span><strong>{selected.origin||'—'}</strong></p><p><span className="text-muted">Pilihan jurusan: </span><strong>{selected.major||'—'}</strong></p><p><span className="text-muted">Kontak orang tua: </span><strong>{selected.phone||'—'}</strong></p><p><span className="text-muted">Checklist berkas: </span><strong>{['kk','akta','ijazah','photo'].filter((key)=>selected.docs?.[key]).length}/4 lengkap</strong></p><div className="space-y-1"><span className="text-muted">Berkas:</span>{[['kk','Kartu Keluarga'],['akta','Akta Kelahiran'],['ijazah','Ijazah / SKL'],['photo','Pas Foto']].map(([key,label])=>{const file=(selected.docFiles||selected.documentNames||{})[key];return file?.url?<a key={key} href={file.url} target="_blank" rel="noreferrer" className="block font-semibold text-brand-700 underline">{label}: {file.name}</a>:<span key={key} className="block text-xs text-muted">{label}: {file?.name||'Belum tercatat'}</span>;})}</div></>}
           {selected.source==='waka-kesiswaan'&&selected.requestType==='rekomendasi-bk'&&<><p><span className="text-muted">Nomor rekomendasi BK: </span><strong>{selected.recommendationNo||'—'}</strong></p><p><span className="text-muted">Nama siswa: </span><strong>{selected.student||'—'}</strong></p><p><span className="text-muted">NIS / Kelas: </span><strong>{(selected.nis||'—')+' · '+(selected.className||'—')}</strong></p><p><span className="text-muted">Jenis rekomendasi: </span><strong>{selected.type||'—'}</strong></p><p><span className="text-muted">Dasar: </span><strong>{selected.reason||'—'}</strong></p><p><span className="text-muted">Rekomendasi Guru BK: </span><strong>{selected.recommendation||'—'}</strong></p><p className="rounded-lg bg-slate-50 p-3 text-xs text-muted">Kepala TU memproses surat resmi dan nomor surat. Nomor rekomendasi BK bukan nomor surat sekolah.</p></>}
           {selected.source==='staff-tu'&&selected.decisionNote&&<p className="rounded-lg bg-amber-50 p-3 text-xs text-amber-800"><strong>Catatan keputusan:</strong> {selected.decisionNote}</p>}{selected.module==='surat'&&<><p><span className="text-muted">Kategori: </span><strong>{selected.letterCategory}</strong></p><p><span className="text-muted">Nomor draft: </span><strong>{selected.number}</strong></p><p><span className="text-muted">Penerima: </span><strong>{selected.recipient}</strong></p></>}<p><span className="text-muted">Status: </span><Pill value={selected.status}/></p></div>
-        <div className="flex flex-wrap justify-end gap-2 border-t border-line bg-slate-50 p-4">
+        <div className="kepalatu-modal-footer flex flex-wrap justify-end gap-2 border-t border-line bg-slate-50">
           <button onClick={()=>setSelected(null)} className="button-secondary min-h-10">Tutup</button>
           {selected.source==='waka-kesiswaan'&&selected.requestType==='rekomendasi-bk'&&selected.status==='Disetujui'&&<button onClick={()=>{setSelected(null);open('surat');}} className="button-primary min-h-10 gap-2"><FileText size={15}/>Buka Persuratan Kepala TU</button>}
           {selected.module==='surat'&&selected.status==='Draft'&&<button onClick={()=>updateStatus(selected.id,selected.requiresPrincipalSignature?'Menunggu TTD Kepala Sekolah':'Terbit')} className="button-primary min-h-10 gap-2"><Check size={15}/>{selected.requiresPrincipalSignature?'Ajukan TTD Kepala Sekolah':'Terbitkan Surat'}</button>}{selected.module==='surat'&&selected.status==='Menunggu TTD Kepala Sekolah'&&<><span className="self-center text-xs font-semibold text-amber-700">Menunggu tanda tangan Kepala Sekolah</span><button onClick={()=>updateStatus(selected.id,'Terbit')} className="button-primary min-h-10 gap-2"><Check size={15}/>Konfirmasi TTD & Terbitkan</button></>}{selected.module==='surat'&&selected.status==='Terbit'&&<button onClick={()=>setPrintLetter(selected)} className="button-secondary min-h-10 gap-2"><FileText size={15}/>Pratinjau & Cetak Surat</button>}{selected.source==='staff-tu'&&selected.requestType==='ppdb'&&['persetujuan','ppdb'].includes(selected.module)&&(selected.status.includes('Menunggu')||selected.status.includes('Pending'))&&<><button onClick={()=>updateStatus(selected.id,'Perlu Dilengkapi')} className="button-secondary min-h-10 gap-2"><X size={15}/>Minta Perbaikan</button><button onClick={()=>updateStatus(selected.id,'Disetujui')} className="button-primary min-h-10 gap-2"><Check size={15}/>Setujui Verifikasi</button></>}
@@ -357,6 +410,21 @@ export default function KepalaTUPage() {
           {!selected.status.includes('Menunggu')&&!selected.status.includes('Pending')&&selected.module!=='surat'&&selected.module!=='monitoring'&&selected.module!=='mutasi'&&selected.module!=='persetujuan'&&<button onClick={()=>updateStatus(selected.id,'Selesai')} className="button-primary min-h-10 gap-2"><CheckCircle2 size={15}/>Tandai Selesai</button>}
         </div>
       </section>
+    </div>}
+    {decisionPrompt&&<div className="kepalatu-modal-overlay z-[95]" onMouseDown={(event)=>{if(event.target===event.currentTarget)setDecisionPrompt(null);}}>
+      <form onSubmit={saveApplicantDecision} className="kepalatu-modal-panel kepalatu-modal-note">
+        <div className="kepalatu-modal-header flex items-start justify-between gap-3 border-b border-line">
+          <div className="min-w-0"><p className="text-xs font-semibold text-brand-700">VERIFIKASI SPMB</p><h2 className="mt-1 text-lg font-bold text-ink">{decisionPrompt.next==='Ditolak'?'Alasan Penolakan Pendaftar':'Berkas / Perbaikan yang Harus Dilengkapi'}</h2><p className="mt-1 text-xs leading-5 text-muted">Catatan ini akan disimpan bersama keputusan verifikasi.</p></div>
+          <button type="button" onClick={()=>setDecisionPrompt(null)} className="icon-button shrink-0" aria-label="Tutup"><X size={18}/></button>
+        </div>
+        <div className="kepalatu-modal-content">
+          <label className="block"><span className="form-label">Catatan keputusan *</span><textarea required rows={5} autoFocus value={decisionPrompt.note} onChange={(event)=>setDecisionPrompt((old)=>({...old,note:event.target.value}))} className="field-control min-h-32 resize-y" placeholder={decisionPrompt.next==='Ditolak'?'Tuliskan alasan penolakan secara jelas…':'Tuliskan dokumen atau perbaikan yang perlu dilengkapi…'}/></label>
+        </div>
+        <div className="kepalatu-modal-footer flex justify-end gap-2 border-t border-line bg-slate-50">
+          <button type="button" onClick={()=>setDecisionPrompt(null)} className="button-secondary min-h-10">Batal</button>
+          <button type="submit" className="button-primary min-h-10">Simpan Keputusan</button>
+        </div>
+      </form>
     </div>}
     {printLetter&&<>
       <style>{`@page{size:A4;margin:20mm 25mm;} .letter-print-root{position:fixed;left:-120vw;top:0;width:210mm;background:#fff;color:#000;} .letter-print-document{font-family:'Times New Roman',Times,serif;font-size:12pt;line-height:1.5;color:#000;} .letter-print-document img{max-width:100%;} @media print{html,body{background:#fff!important;}body *{visibility:hidden!important;}.letter-print-root,.letter-print-root *{visibility:visible!important;}.letter-print-root{display:block!important;position:absolute!important;left:0!important;top:0!important;width:100%!important;margin:0!important;padding:0!important;background:#fff!important;}.letter-print-document{font-family:'Times New Roman',Times,serif!important;font-size:12pt!important;line-height:1.5!important;color:#000!important;}.letter-print-document .letter-body{white-space:pre-wrap;}.letter-print-document .letter-head-img{display:block;width:100%;max-height:38mm;object-fit:contain;margin:0 auto 8mm;}.letter-print-document .letter-signature{height:26mm;max-width:42mm;object-fit:contain;}.letter-print-document .letter-stamp{position:absolute;right:22mm;bottom:7mm;width:28mm;height:28mm;object-fit:contain;opacity:.9;}.letter-print-document .letter-sign-area{position:relative;min-height:55mm;page-break-inside:avoid;}`}</style>
