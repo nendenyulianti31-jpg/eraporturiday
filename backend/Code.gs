@@ -3720,6 +3720,7 @@ function listSIAKADRecords_(data, user) {
       !hasOtherModuleReadRole) {
     const username = String(user.username || '').trim().toLowerCase();
     const student = getStudentRecordForAccount_(user);
+    const studentId = String(student && student.studentId || '').trim();
     const classId = String(student && student.classId || '');
     if (access.key === 'presensi.records' || access.key === 'presensi.requests') {
       records = records.filter(function (record) {
@@ -3735,14 +3736,20 @@ function listSIAKADRecords_(data, user) {
       const homeroomClassIds = homeroomClasses.map(function (item) { return String(item.classId || ''); });
       const homeroomClassNames = homeroomClasses.map(function (item) { return String(item.className || '').trim().toLowerCase(); });
       records = records.filter(function (record) {
-        const studentOwns = String(record.username || '').trim().toLowerCase() === username;
+        const recordStudentId = String(record.studentId || '').trim();
+        const studentOwns = recordStudentId
+          ? Boolean(studentId) && recordStudentId === studentId
+          : String(record.username || '').trim().toLowerCase() === username;
         const homeroomOwns = homeroomClassIds.indexOf(String(record.classId || '')) !== -1 ||
           homeroomClassNames.indexOf(String(record.className || '').trim().toLowerCase()) !== -1;
         return studentOwns || homeroomOwns;
       });
     } else if (access.key === 'siswa.learningSubmissions') {
       records = records.filter(function (record) {
-        const studentOwns = String(record.username || '').trim().toLowerCase() === username;
+        const recordStudentId = String(record.studentId || '').trim();
+        const studentOwns = recordStudentId
+          ? Boolean(studentId) && recordStudentId === studentId
+          : String(record.username || '').trim().toLowerCase() === username;
         const teacherOwns = roles.indexOf('GURU_MAPEL') !== -1 &&
           String(record.teacherUsername || '').trim().toLowerCase() === username;
         return studentOwns || teacherOwns;
