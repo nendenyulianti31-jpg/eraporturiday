@@ -4383,7 +4383,7 @@ function adminUpdateEntity_(data, user) {
     }
     if (entity === 'Siswa' && toBoolean_(current.isActive) && !toBoolean_(next.isActive) &&
         normalizeRoleList_(user.roles).indexOf('ADMIN') === -1) {
-      throw apiError_('FORBIDDEN', 'Siswa hanya dapat dinonaktifkan melalui proses mutasi keluar yang sudah disetujui Kepala TU.');
+      throw apiError_('FORBIDDEN', 'Catatan Mutasi Siswa hanya bersifat administratif dan tidak mengubah status siswa. Perubahan status siswa aktif menjadi Nonaktif harus dilakukan Admin melalui pengelolaan data master.');
     }
     if (entity === 'Siswa' && String(current.classId) !== String(next.classId)) {
       assertStudentClassChangeSafe_(id);
