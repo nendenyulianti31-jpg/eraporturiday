@@ -74,15 +74,53 @@ export default function StudentPortalPreviewPage() {
   const [portalData, setPortalData] = useState({ profile: null, grades: [], schedules: [], announcements: [], payments: [], term: null });
   const [portalLoading, setPortalLoading] = useState(true);
   const [portalError, setPortalError] = useState('');
+  const [previewStudents, setPreviewStudents] = useState([]);
+  const [previewStudentId, setPreviewStudentId] = useState('');
   const { items: learningMaterials, error: learningMaterialsError } = useSheetCollection('siswa.learningMaterials', token);
   const { items: learningSubmissions, setItems: setLearningSubmissions, error: learningSubmissionsError } = useSheetCollection('siswa.learningSubmissions', token);
   const { items: pklJournalEntries, setItems: setPklJournalEntries, error: pklJournalErrorFromServer } = useSheetCollection('siswa.pklJournal', token);
   const { items: attendanceRecords, error: attendanceError } = useSheetCollection('presensi.records', token);
+
+  useEffect(() => {
+    if (!isAdminPreview) return undefined;
+    let active = true;
+    setPortalLoading(true);
+    setPortalError('');
+    api.staffTuStudents(token).then((result) => {
+      if (!active) return;
+      const records = Array.isArray(result?.records) ? result.records : [];
+      setPreviewStudents(records);
+      const first = records.find((item) => item.isActive !== false && String(item.isActive).toLowerCase() !== 'false') || records[0];
+      if (!first) {
+        setPortalData({ profile: null, grades: [], schedules: [], announcements: [], payments: [], term: null });
+        setPortalError('Data siswa belum tersedia pada Master Siswa.');
+        setPortalLoading(false);
+        return;
+      }
+      setPreviewStudentId((current) => records.some((item) => String(item.studentId) === String(current))
+        ? current
+        : String(first.studentId || ''));
+    }).catch((error) => {
+      if (active) {
+        setPortalError(error.message || 'Daftar siswa untuk pratinjau gagal dimuat.');
+        setPortalLoading(false);
+      }
+    });
+    return () => { active = false; };
+  }, [isAdminPreview, token]);
+
   useEffect(() => {
     let active = true;
     setPortalLoading(true);
     setPortalError('');
-    api.studentPortalData(token).then((result) => {
+    const request = isAdminPreview
+      ? (previewStudentId ? api.studentPortalPreview(previewStudentId, token) : null)
+      : api.studentPortalData(token);
+    if (!request) {
+      if (!previewStudents.length) setPortalLoading(false);
+      return () => { active = false; };
+    }
+    request.then((result) => {
       if (active) setPortalData(result || { profile: null, grades: [], schedules: [], announcements: [], payments: [], term: null });
     }).catch((error) => {
       if (active) setPortalError(error.message || 'Data portal siswa gagal dimuat dari Google Sheets.');
@@ -90,7 +128,7 @@ export default function StudentPortalPreviewPage() {
       if (active) setPortalLoading(false);
     });
     return () => { active = false; };
-  }, [token]);
+  }, [isAdminPreview, previewStudentId, previewStudents.length, token]);
   const studentProfile = portalData.profile || {};
   const studentName = studentProfile.fullName || user?.fullName || user?.name || user?.username || 'Peserta Didik';
   const studentClass = studentProfile.className || user?.className || user?.class || user?.kelas || 'Kelas belum ditetapkan';
@@ -129,15 +167,27 @@ export default function StudentPortalPreviewPage() {
     const scores = grades.map((item) => Number(item.score)).filter(Number.isFinite);
     return scores.length ? (scores.reduce((sum, value) => sum + value, 0) / scores.length).toFixed(1) : '—';
   }, [grades]);
-  const studentLearningItems = learningMaterials.filter((item) => item.status === 'PUBLISHED');
-  const studentIdentity = String(user?.username || '').toLowerCase();
+  const studentLearningItems = learningMaterials.filter((item) => {
+    if (String(item.status || '').toUpperCase() !== 'PUBLISHED') return false;
+    if (!isAdminPreview) return true;
+    return item.classId
+      ? String(item.classId) === String(studentProfile.classId || '')
+      : String(item.className || '').trim().toLowerCase() === String(studentClass || '').trim().toLowerCase();
+  });
+  const studentIdentity = String(isAdminPreview ? studentNis : (user?.username || '')).toLowerCase();
   const studentPklJournal = useMemo(() => pklJournalEntries
     .filter((item) => String(item.username || '').toLowerCase() === studentIdentity)
     .sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(b.createdAt).localeCompare(String(a.createdAt))), [pklJournalEntries, studentIdentity]);
   const studentSubmissions = useMemo(() => learningSubmissions.filter((item) =>
     String(item.username || '').toLowerCase() === studentIdentity
   ), [learningSubmissions, studentIdentity]);
-  const currentAttendance = attendanceRecords.filter((item) => item.status && item.date);
+  const currentAttendance = attendanceRecords.filter((item) => {
+    if (!item.status || !item.date) return false;
+    if (!isAdminPreview) return true;
+    return String(item.personId || '') === String(studentProfile.studentId || '') ||
+      String(item.nis || '').trim().toLowerCase() === studentIdentity ||
+      String(item.username || '').trim().toLowerCase() === studentIdentity;
+  });
   const presentAttendance = currentAttendance.filter((item) => ['HADIR', 'TERLAMBAT'].includes(String(item.status).toUpperCase())).length;
   const attendanceRate = currentAttendance.length ? Math.round(presentAttendance / currentAttendance.length * 1000) / 10 : null;
   const activeBills = payments.filter((item) => Number(item.remainingAmount || 0) > 0);
@@ -146,6 +196,7 @@ export default function StudentPortalPreviewPage() {
 
   async function submitLearningAnswer(event, item) {
     event.preventDefault();
+    if (isAdminPreview) return;
     const answer = String(learningAnswers[item.id] || '').trim();
     if (answer.length < 3) {
       setLearningError('Jawaban minimal 3 karakter.');
@@ -210,7 +261,8 @@ export default function StudentPortalPreviewPage() {
                 {item.description && <p className="mt-1 whitespace-pre-wrap text-xs leading-5 text-slate-600">{item.description}</p>}
                 {item.type === 'TUGAS' && <p className="mt-2 text-xs font-semibold text-amber-800">Tenggat: {item.dueDate ? new Intl.DateTimeFormat('id-ID', { day: '2-digit', month: 'long', year: 'numeric' }).format(new Date(item.dueDate + 'T00:00:00')) : 'Tidak ditentukan'}</p>}
                 {item.attachment?.url && <a href={item.attachment.url} target="_blank" rel="noreferrer" download={item.attachment.name} className="mt-3 inline-flex items-center gap-2 text-xs font-semibold text-brand-700 hover:text-brand-900"><Download size={14}/>{item.attachment.name}</a>}
-                {item.type === 'TUGAS' && (
+                {isAdminPreview && item.type === 'TUGAS' && submission?.answer && <div className="mt-4 rounded-xl bg-canvas p-3 text-xs leading-5 text-slate-600"><strong className="block text-ink">Jawaban siswa</strong><p className="mt-1 whitespace-pre-wrap">{submission.answer}</p></div>}
+                {!isAdminPreview && item.type === 'TUGAS' && (
                   <form onSubmit={(event) => submitLearningAnswer(event, item)} className="mt-4 border-t border-line pt-3">
                     <label className="block">
                       <span className="mb-1.5 block text-xs font-semibold text-slate-600">Jawaban / hasil pengerjaan</span>
@@ -233,6 +285,7 @@ export default function StudentPortalPreviewPage() {
 
   async function submitPklJournal(event) {
     event.preventDefault();
+    if (isAdminPreview) return;
     const activity = pklJournalForm.activity.trim();
     const competency = pklJournalForm.competency.trim();
     if (!pklJournalForm.date || activity.length < 5 || competency.length < 3 || Number(pklJournalForm.hours) <= 0) {
@@ -272,14 +325,14 @@ export default function StudentPortalPreviewPage() {
         <SectionTitle title="Jurnal Harian PKL" description="Catat kegiatan, kompetensi yang dipelajari, dan durasi kegiatan di tempat PKL." />
         {(pklJournalError || pklJournalErrorFromServer) && <p role="alert" className="mb-3 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-800">{pklJournalError || pklJournalErrorFromServer}</p>}
         {pklJournalNotice && <p role="status" className="mb-3 rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-800">{pklJournalNotice}</p>}
-        <form onSubmit={submitPklJournal} className="grid gap-3 sm:grid-cols-2">
+        {!isAdminPreview && <form onSubmit={submitPklJournal} className="grid gap-3 sm:grid-cols-2">
           <label className="block"><span className="form-label">Tanggal kegiatan</span><input required type="date" value={pklJournalForm.date} onChange={(event) => setPklJournalForm((current) => ({ ...current, date: event.target.value }))} className="field-control"/></label>
           <label className="block"><span className="form-label">Durasi (jam)</span><input required type="number" min="1" max="24" value={pklJournalForm.hours} onChange={(event) => setPklJournalForm((current) => ({ ...current, hours: event.target.value }))} className="field-control"/></label>
           <label className="block sm:col-span-2"><span className="form-label">Kegiatan yang dilakukan</span><textarea required rows={3} value={pklJournalForm.activity} onChange={(event) => setPklJournalForm((current) => ({ ...current, activity: event.target.value }))} className="field-control" placeholder="Uraikan pekerjaan atau kegiatan hari ini."/></label>
           <label className="block sm:col-span-2"><span className="form-label">Kompetensi yang dipelajari</span><textarea required rows={2} value={pklJournalForm.competency} onChange={(event) => setPklJournalForm((current) => ({ ...current, competency: event.target.value }))} className="field-control" placeholder="Tuliskan keterampilan atau pengetahuan yang diperoleh."/></label>
           <label className="block sm:col-span-2"><span className="form-label">Refleksi / kendala (opsional)</span><textarea rows={2} value={pklJournalForm.reflection} onChange={(event) => setPklJournalForm((current) => ({ ...current, reflection: event.target.value }))} className="field-control" placeholder="Catatan singkat untuk pembimbing."/></label>
           <div className="flex justify-end sm:col-span-2"><button type="submit" className="button-primary min-h-10 gap-2"><Send size={15}/>Simpan Jurnal</button></div>
-        </form>
+        </form>}
       </section>
       <section className="overflow-hidden rounded-2xl border border-line bg-white shadow-card">
         <div className="border-b border-line p-4"><h3 className="text-sm font-bold text-ink">Riwayat Jurnal Saya</h3></div>
@@ -557,6 +610,10 @@ export default function StudentPortalPreviewPage() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-ink">Portal Siswa</h1>
           <p className="mt-1 text-sm text-muted">Informasi akademik dan layanan siswa.</p>
+          {isAdminPreview && <select value={previewStudentId} onChange={(event) => setPreviewStudentId(event.target.value)} className="field-control mt-2 min-h-10 min-w-[260px] text-xs" aria-label="Pilih siswa untuk pratinjau">
+            <option value="">Pilih siswa</option>
+            {previewStudents.map((item) => <option key={item.studentId} value={item.studentId}>{item.fullName} · {item.nis} · {item.className}</option>)}
+          </select>}
         </div>
         <div className="inline-flex items-center gap-2 self-start rounded-xl border border-line bg-white px-3 py-2 text-xs font-medium text-muted">
           <ShieldCheck size={15} className="text-emerald-600" /> Tahun Pelajaran {portalData.term?.academicYear || '—'}
