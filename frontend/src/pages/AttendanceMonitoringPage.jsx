@@ -78,15 +78,14 @@ export default function AttendanceMonitoringPage() {
   const currentClassName = String(user?.className || user?.class || user?.kelas || '').trim();
   const currentClassId = String(user?.classId || '').trim();
   const visibleEvents = useMemo(() => store.events.filter((item) => {
-    if (isAdmin || isPrincipal) return true;
-    if (isHomeroom) {
-      if (currentClassId) return String(item.classId || '') === currentClassId;
-      return Boolean(currentClassName) && String(item.className || '').toLowerCase() === currentClassName.toLowerCase();
-    }
-    if (isKesiswaan) return item.personType === 'SISWA' || item.target === 'PKL';
-    if (isKurikulum) return item.personType === 'GURU' || item.personType === 'PEGAWAI' || item.target === 'DINAS';
-    if (isHubin) return item.target === 'PKL';
-    return false;
+    if (isAdmin || isPrincipal || isKurikulum) return true;
+    const belongsToHomeroom = isHomeroom && (
+      (currentClassId && String(item.classId || '') === currentClassId) ||
+      (!currentClassId && currentClassName && String(item.className || '').toLowerCase() === currentClassName.toLowerCase())
+    );
+    const belongsToKesiswaan = isKesiswaan && (item.personType === 'SISWA' || item.target === 'PKL');
+    const belongsToHubin = isHubin && item.target === 'PKL';
+    return belongsToHomeroom || belongsToKesiswaan || belongsToHubin;
   }), [store.events, isAdmin, isPrincipal, isHomeroom, isKesiswaan, isKurikulum, isHubin, currentClassId, currentClassName]);
 
   const dayEvents = useMemo(() => visibleEvents.filter((item) => periodMode === 'month' ? String(item.date || '').startsWith(month) : item.date === date), [visibleEvents, date, periodMode, month]);
@@ -95,15 +94,14 @@ export default function AttendanceMonitoringPage() {
       .join(' ').toLowerCase().includes(query.toLowerCase())
   ), [dayEvents, query]);
   const visibleRequests = useMemo(() => store.requests.filter((item) => {
-    if (isAdmin || isPrincipal) return true;
-    if (isKesiswaan) return item.personType === 'SISWA';
-    if (isKurikulum) return item.personType !== 'SISWA';
-    if (isHubin) return item.type === 'Verifikasi PKL';
-    if (isHomeroom) {
-      if (currentClassId) return String(item.classId || '') === currentClassId;
-      return Boolean(currentClassName) && String(item.className || '').toLowerCase() === currentClassName.toLowerCase();
-    }
-    return false;
+    if (isAdmin || isPrincipal || isKurikulum) return true;
+    const belongsToKesiswaan = isKesiswaan && item.personType === 'SISWA';
+    const belongsToHubin = isHubin && item.type === 'Verifikasi PKL';
+    const belongsToHomeroom = isHomeroom && (
+      (currentClassId && String(item.classId || '') === currentClassId) ||
+      (!currentClassId && currentClassName && String(item.className || '').toLowerCase() === currentClassName.toLowerCase())
+    );
+    return belongsToKesiswaan || belongsToHubin || belongsToHomeroom;
   }).filter((item) => requestFilter === 'Semua Status' || item.status === requestFilter), [store.requests, isAdmin, isPrincipal, isKesiswaan, isKurikulum, isHubin, isHomeroom, currentClassId, currentClassName, requestFilter]);
 
   const todayRows = visibleEvents.filter((item) => item.date === localDateValue());
