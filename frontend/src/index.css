@@ -3129,3 +3129,27 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .kepalatu-modal-overlay,
   .kepalatu-modal-panel { animation: none !important; }
 }
+
+
+/* Ensure the modal grid has a definite height so its body can scroll independently. */
+.kepalatu-modal-panel {
+  height: min(88dvh, 860px);
+  min-height: 0;
+}
+.kepalatu-modal-content {
+  height: 100%;
+  min-height: 0;
+  overflow-y: scroll;
+  overscroll-behavior-y: contain;
+  touch-action: pan-y;
+  scrollbar-gutter: stable;
+}
+@media (max-width: 640px) {
+  .kepalatu-modal-panel,
+  .kepalatu-modal-wide,
+  .kepalatu-modal-detail,
+  .kepalatu-modal-note {
+    height: calc(100dvh - env(safe-area-inset-top) - 8px);
+    max-height: calc(100dvh - env(safe-area-inset-top) - 8px);
+  }
+}
