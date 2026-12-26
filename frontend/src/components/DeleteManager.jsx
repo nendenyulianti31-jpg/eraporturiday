@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { AlertCircle, CheckCircle2, Clock3, LoaderCircle, RotateCcw, Trash2 } from 'lucide-react';
-import Modal from './ui/Modal.jsx';
+import ConfirmActionModal from './ConfirmActionModal.jsx';
 
 const DeleteManagerContext = createContext(null);
 const UNDO_WINDOW_MS = 6500;
@@ -84,13 +84,6 @@ export function DeleteManagerProvider({ children }) {
     timers.current.set(id, timer);
   }, [dialog, commitDelete]);
 
-  useEffect(() => {
-    if (!dialog) return undefined;
-    const handleKeyDown = (event) => { if (event.key === 'Escape') setDialog(null); };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [dialog]);
-
   const undoDelete = useCallback(async (id) => {
     const operation = operations.current.get(id);
     const timer = timers.current.get(id);
@@ -120,20 +113,20 @@ export function DeleteManagerProvider({ children }) {
     <DeleteManagerContext.Provider value={{ requestDelete }}>
       {children}
 
-      <Modal open={Boolean(dialog)} onClose={() => setDialog(null)} title={dialog?.title || 'Hapus data ini?'}
-        description={dialog?.description || 'Data akan disembunyikan terlebih dahulu. Anda masih memiliki waktu untuk membatalkan sebelum penghapusan dikirim ke server.'}
-        variant="alert" size="sm"
-        footer={<>
-          <button type="button" onClick={() => setDialog(null)} className="button-secondary min-h-10 justify-center">Batal</button>
-          <button type="button" onClick={confirmDelete} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-red-600 px-4 text-xs font-bold text-white shadow-sm transition hover:bg-red-700 active:scale-[.98]">
-            <Trash2 size={15}/>Lanjutkan hapus
-          </button>
-        </>}>
-        <div className="flex items-center gap-3 rounded-xl border border-red-100 bg-red-50/70 p-3">
-          <span className="flex h-8 min-w-8 items-center justify-center rounded-lg bg-white px-2 text-[10px] font-extrabold text-red-700 shadow-sm ring-1 ring-red-100">{dialog?.scope || 'DATA'}</span>
-          <span className="min-w-0 text-xs font-semibold text-slate-700">{dialog?.itemLabel || 'Data terpilih'}</span>
-        </div>
-      </Modal>
+      <ConfirmActionModal
+        open={Boolean(dialog)}
+        onClose={() => setDialog(null)}
+        onConfirm={confirmDelete}
+        icon={Trash2}
+        tone="danger"
+        eyebrow="KONFIRMASI PENGHAPUSAN"
+        title={dialog?.title || 'Hapus data ini?'}
+        description={dialog?.description || 'Data yang dipilih akan dihapus dari daftar.'}
+        contextCaption={dialog?.scope || 'DATA SEKOLAH'}
+        contextLabel={dialog?.itemLabel || 'Data terpilih'}
+        note="Setelah dikonfirmasi, data disembunyikan lebih dahulu. Anda masih punya waktu 6,5 detik untuk membatalkan melalui notifikasi Undo."
+        confirmLabel="Ya, lanjutkan hapus"
+      />
 
       <div className="pointer-events-none fixed inset-x-0 bottom-[76px] z-[110] flex flex-col items-center gap-2 px-3 sm:bottom-6">
         <div className="flex w-full max-w-md flex-col gap-2" aria-live="polite" aria-atomic="false">
