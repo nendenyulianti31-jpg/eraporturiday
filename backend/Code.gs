@@ -511,7 +511,9 @@ function buildStudentPortalData_(student) {
       gender: student.gender, birthPlace: student.birthPlace, birthDate: student.birthDate,
       address: student.address, classId: student.classId,
       className: classRow.className || '', majorName: major.name || major.code || '',
-      homeroomTeacherName: teacher.fullName || '', isActive: student.isActive !== false
+      homeroomTeacherName: teacher.fullName || '',
+      isActive: student.isActive === undefined || student.isActive === null || student.isActive === ''
+        ? true : toBoolean_(student.isActive)
     },
     grades: grades,
     schedules: schedules,
