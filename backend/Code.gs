@@ -5143,7 +5143,13 @@ function deleteSIAKADRecord_(data, user) {
       } else if (access.key === 'siswa.pklJournal' || access.key === 'siswa.learningSubmissions') {
         if (roles.indexOf('SISWA') === -1 || String(record.username || '').trim().toLowerCase() !== String(user.username || '').trim().toLowerCase()) throw apiError_('FORBIDDEN', 'Akun hanya dapat menghapus catatannya sendiri.');
       } else if (access.key === 'siswa.learningMaterials') {
-        if (roles.indexOf('GURU_MAPEL') === -1 || String(record.teacherUsername || '').trim().toLowerCase() !== String(user.username || '').trim().toLowerCase()) throw apiError_('FORBIDDEN', 'Guru hanya dapat menghapus materi miliknya sendiri.');
+        const recordTeacherUserId = String(record.teacherUserId || '').trim();
+        const belongsToTeacher = recordTeacherUserId
+          ? Boolean(user.userId) && recordTeacherUserId === String(user.userId)
+          : String(record.teacherUsername || '').trim().toLowerCase() === String(user.username || '').trim().toLowerCase();
+        if (roles.indexOf('GURU_MAPEL') === -1 || !belongsToTeacher) {
+          throw apiError_('FORBIDDEN', 'Guru hanya dapat menghapus materi miliknya sendiri.');
+        }
       }
     }
     deleteRecord_('DataSIAKAD', rows[0]._rowNumber);
