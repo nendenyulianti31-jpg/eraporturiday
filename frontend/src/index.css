@@ -3202,3 +3202,85 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     border-radius: 22px 22px 0 0;
   }
 }
+
+
+/* Unified, natural scrolling for every dialog in the application.
+   The dialog card itself is the scroll container: no tiny inner scroll region
+   and no requirement to grab the scrollbar thumb. */
+.modal-overlay,
+.kepalatu-modal-overlay,
+.confirm-action-backdrop,
+.delete-overlay {
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y pinch-zoom;
+  scroll-behavior: auto;
+}
+.modal-overlay,
+.kepalatu-modal-overlay,
+.confirm-action-backdrop,
+.delete-overlay {
+  align-items: flex-start;
+}
+.modal-panel,
+.spmb-form-panel,
+.kepalatu-modal-panel,
+.confirm-action-panel,
+.delete-dialog {
+  flex: 0 0 auto;
+  min-height: 0;
+  max-height: calc(100dvh - 32px);
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y pinch-zoom;
+  scrollbar-gutter: stable;
+  margin-block: auto;
+}
+.modal-content,
+.spmb-form-content,
+.kepalatu-modal-content,
+.confirm-action-main {
+  flex: 0 0 auto;
+  min-height: auto;
+  max-height: none;
+  overflow: visible !important;
+  overscroll-behavior: auto;
+}
+.modal-header,
+.modal-footer,
+.spmb-form-header,
+.spmb-form-footer,
+.kepalatu-modal-header,
+.kepalatu-modal-footer,
+.confirm-action-footer {
+  flex: 0 0 auto;
+}
+.confirm-action-panel {
+  display: flex;
+  flex-direction: column;
+}
+.confirm-action-main { width: 100%; }
+@media (max-width: 640px) {
+  .modal-overlay,
+  .kepalatu-modal-overlay,
+  .confirm-action-backdrop,
+  .delete-overlay {
+    align-items: flex-end;
+    padding: 8px 0 0 !important;
+  }
+  .modal-panel,
+  .spmb-form-panel,
+  .kepalatu-modal-panel,
+  .confirm-action-panel,
+  .delete-dialog {
+    width: 100%;
+    max-height: calc(100dvh - env(safe-area-inset-top) - 8px);
+    margin: 0;
+    border-radius: 20px 20px 0 0;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+}
