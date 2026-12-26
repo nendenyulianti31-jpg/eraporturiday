@@ -9,6 +9,7 @@ import {
   Pencil, Plus, Search, ShieldCheck, Trash2, Users, X, XCircle
 } from 'lucide-react';
 import Modal from '../components/Modal.jsx';
+import ApplicantFormModal from '../components/ApplicantFormModal.jsx';
 import { useSheetCollection } from '../utils/useSheetCollection.js';
 
 const MODULES = [
@@ -1259,7 +1260,7 @@ export default function StaffTUPage() {
         </section>
       )}
 
-      {modal && <Modal key={modal.kind + ':' + modal.mode + ':' + (modal.record?.id || 'new')} title={modal.title} description="Data berhasil disimpan melalui GAS." fields={modal.fields} record={modal.record} onClose={() => setModal(null)} onSubmit={saveForm} submitLabel="Simpan"/>}
+      {modal?.kind === 'applicant' ? <ApplicantFormModal key={modal.kind + ':' + modal.mode + ':' + (modal.record?.id || 'new')} title={modal.title} fields={modal.fields} record={modal.record} onClose={() => setModal(null)} onSubmit={saveForm} submitLabel={modal.mode === 'edit' ? 'Simpan Perubahan' : 'Simpan Pendaftar'}/> : modal && <Modal key={modal.kind + ':' + modal.mode + ':' + (modal.record?.id || 'new')} title={modal.title} description="Data berhasil disimpan." fields={modal.fields} record={modal.record} onClose={() => setModal(null)} onSubmit={saveForm} submitLabel="Simpan"/>}
       {renderDetail()}
     </div>
   );
