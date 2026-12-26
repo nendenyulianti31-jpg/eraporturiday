@@ -648,7 +648,7 @@ export default function StaffTUPage() {
     if (current.kind === 'mutation') {
       showNotice(current.mode === 'edit' ? 'Catatan mutasi berhasil diperbarui.' : 'Catatan mutasi berhasil disimpan.');
     } else {
-      const savedMessage = current.mode === 'edit' ? 'Perubahan berhasil disimpan.' : 'Data ditambahkan ke Google Sheets.';
+      const savedMessage = current.mode === 'edit' ? 'Perubahan berhasil disimpan.' : 'Data berhasil ditambahkan.';
       const retainedCount = Number(record._retainedDocumentCount || 0);
       showNotice(savedMessage + (retainedCount
         ? ' ' + retainedCount + ' berkas lama tetap disimpan karena masih dirujuk arsip/data lain atau penghapusannya perlu diperiksa.'
@@ -1028,7 +1028,7 @@ export default function StaffTUPage() {
       : item);
     const result = await setTuTasks(updated);
     if (!result?.ok) return;
-    showNotice(nextStatus === 'Berjalan' ? 'Tugas berhasil diperbarui.' : 'Pekerjaan dikirim untuk pemeriksaan Kepala TU melalui Google Sheets.');
+    showNotice(nextStatus === 'Berjalan' ? 'Tugas berhasil diperbarui.' : 'Pekerjaan dikirim untuk pemeriksaan Kepala TU.');
   }
 
   function renderTuTasks() {
