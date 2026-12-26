@@ -321,7 +321,7 @@ export default function BendaharaPage() {
         }));
         setTeachingPreview({ schedules, teacherLoads });
       }).catch((error) => {
-        if (active) setNotice(error.message || 'Direktori siswa, GTK, atau jadwal gagal dimuat dari Google Sheets.');
+        if (active) setNotice(error.message || 'Direktori siswa, GTK, atau jadwal gagal dimuat.');
       });
     return () => { active = false; };
   }, [token]);
@@ -408,7 +408,7 @@ export default function BendaharaPage() {
 
   function createBill() {
     const activeTariffs = tariffs.filter((item) => item.status === 'Aktif');
-    if (!studentDirectory.length) { notify('Master siswa belum tersedia di Google Sheets.'); return; }
+    if (!studentDirectory.length) { notify('Master siswa belum tersedia.'); return; }
     if (!activeTariffs.length) { notify('Aktifkan minimal satu tarif sebelum membuat tagihan.'); return; }
     const month = new Date();
     const periodLabel = new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric' }).format(month);
@@ -614,7 +614,7 @@ export default function BendaharaPage() {
     }, ...current]);
     if (!result?.ok) return;
     setPayrollComposerOpen(false);
-    notify('Gaji bulanan tersimpan ke Google Sheets.');
+    notify('Gaji bulanan berhasil disimpan.');
   }
 
   async function decideAttendance(row, decision) {
@@ -626,7 +626,7 @@ export default function BendaharaPage() {
       [row.key]: { decision, note: note.trim(), reviewedBy: 'Bendahara', reviewedAt: new Date().toISOString() }
     }));
     if (!result?.ok) return;
-    notify('Status honor kehadiran disimpan di Google Sheets: ' + label + '.');
+    notify('Status honor kehadiran diperbarui: ' + label + '.');
   }
 
   function startPokjaComposer() {
@@ -731,17 +731,17 @@ export default function BendaharaPage() {
       if (modal.kind === 'tariff') {
         const result = await setTariffs((current) => [{ ...next, id: 'TRF-' + String(Date.now()).slice(-6) }, ...current]);
         if (!result?.ok) return;
-        notify('Tarif pembayaran tersimpan ke Google Sheets.');
+        notify('Tarif pembayaran berhasil disimpan.');
       } else {
         const result = await setTariffs((current) => current.map((item) => item.id === modal.record.id ? { ...item, ...next } : item));
         if (!result?.ok) return;
-        notify('Tarif pembayaran diperbarui di Google Sheets.');
+        notify('Tarif pembayaran berhasil diperbarui.');
       }
     }
 
     if (modal.kind === 'bill') {
       const student = studentDirectory.find((item) => item.student === values.student);
-      if (!student) { notify('Data siswa tidak ditemukan di Google Sheets.'); return; }
+      if (!student) { notify('Data siswa tidak ditemukan.'); return; }
       const duplicate = bills.some((item) => item.student === student.student && item.item === values.item && item.period.toLowerCase() === String(values.period).toLowerCase());
       if (duplicate) { notify('Tagihan untuk siswa, jenis, dan periode tersebut sudah ada.'); return; }
       const result = await setBills((current) => [{
@@ -750,7 +750,7 @@ export default function BendaharaPage() {
         period: values.period, amount: Number(values.amount), paidAmount: 0, dueDate: values.dueDate
       }, ...current]);
       if (!result?.ok) return;
-      notify('Tagihan siswa tersimpan ke Google Sheets.');
+      notify('Tagihan siswa berhasil disimpan.');
     }
 
     if (modal.kind === 'bulkBill') {
@@ -765,7 +765,7 @@ export default function BendaharaPage() {
       if (!newBills.length) { notify('Tidak ada siswa baru yang perlu ditagihkan pada kelas tersebut.'); return; }
       const result = await setBills((current) => [...newBills, ...current]);
       if (!result?.ok) return;
-      notify(newBills.length + ' tagihan tersimpan ke Google Sheets untuk ' + values.className + '.');
+      notify(newBills.length + ' tagihan berhasil disimpan untuk ' + values.className + '.');
     }
 
     if (modal.kind === 'payment') {
@@ -785,7 +785,7 @@ export default function BendaharaPage() {
         proofName: values.proof?.name || '', status: 'Menunggu Verifikasi'
       }, ...current]);
       if (!result?.ok) return;
-      notify('Pembayaran tersimpan ke Google Sheets dan masuk antrean verifikasi.');
+      notify('Pembayaran berhasil disimpan dan masuk antrean verifikasi.');
     }
 
     setModal(null);
@@ -831,7 +831,7 @@ export default function BendaharaPage() {
     const nextStatus = component.status === 'Aktif' ? 'Nonaktif' : 'Aktif';
     const result = await setHonorComponents((current) => current.map((item) => item.id === component.id ? { ...item, status: nextStatus } : item));
     if (!result?.ok) return;
-    notify('Komponen honor disimpan ke Google Sheets: ' + nextStatus.toLowerCase() + '.');
+    notify('Komponen honor diperbarui: ' + nextStatus.toLowerCase() + '.');
   }
 
   async function toggleTariff(tariff) {
@@ -1198,7 +1198,7 @@ export default function BendaharaPage() {
     <div className="mx-auto w-full max-w-7xl space-y-5">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between"><h1 className="text-2xl font-bold tracking-tight text-ink">{selected?.title || 'Ringkasan Keuangan'}</h1>{selected && <button type="button" onClick={() => openModule('')} className="button-secondary min-h-10 self-start">Kembali ke ringkasan</button>}</header>
       {(financeError || payrollError || attendanceError || agendaError) && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs leading-5 text-rose-800">{[financeError,payrollError,attendanceError,agendaError].filter(Boolean).join(' · ')}</div>}
-      {(financeStatus === 'loading' || payrollStatus === 'loading' || attendanceStatus === 'loading') && <div className="rounded-xl border border-line bg-white px-4 py-3 text-xs text-muted">Memuat data keuangan, penggajian, dan presensi dari Google Sheets…</div>}
+      {(financeStatus === 'loading' || payrollStatus === 'loading' || attendanceStatus === 'loading') && <div className="rounded-xl border border-line bg-white px-4 py-3 text-xs text-muted">Memuat data keuangan, penggajian, dan presensi…</div>}
       {notice && <div role="status" className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"><CheckCircle2 size={16}/>{notice}</div>}
       {!selected ? renderDashboard() : <section>
         {activeModule === 'tarif' && renderTariffs()}
@@ -1215,7 +1215,7 @@ export default function BendaharaPage() {
         {activeModule === 'tanda-terima' && renderAcknowledgements()}
         {activeModule === 'laporan-penggajian' && renderPayrollReport()}
       </section>}
-      {modal && <Modal key={modal.kind + (modal.record?.id || '')} title={modal.title} description="Data disimpan ke Google Sheets. Lampiran bukti baru mencatat nama berkas." fields={modal.fields} record={modal.record} onClose={() => setModal(null)} onSubmit={saveModal} submitLabel="Simpan"/>}
+      {modal && <Modal key={modal.kind + (modal.record?.id || '')} title={modal.title} description="Lampiran bukti mencatat nama berkas." fields={modal.fields} record={modal.record} onClose={() => setModal(null)} onSubmit={saveModal} submitLabel="Simpan"/>}
       {payrollComposerOpen && <div className="modal-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) setPayrollComposerOpen(false); }}>
         <section role="dialog" aria-modal="true" aria-labelledby="payroll-composer-title" className="modal-panel modal-panel-enter max-h-[92vh] w-full max-w-4xl overflow-y-auto">
           <header className="modal-header"><div><h2 id="payroll-composer-title" className="text-lg font-bold text-ink">Hitung Gaji Bulanan</h2><p className="mt-1 text-xs text-muted">Tarif diambil dari pengaturan. JP dan presensi dibaca dari modul terkait.</p></div><button type="button" onClick={() => setPayrollComposerOpen(false)} className="icon-button" aria-label="Tutup">×</button></header>
