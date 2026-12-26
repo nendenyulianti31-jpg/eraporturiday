@@ -4525,6 +4525,12 @@ function saveSIAKADRecord_(data, user) {
         const previousStatus = String(previousApplicant.status || '').trim();
         const isHeadTu = roles.indexOf('KEPALA_TU') !== -1 && roles.indexOf('ADMIN') === -1;
         if (isHeadTu) {
+          // Cegah akun Kepala TU memutuskan pendaftar yang dibuat akun yang sama,
+          // termasuk bila satu akun memegang role Staf TU sekaligus Kepala TU.
+          if (String(applicantRow.createdBy || '') &&
+              String(applicantRow.createdBy || '') === String(user.userId || '')) {
+            throw apiError_('FORBIDDEN', 'Akun yang mengajukan pendaftar tidak dapat memutuskan pengajuan SPMB yang sama.');
+          }
           if (['Menunggu Persetujuan Kepala TU', 'Siap Diajukan'].indexOf(previousStatus) === -1 ||
               ['Disetujui', 'Ditolak', 'Perlu Dilengkapi'].indexOf(nextStatus) === -1 ||
               nextStatus === previousStatus) {
