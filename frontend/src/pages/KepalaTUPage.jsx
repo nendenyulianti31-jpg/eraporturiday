@@ -132,7 +132,7 @@ export default function KepalaTUPage() {
   const approvalRows = [...rows.filter((item)=>item.module==='persetujuan'&&item.requestType!=='mutasi'), ...applicantRows.map((item)=>({...item,module:'persetujuan'}))];
   const activeRows = module==='monitoring' ? tasks : module==='persetujuan' ? approvalRows : module==='mutasi' ? mutationRows : module==='ppdb' ? applicantRows : rows;
   const visible=useMemo(()=>activeRows.filter(r=>(!module||r.module===module)&&[r.id,r.title,r.owner,r.assignee,r.unit,r.letterCategory,r.letterType,r.number].join(' ').toLowerCase().includes(query.toLowerCase())&&(status==='Semua'||r.status===status)),[activeRows,module,query,status]);
-  const pendingItems = [...rows.filter((row)=>String(row.status||'').includes('Menunggu')||String(row.status||'').includes('Pending')||row.status==='Perlu Dilengkapi'), ...tasks.filter((task)=>!['Selesai','Dibatalkan'].includes(task.status)), ...applicants.filter((item)=>String(item.status||'').includes('Menunggu'))];
+  const pendingItems = [...rows.filter((row)=>row.requestType!=='mutasi'&&(String(row.status||'').includes('Menunggu')||String(row.status||'').includes('Pending')||row.status==='Perlu Dilengkapi')), ...tasks.filter((task)=>!['Selesai','Dibatalkan'].includes(task.status)), ...applicants.filter((item)=>String(item.status||'').includes('Menunggu'))];
   const pending=pendingItems.length;
   useEffect(() => {
     if (!printLetter) return undefined;
