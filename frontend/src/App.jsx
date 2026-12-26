@@ -1,6 +1,7 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from './AuthContext.jsx';
+import { api } from './api.js';
 import AppShell from './components/AppShell.jsx';
 const LoginPage = lazy(() => import('./pages/LoginPage.jsx'));
 const PortalLandingPage = lazy(() => import('./pages/PortalLandingPage.jsx'));
@@ -30,6 +31,63 @@ const DigitalAttendancePreviewPage = lazy(() => import('./pages/DigitalAttendanc
 const EmployeeAttendancePage = lazy(() => import('./pages/EmployeeAttendancePage.jsx'));
 const StudentAttendanceQrPage = lazy(() => import('./pages/StudentAttendanceQrPage.jsx'));
 const AttendanceMonitoringPage = lazy(() => import('./pages/AttendanceMonitoringPage.jsx'));
+
+function SchoolFavicon() {
+  useEffect(() => {
+    let active = true;
+
+    api.getLoginSettings().then((settings) => {
+      const logoSource = String(settings?.schoolLogoDataUrl || '');
+      if (!active || !logoSource.startsWith('data:image/')) return;
+
+      const image = new Image();
+      image.onload = () => {
+        if (!active) return;
+        try {
+          const size = 64;
+          const canvas = document.createElement('canvas');
+          canvas.width = size;
+          canvas.height = size;
+          const context = canvas.getContext('2d');
+          if (!context) return;
+
+          context.fillStyle = '#ffffff';
+          context.fillRect(0, 0, size, size);
+          const scale = Math.min(56 / image.width, 56 / image.height);
+          const width = image.width * scale;
+          const height = image.height * scale;
+          context.drawImage(image, (size - width) / 2, (size - height) / 2, width, height);
+
+          const faviconUrl = canvas.toDataURL('image/png');
+          document.querySelectorAll('link[rel~="icon"]').forEach((link) => {
+            link.href = faviconUrl;
+            link.type = 'image/png';
+            link.sizes = '64x64';
+          });
+          let iconLink = document.getElementById('app-favicon');
+          if (!iconLink) {
+            iconLink = document.createElement('link');
+            iconLink.id = 'app-favicon';
+            iconLink.rel = 'icon';
+            document.head.appendChild(iconLink);
+          }
+          iconLink.href = faviconUrl;
+          iconLink.type = 'image/png';
+          iconLink.sizes = '64x64';
+        } catch {
+          // Jika browser tidak mendukung konversi canvas, favicon bawaan tetap dipakai.
+        }
+      };
+      image.src = logoSource;
+    }).catch(() => {
+      // Favicon bawaan tetap tersedia jika pengaturan publik belum dapat dimuat.
+    });
+
+    return () => { active = false; };
+  }, []);
+
+  return null;
+}
 
 function LoadingScreen() {
   return (
@@ -74,6 +132,8 @@ function HomeRedirect() {
 
 export default function App() {
   return (
+    <>
+    <SchoolFavicon />
     <Suspense fallback={<LoadingScreen/>}>
     <Routes>
       <Route path="/" element={<PortalLandingPage />} />
@@ -155,5 +215,6 @@ export default function App() {
       <Route path="*" element={<HomeRedirect />} />
     </Routes>
     </Suspense>
+    </>
   );
 }
