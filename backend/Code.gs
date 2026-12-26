@@ -3504,6 +3504,7 @@ function listSIAKADRecords_(data, user) {
     return ['STAF_TU', 'KEPALA_TU', 'BENDAHARA', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'WALI_KELAS', 'KAPROG'].indexOf(role) !== -1;
   });
   const isAttendanceScopeModule = ['presensi.records', 'presensi.requests', 'presensi.sessions'].indexOf(access.key) !== -1;
+  const isMentorScopeModule = ['hubin.mentorAssignments', 'hubin.placements', 'hubin.monitorings'].indexOf(access.key) !== -1;
   if (roles.indexOf('GURU_MAPEL') !== -1 && roles.indexOf('ADMIN') === -1 &&
       roles.indexOf('WAKASEK_HUBIN') === -1 && access.key === 'hubin.mentorAssignments') {
     const teacherUsername = String(user.username || '').trim().toLowerCase();
@@ -3532,7 +3533,9 @@ function listSIAKADRecords_(data, user) {
       });
     });
   }
-  if (roles.indexOf('SISWA') !== -1 && roles.indexOf('ADMIN') === -1 && !(isAttendanceScopeModule && hasBroaderAttendanceScope)) {
+  if (roles.indexOf('SISWA') !== -1 && roles.indexOf('ADMIN') === -1 &&
+      !(isAttendanceScopeModule && hasBroaderAttendanceScope) &&
+      !(isMentorScopeModule && roles.indexOf('GURU_MAPEL') !== -1)) {
     const username = String(user.username || '').trim().toLowerCase();
     const student = getStudentRecordForAccount_(user);
     const classId = String(student && student.classId || '');
