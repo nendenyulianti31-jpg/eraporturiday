@@ -90,7 +90,7 @@ const SIAKAD_MODULE_ACCESS = Object.freeze({
   'hubin.placements': { read: ['ADMIN', 'WAKASEK_HUBIN', 'KAPROG', 'GURU_MAPEL'], write: ['ADMIN', 'WAKASEK_HUBIN', 'KAPROG'] },
   'hubin.alumni': { read: ['ADMIN', 'WAKASEK_HUBIN'], write: ['ADMIN', 'WAKASEK_HUBIN'] },
   'hubin.partners': { read: ['ADMIN', 'WAKASEK_HUBIN'], write: ['ADMIN', 'WAKASEK_HUBIN'] },
-  'hubin.monitorings': { read: ['ADMIN', 'WAKASEK_HUBIN', 'KAPROG', 'GURU_MAPEL'], write: ['ADMIN', 'WAKASEK_HUBIN', 'KAPROG', 'GURU_MAPEL'] },
+  'hubin.monitorings': { read: ['ADMIN', 'WAKASEK_HUBIN', 'GURU_MAPEL'], write: ['ADMIN', 'WAKASEK_HUBIN', 'GURU_MAPEL'] },
   'hubin.jobs': { read: ['ADMIN', 'WAKASEK_HUBIN'], write: ['ADMIN', 'WAKASEK_HUBIN'] },
   'hubin.jobFairs': { read: ['ADMIN', 'WAKASEK_HUBIN'], write: ['ADMIN', 'WAKASEK_HUBIN'] },
   'hubin.agreements': { read: ['ADMIN', 'WAKASEK_HUBIN'], write: ['ADMIN', 'WAKASEK_HUBIN'] },
