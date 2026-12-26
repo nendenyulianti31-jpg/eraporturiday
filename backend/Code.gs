@@ -3877,6 +3877,28 @@ function saveSIAKADRecord_(data, user) {
     }
     if (rows.length > 1) throw apiError_('DATA_INCONSISTENT', 'Arsip dokumen siswa terduplikasi. Periksa DataSIAKAD sebelum melanjutkan.');
     const existing = rows[0] || null;
+    if (access.key === 'presensi.requests' && !isAdmin) {
+      if (existing) {
+        const previousRequest = parseSIAKADPayload_(existing);
+        if (String(previousRequest.username || '').trim().toLowerCase() !== username.toLowerCase()) {
+          throw apiError_('FORBIDDEN', 'Akun hanya dapat memperbarui pengajuan presensinya sendiri.');
+        }
+        if (['Disetujui', 'Ditolak'].indexOf(String(previousRequest.status || '').trim()) !== -1) {
+          throw apiError_('FORBIDDEN', 'Pengajuan yang sudah diputuskan tidak dapat diubah lagi.');
+        }
+        // Status keputusan dan jejak pemeriksa hanya boleh diubah oleh endpoint verifikasi.
+        ['status', 'reviewNote', 'reviewedAt', 'reviewedBy', 'createdAt'].forEach(function (field) {
+          if (previousRequest[field] === undefined) delete record[field];
+          else record[field] = previousRequest[field];
+        });
+      } else {
+        record.status = 'Menunggu Verifikasi';
+        record.reviewNote = '';
+        record.reviewedAt = '';
+        record.reviewedBy = '';
+        record.createdAt = nowIso_();
+      }
+    }
     if (existing && !isAdmin && roles.indexOf('SISWA') !== -1 &&
         ['siswa.pklJournal', 'siswa.learningSubmissions'].indexOf(access.key) !== -1) {
       const previousStudentRecord = parseSIAKADPayload_(existing);
