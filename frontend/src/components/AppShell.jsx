@@ -428,7 +428,7 @@ export default function AppShell() {
       '/teacher?tab=capaian',
       '/teacher/learning',
       '/teacher/attendance-journal',
-      '/tu', '/tu?module=master', '/tu?module=ppdb', '/tu?module=dokumen', '/tu?module=arsip-dokumen', '/tu?module=inventaris',
+      '/tu', '/tu?module=master', '/tu?module=mutasi', '/tu?module=ppdb', '/tu?module=dokumen', '/tu?module=arsip-dokumen', '/tu?module=inventaris',
       '/bendahara', '/bendahara?module=tarif', '/bendahara?module=tagihan', '/bendahara?module=tunggakan', '/bendahara?module=verifikasi', '/bendahara?module=kuitansi', '/bendahara?module=laporan', '/bendahara?module=komponen-honor', '/bendahara?module=penggajian', '/bendahara?module=slip-gaji', '/bendahara?module=tanda-terima', '/bendahara?module=laporan-penggajian',
       '/kepala-sekolah', '/kepala-sekolah?module=persetujuan', '/kepala-sekolah?module=monitoring',
       '/waka-kurikulum', '/waka-kurikulum?module=jadwal', '/waka-kurikulum?module=beban', '/waka-kurikulum?module=erapor', '/waka-kurikulum?module=kalender',
