@@ -24,6 +24,7 @@ export default function ConfirmActionModal({
   const cancelRef = useRef(null);
   const titleId = useId();
   const descriptionId = useId();
+  const noteId = useId();
   const onCloseRef = useRef(onClose);
   const busyRef = useRef(busy);
 
