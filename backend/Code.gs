@@ -3786,7 +3786,8 @@ function saveSIAKADRecord_(data, user) {
       const matchingPlacement = getRows_('DataSIAKAD').filter(function (row) {
         return String(row.moduleKey || '') === 'hubin.placements';
       }).map(parseSIAKADPayload_).some(function (item) {
-        return String(item.student || '').trim().toLowerCase() === String(record.student || '').trim().toLowerCase() &&
+        return ['Berjalan', 'Selesai'].indexOf(String(item.status || '')) !== -1 &&
+          String(item.student || '').trim().toLowerCase() === String(record.student || '').trim().toLowerCase() &&
           String(item.className || '').trim().toLowerCase() === String(record.className || '').trim().toLowerCase() &&
           String(item.program || '').trim().toUpperCase() === String(record.program || '').trim().toUpperCase() &&
           String(item.company || '').trim().toLowerCase() === String(record.company || '').trim().toLowerCase();
