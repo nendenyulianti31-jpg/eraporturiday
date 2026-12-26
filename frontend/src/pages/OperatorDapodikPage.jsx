@@ -243,7 +243,7 @@ export default function OperatorDapodikPage() {
         String(value ?? '').toLocaleLowerCase('id-ID').includes(normalized)
       ));
     }
-    if (statusFilter !== 'Semua Status') {
+    if (activeModule !== 'mutasi' && statusFilter !== 'Semua Status') {
       rows = rows.filter((row) => String(row.status || row.result || '') === statusFilter);
     }
     if (sort.key) {
@@ -519,9 +519,9 @@ export default function OperatorDapodikPage() {
             <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/>
             <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={'Cari pada ' + title.toLocaleLowerCase('id-ID') + '...'} className="field-control min-h-10 w-full pl-9 text-xs"/>
           </label>
-          <select aria-label="Filter status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="field-control min-h-10 sm:w-60">
+          {activeModule !== 'mutasi' && <select aria-label="Filter status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="field-control min-h-10 sm:w-60">
             {statusOptions.map((status) => <option key={status}>{status}</option>)}
-          </select>
+          </select>}
         </div>
 
         <div className="w-full max-w-full overflow-x-auto" role="region" aria-label={'Tabel ' + title} tabIndex={0}>
