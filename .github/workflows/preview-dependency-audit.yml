@@ -36,6 +36,8 @@ jobs:
           node-version: 22
       - name: Check Google Apps Script backend syntax
         run: node --check < ../backend/Code.gs
+      - name: Test Guru Piket QR assignment authorization
+        run: node --test ../backend/tests/piket-assignment.test.cjs
       - name: Check duplicate Google Apps Script function declarations
         run: |
           node -e "const fs=require('node:fs'); const source=fs.readFileSync('../backend/Code.gs','utf8'); const names=[...source.matchAll(/^\\s*function\\s+([A-Za-z_$][\\w$]*)\\s*\\(/gm)].map(match=>match[1]); const duplicates=[...new Set(names.filter((name,index)=>names.indexOf(name)!==index))]; if(duplicates.length){console.error('Duplicate function declarations:',duplicates.join(', ')); process.exit(1);} console.log('Checked '+names.length+' function declarations; no duplicates found.');"
