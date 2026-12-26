@@ -3632,11 +3632,14 @@ function isHubinTeacherScopeMatch_(record, scopes) {
   });
 }
 
-function hasActivePiketAssignment_(username, at) {
+function hasActivePiketAssignment_(username, userId, at) {
   const normalizedUsername = String(username || '').trim().toLowerCase();
-  if (!normalizedUsername) return false;
+  const normalizedUserId = String(userId || '').trim();
+  if (!normalizedUsername && !normalizedUserId) return false;
   const account = getRows_('Users').find(function (item) {
-    return String(item.username || '').trim().toLowerCase() === normalizedUsername;
+    return normalizedUserId
+      ? String(item.userId || '').trim() === normalizedUserId
+      : String(item.username || '').trim().toLowerCase() === normalizedUsername;
   });
   if (!account || !toBoolean_(account.isActive)) return false;
   const eligibleRoles = ['GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'KAPROG'];
@@ -3650,7 +3653,11 @@ function hasActivePiketAssignment_(username, at) {
     return String(row.moduleKey || '') === 'presensi.piketAssignments';
   }).map(parseSIAKADPayload_);
   return assignments.some(function (item) {
-    if (String(item.username || '').trim().toLowerCase() !== normalizedUsername) return false;
+    const assignedUserId = String(item.teacherUserId || '').trim();
+    const belongsToTeacher = assignedUserId
+      ? Boolean(normalizedUserId) && assignedUserId === normalizedUserId
+      : String(item.username || '').trim().toLowerCase() === normalizedUsername;
+    if (!belongsToTeacher) return false;
     if (String(item.status || '') !== 'Aktif' || (String(item.date || '') !== 'ALL' && String(item.date || '') !== today)) return false;
     const start = String(item.startTime || '06:30').split(':').map(Number);
     const end = String(item.endTime || '15:30').split(':').map(Number);
@@ -3660,11 +3667,11 @@ function hasActivePiketAssignment_(username, at) {
   });
 }
 
-function isActiveStudentPiketSessionAllowed_(record, username) {
+function isActiveStudentPiketSessionAllowed_(record, user) {
   return String(record.target || '') === 'SISWA' &&
     String(record.status || '').toUpperCase() === 'AKTIF' &&
     Number(record.expiresAt || 0) > Date.now() &&
-    hasActivePiketAssignment_(username, new Date());
+    hasActivePiketAssignment_(user && user.username, user && user.userId, new Date());
 }
 
 function listSIAKADRecords_(data, user) {
@@ -3782,12 +3789,15 @@ function listSIAKADRecords_(data, user) {
     } else if (access.key === 'presensi.piketAssignments') {
       if (roles.indexOf('ADMIN') === -1 && roles.indexOf('WAKA_KURIKULUM') === -1) {
         records = records.filter(function (record) {
-          return String(record.username || '').trim().toLowerCase() === username;
+          const assignedUserId = String(record.teacherUserId || '').trim();
+          return assignedUserId
+            ? Boolean(user.userId) && assignedUserId === String(user.userId)
+            : String(record.username || '').trim().toLowerCase() === username;
         });
       }
     } else if (access.key === 'presensi.sessions') {
       records = records.filter(function (record) {
-        return isActiveStudentPiketSessionAllowed_(record, username);
+        return isActiveStudentPiketSessionAllowed_(record, user);
       });
     } else if (access.key === 'presensi.pklSites') {
       const placements = getRows_('DataSIAKAD').filter(function (row) { return String(row.moduleKey) === 'hubin.placements'; }).map(parseSIAKADPayload_);
@@ -3828,12 +3838,19 @@ function listSIAKADRecords_(data, user) {
     }
   } else if (roles.indexOf('GURU_MAPEL') !== -1 && roles.indexOf('ADMIN') === -1 && !roles.some(function (role) { return ['STAF_TU', 'KEPALA_TU', 'BENDAHARA', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'WALI_KELAS'].indexOf(role) !== -1; })) {
     const username = String(user.username || '').trim().toLowerCase();
-    if (access.key === 'presensi.records' || access.key === 'presensi.requests' || access.key === 'presensi.piketAssignments') {
+    if (access.key === 'presensi.records' || access.key === 'presensi.requests') {
       records = records.filter(function (record) {
         return String(record.username || '').trim().toLowerCase() === username;
       });
+    } else if (access.key === 'presensi.piketAssignments') {
+      records = records.filter(function (record) {
+        const assignedUserId = String(record.teacherUserId || '').trim();
+        return assignedUserId
+          ? Boolean(user.userId) && assignedUserId === String(user.userId)
+          : String(record.username || '').trim().toLowerCase() === username;
+      });
     } else if (access.key === 'presensi.sessions') {
-      records = records.filter(function (record) { return isActiveStudentPiketSessionAllowed_(record, username); });
+      records = records.filter(function (record) { return isActiveStudentPiketSessionAllowed_(record, user); });
     } else if (access.key === 'hubin.mentorAssignments') {
       records = records.filter(function (record) {
         const assignedUserId = String(record.teacherUserId || '').trim();
@@ -3906,8 +3923,7 @@ function listSIAKADRecords_(data, user) {
         return false;
       });
     } else if (!privileged && access.key === 'presensi.sessions') {
-      const username = String(user.username || '').trim().toLowerCase();
-      records = records.filter(function (record) { return isActiveStudentPiketSessionAllowed_(record, username); });
+      records = records.filter(function (record) { return isActiveStudentPiketSessionAllowed_(record, user); });
     }
   }
   if (access.key === 'siswa.pklJournal' && roles.indexOf('WALI_KELAS') !== -1 &&
@@ -4798,7 +4814,10 @@ function saveSIAKADRecord_(data, user) {
           return String(row.moduleKey || '') === 'presensi.piketAssignments' &&
             String(row.recordId || '') !== recordId;
         }).map(parseSIAKADPayload_).some(function (item) {
-          const sameTeacher = String(item.username || '').trim().toLowerCase() === assignedUsername;
+          const assignedUserId = String(item.teacherUserId || '').trim();
+          const sameTeacher = assignedUserId
+            ? assignedUserId === String(assignedEmployee.userId || '')
+            : String(item.username || '').trim().toLowerCase() === assignedUsername;
           const activeDuty = String(item.status || '') === 'Aktif';
           const datesOverlap = String(item.date || '') === 'ALL' || dutyDate === 'ALL' ||
             String(item.date || '') === dutyDate;
@@ -4809,6 +4828,7 @@ function saveSIAKADRecord_(data, user) {
         }
       }
       record.username = assignedUsername;
+      record.teacherUserId = String(assignedEmployee.userId || '');
       record.fullName = String(assignedEmployee.fullName || assignedEmployee.username || assignedUsername);
       record.status = dutyStatus;
       record.assignedBy = user.fullName || user.username;
