@@ -3699,7 +3699,8 @@ function listSIAKADRecords_(data, user) {
     if (roles.indexOf('KEPALA_TU') !== -1 &&
         ['presensi.records', 'presensi.requests'].indexOf(access.key) !== -1 &&
         roles.indexOf('WAKA_KURIKULUM') === -1 && roles.indexOf('WAKA_KESISWAAN') === -1 &&
-        roles.indexOf('WAKASEK_HUBIN') === -1 && roles.indexOf('WALI_KELAS') === -1) {
+        roles.indexOf('WAKASEK_HUBIN') === -1 && roles.indexOf('WALI_KELAS') === -1 &&
+        roles.indexOf('BENDAHARA') === -1) {
       const username = String(user.username || '').trim().toLowerCase();
       records = records.filter(function (record) {
         return String(record.username || '').trim().toLowerCase() === username ||
