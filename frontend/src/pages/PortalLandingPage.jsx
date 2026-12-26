@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import {
   AlertCircle, ArrowRight, ArrowUpRight, BookOpen, Building2, CalendarCheck,
@@ -166,7 +166,13 @@ export default function PortalLandingPage() {
   const loginInputRef = useRef(null);
 
   useEffect(() => {
-    const updateScroll = () => setScrolled(window.scrollY > 20);
+    const updateScroll = () => {
+      setScrolled(window.scrollY > 20);
+      const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      const progress = Math.min(1, window.scrollY / maxScroll);
+      const bar = document.querySelector('.portal-scroll-progress');
+      if (bar) bar.style.transform = 'scaleX(' + progress + ')';
+    };
     updateScroll();
     window.addEventListener('scroll', updateScroll, { passive: true });
     const interval = window.setInterval(() => setCountdown(formatCountdown()), 1000);
@@ -262,7 +268,7 @@ export default function PortalLandingPage() {
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
-  const detectedFormat = useMemo(() => detectAccountFormat(username), [username]);
+  const detectedFormat = detectAccountFormat(username);
   const countdownItems = [
     { label: 'Hari', value: countdown.days },
     { label: 'Jam', value: countdown.hours },
@@ -325,7 +331,7 @@ export default function PortalLandingPage() {
             <button type="button" onClick={focusLogin}>Masuk Portal <ArrowRight size={15} /></button>
           </nav>
         )}
-        <div className="portal-scroll-progress" style={{ transform: 'scaleX(' + Math.min(1, (typeof window !== 'undefined' ? window.scrollY : 0) / Math.max(1, document.documentElement.scrollHeight - window.innerHeight)) + ')' }} />
+        <div className="portal-scroll-progress" />
       </header>
 
       <main id="beranda">
