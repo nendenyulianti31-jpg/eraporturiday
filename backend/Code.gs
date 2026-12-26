@@ -3244,11 +3244,12 @@ function reviewPresensiRequest_(data, user) {
       homeroomClassIds.indexOf(String(request.classId || '')) !== -1 ||
       homeroomClassNames.indexOf(String(request.className || '').trim().toLowerCase()) !== -1
     );
+    const isPklVerification = String(request.type || '') === 'Verifikasi PKL';
     const allowed = isAdmin ||
-      (request.personType === 'SISWA' && roles.indexOf('WAKA_KESISWAAN') !== -1) ||
+      (request.personType === 'SISWA' && !isPklVerification && roles.indexOf('WAKA_KESISWAAN') !== -1) ||
       (request.personType !== 'SISWA' && roles.indexOf('WAKA_KURIKULUM') !== -1) ||
-      (request.type === 'Verifikasi PKL' && roles.indexOf('WAKASEK_HUBIN') !== -1) ||
-      (roles.indexOf('WALI_KELAS') !== -1 && isAssignedHomeroomRequest);
+      (isPklVerification && roles.indexOf('WAKASEK_HUBIN') !== -1) ||
+      (!isPklVerification && roles.indexOf('WALI_KELAS') !== -1 && isAssignedHomeroomRequest);
     if (!allowed) throw apiError_('FORBIDDEN', 'Role ini tidak berwenang memutuskan pengajuan presensi tersebut.');
     request.status = nextStatus;
     request.reviewNote = note;
@@ -3288,7 +3289,8 @@ function submitManualPresensi_(data, user) {
     target: target, action: String(data.action || 'HARIAN').toUpperCase(), status: status,
     channel: 'INPUT MANUAL PETUGAS', detail: reason, actorUserId: user.userId,
     actor: actor.fullName || user.fullName || user.username,
-    classId: data.classId || person.classId || '', className: data.className || person.className || '',
+    // Kelas selalu berasal dari identitas Master Siswa, bukan payload browser.
+    classId: person.classId || '', className: person.className || '',
     latitude: Number.isFinite(Number(data.latitude)) ? Number(data.latitude) : null,
     longitude: Number.isFinite(Number(data.longitude)) ? Number(data.longitude) : null,
     locationAccuracy: Number.isFinite(Number(data.accuracy)) ? Number(data.accuracy) : null,
