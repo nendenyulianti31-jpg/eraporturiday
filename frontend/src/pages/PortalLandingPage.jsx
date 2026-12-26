@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import {
-  AlertCircle, ArrowRight, ArrowUpRight, BookOpen, Building2, CalendarCheck,
-  CalendarDays, Car, CheckCircle2, ChevronDown, Clock, Cog, Download,
-  ExternalLink, Eye, EyeOff, FileText, GraduationCap, KeyRound, Laptop,
-  Mail, MapPin, Menu, MonitorSmartphone, Phone, QrCode, Search, ShieldCheck,
-  Users, Wrench, X
+  AlertCircle, ArrowRight, ArrowUpRight, BookOpen, Building2, CalendarDays,
+  Car, CheckCircle2, ChevronDown, Clock, Cog, Eye, EyeOff, FileText,
+  GraduationCap, KeyRound, Laptop, Mail, MapPin, Menu, MonitorSmartphone,
+  Phone, ShieldCheck, Users, X
 } from 'lucide-react';
 import { useAuth } from '../AuthContext.jsx';
 import './portal-landing.css';
