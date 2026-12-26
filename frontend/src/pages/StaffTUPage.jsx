@@ -1221,10 +1221,7 @@ export default function StaffTUPage() {
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-5">
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div><h1 className="text-2xl font-bold tracking-tight text-ink">{selected?.title || 'Administrasi TU'}</h1></div>
-        {selected && <button type="button" onClick={() => openModule('')} className="button-secondary min-h-10 self-start">Kembali ke ringkasan</button>}
-      </header>
+      <header><h1 className="text-2xl font-bold tracking-tight text-ink">{selected?.title || 'Administrasi TU'}</h1></header>
 
       <div className="rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-xs leading-5 text-blue-800">
         Data administrasi dibaca dan disimpan melalui sistem. Daftar tanpa catatan ditampilkan kosong, bukan diisi data contoh.
@@ -1241,15 +1238,9 @@ export default function StaffTUPage() {
             <StatCard label="Dokumen siswa aktif" value={students.filter((item) => item.status === 'Aktif').length} helper="Data induk dikelola Staf TU" icon={Archive} tone="violet"/>
             <StatCard label="Tugas belum selesai" value={tuTasks.filter((item) => !['Selesai','Dibatalkan'].includes(item.status)).length} helper="Tugas dari Kepala TU" icon={ClipboardList} tone="rose"/>
           </section>
-          <section>
-            <div className="mb-3 flex items-center justify-between gap-2"><div><h2 className="text-base font-bold text-ink">Modul Tata Usaha</h2><p className="mt-1 text-xs text-muted">Pilih modul untuk melihat fungsi dan alur kerjanya.</p></div><span className="rounded-full bg-brand-50 px-3 py-1.5 text-[11px] font-semibold text-brand-700">{MODULES.length} modul</span></div>
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {MODULES.map((item) => { const Icon = item.icon; return <button key={item.id} type="button" onClick={() => openModule(item.id)} className="group flex min-h-36 items-start gap-3 rounded-2xl border border-line bg-white p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"><span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700"><Icon size={20}/></span><span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-ink">{item.title}</span><span className="mt-1 block text-xs leading-5 text-muted">{item.subtitle}</span><span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-brand-700">Buka modul <ChevronRight size={14}/></span></span></button>; })}
-            </div>
-          </section>
-          <section className="grid gap-4 lg:grid-cols-2">
-            <div className="rounded-2xl border border-line bg-white p-4 shadow-sm"><div className="mb-3 flex items-center gap-2"><ClipboardList size={18} className="text-brand-700"/><h2 className="text-sm font-bold text-ink">Perlu ditindaklanjuti</h2></div><div className="space-y-3">{unfinishedApplicants > 0 && <QuickTask title={unfinishedApplicants + ' pendaftar perlu pemeriksaan dokumen'} description="Lengkapi checklist dokumen SPMB." onClick={() => openModule('ppdb')}/>}</div></div>
-            <div className="rounded-2xl border border-line bg-white p-4 shadow-sm"><div className="mb-3 flex items-center gap-2"><LayoutDashboard size={18} className="text-brand-700"/><h2 className="text-sm font-bold text-ink">Fungsi yang tersedia di preview</h2></div><div className="grid gap-2 sm:grid-cols-2">{['Entri data induk siswa dan GTK', 'Pemeriksaan dokumen siswa', 'Pembuatan NIS siswa diterima', 'Tugas dari Kepala TU', 'Ekspor tabel ke CSV'].map((x) => <div key={x} className="flex items-center gap-2 text-xs text-slate-600"><CheckCircle2 size={15} className="shrink-0 text-emerald-600"/>{x}</div>)}</div></div>
+          <section className="grid gap-4">
+            <div className="rounded-2xl border border-line bg-white p-4 shadow-sm"><div className="mb-3 flex items-center gap-2"><ClipboardList size={18} className="text-brand-700"/><h2 className="text-sm font-bold text-ink">Perlu ditindaklanjuti</h2></div><div className="space-y-3">{unfinishedApplicants > 0 && <QuickTask title={unfinishedApplicants + ' pendaftar perlu pemeriksaan dokumen'} description="Lengkapi checklist dokumen SPMB."/>}</div></div>
+
           </section>
         </div>
       ) : (
@@ -1278,6 +1269,6 @@ function DetailLine({ label, value }) {
   return <div className="flex flex-col gap-1 border-b border-line pb-3 last:border-0 last:pb-0 sm:flex-row sm:items-start sm:justify-between"><span className="text-xs font-medium text-muted">{label}</span><span className="text-sm font-semibold text-ink sm:max-w-[65%] sm:text-right">{value || '—'}</span></div>;
 }
 
-function QuickTask({ title, description, onClick }) {
-  return <button type="button" onClick={onClick} className="flex w-full items-center gap-3 rounded-xl border border-line p-3 text-left transition hover:border-brand-200 hover:bg-brand-50/30"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-amber-700"><ClipboardCheck size={17}/></span><span className="min-w-0 flex-1"><span className="block text-xs font-semibold text-ink">{title}</span><span className="mt-0.5 block text-[11px] text-muted">{description}</span></span><ChevronRight size={16} className="shrink-0 text-slate-400"/></button>;
+function QuickTask({ title, description }) {
+  return <div className="flex w-full items-center gap-3 rounded-xl border border-line p-3"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-amber-700"><ClipboardCheck size={17}/></span><span className="min-w-0 flex-1"><span className="block text-xs font-semibold text-ink">{title}</span><span className="mt-0.5 block text-[11px] text-muted">{description}</span></span></div>;
 }
