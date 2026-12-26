@@ -3856,6 +3856,37 @@ function saveSIAKADRecord_(data, user) {
     }
     if (rows.length > 1) throw apiError_('DATA_INCONSISTENT', 'Arsip dokumen siswa terduplikasi. Periksa DataSIAKAD sebelum melanjutkan.');
     const existing = rows[0] || null;
+    if (access.key === 'stafftu.letters') {
+      record.direction = String(record.direction || 'Keluar').trim();
+      if (['Masuk', 'Keluar'].indexOf(record.direction) === -1) {
+        throw apiError_('VALIDATION_ERROR', 'Arah surat harus Masuk atau Keluar.');
+      }
+      record.number = requiredString_(record.number, 'Nomor surat', 100);
+      const letterDate = requiredString_(record.date, 'Tanggal surat', 10);
+      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(letterDate) ||
+          isNaN(new Date(letterDate + 'T00:00:00Z').getTime()) ||
+          new Date(letterDate + 'T00:00:00Z').toISOString().slice(0, 10) !== letterDate) {
+        throw apiError_('VALIDATION_ERROR', 'Tanggal surat tidak valid.');
+      }
+      record.date = letterDate;
+      record.category = requiredString_(record.category, 'Jenis surat', 40);
+      if (['Undangan', 'Keterangan', 'Tugas', 'Pemberitahuan', 'Permohonan', 'Lainnya'].indexOf(record.category) === -1) {
+        throw apiError_('VALIDATION_ERROR', 'Jenis surat tidak valid.');
+      }
+      record.sender = requiredString_(record.sender, 'Tujuan / pengirim', 240);
+      record.subject = requiredString_(record.subject, 'Perihal', 300);
+      record.status = String(record.status || (record.direction === 'Masuk' ? 'Diterima' : 'Draft')).trim();
+      if (['Draft', 'Diterima', 'Terkirim'].indexOf(record.status) === -1) {
+        throw apiError_('VALIDATION_ERROR', 'Status surat tidak valid.');
+      }
+      const duplicateNumber = getRows_('DataSIAKAD').some(function (row) {
+        if (String(row.moduleKey || '') !== access.key || String(row.recordId || '') === recordId) return false;
+        const item = parseSIAKADPayload_(row);
+        return String(item.direction || 'Keluar') === record.direction &&
+          String(item.number || '').trim().toLowerCase() === record.number.toLowerCase();
+      });
+      if (duplicateNumber) throw apiError_('DUPLICATE', 'Nomor surat sudah digunakan pada arsip surat dengan arah yang sama.');
+    }
     if (access.key === 'stafftu.documents') {
       const previousArchive = existing ? parseSIAKADPayload_(existing) : null;
       const incomingDocuments = record.documents || record.docs || {};
