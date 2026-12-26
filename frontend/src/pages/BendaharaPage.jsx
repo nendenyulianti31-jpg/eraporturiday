@@ -925,7 +925,6 @@ export default function BendaharaPage() {
           <div className="rounded-2xl border border-line bg-white p-4 shadow-sm">
             <div className="mb-3 flex items-center justify-between gap-2"><h2 className="text-sm font-bold text-ink">Pembayaran perlu diverifikasi</h2><Status value={waitingCount + ' menunggu'}/></div>
             {pendingPayments.length ? <div className="space-y-2">{pendingPayments.slice(0, 5).map((item) => <div key={item.id} className="flex items-center gap-3 rounded-xl border border-line p-3"><div className="min-w-0 flex-1"><p className="truncate text-xs font-semibold text-ink">{item.student}</p><p className="mt-0.5 text-[11px] text-muted">{item.item} · {dateLabel(item.date)}</p></div><div className="text-right"><p className="text-xs font-semibold tabular-nums text-ink">{money(item.amount)}</p><Status value={item.status}/></div></div>)}</div> : <Empty>Tidak ada pembayaran menunggu verifikasi.</Empty>}
-            {pendingPayments.length > 5 && }
           </div>
           <div className="rounded-2xl border border-line bg-white p-4 shadow-sm">
             <h2 className="mb-3 text-sm font-bold text-ink">Status tagihan siswa</h2>
