@@ -3286,43 +3286,36 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 
 
-/* Kepala TU dialogs: true edge-to-edge fullscreen, matching the Admin modal structure. */
-.kepalatu-fullscreen-overlay {
-  position: fixed !important;
-  inset: 0 !important;
+
+
+/* Kepala TU: large centered dialog matching the Admin modal presentation. */
+.kepalatu-modal-large {
+  width: min(100%, 980px) !important;
+  max-width: 980px !important;
+  max-height: min(84dvh, 760px) !important;
+  margin: auto !important;
   display: flex !important;
-  align-items: stretch !important;
-  justify-content: stretch !important;
-  width: 100vw !important;
-  height: 100vh !important;
-  height: 100dvh !important;
-  max-height: 100dvh !important;
-  overflow: hidden !important;
-  padding: 0 !important;
-}
-.kepalatu-fullscreen-panel {
-  display: flex !important;
-  flex: 1 1 auto !important;
+  flex: 0 1 auto !important;
   flex-direction: column !important;
-  width: 100vw !important;
-  max-width: none !important;
-  min-width: 0 !important;
-  height: 100vh !important;
-  height: 100dvh !important;
-  min-height: 0 !important;
-  max-height: 100vh !important;
-  max-height: 100dvh !important;
-  margin: 0 !important;
   overflow: hidden !important;
-  border: 0 !important;
-  border-radius: 0 !important;
-  box-shadow: none !important;
+  border-radius: 18px !important;
+  background: #fff !important;
+  box-shadow: 0 24px 70px rgba(15,23,42,.20) !important;
 }
-.kepalatu-fullscreen-panel > .modal-header {
+.modal-overlay:has(.kepalatu-modal-large) {
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 24px !important;
+  overflow-y: auto !important;
+  background: rgba(15,23,42,.48) !important;
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(3px);
+}
+.kepalatu-modal-large > .modal-header,
+.kepalatu-modal-large > .modal-footer {
   flex: 0 0 auto !important;
-  padding-top: max(16px, env(safe-area-inset-top)) !important;
 }
-.kepalatu-fullscreen-panel > .modal-content {
+.kepalatu-modal-large > .modal-content {
   flex: 1 1 auto !important;
   min-height: 0 !important;
   max-height: none !important;
@@ -3332,7 +3325,15 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   -webkit-overflow-scrolling: touch;
   touch-action: pan-y pinch-zoom;
 }
-.kepalatu-fullscreen-panel > .modal-footer {
-  flex: 0 0 auto !important;
-  padding-bottom: max(14px, env(safe-area-inset-bottom)) !important;
+@media (max-width: 640px) {
+  .kepalatu-modal-large {
+    width: 100% !important;
+    max-height: calc(94dvh - env(safe-area-inset-top)) !important;
+    margin: 0 !important;
+    border-radius: 18px 18px 0 0 !important;
+  }
+  .modal-overlay:has(.kepalatu-modal-large) {
+    align-items: flex-end !important;
+    padding: 8px 0 0 !important;
+  }
 }
