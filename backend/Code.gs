@@ -4931,8 +4931,8 @@ function deleteSIAKADRecord_(data, user) {
   if (access.key === 'presensi.records' && roles.indexOf('ADMIN') === -1) {
     throw apiError_('FORBIDDEN', 'Riwayat presensi hanya dapat dikoreksi melalui alur resmi; penghapusan langsung memerlukan Admin.');
   }
-  if (access.key === 'presensi.sessions' && roles.indexOf('ADMIN') === -1 && roles.indexOf('WAKA_KURIKULUM') === -1) {
-    throw apiError_('FORBIDDEN', 'Guru Piket dapat menutup sesi QR miliknya, tetapi tidak dapat menghapus sesi. Pengelolaan penghapusan sesi hanya untuk Admin atau Waka Kurikulum.');
+  if (access.key === 'presensi.sessions' && roles.indexOf('ADMIN') === -1) {
+    throw apiError_('FORBIDDEN', 'Sesi QR merupakan riwayat presensi dan tidak dapat dihapus oleh role petugas. Gunakan aksi tutup sesi agar riwayat tetap tersimpan.');
   }
   // Profil GTK yang terhubung ke akun, riwayat penerimaan, dan arsip siswa
   // merupakan data induk/audit. Penghapusannya hanya boleh dilakukan Admin.
@@ -4945,7 +4945,9 @@ function deleteSIAKADRecord_(data, user) {
   }
   const preserveHistoryModules = [
     'bendahara.finance', 'bendahara.payroll',
-    'wakakur.agenda', 'presensi.pklSites', 'presensi.requests',
+    'kepalatu.workspace', 'kepalasekolah.documents',
+    'wakakur.agenda', 'wakakur.attendanceRules',
+    'presensi.config', 'presensi.pklSites', 'presensi.requests',
     'siswa.pklJournal', 'siswa.learningSubmissions',
     'wakasis.discipline', 'wakasis.extracurricular', 'wakasis.applicants',
     'hubin.mentorAssignments', 'hubin.placements', 'hubin.alumni', 'hubin.partners',
