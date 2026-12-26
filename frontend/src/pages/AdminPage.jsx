@@ -1000,7 +1000,7 @@ export default function AdminPage() {
                       {loginImageError}
                     </p>
                   )}
-                  <p className="mt-3 text-[11px] leading-5 text-muted">Gunakan foto atau ilustrasi berkualitas tinggi. PNG, JPG, atau WebP maksimal 8 MB; gambar dioptimalkan hingga lebar 2.000 piksel dan disimpan di Google Drive. Perubahan langsung aktif pada halaman login.</p>
+                  <p className="mt-3 text-[11px] leading-5 text-muted">Gunakan foto atau ilustrasi berkualitas tinggi. PNG, JPG, atau WebP maksimal 8 MB; gambar dioptimalkan hingga lebar 2.000 piksel dan disimpan di penyimpanan. Perubahan langsung aktif pada halaman login.</p>
                 </div>
               </div>
             </div>
@@ -1073,7 +1073,7 @@ export default function AdminPage() {
                 <p className={`mt-2 min-h-5 text-[11px] leading-5 ${switchTokenError ? 'font-semibold text-red-600' : 'text-muted'}`} role={switchTokenError ? 'alert' : 'status'}>
                   {switchTokenError || 'Masukkan 6 angka kode verifikasi. Anda dapat menempelkan seluruh kode sekaligus.'}
                 </p>
-                <p className="text-[11px] text-muted">Kode diverifikasi di Google Apps Script dan tidak disimpan di browser atau Google Sheets. Lima percobaan salah mengunci fitur selama 15 menit.</p>
+                <p className="text-[11px] text-muted">Kode diverifikasi di Google Apps Script dan tidak disimpan di browser atau sistem. Lima percobaan salah mengunci fitur selama 15 menit.</p>
               </div>
               <div className="rounded-xl border border-amber-100 bg-amber-50/70 p-3 text-xs leading-5 text-amber-900">
                 Akses sementara berlaku maksimal 1 jam. Aktivitas dicatat atas Admin yang memulai Tukar Akses dan akun yang sedang digunakan. Klik "Kembali ke Admin" untuk mengakhiri lebih awal.
