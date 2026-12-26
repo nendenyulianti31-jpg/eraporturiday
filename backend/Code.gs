@@ -3674,9 +3674,46 @@ function isActiveStudentPiketSessionAllowed_(record, user) {
     hasActivePiketAssignment_(user && user.username, user && user.userId, new Date());
 }
 
+function isActiveStudentPiketSessionAllowed_(record, user) {
+  return String(record.target || '') === 'SISWA' &&
+    String(record.status || '').toUpperCase() === 'AKTIF' &&
+    Number(record.expiresAt || 0) > Date.now() &&
+    hasActivePiketAssignment_(user && user.username, user && user.userId, new Date());
+}
+
+function getAttendanceOwnerScope_(user, roles) {
+  const student = roles.indexOf('SISWA') !== -1 ? getStudentRecordForAccount_(user) : null;
+  return {
+    username: String(user && user.username || '').trim().toLowerCase(),
+    userId: String(user && user.userId || '').trim(),
+    studentId: String(student && student.studentId || '').trim(),
+    nis: String(student && student.nis || '').trim().toLowerCase()
+  };
+}
+
+function isAttendanceRecordOwnedByUser_(record, owner) {
+  const personId = String(record && record.personId || '').trim();
+  if (personId) {
+    const personType = String(record.personType || '').trim().toUpperCase();
+    if (personType === 'SISWA') return Boolean(owner.studentId) && personId === owner.studentId;
+    if (['GURU', 'PEGAWAI', 'DINAS'].indexOf(personType) !== -1) {
+      return Boolean(owner.userId) && personId === owner.userId;
+    }
+    return (Boolean(owner.studentId) && personId === owner.studentId) ||
+      (Boolean(owner.userId) && personId === owner.userId);
+  }
+  const recordUsername = String(record && record.username || '').trim().toLowerCase();
+  const recordNis = String(record && record.nis || '').trim().toLowerCase();
+  return (Boolean(owner.username) && recordUsername === owner.username) ||
+    (Boolean(owner.nis) && recordNis === owner.nis);
+}
+
 function listSIAKADRecords_(data, user) {
   const access = getSIAKADModulePolicy_(data.moduleKey, user, 'read');
   const roles = access.roles;
+  const attendanceOwnerScope = ['presensi.records', 'presensi.requests'].indexOf(access.key) !== -1
+    ? getAttendanceOwnerScope_(user, roles)
+    : null;
   let records = getRows_('DataSIAKAD').filter(function (row) { return String(row.moduleKey) === access.key; }).map(function (row) {
     const record = parseSIAKADPayload_(row);
     if (!record.id) record.id = String(row.recordId);
@@ -3756,8 +3793,7 @@ function listSIAKADRecords_(data, user) {
     const classId = String(student && student.classId || '');
     if (access.key === 'presensi.records' || access.key === 'presensi.requests') {
       records = records.filter(function (record) {
-        return String(record.nis || '').trim().toLowerCase() === username ||
-          String(record.username || '').trim().toLowerCase() === username;
+        return isAttendanceRecordOwnedByUser_(record, attendanceOwnerScope);
       });
     } else if (access.key === 'siswa.pklJournal') {
       const homeroomClasses = roles.indexOf('WALI_KELAS') !== -1 && roles.indexOf('WAKASEK_HUBIN') === -1
@@ -3840,7 +3876,7 @@ function listSIAKADRecords_(data, user) {
     const username = String(user.username || '').trim().toLowerCase();
     if (access.key === 'presensi.records' || access.key === 'presensi.requests') {
       records = records.filter(function (record) {
-        return String(record.username || '').trim().toLowerCase() === username;
+        return isAttendanceRecordOwnedByUser_(record, attendanceOwnerScope);
       });
     } else if (access.key === 'presensi.piketAssignments') {
       records = records.filter(function (record) {
@@ -3905,8 +3941,7 @@ function listSIAKADRecords_(data, user) {
             ? Boolean(user.userId) && assignedUserId === String(user.userId)
             : String(record.username || '').trim().toLowerCase() === username;
         }
-        const own = String(record.username || '').trim().toLowerCase() === username ||
-          (roles.indexOf('SISWA') !== -1 && String(record.nis || '').trim().toLowerCase() === username);
+        const own = isAttendanceRecordOwnedByUser_(record, attendanceOwnerScope);
         if (own) return true;
         const personType = String(record.personType || '').toUpperCase();
         if (access.key === 'presensi.requests') {
@@ -3951,33 +3986,27 @@ function listSIAKADRecords_(data, user) {
         access.key === 'presensi.requests' &&
         roles.indexOf('WAKA_KURIKULUM') === -1 && roles.indexOf('WAKA_KESISWAAN') === -1 &&
         roles.indexOf('WAKASEK_HUBIN') === -1 && roles.indexOf('WALI_KELAS') === -1) {
-      const username = String(user.username || '').trim().toLowerCase();
       records = records.filter(function (record) {
-        return String(record.username || '').trim().toLowerCase() === username ||
-          (roles.indexOf('SISWA') !== -1 && String(record.nis || '').trim().toLowerCase() === username);
+        return isAttendanceRecordOwnedByUser_(record, attendanceOwnerScope);
       });
     }
     if (roles.indexOf('BENDAHARA') !== -1 && access.key === 'presensi.records' &&
         roles.indexOf('WAKA_KURIKULUM') === -1 && roles.indexOf('WAKA_KESISWAAN') === -1 &&
         roles.indexOf('WAKASEK_HUBIN') === -1 && roles.indexOf('WALI_KELAS') === -1) {
-      const username = String(user.username || '').trim().toLowerCase();
       records = records.filter(function (record) {
-        const own = String(record.username || '').trim().toLowerCase() === username ||
-          (roles.indexOf('SISWA') !== -1 && String(record.nis || '').trim().toLowerCase() === username);
+        const own = isAttendanceRecordOwnedByUser_(record, attendanceOwnerScope);
         return own || ['GURU', 'DINAS'].indexOf(String(record.target || '').toUpperCase()) !== -1;
       });
     }
     if (roles.indexOf('BENDAHARA') !== -1 && access.key === 'presensi.requests' &&
         roles.indexOf('WAKA_KURIKULUM') === -1 && roles.indexOf('WAKA_KESISWAAN') === -1 &&
         roles.indexOf('WAKASEK_HUBIN') === -1 && roles.indexOf('WALI_KELAS') === -1) {
-      const username = String(user.username || '').trim().toLowerCase();
       records = records.filter(function (record) {
-        return String(record.username || '').trim().toLowerCase() === username;
+        return isAttendanceRecordOwnedByUser_(record, attendanceOwnerScope);
       });
     }
     if (roles.indexOf('WAKA_KURIKULUM') !== -1 &&
         ['presensi.records', 'presensi.requests'].indexOf(access.key) !== -1) {
-      const username = String(user.username || '').trim().toLowerCase();
       const homeroomClasses = roles.indexOf('WALI_KELAS') !== -1
         ? getRows_('Kelas').filter(function (item) {
             return String(item.homeroomTeacherId || '') === String(user.userId || '');
@@ -3986,8 +4015,7 @@ function listSIAKADRecords_(data, user) {
       const homeroomClassIds = homeroomClasses.map(function (item) { return String(item.classId || ''); });
       const homeroomClassNames = homeroomClasses.map(function (item) { return String(item.className || '').trim().toLowerCase(); });
       records = records.filter(function (record) {
-        const own = String(record.username || '').trim().toLowerCase() === username ||
-          (roles.indexOf('SISWA') !== -1 && String(record.nis || '').trim().toLowerCase() === username);
+        const own = isAttendanceRecordOwnedByUser_(record, attendanceOwnerScope);
         if (own) return true;
         const target = String(record.target || '').toUpperCase();
         const personType = String(record.personType || '').toUpperCase();
