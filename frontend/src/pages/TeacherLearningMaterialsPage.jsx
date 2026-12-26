@@ -253,7 +253,7 @@ export default function TeacherLearningMaterialsPage() {
         ? current.map((item) => item.id === editingId ? { ...item, ...record } : item)
         : [record, ...current]);
       if (!result?.ok) throw new Error(result.error || 'Materi/tugas belum dapat disimpan.');
-      setNotice(editingId ? 'Materi/tugas berhasil diperbarui di Google Sheets.' : 'Materi/tugas berhasil dibagikan melalui Google Sheets.');
+      setNotice(editingId ? 'Materi/tugas berhasil diperbarui.' : 'Materi/tugas berhasil dibagikan.');
       resetForm();
     } catch (failure) {
       setFormError(failure.message || 'Materi/tugas belum dapat disimpan.');
@@ -266,7 +266,7 @@ export default function TeacherLearningMaterialsPage() {
     if (!window.confirm('Hapus materi/tugas "' + item.title + '"?')) return;
     const result = await setMaterials((items) => items.filter((entry) => entry.id !== item.id));
     if (!result?.ok) return;
-    setNotice('Materi/tugas dihapus dari Google Sheets.');
+    setNotice('Materi/tugas berhasil dihapus.');
     setError('');
   }
 
