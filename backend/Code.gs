@@ -4587,9 +4587,11 @@ function saveSIAKADRecord_(data, user) {
         const previousApplicant = parseSIAKADPayload_(existing);
         const previousStatus = String(previousApplicant.status || '').trim();
         const isHeadTu = roles.indexOf('KEPALA_TU') !== -1 && roles.indexOf('ADMIN') === -1;
-        if (isHeadTu) {
-          // Cegah akun Kepala TU memutuskan pendaftar yang dibuat akun yang sama,
-          // termasuk bila satu akun memegang role Staf TU sekaligus Kepala TU.
+        const isOwnStaffTuSubmission = isHeadTu && roles.indexOf('STAF_TU') !== -1 &&
+          String(existing.createdBy || '') === String(user.userId || '');
+        if (isHeadTu && !isOwnStaffTuSubmission) {
+          // Kepala TU dapat memutuskan pengajuan akun lain, tetapi tidak boleh
+          // memutuskan pengajuan sendiri meskipun juga memegang role Staf TU.
           if (String(existing.createdBy || '') &&
               String(existing.createdBy || '') === String(user.userId || '')) {
             throw apiError_('FORBIDDEN', 'Akun yang mengajukan pendaftar tidak dapat memutuskan pengajuan SPMB yang sama.');
@@ -4644,7 +4646,8 @@ function saveSIAKADRecord_(data, user) {
       } else if (roles.indexOf('ADMIN') === -1 && roles.indexOf('STAF_TU') !== -1 &&
           ['Perlu Dilengkapi', 'Menunggu Persetujuan Kepala TU', 'Siap Diajukan'].indexOf(nextStatus) === -1) {
         throw apiError_('FORBIDDEN', 'Staf TU hanya dapat mengirim pendaftar untuk verifikasi Kepala TU.');
-      } else if (roles.indexOf('KEPALA_TU') !== -1 && roles.indexOf('ADMIN') === -1) {
+      } else if (roles.indexOf('KEPALA_TU') !== -1 && roles.indexOf('STAF_TU') === -1 &&
+          roles.indexOf('ADMIN') === -1) {
         throw apiError_('FORBIDDEN', 'Kepala TU tidak dapat membuat data pendaftar SPMB.');
       }
     }
