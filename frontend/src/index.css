@@ -3288,28 +3288,40 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 
 
 
-/* Kepala TU: large centered dialog matching the Admin modal presentation. */
+
+
+/* Kepala TU dialogs are rendered in document.body to cover the full application viewport. */
+.modal-overlay:has(.kepalatu-modal-large) {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 1000 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  min-height: 100dvh !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 24px !important;
+  overflow: auto !important;
+  background: rgba(15, 23, 42, .48) !important;
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(3px);
+}
 .kepalatu-modal-large {
   width: min(100%, 980px) !important;
   max-width: 980px !important;
   max-height: min(84dvh, 760px) !important;
+  min-height: 0 !important;
   margin: auto !important;
   display: flex !important;
   flex: 0 1 auto !important;
   flex-direction: column !important;
   overflow: hidden !important;
+  border: 1px solid rgba(226,232,240,.9) !important;
   border-radius: 18px !important;
   background: #fff !important;
-  box-shadow: 0 24px 70px rgba(15,23,42,.20) !important;
-}
-.modal-overlay:has(.kepalatu-modal-large) {
-  align-items: center !important;
-  justify-content: center !important;
-  padding: 24px !important;
-  overflow-y: auto !important;
-  background: rgba(15,23,42,.48) !important;
-  backdrop-filter: blur(5px);
-  -webkit-backdrop-filter: blur(3px);
+  box-shadow: 0 24px 70px rgba(15,23,42,.18) !important;
 }
 .kepalatu-modal-large > .modal-header,
 .kepalatu-modal-large > .modal-footer {
@@ -3321,19 +3333,17 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   max-height: none !important;
   overflow-x: hidden !important;
   overflow-y: auto !important;
-  overscroll-behavior-y: contain;
+  overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
   touch-action: pan-y pinch-zoom;
 }
 @media (max-width: 640px) {
+  .modal-overlay:has(.kepalatu-modal-large) {
+    padding: 12px !important;
+  }
   .kepalatu-modal-large {
     width: 100% !important;
-    max-height: calc(94dvh - env(safe-area-inset-top)) !important;
-    margin: 0 !important;
-    border-radius: 18px 18px 0 0 !important;
-  }
-  .modal-overlay:has(.kepalatu-modal-large) {
-    align-items: flex-end !important;
-    padding: 8px 0 0 !important;
+    max-height: calc(100dvh - 24px) !important;
+    border-radius: 16px !important;
   }
 }
