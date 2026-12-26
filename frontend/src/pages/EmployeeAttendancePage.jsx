@@ -82,6 +82,7 @@ export default function EmployeeAttendancePage() {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [requestType, setRequestType] = useState('Izin');
+  const [requestPersonType, setRequestPersonType] = useState(isStudent ? 'SISWA' : 'PEGAWAI');
   const [requestDateFrom, setRequestDateFrom] = useState(localDateValue());
   const [requestDateTo, setRequestDateTo] = useState(localDateValue());
   const [requestReason, setRequestReason] = useState('');
@@ -295,13 +296,13 @@ export default function EmployeeAttendancePage() {
       const record = {
         id: 'REQ-' + String(Date.now()),
         username: user?.username || '',
-        personId: isStudent ? (studentProfile?.studentId || '') : (user?.userId || ''),
-        personName: fullName,
-        roleLabel,
-        personType: isStudent ? 'SISWA' : 'PEGAWAI',
-        nis: studentProfile?.nis || user?.nis || '',
-        classId: studentProfile?.classId || user?.classId || '',
-        className: studentProfile?.className || user?.className || user?.class || user?.kelas || '',
+        personId: requestPersonType === 'SISWA' ? (studentProfile?.studentId || '') : (user?.userId || ''),
+        personName: requestPersonType === 'SISWA' ? (studentProfile?.fullName || fullName) : fullName,
+        roleLabel: requestPersonType === 'SISWA' ? 'Siswa' : roleLabel,
+        personType: requestPersonType,
+        nis: requestPersonType === 'SISWA' ? (studentProfile?.nis || user?.nis || '') : '',
+        classId: requestPersonType === 'SISWA' ? (studentProfile?.classId || user?.classId || '') : '',
+        className: requestPersonType === 'SISWA' ? (studentProfile?.className || user?.className || user?.class || user?.kelas || '') : '',
         type: typeOverride || requestType,
         dateFrom: requestDateFrom,
         dateTo: requestDateTo,
@@ -491,6 +492,7 @@ export default function EmployeeAttendancePage() {
       <div className="flex items-center gap-2"><FileCheck2 size={17} className="text-brand-700"/><h2 className="text-sm font-bold text-ink">Izin, Sakit & Dispensasi</h2></div>
       <p className="mt-1 text-xs leading-5 text-muted">Ajukan izin, sakit, atau dispensasi sesuai tanggal.</p>
       <form onSubmit={submitLeaveRequest} className="mt-4 grid gap-3 sm:grid-cols-2">
+        {isStudent && canAttendAsEmployee && <label className="block"><span className="form-label">Ajukan sebagai</span><select value={requestPersonType} onChange={(event) => setRequestPersonType(event.target.value)} className="field-control"><option value="SISWA">Siswa</option><option value="PEGAWAI">Pegawai</option></select></label>}
         <label className="block"><span className="form-label">Jenis pengajuan</span><select value={requestType} onChange={(event)=>setRequestType(event.target.value)} className="field-control"><option>Izin</option><option>Sakit</option><option>Dispensasi</option></select></label>
         <label className="block"><span className="form-label">Tanggal mulai</span><input type="date" required min={dateKey} value={requestDateFrom} onChange={(event)=>{setRequestDateFrom(event.target.value);if(requestDateTo<event.target.value)setRequestDateTo(event.target.value);}} className="field-control"/></label>
         <label className="block"><span className="form-label">Tanggal selesai</span><input type="date" required min={requestDateFrom} value={requestDateTo} onChange={(event)=>setRequestDateTo(event.target.value)} className="field-control"/></label>
