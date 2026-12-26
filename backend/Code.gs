@@ -4311,6 +4311,32 @@ function saveSIAKADRecord_(data, user) {
         return editable.indexOf(key) === -1 && JSON.stringify(previous[key]) !== JSON.stringify(record[key]);
       });
       if (changedForbidden) throw apiError_('FORBIDDEN', 'Staf TU hanya dapat memperbarui progres dan catatan penyelesaian tugas.');
+      const previousStatus = String(previous.status || '').trim();
+      const nextStatus = String(record.status || '').trim();
+      const staffTransitions = {
+        'Ditugaskan': ['Berjalan'],
+        'Berjalan': ['Menunggu Pemeriksaan'],
+        'Revisi': ['Menunggu Pemeriksaan'],
+        'Menunggu Pemeriksaan': [],
+        'Selesai': [],
+        'Dibatalkan': []
+      };
+      const headTransitions = {
+        'Ditugaskan': ['Dibatalkan'],
+        'Berjalan': ['Dibatalkan'],
+        'Revisi': ['Dibatalkan'],
+        'Menunggu Pemeriksaan': ['Revisi', 'Selesai'],
+        'Selesai': [],
+        'Dibatalkan': []
+      };
+      const isStaffOnly = access.roles.indexOf('STAF_TU') !== -1 && access.roles.indexOf('KEPALA_TU') === -1;
+      const transitions = isStaffOnly ? staffTransitions : headTransitions;
+      if (!Object.prototype.hasOwnProperty.call(transitions, previousStatus) ||
+          (nextStatus !== previousStatus && transitions[previousStatus].indexOf(nextStatus) === -1)) {
+        throw apiError_('FORBIDDEN', isStaffOnly
+          ? 'Perubahan status tugas tidak sesuai alur Staf TU.'
+          : 'Perubahan status tugas tidak sesuai alur persetujuan Kepala TU.');
+      }
     }
     const payloadJson = JSON.stringify(record);
     if (payloadJson.length > 40000) throw apiError_('PAYLOAD_TOO_LARGE', 'Satu data modul maksimal 40 KB. Simpan berkas di Drive dan tautkan ID/URL-nya.');
