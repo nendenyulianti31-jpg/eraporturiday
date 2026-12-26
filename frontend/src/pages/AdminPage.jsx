@@ -762,16 +762,83 @@ export default function AdminPage() {
         img.onerror = () => reject(new Error('Gambar logo tidak valid.'));
         img.src = source;
       });
-      const canvas = document.createElement('canvas');
       const scale = Math.min(1, 320 / Math.max(image.width, image.height));
-      canvas.width = Math.max(1, Math.round(image.width * scale));
-      canvas.height = Math.max(1, Math.round(image.height * scale));
+      const width = Math.max(1, Math.round(image.width * scale));
+      const height = Math.max(1, Math.round(image.height * scale));
+
+      // Bersihkan latar hitam yang sudah terlanjur menjadi bagian dari file logo.
+      // Hanya piksel gelap yang tersambung ke tepi gambar yang dihapus, sehingga
+      // detail hitam di bagian dalam lambang tetap terjaga.
+      const sourceCanvas = document.createElement('canvas');
+      sourceCanvas.width = width;
+      sourceCanvas.height = height;
+      const sourceContext = sourceCanvas.getContext('2d', { willReadFrequently: true });
+      sourceContext.drawImage(image, 0, 0, width, height);
+      const imageData = sourceContext.getImageData(0, 0, width, height);
+      const pixels = imageData.data;
+      const isDarkBackground = (index) => {
+        const offset = index * 4;
+        const red = pixels[offset];
+        const green = pixels[offset + 1];
+        const blue = pixels[offset + 2];
+        return pixels[offset + 3] > 16
+          && Math.max(red, green, blue) <= 90
+          && Math.max(red, green, blue) - Math.min(red, green, blue) <= 55;
+      };
+      const cornerSize = Math.min(8, Math.max(2, Math.floor(Math.min(width, height) / 8)));
+      const darkCorners = [
+        [0, 0], [width - cornerSize, 0],
+        [0, height - cornerSize], [width - cornerSize, height - cornerSize]
+      ].filter(([startX, startY]) => {
+        let dark = 0;
+        for (let y = startY; y < startY + cornerSize; y += 1) {
+          for (let x = startX; x < startX + cornerSize; x += 1) {
+            if (isDarkBackground(y * width + x)) dark += 1;
+          }
+        }
+        return dark / (cornerSize * cornerSize) >= 0.65;
+      }).length;
+
+      if (darkCorners >= 3) {
+        const visited = new Uint8Array(width * height);
+        const queue = new Int32Array(width * height);
+        let readIndex = 0;
+        let writeIndex = 0;
+        const enqueue = (index) => {
+          if (index < 0 || index >= width * height || visited[index] || !isDarkBackground(index)) return;
+          visited[index] = 1;
+          queue[writeIndex] = index;
+          writeIndex += 1;
+        };
+        for (let x = 0; x < width; x += 1) {
+          enqueue(x);
+          enqueue((height - 1) * width + x);
+        }
+        for (let y = 0; y < height; y += 1) {
+          enqueue(y * width);
+          enqueue(y * width + width - 1);
+        }
+        while (readIndex < writeIndex) {
+          const index = queue[readIndex];
+          readIndex += 1;
+          pixels[index * 4 + 3] = 0;
+          const x = index % width;
+          if (x > 0) enqueue(index - 1);
+          if (x + 1 < width) enqueue(index + 1);
+          if (index >= width) enqueue(index - width);
+          if (index + width < width * height) enqueue(index + width);
+        }
+        sourceContext.putImageData(imageData, 0, 0);
+      }
+
+      // Simpan sebagai JPEG ringan dengan latar putih agar area transparan tetap putih.
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
       const context = canvas.getContext('2d');
-      // Logo disimpan sebagai JPEG agar ukuran data tetap kecil.
-      // Isi area transparan dengan putih terlebih dahulu agar tidak berubah hitam saat ekspor JPEG.
       context.fillStyle = '#ffffff';
-      context.fillRect(0, 0, canvas.width, canvas.height);
-      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      context.fillRect(0, 0, width, height);
+      context.drawImage(sourceCanvas, 0, 0);
       let encoded = '';
       for (const quality of [0.82, 0.72, 0.62, 0.52, 0.42]) {
         encoded = canvas.toDataURL('image/jpeg', quality);
