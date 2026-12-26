@@ -3856,6 +3856,27 @@ function saveSIAKADRecord_(data, user) {
     }
     if (rows.length > 1) throw apiError_('DATA_INCONSISTENT', 'Arsip dokumen siswa terduplikasi. Periksa DataSIAKAD sebelum melanjutkan.');
     const existing = rows[0] || null;
+    if (access.key === 'stafftu.documents') {
+      const previousArchive = existing ? parseSIAKADPayload_(existing) : null;
+      const incomingDocuments = record.documents || record.docs || {};
+      record.documents = {
+        kk: toBoolean_(incomingDocuments.kk),
+        akta: toBoolean_(incomingDocuments.akta),
+        ijazah: toBoolean_(incomingDocuments.ijazah),
+        photo: toBoolean_(incomingDocuments.photo)
+      };
+      delete record.docs;
+      // Referensi file dibuat dan diverifikasi oleh proses penerimaan SPMB.
+      // Endpoint checklist tidak boleh menambah, mengganti, atau menghapus ID file.
+      record.files = previousArchive
+        ? (previousArchive.files || previousArchive.docFiles || {})
+        : {};
+      delete record.docFiles;
+      record.sourceApplicantId = previousArchive ? String(previousArchive.sourceApplicantId || '') : '';
+      record.createdAt = previousArchive ? String(previousArchive.createdAt || existing.createdAt || '') : nowIso_();
+      record.updatedAt = nowIso_();
+      record.updatedBy = user.fullName || user.username || user.userId;
+    }
     if (access.key === 'stafftu.assets' || access.key === 'stafftu.books') {
       const isAsset = access.key === 'stafftu.assets';
       const codeField = 'code';
