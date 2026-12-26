@@ -3462,6 +3462,8 @@ function getStudentRecordForAccount_(user) {
 function hasUnscopedKaprogModuleAccess_(moduleKey, roles, action) {
   const policy = SIAKAD_MODULE_ACCESS[String(moduleKey || '').trim()];
   if (!policy) return false;
+  // Only a role that is itself authorized for this exact module/action may
+  // override the narrower Kaprog program scope.
   const broadRoles = ['KEPALA_SEKOLAH', 'BENDAHARA', 'WAKASEK_HUBIN'];
   return (policy[action] || []).some(function (role) {
     return broadRoles.indexOf(role) !== -1 && roles.indexOf(role) !== -1;
