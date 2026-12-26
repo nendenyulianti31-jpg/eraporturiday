@@ -3899,6 +3899,12 @@ function listSIAKADRecords_(data, user) {
       const homeroomClassIds = homeroomClasses.map(function (item) { return String(item.classId || ''); });
       const homeroomClassNames = homeroomClasses.map(function (item) { return String(item.className || '').trim().toLowerCase(); });
       records = records.filter(function (record) {
+        if (access.key === 'presensi.piketAssignments') {
+          const assignedUserId = String(record.teacherUserId || '').trim();
+          return assignedUserId
+            ? Boolean(user.userId) && assignedUserId === String(user.userId)
+            : String(record.username || '').trim().toLowerCase() === username;
+        }
         const own = String(record.username || '').trim().toLowerCase() === username ||
           (roles.indexOf('SISWA') !== -1 && String(record.nis || '').trim().toLowerCase() === username);
         if (own) return true;
