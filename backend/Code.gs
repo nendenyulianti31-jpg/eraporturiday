@@ -317,10 +317,10 @@ function dispatchAuthenticated_(action, data, user) {
       requireRole_(user, ['ADMIN', 'SISWA', 'WAKA_KURIKULUM']);
       return submitPklPresensi_(data, user);
     case 'schedule.save':
-      requireRole_(user, ['WAKA_KURIKULUM']);
+      requireRole_(user, ['ADMIN', 'WAKA_KURIKULUM']);
       return saveTeachingSchedule_(data, user);
     case 'schedule.delete':
-      requireRole_(user, ['WAKA_KURIKULUM']);
+      requireRole_(user, ['ADMIN', 'WAKA_KURIKULUM']);
       return deleteTeachingSchedule_(data, user);
     case 'admin.crud.list':
       requireRole_(user, ['ADMIN']);
