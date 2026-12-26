@@ -3694,6 +3694,45 @@ function listSIAKADRecords_(data, user) {
         homeroomClassNames.indexOf(String(record.className || '').trim().toLowerCase()) !== -1;
     });
   }
+  if (roles.indexOf('ADMIN') === -1 && roles.indexOf('KEPALA_SEKOLAH') === -1 &&
+      roles.indexOf('STAF_TU') === -1) {
+    if (roles.indexOf('KEPALA_TU') !== -1 &&
+        ['presensi.records', 'presensi.requests'].indexOf(access.key) !== -1 &&
+        roles.indexOf('WAKA_KURIKULUM') === -1 && roles.indexOf('WAKA_KESISWAAN') === -1 &&
+        roles.indexOf('WAKASEK_HUBIN') === -1 && roles.indexOf('WALI_KELAS') === -1) {
+      const username = String(user.username || '').trim().toLowerCase();
+      records = records.filter(function (record) {
+        return String(record.username || '').trim().toLowerCase() === username ||
+          (roles.indexOf('SISWA') !== -1 && String(record.nis || '').trim().toLowerCase() === username);
+      });
+    }
+    if (roles.indexOf('BENDAHARA') !== -1 && access.key === 'presensi.records' &&
+        roles.indexOf('WAKA_KURIKULUM') === -1 && roles.indexOf('WAKA_KESISWAAN') === -1 &&
+        roles.indexOf('WAKASEK_HUBIN') === -1 && roles.indexOf('WALI_KELAS') === -1) {
+      records = records.filter(function (record) {
+        return ['GURU', 'DINAS'].indexOf(String(record.target || '').toUpperCase()) !== -1;
+      });
+    }
+    if (roles.indexOf('BENDAHARA') !== -1 && access.key === 'presensi.requests' &&
+        roles.indexOf('WAKA_KURIKULUM') === -1 && roles.indexOf('WAKA_KESISWAAN') === -1 &&
+        roles.indexOf('WAKASEK_HUBIN') === -1 && roles.indexOf('WALI_KELAS') === -1) {
+      const username = String(user.username || '').trim().toLowerCase();
+      records = records.filter(function (record) {
+        return String(record.username || '').trim().toLowerCase() === username;
+      });
+    }
+    if (roles.indexOf('WAKA_KURIKULUM') !== -1 &&
+        ['presensi.records', 'presensi.requests'].indexOf(access.key) !== -1 &&
+        roles.indexOf('WAKA_KESISWAAN') === -1 && roles.indexOf('WAKASEK_HUBIN') === -1 &&
+        roles.indexOf('WALI_KELAS') === -1) {
+      records = records.filter(function (record) {
+        return access.key === 'presensi.requests'
+          ? String(record.personType || '').toUpperCase() !== 'SISWA'
+          : ['GURU', 'PEGAWAI', 'DINAS'].indexOf(String(record.personType || record.target || '').toUpperCase()) !== -1 ||
+            String(record.target || '').toUpperCase() === 'DINAS';
+      });
+    }
+  }
   return { moduleKey: access.key, records: records };
 }
 
