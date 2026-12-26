@@ -4065,8 +4065,11 @@ function saveSIAKADRecord_(data, user) {
         const incomingFileId = requiredString_(incomingAttachment.fileId, 'ID lampiran', 160);
         const previousFileId = String(previousMaterial && previousMaterial.attachment &&
           previousMaterial.attachment.fileId || '');
-        if (previousFileId && incomingFileId === previousFileId) {
-          // Metadata lampiran lama dipertahankan dari server, bukan dari payload browser.
+        const previousAssignmentId = String(previousMaterial && previousMaterial.assignmentId || '');
+        if (previousFileId && incomingFileId === previousFileId &&
+            previousAssignmentId === String(record.assignmentId || '')) {
+          // Metadata lampiran lama dipertahankan dari server hanya untuk
+          // penugasan yang sama, bukan saat materi dipindahkan ke kelas lain.
           record.attachment = previousMaterial.attachment;
         } else {
           record.attachment = assertLearningAttachmentUpload_(incomingFileId, user, record.assignmentId);
