@@ -3240,8 +3240,10 @@ function reviewPresensiRequest_(data, user) {
       : [];
     const homeroomClassIds = homeroomClasses.map(function (item) { return String(item.classId || ''); });
     const homeroomClassNames = homeroomClasses.map(function (item) { return String(item.className || '').trim().toLowerCase(); });
-    const isAssignedHomeroomRequest = homeroomClassIds.indexOf(String(request.classId || '')) !== -1 ||
-      homeroomClassNames.indexOf(String(request.className || '').trim().toLowerCase()) !== -1;
+    const isAssignedHomeroomRequest = String(request.personType || '').toUpperCase() === 'SISWA' && (
+      homeroomClassIds.indexOf(String(request.classId || '')) !== -1 ||
+      homeroomClassNames.indexOf(String(request.className || '').trim().toLowerCase()) !== -1
+    );
     const allowed = isAdmin ||
       (request.personType === 'SISWA' && roles.indexOf('WAKA_KESISWAAN') !== -1) ||
       (request.personType !== 'SISWA' && roles.indexOf('WAKA_KURIKULUM') !== -1) ||
@@ -3661,7 +3663,7 @@ function listSIAKADRecords_(data, user) {
         if (access.key === 'presensi.requests') {
           return (roles.indexOf('WAKA_KESISWAAN') !== -1 && personType === 'SISWA') ||
             (roles.indexOf('WAKASEK_HUBIN') !== -1 && String(record.type || '') === 'Verifikasi PKL') ||
-            (roles.indexOf('WALI_KELAS') !== -1 && (
+            (roles.indexOf('WALI_KELAS') !== -1 && personType === 'SISWA' && (
               homeroomClassIds.indexOf(String(record.classId || '')) !== -1 ||
               homeroomClassNames.indexOf(String(record.className || '').trim().toLowerCase()) !== -1
             ));
@@ -3670,7 +3672,7 @@ function listSIAKADRecords_(data, user) {
           return (roles.indexOf('BENDAHARA') !== -1 && ['GURU', 'DINAS'].indexOf(String(record.target || '').toUpperCase()) !== -1) ||
             (roles.indexOf('WAKA_KESISWAAN') !== -1 && (personType === 'SISWA' || String(record.target || '') === 'PKL')) ||
             (roles.indexOf('WAKASEK_HUBIN') !== -1 && String(record.target || '') === 'PKL') ||
-            (roles.indexOf('WALI_KELAS') !== -1 && (
+            (roles.indexOf('WALI_KELAS') !== -1 && personType === 'SISWA' && (
               homeroomClassIds.indexOf(String(record.classId || '')) !== -1 ||
               homeroomClassNames.indexOf(String(record.className || '').trim().toLowerCase()) !== -1
             ));
@@ -3760,6 +3762,14 @@ function saveSIAKADRecord_(data, user) {
       record.personName = student.fullName;
       record.nis = student.nis;
       record.classId = student.classId;
+      const studentClass = getRows_('Kelas').find(function (item) { return String(item.classId) === String(student.classId); });
+      record.className = studentClass ? String(studentClass.className || '') : '';
+    } else {
+      // Identitas kelas hanya berasal dari Master Siswa; pegawai tidak boleh
+      // menyisipkan classId agar pengajuan pribadinya masuk cakupan Wali Kelas.
+      delete record.nis;
+      delete record.classId;
+      delete record.className;
     }
   }
   if (access.key === 'siswa.pklJournal' && roles.indexOf('SISWA') !== -1 && !isAdmin) {
