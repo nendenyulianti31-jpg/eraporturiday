@@ -7,11 +7,11 @@ import {
   Phone, ShieldCheck, Users, X
 } from 'lucide-react';
 import { useAuth } from '../AuthContext.jsx';
+import { api } from '../api.js';
+import { DEFAULT_PORTAL_CONTENT, mergePortalContent } from './portalContentDefaults.js';
 import './portal-landing.css';
 
 const REMEMBERED_USERNAME_KEY = 'erapor.remembered.username';
-const SCHOOL_EMAIL = 'admin@smktutwuri-cimahi.sch.id';
-
 function readRememberedUsername() {
   try { return window.localStorage.getItem(REMEMBERED_USERNAME_KEY) || ''; } catch { return ''; }
 }
@@ -26,104 +26,52 @@ function destinationFor(user) {
 function detectAccountFormat(value) {
   const normalized = String(value || '').trim().toLowerCase();
   if (!normalized) return '';
-  if (/^\d{15,18}$/.test(normalized) || normalized.includes('nip') || normalized.includes('guru')) {
-    return 'Format akun mirip NIP Guru / Staf';
-  }
-  if (/^\d{8,12}$/.test(normalized) || normalized.includes('nisn') || normalized.includes('siswa')) {
-    return 'Format akun mirip NISN Siswa';
-  }
+  if (/^\d{15,18}$/.test(normalized) || normalized.includes('nip') || normalized.includes('guru')) return 'Format akun mirip NIP Guru / Staf';
+  if (/^\d{8,12}$/.test(normalized) || normalized.includes('nisn') || normalized.includes('siswa')) return 'Format akun mirip NISN Siswa';
   if (normalized.includes('@')) return 'Format email sekolah';
   return '';
 }
 
-const announcements = [
-  {
-    badge: 'PENTING',
-    title: 'Batas Input Nilai Rapor Semester Ganjil',
-    date: 'Maksimal 28 Desember 2026 · Pukul 23.59 WIB',
-    shortDate: '28 Des',
-    body: 'Seluruh Guru Mata Pelajaran dan Wali Kelas wajib menyelesaikan pengisian nilai Kurikulum Merdeka, deskripsi capaian kompetensi, serta validasi presensi pada aplikasi e-Rapor sebelum batas waktu finalisasi.'
-  },
-  {
-    badge: 'AKADEMIK',
-    title: 'Jadwal Pembagian Rapor Semester Ganjil',
-    date: 'Rabu, 30 Desember 2026 · Pukul 08.00 WIB',
-    shortDate: '30 Des',
-    body: 'Pembagian rapor dilakukan oleh Wali Kelas kepada siswa sesuai jadwal dan arahan sekolah. Silakan mengikuti informasi lanjutan dari Wali Kelas masing-masing.'
-  },
-  {
-    badge: 'PKL',
-    title: 'Persiapan & Pembekalan PKL Kelas XI',
-    date: 'Senin, 4 Januari 2027 · Aula Utama',
-    shortDate: '04 Jan',
-    body: 'Siswa kelas XI konsentrasi keahlian RPL, TKR, dan TP mengikuti pengarahan persiapan Praktik Kerja Lapangan sesuai jadwal yang ditetapkan sekolah.'
-  }
-];
-
-const programs = [
-  {
-    key: 'rpl',
-    code: '01 / RPL',
-    name: 'Rekayasa Perangkat Lunak',
-    summary: 'Pemrograman web & mobile, basis data, dan rekayasa aplikasi industri.',
-    icon: Laptop,
-    skills: ['Pemrograman Web Frontend & Backend', 'Pengembangan Aplikasi Mobile', 'Basis Data Relasional & Integrasi API', 'Version Control dan Deployment'],
-    careers: 'Web Developer, Mobile App Developer, Software Tester (QA), IT Support Specialist, Database Administrator.',
-    detail: 'Membekali siswa dengan kemampuan analisis kebutuhan sistem, perancangan UI/UX, pemrograman web dan mobile, pengelolaan basis data, hingga pengujian perangkat lunak berstandar industri.'
-  },
-  {
-    key: 'tkr',
-    code: '02 / TKR',
-    name: 'Teknik Kendaraan Ringan',
-    summary: 'Perawatan mesin, sistem kelistrikan otomotif, chasis, dan diagnostik kendaraan.',
-    icon: Car,
-    skills: ['Perawatan dan Overhaul Mesin Kendaraan', 'Sistem Kelistrikan Bodi & Engine Management', 'Pemeliharaan Chasis, Rem & Suspensi', 'Diagnostik Scanner EFI dan Servis Berkala'],
-    careers: 'Teknisi Otomotif, Service Advisor, Foreman/Mekanik Industri, Quality Control Otomotif.',
-    detail: 'Fokus pada pemeliharaan, perbaikan, dan diagnostik kendaraan ringan roda empat yang mencakup mesin, sistem pemindah tenaga, chasis, serta kelistrikan otomotif modern.'
-  },
-  {
-    key: 'tp',
-    code: '03 / TP',
-    name: 'Teknik Pemesinan',
-    summary: 'Pembubutan, frais, pengoperasian mesin CNC, dan gambar teknik manufaktur.',
-    icon: Cog,
-    skills: ['Gambar Teknik Manufaktur & CAD', 'Pekerjaan Mesin Bubut dan Frais Presisi', 'Pemrograman dan Pengoperasian Mesin CNC', 'Pengukuran Presisi dan Kontrol Kualitas'],
-    careers: 'Operator/Programmer CNC, Teknisi Bubut & Frais, Quality Inspector Manufaktur, Drafter Teknik.',
-    detail: 'Melatih ketelitian dan penguasaan proses manufaktur logam presisi mulai dari pembacaan gambar teknik, pengoperasian mesin bubut/frais, hingga pemrograman dan operasi mesin CNC.'
-  }
-];
-
-const agenda = [
-  { date: '28 Des 2026', title: 'Batas Input Nilai e-Rapor', tag: 'e-Rapor' },
-  { date: '30 Des 2026', title: 'Pembagian Rapor Semester Ganjil', tag: 'Akademik' },
-  { date: '04 Jan 2027', title: 'Masuk Semester Genap', tag: 'Kalender' }
-];
-
-const faqs = [
-  {
-    question: 'Bagaimana cara reset password yang lupa?',
-    answer: 'Gunakan tautan Lupa kata sandi pada kartu login untuk melihat petunjuk bantuan. Permintaan reset akun ditangani oleh Operator IT/TU setelah identitas pengguna diverifikasi.'
-  },
-  {
-    question: 'Bagaimana panduan singkat login pertama kali?',
-    answer: 'Masukkan NIP untuk Guru/Staf atau NISN untuk Siswa pada kolom akun. Akun sekolah yang menggunakan email dapat memasukkan alamat email terdaftar. Gunakan kata sandi yang diberikan oleh Admin sekolah.'
-  },
-  {
-    question: 'Siapa yang dapat dihubungi jika akun terkunci?',
-    answer: 'Hubungi Unit Tata Usaha dan Operator IT pada jam layanan Senin–Jumat, pukul 07.00–15.00 WIB melalui email resmi sekolah.'
-  }
-];
-
-const countdownTarget = new Date('2027-01-04T07:00:00+07:00').getTime();
-
-function formatCountdown() {
-  const remaining = Math.max(0, countdownTarget - Date.now());
+function formatCountdown(dateTime) {
+  const target = new Date(dateTime || '').getTime();
+  const remaining = Number.isFinite(target) ? Math.max(0, target - Date.now()) : 0;
   return {
     days: Math.floor(remaining / 86400000),
     hours: Math.floor((remaining / 3600000) % 24),
     minutes: Math.floor((remaining / 60000) % 60),
     seconds: Math.floor((remaining / 1000) % 60)
   };
+}
+
+function normalizeProgramCode(value) {
+  const code = String(value || '').trim().toUpperCase();
+  return code === 'TPM' ? 'TP' : code;
+}
+
+function resolvePrograms(masterPrograms, configuredPrograms) {
+  const iconByCode = { RPL: Laptop, TKR: Car, TP: Cog };
+  const configured = Array.isArray(configuredPrograms) ? configuredPrograms : [];
+  const master = Array.isArray(masterPrograms) ? masterPrograms.filter((item) => item?.code && item?.name) : [];
+  const source = master.length ? master : configured;
+  return source.map((item, index) => {
+    const code = String(item.code || '').trim().toUpperCase();
+    const matching = configured.find((entry) => normalizeProgramCode(entry.code) === normalizeProgramCode(code))
+      || configured.find((entry) => String(entry.name || '').toLowerCase() === String(item.name || '').toLowerCase());
+    const chosen = matching || item;
+    const skillsText = chosen.skillsText || '';
+    return {
+      ...chosen,
+      key: chosen.id || code || String(index),
+      code: code || String(chosen.code || ''),
+      name: master.length ? item.name : (chosen.name || item.name || ''),
+      years: chosen.years || '3 Tahun',
+      summary: chosen.summary || 'Informasi program keahlian akan diperbarui oleh Admin.',
+      detail: chosen.detail || 'Rincian kurikulum belum ditambahkan.',
+      careers: chosen.careers || 'Informasi prospek kerja belum ditambahkan.',
+      skills: Array.isArray(chosen.skills) ? chosen.skills : String(skillsText).split(/\r?\n/).map((line) => line.trim()).filter(Boolean),
+      icon: chosen.icon || iconByCode[normalizeProgramCode(code)] || Building2
+    };
+  });
 }
 
 function PortalLogo({ compact = false }) {
@@ -153,11 +101,12 @@ export default function PortalLandingPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [loginError, setLoginError] = useState('');
+  const [publicInfo, setPublicInfo] = useState(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeModal, setActiveModal] = useState(null);
-  const [activeAnnouncement, setActiveAnnouncement] = useState(announcements[0]);
-  const [activeProgram, setActiveProgram] = useState(programs[0]);
-  const [countdown, setCountdown] = useState(formatCountdown);
+  const [activeAnnouncement, setActiveAnnouncement] = useState(null);
+  const [activeProgram, setActiveProgram] = useState(null);
+  const [countdown, setCountdown] = useState(() => formatCountdown(DEFAULT_PORTAL_CONTENT.countdown.dateTime));
   const [scrolled, setScrolled] = useState(false);
   const [expandedFaq, setExpandedFaq] = useState(-1);
   const [publicCheckResult, setPublicCheckResult] = useState('');
@@ -174,12 +123,24 @@ export default function PortalLandingPage() {
     };
     updateScroll();
     window.addEventListener('scroll', updateScroll, { passive: true });
-    const interval = window.setInterval(() => setCountdown(formatCountdown()), 1000);
-    return () => {
-      window.removeEventListener('scroll', updateScroll);
-      window.clearInterval(interval);
-    };
+    return () => window.removeEventListener('scroll', updateScroll);
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    api.getLoginSettings().then((result) => {
+      if (active) setPublicInfo(result || {});
+    }).catch(() => {
+      if (active) setPublicInfo(null);
+    });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    setCountdown(formatCountdown(DEFAULT_PORTAL_CONTENT.countdown.dateTime));
+    const interval = window.setInterval(() => setCountdown(formatCountdown(portalContent.countdown.dateTime)), 1000);
+    return () => window.clearInterval(interval);
+  }, [publicInfo?.portalContent?.countdown?.dateTime]);
 
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
@@ -213,6 +174,29 @@ export default function PortalLandingPage() {
       window.removeEventListener('keydown', handleKey);
     };
   }, [activeModal]);
+
+  const portalContent = mergePortalContent(publicInfo?.portalContent);
+  const contact = {
+    ...portalContent.contact,
+    email: portalContent.contact.email || '',
+    address: publicInfo?.schoolAddress || portalContent.contact.address || '',
+    fullAddress: publicInfo?.schoolAddress || portalContent.contact.fullAddress || portalContent.contact.address || ''
+  };
+  const schoolName = publicInfo?.schoolName || 'SMK Tutwuri Handayani Cimahi';
+  const activeYear = publicInfo?.activeAcademicYear || '';
+  const activeSemester = publicInfo?.activeSemester || '';
+  const semesterNote = activeSemester && activeYear
+    ? 'Semester ' + (activeSemester === 'GANJIL' ? 'Ganjil' : 'Genap') + ' ' + activeYear
+    : activeYear || 'Periode akademik belum diatur';
+  const publicStats = publicInfo?.publicStats || {};
+  const programs = resolvePrograms(publicStats.programs, portalContent.programs);
+  const announcements = portalContent.announcements || [];
+  const agenda = portalContent.agenda || [];
+  const faqs = portalContent.faqs || [];
+  const services = portalContent.services || [];
+  const downloads = portalContent.downloads || [];
+  const ppdb = portalContent.ppdb;
+  const countdownDateValid = Number.isFinite(new Date(portalContent.countdown.dateTime || '').getTime());
 
   if (loading) {
     return <div className="portal-loading"><span className="portal-loading-ring" /><span>Memeriksa sesi pengguna…</span></div>;
