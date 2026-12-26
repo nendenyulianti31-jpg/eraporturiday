@@ -412,7 +412,7 @@ export default function WakaHumastriPage() {
         : [record, ...mentorAssignments];
       const result = await setMentorAssignments(nextAssignments);
       if (!result?.ok) return;
-      notify('Penugasan guru pembimbing tersimpan di Google Sheets. Menu PKL tersedia pada akun guru sesuai username dan kelas yang ditunjuk.');
+      notify('Penugasan guru pembimbing berhasil disimpan. Menu PKL tersedia pada akun guru sesuai username dan kelas yang ditunjuk.');
       setModal(null);
       setEditingId(null);
       return;
@@ -484,7 +484,7 @@ export default function WakaHumastriPage() {
       ? await setter((current) => current.map((item) => item.id === editingId ? { ...item, ...clean } : item))
       : await setter((current) => [{ ...clean, id: 'SIM-' + String(Date.now()).slice(-5) }, ...current]);
     if (!result?.ok) return;
-    notify(editingId ? 'Data diperbarui di Google Sheets.' : 'Data ditambahkan di Google Sheets.');
+    notify(editingId ? 'Data berhasil diperbarui.' : 'Data berhasil ditambahkan.');
     setModal(null);
     setEditingId(null);
   }
@@ -500,7 +500,7 @@ export default function WakaHumastriPage() {
     anchor.download = filename;
     anchor.click();
     URL.revokeObjectURL(url);
-    notify('CSV berhasil diekspor dari data Google Sheets.');
+    notify('CSV berhasil diekspor.');
   }
 
   function tableTools(placeholder, statusOptions = []) {
@@ -639,7 +639,7 @@ export default function WakaHumastriPage() {
     const nextAssignments = mentorAssignments.map((item) => item.id === id ? { ...item, status: 'Dicabut' } : item);
     const result = await setMentorAssignments(nextAssignments);
     if (!result?.ok) return;
-    notify('Akses tugas pembimbing PKL sudah dicabut di Google Sheets.');
+    notify('Akses tugas pembimbing PKL berhasil dicabut.');
   }
 
   function renderMentorAssignments() {
@@ -653,7 +653,7 @@ export default function WakaHumastriPage() {
           <button type="button" onClick={() => openCreate('mentorAssignment')} className="button-primary min-h-10 gap-2"><Plus size={15}/>Tunjuk Guru</button>
         </div>
         <div className="rounded-xl border border-blue-100 bg-blue-50/60 px-3 py-2 text-xs leading-5 text-blue-900">
-          Penugasan tersimpan di Google Sheets dan berlaku lintas perangkat. Username harus sama persis dengan username akun guru.
+          Penugasan tersimpan dan berlaku lintas perangkat. Username harus sama persis dengan username akun guru.
         </div>
         {tableTools('Cari nama guru, username, jurusan, atau kelas...', ['Aktif', 'Dicabut'])}
         <DataTable label="Tabel penugasan guru pembimbing PKL" minWidth="930px">
@@ -825,7 +825,7 @@ export default function WakaHumastriPage() {
           <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr><th className="px-3 py-3">No.</th><th className="px-3 py-3"><SortButton label="Program Keahlian" column="program" sort={sort} onSort={toggleSort}/></th><th className="px-3 py-3">Kode</th><th className="px-3 py-3">Kepala Program</th><th className="px-3 py-3">Jumlah Siswa</th><th className="px-3 py-3">Sertifikasi</th><th className="px-3 py-3">UKK</th><th className="px-3 py-3">Teaching Factory / Unggulan</th><th className="px-3 py-3">Status</th><th className="px-3 py-3">Aksi</th></tr></thead>
           <tbody className="divide-y divide-line">{filteredPrograms.map((item,index)=><tr key={item.id} className="align-top hover:bg-slate-50/70"><td className="px-3 py-3 text-muted">{index+1}</td><td className="px-3 py-3 font-semibold text-ink">{item.program}</td><td className="px-3 py-3">{item.code}</td><td className="px-3 py-3">{item.head}</td><td className="px-3 py-3 text-center tabular-nums">{item.students}</td><td className="px-3 py-3">{item.certification}</td><td className="px-3 py-3"><Status value={item.ukk}/></td><td className="max-w-[240px] whitespace-normal px-3 py-3">{item.teachingFactory}</td><td className="px-3 py-3"><Status value={item.status}/></td><td className="px-3 py-3"><button type="button" onClick={()=>openEdit('program',item)} className="font-semibold text-brand-700 hover:underline">Edit</button></td></tr>)}{!filteredPrograms.length&&<TableEmpty colSpan={10}>Program keahlian tidak ditemukan.</TableEmpty>}</tbody>
         </DataTable>
-        <p className="text-[10px] text-muted">Indikator ditampilkan dari catatan program keahlian yang tersedia di Google Sheets. Data master siswa dan aset dikelola oleh role yang berwenang.</p>
+        <p className="text-[10px] text-muted">Indikator ditampilkan dari catatan program keahlian yang tersedia. Data master siswa dan aset dikelola oleh role yang berwenang.</p>
       </div>
     );
   }
@@ -855,8 +855,8 @@ export default function WakaHumastriPage() {
       {activeModule === 'mitra' && renderPartners()}
       {activeModule === 'tefa' && renderTefa()}
       {activeModule === 'program' && renderPrograms()}
-      <div className="border-t border-line pt-3 text-[10px] leading-5 text-muted">Data Hubin dan Kaprog dibaca serta disimpan melalui Google Sheets.</div>
-      {modal && <Modal key={modal.kind + ':' + (editingId || 'new')} title={modal.title} description="Data disimpan ke Google Sheets melalui GAS." fields={modal.fields} record={modal.record} onClose={() => { setModal(null); setEditingId(null); }} onSubmit={saveModal} submitLabel="Simpan ke Google Sheets"/>}
+      <div className="border-t border-line pt-3 text-[10px] leading-5 text-muted"></div>
+      {modal && <Modal key={modal.kind + ':' + (editingId || 'new')} title={modal.title}  fields={modal.fields} record={modal.record} onClose={() => { setModal(null); setEditingId(null); }} onSubmit={saveModal} submitLabel="Simpan"/>}
     </div>
   );
 }
