@@ -3517,6 +3517,14 @@ function listSIAKADRecords_(data, user) {
   });
   const isAttendanceScopeModule = ['presensi.records', 'presensi.requests', 'presensi.sessions'].indexOf(access.key) !== -1;
   const isMentorScopeModule = ['hubin.mentorAssignments', 'hubin.placements', 'hubin.monitorings', 'presensi.piketAssignments'].indexOf(access.key) !== -1;
+  // Akun multi-role SISWA tetap memperoleh cakupan role non-siswa pada modul
+  // yang memang memberi hak baca kepada role tersebut. Modul data milik siswa,
+  // materi/tugas, presensi, dan penugasan guru tetap memakai filter khususnya.
+  const isStudentOwnedScopeModule = ['siswa.pklJournal', 'siswa.learningMaterials', 'siswa.learningSubmissions'].indexOf(access.key) !== -1;
+  const hasOtherModuleReadRole = !isAttendanceScopeModule && !isMentorScopeModule &&
+    !isStudentOwnedScopeModule && (SIAKAD_MODULE_ACCESS[access.key].read || []).some(function (role) {
+      return role !== 'SISWA' && roles.indexOf(role) !== -1;
+    });
   if (roles.indexOf('GURU_MAPEL') !== -1 && roles.indexOf('ADMIN') === -1 &&
       roles.indexOf('WAKASEK_HUBIN') === -1 && access.key === 'hubin.mentorAssignments') {
     const teacherUsername = String(user.username || '').trim().toLowerCase();
@@ -3548,7 +3556,8 @@ function listSIAKADRecords_(data, user) {
   if (roles.indexOf('SISWA') !== -1 && roles.indexOf('ADMIN') === -1 &&
       !(isAttendanceScopeModule && hasBroaderAttendanceScope) &&
       !(isMentorScopeModule && roles.indexOf('GURU_MAPEL') !== -1) &&
-      !(access.key === 'siswa.pklJournal' && roles.indexOf('WAKASEK_HUBIN') !== -1)) {
+      !(access.key === 'siswa.pklJournal' && roles.indexOf('WAKASEK_HUBIN') !== -1) &&
+      !hasOtherModuleReadRole) {
     const username = String(user.username || '').trim().toLowerCase();
     const student = getStudentRecordForAccount_(user);
     const classId = String(student && student.classId || '');
