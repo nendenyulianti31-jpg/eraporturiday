@@ -13,7 +13,7 @@ import { normalizePklMentorUsername } from '../utils/pklMentorAccess.js';
 
 import { DeleteManagerProvider } from './DeleteManager.jsx';
 import { ToastProvider } from './ui/Toast.jsx';
-import Modal from './ui/Modal.jsx';
+import ConfirmActionModal from './ConfirmActionModal.jsx';
 import AcademicCalendarMini from './AcademicCalendarMini.jsx';
 import BuGuruAvatar from './bu-guru-avatar.svg';
 import PakGuruAvatar from './pak-guru-avatar.svg';
@@ -1021,15 +1021,22 @@ export default function AppShell() {
         </div>
       </nav>
       </div>
-      <Modal open={logoutConfirmOpen} onClose={() => setLogoutConfirmOpen(false)} title="Keluar dari akun?"
-        description="Anda akan mengakhiri sesi aplikasi. Pastikan perubahan data sudah tersimpan sebelum keluar."
-        variant="alert" size="sm" busy={loggingOut}
-        footer={<>
-          <button type="button" disabled={loggingOut} onClick={() => setLogoutConfirmOpen(false)} className="button-secondary min-h-10 justify-center">Batal</button>
-          <button type="button" disabled={loggingOut} onClick={handleLogout} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-red-600 px-4 text-sm font-semibold text-white transition hover:bg-red-700 active:scale-[0.98] disabled:cursor-wait disabled:opacity-60">{loggingOut ? 'Sedang keluar…' : 'Ya, keluar'}{!loggingOut && <LogOut size={15} />}</button>
-        </>}>
-        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-red-50 text-red-600"><LogOut size={22}/></div>
-      </Modal>
+      <ConfirmActionModal
+        open={logoutConfirmOpen}
+        onClose={() => setLogoutConfirmOpen(false)}
+        onConfirm={handleLogout}
+        icon={LogOut}
+        tone="neutral"
+        eyebrow="AKHIRI SESI"
+        title="Keluar dari akun?"
+        description="Sesi aplikasi akan diakhiri dan Anda akan kembali ke halaman masuk."
+        contextCaption="AKUN YANG SEDANG AKTIF"
+        contextLabel={user?.fullName || user?.username || 'Akun aktif'}
+        note="Pastikan pekerjaan yang sedang dilakukan sudah tersimpan sebelum keluar."
+        confirmLabel="Ya, keluar"
+        busy={loggingOut}
+        busyLabel="Sedang keluar…"
+      />
       {user?.mustChangePassword && (
         <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-sm">
           <form onSubmit={submitPasswordChange} className="w-full max-w-md rounded-3xl bg-white p-6 shadow-menu sm:p-8">
