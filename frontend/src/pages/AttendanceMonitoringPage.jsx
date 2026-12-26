@@ -75,18 +75,14 @@ export default function AttendanceMonitoringPage() {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
-  const currentClassName = String(user?.className || user?.class || user?.kelas || '').trim();
-  const currentClassId = String(user?.classId || '').trim();
   const visibleEvents = useMemo(() => store.events.filter((item) => {
     if (isAdmin || isPrincipal || isKurikulum) return true;
-    const belongsToHomeroom = isHomeroom && (
-      (currentClassId && String(item.classId || '') === currentClassId) ||
-      (!currentClassId && currentClassName && String(item.className || '').toLowerCase() === currentClassName.toLowerCase())
-    );
+    // Backend already scopes Wali Kelas to classes assigned through Kelas.homeroomTeacherId.
+    const belongsToHomeroom = isHomeroom;
     const belongsToKesiswaan = isKesiswaan && (item.personType === 'SISWA' || item.target === 'PKL');
     const belongsToHubin = isHubin && item.target === 'PKL';
     return belongsToHomeroom || belongsToKesiswaan || belongsToHubin;
-  }), [store.events, isAdmin, isPrincipal, isHomeroom, isKesiswaan, isKurikulum, isHubin, currentClassId, currentClassName]);
+  }), [store.events, isAdmin, isPrincipal, isHomeroom, isKesiswaan, isKurikulum, isHubin]);
 
   const dayEvents = useMemo(() => visibleEvents.filter((item) => periodMode === 'month' ? String(item.date || '').startsWith(month) : item.date === date), [visibleEvents, date, periodMode, month]);
   const filteredEvents = useMemo(() => dayEvents.filter((item) =>
@@ -97,12 +93,9 @@ export default function AttendanceMonitoringPage() {
     if (isAdmin || isPrincipal || isKurikulum) return true;
     const belongsToKesiswaan = isKesiswaan && item.personType === 'SISWA';
     const belongsToHubin = isHubin && item.type === 'Verifikasi PKL';
-    const belongsToHomeroom = isHomeroom && (
-      (currentClassId && String(item.classId || '') === currentClassId) ||
-      (!currentClassId && currentClassName && String(item.className || '').toLowerCase() === currentClassName.toLowerCase())
-    );
+    const belongsToHomeroom = isHomeroom;
     return belongsToKesiswaan || belongsToHubin || belongsToHomeroom;
-  }).filter((item) => requestFilter === 'Semua Status' || item.status === requestFilter), [store.requests, isAdmin, isPrincipal, isKesiswaan, isKurikulum, isHubin, isHomeroom, currentClassId, currentClassName, requestFilter]);
+  }).filter((item) => requestFilter === 'Semua Status' || item.status === requestFilter), [store.requests, isAdmin, isPrincipal, isKesiswaan, isKurikulum, isHubin, isHomeroom, requestFilter]);
 
   const todayRows = visibleEvents.filter((item) => item.date === localDateValue());
   const totalRecorded = todayRows.length;
@@ -230,7 +223,7 @@ export default function AttendanceMonitoringPage() {
       <Metric label="Pengajuan disetujui" value={approvedRequests} detail="Status keputusan dari Google Sheets" icon={ShieldCheck} tone="green"/>
     </section>
 
-    {!canSeeAllEvents && isHomeroom && !currentClassId && !currentClassName && <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs leading-5 text-amber-900">Akun Wali Kelas belum memiliki identitas kelas pada profil Google Sheets. Rekap kelas akan muncul setelah kelas wali ditetapkan.</div>}
+    
 
     <div className="flex flex-wrap gap-2 border-b border-line pb-3">
       <button type="button" onClick={()=>setSection('presensi')} className={'min-h-9 rounded-lg px-3 text-xs font-semibold '+(section==='presensi'?'bg-brand-700 text-white':'border border-line bg-white text-muted')}>Rekap Presensi</button>
