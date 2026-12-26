@@ -224,7 +224,7 @@ export default function GuruBKPage() {
       points: modal.kind === 'point' ? next : points,
       warnings: modal.kind === 'warning' ? next : warnings
     };
-    notify('Data tersimpan ke Google Sheets.');
+    notify('Data berhasil disimpan.');
     setModal(null);
     setEditingId(null);
   }
@@ -296,7 +296,7 @@ export default function GuruBKPage() {
     return (
       <div className="space-y-4">
         <section className="rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-xs leading-5 text-amber-950">
-          <strong>RAHASIA — Guru BK.</strong> Menu ini berisi catatan konseling pribadi. Jangan membagikan layar, mengekspor, atau mencetak data di tempat umum. Catatan konseling tersimpan di Google Sheets dan dibatasi oleh otorisasi server untuk role Guru BK.
+          <strong>RAHASIA — Guru BK.</strong> Menu ini berisi catatan konseling pribadi. Jangan membagikan layar, mengekspor, atau mencetak data di tempat umum. Catatan konseling dibatasi oleh otorisasi server khusus role Guru BK.
         </section>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div><h2 className="text-base font-bold text-ink">Riwayat Konseling Rahasia</h2><p className="mt-1 text-xs text-muted">Riwayat layanan dan tindak lanjut; rincian pribadi hanya dibuka pada akun Guru BK.</p></div>
@@ -315,7 +315,7 @@ export default function GuruBKPage() {
     return (
       <div className="space-y-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div><h2 className="text-base font-bold text-ink">Poin Pelanggaran & Prestasi</h2><p className="mt-1 text-xs text-muted">Rekap poin yang dikelola Guru BK dan disimpan di Google Sheets.</p></div>
+          <div><h2 className="text-base font-bold text-ink">Poin Pelanggaran & Prestasi</h2><p className="mt-1 text-xs text-muted">Rekap poin yang dikelola Guru BK.</p></div>
           <div className="flex gap-2"><button type="button" onClick={() => exportCsv('poin-pelanggaran-prestasi-preview.csv',filteredPoints)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button><button type="button" onClick={() => openCreate('point')} className="button-primary min-h-10 gap-2"><Plus size={15}/>Tambah Catatan</button></div>
         </div>
         {tools('Cari siswa, NIS, kelas, kategori, atau sumber...', ['Pelanggaran', 'Prestasi'])}
@@ -331,7 +331,7 @@ export default function GuruBKPage() {
     const next = warnings.map((item) => item.id === id ? { ...item, status: 'Menunggu Persetujuan Waka Kesiswaan' } : item);
     const result = await setWarnings(next);
     if (!result?.ok) return;
-    notify('Rekomendasi dikirim ke Google Sheets untuk ditinjau Waka Kesiswaan. Surat resmi tetap diterbitkan Kepala TU.');
+    notify('Rekomendasi dikirim untuk ditinjau Waka Kesiswaan. Surat resmi tetap diterbitkan Kepala TU.');
   }
 
   function renderWarnings() {
@@ -376,8 +376,8 @@ export default function GuruBKPage() {
       {activeModule === 'konseling' && renderCounseling()}
       {activeModule === 'poin' && renderPoints()}
       {activeModule === 'peringatan' && renderWarnings()}
-      <div className="border-t border-line pt-3 text-[10px] leading-5 text-muted">Data pembinaan, konseling, poin, dan rekomendasi peringatan tersimpan di Google Sheets. Catatan konseling dibatasi khusus role Guru BK.</div>
-      {modal && <Modal key={modal.kind + ':' + (editingId || 'new')} title={modal.title} description={modal.kind === 'counseling' ? 'Catatan konseling rahasia tersimpan di Google Sheets dan hanya dapat diakses Guru BK.' : 'Data disimpan ke Google Sheets.'} fields={modal.fields} record={modal.record} onClose={() => { setModal(null); setEditingId(null); }} onSubmit={saveModal} submitLabel="Simpan catatan"/>}
+      <div className="border-t border-line pt-3 text-[10px] leading-5 text-muted">Data pembinaan, konseling, poin, dan rekomendasi peringatan tercatat dalam sistem. Catatan konseling dibatasi khusus role Guru BK.</div>
+      {modal && <Modal key={modal.kind + ':' + (editingId || 'new')} title={modal.title} description={modal.kind === 'counseling' ? 'Catatan konseling rahasia hanya dapat diakses Guru BK.' : 'Data berhasil disimpan.'} fields={modal.fields} record={modal.record} onClose={() => { setModal(null); setEditingId(null); }} onSubmit={saveModal} submitLabel="Simpan catatan"/>}
     </div>
   );
 }
