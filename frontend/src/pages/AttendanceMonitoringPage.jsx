@@ -133,7 +133,8 @@ export default function AttendanceMonitoringPage() {
     return isAdmin ||
       (isKesiswaan && request.personType === 'SISWA' && request.type !== 'Verifikasi PKL') ||
       (isKurikulum && request.personType !== 'SISWA') ||
-      (isHubin && request.type === 'Verifikasi PKL');
+      (isHubin && request.type === 'Verifikasi PKL') ||
+      isHomeroom;
   }
 
   async function handleReview(request, status) {
