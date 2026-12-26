@@ -265,9 +265,9 @@ export default function KepalaTUPage() {
   return <div className="mx-auto w-full max-w-7xl space-y-5">
     <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div><p className="text-xs font-semibold text-brand-700">KEPALA TATA USAHA</p><h1 className="mt-1 text-2xl font-bold tracking-tight text-ink">{title}</h1></div>
-      <div className="flex flex-wrap gap-2">{module==='monitoring'&&<button onClick={openTaskComposer} className="button-primary min-h-10 gap-2"><Plus size={15}/>Tugaskan Pekerjaan</button>}{module==='surat'&&<button onClick={openLetterComposer} className="button-primary min-h-10 gap-2"><FileText size={15}/>Buat Surat</button>}{current&&<button onClick={()=>open('')} className="button-secondary min-h-10 self-start">Kembali ke Ringkasan</button>}</div>
+      <div className="flex flex-wrap gap-2">{module==='monitoring'&&<button onClick={openTaskComposer} className="button-primary min-h-10 gap-2"><Plus size={15}/>Tugaskan Pekerjaan</button>}{module==='surat'&&<button onClick={openLetterComposer} className="button-primary min-h-10 gap-2"><FileText size={15}/>Buat Surat</button>}</div>
     </header>
-    <div className="rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-xs text-blue-800">Monitoring tugas dan administrasi Kepala TU terhubung ke sistem melalui GAS.</div>
+    
      {[rowsError,tasksError,mutationsError,applicantsError,brandingError].filter(Boolean).length>0&&<div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800">{[rowsError,tasksError,mutationsError,applicantsError,brandingError].filter(Boolean).join(' · ')}</div>}
     {!current ? <div className="space-y-5">
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -280,9 +280,7 @@ export default function KepalaTUPage() {
         <div className="mb-3 flex items-center justify-between gap-2"><div><h2 className="text-sm font-bold text-ink">Perlu ditindaklanjuti</h2></div><Pill value={pending+' menunggu'}/></div>
         <div className="overflow-x-auto"><table className="w-full min-w-[720px] text-left text-sm"><thead className="bg-slate-50 text-[11px] uppercase text-muted"><tr>{['ID','Pekerjaan','Penanggung Jawab','Tenggat','Status','Aksi'].map(x=><th key={x} className="px-3 py-3">{x}</th>)}</tr></thead><tbody className="divide-y divide-line">{pendingItems.map(r=><tr key={r.id}><td className="px-3 py-3 text-xs font-semibold">{r.id}</td><td className="px-3 py-3 font-medium">{r.title}</td><td className="px-3 py-3">{r.owner}</td><td className="px-3 py-3 whitespace-nowrap">{r.due}</td><td className="px-3 py-3"><Pill value={r.status}/></td><td className="px-3 py-3"><button onClick={()=>setSelected(r)} className="icon-button" title="Tinjau"><Eye size={16}/></button></td></tr>)}</tbody></table></div>
       </section>
-      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        {NAV.map(([key,label])=><button key={key} onClick={()=>open(key)} className="flex min-h-16 items-center gap-3 rounded-xl border border-line bg-white p-4 text-left transition hover:border-brand-300 hover:bg-brand-50/30"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-50 text-brand-700"><ClipboardList size={18}/></span><span className="min-w-0 flex-1 text-sm font-semibold">{label}</span><ChevronRight size={16} className="text-muted"/></button>)}
-      </section>
+
     </div> : <section className="rounded-2xl border border-line bg-white p-4">
       {module==='surat'&&<section className="mb-4 rounded-xl border border-line bg-white p-4">
         <div className="mb-3"><h2 className="text-sm font-bold text-ink">Pengaturan Kop & Atribut Surat</h2><p className="mt-1 text-xs text-muted">Unggah gambar yang akan digunakan pada hasil cetak surat. Format PNG, JPG, atau WebP, maksimal 600 KB per gambar.</p></div>
