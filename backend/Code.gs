@@ -3877,6 +3877,17 @@ function saveSIAKADRecord_(data, user) {
     }
     if (rows.length > 1) throw apiError_('DATA_INCONSISTENT', 'Arsip dokumen siswa terduplikasi. Periksa DataSIAKAD sebelum melanjutkan.');
     const existing = rows[0] || null;
+    if (existing && !isAdmin && roles.indexOf('SISWA') !== -1 &&
+        ['siswa.pklJournal', 'siswa.learningSubmissions'].indexOf(access.key) !== -1) {
+      const previousStudentRecord = parseSIAKADPayload_(existing);
+      if (String(previousStudentRecord.username || '').trim().toLowerCase() !== username.toLowerCase()) {
+        throw apiError_('FORBIDDEN', 'Siswa hanya dapat memperbarui catatan miliknya sendiri.');
+      }
+      if (access.key === 'siswa.learningSubmissions' &&
+          String(previousStudentRecord.itemId || '') !== String(record.itemId || '')) {
+        throw apiError_('FORBIDDEN', 'Jawaban yang sudah dikirim tidak dapat dipindahkan ke tugas lain.');
+      }
+    }
     if (access.key === 'hubin.monitorings' &&
         roles.indexOf('GURU_MAPEL') !== -1 && !isAdmin &&
         roles.indexOf('WAKASEK_HUBIN') === -1) {
