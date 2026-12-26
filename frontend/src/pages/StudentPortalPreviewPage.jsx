@@ -177,15 +177,19 @@ export default function StudentPortalPreviewPage() {
   const studentIdentity = String(isAdminPreview ? (studentProfile.nis || '') : (user?.username || '')).trim().toLowerCase();
   const selectedStudentId = String(studentProfile.studentId || '').trim();
   const studentPklJournal = useMemo(() => pklJournalEntries
-    .filter((item) =>
-      (Boolean(studentIdentity) && String(item.username || '').trim().toLowerCase() === studentIdentity) ||
-      (Boolean(selectedStudentId) && String(item.studentId || '').trim() === selectedStudentId)
-    )
+    .filter((item) => {
+      const recordStudentId = String(item.studentId || '').trim();
+      return recordStudentId
+        ? Boolean(selectedStudentId) && recordStudentId === selectedStudentId
+        : Boolean(studentIdentity) && String(item.username || '').trim().toLowerCase() === studentIdentity;
+    })
     .sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(b.createdAt).localeCompare(String(a.createdAt))), [pklJournalEntries, studentIdentity, selectedStudentId]);
-  const studentSubmissions = useMemo(() => learningSubmissions.filter((item) =>
-    (Boolean(studentIdentity) && String(item.username || '').trim().toLowerCase() === studentIdentity) ||
-    (Boolean(selectedStudentId) && String(item.studentId || '').trim() === selectedStudentId)
-  ), [learningSubmissions, studentIdentity, selectedStudentId]);
+  const studentSubmissions = useMemo(() => learningSubmissions.filter((item) => {
+    const recordStudentId = String(item.studentId || '').trim();
+    return recordStudentId
+      ? Boolean(selectedStudentId) && recordStudentId === selectedStudentId
+      : Boolean(studentIdentity) && String(item.username || '').trim().toLowerCase() === studentIdentity;
+  }), [learningSubmissions, studentIdentity, selectedStudentId]);
   const currentAttendance = attendanceRecords.filter((item) => {
     if (!item.status || !item.date) return false;
     if (!isAdminPreview) return true;
