@@ -4472,6 +4472,10 @@ function adminUpdateEntity_(data, user) {
         }
       }
     }
+    if (entity === 'Siswa' && toBoolean_(current.isActive) && !toBoolean_(next.isActive) &&
+        normalizeRoleList_(user.roles).indexOf('ADMIN') === -1) {
+      throw apiError_('FORBIDDEN', 'Siswa hanya dapat dinonaktifkan melalui proses mutasi keluar yang sudah disetujui Kepala TU.');
+    }
     if (entity === 'Siswa' && String(current.classId) !== String(next.classId)) {
       assertStudentClassChangeSafe_(id);
     }
