@@ -3615,7 +3615,7 @@ function listSIAKADRecords_(data, user) {
       records = records.filter(function (record) {
         return String(record.username || '').trim().toLowerCase() === username;
       });
-    } else if (access.key === 'hubin.placements' || access.key === 'hubin.monitorings') {
+    } else if ((access.key === 'hubin.placements' && roles.indexOf('KAPROG') === -1) || access.key === 'hubin.monitorings') {
       const assignedScopes = getRows_('DataSIAKAD').filter(function (row) {
         return String(row.moduleKey || '') === 'hubin.mentorAssignments';
       }).map(parseSIAKADPayload_).filter(function (item) {
