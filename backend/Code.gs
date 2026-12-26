@@ -301,6 +301,9 @@ function dispatchAuthenticated_(action, data, user) {
     case 'student.portal.data':
       requireRole_(user, ['ADMIN', 'SISWA']);
       return getStudentPortalData_(user);
+    case 'student.portal.preview':
+      requireRole_(user, ['ADMIN']);
+      return getStudentPortalPreviewData_(data, user);
     case 'presensi.qr.submit':
       requireRole_(user, ['ADMIN', 'SISWA', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'STAF_TU', 'KEPALA_TU', 'BENDAHARA', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'KAPROG']);
       return submitPresensiQr_(data, user);
@@ -431,6 +434,17 @@ function dispatchAuthenticated_(action, data, user) {
 function getStudentPortalData_(user) {
   const student = getStudentRecordForAccount_(user);
   if (!student) throw apiError_('NOT_FOUND', 'Data siswa untuk akun ini belum tersedia. Pastikan username akun sama dengan NIS.');
+  return buildStudentPortalData_(student);
+}
+
+function getStudentPortalPreviewData_(data, user) {
+  const studentId = requiredString_(data.studentId, 'Identitas siswa', 160);
+  const student = findUniqueEntityById_('Siswa', studentId);
+  if (!student) throw apiError_('NOT_FOUND', 'Siswa untuk pratinjau portal tidak ditemukan pada Master Siswa.');
+  return buildStudentPortalData_(student);
+}
+
+function buildStudentPortalData_(student) {
   const classRow = getRows_('Kelas').find(function (item) { return String(item.classId) === String(student.classId); }) || {};
   const major = getRows_('Jurusan').find(function (item) { return String(item.jurusanId) === String(classRow.jurusanId); }) || {};
   const teacher = getRows_('Users').find(function (item) { return String(item.userId) === String(classRow.homeroomTeacherId); }) || {};
