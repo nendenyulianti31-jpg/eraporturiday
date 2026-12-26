@@ -80,7 +80,7 @@ export default function StudentAttendanceQrPage() {
       setNotice('');
       return false;
     }
-    setNotice('Perubahan penugasan guru piket berhasil disimpan ke Google Sheets.');
+    setNotice('Perubahan penugasan guru piket berhasil disimpan.');
     setError('');
     return true;
   }
@@ -152,7 +152,7 @@ export default function StudentAttendanceQrPage() {
       setSaving(true);
       await api.siakadRecordsSave('presensi.sessions', next, token);
       setNow(Date.now());
-      setNotice('QR siswa aktif. Kunci QR berganti setiap 15 detik dan sesi disimpan di Google Sheets.');
+      setNotice('QR siswa aktif. Kunci QR berganti setiap 15 detik.');
     } catch (failure) {
       setError(failure.message || 'Sesi QR siswa belum dapat dibuat.');
     } finally {
@@ -165,7 +165,7 @@ export default function StudentAttendanceQrPage() {
     setSaving(true);
     try {
       await api.siakadRecordsSave('presensi.sessions', { ...session, status: 'DITUTUP', closedAt: new Date().toISOString() }, token);
-      setNotice('Sesi QR siswa ditutup dan dicatat di Google Sheets.');
+      setNotice('Sesi QR siswa berhasil ditutup.');
       setNow(Date.now());
     } catch (failure) {
       setError(failure.message || 'Sesi QR belum dapat ditutup.');
@@ -210,7 +210,7 @@ export default function StudentAttendanceQrPage() {
           {assignments.length ? <div className="divide-y divide-line">{[...assignments].sort((a,b)=>String(a.date).localeCompare(String(b.date))).map((item) => <div key={normalizePiketUsername(item.username)+'-'+item.date} className="flex items-center justify-between gap-3 py-3"><div className="min-w-0"><p className="truncate text-xs font-semibold text-ink">{item.fullName || item.username}</p><p className="mt-0.5 truncate text-[10px] text-muted">@{item.username} · {item.date === 'ALL' ? 'Setiap hari' : item.date} · {item.startTime}–{item.endTime}</p></div><button type="button" onClick={() => removePiketTeacher(item.username,item.date)} className="icon-button text-rose-700" aria-label={'Hapus penugasan ' + item.username}><Trash2 size={15}/></button></div>)}</div>
             : <p className="rounded-xl bg-canvas px-3 py-6 text-center text-xs text-muted">Belum ada jadwal Guru Piket.</p>}
         </div>
-        <p className="mt-3 rounded-lg bg-amber-50 p-3 text-[10px] leading-5 text-amber-800">Penugasan disimpan di Google Sheets. Guru Piket yang aktif pada tanggal dan jam tugas dapat menampilkan QR dari akunnya.</p>
+        <p className="mt-3 rounded-lg bg-amber-50 p-3 text-[10px] leading-5 text-amber-800">Penugasan guru piket tersimpan. Guru Piket yang aktif pada tanggal dan jam tugas dapat menampilkan QR dari akunnya.</p>
       </section>}
       <section className="rounded-2xl border border-line bg-white p-4 shadow-sm sm:p-5">
         <div className="flex items-center gap-2"><QrCode size={18} className="text-brand-700"/><h2 className="text-sm font-bold text-ink">Tampilkan QR Siswa</h2></div>
