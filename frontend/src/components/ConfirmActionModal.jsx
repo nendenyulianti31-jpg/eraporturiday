@@ -24,7 +24,11 @@ export default function ConfirmActionModal({
   const cancelRef = useRef(null);
   const titleId = useId();
   const descriptionId = useId();
-  const noteId = useId();
+  const onCloseRef = useRef(onClose);
+  const busyRef = useRef(busy);
+
+  useEffect(() => { onCloseRef.current = onClose; }, [onClose]);
+  useEffect(() => { busyRef.current = busy; }, [busy]);
 
   useEffect(() => {
     let timer;
@@ -53,9 +57,9 @@ export default function ConfirmActionModal({
     document.body.style.overflow = 'hidden';
 
     const handleKeyDown = (event) => {
-      if (event.key === 'Escape' && !busy) {
+      if (event.key === 'Escape' && !busyRef.current) {
         event.preventDefault();
-        onClose?.();
+        onCloseRef.current?.();
         return;
       }
       if (event.key !== 'Tab' || !panelRef.current) return;
@@ -79,7 +83,7 @@ export default function ConfirmActionModal({
       window.removeEventListener('keydown', handleKeyDown);
       previous?.focus?.();
     };
-  }, [open, busy, onClose]);
+  }, [open]);
 
   if (!mounted) return null;
   const danger = tone === 'danger';
@@ -101,6 +105,7 @@ export default function ConfirmActionModal({
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={description ? descriptionId : undefined}
+        inert={closing}
         className={'confirm-action-panel' + (closing ? ' is-closing' : '')}
         onMouseDown={(event) => event.stopPropagation()}
       >
