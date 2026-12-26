@@ -3869,7 +3869,7 @@ function saveSIAKADRecord_(data, user) {
         record.workshop = requiredString_(record.workshop, 'Lokasi bengkel / lab / ruang', 160);
         record.source = requiredString_(record.source, 'Asal / sumber barang', 180);
         const receivedAt = requiredString_(record.receivedAt, 'Tanggal barang masuk', 10);
-        if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(receivedAt) ||
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(receivedAt) ||
             isNaN(new Date(receivedAt + 'T00:00:00Z').getTime()) ||
             new Date(receivedAt + 'T00:00:00Z').toISOString().slice(0, 10) !== receivedAt) {
           throw apiError_('VALIDATION_ERROR', 'Tanggal barang masuk tidak valid.');
@@ -3877,7 +3877,7 @@ function saveSIAKADRecord_(data, user) {
         record.receivedAt = receivedAt;
         if (record.checkedAt) {
           const checkedAt = String(record.checkedAt).trim();
-          if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(checkedAt) ||
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(checkedAt) ||
               isNaN(new Date(checkedAt + 'T00:00:00Z').getTime()) ||
               new Date(checkedAt + 'T00:00:00Z').toISOString().slice(0, 10) !== checkedAt) {
             throw apiError_('VALIDATION_ERROR', 'Tanggal pemeriksaan inventaris tidak valid.');
