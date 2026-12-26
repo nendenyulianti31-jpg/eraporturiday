@@ -4937,6 +4937,20 @@ function deleteSIAKADRecord_(data, user) {
   if (access.key === 'stafftu.tasks' && access.roles.indexOf('ADMIN') === -1) {
     throw apiError_('FORBIDDEN', 'Riwayat tugas Kepala TU tidak dapat dihapus. Gunakan perubahan status atau pembatalan agar jejak pekerjaan tetap tersimpan.');
   }
+  const preserveHistoryModules = [
+    'bendahara.finance', 'bendahara.payroll',
+    'wakasis.discipline', 'wakasis.extracurricular', 'wakasis.applicants',
+    'hubin.mentorAssignments', 'hubin.placements', 'hubin.alumni', 'hubin.partners',
+    'hubin.monitorings', 'hubin.jobs', 'hubin.jobFairs', 'hubin.agreements',
+    'hubin.pklAdmin', 'hubin.synchronizations', 'hubin.proposals', 'hubin.tefa',
+    'hubin.programs',
+    'kaprog.workshopAssets', 'kaprog.procurements', 'kaprog.sops',
+    'kaprog.maintenance', 'kaprog.orders',
+    'bk.guidance', 'bk.counseling', 'bk.points', 'bk.warnings'
+  ];
+  if (preserveHistoryModules.indexOf(access.key) !== -1 && access.roles.indexOf('ADMIN') === -1) {
+    throw apiError_('FORBIDDEN', 'Data modul ini tidak dapat dihapus melalui API. Gunakan pembaruan atau perubahan status agar riwayat tetap tersimpan.');
+  }
   return withWriteLock_(function () {
     const recordId = access.key + '::' + id;
     const rows = getRows_('DataSIAKAD').filter(function (row) { return String(row.recordId) === recordId && String(row.moduleKey) === access.key; });
