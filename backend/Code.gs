@@ -3349,7 +3349,19 @@ function reviewPresensiRequest_(data, user) {
     const request = parseSIAKADPayload_(row);
     const roles = normalizeRoleList_(user.roles);
     const isAdmin = roles.indexOf('ADMIN') !== -1;
-    if (!isAdmin && String(request.username || '').trim().toLowerCase() === String(user.username || '').trim().toLowerCase()) {
+    const requestUsername = String(request.username || '').trim().toLowerCase();
+    const reviewerUsername = String(user.username || '').trim().toLowerCase();
+    const sameUsername = Boolean(requestUsername && reviewerUsername && requestUsername === reviewerUsername);
+    const sameCreator = Boolean(row.createdBy && user.userId && String(row.createdBy) === String(user.userId));
+    let samePerson = false;
+    if (String(request.personType || '').toUpperCase() === 'PEGAWAI') {
+      samePerson = Boolean(request.personId && user.userId && String(request.personId) === String(user.userId));
+    } else if (String(request.personType || '').toUpperCase() === 'SISWA' && roles.indexOf('SISWA') !== -1) {
+      const reviewerStudent = getStudentRecordForAccount_(user);
+      const reviewerStudentId = String(reviewerStudent && reviewerStudent.studentId || '').trim();
+      samePerson = Boolean(request.personId && reviewerStudentId && String(request.personId) === reviewerStudentId);
+    }
+    if (!isAdmin && (sameUsername || sameCreator || samePerson)) {
       throw apiError_('FORBIDDEN', 'Pengajuan presensi milik sendiri tidak dapat diverifikasi oleh akun yang sama, meskipun memiliki role petugas.');
     }
     const currentStatus = String(request.status || '').trim();
