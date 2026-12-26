@@ -3674,13 +3674,6 @@ function isActiveStudentPiketSessionAllowed_(record, user) {
     hasActivePiketAssignment_(user && user.username, user && user.userId, new Date());
 }
 
-function isActiveStudentPiketSessionAllowed_(record, user) {
-  return String(record.target || '') === 'SISWA' &&
-    String(record.status || '').toUpperCase() === 'AKTIF' &&
-    Number(record.expiresAt || 0) > Date.now() &&
-    hasActivePiketAssignment_(user && user.username, user && user.userId, new Date());
-}
-
 function getAttendanceOwnerScope_(user, roles) {
   const student = roles.indexOf('SISWA') !== -1 ? getStudentRecordForAccount_(user) : null;
   return {
