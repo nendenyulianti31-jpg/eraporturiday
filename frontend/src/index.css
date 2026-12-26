@@ -2629,3 +2629,45 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .siakad-auto-grid-compact {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.25rem), 1fr));
 }
+
+
+/* SPMB applicant form: wider, grouped layout while keeping the shared modal responsive. */
+.spmb-form-panel {
+  width: min(100%, 960px);
+  max-height: min(92dvh, 900px);
+}
+.spmb-form-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 22px 28px 18px;
+  border-bottom: 1px solid #edf0f2;
+  background: #fff;
+}
+.spmb-form-content {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 20px 28px 24px;
+  background: #f8fafc;
+}
+.spmb-form-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 28px 18px;
+  border-top: 1px solid #edf0f2;
+  background: #fff;
+}
+@media (max-width: 640px) {
+  .spmb-form-panel {
+    width: 100%;
+    max-height: 94dvh;
+    border-radius: 18px 18px 0 0;
+  }
+  .spmb-form-header { padding: 18px 18px 14px; }
+  .spmb-form-content { padding: 14px 14px 18px; }
+  .spmb-form-footer { padding: 12px 14px calc(14px + env(safe-area-inset-bottom, 0px)); }
+}
