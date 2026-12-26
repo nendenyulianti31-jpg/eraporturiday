@@ -257,3 +257,74 @@ test('assigned Guru Piket sees only their own active QR session; Admin and Waka 
     roles: ['WAKA_KURIKULUM']
   }), true);
 });
+
+test('HARIAN and MASUK share a duplicate key for school attendance, while PULANG stays separate', () => {
+  const duplicateActionKey = new Function(
+    extractFunction('getPresensiDuplicateActionKey_') +
+      '; return getPresensiDuplicateActionKey_;'
+  )();
+
+  assert.equal(duplicateActionKey({ target: 'SISWA', action: 'HARIAN' }), 'MASUK');
+  assert.equal(duplicateActionKey({ target: 'SISWA', action: 'MASUK' }), 'MASUK');
+  assert.equal(duplicateActionKey({ target: 'MAPEL', action: 'HARIAN' }), 'MASUK');
+  assert.equal(duplicateActionKey({ target: 'GURU', action: 'MASUK' }), 'MASUK');
+  assert.equal(duplicateActionKey({ target: 'SISWA', action: 'PULANG' }), 'PULANG');
+  assert.equal(duplicateActionKey({ target: 'DINAS', action: 'DINAS LUAR' }), 'DINAS LUAR');
+});
+
+test('savePresensiRecord rejects manual HARIAN after QR MASUK but allows a separate PULANG', () => {
+  const storedRows = [{
+    recordId: 'presensi.records::qr-in',
+    moduleKey: 'presensi.records',
+    payloadJson: JSON.stringify({
+      id: 'qr-in',
+      personId: 'student-1',
+      date: '2026-12-26',
+      target: 'SISWA',
+      action: 'MASUK'
+    })
+  }];
+  const appended = [];
+  const duplicateActionKey = new Function(
+    extractFunction('getPresensiDuplicateActionKey_') +
+      '; return getPresensiDuplicateActionKey_;'
+  )();
+  const saveRecord = new Function(
+    'withWriteLock_', 'getRows_', 'parseSIAKADPayload_', 'apiError_',
+    'getPresensiDuplicateActionKey_', 'nowIso_', 'appendRecords_', 'addLog_',
+    extractFunction('savePresensiRecord_') + '; return savePresensiRecord_;'
+  )(
+    (callback) => callback(),
+    (sheet) => sheet === 'DataSIAKAD' ? storedRows : [],
+    (row) => JSON.parse(row.payloadJson),
+    (code, message) => Object.assign(new Error(message), { code }),
+    duplicateActionKey,
+    () => '2026-12-26T07:00:00.000Z',
+    (sheet, rows) => appended.push(...rows),
+    () => {}
+  );
+
+  assert.throws(
+    () => saveRecord({
+      id: 'manual-1',
+      personId: 'student-1',
+      date: '2026-12-26',
+      target: 'SISWA',
+      action: 'HARIAN',
+      status: 'HADIR'
+    }, { userId: 'staff-1', username: 'staff' }),
+    (error) => error && error.code === 'DUPLICATE_ATTENDANCE'
+  );
+  assert.equal(appended.length, 0);
+
+  const result = saveRecord({
+    id: 'qr-out',
+    personId: 'student-1',
+    date: '2026-12-26',
+    target: 'SISWA',
+    action: 'PULANG',
+    status: 'HADIR'
+  }, { userId: 'student-1', username: 'student' });
+  assert.equal(result.saved, true);
+  assert.equal(appended.length, 1);
+});
