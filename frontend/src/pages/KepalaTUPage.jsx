@@ -289,9 +289,7 @@ export default function KepalaTUPage() {
   const hasOpenModal = Boolean(taskModal || letterModal || selected || decisionPrompt);
   useEffect(() => {
     if (!hasOpenModal) return undefined;
-    const previousOverflow = document.body.style.overflow;
     const previousFocus = document.activeElement;
-    document.body.style.overflow = 'hidden';
     const focusTopModal = () => {
       const panels = [...document.querySelectorAll('.kepalatu-modal-panel')];
       const panel = panels[panels.length - 1];
@@ -322,7 +320,6 @@ export default function KepalaTUPage() {
     return () => {
       window.cancelAnimationFrame(frame);
       window.removeEventListener('keydown', onKeyDown);
-      document.body.style.overflow = previousOverflow;
       previousFocus?.focus?.();
     };
   }, [hasOpenModal, taskModal, letterModal, selected?.id, decisionPrompt?.id]);
