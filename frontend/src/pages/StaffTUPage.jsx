@@ -207,6 +207,11 @@ const ATTENDANCE_FIELDS = [
 
 
 
+function currentMonthInput() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+}
+
 function formatDate(value) {
   if (!value) return '—';
   const date = new Date(value + 'T00:00:00');
@@ -296,7 +301,7 @@ export default function StaffTUPage() {
   const { items: attendanceRecords, setItems: setAttendanceRecords, error: attendanceError } = useSheetCollection('stafftu.attendance', token);
   const { items: assets, setItems: setAssets, status: assetsStatus, error: assetsError } = useSheetCollection('stafftu.assets', token);
   const { items: roomBookings, setItems: setRoomBookings, status: roomBookingsStatus, error: roomBookingsError } = useSheetCollection('stafftu.roomBookings', token);
-  const [attendanceMonth, setAttendanceMonth] = useState('2026-12');
+  const [attendanceMonth, setAttendanceMonth] = useState(currentMonthInput);
   const [attendanceCategory, setAttendanceCategory] = useState('Semua');
   const [assetTab, setAssetTab] = useState('barang');
   const [bookType, setBookType] = useState('pelajaran');
