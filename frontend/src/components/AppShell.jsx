@@ -349,7 +349,7 @@ export default function AppShell() {
   const { items: pklMentorAssignments } = useSheetCollection(
     'hubin.mentorAssignments',
     token,
-    ['ADMIN', 'WAKASEK_HUBIN', 'KAPROG', 'GURU_MAPEL'].some((role) => roles.includes(role))
+    ['ADMIN', 'WAKASEK_HUBIN', 'GURU_MAPEL'].some((role) => roles.includes(role))
   );
   const currentUsername = normalizePklMentorUsername(user?.username);
   const isAssignedPklMentor = roles.includes('GURU_MAPEL') && Boolean(currentUsername) && pklMentorAssignments.some((item) =>
