@@ -3773,7 +3773,7 @@ function saveSIAKADRecord_(data, user) {
       });
       if (!matchingPlacement) throw apiError_('FORBIDDEN', 'Siswa dan mitra monitoring harus sesuai data penempatan PKL yang tercatat.');
       const monitoringDate = requiredString_(record.date, 'Tanggal monitoring', 10);
-      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(monitoringDate) ||
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(monitoringDate) ||
           isNaN(new Date(monitoringDate + 'T00:00:00Z').getTime()) ||
           new Date(monitoringDate + 'T00:00:00Z').toISOString().slice(0, 10) !== monitoringDate) {
         throw apiError_('VALIDATION_ERROR', 'Tanggal monitoring PKL tidak valid.');
