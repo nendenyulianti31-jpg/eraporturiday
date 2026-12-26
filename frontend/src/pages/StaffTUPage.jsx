@@ -119,6 +119,22 @@ const MASTER_FIELDS = {
   ]
 };
 
+function normalizeMutationType(value) {
+  const raw = String(value || '').trim();
+  const aliases = {
+    'murid baru': 'Murid Baru',
+    'pindah masuk': 'Pindah Masuk',
+    'mutasi masuk': 'Pindah Masuk',
+    'pindah keluar': 'Pindah Keluar',
+    'mutasi keluar': 'Pindah Keluar',
+    'keluar sekolah': 'Keluar Sekolah',
+    'keluar / lulus': 'Keluar Sekolah',
+    'keluar / do': 'Keluar Sekolah',
+    'keluar / drop out': 'Keluar Sekolah'
+  };
+  return aliases[raw.toLocaleLowerCase('id-ID')] || raw;
+}
+
 const MUTATION_FIELDS = [
   { name: 'date', label: 'Tanggal', type: 'date', required: true },
   { name: 'type', label: 'Jenis pencatatan', type: 'select', required: true, options: [
@@ -668,7 +684,7 @@ export default function StaffTUPage() {
       mutation: { kind: 'mutation', title: 'Edit catatan siswa', fields: MUTATION_FIELDS, prefix: 'MTS', record: {
         ...record,
         student: record.student || record.studentName || '',
-        type: record.type === 'Keluar / Lulus' ? 'Keluar Sekolah' : record.type
+        type: normalizeMutationType(record.type)
       } },
       letter: { kind: 'letter', title: 'Edit surat', fields: LETTER_FIELDS, prefix: 'SK' },
       asset: { kind: 'asset', title: 'Edit inventaris', fields: ASSET_FIELDS, prefix: 'INV' },
@@ -1069,7 +1085,7 @@ export default function StaffTUPage() {
                   <td className="px-4 py-3 font-semibold text-ink">{item.student || item.studentName || '—'}</td>
                   <td className="px-4 py-3 tabular-nums">{item.nis || '—'}</td>
                   <td className="px-4 py-3">{item.className || '—'}</td>
-                  <td className="px-4 py-3">{item.type === 'Keluar / Lulus' ? 'Keluar Sekolah' : item.type || '—'}</td>
+                  <td className="px-4 py-3">{normalizeMutationType(item.type) || '—'}</td>
                   <td className="px-4 py-3">{item.destination || '—'}</td>
                   <td className="max-w-[260px] whitespace-normal px-4 py-3">{item.reason || '—'}</td>
                   <td className="whitespace-nowrap px-4 py-3">
