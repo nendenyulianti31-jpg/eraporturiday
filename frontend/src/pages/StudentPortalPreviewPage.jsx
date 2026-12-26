@@ -117,7 +117,7 @@ export default function StudentPortalPreviewPage() {
       ? (previewStudentId ? api.studentPortalPreview(previewStudentId, token) : null)
       : api.studentPortalData(token);
     if (!request) {
-      if (!previewStudents.length) setPortalLoading(false);
+      setPortalLoading(false);
       return () => { active = false; };
     }
     request.then((result) => {
@@ -176,10 +176,10 @@ export default function StudentPortalPreviewPage() {
   });
   const studentIdentity = String(isAdminPreview ? (studentProfile.nis || '') : (user?.username || '')).trim().toLowerCase();
   const studentPklJournal = useMemo(() => pklJournalEntries
-    .filter((item) => String(item.username || '').toLowerCase() === studentIdentity)
+    .filter((item) => Boolean(studentIdentity) && String(item.username || '').trim().toLowerCase() === studentIdentity)
     .sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(b.createdAt).localeCompare(String(a.createdAt))), [pklJournalEntries, studentIdentity]);
   const studentSubmissions = useMemo(() => learningSubmissions.filter((item) =>
-    String(item.username || '').toLowerCase() === studentIdentity
+    Boolean(studentIdentity) && String(item.username || '').trim().toLowerCase() === studentIdentity
   ), [learningSubmissions, studentIdentity]);
   const currentAttendance = attendanceRecords.filter((item) => {
     if (!item.status || !item.date) return false;
@@ -611,7 +611,7 @@ export default function StudentPortalPreviewPage() {
           <h1 className="text-2xl font-bold tracking-tight text-ink">Portal Siswa</h1>
           <p className="mt-1 text-sm text-muted">Informasi akademik dan layanan siswa.</p>
           {isAdminPreview && <select value={previewStudentId} onChange={(event) => setPreviewStudentId(event.target.value)} className="field-control mt-2 min-h-10 min-w-[260px] text-xs" aria-label="Pilih siswa untuk pratinjau">
-            <option value="">Pilih siswa</option>
+            <option value="" disabled>Pilih siswa</option>
             {previewStudents.map((item) => <option key={item.studentId} value={item.studentId}>{item.fullName} · {item.nis} · {item.className}</option>)}
           </select>}
         </div>
