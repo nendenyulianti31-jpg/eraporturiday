@@ -3863,7 +3863,7 @@ function saveSIAKADRecord_(data, user) {
       }
       record.number = requiredString_(record.number, 'Nomor surat', 100);
       const letterDate = requiredString_(record.date, 'Tanggal surat', 10);
-      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(letterDate) ||
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(letterDate) ||
           isNaN(new Date(letterDate + 'T00:00:00Z').getTime()) ||
           new Date(letterDate + 'T00:00:00Z').toISOString().slice(0, 10) !== letterDate) {
         throw apiError_('VALIDATION_ERROR', 'Tanggal surat tidak valid.');
