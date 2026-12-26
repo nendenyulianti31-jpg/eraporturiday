@@ -137,7 +137,7 @@ export default function PortalLandingPage() {
   }, []);
 
   useEffect(() => {
-    setCountdown(formatCountdown(DEFAULT_PORTAL_CONTENT.countdown.dateTime));
+    setCountdown(formatCountdown(portalContent.countdown.dateTime));
     const interval = window.setInterval(() => setCountdown(formatCountdown(portalContent.countdown.dateTime)), 1000);
     return () => window.clearInterval(interval);
   }, [publicInfo?.portalContent?.countdown?.dateTime]);
@@ -206,8 +206,8 @@ export default function PortalLandingPage() {
   function openModal(name, value) {
     setPublicCheckResult('');
     setPublicCheckValue('');
-    if (name === 'announcement') setActiveAnnouncement(value || announcements[0]);
-    if (name === 'program') setActiveProgram(value || programs[0]);
+    if (name === 'announcement') setActiveAnnouncement(value || announcements[0] || null);
+    if (name === 'program') setActiveProgram(value || programs[0] || null);
     setActiveModal(name);
   }
 
@@ -399,8 +399,8 @@ export default function PortalLandingPage() {
         <section className="portal-stats-wrap" aria-label="Ringkasan sekolah">
           <div className="portal-container">
             <div className="portal-stats-strip portal-reveal">
-              <div className="portal-stat"><span className="portal-stat-icon"><Users size={19} /></span><div><strong>{Number(publicStats.activeStudents || 0).toLocaleString('id-ID')}</strong><span>Siswa Aktif</span></div></div>
-              <div className="portal-stat"><span className="portal-stat-icon"><GraduationCap size={20} /></span><div><strong>{Number(publicStats.activeGtk || 0).toLocaleString('id-ID')}</strong><span>Guru & Tenaga Kependidikan</span></div></div>
+              <div className="portal-stat"><span className="portal-stat-icon"><Users size={19} /></span><div><strong>{publicStats.activeStudents === undefined ? '—' : Number(publicStats.activeStudents).toLocaleString('id-ID')}</strong><span>Siswa Aktif</span></div></div>
+              <div className="portal-stat"><span className="portal-stat-icon"><GraduationCap size={20} /></span><div><strong>{publicStats.activeGtk === undefined ? '—' : Number(publicStats.activeGtk).toLocaleString('id-ID')}</strong><span>Guru & Tenaga Kependidikan</span></div></div>
               <div className="portal-stat"><span className="portal-stat-icon"><Building2 size={19} /></span><div><strong>{programs.length.toLocaleString('id-ID')}</strong><span>Konsentrasi Keahlian</span></div></div>
               <div className="portal-stat"><span className="portal-stat-icon portal-stat-icon-gold"><MonitorSmartphone size={19} /></span><div><strong>{activeYear || '—'}</strong><span>Tahun Ajaran Aktif</span></div></div>
             </div>
@@ -531,7 +531,7 @@ export default function PortalLandingPage() {
         <div className="portal-container">
           <div className="portal-footer-grid">
             <div className="portal-footer-brand">
-              <div className="portal-footer-brand-line"><PortalLogo compact /><span><small>SIAKAD</small><strong>SMK Tutwuri Handayani Cimahi</strong></span></div>
+              <div className="portal-footer-brand-line"><PortalLogo compact /><span><small>SIAKAD</small><strong>{schoolName}</strong></span></div>
               <p>{portalContent.footerTagline}</p>
             </div>
             <div><h3>Tautan Cepat</h3><a href="#beranda" onClick={(event) => scrollToSection(event, 'beranda')}>Website Utama</a><a href="#pengumuman" onClick={(event) => scrollToSection(event, 'pengumuman')}>Papan Pengumuman</a><a href="#jurusan" onClick={(event) => scrollToSection(event, 'jurusan')}>Konsentrasi Keahlian</a><a href="#layanan" onClick={(event) => scrollToSection(event, 'layanan')}>Layanan Terintegrasi</a></div>
@@ -547,7 +547,7 @@ export default function PortalLandingPage() {
           <section className="portal-modal" role="dialog" aria-modal="true" aria-labelledby="portal-modal-title">
             <header className="portal-modal-header">
               <div>
-                <div className="portal-modal-eyebrow">SIAKAD SMK Tutwuri Handayani Cimahi</div>
+                <div className="portal-modal-eyebrow">SIAKAD {schoolName}</div>
                 <h2 id="portal-modal-title">
                   {activeModal === 'ppdb' ? ppdb.title :
                     activeModal === 'graduation' ? 'Cek Kelulusan Siswa' :
