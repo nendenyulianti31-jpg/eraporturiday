@@ -3980,6 +3980,9 @@ function saveSIAKADRecord_(data, user) {
     record.username = username;
     const requestedPersonType = String(record.personType || '').trim().toUpperCase() ||
       (roles.indexOf('SISWA') !== -1 ? 'SISWA' : 'PEGAWAI');
+    if (String(record.type || '') === 'Verifikasi PKL' && requestedPersonType !== 'SISWA') {
+      throw apiError_('FORBIDDEN', 'Verifikasi PKL harus diajukan menggunakan identitas siswa.');
+    }
     if (requestedPersonType === 'SISWA') {
       if (roles.indexOf('SISWA') === -1) {
         throw apiError_('FORBIDDEN', 'Akun ini tidak memiliki identitas siswa untuk pengajuan tersebut.');
