@@ -45,7 +45,8 @@ const iconMap = {
     { to: '/kepala-tu?module=ruangan', label: 'Peminjaman Ruangan', icon: Building2 },
     { to: '/kepala-tu?module=ppdb', label: 'PPDB / SPMB', icon: GraduationCap },
     { to: '/kepala-tu?module=laporan', label: 'Laporan Administrasi', icon: FileText },
-    { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint }
+    { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint },
+    { to: '/presensi-monitoring', label: 'Riwayat Audit Presensi', icon: ClipboardCheck }
   ],
   STAF_TU: [
     { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
@@ -58,7 +59,8 @@ const iconMap = {
     { to: '/tu?module=arsip-dokumen', label: 'Arsip Dokumen Siswa', icon: Archive },
     { to: '/tu?module=presensi', label: 'Rekap Presensi', icon: CalendarDays },
     { to: '/tu?module=buku', label: 'Rekap Buku', icon: Archive },
-    { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint }
+    { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint },
+    { to: '/presensi-monitoring', label: 'Riwayat Audit Presensi', icon: ClipboardCheck }
   ],
   BENDAHARA: [
     { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
