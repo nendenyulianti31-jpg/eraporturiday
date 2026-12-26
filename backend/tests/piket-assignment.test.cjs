@@ -1,0 +1,167 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const backendPath = path.join(__dirname, '..', 'Code.gs');
+const backendSource = fs.readFileSync(backendPath, 'utf8');
+
+function extractFunction(name) {
+  const start = backendSource.indexOf('function ' + name + '(');
+  assert.notEqual(start, -1, 'Backend function ' + name + ' must exist.');
+  const end = backendSource.indexOf('\nfunction ', start + 10);
+  return backendSource.slice(start, end === -1 ? backendSource.length : end);
+}
+
+function createPiketFixture({ dutyStatus = 'Aktif' } = {}) {
+  const account = {
+    userId: 'teacher-17',
+    username: 'guru.piket',
+    fullName: 'Guru Piket',
+    roles: JSON.stringify(['GURU_MAPEL']),
+    isActive: true
+  };
+  const assignment = {
+    moduleKey: 'presensi.piketAssignments',
+    recordId: 'presensi.piketAssignments::duty-1',
+    payloadJson: JSON.stringify({
+      id: 'duty-1',
+      username: 'guru.piket',
+      teacherUserId: 'teacher-17',
+      status: dutyStatus,
+      date: '2026-12-26',
+      startTime: '06:30',
+      endTime: '15:30'
+    })
+  };
+  const getRows = (sheet) => sheet === 'Users' ? [account] : [assignment];
+  const toBoolean = (value) => value === true ||
+    String(value).toLowerCase() === 'true' || String(value) === '1';
+  const normalizeRoleList = (value) => Array.isArray(value)
+    ? value
+    : JSON.parse(value || '[]');
+  const parsePayload = (row) => JSON.parse(row.payloadJson);
+  const utilities = {
+    formatDate: (date, timezone, format) => {
+      if (format === 'yyyy-MM-dd') return '2026-12-26';
+      if (format === 'H') return '14';
+      if (format === 'm') return '13';
+      throw new Error('Unexpected Utilities.formatDate format: ' + format);
+    }
+  };
+  const session = { getScriptTimeZone: () => 'Asia/Jakarta' };
+  const hasActivePiketAssignment = new Function(
+    'getRows_', 'toBoolean_', 'normalizeRoleList_', 'Utilities',
+    'Session', 'parseSIAKADPayload_',
+    extractFunction('hasActivePiketAssignment_') +
+      '; return hasActivePiketAssignment_;'
+  )(getRows, toBoolean, normalizeRoleList, utilities, session, parsePayload);
+
+  return {
+    account,
+    getRows,
+    toBoolean,
+    normalizeRoleList,
+    parsePayload,
+    hasActivePiketAssignment
+  };
+}
+
+function createSessionLookup(fixture) {
+  const activeSession = {
+    id: 'session-1',
+    sessionId: 'session-1',
+    nonce: 'a'.repeat(32),
+    target: 'SISWA',
+    action: 'MASUK',
+    status: 'AKTIF',
+    createdBy: fixture.account.userId,
+    expiresAt: Date.now() + 60_000
+  };
+  const getPresensiModuleRows = (key) =>
+    key === 'presensi.sessions' ? [activeSession] : [];
+  const apiError = (code, message) => Object.assign(new Error(message), { code });
+
+  const findActivePresensiSession = new Function(
+    'getPresensiModuleRows_', 'getRows_', 'toBoolean_',
+    'normalizeRoleList_', 'hasActivePiketAssignment_', 'apiError_',
+    'parseSIAKADPayload_',
+    extractFunction('findActivePresensiSession_') +
+      '; return findActivePresensiSession_;'
+  )(
+    getPresensiModuleRows,
+    fixture.getRows,
+    fixture.toBoolean,
+    fixture.normalizeRoleList,
+    fixture.hasActivePiketAssignment,
+    apiError,
+    fixture.parsePayload
+  );
+
+  return {
+    activeSession,
+    findActivePresensiSession,
+    payload: {
+      sessionId: activeSession.sessionId,
+      nonce: activeSession.nonce,
+      target: activeSession.target,
+      action: activeSession.action,
+      slot: Math.floor(Date.now() / 15_000)
+    }
+  };
+}
+
+test('active Guru Piket assignment is recognized using username, userId, and date', () => {
+  const fixture = createPiketFixture();
+  const at = new Date('2026-12-26T07:13:00.000Z');
+
+  assert.equal(
+    fixture.hasActivePiketAssignment('guru.piket', 'teacher-17', at),
+    true
+  );
+
+  // This is the old, incorrect call shape: the Date was passed as userId.
+  assert.equal(fixture.hasActivePiketAssignment('guru.piket', at), false);
+});
+
+test('student QR accepts a valid session created by an actively assigned Guru Piket', () => {
+  const fixture = createPiketFixture();
+  const lookup = createSessionLookup(fixture);
+
+  const resolved = lookup.findActivePresensiSession(lookup.payload);
+
+  assert.equal(resolved.id, 'session-1');
+  assert.equal(resolved.createdBy, 'teacher-17');
+});
+
+test('student QR rejects a session when its creator no longer has active piket duty', () => {
+  const fixture = createPiketFixture({ dutyStatus: 'Dicabut' });
+  const lookup = createSessionLookup(fixture);
+
+  assert.throws(
+    () => lookup.findActivePresensiSession(lookup.payload),
+    (error) => error && error.code === 'SESSION_NOT_ALLOWED'
+  );
+});
+
+test('every production caller passes the Guru Piket userId before the timestamp', () => {
+  const callLines = backendSource.split('\n')
+    .map((line) => line.trim())
+    .filter((line) =>
+      line.includes('hasActivePiketAssignment_(') &&
+      !line.startsWith('function ')
+    );
+
+  assert.equal(callLines.length, 3);
+  assert.ok(callLines.some((line) =>
+    line.includes('hasActivePiketAssignment_(creator.username, creator.userId, new Date())')
+  ));
+  assert.ok(callLines.some((line) =>
+    line.includes('hasActivePiketAssignment_(assignedUsername, user.userId, new Date())')
+  ));
+  assert.ok(callLines.some((line) =>
+    line.includes('hasActivePiketAssignment_(user && user.username, user && user.userId, new Date())')
+  ));
+});
