@@ -61,7 +61,7 @@ export default function KepalaSekolahPage() {
   useEffect(() => {
     let active = true;
     api.kepalaSekolahSummary(token).then((result) => { if (active) setSummary(result); })
-      .catch((error) => { if (active) setSummaryError(error.message || 'Ringkasan gagal dimuat dari Google Sheets.'); })
+      .catch((error) => { if (active) setSummaryError(error.message || 'Ringkasan gagal dimuat dari sistem.'); })
       .finally(() => { if (active) setSummaryLoading(false); });
     return () => { active = false; };
   }, [token]);
@@ -95,7 +95,7 @@ export default function KepalaSekolahPage() {
     setDocuments((current) => current.map((item) => item.id === id ? { ...item, status, decisionNote: decisionNote.trim(), decidedAt: new Date().toISOString(), decidedBy: 'Kepala Sekolah' } : item));
     setDetail(null);
     setDecisionNote('');
-    notify(status === 'Disetujui' ? 'Dokumen disetujui dan tersimpan di Google Sheets.' : status === 'Ditolak' ? 'Dokumen ditolak dan tersimpan di Google Sheets.' : 'Dokumen dikembalikan untuk revisi di Google Sheets.');
+    notify(status === 'Disetujui' ? 'Dokumen disetujui dan berhasil disimpan.' : status === 'Ditolak' ? 'Dokumen ditolak dan berhasil disimpan.' : 'Dokumen dikembalikan untuk revisi di sistem.');
   }
 
   const filteredDocuments = useMemo(() => documents.filter((item) =>
@@ -123,27 +123,27 @@ export default function KepalaSekolahPage() {
     return (
       <div className="space-y-5">
         <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <StatCard label="Siswa aktif" value={summaryLoading ? '…' : studentCount} helper="Master siswa Google Sheets" icon={GraduationCap}/>
+          <StatCard label="Siswa aktif" value={summaryLoading ? '…' : studentCount} helper="Master siswa" icon={GraduationCap}/>
           <StatCard label="Tenaga pendidik & kependidikan" value={summaryLoading ? '…' : gtkCount} helper="Akun GTK aktif" icon={Users} tone="violet"/>
           <StatCard label="Rekaman presensi bulan ini" value={summaryLoading ? '…' : summary?.attendanceRecords ?? 0} helper="Catatan tersimpan" icon={CalendarDays} tone="emerald"/>
           <StatCard label="Perlu persetujuan" value={pending.length} helper="Dokumen menunggu keputusan" icon={FileCheck2} tone="amber"/>
         </section>
         <section className="grid gap-4 xl:grid-cols-[1.35fr_1fr]">
           <div className="rounded-2xl border border-line bg-white p-4 shadow-sm sm:p-5">
-            <div><h2 className="text-sm font-bold text-ink">Rekaman presensi per bulan</h2><p className="mt-1 text-xs text-muted">Jumlah catatan presensi yang tersimpan di Google Sheets.</p></div>
+            <div><h2 className="text-sm font-bold text-ink">Rekaman presensi per bulan</h2><p className="mt-1 text-xs text-muted">Jumlah catatan presensi yang berhasil disimpan.</p></div>
             {monthlyAttendance.length ? <div className="mt-5 grid grid-cols-6 items-end gap-2 sm:gap-4">
               {monthlyAttendance.map((item) => {
                 const max = Math.max(1, ...monthlyAttendance.map((row) => row.count));
                 const height = Math.max(6, item.count / max * 100);
                 return <div key={item.month} className="flex flex-col items-center gap-2"><div className="flex h-40 w-full items-end justify-center rounded-lg bg-slate-50 px-1 pt-2"><div title={item.count + ' rekaman'} className="w-2/3 rounded-t-md bg-brand-600 transition-all" style={{ height: height + '%' }}/></div><span className="text-[11px] font-medium text-muted">{item.month}</span><span className="text-[10px] tabular-nums text-muted">{item.count}</span></div>;
               })}
-            </div> : <div className="py-12 text-center text-sm text-muted">Belum ada rekaman presensi pada Google Sheets.</div>}
+            </div> : <div className="py-12 text-center text-sm text-muted">Belum ada rekaman presensi pada sistem.</div>}
           </div>
           <div className="rounded-2xl border border-line bg-white p-4 shadow-sm sm:p-5">
             <div className="flex items-center justify-between gap-2"><div><h2 className="text-sm font-bold text-ink">Butuh perhatian</h2><p className="mt-1 text-xs text-muted">Tindak lanjut berdasarkan catatan aktual.</p></div><AlertCircle size={18} className="text-amber-600"/></div>
             <div className="mt-4 space-y-3">
               <button type="button" onClick={() => openModule('persetujuan')} className="flex w-full items-center gap-3 rounded-xl border border-line p-3 text-left transition hover:border-brand-200 hover:bg-brand-50/30"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-50 text-amber-700"><FileCheck2 size={17}/></span><span className="min-w-0 flex-1"><strong className="block text-xs text-ink">{pending.length} dokumen menunggu persetujuan</strong><span className="mt-0.5 block text-[11px] text-muted">Tinjau dan berikan keputusan.</span></span><ChevronRight size={15}/></button>
-              <div className="flex items-center gap-3 rounded-xl border border-line p-3"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-violet-50 text-violet-700"><BookOpen size={17}/></span><span className="min-w-0 flex-1"><strong className="block text-xs text-ink">{tasks.filter((item) => !['Selesai','Dibatalkan'].includes(item.status)).length} tugas TU belum selesai</strong><span className="mt-0.5 block text-[11px] text-muted">Tugas yang tercatat di Google Sheets.</span></span></div>
+              <div className="flex items-center gap-3 rounded-xl border border-line p-3"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-violet-50 text-violet-700"><BookOpen size={17}/></span><span className="min-w-0 flex-1"><strong className="block text-xs text-ink">{tasks.filter((item) => !['Selesai','Dibatalkan'].includes(item.status)).length} tugas TU belum selesai</strong><span className="mt-0.5 block text-[11px] text-muted">Tugas yang tercatat di sistem.</span></span></div>
               <div className="flex items-center gap-3 rounded-xl border border-line p-3"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700"><CalendarDays size={17}/></span><span className="min-w-0 flex-1"><strong className="block text-xs text-ink">{agendas.length} agenda akademik</strong><span className="mt-0.5 block text-[11px] text-muted">Agenda yang dicatat Waka Kurikulum.</span></span></div>
             </div>
           </div>
@@ -178,7 +178,7 @@ export default function KepalaSekolahPage() {
     ];
     return (
       <div className="space-y-4">
-        <div><h2 className="text-base font-bold text-ink">Monitoring Sekolah</h2><p className="mt-1 text-xs leading-5 text-muted">Indikator ini dihitung dari data aktual yang tersedia di Google Sheets.</p></div>
+        <div><h2 className="text-base font-bold text-ink">Monitoring Sekolah</h2><p className="mt-1 text-xs leading-5 text-muted">Indikator ini dihitung dari data aktual yang tersedia di sistem.</p></div>
         <div className="grid gap-3 sm:grid-cols-2">
           {items.map((item) => <div key={item.name} className="rounded-2xl border border-line bg-white p-4 shadow-sm"><p className="text-xs font-semibold text-muted">{item.name}</p><p className="mt-2 text-2xl font-bold tabular-nums text-ink">{item.value}</p><p className="mt-1 text-xs text-muted">{item.detail}</p></div>)}
         </div>
@@ -198,7 +198,7 @@ export default function KepalaSekolahPage() {
             <div className="rounded-xl border border-line bg-slate-50 p-3"><p className="text-xs font-semibold text-ink">Ringkasan / catatan pengajuan</p><p className="mt-1 text-sm leading-6 text-slate-700">{detail.summary}</p></div>
             <div><label className="mb-1.5 block text-xs font-semibold text-muted">Catatan keputusan (opsional)</label><textarea rows={3} value={decisionNote} onChange={(event) => setDecisionNote(event.target.value)} placeholder="Tulis catatan untuk pengaju..." className="field-control min-h-20 resize-y"/></div>
             <div className="flex items-center justify-between gap-2"><span className="text-xs text-muted">Status saat ini</span><Status value={detail.status}/></div>
-            <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">Keputusan tersimpan di Google Sheets. Pengesahan akhir tetap mengikuti proses administrasi sekolah.</div>
+            <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">Keputusan berhasil disimpan. Pengesahan akhir tetap mengikuti proses administrasi sekolah.</div>
           </div>
           {detail.status === 'Menunggu Persetujuan' && <footer className="flex flex-wrap justify-end gap-2 border-t border-line px-5 py-4"><button type="button" onClick={() => decideDocument(detail.id, 'Perlu Revisi')} className="button-secondary min-h-10">Minta Revisi</button><button type="button" onClick={() => decideDocument(detail.id, 'Ditolak')} className="button-secondary min-h-10 text-rose-700">Tolak</button><button type="button" onClick={() => decideDocument(detail.id, 'Disetujui')} className="button-primary min-h-10 gap-2"><Check size={15}/>Setujui</button></footer>}
         </section>
