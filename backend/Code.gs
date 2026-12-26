@@ -4275,7 +4275,23 @@ function saveSIAKADRecord_(data, user) {
     if (access.key === 'presensi.requests' && !isAdmin) {
       if (existing) {
         const previousRequest = parseSIAKADPayload_(existing);
-        if (String(previousRequest.username || '').trim().toLowerCase() !== username.toLowerCase()) {
+        const previousCreator = String(existing.createdBy || '').trim();
+        const previousPersonId = String(previousRequest.personId || '').trim();
+        let previousPersonMatches = false;
+        if (String(previousRequest.personType || '').toUpperCase() === 'PEGAWAI') {
+          previousPersonMatches = Boolean(previousPersonId && user.userId &&
+            previousPersonId === String(user.userId));
+        } else if (String(previousRequest.personType || '').toUpperCase() === 'SISWA' && roles.indexOf('SISWA') !== -1) {
+          const currentStudent = getStudentRecordForAccount_(user);
+          previousPersonMatches = Boolean(previousPersonId && currentStudent &&
+            previousPersonId === String(currentStudent.studentId));
+        }
+        const previousOwnerMatches =
+          (Boolean(previousCreator && user.userId) && previousCreator === String(user.userId)) ||
+          previousPersonMatches ||
+          (!previousCreator && !previousPersonId &&
+            String(previousRequest.username || '').trim().toLowerCase() === username.toLowerCase());
+        if (!previousOwnerMatches) {
           throw apiError_('FORBIDDEN', 'Akun hanya dapat memperbarui pengajuan presensinya sendiri.');
         }
         if (['Disetujui', 'Ditolak'].indexOf(String(previousRequest.status || '').trim()) !== -1) {
@@ -4297,7 +4313,12 @@ function saveSIAKADRecord_(data, user) {
     if (existing && !isAdmin && roles.indexOf('SISWA') !== -1 &&
         ['siswa.pklJournal', 'siswa.learningSubmissions'].indexOf(access.key) !== -1) {
       const previousStudentRecord = parseSIAKADPayload_(existing);
-      if (String(previousStudentRecord.username || '').trim().toLowerCase() !== username.toLowerCase()) {
+      const currentStudent = getStudentRecordForAccount_(user);
+      const previousStudentId = String(previousStudentRecord.studentId || '').trim();
+      const previousStudentOwnsRecord = previousStudentId
+        ? Boolean(currentStudent && previousStudentId === String(currentStudent.studentId))
+        : String(previousStudentRecord.username || '').trim().toLowerCase() === username.toLowerCase();
+      if (!previousStudentOwnsRecord) {
         throw apiError_('FORBIDDEN', 'Siswa hanya dapat memperbarui catatan miliknya sendiri.');
       }
       if (access.key === 'siswa.learningSubmissions' &&
@@ -4308,7 +4329,11 @@ function saveSIAKADRecord_(data, user) {
     if (existing && !isAdmin && access.key === 'siswa.learningMaterials' &&
         roles.indexOf('GURU_MAPEL') !== -1) {
       const previousMaterial = parseSIAKADPayload_(existing);
-      if (String(previousMaterial.teacherUsername || '').trim().toLowerCase() !== username.toLowerCase()) {
+      const previousTeacherUserId = String(previousMaterial.teacherUserId || '').trim();
+      const previousMaterialBelongsToTeacher = previousTeacherUserId
+        ? Boolean(user.userId) && previousTeacherUserId === String(user.userId)
+        : String(previousMaterial.teacherUsername || '').trim().toLowerCase() === username.toLowerCase();
+      if (!previousMaterialBelongsToTeacher) {
         throw apiError_('FORBIDDEN', 'Guru hanya dapat memperbarui materi dan tugas miliknya sendiri.');
       }
     }
