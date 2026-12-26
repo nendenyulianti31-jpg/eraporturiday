@@ -123,9 +123,10 @@ const REFERENCE_SHEETS = Object.freeze(['Pengaturan', 'Jurusan', 'Kelas', 'Mapel
 
 /** Endpoint publik hanya untuk auth.challenge dan auth.loginProof. Aksi lain wajib memiliki token sesi valid. */
 function doPost(e) {
+  let action = '(belum terbaca)';
   try {
     const request = parseRequest_(e);
-    const action = String(request.action || '').trim();
+    action = String(request.action || '').trim();
     if (!action) throw apiError_('BAD_REQUEST', 'Aksi API wajib diisi.');
 
     let data;
@@ -154,6 +155,8 @@ function doPost(e) {
     }
     return jsonResponse_({ ok: true, data: data, error: null });
   } catch (error) {
+    const detail = error && error.stack ? error.stack : String(error);
+    console.error('[API_ERROR] action=' + action + ' code=' + String(error && error.apiCode || 'INTERNAL_ERROR') + ' detail=' + detail);
     const normalized = normalizeError_(error);
     return jsonResponse_({ ok: false, data: null, error: normalized });
   }
