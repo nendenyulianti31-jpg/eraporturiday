@@ -3533,7 +3533,7 @@ function listSIAKADRecords_(data, user) {
         return String(record.classId || '') === classId;
       });
     }
-  } else if (roles.indexOf('GURU_MAPEL') !== -1 && roles.indexOf('ADMIN') === -1) {
+  } else if (roles.indexOf('GURU_MAPEL') !== -1 && roles.indexOf('ADMIN') === -1 && !roles.some(function (role) { return ['STAF_TU', 'KEPALA_TU', 'BENDAHARA', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'WALI_KELAS'].indexOf(role) !== -1; })) {
     const username = String(user.username || '').trim().toLowerCase();
     if (access.key === 'presensi.records' || access.key === 'presensi.requests' || access.key === 'presensi.piketAssignments') {
       records = records.filter(function (record) {
