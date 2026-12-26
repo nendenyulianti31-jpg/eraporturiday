@@ -4527,8 +4527,8 @@ function saveSIAKADRecord_(data, user) {
         if (isHeadTu) {
           // Cegah akun Kepala TU memutuskan pendaftar yang dibuat akun yang sama,
           // termasuk bila satu akun memegang role Staf TU sekaligus Kepala TU.
-          if (String(applicantRow.createdBy || '') &&
-              String(applicantRow.createdBy || '') === String(user.userId || '')) {
+          if (String(existing.createdBy || '') &&
+              String(existing.createdBy || '') === String(user.userId || '')) {
             throw apiError_('FORBIDDEN', 'Akun yang mengajukan pendaftar tidak dapat memutuskan pengajuan SPMB yang sama.');
           }
           if (['Menunggu Persetujuan Kepala TU', 'Siap Diajukan'].indexOf(previousStatus) === -1 ||
