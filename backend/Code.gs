@@ -3686,6 +3686,13 @@ function hasActivePiketAssignment_(username, userId, at) {
 }
 
 function isActiveStudentPiketSessionAllowed_(record, user) {
+  const roles = normalizeRoleList_(user && user.roles);
+  const canViewAllSessions = roles.indexOf('ADMIN') !== -1 ||
+    roles.indexOf('WAKA_KURIKULUM') !== -1;
+  if (!canViewAllSessions &&
+      String(record.createdBy || '') !== String(user && user.userId || '')) {
+    return false;
+  }
   return String(record.target || '') === 'SISWA' &&
     String(record.status || '').toUpperCase() === 'AKTIF' &&
     Number(record.expiresAt || 0) > Date.now() &&
