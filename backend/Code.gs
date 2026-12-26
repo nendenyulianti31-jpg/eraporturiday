@@ -3395,22 +3395,18 @@ function submitPklPresensi_(data, user) {
   }
   if (!storedInAttendanceFolder) throw apiError_('FORBIDDEN', 'Berkas selfie tidak berada di folder bukti presensi sekolah.');
   const date = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
-  const action = String(data.action || '').trim().toUpperCase();
-  if (['MASUK', 'PULANG'].indexOf(action) === -1) {
-    throw apiError_('VALIDATION_ERROR', 'Jenis presensi PKL harus Masuk atau Pulang.');
+  // Tampilan siswa menyediakan satu kali presensi PKL harian (GPS + selfie),
+  // bukan pasangan tombol Masuk/Pulang. Tetapkan HARIAN sebagai default server.
+  const action = String(data.action || 'HARIAN').trim().toUpperCase();
+  if (action !== 'HARIAN') {
+    throw apiError_('VALIDATION_ERROR', 'Presensi PKL dicatat satu kali setiap hari.');
   }
   const todayRecords = getPresensiModuleRows_('presensi.records').filter(function (row) {
     return String(row.personId || '') === String(person.personId) &&
       String(row.date || '') === date && String(row.target || '') === 'PKL';
   });
-  if (todayRecords.some(function (row) { return String(row.action || '').toUpperCase() === 'HARIAN'; })) {
-    throw apiError_('LEGACY_ATTENDANCE_EXISTS', 'Presensi PKL hari ini sudah tercatat dengan format lama. Hubungi administrator agar data diperiksa sebelum mencatat Masuk atau Pulang.');
-  }
-  if (todayRecords.some(function (row) { return String(row.action || '').toUpperCase() === action; })) {
-    throw apiError_('DUPLICATE_ATTENDANCE', 'Presensi PKL ' + action.toLowerCase() + ' hari ini sudah tercatat.');
-  }
-  if (action === 'PULANG' && !todayRecords.some(function (row) { return String(row.action || '').toUpperCase() === 'MASUK'; })) {
-    throw apiError_('ATTENDANCE_ORDER', 'Presensi Pulang hanya dapat dicatat setelah presensi Masuk pada hari yang sama.');
+  if (todayRecords.length) {
+    throw apiError_('DUPLICATE_ATTENDANCE', 'Presensi PKL hari ini sudah tercatat.');
   }
   const workHours = Number(data.workHours || 8);
   if (!Number.isFinite(workHours) || workHours < 1 || workHours > 16) {
