@@ -157,7 +157,7 @@ function doPost(e) {
   } catch (error) {
     const detail = error && error.stack ? error.stack : String(error);
     console.error('[API_ERROR] action=' + action + ' code=' + String(error && error.apiCode || 'INTERNAL_ERROR') + ' detail=' + detail);
-    const normalized = normalizeError_(error);
+    const normalized = normalizeError_(error, action);
     return jsonResponse_({ ok: false, data: null, error: normalized });
   }
 }
@@ -181,12 +181,29 @@ function jsonResponse_(payload) {
     .setMimeType(ContentService.MimeType.JSON);
 }
 
-function normalizeError_(error) {
+function normalizeError_(error, action) {
   if (error && error.apiCode) {
     return { code: error.apiCode, message: error.message || 'Permintaan tidak dapat diproses.' };
   }
-  console.error(error && error.stack ? error.stack : error);
-  return { code: 'INTERNAL_ERROR', message: 'Terjadi kesalahan pada server. Periksa log Apps Script.' };
+
+  // Tampilkan detail operasional yang aman agar pengguna dapat melaporkan
+  // penyebab kegagalan tanpa perlu membuka Cloud Logs. Stack trace tetap
+  // hanya disimpan di log server dan tidak pernah dikirim ke browser.
+  const rawMessage = String(error && error.message || error || 'Kesalahan tidak diketahui.');
+  const safeMessage = rawMessage
+    .replace(/https?:\\/\\/[^\\s]+/gi, '[tautan disamarkan]')
+    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/gi, '[email disamarkan]')
+    .replace(/\\b[A-Za-z0-9_-]{25,}\\b/g, '[ID disamarkan]')
+    .replace(/[\\r\\n\\t]+/g, ' ')
+    .trim()
+    .slice(0, 220);
+
+  const actionLabel = String(action || 'API').replace(/[^a-zA-Z0-9._-]/g, '').slice(0, 60);
+  const detail = safeMessage || 'Tidak ada detail tambahan dari server.';
+  return {
+    code: 'INTERNAL_ERROR',
+    message: 'Gagal pada ' + actionLabel + '. Detail server: ' + detail
+  };
 }
 
 function apiError_(code, message) {
