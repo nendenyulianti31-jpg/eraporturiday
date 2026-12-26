@@ -123,7 +123,7 @@ export default function StudentPortalPreviewPage() {
     request.then((result) => {
       if (active) setPortalData(result || { profile: null, grades: [], schedules: [], announcements: [], payments: [], term: null });
     }).catch((error) => {
-      if (active) setPortalError(error.message || 'Data portal siswa gagal dimuat dari Google Sheets.');
+      if (active) setPortalError(error.message || 'Data portal siswa gagal dimuat dari sistem.');
     }).finally(() => {
       if (active) setPortalLoading(false);
     });
@@ -234,7 +234,7 @@ export default function StudentPortalPreviewPage() {
       return;
     }
     setLearningError('');
-    setLearningMessage('Jawaban tugas dikirim ke Google Sheets.');
+    setLearningMessage('Jawaban tugas dikirim ke sistem.');
   }
 
 
@@ -288,7 +288,7 @@ export default function StudentPortalPreviewPage() {
           })}
         </div>
       )}
-      <p className="text-[10px] leading-5 text-muted">Materi dan jawaban tersimpan di Google Sheets. Lampiran dibuka dari Google Drive sekolah.</p>
+      <p className="text-[10px] leading-5 text-muted">Materi dan jawaban berhasil disimpan. Lampiran dibuka dari penyimpanan sekolah.</p>
     </div>
   );
 
@@ -324,7 +324,7 @@ export default function StudentPortalPreviewPage() {
     }
     setPklJournalForm((current) => ({ ...current, activity: '', competency: '', reflection: '' }));
     setPklJournalError('');
-    setPklJournalNotice('Jurnal kegiatan PKL tersimpan ke Google Sheets.');
+    setPklJournalNotice('Jurnal kegiatan PKL berhasil disimpan.');
   }
 
 
@@ -503,7 +503,7 @@ export default function StudentPortalPreviewPage() {
                   <td className="py-3"><span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${['HADIR','TERLAMBAT'].includes(status) ? 'bg-emerald-50 text-emerald-700' : status === 'SAKIT' ? 'bg-blue-50 text-blue-700' : 'bg-amber-50 text-amber-700'}`}>{label}</span></td>
                 </tr>;
               })}
-              {!currentAttendance.length && <tr><td colSpan={3} className="py-8 text-center text-xs text-muted">Belum ada rekaman presensi pada Google Sheets.</td></tr>}
+              {!currentAttendance.length && <tr><td colSpan={3} className="py-8 text-center text-xs text-muted">Belum ada rekaman presensi pada sistem.</td></tr>}
             </tbody>
           </table>
         </div>
@@ -643,7 +643,7 @@ export default function StudentPortalPreviewPage() {
         </div>
       </div>
 
-      {portalLoading && <div className="rounded-xl bg-canvas p-3 text-xs text-muted">Memuat data siswa dari Google Sheets…</div>}
+      {portalLoading && <div className="rounded-xl bg-canvas p-3 text-xs text-muted">Memuat data siswa dari sistem…</div>}
       {[portalError, attendanceError, learningMaterialsError, learningSubmissionsError, pklJournalErrorFromServer].filter(Boolean).length > 0 && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">{[portalError, attendanceError, learningMaterialsError, learningSubmissionsError, pklJournalErrorFromServer].filter(Boolean).join(' · ')}</div>}
       <div aria-live="polite">
         {renderContent()}
