@@ -258,7 +258,7 @@ export default function DigitalAttendancePreviewPage() {
         : '');
     } catch (loadError) {
       setMaster({ students: [], teachers: [], classes: [], subjects: [], assignments: [] });
-      setMasterError(loadError.message || 'Master sekolah gagal dimuat dari Google Sheets.');
+      setMasterError(loadError.message || 'Master sekolah gagal dimuat.');
     } finally {
       setMasterLoading(false);
     }
@@ -446,7 +446,7 @@ export default function DigitalAttendancePreviewPage() {
     const result = await setAttendanceConfig([{ ...current, id: 'attendance-rules', rules: current.rules || rules, schoolFence: fence, updatedAt: new Date().toISOString() }]);
     if (!result?.ok) return;
     setSchoolFence(fence);
-    setNotice('Titik geofence sekolah disimpan ke Google Sheets.');
+    setNotice('Titik geofence sekolah berhasil disimpan.');
     setError('');
   }
 
@@ -476,7 +476,7 @@ export default function DigitalAttendancePreviewPage() {
       : [site, ...items]);
     if (!result?.ok) return;
     setPartnerFence(site);
-    setNotice('Lokasi mitra PKL disimpan ke Google Sheets.');
+    setNotice('Lokasi mitra PKL berhasil disimpan.');
     setError('');
   }
 
@@ -504,7 +504,7 @@ export default function DigitalAttendancePreviewPage() {
     setPartnerAddress('');
     setPartnerRadius(Number(rules.defaultGeofenceRadius) || 120);
     setLastPosition(null);
-    setNotice('Lokasi mitra dihapus dari Google Sheets.');
+    setNotice('Lokasi mitra berhasil dihapus.');
   }
 
   async function openQrSession(target, action, classId = '', extra = {}) {
@@ -539,7 +539,7 @@ export default function DigitalAttendancePreviewPage() {
       setQrSession(session);
       setScanValue('');
       setScanError('');
-      setNotice('Sesi QR tersimpan di Google Sheets dan aktif selama 2 jam.');
+      setNotice('Sesi QR berhasil dibuat dan aktif selama 2 jam.');
       setError('');
       setModule(target === 'MAPEL' ? 'lesson' : target === 'PKL' ? 'pkl' : target === 'DINAS' ? 'dinas' : 'school');
     } catch (saveError) {
@@ -552,7 +552,7 @@ export default function DigitalAttendancePreviewPage() {
     try {
       await api.siakadRecordsSave('presensi.sessions', { ...qrSession, status: 'DITUTUP', closedAt: new Date().toISOString() }, token);
       setQrSession(null);
-      setNotice('Sesi QR ditutup dan dicatat di Google Sheets.');
+      setNotice('Sesi QR berhasil ditutup.');
     } catch (closeError) {
       setError(closeError.message || 'Sesi QR belum dapat ditutup.');
     }
@@ -582,7 +582,7 @@ export default function DigitalAttendancePreviewPage() {
         token
       );
       await refreshRecords();
-      setNotice('Presensi ' + (response?.record?.personName || person.fullName) + ' berhasil divalidasi server dan disimpan ke Google Sheets.');
+      setNotice('Presensi ' + (response?.record?.personName || person.fullName) + ' berhasil divalidasi server dan disimpan.');
       setScanValue('');
     } catch (scanFailure) {
       setScanError(scanFailure.message || 'Presensi belum dapat dicatat.');
@@ -611,7 +611,7 @@ export default function DigitalAttendancePreviewPage() {
         classId: student.classId, className: classNames[String(student.classId)] || ''
       }, token);
       await refreshRecords();
-      setNotice('Presensi manual ' + student.fullName + ' tersimpan di Google Sheets oleh ' + actor + '.');
+      setNotice('Presensi manual ' + student.fullName + ' berhasil disimpan oleh ' + actor + '.');
       setManualReason('');
     } catch (saveError) {
       setError(saveError.message || 'Presensi manual belum dapat disimpan.');
@@ -647,7 +647,7 @@ export default function DigitalAttendancePreviewPage() {
         note: pklNote
       }, token);
       await refreshRecords();
-      setNotice('Presensi PKL ' + pklAction.toLowerCase() + ' divalidasi server dan tersimpan di Google Sheets.');
+      setNotice('Presensi PKL ' + pklAction.toLowerCase() + ' divalidasi server dan berhasil disimpan.');
       setPklNote('');
       setPklPhoto('');
     } catch (pklFailure) {
@@ -672,7 +672,7 @@ export default function DigitalAttendancePreviewPage() {
       if (target === 'pkl') setPklPhoto(String(reader.result || ''));
       if (target === 'journal') setJournalPhotoName(file.name);
       setError('');
-      setNotice('Foto berhasil dibaca. Foto akan diunggah ke Google Drive saat presensi disimpan.');
+      setNotice('Foto berhasil dibaca dan akan diunggah saat presensi disimpan.');
     };
     reader.onerror = () => setError('Foto tidak dapat dibaca oleh browser.');
     reader.readAsDataURL(file);
@@ -708,7 +708,7 @@ export default function DigitalAttendancePreviewPage() {
     setJournalActivity('');
     setJournalLearning('');
     setJournalPhotoName('');
-    setNotice('Jurnal harian PKL disimpan ke Google Sheets.');
+    setNotice('Jurnal harian PKL berhasil disimpan.');
     setError('');
   }
 
@@ -736,7 +736,7 @@ export default function DigitalAttendancePreviewPage() {
         accuracy: position.accuracy
       }, token);
       await refreshRecords();
-      setNotice('Catatan dinas luar ' + selectedTeacherRecord.fullName + ' tersimpan ke Google Sheets.');
+      setNotice('Catatan dinas luar ' + selectedTeacherRecord.fullName + ' berhasil disimpan.');
       setTripDestination('');
       setTripPurpose('');
     } catch (tripFailure) {
@@ -842,7 +842,7 @@ export default function DigitalAttendancePreviewPage() {
           <div>
             <p className="text-sm font-semibold text-amber-950">Validasi presensi aktif melalui server sekolah</p>
             <p className="mt-1 text-xs leading-5 text-amber-900">
-              Sesi QR, geofence, pemeriksaan duplikasi, presensi manual, selfie PKL, dan rekap tersimpan melalui GAS, Google Sheets, serta Google Drive sekolah.
+              Sesi QR, geofence, pemeriksaan duplikasi, presensi manual, selfie PKL, dan rekap dikelola oleh sistem.
             </p>
           </div>
         </div>
@@ -872,7 +872,7 @@ export default function DigitalAttendancePreviewPage() {
       {module === 'overview' && (
         <div className="space-y-5">
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <Metric label="Siswa aktif" value={students.length} helper="Master SIAKAD · Google Sheets" icon={Users}/>
+            <Metric label="Siswa aktif" value={students.length} helper="Master SIAKAD" icon={Users}/>
             <Metric label="Guru aktif" value={teachers.length} helper="Pengguna ber-role pendidik" icon={GraduationCap} tone="violet"/>
             <Metric label="Presensi tercatat" value={selectedDateRecords.length} helper="Catatan pada tanggal terpilih" icon={BadgeCheck} tone="green"/>
             <Metric label="Perlu tindak lanjut" value={selectedDateRecords.filter((item) => item.status !== 'HADIR').length} helper="Sakit, izin, alpa, atau terlambat" icon={AlertCircle} tone="amber"/>
@@ -903,7 +903,7 @@ export default function DigitalAttendancePreviewPage() {
           <SectionCard title="Status integrasi data" description="Kondisi modul terkait pada basis kode saat ini">
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
               {[
-                ['Data siswa, kelas, guru', 'Baca master Google Sheets', 'green'],
+                ['Data siswa, kelas, guru', 'Baca master SIAKAD', 'green'],
                 ['Jadwal KBM / praktik', assignments.length ? 'Penugasan tersedia' : 'Jadwal rinci belum terhubung', 'amber'],
                 ['Dapodik / GTK', 'Belum ada konektor aktif', 'amber'],
                 ['e-Rapor / jurnal guru', 'CSV siap diuji · belum sinkron otomatis', 'amber']
@@ -962,7 +962,7 @@ export default function DigitalAttendancePreviewPage() {
             ) : <p className="rounded-xl bg-canvas p-4 text-xs leading-5 text-muted">Buka sesi QR sekolah terlebih dahulu. Untuk presensi per mata pelajaran, gunakan tab Per Mata Pelajaran.</p>}
           </SectionCard>
 
-          <SectionCard title="Lokasi sekolah" description="Ambil titik dari perangkat saat berada di gerbang sekolah. Koordinat disimpan di Google Sheets dan diperiksa server.">
+          <SectionCard title="Lokasi sekolah" description="Ambil titik dari perangkat saat berada di gerbang sekolah. Koordinat disimpan dan diperiksa server.">
             <div className="flex flex-wrap items-center gap-2"><button type="button" disabled={locationBusy} onClick={() => captureLocation('titik sekolah').catch(() => {})} className="button-secondary inline-flex min-h-10 items-center gap-2"><LocateFixed size={15}/>{locationBusy ? 'Membaca GPS…' : 'Ambil GPS perangkat'}</button><button type="button" disabled={!lastPosition} onClick={configureSchoolFence} className="button-primary inline-flex min-h-10 items-center gap-2">Jadikan titik sekolah</button></div>
             {schoolFence ? <div className="mt-3 rounded-lg bg-emerald-50 p-3 text-xs text-emerald-800"><p className="font-semibold">Geofence sekolah tersimpan</p><p className="mt-1 tabular-nums">{schoolFence.latitude.toFixed(6)}, {schoolFence.longitude.toFixed(6)} · radius {schoolRadius} m</p></div> : <p className="mt-3 text-xs text-muted">Belum ada titik sekolah yang ditetapkan.</p>}
             {lastPosition && <p className="mt-2 text-[10px] text-muted">GPS terakhir: {lastPosition.latitude.toFixed(6)}, {lastPosition.longitude.toFixed(6)} · akurasi ±{Math.round(lastPosition.accuracy)} m</p>}
@@ -1010,7 +1010,7 @@ export default function DigitalAttendancePreviewPage() {
             ) : <p className="rounded-xl bg-canvas p-4 text-xs leading-5 text-muted">Belum ada sesi mapel yang aktif.</p>}
           </SectionCard>
 
-          <SectionCard title="Presensi sesi mata pelajaran" description="Catatan QR mapel tersimpan di Google Sheets dan dapat diekspor.">
+          <SectionCard title="Presensi sesi mata pelajaran" description="Catatan QR mapel tersimpan dan dapat diekspor.">
             <div className="max-h-72 space-y-2 overflow-y-auto">
               {records.filter((item) => item.channel === 'QR MAPEL' && item.date === date).length ? records.filter((item) => item.channel === 'QR MAPEL + GPS' && item.date === date).map((item) => <div key={item.id} className="flex items-center justify-between gap-3 rounded-lg bg-canvas p-3"><div className="min-w-0"><p className="truncate text-xs font-semibold text-ink">{item.personName}</p><p className="mt-1 truncate text-[10px] text-muted">{item.className} · {item.detail}</p></div><div className="shrink-0 text-right"><StatusPill status={item.status}/><p className="mt-1 text-[10px] text-muted">{formatTime(item.timestamp)}</p></div></div>) : <p className="py-7 text-center text-xs text-muted">Belum ada presensi mapel pada tanggal ini.</p>}
             </div>
@@ -1150,7 +1150,7 @@ export default function DigitalAttendancePreviewPage() {
               <p>QR harus ditandatangani oleh server GAS dan kedaluwarsa setelah waktu yang ditentukan.</p>
               <p>Setiap sesi dan akun hanya boleh dicatat satu kali; penolakan duplikat harus dilakukan di server.</p>
               <p>Data penempatan PKL kelas XII harus terhubung ke titik koordinat mitra dan radius geofence.</p>
-              <p>Riwayat presensi harus masuk ke Google Sheets melalui API dengan pemeriksaan role dan audit petugas.</p>
+              <p>Riwayat presensi harus tercatat melalui API dengan pemeriksaan role dan audit petugas.</p>
             </div>
           </SectionCard>
         </div>
