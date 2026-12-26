@@ -4348,6 +4348,18 @@ function deleteSIAKADRecord_(data, user) {
     if (!rows.length) throw apiError_('NOT_FOUND', 'Data modul tidak ditemukan.');
     const record = parseSIAKADPayload_(rows[0]);
     const roles = access.roles;
+    const kaprogDeleteModules = ['hubin.placements', 'hubin.proposals'];
+    if (roles.indexOf('KAPROG') !== -1 && roles.indexOf('ADMIN') === -1 &&
+        roles.indexOf('WAKASEK_HUBIN') === -1 &&
+        (access.key.indexOf('kaprog.') === 0 || kaprogDeleteModules.indexOf(access.key) !== -1)) {
+      const allowedIds = parseJsonArray_(user.jurusanIds).map(String);
+      const allowedCodes = getRows_('Jurusan').filter(function (major) {
+        return allowedIds.indexOf(String(major.jurusanId)) !== -1 && toBoolean_(major.isActive);
+      }).map(function (major) { return String(major.code || '').trim().toUpperCase(); });
+      if (allowedCodes.indexOf(String(record.program || '').trim().toUpperCase()) === -1) {
+        throw apiError_('FORBIDDEN', 'Kaprog hanya dapat menghapus data pada Program Keahlian yang ditetapkan Admin.');
+      }
+    }
     if (roles.indexOf('ADMIN') === -1) {
       if (access.key === 'presensi.requests') {
         if (String(record.username || '').trim().toLowerCase() !== String(user.username || '').trim().toLowerCase()) throw apiError_('FORBIDDEN', 'Akun hanya dapat menghapus pengajuan miliknya sendiri.');
