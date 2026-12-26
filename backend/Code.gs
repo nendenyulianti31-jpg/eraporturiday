@@ -112,7 +112,7 @@ const SIAKAD_MODULE_ACCESS = Object.freeze({
   'siswa.learningMaterials': { read: ['ADMIN', 'SISWA', 'GURU_MAPEL'], write: ['ADMIN', 'GURU_MAPEL'] },
   'siswa.learningSubmissions': { read: ['ADMIN', 'SISWA', 'GURU_MAPEL'], write: ['ADMIN', 'SISWA'] },
   'presensi.config': { read: ['ADMIN', 'WAKA_KURIKULUM', 'KEPALA_SEKOLAH'], write: ['ADMIN', 'WAKA_KURIKULUM'] },
-  'presensi.sessions': { read: ['ADMIN', 'SISWA', 'WAKA_KURIKULUM', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'KAPROG', 'WAKASEK_HUBIN', 'WAKA_KESISWAAN'], write: ['ADMIN', 'WAKA_KURIKULUM', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'KAPROG', 'WAKASEK_HUBIN', 'WAKA_KESISWAAN'] },
+  'presensi.sessions': { read: ['ADMIN', 'STAF_TU', 'KEPALA_TU', 'BENDAHARA', 'KEPALA_SEKOLAH', 'SISWA', 'WAKA_KURIKULUM', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'KAPROG', 'WAKASEK_HUBIN', 'WAKA_KESISWAAN'], write: ['ADMIN', 'WAKA_KURIKULUM', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'KAPROG', 'WAKASEK_HUBIN', 'WAKA_KESISWAAN'] },
   'presensi.piketAssignments': { read: ['ADMIN', 'WAKA_KURIKULUM', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'KAPROG', 'WAKASEK_HUBIN', 'WAKA_KESISWAAN'], write: ['ADMIN', 'WAKA_KURIKULUM'] },
   'presensi.pklSites': { read: ['ADMIN', 'SISWA', 'WAKA_KURIKULUM', 'WAKASEK_HUBIN', 'KAPROG'], write: ['ADMIN', 'WAKA_KURIKULUM', 'WAKASEK_HUBIN'] },
   'presensi.requests': { read: ['ADMIN', 'STAF_TU', 'KEPALA_TU', 'BENDAHARA', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'KAPROG', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'SISWA'], write: ['ADMIN', 'STAF_TU', 'KEPALA_TU', 'BENDAHARA', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'KAPROG', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'SISWA'] },
@@ -3544,9 +3544,16 @@ function listSIAKADRecords_(data, user) {
         return String(record.nis || '').trim().toLowerCase() === username ||
           String(record.username || '').trim().toLowerCase() === username;
       });
-    } else if (access.key === 'siswa.pklJournal' || access.key === 'siswa.learningSubmissions') {
+    } else if (access.key === 'siswa.pklJournal') {
       records = records.filter(function (record) {
         return String(record.username || '').trim().toLowerCase() === username;
+      });
+    } else if (access.key === 'siswa.learningSubmissions') {
+      records = records.filter(function (record) {
+        const studentOwns = String(record.username || '').trim().toLowerCase() === username;
+        const teacherOwns = roles.indexOf('GURU_MAPEL') !== -1 &&
+          String(record.teacherUsername || '').trim().toLowerCase() === username;
+        return studentOwns || teacherOwns;
       });
     } else if (access.key === 'presensi.sessions') {
       records = records.filter(function (record) {
