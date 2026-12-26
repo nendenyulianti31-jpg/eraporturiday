@@ -2,138 +2,182 @@ import { useEffect, useMemo, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { CalendarDays, CheckCircle2, Fingerprint, QrCode, ShieldCheck, Trash2, UserPlus } from 'lucide-react';
 import { useAuth } from '../AuthContext.jsx';
-import {
-  normalizePiketUsername, readPiketDutyAssignments, writePiketDutyAssignments, isAssignedPiket
-} from '../utils/piketDutyAccess.js';
-import { addAttendanceAudit, localDateValue, readAttendancePreviewStore } from '../utils/attendancePreviewStore.js';
+import { api } from '../api.js';
+import { useSheetCollection } from '../utils/useSheetCollection.js';
 
 const QR_ROTATION_MS = 15000;
+const localDateValue = () => {
+  const date = new Date();
+  return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
+};
 function createNonce() {
-  if (globalThis.crypto?.getRandomValues) return Array.from(globalThis.crypto.getRandomValues(new Uint8Array(16))).map((value) => value.toString(16).padStart(2, '0')).join('');
-  return Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
+  if (!globalThis.crypto?.getRandomValues) throw new Error('Perangkat tidak mendukung pembuat kunci QR yang aman.');
+  return Array.from(globalThis.crypto.getRandomValues(new Uint8Array(16))).map((value) => value.toString(16).padStart(2, '0')).join('');
 }
 
 export default function StudentAttendanceQrPage() {
-  const { user } = useAuth();
+  const { user, token } = useAuth();
   const roles = Array.isArray(user?.roles) ? user.roles : [];
   const canManage = roles.includes('WAKA_KURIKULUM');
   const canAlwaysDisplay = canManage || roles.includes('ADMIN');
-  const username = normalizePiketUsername(user?.username);
+  const username = String(user?.username || '').trim().toLowerCase();
   const today = localDateValue();
-  const [assignments, setAssignments] = useState(() => readPiketDutyAssignments());
   const [teacherName, setTeacherName] = useState('');
   const [teacherUsername, setTeacherUsername] = useState('');
   const [dutyDate, setDutyDate] = useState(today);
   const [dutyStart, setDutyStart] = useState('06:30');
   const [dutyEnd, setDutyEnd] = useState('15:30');
   const [action, setAction] = useState('MASUK');
-  const [session, setSession] = useState(null);
   const [now, setNow] = useState(Date.now());
-  const clockNow = new Date(now);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
-  const currentMinute = clockNow.getHours() * 60 + clockNow.getMinutes();
+  const [saving, setSaving] = useState(false);
+  const currentMinute = new Date(now).getHours() * 60 + new Date(now).getMinutes();
   const minuteValue = (value) => {
     const [hour, minute] = String(value || '00:00').split(':').map(Number);
     return (hour || 0) * 60 + (minute || 0);
   };
-  const myDuty = assignments.find((item) =>
-    normalizePiketUsername(item.username) === username &&
+  const { items: assignments, setItems: setAssignments, error: assignmentsError } = useSheetCollection('presensi.piketAssignments', token);
+  const myDuty = assignments.find((item) => {
+    const assignedUserId = String(item.teacherUserId || '').trim();
+    const belongsToCurrentTeacher = assignedUserId
+      ? Boolean(user?.userId) && assignedUserId === String(user.userId)
+      : String(item.username || '').trim().toLowerCase() === username;
+    return belongsToCurrentTeacher &&
     item.status === 'Aktif' &&
     (item.date === 'ALL' || item.date === today) &&
     currentMinute >= minuteValue(item.startTime) &&
-    currentMinute <= minuteValue(item.endTime)
-  );
+    currentMinute <= minuteValue(item.endTime);
+  });
+  const { items: sessions, error: sessionsError } = useSheetCollection('presensi.sessions', token, canAlwaysDisplay || Boolean(myDuty));
   const canDisplayQr = canAlwaysDisplay || Boolean(myDuty);
+  const activeSessions = sessions.filter((item) =>
+    String(item.target || '') === 'SISWA' &&
+    String(item.status || '').toUpperCase() === 'AKTIF' &&
+    Number(item.expiresAt || 0) > now
+  ).sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+  const session = activeSessions[0] || null;
   const slot = Math.floor(now / QR_ROTATION_MS);
-  const previewStore = readAttendancePreviewStore();
   const qrValue = useMemo(() => session ? JSON.stringify({
-    app: 'TH-PRESENSI-PREVIEW',
-    sessionId: session.sessionId,
+    app: 'TH-PRESENSI',
+    sessionId: session.sessionId || session.id,
     nonce: session.nonce,
     target: 'SISWA',
     action: session.action,
-    slot,
-    attendanceRules: session.attendanceRules
+    slot
   }) : '', [session, slot]);
   const remaining = Math.max(1, Math.ceil(((slot + 1) * QR_ROTATION_MS - now) / 1000));
 
-  useEffect(() => {
-    const refresh = () => setAssignments(readPiketDutyAssignments());
-    window.addEventListener('storage', refresh);
-    window.addEventListener('erapor:piket-duty-assignments', refresh);
-    return () => {
-      window.removeEventListener('storage', refresh);
-      window.removeEventListener('erapor:piket-duty-assignments', refresh);
-    };
-  }, []);
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), session ? 250 : 30000);
     return () => window.clearInterval(timer);
   }, [session]);
 
-  function saveAssignments(next) {
-    setAssignments(writePiketDutyAssignments(next));
+  async function saveAssignments(next) {
+    const result = await setAssignments(next);
+    if (!result?.ok) {
+      setError(result?.error || 'Perubahan penugasan guru piket gagal disimpan.');
+      setNotice('');
+      return false;
+    }
+    setNotice('Perubahan penugasan guru piket berhasil disimpan.');
+    setError('');
+    return true;
   }
-  function addPiketTeacher(event) {
+
+  async function addPiketTeacher(event) {
     event.preventDefault();
     setError('');
-    const cleanUsername = teacherUsername.trim();
     if (minuteValue(dutyEnd) <= minuteValue(dutyStart)) {
       setError('Jam selesai harus lebih besar daripada jam mulai.');
       return;
     }
+    const cleanUsername = teacherUsername.trim().toLowerCase();
     if (!cleanUsername) {
       setError('Username akun Guru Piket wajib diisi agar akses sesuai akun login.');
       return;
     }
     if (assignments.some((item) =>
-      normalizePiketUsername(item.username) === normalizePiketUsername(cleanUsername) && item.date === dutyDate
+      String(item.username || '').trim().toLowerCase() === cleanUsername && item.date === dutyDate
     )) {
       setError('Akun tersebut sudah dijadwalkan sebagai Guru Piket pada tanggal ini.');
       return;
     }
     const entry = {
+      id: 'PIKET-' + String(Date.now()),
       username: cleanUsername,
       fullName: teacherName.trim() || cleanUsername,
       date: dutyDate,
       startTime: dutyStart,
       endTime: dutyEnd,
-      status: 'Aktif'
+      status: 'Aktif',
+      assignedBy: user?.fullName || user?.username || 'Waka Kurikulum',
+      createdAt: new Date().toISOString()
     };
-    saveAssignments([...assignments, entry]);
-    addAttendanceAudit('Jadwal Guru Piket ditambahkan', user?.fullName || user?.username, entry);
+    const saved = await saveAssignments([entry, ...assignments]);
+    if (!saved) return;
     setTeacherName('');
     setTeacherUsername('');
-    setNotice('Jadwal Guru Piket berhasil disimpan pada preview ini.');
   }
-  function removePiketTeacher(targetUsername, date) {
-    const target = assignments.find((item) => normalizePiketUsername(item.username) === normalizePiketUsername(targetUsername) && item.date === date);
-    saveAssignments(assignments.filter((item) => !(normalizePiketUsername(item.username) === normalizePiketUsername(targetUsername) && item.date === date)));
-    addAttendanceAudit('Jadwal Guru Piket dicabut', user?.fullName || user?.username, target || { username: targetUsername, date });
-    setNotice('Jadwal Guru Piket dihapus dari preview.');
+
+  async function removePiketTeacher(targetUsername, date) {
+    const next = assignments.filter((item) => !(
+      String(item.username || '').trim().toLowerCase() === String(targetUsername).trim().toLowerCase() &&
+      item.date === date
+    ));
+    await saveAssignments(next);
   }
-  function startQr() {
-    const bytes = new Uint8Array(16);
-    if (globalThis.crypto?.getRandomValues) globalThis.crypto.getRandomValues(bytes);
-    const nonce = globalThis.crypto?.getRandomValues
-      ? Array.from(bytes).map((value) => value.toString(16).padStart(2, '0')).join('')
-      : createNonce();
-    setNow(Date.now());
-    setSession({
-      sessionId: 'SISWA-' + (globalThis.crypto?.randomUUID?.() || createNonce()),
-      nonce,
-      action,
-      attendanceRules: { ...previewStore.rules }
-    });
-    setNotice('QR presensi siswa aktif dan berganti otomatis setiap 15 detik.');
+
+  async function startQr() {
     setError('');
+    setNotice('');
+    if (session) {
+      setError('Masih ada sesi QR siswa yang aktif. Akhiri sesi sebelumnya terlebih dahulu.');
+      return;
+    }
+    try {
+      const nonce = createNonce();
+      const sessionId = 'SISWA-' + (globalThis.crypto?.randomUUID?.() || nonce);
+      const next = {
+        id: sessionId,
+        sessionId,
+        nonce,
+        target: 'SISWA',
+        action,
+        status: 'AKTIF',
+        createdAt: new Date().toISOString(),
+        expiresAt: Date.now() + (2 * 60 * 60 * 1000),
+        createdBy: user?.userId || ''
+      };
+      setSaving(true);
+      await api.siakadRecordsSave('presensi.sessions', next, token);
+      setNow(Date.now());
+      setNotice('QR siswa aktif. Kunci QR berganti setiap 15 detik.');
+    } catch (failure) {
+      setError(failure.message || 'Sesi QR siswa belum dapat dibuat.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function endQr() {
+    if (!session) return;
+    setSaving(true);
+    try {
+      await api.siakadRecordsSave('presensi.sessions', { ...session, status: 'DITUTUP', closedAt: new Date().toISOString() }, token);
+      setNotice('Sesi QR siswa berhasil ditutup.');
+      setNow(Date.now());
+    } catch (failure) {
+      setError(failure.message || 'Sesi QR belum dapat ditutup.');
+    } finally {
+      setSaving(false);
+    }
   }
 
   if (!canDisplayQr) {
     return <div className="mx-auto max-w-3xl rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm leading-6 text-amber-900">
       <div className="flex items-center gap-2 font-semibold"><ShieldCheck size={18}/> Akses Guru Piket tidak tersedia</div>
-      <p className="mt-2">Akun ini belum ditetapkan oleh Waka Kurikulum untuk bertugas pada hari ini. Jadwal yang berlaku: {today}.</p>
+      <p className="mt-2">Akun ini belum ditetapkan oleh Waka Kurikulum sebagai Guru Piket pada tanggal dan jam sekarang. Jadwal yang berlaku: {today}.</p>
     </div>;
   }
 
@@ -146,6 +190,7 @@ export default function StudentAttendanceQrPage() {
     </header>
     {notice && <div role="status" className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"><CheckCircle2 size={16}/>{notice}</div>}
     {error && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{error}</div>}
+    {(assignmentsError || sessionsError) && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800">{[assignmentsError,sessionsError].filter(Boolean).join(' · ')}</div>}
     <div className={canManage ? 'grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(340px,.9fr)]' : 'grid gap-4'}>
       {canManage && <section className="rounded-2xl border border-line bg-white p-4 shadow-sm sm:p-5">
         <div className="flex items-center gap-2"><UserPlus size={18} className="text-brand-700"/><h2 className="text-sm font-bold text-ink">Jadwal Guru Piket</h2></div>
@@ -165,15 +210,15 @@ export default function StudentAttendanceQrPage() {
           {assignments.length ? <div className="divide-y divide-line">{[...assignments].sort((a,b)=>String(a.date).localeCompare(String(b.date))).map((item) => <div key={normalizePiketUsername(item.username)+'-'+item.date} className="flex items-center justify-between gap-3 py-3"><div className="min-w-0"><p className="truncate text-xs font-semibold text-ink">{item.fullName || item.username}</p><p className="mt-0.5 truncate text-[10px] text-muted">@{item.username} · {item.date === 'ALL' ? 'Setiap hari' : item.date} · {item.startTime}–{item.endTime}</p></div><button type="button" onClick={() => removePiketTeacher(item.username,item.date)} className="icon-button text-rose-700" aria-label={'Hapus penugasan ' + item.username}><Trash2 size={15}/></button></div>)}</div>
             : <p className="rounded-xl bg-canvas px-3 py-6 text-center text-xs text-muted">Belum ada jadwal Guru Piket.</p>}
         </div>
-        <p className="mt-3 rounded-lg bg-amber-50 p-3 text-[10px] leading-5 text-amber-800">Mode preview: jadwal tersimpan di browser ini. Akses lintas perangkat akan aktif setelah penugasan disimpan ke Apps Script/Google Sheets.</p>
+        <p className="mt-3 rounded-lg bg-amber-50 p-3 text-[10px] leading-5 text-amber-800">Penugasan guru piket tersimpan. Guru Piket yang aktif pada tanggal dan jam tugas dapat menampilkan QR dari akunnya.</p>
       </section>}
       <section className="rounded-2xl border border-line bg-white p-4 shadow-sm sm:p-5">
         <div className="flex items-center gap-2"><QrCode size={18} className="text-brand-700"/><h2 className="text-sm font-bold text-ink">Tampilkan QR Siswa</h2></div>
-        <p className="mt-1 text-xs leading-5 text-muted">Satu QR untuk presensi masuk atau pulang siswa di area sekolah.</p>
-        <label className="mt-4 block"><span className="form-label">Jenis presensi</span><select value={action} onChange={(event) => setAction(event.target.value)} className="field-control" disabled={Boolean(session)}><option value="MASUK">Masuk</option><option value="PULANG">Pulang</option></select></label>
+        <p className="mt-1 text-xs leading-5 text-muted">Satu QR dinamis untuk presensi masuk atau pulang siswa. Sesi memiliki masa aktif terbatas dan diverifikasi server.</p>
+        <label className="mt-4 block"><span className="form-label">Jenis presensi</span><select value={action} onChange={(event) => setAction(event.target.value)} className="field-control" disabled={Boolean(session) || saving}><option value="MASUK">Masuk</option><option value="PULANG">Pulang</option></select></label>
         <div className="mt-4 flex flex-wrap gap-2">
           <button type="button" onClick={startQr} disabled={Boolean(session)} className="button-primary inline-flex min-h-10 items-center gap-2 disabled:opacity-50"><QrCode size={15}/>Tampilkan QR dinamis</button>
-          <button type="button" onClick={() => { setSession(null); setNotice('Sesi QR Siswa diakhiri.'); }} disabled={!session} className="button-secondary min-h-10 disabled:opacity-50">Akhiri sesi</button>
+          <button type="button" onClick={() => { endQr(); }} disabled={!session || saving} className="button-secondary min-h-10 disabled:opacity-50">Akhiri sesi</button>
         </div>
         <div className="mt-4 flex min-h-[300px] flex-col items-center justify-center rounded-xl bg-canvas p-4 text-center">
           {session ? <>
@@ -186,7 +231,7 @@ export default function StudentAttendanceQrPage() {
             <p className="mt-1 max-w-xs text-xs leading-5 text-muted">Pilih Masuk atau Pulang, lalu tampilkan QR untuk mulai bertugas.</p>
           </>}
         </div>
-        <p className="mt-3 text-[10px] leading-5 text-muted">Token ini hanya untuk simulasi. QR belum ditandatangani server dan presensi belum disimpan permanen.</p>
+        <p className="mt-3 text-[10px] leading-5 text-muted">Token QR dan masa sesi diverifikasi oleh GAS. Presensi baru dicatat setelah siswa memindai QR dari akun masing-masing.</p>
       </section>
     </div>
   </div>;

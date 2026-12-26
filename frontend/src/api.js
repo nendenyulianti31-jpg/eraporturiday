@@ -10,8 +10,9 @@ export class ApiError extends Error {
 
 const WRITE_ACTIONS = new Set([
   'auth.switchAccess.end',
-  'admin.settings.update', 'admin.loginImage.upload', 'admin.loginImage.delete', 'admin.users.create', 'admin.users.update', 'admin.users.resetPassword',
+  'admin.settings.update', 'admin.loginImage.upload', 'admin.loginImage.delete', 'admin.users.create', 'admin.users.update', 'admin.users.resetPassword', 'admin.students.accounts.provision',
   'admin.switchAccess.start', 'admin.crud.create', 'admin.crud.update', 'admin.crud.delete',
+  'stafftu.students.create', 'stafftu.students.update', 'stafftu.document.upload', 'stafftu.document.delete', 'stafftu.applicants.accept', 'siakad.records.save', 'siakad.records.delete', 'kepalatu.workspace.letterBranding.upload', 'kepalatu.workspace.letterBranding.delete', 'learning.attachment.upload', 'presensi.qr.submit', 'presensi.manual.submit', 'presensi.selfie.upload', 'presensi.pkl.submit', 'presensi.request.review', 'schedule.save', 'schedule.delete',
   'admin.students.importCsv', 'admin.semester.setLock', 'admin.elective.groups.save', 'admin.elective.groups.delete',
   'teacher.grade.save', 'teacher.grade.save.bulk', 'teacher.grade.finalize', 'teacher.tp.save', 'teacher.tp.assess', 'teacher.tp.assess.bulk',
   'homeroom.profile.update', 'homeroom.pkl.save', 'homeroom.attendance.save', 'homeroom.extracurricular.save', 'homeroom.p5.save', 'homeroom.note.save'
@@ -210,6 +211,15 @@ export const api = {
   deleteLoginImage: (token) => apiCall('admin.loginImage.delete', {}, token),
   updateSettings: (settings, token) => apiCall('admin.settings.update', { settings }, token),
   listUsers: (token) => apiCall('admin.users.list', {}, token),
+  provisionStudentAccounts: async (students, password, token) => {
+    const iterations = 120000;
+    const accounts = await Promise.all(students.map(async (student) => {
+      const credentials = await deriveStoredPassword(String(password), iterations);
+      return { studentId: student.studentId, nis: String(student.nis || '').trim(),
+        passwordSalt: credentials.salt, passwordStoredKey: credentials.storedKey, passwordIterations: iterations };
+    }));
+    return apiCall('admin.students.accounts.provision', { accounts }, token);
+  },
   createUser: async (payload, token) => {
     const iterations = 120000;
     const credentials = await deriveStoredPassword(String(payload.password || ''), iterations);
@@ -228,6 +238,30 @@ export const api = {
   startAdminSwitchAccess: (targetUserId, verificationCode, token) => apiCall('admin.switchAccess.start', { targetUserId, pin: verificationCode }, token),
   endAdminSwitchAccess: (token) => apiCall('auth.switchAccess.end', {}, token),
   listEntity: (entity, token) => apiCall('admin.crud.list', { entity }, token),
+  staffTuStudents: (token) => apiCall('stafftu.students.list', {}, token),
+  staffTuGtk: (token) => apiCall('stafftu.gtk.list', {}, token),
+  saveStaffTuGtkProfile: (record, token) => apiCall('siakad.records.save', { moduleKey: 'stafftu.gtkProfiles', record }, token),
+  bendaharaStudents: (token) => apiCall('bendahara.students.list', {}, token),
+  bendaharaGtk: (token) => apiCall('bendahara.gtk.list', {}, token),
+  studentPortalData: (token) => apiCall('student.portal.data', {}, token),
+  studentPortalPreview: (studentId, token) => apiCall('student.portal.preview', { studentId }, token),
+  operatorDapodikSnapshot: (token) => apiCall('operator.dapodik.snapshot', {}, token),
+  siakadRecordsList: (moduleKey, token) => apiCall('siakad.records.list', { moduleKey }, token),
+  siakadRecordsSave: (moduleKey, record, token) => apiCall('siakad.records.save', { moduleKey, record }, token),
+  siakadRecordsDelete: (moduleKey, id, token) => apiCall('siakad.records.delete', { moduleKey, id }, token),
+  uploadKepalaTULetterBranding: (field, imageDataUrl, fileName, previousFileId, token) => apiCall('kepalatu.workspace.letterBranding.upload', { field, imageDataUrl, fileName, previousFileId }, token),
+  deleteKepalaTULetterBranding: (field, token) => apiCall('kepalatu.workspace.letterBranding.delete', { field }, token),
+  uploadLearningAttachment: (assignmentId, fileDataUrl, fileName, token) => apiCall('learning.attachment.upload', { assignmentId, fileDataUrl, fileName }, token),
+  uploadStaffTuDocument: (fileDataUrl, fileName, token) => apiCall('stafftu.document.upload', { fileDataUrl, fileName }, token),
+  deleteStaffTuDocument: (fileId, token) => apiCall('stafftu.document.delete', { fileId }, token),
+  acceptStaffTuApplicant: (id, classId, token) => apiCall('stafftu.applicants.accept', { id, classId }, token),
+  presensiQrSubmit: (qrPayload, personId, location, token) => apiCall('presensi.qr.submit', { qrPayload, personId, ...(location || {}) }, token),
+  presensiManualSubmit: (record, token) => apiCall('presensi.manual.submit', record, token),
+  presensiSelfieUpload: (imageDataUrl, personId, token) => apiCall('presensi.selfie.upload', { imageDataUrl, personId }, token),
+  presensiPklSubmit: (record, token) => apiCall('presensi.pkl.submit', record, token),
+  presensiRequestReview: (id, status, note, token) => apiCall('presensi.request.review', { id, status, note }, token),
+  createStaffTuStudent: (record, token) => apiCall('stafftu.students.create', { record }, token),
+  updateStaffTuStudent: (id, record, token) => apiCall('stafftu.students.update', { id, record }, token),
   createEntity: (entity, record, token) => apiCall('admin.crud.create', { entity, record }, token),
   updateEntity: (entity, id, record, token) => apiCall('admin.crud.update', { entity, id, record }, token),
   deleteEntity: (entity, id, token) => apiCall('admin.crud.delete', { entity, id }, token),
@@ -236,7 +270,12 @@ export const api = {
   getCompleteness: (academicYear, semester, token) => apiCall('admin.grade.completeness', { academicYear, semester }, token),
   electiveGroups: (token) => apiCall('admin.elective.groups.list', {}, token),
   saveElectiveGroup: (payload, token) => apiCall('admin.elective.groups.save', payload, token),
-  deleteElectiveGroup: (groupId, token) => apiCall('admin.elective.groups.delete', { groupId }, token)
+  deleteElectiveGroup: (groupId, token) => apiCall('admin.elective.groups.delete', { groupId }, token),
+  listTeachingSchedules: (term, token) => apiCall('schedule.list', term || {}, token),
+  wakaKurReportProgress: (token) => apiCall('wakakur.reportProgress.list', {}, token),
+  kepalaSekolahSummary: (token) => apiCall('kepalasekolah.dashboard.summary', {}, token),
+  saveTeachingSchedule: (record, scheduleId, token) => apiCall('schedule.save', { record, scheduleId: scheduleId || '' }, token),
+  deleteTeachingSchedule: (scheduleId, token) => apiCall('schedule.delete', { scheduleId }, token)
 };
 
 // API Guru Mata Pelajaran

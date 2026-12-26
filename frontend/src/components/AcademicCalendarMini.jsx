@@ -1,6 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, CalendarDays } from 'lucide-react';
-import { getAcademicCalendarEvents } from './academicCalendarData.js';
+import { useAuth } from '../AuthContext.jsx';
+import { useSheetCollection } from '../utils/useSheetCollection.js';
+import { OFFICIAL_EVENTS } from './academicCalendarData.js';
 
 const WEEKDAYS = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
 
@@ -44,21 +46,21 @@ function eventDateLabel(event) {
 }
 
 export default function AcademicCalendarMini() {
+  const { token } = useAuth();
+  const { items: schoolAgenda } = useSheetCollection('wakakur.agenda', token);
   const today = useMemo(() => new Date(), []);
   const todayKey = dateKey(today);
   const [month, setMonth] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1));
   const [selectedDate, setSelectedDate] = useState(() => new Date(today.getFullYear(), today.getMonth(), today.getDate()));
-  const [events, setEvents] = useState(() => getAcademicCalendarEvents());
-
-  useEffect(() => {
-    const refresh = () => setEvents(getAcademicCalendarEvents());
-    window.addEventListener('academic-calendar-updated', refresh);
-    window.addEventListener('storage', refresh);
-    return () => {
-      window.removeEventListener('academic-calendar-updated', refresh);
-      window.removeEventListener('storage', refresh);
-    };
-  }, []);
+  const events = useMemo(() => [
+    ...OFFICIAL_EVENTS,
+    ...schoolAgenda.map((item) => ({
+      ...item,
+      startDate: item.startDate || item.date || '',
+      endDate: item.endDate || item.date || item.startDate || '',
+      source: 'school'
+    })).filter((item) => item.startDate && item.endDate)
+  ], [schoolAgenda]);
 
   const monthDays = useMemo(() => {
     const first = new Date(month.getFullYear(), month.getMonth(), 1);
@@ -104,7 +106,7 @@ export default function AcademicCalendarMini() {
   }
 
   return (
-    <section className="w-full rounded-2xl border border-line bg-white p-3 shadow-sm lg:max-w-[300px]" aria-label="Kalender akademik ringkas">
+    <section className="academic-calendar-mini w-full rounded-xl border border-line bg-white p-2.5 shadow-sm lg:max-w-[230px]" aria-label="Kalender akademik ringkas">
       <div className="lg:hidden">
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
@@ -138,7 +140,7 @@ export default function AcademicCalendarMini() {
           })}
         </div>
 
-        <div className="mt-3 border-t border-line pt-2.5" aria-live="polite">
+        <div className="mt-2 border-t border-line pt-2" aria-live="polite">
           <div className="mb-2 flex items-center justify-between gap-2">
             <p className="text-[10px] font-semibold text-slate-600">{dateLabel(selectedDate)}</p>
             <span className="shrink-0 text-[9px] text-muted">{selectedEvents.length} agenda</span>
@@ -175,7 +177,7 @@ export default function AcademicCalendarMini() {
           <button type="button" onClick={() => changeMonth(1)} className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100" aria-label="Bulan berikutnya"><ChevronRight size={16}/></button>
         </div>
 
-        <div className="grid grid-cols-7 gap-y-1 text-center">
+        <div className="grid grid-cols-7 gap-y-0.5 text-center">
           {WEEKDAYS.map((day) => <span key={day} className="pb-1 text-[9px] font-medium text-slate-400">{day}</span>)}
           {monthDays.map((date) => {
             const key = dateKey(date);
@@ -186,7 +188,7 @@ export default function AcademicCalendarMini() {
             return (
               <button key={key} type="button" onClick={() => setSelectedDate(date)} aria-pressed={isSelected}
                 aria-label={dateLabel(date) + (hasEvents ? ', ada agenda' : '')}
-                className={'relative mx-auto flex h-7 w-7 flex-col items-center justify-center rounded-lg text-[11px] tabular-nums transition ' +
+                className={'relative mx-auto flex h-6 w-6 flex-col items-center justify-center rounded-md text-[10px] tabular-nums transition ' +
                   (isSelected ? 'bg-[#14325C] font-semibold text-white shadow-sm ' : inMonth ? 'text-slate-700 hover:bg-slate-100 ' : 'text-slate-300 hover:bg-slate-50 ') +
                   (isToday && !isSelected ? 'ring-1 ring-inset ring-[#E8A317] ' : '')}>
                 <span className="leading-none">{date.getDate()}</span>

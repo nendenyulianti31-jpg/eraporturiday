@@ -8,9 +8,12 @@ import {
 import { useAuth } from '../AuthContext.jsx';
 import { USER_ROLE_LABELS } from '../adminConfig.js';
 import { api } from '../api.js';
-import { normalizePklMentorUsername, readPklMentorAssignments } from '../utils/pklMentorAccess.js';
-import { isAssignedPiket, normalizePiketUsername, readPiketDutyAssignments } from '../utils/piketDutyAccess.js';
+import { useSheetCollection } from '../utils/useSheetCollection.js';
+import { normalizePklMentorUsername } from '../utils/pklMentorAccess.js';
+
 import { DeleteManagerProvider } from './DeleteManager.jsx';
+import { ToastProvider } from './ui/Toast.jsx';
+import Modal from './ui/Modal.jsx';
 import AcademicCalendarMini from './AcademicCalendarMini.jsx';
 import BuGuruAvatar from './bu-guru-avatar.svg';
 import PakGuruAvatar from './pak-guru-avatar.svg';
@@ -26,6 +29,7 @@ const iconMap = {
     { to: '/teacher?tab=nilai', label: 'Input Penilaian', icon: Users },
     { to: '/teacher?tab=capaian', label: 'Capaian Kompetensi', icon: FilePenLine },
     { to: '/teacher/learning', label: 'Materi & Tugas', icon: ClipboardList },
+    { to: '/teacher/schedule', label: 'Jadwal KBM', icon: CalendarDays },
     { to: '/teacher/attendance-journal', label: 'Administrasi Guru Harian', icon: CalendarDays },
     { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint }
   ],
@@ -38,23 +42,25 @@ const iconMap = {
     { to: '/kepala-tu?module=surat', label: 'Surat Menyurat & Disposisi', icon: FilePenLine },
     { to: '/kepala-tu?module=arsip', label: 'Kepegawaian & Arsip', icon: Archive },
     { to: '/kepala-tu?module=inventaris', label: 'Inventaris & Sarpras', icon: BriefcaseBusiness },
+    { to: '/kepala-tu?module=ruangan', label: 'Peminjaman Ruangan', icon: Building2 },
     { to: '/kepala-tu?module=ppdb', label: 'PPDB / SPMB', icon: GraduationCap },
     { to: '/kepala-tu?module=laporan', label: 'Laporan Administrasi', icon: FileText },
-    { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint }
+    { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint },
+    { to: '/presensi-monitoring', label: 'Riwayat Audit Presensi', icon: ClipboardCheck }
   ],
   STAF_TU: [
     { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
     { to: '/tu?module=master', label: 'Data Master', icon: Users },
+    { to: '/tu?module=mutasi', label: 'Mutasi Siswa', icon: ArrowLeftRight },
     { to: '/tu?module=gtk', label: 'Data GTK', icon: Users },
     { to: '/tu?module=tugas', label: 'Tugas dari Kepala TU', icon: ClipboardList },
-    { to: '/tu?module=ppdb', label: 'Penerimaan Siswa Baru', icon: GraduationCap },
+    { to: '/tu?module=ppdb', label: 'Data Siswa Baru', icon: GraduationCap },
     { to: '/tu?module=dokumen', label: 'Dokumen Siswa', icon: FileText },
     { to: '/tu?module=arsip-dokumen', label: 'Arsip Dokumen Siswa', icon: Archive },
-    { to: '/tu?module=inventaris', label: 'Inventaris Sarpras', icon: BriefcaseBusiness },
-    { to: '/tu?module=ruangan', label: 'Peminjaman Ruangan', icon: Building2 },
     { to: '/tu?module=presensi', label: 'Rekap Presensi', icon: CalendarDays },
     { to: '/tu?module=buku', label: 'Rekap Buku', icon: Archive },
-    { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint }
+    { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint },
+    { to: '/presensi-monitoring', label: 'Riwayat Audit Presensi', icon: ClipboardCheck }
   ],
   BENDAHARA: [
     { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
@@ -129,12 +135,14 @@ const iconMap = {
     { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint }
   ],
   SISWA: [
-    { to: '/siswa', label: 'Portal Siswa', icon: GraduationCap },
-    { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint }
+    { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
+    { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint },
+    { to: '/siswa', label: 'Portal Siswa', icon: GraduationCap }
   ],
   WALI_KELAS: [
     { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
     { to: '/homeroom/completeness', label: 'Monitoring Kelengkapan Rapor', icon: ClipboardCheck },
+    { to: '/homeroom/schedule', label: 'Jadwal KBM', icon: CalendarDays },
     { to: '/homeroom/attendance', label: 'Rekap Absensi Rapor', icon: CalendarDays },
     { to: '/homeroom/kokurikuler', label: 'Deskripsi Kokurikuler', icon: GraduationCap },
     { to: '/homeroom/extracurricular', label: 'Ekstrakurikuler', icon: Award },
@@ -147,39 +155,26 @@ const iconMap = {
 };
 
 const adminMenuGroups = [
-  { label: 'Ringkasan', items: [{ id: 'overview', label: 'Ringkasan', icon: LayoutDashboard }] },
-  { label: 'Data Sekolah & Integrasi', items: [
-    { id: 'settings', label: 'Sekolah & Periode', icon: Settings2 },
+  { label: 'Ringkasan', items: [
+    { id: 'overview', label: 'Ringkasan', icon: LayoutDashboard }
+  ] },
+  { label: 'Presensi Online', items: [
+    { id: 'previewPresensiPegawai', label: 'Presensi Online', icon: Fingerprint }
+  ] },
+  { label: 'Administrasi', items: [
     { id: 'Jurusan', label: 'Jurusan', icon: GraduationCap },
     { id: 'Kelas', label: 'Kelas & Wali', icon: School },
     { id: 'Siswa', label: 'Siswa', icon: ContactRound },
-    { id: 'operatorDapodik', label: 'Operator Dapodik', icon: Database }
-  ] },
-  { label: 'Akademik', items: [
     { id: 'Mapel', label: 'Mata Pelajaran', icon: BookOpen },
     { id: 'Pengampu', label: 'Penugasan', icon: ClipboardList },
     { id: 'elective', label: 'Mapel Pilihan', icon: Users },
+    { id: 'lock', label: 'Kunci Semester', icon: Lock },
+    { id: 'settings', label: 'Pengaturan', icon: Settings2 }
   ] },
   { label: 'Pengguna', items: [
-    { id: 'users', label: 'Pengguna & Guru', icon: Users },
-    { id: 'studentAccounts', label: 'Akun Siswa (Preview)', icon: GraduationCap },
+    { id: 'users', label: 'Guru & Tendik', icon: Users },
+    { id: 'usersStudents', label: 'Siswa', icon: GraduationCap },
     { id: 'switch', label: 'Tukar Akses', icon: ArrowLeftRight }
-  ] },
-  { label: 'Pengendalian', items: [{ id: 'lock', label: 'Kunci Semester', icon: Lock }] },
-  { label: 'Uji Coba', items: [
-    { id: 'previewTU', label: 'Preview Staf TU', icon: BriefcaseBusiness },
-    { id: 'previewKepalaTU', label: 'Preview Kepala TU', icon: ClipboardCheck },
-    { id: 'previewBendahara', label: 'Preview Bendahara', icon: Wallet },
-    { id: 'previewKepalaSekolah', label: 'Preview Kepala Sekolah', icon: GraduationCap },
-    { id: 'previewWakaKurikulum', label: 'Preview Waka Kurikulum', icon: BookOpen },
-    { id: 'previewWakaKesiswaan', label: 'Preview Waka Kesiswaan', icon: ShieldCheck },
-    { id: 'previewWakaHumastri', label: 'Preview Wakasek Hubin / Kaprog', icon: Handshake },
-    { id: 'previewGuruBK', label: 'Preview Guru BK', icon: ClipboardList },
-    { id: 'previewSiswa', label: 'Preview Siswa', icon: GraduationCap },
-    { id: 'previewPresensi', label: 'Preview Presensi Digital', icon: CalendarDays },
-    { id: 'previewPresensiPegawai', label: 'Preview Presensi Online Pegawai', icon: Fingerprint },
-    { id: 'previewPresensiMonitoring', label: 'Preview Monitoring Presensi', icon: ClipboardCheck },
-    { id: 'previewQrSiswa', label: 'Preview QR Siswa & Guru Piket', icon: QrCode }
   ] }
 ];
 
@@ -201,7 +196,7 @@ const adminPreviewPaths = {
 };
 
 function adminMenuPath(id) {
-  return adminPreviewPaths[id] || (id === 'overview' ? '/admin' : '/admin?section=' + encodeURIComponent(id));
+  return adminPreviewPaths[id] || (id === 'overview' ? '/admin' : id === 'usersStudents' ? '/admin?section=users&account=students' : id === 'users' ? '/admin?section=users&account=staff' : '/admin?section=' + encodeURIComponent(id));
 }
 
 function ProfileAvatar({ gender, roles = [], className = 'h-9 w-9' }) {
@@ -349,40 +344,50 @@ export default function AppShell() {
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const [returnAccessError, setReturnAccessError] = useState('');
-  const rawRoles = Array.isArray(user?.roles) ? user.roles : [];
-  const roles = [...new Set(rawRoles.map((role) => role === 'WAKA_HUMASTRI_KAPROG' ? 'KAPROG' : role))];
-  const [pklMentorAssignments, setPklMentorAssignments] = useState(() => readPklMentorAssignments());
-  useEffect(() => {
-    const refreshAssignments = () => setPklMentorAssignments(readPklMentorAssignments());
-    window.addEventListener('storage', refreshAssignments);
-    window.addEventListener('erapor:pkl-mentor-assignments', refreshAssignments);
-    return () => {
-      window.removeEventListener('storage', refreshAssignments);
-      window.removeEventListener('erapor:pkl-mentor-assignments', refreshAssignments);
-    };
-  }, []);
+  const roles = useMemo(() => {
+    const rawRoles = Array.isArray(user?.roles) ? user.roles : [];
+    return [...new Set(rawRoles.map((role) => role === 'WAKA_HUMASTRI_KAPROG' ? 'KAPROG' : role))];
+  }, [user?.roles]);
+  const { items: pklMentorAssignments } = useSheetCollection(
+    'hubin.mentorAssignments',
+    token,
+    ['ADMIN', 'WAKASEK_HUBIN', 'GURU_MAPEL'].some((role) => roles.includes(role))
+  );
   const currentUsername = normalizePklMentorUsername(user?.username);
   const isAssignedPklMentor = roles.includes('GURU_MAPEL') && Boolean(currentUsername) && pklMentorAssignments.some((item) =>
     normalizePklMentorUsername(item.username) === currentUsername && item.status === 'Aktif'
   );
-  const [piketDutyAssignments, setPiketDutyAssignments] = useState(() => readPiketDutyAssignments());
   const [piketAccessClock, setPiketAccessClock] = useState(Date.now());
+  const canBeAssignedPiket = roles.some((role) => ['GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'KAPROG', 'WAKASEK_HUBIN', 'WAKA_KESISWAAN'].includes(role));
+  const { items: piketDutyAssignments } = useSheetCollection(
+    'presensi.piketAssignments',
+    token,
+    roles.some((role) => ['ADMIN', 'WAKA_KURIKULUM', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'KAPROG', 'WAKASEK_HUBIN', 'WAKA_KESISWAAN'].includes(role))
+  );
   useEffect(() => {
     const timer = window.setInterval(() => setPiketAccessClock(Date.now()), 30000);
     return () => window.clearInterval(timer);
   }, []);
-  useEffect(() => {
-    const refreshPiketAssignments = () => setPiketDutyAssignments(readPiketDutyAssignments());
-    window.addEventListener('storage', refreshPiketAssignments);
-    window.addEventListener('erapor:piket-duty-assignments', refreshPiketAssignments);
-    return () => {
-      window.removeEventListener('storage', refreshPiketAssignments);
-      window.removeEventListener('erapor:piket-duty-assignments', refreshPiketAssignments);
-    };
-  }, []);
-  const currentPiketUsername = normalizePiketUsername(user?.username);
-  const canBeAssignedPiket = roles.some((role) => ['GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'KAPROG', 'WAKASEK_HUBIN', 'WAKA_KESISWAAN'].includes(role));
-  const isAssignedStudentPiket = canBeAssignedPiket && isAssignedPiket(currentPiketUsername, piketDutyAssignments, undefined, new Date(piketAccessClock));
+  const currentPiketUsername = String(user?.username || '').trim().toLowerCase();
+  const currentPiketUserId = String(user?.userId || '').trim();
+  const currentPiketDate = new Date(piketAccessClock);
+  const piketDateKey = [currentPiketDate.getFullYear(), String(currentPiketDate.getMonth() + 1).padStart(2, '0'), String(currentPiketDate.getDate()).padStart(2, '0')].join('-');
+  const piketMinute = currentPiketDate.getHours() * 60 + currentPiketDate.getMinutes();
+  const piketToMinutes = (value) => {
+    const [hour, minute] = String(value || '00:00').split(':').map(Number);
+    return (hour || 0) * 60 + (minute || 0);
+  };
+  const isAssignedStudentPiket = canBeAssignedPiket && piketDutyAssignments.some((item) => {
+    const assignedUserId = String(item.teacherUserId || '').trim();
+    const belongsToCurrentTeacher = assignedUserId
+      ? Boolean(currentPiketUserId) && assignedUserId === currentPiketUserId
+      : String(item.username || '').trim().toLowerCase() === currentPiketUsername;
+    return belongsToCurrentTeacher &&
+    item.status === 'Aktif' &&
+    (item.date === 'ALL' || item.date === piketDateKey) &&
+    piketMinute >= piketToMinutes(item.startTime || '06:30') &&
+    piketMinute <= piketToMinutes(item.endTime || '15:30');
+  });
   const isAdmin = roles.includes('ADMIN');
   const routeParams = new URLSearchParams(location.search);
   const isAdminOverview = location.pathname === '/admin' && (!routeParams.get('section') || routeParams.get('section') === 'overview');
@@ -404,11 +409,11 @@ export default function AppShell() {
     : location.pathname === '/waka-kesiswaan' ? 'previewWakaKesiswaan'
     : location.pathname === '/waka-humastri' ? 'previewWakaHumastri'
     : (new URLSearchParams(location.search).get('section') || 'overview');
-  const activeAdminItem = adminMenuGroups.flatMap((group) => group.items).find((item) => item.id === adminSection);
+  const activeAdminItem = adminMenuGroups.flatMap((group) => group.items).find((item) => item.id === (adminSection === 'users' && routeParams.get('account') === 'students' ? 'usersStudents' : adminSection));
   const activeAdminGroup = adminMenuGroups.find((group) => group.items.some((item) => item.id === adminSection))?.label || 'Ringkasan';
-  // Semua kelompok menu terbuka saat pertama kali masuk. Setiap kelompok
-  // dapat dilipat sendiri tanpa menutup kelompok menu lainnya.
-  const [expandedAdminGroups, setExpandedAdminGroups] = useState(() => new Set(adminMenuGroups.map((group) => group.label)));
+  // Menu dikelompokkan agar sidebar ringkas; hanya grup aktif yang dibuka.
+  const [expandedAdminGroups, setExpandedAdminGroups] = useState(() => new Set(['Operator']));
+  useEffect(() => { const activeGroup = adminMenuGroups.find((group) => group.items.some((item) => item.id === adminSection))?.label; if (activeGroup) setExpandedAdminGroups((current) => new Set([...current, activeGroup])); }, [adminSection]);
   function toggleAdminGroup(label) {
     setExpandedAdminGroups((current) => {
       const next = new Set(current);
@@ -422,15 +427,15 @@ export default function AppShell() {
     // Semua menu Guru ditampilkan terlebih dahulu, lalu menu Wali Kelas.
     const order = [
       '/dashboard',
-      '/siswa',
       '/presensi-online',
+      '/siswa',
       '/presensi-monitoring',
       '/presensi-siswa-piket',
       '/teacher?tab=nilai',
       '/teacher?tab=capaian',
       '/teacher/learning',
       '/teacher/attendance-journal',
-      '/tu', '/tu?module=master', '/tu?module=ppdb', '/tu?module=dokumen', '/tu?module=arsip-dokumen', '/tu?module=inventaris',
+      '/tu', '/tu?module=master', '/tu?module=mutasi', '/tu?module=ppdb', '/tu?module=dokumen', '/tu?module=arsip-dokumen', '/tu?module=inventaris',
       '/bendahara', '/bendahara?module=tarif', '/bendahara?module=tagihan', '/bendahara?module=tunggakan', '/bendahara?module=verifikasi', '/bendahara?module=kuitansi', '/bendahara?module=laporan', '/bendahara?module=komponen-honor', '/bendahara?module=penggajian', '/bendahara?module=slip-gaji', '/bendahara?module=tanda-terima', '/bendahara?module=laporan-penggajian',
       '/kepala-sekolah', '/kepala-sekolah?module=persetujuan', '/kepala-sekolah?module=monitoring',
       '/waka-kurikulum', '/waka-kurikulum?module=jadwal', '/waka-kurikulum?module=beban', '/waka-kurikulum?module=erapor', '/waka-kurikulum?module=kalender',
@@ -446,7 +451,14 @@ export default function AppShell() {
       '/homeroom/print'
     ];
     const byPath = new Map();
-    roles.flatMap((role) => iconMap[role] || []).forEach((item) => {
+    roles.flatMap((role) => {
+      const items = iconMap[role] || [];
+      if (!items.length) return [];
+      const summary = items.find((item) => item.label === 'Ringkasan') || items[0];
+      const attendance = items.find((item) => item.to === '/presensi-online');
+      const remaining = items.filter((item) => item !== summary && item !== attendance);
+      return [summary, ...(attendance ? [attendance] : []), ...remaining];
+    }).forEach((item) => {
       if (!byPath.has(item.to)) byPath.set(item.to, item.to === '/presensi-monitoring' ? { ...item, label: 'Monitoring Presensi' } : item);
     });
     if (isAssignedStudentPiket) {
@@ -459,17 +471,43 @@ export default function AppShell() {
     });
   }, [roles, isAssignedStudentPiket]);
   const staffNavGroups = useMemo(() => {
+    // Gabungkan seluruh kelompok menu dari semua role yang dimiliki akun.
+    // Dua menu umum selalu berada di urutan pertama untuk setiap role.
     const definitions = [
-      { label: 'Ringkasan', match: (item) => item.to === '/dashboard' },
+      { label: 'Ringkasan', match: (item) => item.to === '/dashboard' || item.to === '/siswa' },
+      { label: 'Presensi Online', match: (item) => item.to === '/presensi-online' }
+    ];
+
+    if (roles.includes('STAF_TU')) definitions.push(
+      { label: 'Tugas dari Kepala TU', match: (item) => item.to === '/tu?module=tugas' },
+      { label: 'Data Siswa & GTK', match: (item) => ['/tu?module=master','/tu?module=mutasi','/tu?module=gtk','/tu?module=dokumen','/tu?module=arsip-dokumen'].includes(item.to) },
+      { label: 'Administrasi & Rekap', match: (item) => ['/tu?module=ppdb','/tu?module=presensi','/tu?module=buku'].includes(item.to) }
+    );
+
+    if (roles.includes('KEPALA_TU')) definitions.push(
+      { label: 'Supervisi TU', match: (item) => ['/kepala-tu?module=monitoring','/kepala-tu?module=persetujuan','/kepala-tu?module=laporan'].includes(item.to) },
+      { label: 'Administrasi Siswa', match: (item) => ['/kepala-tu?module=master','/kepala-tu?module=mutasi','/kepala-tu?module=ppdb'].includes(item.to) },
+      { label: 'Surat & Kepegawaian', match: (item) => ['/kepala-tu?module=surat','/kepala-tu?module=arsip'].includes(item.to) },
+      { label: 'Sarana & Prasarana', match: (item) => ['/kepala-tu?module=inventaris','/kepala-tu?module=ruangan'].includes(item.to) }
+    );
+
+    if (roles.includes('WAKA_KURIKULUM')) definitions.push(
+      { label: 'Pengelolaan Akademik', match: (item) => ['/waka-kurikulum?module=jadwal','/waka-kurikulum?module=beban','/waka-kurikulum?module=erapor','/waka-kurikulum?module=kalender'].includes(item.to) },
+      { label: 'Presensi Guru & Siswa', match: (item) => ['/waka-kurikulum?module=presensi','/waka-kurikulum?module=aturan','/presensi-monitoring','/presensi-siswa-piket'].includes(item.to) }
+    );
+
+    const generalRoles = ['GURU_MAPEL','WALI_KELAS','BENDAHARA','KEPALA_SEKOLAH','WAKA_KESISWAAN','WAKASEK_HUBIN','KAPROG','GURU_BK','SISWA'];
+    if (roles.some((role) => generalRoles.includes(role))) definitions.push(
       { label: 'Pembelajaran', match: (item) => item.to.startsWith('/teacher') },
       { label: 'Pengelolaan Rapor', match: (item) => item.to.startsWith('/homeroom/') },
-      { label: 'Presensi', match: (item) => ['/presensi-online', '/presensi-monitoring', '/presensi-siswa-piket'].includes(item.to) },
+      { label: 'Monitoring Presensi', match: (item) => ['/presensi-monitoring', '/presensi-siswa-piket'].includes(item.to) },
       { label: 'Kesiswaan & BK', match: (item) => item.to.startsWith('/waka-kesiswaan') || item.to.startsWith('/guru-bk') },
       { label: 'Hubungan Industri & Program Keahlian', match: (item) => item.to.startsWith('/waka-humastri') || item.to.startsWith('/kaprog/') },
       { label: 'Manajemen Sekolah', match: (item) => ['/tu', '/kepala-tu', '/kepala-sekolah', '/waka-kurikulum'].some((path) => item.to === path || item.to.startsWith(path + '?')) },
       { label: 'Keuangan', match: (item) => item.to.startsWith('/bendahara') },
       { label: 'Portal Siswa', match: (item) => item.to === '/siswa' }
-    ];
+    );
+
     const resolved = definitions.map((group) => ({
       label: group.label,
       items: navItems.filter(group.match)
@@ -491,23 +529,18 @@ export default function AppShell() {
         return true;
       })
     })).filter((group) => group.items.length > 0);
-  }, [navItems, isAssignedPklMentor]);
-  const [expandedStaffGroup, setExpandedStaffGroup] = useState(() => {
-    try {
-      const saved = window.localStorage.getItem('erapor.sidebar.staff-group');
-      return saved === null ? null : saved;
-    } catch {
-      return null;
-    }
-  });
-  useEffect(() => {
-    try {
-      if (expandedStaffGroup === null) window.localStorage.removeItem('erapor.sidebar.staff-group');
-      else window.localStorage.setItem('erapor.sidebar.staff-group', expandedStaffGroup);
-    } catch { /* storage may be unavailable */ }
-  }, [expandedStaffGroup]);
+  }, [roles, navItems, isAssignedPklMentor]);
+  // Sidebar semua role memakai perilaku yang sama dengan Admin:
+  // setiap grup dapat dibuka atau dilipat secara independen.
+  const [expandedStaffGroups, setExpandedStaffGroups] = useState(() => new Set(roles.includes('STAF_TU') ? ['Ringkasan', 'Manajemen Sekolah'] : ['Ringkasan']));
+  useEffect(() => { const activeGroup = staffNavGroups.find((group) => group.items.some((item) => { const [path, query] = item.to.split('?'); return location.pathname === path && (query ? location.search === '?' + query : !location.search); }))?.label; const groupToOpen = activeGroup || (roles.includes('STAF_TU') && location.pathname === '/tu' ? 'Manajemen Sekolah' : ''); if (groupToOpen) setExpandedStaffGroups((current) => current.has(groupToOpen) ? current : new Set([...current, groupToOpen])); }, [location.pathname, location.search, staffNavGroups, roles]);
   function toggleStaffGroup(label) {
-    setExpandedStaffGroup((current) => current === label ? '' : label);
+    setExpandedStaffGroups((current) => {
+      const next = new Set(current);
+      if (next.has(label)) next.delete(label);
+      else next.add(label);
+      return next;
+    });
   }
 
   const commandItems = useMemo(() => {
@@ -548,6 +581,7 @@ export default function AppShell() {
   const mobileLinks = isAdmin
     ? [
         { id: 'overview', label: 'Ringkasan', icon: LayoutDashboard },
+        { id: 'previewPresensiPegawai', label: 'Presensi', icon: Fingerprint },
         { id: 'Kelas', label: 'Kelas', icon: School },
         { id: 'Mapel', label: 'Mapel', icon: BookOpen },
         { id: 'users', label: 'Pengguna', icon: Users }
@@ -571,7 +605,7 @@ export default function AppShell() {
           .filter((item) => item && item.to !== home?.to)
           .slice(0, 2);
         const presence = navItems.find((item) => item.to === '/presensi-online');
-        return [home, ...primary, presence].filter(Boolean).slice(0, 4);
+        return [home, presence, ...primary].filter(Boolean).slice(0, 4);
       })();
 
   async function handleLogout() {
@@ -625,7 +659,7 @@ export default function AppShell() {
 
   const renderSidebar = (collapsed = false, mobileDrawer = false) => (
     <>
-      <div className={"relative flex items-center border-b border-line transition-all duration-300 " + (collapsed ? "justify-center px-2 pb-4 pt-5" : "gap-3 px-4 pb-5 pt-5")}>
+      <div className={"siakad-reference-sidebar-brand relative flex shrink-0 items-center border-b border-line transition-all duration-300 " + (collapsed ? "justify-center px-2" : "gap-3 px-4")}>
         {collapsed && !mobileDrawer ? (
           <button
             type="button"
@@ -697,7 +731,7 @@ export default function AppShell() {
                   <div className="space-y-1">
                     {group.items.map((item) => {
                       const Icon = item.icon;
-                      const active = (location.pathname.startsWith("/admin") && adminSection === item.id) || (location.pathname === "/operator-dapodik" && item.id === "operatorDapodik") || (location.pathname === "/tu" && item.id === "previewTU") || (location.pathname === "/bendahara" && item.id === "previewBendahara") || (location.pathname === "/kepala-sekolah" && item.id === "previewKepalaSekolah") || (location.pathname === "/waka-kurikulum" && item.id === "previewWakaKurikulum") || (location.pathname === "/waka-kesiswaan" && item.id === "previewWakaKesiswaan") || (location.pathname === "/waka-humastri" && item.id === "previewWakaHumastri") || (location.pathname === "/guru-bk" && item.id === "previewGuruBK") || (location.pathname === "/preview-siswa" && item.id === "previewSiswa");
+                      const active = (location.pathname.startsWith("/admin") && (adminSection === item.id || (item.id === "usersStudents" && adminSection === "users" && routeParams.get("account") === "students"))) || (location.pathname === "/operator-dapodik" && item.id === "operatorDapodik") || (location.pathname === "/tu" && item.id === "previewTU") || (location.pathname === "/bendahara" && item.id === "previewBendahara") || (location.pathname === "/kepala-sekolah" && item.id === "previewKepalaSekolah") || (location.pathname === "/waka-kurikulum" && item.id === "previewWakaKurikulum") || (location.pathname === "/waka-kesiswaan" && item.id === "previewWakaKesiswaan") || (location.pathname === "/waka-humastri" && item.id === "previewWakaHumastri") || (location.pathname === "/guru-bk" && item.id === "previewGuruBK") || (location.pathname === "/preview-siswa" && item.id === "previewSiswa");
                       const to = adminMenuPath(item.id);
                       return (
                         <Link
@@ -708,7 +742,7 @@ export default function AppShell() {
                           title={item.label}
                           aria-label={item.label}
                           aria-current={active ? "page" : undefined}
-                          className={"mx-auto flex h-11 w-11 items-center justify-center rounded-xl border transition-all " + (active ? "border-[#D8E4FF] bg-[#EFF4FF] text-[#214BC4] shadow-sm" : "border-transparent text-slate-600 hover:bg-slate-100 hover:text-ink")}
+                          className={"mx-auto flex h-11 w-11 items-center justify-center rounded-xl border transition-all " + (active ? "border-[#D8E4FF] bg-[#EFF4FF] text-[#14325C] shadow-sm" : "border-transparent text-slate-600 hover:bg-slate-100 hover:text-ink")}
                         >
                           <Icon size={19} strokeWidth={1.8}/>
                         </Link>
@@ -727,26 +761,26 @@ export default function AppShell() {
                 if (group.items.length === 1) {
                   const item = group.items[0];
                   const Icon = item.icon;
-                  const active = (location.pathname.startsWith("/admin") && adminSection === item.id) || (location.pathname === "/operator-dapodik" && item.id === "operatorDapodik") || (location.pathname === "/tu" && item.id === "previewTU") || (location.pathname === "/bendahara" && item.id === "previewBendahara") || (location.pathname === "/kepala-sekolah" && item.id === "previewKepalaSekolah") || (location.pathname === "/waka-kurikulum" && item.id === "previewWakaKurikulum") || (location.pathname === "/waka-kesiswaan" && item.id === "previewWakaKesiswaan") || (location.pathname === "/waka-humastri" && item.id === "previewWakaHumastri") || (location.pathname === "/guru-bk" && item.id === "previewGuruBK") || (location.pathname === "/preview-siswa" && item.id === "previewSiswa");
+                  const active = (location.pathname.startsWith("/admin") && (adminSection === item.id || (item.id === "usersStudents" && adminSection === "users" && routeParams.get("account") === "students"))) || (location.pathname === "/operator-dapodik" && item.id === "operatorDapodik") || (location.pathname === "/tu" && item.id === "previewTU") || (location.pathname === "/bendahara" && item.id === "previewBendahara") || (location.pathname === "/kepala-sekolah" && item.id === "previewKepalaSekolah") || (location.pathname === "/waka-kurikulum" && item.id === "previewWakaKurikulum") || (location.pathname === "/waka-kesiswaan" && item.id === "previewWakaKesiswaan") || (location.pathname === "/waka-humastri" && item.id === "previewWakaHumastri") || (location.pathname === "/guru-bk" && item.id === "previewGuruBK") || (location.pathname === "/preview-siswa" && item.id === "previewSiswa");
                   return (
                     <Link key={item.id} to={adminMenuPath(item.id)} viewTransition onClick={() => setMobileOpen(false)} aria-current={active ? "page" : undefined}
-                      className={"flex min-h-11 items-center gap-3 rounded-xl border px-3 py-2.5 text-sm font-medium transition-all " + (active ? "border-[#D8E4FF] bg-[#EFF4FF] text-[#214BC4] shadow-sm" : "border-transparent text-slate-600 hover:bg-slate-100 hover:text-ink")}>
+                      className={"flex min-h-11 items-center gap-3 rounded-xl border px-3 py-2.5 text-sm font-medium transition-all " + (active ? "border-[#D8E4FF] bg-[#EFF4FF] text-[#14325C] shadow-sm" : "border-transparent text-slate-600 hover:bg-slate-100 hover:text-ink")}>
                       <Icon size={17} strokeWidth={1.8}/>
-                      <span className="min-w-0 flex-1 whitespace-normal break-words leading-4">{item.label}</span>
+                      <span className="min-w-0 flex-1 truncate whitespace-nowrap leading-5">{item.label}</span>
                     </Link>
                   );
                 }
                 return (
                   <div key={group.label} className="px-1">
-                    <div className="mb-2 flex items-center justify-between gap-2 px-1">
+                    <div className="mb-2 flex items-center justify-start gap-2 px-1">
                       <button
                         type="button"
                         aria-expanded={expanded}
                         aria-controls={groupId}
                         onClick={() => toggleAdminGroup(group.label)}
-                        className="sidebar-section-label"
+                        className="sidebar-section-label inline-flex w-fit max-w-full flex-none items-center justify-start whitespace-nowrap text-left"
                       >
-                        <span>{group.label}</span>
+                        <span className="block min-w-0 flex-1 truncate whitespace-nowrap">{group.label}</span>
                       </button>
                       <button
                         type="button"
@@ -763,7 +797,7 @@ export default function AppShell() {
                       <div className="admin-nav-collapse-inner space-y-1 pb-1">
                         {group.items.map((item) => {
                           const Icon = item.icon;
-                          const active = (location.pathname.startsWith("/admin") && adminSection === item.id) || (location.pathname === "/operator-dapodik" && item.id === "operatorDapodik") || (location.pathname === "/tu" && item.id === "previewTU") || (location.pathname === "/bendahara" && item.id === "previewBendahara") || (location.pathname === "/kepala-sekolah" && item.id === "previewKepalaSekolah") || (location.pathname === "/waka-kurikulum" && item.id === "previewWakaKurikulum") || (location.pathname === "/waka-kesiswaan" && item.id === "previewWakaKesiswaan") || (location.pathname === "/waka-humastri" && item.id === "previewWakaHumastri") || (location.pathname === "/guru-bk" && item.id === "previewGuruBK") || (location.pathname === "/preview-siswa" && item.id === "previewSiswa");
+                          const active = (location.pathname.startsWith("/admin") && (adminSection === item.id || (item.id === "usersStudents" && adminSection === "users" && routeParams.get("account") === "students"))) || (location.pathname === "/operator-dapodik" && item.id === "operatorDapodik") || (location.pathname === "/tu" && item.id === "previewTU") || (location.pathname === "/bendahara" && item.id === "previewBendahara") || (location.pathname === "/kepala-sekolah" && item.id === "previewKepalaSekolah") || (location.pathname === "/waka-kurikulum" && item.id === "previewWakaKurikulum") || (location.pathname === "/waka-kesiswaan" && item.id === "previewWakaKesiswaan") || (location.pathname === "/waka-humastri" && item.id === "previewWakaHumastri") || (location.pathname === "/guru-bk" && item.id === "previewGuruBK") || (location.pathname === "/preview-siswa" && item.id === "previewSiswa");
                           const to = adminMenuPath(item.id);
                           return (
                             <Link
@@ -773,10 +807,10 @@ export default function AppShell() {
                               onClick={() => setMobileOpen(false)}
                               aria-current={active ? "page" : undefined}
                               tabIndex={expanded ? 0 : -1}
-                              className={"group flex min-h-11 items-center gap-3 rounded-xl border px-3 py-2.5 text-sm font-medium transition-all " + (active ? "border-[#D8E4FF] bg-[#EFF4FF] text-[#214BC4] shadow-sm" : "border-transparent text-slate-600 hover:bg-slate-100 hover:text-ink")}
+                              className={"group flex min-h-11 items-center gap-3 rounded-xl border px-3 py-2.5 text-sm font-medium transition-all " + (active ? "border-[#D8E4FF] bg-[#EFF4FF] text-[#14325C] shadow-sm" : "border-transparent text-slate-600 hover:bg-slate-100 hover:text-ink")}
                             >
                               <Icon size={17} strokeWidth={1.8}/>
-                              <span className="min-w-0 flex-1 whitespace-normal break-words leading-4">{item.label}</span>
+                              <span className="min-w-0 flex-1 truncate whitespace-nowrap leading-5">{item.label}</span>
                             </Link>
                           );
                         })}
@@ -798,17 +832,10 @@ export default function AppShell() {
                       const [path, query] = item.to.split("?");
                       const active = location.pathname === path && (query ? location.search === "?" + query : !location.search);
                       return (
-                        <Link
-                          key={item.to}
-                          to={item.to}
-                          viewTransition
-                          onClick={() => setMobileOpen(false)}
-                          title={item.label}
-                          aria-label={item.label}
-                          aria-current={active ? "page" : undefined}
-                          className={"mx-auto flex h-11 w-11 items-center justify-center rounded-xl border transition-all " + (active ? "border-[#D8E4FF] bg-[#EFF4FF] text-[#214BC4] shadow-sm" : "border-transparent text-slate-600 hover:bg-slate-100 hover:text-ink")}
-                        >
-                          <Icon size={18} strokeWidth={1.8}/>
+                        <Link key={item.to} to={item.to} viewTransition onClick={() => setMobileOpen(false)}
+                          title={item.label} aria-label={item.label} aria-current={active ? "page" : undefined}
+                          className={"mx-auto flex h-11 w-11 items-center justify-center rounded-xl border transition-all " + (active ? "border-[#D8E4FF] bg-[#EFF4FF] text-[#14325C] shadow-sm" : "border-transparent text-slate-600 hover:bg-slate-100 hover:text-ink")}>
+                          <Icon size={19} strokeWidth={1.8}/>
                         </Link>
                       );
                     })}
@@ -817,16 +844,14 @@ export default function AppShell() {
               ))}
             </nav>
           ) : (
-            <nav className="space-y-2" aria-label="Menu utama">
+            <nav className="space-y-4" aria-label="Menu utama pengguna">
               {staffNavGroups.map((group) => {
+                const expanded = expandedStaffGroups.has(group.label);
                 const groupActive = group.items.some((item) => {
                   const [path, query] = item.to.split("?");
                   return location.pathname === path && (query ? location.search === "?" + query : !location.search);
                 });
-                const expanded = expandedStaffGroup === null
-                  ? (groupActive || (roles.includes('BENDAHARA') && group.label === 'Keuangan'))
-                  : expandedStaffGroup === group.label;
-                const groupId = 'staff-menu-' + group.label.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+                const groupId = "staff-menu-" + group.label.toLowerCase().replace(/[^a-z0-9]+/g, "-");
                 if (group.items.length === 1) {
                   const item = group.items[0];
                   const Icon = item.icon;
@@ -834,48 +859,45 @@ export default function AppShell() {
                   const active = location.pathname === path && (query ? location.search === "?" + query : !location.search);
                   return (
                     <Link key={item.to} to={item.to} viewTransition onClick={() => setMobileOpen(false)} aria-current={active ? "page" : undefined}
-                      className={"flex min-h-11 items-center gap-3 rounded-xl border px-3 py-2.5 text-sm font-medium transition-all " + (active ? "border-[#D8E4FF] bg-[#EFF4FF] text-[#214BC4] shadow-sm" : "border-transparent text-slate-600 hover:bg-slate-100 hover:text-ink")}>
+                      className={"flex min-h-11 items-center gap-3 rounded-xl border px-3 py-2.5 text-sm font-medium transition-all " + (active ? "border-[#D8E4FF] bg-[#EFF4FF] text-[#14325C] shadow-sm" : "border-transparent text-slate-600 hover:bg-slate-100 hover:text-ink")}>
                       <Icon size={17} strokeWidth={1.8}/>
-                      <span className="min-w-0 whitespace-normal break-words leading-4">{item.label}</span>
+                      <span className="min-w-0 flex-1 truncate whitespace-nowrap leading-5">{item.label}</span>
                     </Link>
                   );
                 }
                 return (
-                  <section key={group.label} className="rounded-xl">
-                    <button
-                      type="button"
-                      aria-expanded={expanded}
-                      aria-controls={groupId}
-                      onClick={() => toggleStaffGroup(group.label)}
-                      className={"flex min-h-10 w-full items-center justify-between gap-2 rounded-lg px-3 text-left transition hover:bg-slate-50 " + (groupActive ? "text-brand-700" : "text-slate-600")}
-                    >
-                      <span className="min-w-0 whitespace-normal break-words text-[11px] font-bold leading-4 uppercase tracking-[.12em]">{group.label}</span>
-                      <span className="flex shrink-0 items-center gap-2">
-                        <span className="text-[10px] tabular-nums text-slate-400">{group.items.length}</span>
-                        <ChevronDown size={14} className={"transition-transform duration-200 " + (expanded ? "rotate-0" : "-rotate-90")}/>
-                      </span>
-                    </button>
-                    <div id={groupId} hidden={!expanded} className="space-y-1 pb-2 pt-1 pl-1">
-                      {group.items.map((item) => {
-                        const Icon = item.icon;
-                        const [path, query] = item.to.split("?");
-                        const active = location.pathname === path && (query ? location.search === "?" + query : !location.search);
-                        return (
-                          <Link
-                            key={item.to}
-                            to={item.to}
-                            viewTransition
-                            onClick={() => setMobileOpen(false)}
-                            aria-current={active ? "page" : undefined}
-                            className={"flex min-h-11 items-center gap-3 rounded-xl border px-3 py-2.5 text-sm font-medium transition-all " + (active ? "border-[#D8E4FF] bg-[#EFF4FF] text-[#214BC4] shadow-sm" : "border-transparent text-slate-600 hover:bg-slate-100 hover:text-ink")}
-                          >
-                            <Icon size={17} strokeWidth={1.8}/>
-                            <span className="min-w-0 whitespace-normal break-words leading-4">{item.label}</span>
-                          </Link>
-                        );
-                      })}
+                  <div key={group.label} className="px-1">
+                    <div className="mb-2 flex items-center justify-start gap-2 px-1">
+                      <button type="button" aria-expanded={expanded} aria-controls={groupId}
+                        onClick={() => toggleStaffGroup(group.label)}
+                        className="sidebar-section-label inline-flex w-fit max-w-full flex-none items-center justify-start whitespace-nowrap text-left">
+                        <span className="block min-w-0 flex-1 truncate whitespace-nowrap">{group.label}</span>
+                      </button>
+                      <button type="button" aria-expanded={expanded} aria-controls={groupId}
+                        onClick={() => toggleStaffGroup(group.label)}
+                        aria-label={(expanded ? "Tutup " : "Buka ") + group.label}
+                        className={"flex h-6 w-6 items-center justify-center rounded-md text-slate-400 transition hover:bg-slate-100 hover:text-brand-700 " + (groupActive ? "text-brand-700" : "")}>
+                        <ChevronDown size={13} className={"transition-transform duration-200 " + (expanded ? "rotate-0" : "-rotate-90")}/>
+                      </button>
                     </div>
-                  </section>
+                    <div id={groupId} aria-hidden={!expanded} className={"admin-nav-collapse " + (expanded ? "is-open" : "")}>
+                      <div className="admin-nav-collapse-inner space-y-1 pb-1">
+                        {group.items.map((item) => {
+                          const Icon = item.icon;
+                          const [path, query] = item.to.split("?");
+                          const active = location.pathname === path && (query ? location.search === "?" + query : !location.search);
+                          return (
+                            <Link key={item.to} to={item.to} viewTransition onClick={() => setMobileOpen(false)}
+                              aria-current={active ? "page" : undefined} tabIndex={expanded ? 0 : -1}
+                              className={"group flex min-h-11 items-center gap-3 rounded-xl border px-3 py-2.5 text-sm font-medium transition-all " + (active ? "border-[#D8E4FF] bg-[#EFF4FF] text-[#14325C] shadow-sm" : "border-transparent text-slate-600 hover:bg-slate-100 hover:text-ink")}>
+                              <Icon size={17} strokeWidth={1.8}/>
+                              <span className="min-w-0 flex-1 truncate whitespace-nowrap leading-5">{item.label}</span>
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
                 );
               })}
             </nav>
@@ -914,6 +936,7 @@ export default function AppShell() {
 
   return (
     <DeleteManagerProvider>
+    <ToastProvider>
     <>
     <div className="min-h-screen bg-canvas siakad-reference-shell">
       <aside className={`siakad-reference-sidebar fixed inset-y-0 left-0 z-30 hidden flex-col border-r border-line bg-white transition-[width] duration-200 ease-out lg:flex ${desktopSidebarCollapsed ? 'w-[76px]' : 'w-[252px]'}`}>
@@ -928,10 +951,10 @@ export default function AppShell() {
         <header className="siakad-reference-topbar sticky top-0 z-20 flex h-[68px] items-center justify-between border-b border-line bg-white/90 px-4 backdrop-blur-xl sm:px-7">
           <div className="mobile-header-left flex items-center gap-3">
             <button type="button" onClick={() => setMobileOpen((open) => !open)} className="rounded-xl p-2 text-muted hover:bg-canvas lg:hidden" aria-label={mobileOpen ? "Tutup menu" : "Buka menu"} aria-expanded={mobileOpen}><span aria-hidden="true" className={"menu-morph " + (mobileOpen ? "is-open" : "")}><i /><i /><i /></span></button>
-            <div className="mobile-header-title"><p className="whitespace-normal break-words text-sm font-semibold leading-4 text-ink" style={{ viewTransitionName: "active-page-label" }}>{activeLabel}</p><p className="hidden text-[11px] text-muted sm:block">{schoolBranding.schoolName}</p></div>
+            
           </div>
           <div className="mobile-header-meta flex items-center gap-2">
-            {activeTerm.academicYear && <div className="mobile-term-pill max-w-[145px] whitespace-nowrap rounded-full border border-line bg-white px-2 py-1.5 text-[10px] text-muted sm:max-w-none sm:px-3 sm:text-xs"><span className="font-semibold text-ink">{activeTerm.academicYear}</span><span className="mx-1 text-slate-300">·</span>{activeTerm.semester === "GANJIL" ? "Ganjil" : activeTerm.semester === "GENAP" ? "Genap" : activeTerm.semester}</div>}
+            {activeTerm.academicYear && <div className="mobile-term-pill inline-flex min-w-max shrink-0 flex-nowrap items-center whitespace-nowrap rounded-full border border-line bg-white px-2 py-1.5 text-[10px] text-muted sm:px-3 sm:text-xs"><span className="shrink-0 whitespace-nowrap font-semibold text-ink">{activeTerm.academicYear}</span><span className="mx-1 text-slate-300">·</span>{activeTerm.semester === "GANJIL" ? "Ganjil" : activeTerm.semester === "GENAP" ? "Genap" : activeTerm.semester}</div>}
             <div className={`mobile-network-indicator flex shrink-0 items-center gap-2 rounded-full border px-3 py-1.5 text-xs ${networkOnline ? 'border-line bg-white text-muted' : 'border-amber-200 bg-amber-50 text-amber-800'}`}>
               {networkOnline ? <Wifi size={13} className="text-emerald-600"/> : <WifiOff size={13} className="text-amber-700"/>}
               <span className="mobile-network-label">{networkOnline ? 'Terhubung' : 'Offline'}</span>
@@ -963,7 +986,7 @@ export default function AppShell() {
         )}
         <main ref={mainRef} className="siakad-reference-main page-enter mx-auto w-full max-w-[1500px] p-4 pb-28 sm:p-6 sm:pb-28 lg:p-8 lg:pb-8">
           {showAcademicCalendarMini ? (
-            <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start lg:gap-6">
+            <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_230px] lg:items-start lg:gap-6">
               <div className="order-2 min-w-0 lg:order-1"><Outlet /></div>
               <aside className="order-1 min-w-0 lg:sticky lg:top-[88px] lg:order-2">
                 <AcademicCalendarMini />
@@ -998,21 +1021,15 @@ export default function AppShell() {
         </div>
       </nav>
       </div>
-      {logoutConfirmOpen && (
-        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-sm" onMouseDown={(event) => { if (event.target === event.currentTarget && !loggingOut) setLogoutConfirmOpen(false); }}>
-          <section role="alertdialog" aria-modal="true" aria-labelledby="logout-dialog-title" aria-describedby="logout-dialog-description" className="w-full max-w-sm overflow-hidden rounded-2xl border border-white/70 bg-white shadow-2xl animate-[modal-in_180ms_ease-out]">
-            <div className="p-6">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-red-50 text-red-600"><LogOut size={22} /></div>
-              <h2 id="logout-dialog-title" className="mt-4 text-lg font-semibold tracking-tight text-ink">Keluar dari akun?</h2>
-              <p id="logout-dialog-description" className="mt-2 text-sm leading-6 text-muted">Anda akan mengakhiri sesi aplikasi. Pastikan perubahan data sudah tersimpan sebelum keluar.</p>
-            </div>
-            <div className="flex flex-col-reverse gap-2 border-t border-line bg-slate-50/80 p-4 sm:flex-row sm:justify-end">
-              <button type="button" disabled={loggingOut} onClick={() => setLogoutConfirmOpen(false)} className="button-secondary min-h-10 justify-center">Batal</button>
-              <button type="button" disabled={loggingOut} onClick={handleLogout} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-red-600 px-4 text-sm font-semibold text-white transition hover:bg-red-700 active:scale-[0.98] disabled:cursor-wait disabled:opacity-60">{loggingOut ? 'Sedang keluar…' : 'Ya, keluar'}{!loggingOut && <LogOut size={15} />}</button>
-            </div>
-          </section>
-        </div>
-      )}
+      <Modal open={logoutConfirmOpen} onClose={() => setLogoutConfirmOpen(false)} title="Keluar dari akun?"
+        description="Anda akan mengakhiri sesi aplikasi. Pastikan perubahan data sudah tersimpan sebelum keluar."
+        variant="alert" size="sm" busy={loggingOut}
+        footer={<>
+          <button type="button" disabled={loggingOut} onClick={() => setLogoutConfirmOpen(false)} className="button-secondary min-h-10 justify-center">Batal</button>
+          <button type="button" disabled={loggingOut} onClick={handleLogout} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-red-600 px-4 text-sm font-semibold text-white transition hover:bg-red-700 active:scale-[0.98] disabled:cursor-wait disabled:opacity-60">{loggingOut ? 'Sedang keluar…' : 'Ya, keluar'}{!loggingOut && <LogOut size={15} />}</button>
+        </>}>
+        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-red-50 text-red-600"><LogOut size={22}/></div>
+      </Modal>
       {user?.mustChangePassword && (
         <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-sm">
           <form onSubmit={submitPasswordChange} className="w-full max-w-md rounded-3xl bg-white p-6 shadow-menu sm:p-8">
@@ -1117,6 +1134,7 @@ export default function AppShell() {
       </div>
     )}
     </>
+    </ToastProvider>
     </DeleteManagerProvider>
   );
 }

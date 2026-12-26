@@ -1,91 +1,77 @@
 import { useEffect, useMemo, useState } from 'react';
+import { api } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
 import { useSearchParams } from 'react-router-dom';
 import {
-  ArrowLeftRight, Archive, BadgeCheck, BriefcaseBusiness, Building2, CalendarDays,
+  ArrowLeftRight, Archive, BadgeCheck, BookOpen, BriefcaseBusiness, Building2, CalendarDays,
   Check, CheckCircle2, ChevronRight, ClipboardCheck, ClipboardList, Download,
   Eye, FileCheck2, FilePlus2, FileText, Filter, LayoutDashboard, Mail, Package,
-  Pencil, Plus, Search, ShieldCheck, Users, X, XCircle
+  Pencil, Plus, Search, ShieldCheck, Trash2, Users, X, XCircle
 } from 'lucide-react';
 import Modal from '../components/Modal.jsx';
-import { DEFAULT_GTK_DIRECTORY, readGtkDirectoryPreview, writeGtkDirectoryPreview } from '../utils/gtkPreviewStore.js';
-import { readTuTaskPreview, writeTuTaskPreview } from '../utils/tuTaskPreviewStore.js';
-import { readStudentMasterPreview, writeStudentMasterPreview } from '../utils/studentMasterPreviewStore.js';
-import { readAdminApprovalPreview, upsertAdminApprovalPreview, updateAdminApprovalPreview } from '../utils/adminApprovalPreviewStore.js';
-
-const MUTATIONS_STORAGE_KEY = 'siakad.staff-tu.mutations.preview.v1';
-const APPLICANTS_STORAGE_KEY = 'siakad.staff-tu.applicants.preview.v1';
-
-function readStaffTuCollection(key, fallback) {
-  if (typeof window === 'undefined') return fallback;
-  try {
-    const stored = JSON.parse(window.localStorage.getItem(key) || 'null');
-    return Array.isArray(stored) ? stored : fallback;
-  } catch {
-    return fallback;
-  }
-}
-
-function writeStaffTuCollection(key, rows) {
-  if (typeof window === 'undefined') return false;
-  try {
-    window.localStorage.setItem(key, JSON.stringify(rows));
-    return true;
-  } catch {
-    return false;
-  }
-}
+import { useSheetCollection } from '../utils/useSheetCollection.js';
 
 const MODULES = [
   { id: 'master', title: 'Data Master', subtitle: 'Data siswa dan guru', icon: Users, tone: 'blue' },
   { id: 'tugas', title: 'Tugas dari Kepala TU', subtitle: 'Daftar tugas, tenggat, dan pemeriksaan hasil pekerjaan', icon: ClipboardCheck, tone: 'amber' },
-  { id: 'inventaris', title: 'Inventaris Sarpras', subtitle: 'Barang masuk, kondisi alat bengkel/lab, dan stok', icon: BriefcaseBusiness, tone: 'emerald' },
-  { id: 'ppdb', title: 'Penerimaan Siswa Baru', subtitle: 'Input data calon siswa dan verifikasi berkas', icon: FileCheck2, tone: 'rose' },
+  { id: 'mutasi', title: 'Mutasi Siswa', subtitle: 'Pencatatan murid baru, pindah masuk, pindah keluar, dan keluar sekolah', icon: ArrowLeftRight, tone: 'amber' },
+  { id: 'ppdb', title: 'SPMB', subtitle: 'Input data calon siswa dan verifikasi berkas', icon: FileCheck2, tone: 'rose' },
   { id: 'dokumen', title: 'Dokumen Siswa', subtitle: 'Kelola kelengkapan dokumen siswa aktif', icon: FileText, tone: 'blue' },
-  { id: 'arsip-dokumen', title: 'Arsip Dokumen Siswa', subtitle: 'Arsip berkas siswa pindah dan lulus', icon: Archive, tone: 'amber' },
+  { id: 'arsip-dokumen', title: 'Arsip Dokumen Siswa', subtitle: 'Berkas siswa nonaktif yang tetap tersimpan pada data induk', icon: Archive, tone: 'amber' },
   { id: 'gtk', title: 'Data GTK', subtitle: 'Biodata, pendidikan, dan SK guru / tendik', icon: Users, tone: 'blue' },
   { id: 'presensi', title: 'Rekap Presensi', subtitle: 'Impor mesin, izin, sakit, dan rekap bulanan', icon: CalendarDays, tone: 'violet' },
-  { id: 'ruangan', title: 'Peminjaman Ruangan', subtitle: 'Jadwal pemakaian aula, ruang rapat, dan lab', icon: Building2, tone: 'emerald' },
-  { id: 'buku', title: 'Rekap Buku', subtitle: 'Buku induk, mutasi, agenda surat, dan inventaris', icon: Archive, tone: 'amber' }
+  { id: 'buku', title: 'Rekap Buku Pelajaran', subtitle: 'Rekap koleksi, distribusi, dan ketersediaan buku pelajaran', icon: BookOpen, tone: 'amber' }
 ];
 
-const INITIAL_STUDENTS = [
-  { id: 'S-001', nis: '2601001', nisn: '0098123401', fullName: 'Aditya Pratama', className: 'X-RPL.1', major: 'RPL', gender: 'L', status: 'Aktif' },
-  { id: 'S-002', nis: '2601002', nisn: '0098123402', fullName: 'Aulia Rahma', className: 'X-RPL.1', major: 'RPL', gender: 'P', status: 'Aktif' },
-  { id: 'S-003', nis: '2502015', nisn: '0087654321', fullName: 'Bagas Saputra', className: 'XI-TKR.1', major: 'TKR', gender: 'L', status: 'Aktif' },
-  { id: 'S-004', nis: '2403011', nisn: '0076543210', fullName: 'Citra Lestari', className: 'XII-TPM.1', major: 'TPM', gender: 'P', status: 'Aktif' },
-  { id: 'S-005', nis: '2502022', nisn: '0087654399', fullName: 'Dimas Firmansyah', className: 'XI-RPL.1', major: 'RPL', gender: 'L', status: 'Pindah' },
-  { id: 'S-006', nis: '2601006', nisn: '0098123406', fullName: 'Fitri Handayani', className: 'X-TKR.1', major: 'TKR', gender: 'P', status: 'Aktif' }
-];
 
-const INITIAL_TEACHERS = DEFAULT_GTK_DIRECTORY;
 
-const INITIAL_MUTATIONS = [
-  { id: 'MTS-026', date: '2026-12-18', student: 'Bagas Saputra', nis: '2502022', className: 'XI-RPL.1', type: 'Pindah Keluar', destination: 'SMK Negeri 1 Bandung', reason: 'Mengikuti orang tua', status: 'Menunggu Verifikasi' },
-  { id: 'MTS-025', date: '2026-12-15', student: 'Nadia Putri', nis: '2502040', className: 'XI-TKR.1', type: 'Pindah Masuk', destination: 'SMP/MTs asal: MTs Al-Hikmah', reason: 'Pindah domisili', status: 'Selesai' },
-  { id: 'MTS-024', date: '2026-12-10', student: 'Rizky Maulana', nis: '2403008', className: 'XII-TPM.1', type: 'Keluar / Lulus', destination: 'Lulus', reason: 'Menyelesaikan pendidikan', status: 'Selesai' }
-];
 
-const INITIAL_LETTERS = [
-  { id: 'SM-014', direction: 'Masuk', number: '421/118/SMK-TH/XII/2026', date: '2026-12-18', category: 'Undangan', sender: 'Cabang Dinas Pendidikan', subject: 'Undangan rapat koordinasi', status: 'Diterima' },
-  { id: 'SK-032', direction: 'Keluar', number: '421.5/032/SMK-TH/XII/2026', date: '2026-12-19', category: 'Keterangan', sender: 'Orang Tua / Wali', subject: 'Surat keterangan aktif sekolah', status: 'Terkirim' },
-  { id: 'SK-031', direction: 'Keluar', number: '421.5/031/SMK-TH/XII/2026', date: '2026-12-17', category: 'Tugas', sender: 'Dinas Pendidikan', subject: 'Surat tugas kegiatan guru', status: 'Draft' }
-];
 
-const INITIAL_ASSETS = [
-  { id: 'INV-001', code: 'RPL-KOM-001', name: 'Komputer PC', category: 'Komputer', workshop: 'Lab RPL', receivedAt: '2026-07-10', source: 'Pengadaan sekolah', condition: 'Baik', quantity: 24, unit: 'Unit', checkedAt: '2026-12-02' },
-  { id: 'INV-002', code: 'TKR-TOO-014', name: 'Dongkrak buaya', category: 'Alat praktik', workshop: 'Bengkel TKR', receivedAt: '2026-08-05', source: 'Bantuan sarpras', condition: 'Perlu Perbaikan', quantity: 3, unit: 'Unit', checkedAt: '2026-11-28' },
-  { id: 'INV-003', code: 'TPM-MSN-008', name: 'Mesin bubut', category: 'Mesin', workshop: 'Bengkel TPM', receivedAt: '2025-07-14', source: 'Hibah mitra industri', condition: 'Baik', quantity: 2, unit: 'Unit', checkedAt: '2026-12-03' },
-  { id: 'INV-004', code: 'TKR-TOO-021', name: 'Kunci momen', category: 'Alat praktik', workshop: 'Bengkel TKR', receivedAt: '2026-09-03', source: 'Pengadaan sekolah', condition: 'Rusak', quantity: 1, unit: 'Unit', checkedAt: '2026-11-28' },
-  { id: 'INV-005', code: 'UM-PRT-002', name: 'Printer laser', category: 'Perangkat kantor', workshop: 'Ruang TU', receivedAt: '2026-06-19', source: 'Pengadaan sekolah', condition: 'Baik', quantity: 2, unit: 'Unit', checkedAt: '2026-12-01' }
-];
 
-const INITIAL_APPLICANTS = [
-  { id: 'PPDB-0261', date: '2026-12-20', fullName: 'Gilang Ramadhan', nisn: '0101234501', origin: 'SMP Negeri 2 Cimahi', major: 'RPL', phone: '081223450001', address: 'Cimahi', docs: { kk: true, akta: true, ijazah: false, photo: true }, status: 'Perlu Dilengkapi' },
-  { id: 'PPDB-0260', date: '2026-12-19', fullName: 'Mutiara Putri', nisn: '0101234502', origin: 'MTs Al-Hikmah', major: 'TKR', phone: '081223450002', address: 'Bandung Barat', docs: { kk: true, akta: true, ijazah: true, photo: true }, status: 'Terverifikasi' },
-  { id: 'PPDB-0259', date: '2026-12-18', fullName: 'Rafi Firmansyah', nisn: '0101234503', origin: 'SMP PGRI 1 Cimahi', major: 'TPM', phone: '081223450003', address: 'Cimahi', docs: { kk: true, akta: false, ijazah: false, photo: true }, status: 'Menunggu Verifikasi' },
-  { id: 'PPDB-0258', date: '2026-12-17', fullName: 'Salma Nabila', nisn: '0101234504', origin: 'SMP Negeri 5 Bandung', major: 'RPL', phone: '081223450004', address: 'Bandung', docs: { kk: true, akta: true, ijazah: true, photo: true }, status: 'Diterima' }
-];
+function isBrowserFile(value) {
+  return typeof File !== 'undefined' && value instanceof File;
+}
+
+function readFileAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(new Error('Berkas gagal dibaca dari perangkat.'));
+    reader.readAsDataURL(file);
+  });
+}
+
+async function uploadStaffTuDocument(file, token) {
+  if (!isBrowserFile(file)) return null;
+  if (!['application/pdf', 'image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+    throw new Error('Format berkas harus PDF, JPG, PNG, atau WebP.');
+  }
+  if (file.size > 500 * 1024) throw new Error('Ukuran setiap berkas maksimal 500 KB.');
+  return api.uploadStaffTuDocument(await readFileAsDataUrl(file), file.name, token);
+}
+
+async function cleanupReplacedStaffTuDocuments(fileIds, token) {
+  const uniqueIds = [...new Set(fileIds.filter(Boolean))];
+  if (!uniqueIds.length) return 0;
+  const results = await Promise.allSettled(
+    uniqueIds.map((fileId) => api.deleteStaffTuDocument(fileId, token))
+  );
+  return results.filter((result) =>
+    result.status !== 'fulfilled' || result.value?.deleted !== true
+  ).length;
+}
+
+function mapStaffTuStudent(record, classes = []) {
+  const classInfo = classes.find((item) => String(item.classId) === String(record.classId));
+  const isActive = record.isActive === true || String(record.isActive).toUpperCase() === 'TRUE';
+  return {
+    ...record,
+    id: record.studentId,
+    className: classInfo?.className || record.className || 'Belum ditempatkan',
+    major: classInfo?.majorCode || classInfo?.majorName || record.major || '—',
+    status: isActive ? 'Aktif' : 'Nonaktif'
+  };
+}
 
 const STATUS_TONES = {
   'Aktif': 'bg-emerald-50 text-emerald-700',
@@ -111,36 +97,57 @@ const MASTER_FIELDS = {
     { name: 'nis', label: 'NIS', required: true },
     { name: 'nisn', label: 'NISN' },
     { name: 'fullName', label: 'Nama lengkap', required: true },
-    { name: 'className', label: 'Kelas', required: true },
-    { name: 'major', label: 'Jurusan', type: 'select', required: true, options: [{ value: 'RPL', label: 'RPL' }, { value: 'TKR', label: 'TKR' }, { value: 'TPM', label: 'TPM' }] },
+    { name: 'classId', label: 'Kelas', type: 'select', required: true },
     { name: 'gender', label: 'Jenis kelamin', type: 'select', required: true, options: [{ value: 'L', label: 'Laki-laki' }, { value: 'P', label: 'Perempuan' }] },
-    { name: 'status', label: 'Status', type: 'select', options: [{ value: 'Aktif', label: 'Aktif' }, { value: 'Pindah', label: 'Pindah' }, { value: 'Lulus', label: 'Lulus' }] }
+    { name: 'status', label: 'Status', type: 'select', defaultValue: 'Aktif', options: [{ value: 'Aktif', label: 'Aktif' }, { value: 'Nonaktif', label: 'Nonaktif' }] }
   ],
   guru: [
     { name: 'nik', label: 'NIK' },
     { name: 'nip', label: 'NIP' },
     { name: 'nuptk', label: 'NUPTK' },
     { name: 'fullName', label: 'Nama lengkap', required: true },
+    { name: 'gender', label: 'Jenis kelamin', type: 'select', options: [{ value: 'L', label: 'Laki-laki' }, { value: 'P', label: 'Perempuan' }] },
     { name: 'role', label: 'Jabatan / tugas', required: true },
     { name: 'birthPlace', label: 'Tempat lahir' },
     { name: 'birthDate', label: 'Tanggal lahir', type: 'date' },
     { name: 'education', label: 'Pendidikan terakhir' },
     { name: 'appointmentDate', label: 'Tanggal mulai bertugas', type: 'date' },
+    { name: 'appointmentFile', label: 'SK Pengangkatan', type: 'file', upload: true, accept: '.pdf,.jpg,.jpeg,.png,.webp' },
+    { name: 'educationFile', label: 'Ijazah / Sertifikat Pendidikan', type: 'file', upload: true, accept: '.pdf,.jpg,.jpeg,.png,.webp' },
     { name: 'phone', label: 'Nomor HP' },
-    { name: 'appointmentFile', label: 'SK pengangkatan', type: 'file', accept: '.pdf,.jpg,.jpeg,.png' },
-    { name: 'educationFile', label: 'Ijazah terakhir', type: 'file', accept: '.pdf,.jpg,.jpeg,.png' },
     { name: 'status', label: 'Status', type: 'select', options: [{ value: 'Aktif', label: 'Aktif' }, { value: 'Nonaktif', label: 'Nonaktif' }] }
   ]
 };
 
+function normalizeMutationType(value) {
+  const raw = String(value || '').trim();
+  const aliases = {
+    'murid baru': 'Murid Baru',
+    'pindah masuk': 'Pindah Masuk',
+    'mutasi masuk': 'Pindah Masuk',
+    'pindah keluar': 'Pindah Keluar',
+    'mutasi keluar': 'Pindah Keluar',
+    'keluar sekolah': 'Keluar Sekolah',
+    'keluar / lulus': 'Keluar Sekolah',
+    'keluar / do': 'Keluar Sekolah',
+    'keluar / drop out': 'Keluar Sekolah'
+  };
+  return aliases[raw.toLocaleLowerCase('id-ID')] || raw;
+}
+
 const MUTATION_FIELDS = [
-  { name: 'date', label: 'Tanggal pengajuan', type: 'date', required: true },
+  { name: 'date', label: 'Tanggal', type: 'date', required: true },
+  { name: 'type', label: 'Jenis pencatatan', type: 'select', required: true, options: [
+    { value: 'Murid Baru', label: 'Murid Baru' },
+    { value: 'Pindah Masuk', label: 'Pindah Masuk' },
+    { value: 'Pindah Keluar', label: 'Pindah Keluar' },
+    { value: 'Keluar Sekolah', label: 'Keluar Sekolah' }
+  ] },
   { name: 'student', label: 'Nama siswa', required: true },
   { name: 'nis', label: 'NIS' },
-  { name: 'className', label: 'Kelas asal' },
-  { name: 'type', label: 'Jenis mutasi', type: 'select', required: true, options: [{ value: 'Pindah Masuk', label: 'Pindah Masuk' }, { value: 'Pindah Keluar', label: 'Pindah Keluar' }, { value: 'Keluar / Lulus', label: 'Keluar / Lulus' }] },
-  { name: 'destination', label: 'Sekolah tujuan / asal', required: true },
-  { name: 'reason', label: 'Alasan mutasi', type: 'textarea' }
+  { name: 'className', label: 'Kelas' },
+  { name: 'destination', label: 'Sekolah asal / tujuan' },
+  { name: 'reason', label: 'Keterangan', type: 'textarea' }
 ];
 
 const LETTER_FIELDS = [
@@ -180,12 +187,12 @@ const APPLICANT_FIELDS = [
   { name: 'phone', label: 'Nomor HP orang tua', required: true },
   { name: 'address', label: 'Alamat lengkap', type: 'textarea' },
   { name: 'kk', label: 'Kartu Keluarga diterima', type: 'checkbox', defaultValue: false },
-  { name: 'kkFile', label: 'Unggah scan Kartu Keluarga', type: 'file', accept: '.pdf,.jpg,.jpeg,.png' },
+  { name: 'kkFile', label: 'Unggah scan Kartu Keluarga', type: 'file', upload: true, accept: '.pdf,.jpg,.jpeg,.png,.webp' },
   { name: 'akta', label: 'Akta Kelahiran diterima', type: 'checkbox', defaultValue: false },
-  { name: 'aktaFile', label: 'Unggah scan Akta Kelahiran', type: 'file', accept: '.pdf,.jpg,.jpeg,.png' },
+  { name: 'aktaFile', label: 'Unggah scan Akta Kelahiran', type: 'file', upload: true, accept: '.pdf,.jpg,.jpeg,.png,.webp' },
   { name: 'ijazah', label: 'Ijazah / SKL diterima', type: 'checkbox', defaultValue: false },
-  { name: 'ijazahFile', label: 'Unggah scan Ijazah SMP / SKL', type: 'file', accept: '.pdf,.jpg,.jpeg,.png' },
-  { name: 'photo', label: 'Pas foto diterima', type: 'checkbox', defaultValue: false }
+  { name: 'ijazahFile', label: 'Unggah scan Ijazah SMP / SKL', type: 'file', upload: true, accept: '.pdf,.jpg,.jpeg,.png,.webp' },
+  { name: 'photoFile', label: 'Unggah pas foto calon siswa', type: 'file', upload: true, accept: '.jpg,.jpeg,.png,.webp' }
 ];
 
 const ROOM_BOOKING_FIELDS = [
@@ -198,6 +205,17 @@ const ROOM_BOOKING_FIELDS = [
   { name: 'status', label: 'Status', type: 'select', options: [{ value: 'Menunggu Persetujuan', label: 'Menunggu Persetujuan' }, { value: 'Disetujui', label: 'Disetujui' }, { value: 'Ditolak', label: 'Ditolak' }] }
 ];
 
+const BOOK_FIELDS = [
+  { name: 'code', label: 'Kode buku', required: true },
+  { name: 'title', label: 'Judul buku', required: true },
+  { name: 'subject', label: 'Mata pelajaran', required: true },
+  { name: 'author', label: 'Penulis' },
+  { name: 'quantity', label: 'Jumlah eksemplar', type: 'number', min: 0, required: true },
+  { name: 'condition', label: 'Kondisi', type: 'select', options: [{ value: 'Baik', label: 'Baik' }, { value: 'Perlu Perbaikan', label: 'Perlu Perbaikan' }, { value: 'Rusak', label: 'Rusak' }] },
+  { name: 'location', label: 'Lokasi penyimpanan' },
+  { name: 'academicYear', label: 'Tahun pengadaan' }
+];
+
 const ATTENDANCE_FIELDS = [
   { name: 'date', label: 'Tanggal', type: 'date', required: true },
   { name: 'name', label: 'Nama', required: true },
@@ -208,16 +226,12 @@ const ATTENDANCE_FIELDS = [
   { name: 'reason', label: 'Catatan' }
 ];
 
-const INITIAL_ROOM_BOOKINGS = [
-  { id: 'RU-001', date: '2026-12-23', room: 'Aula', requester: 'Waka Kesiswaan', activity: 'Rapat pembinaan siswa', startTime: '13:00', endTime: '15:00', status: 'Disetujui' },
-  { id: 'RU-002', date: '2026-12-24', room: 'Lab RPL', requester: 'Asep Hidayat', activity: 'Uji praktik', startTime: '08:00', endTime: '11:00', status: 'Menunggu Persetujuan' }
-];
 
-const INITIAL_ATTENDANCE = [
-  { id: 'PRS-001', date: '2026-12-23', name: 'Dra. Ratna Sari', group: 'Guru', className: 'Guru', status: 'Dinas Luar', time: '08:00', source: 'Input TU' },
-  { id: 'PRS-002', date: '2026-12-23', name: 'Aditya Pratama', group: 'Siswa', className: 'X-RPL.1', status: 'Sakit', time: '—', source: 'Input TU' },
-  { id: 'PRS-003', date: '2026-12-22', name: 'Asep Hidayat', group: 'Guru', className: 'Guru', status: 'Hadir', time: '07:05', source: 'Fingerprint' }
-];
+
+function currentMonthInput() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+}
 
 function formatDate(value) {
   if (!value) return '—';
@@ -288,23 +302,30 @@ function DetailModal({ title, subtitle, children, onClose, footer }) {
 }
 
 export default function StaffTUPage() {
-  const { user } = useAuth();
+  const { user, token } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const activeModule = searchParams.get('module') || '';
   const selected = useMemo(() => MODULES.find((item) => item.id === activeModule), [activeModule]);
-  const [students, setStudents] = useState(() => readStudentMasterPreview(INITIAL_STUDENTS));
-  const [teachers, setTeachers] = useState(() => readGtkDirectoryPreview(INITIAL_TEACHERS));
-  const [tuTasks, setTuTasks] = useState(readTuTaskPreview);
-  const [mutations, setMutations] = useState(() => readStaffTuCollection(MUTATIONS_STORAGE_KEY, INITIAL_MUTATIONS));
-  const [letters, setLetters] = useState(INITIAL_LETTERS);
-  const [assets, setAssets] = useState(INITIAL_ASSETS);
-  const [applicants, setApplicants] = useState(() => readStaffTuCollection(APPLICANTS_STORAGE_KEY, INITIAL_APPLICANTS));
-  const [roomBookings, setRoomBookings] = useState(INITIAL_ROOM_BOOKINGS);
-  const [attendanceRecords, setAttendanceRecords] = useState(INITIAL_ATTENDANCE);
-  const [attendanceMonth, setAttendanceMonth] = useState('2026-12');
+  const [students, setStudents] = useState([]);
+  const [studentClasses, setStudentClasses] = useState([]);
+  const [studentDataStatus, setStudentDataStatus] = useState('loading');
+  const [studentDataError, setStudentDataError] = useState('');
+  const [teachers, setTeachers] = useState([]);
+  const [gtkStatus, setGtkStatus] = useState('loading');
+  const [gtkError, setGtkError] = useState('');
+  const { items: tuTasks, setItems: setTuTasks, status: tasksStatus, error: tasksError } = useSheetCollection('stafftu.tasks', token);
+  const { items: mutations, setItems: setMutations, error: mutationsError } = useSheetCollection('stafftu.mutations', token);
+  const { items: letters, setItems: setLetters, error: lettersError } = useSheetCollection('stafftu.letters', token);
+  const { items: applicants, setItems: setApplicants, refresh: refreshApplicants, error: applicantsError } = useSheetCollection('stafftu.applicants', token);
+  const { items: studentDocumentRecords, setItems: setStudentDocumentRecords, status: documentsStatus, error: documentsError } = useSheetCollection('stafftu.documents', token);
+  const { items: bookRecords, setItems: setBookRecords, status: booksStatus, error: booksError } = useSheetCollection('stafftu.books', token);
+  const { items: attendanceRecords, setItems: setAttendanceRecords, error: attendanceError } = useSheetCollection('stafftu.attendance', token);
+  const { items: assets, setItems: setAssets, status: assetsStatus, error: assetsError } = useSheetCollection('stafftu.assets', token);
+  const { items: roomBookings, setItems: setRoomBookings, status: roomBookingsStatus, error: roomBookingsError } = useSheetCollection('stafftu.roomBookings', token);
+  const [attendanceMonth, setAttendanceMonth] = useState(currentMonthInput);
   const [attendanceCategory, setAttendanceCategory] = useState('Semua');
   const [assetTab, setAssetTab] = useState('barang');
-  const [bookType, setBookType] = useState('induk');
+  const [bookType, setBookType] = useState('pelajaran');
   const [masterTab, setMasterTab] = useState('siswa');
   const [letterTab, setLetterTab] = useState('Keluar');
   const [query, setQuery] = useState('');
@@ -314,67 +335,85 @@ export default function StaffTUPage() {
   const [notice, setNotice] = useState('');
   const [assetCategory, setAssetCategory] = useState('Semua');
   const [applicantFilter, setApplicantFilter] = useState('Semua');
-
-  useEffect(() => {
-    if (!writeStudentMasterPreview(students)) {
-      showNotice('Data induk siswa belum dapat disimpan pada penyimpanan preview browser.');
+  const studentFormFields = useMemo(() => MASTER_FIELDS.siswa.map((field) => {
+    if (field.name === 'classId') {
+      return {
+        ...field,
+        options: studentClasses.map((item) => ({
+          value: item.classId,
+          label: `${item.className} · ${item.majorCode || item.majorName || 'Tanpa jurusan'}${item.isActive ? '' : ' (Nonaktif)'}`
+        }))
+      };
     }
-  }, [students]);
-
-  useEffect(() => {
-    if (!writeGtkDirectoryPreview(teachers)) {
-      showNotice('Data GTK belum dapat dibagikan ke modul lain pada browser ini.');
+    if (field.name === 'status') {
+      return { ...field, options: [{ value: 'Aktif', label: 'Aktif' }] };
     }
-  }, [teachers]);
+    return field;
+  }), [studentClasses]);
+
+  function buildGtkFormFields(record = {}) {
+    const selectedUserId = String(record.linkedUserId || record.userId || '');
+    const availableAccounts = teachers.filter((item) =>
+      item.userId && Array.isArray(item.roles) && item.roles.length &&
+      (item.source === 'Users' || String(item.userId) === selectedUserId)
+    );
+    const uniqueAccounts = Array.from(new Map(availableAccounts.map((item) => [String(item.userId), item])).values());
+    return [
+      ...MASTER_FIELDS.guru,
+      {
+        name: 'linkedUserId',
+        label: 'Akun login',
+        type: 'select',
+        allowEmpty: true,
+        options: uniqueAccounts.map((item) => ({
+          value: String(item.userId),
+          label: String(item.username || item.fullName || item.userId) + ' · ' + (item.roles || []).join(', ') + (item.accountStatus === 'Nonaktif' ? ' (Nonaktif)' : '')
+        }))
+      }
+    ];
+  }
 
   useEffect(() => {
-    const refreshTasks = () => setTuTasks(readTuTaskPreview());
-    window.addEventListener('storage', refreshTasks);
-    window.addEventListener('siakad:tu-tasks-updated', refreshTasks);
-    return () => {
-      window.removeEventListener('storage', refreshTasks);
-      window.removeEventListener('siakad:tu-tasks-updated', refreshTasks);
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!writeStaffTuCollection(MUTATIONS_STORAGE_KEY, mutations)) {
-      showNotice('Data mutasi belum dapat disimpan pada penyimpanan browser.');
+    let active = true;
+    if (!token) {
+      setStudentDataStatus('error');
+      setStudentDataError('Sesi login tidak tersedia. Silakan login ulang.');
+      return () => { active = false; };
     }
-  }, [mutations]);
+    setStudentDataStatus('loading');
+    setStudentDataError('');
+    api.staffTuStudents(token).then((result) => {
+      if (!active) return;
+      const classes = Array.isArray(result?.classes) ? result.classes : [];
+      const records = Array.isArray(result?.records) ? result.records : [];
+      setStudentClasses(classes);
+      setStudents(records.map((record) => mapStaffTuStudent(record, classes)));
+      setStudentDataStatus('ready');
+    }).catch((error) => {
+      if (!active) return;
+      setStudents([]);
+      setStudentClasses([]);
+      setStudentDataError(error.message || 'Data siswa gagal dimuat.');
+      setStudentDataStatus('error');
+    });
+    return () => { active = false; };
+  }, [token]);
 
   useEffect(() => {
-    if (!writeStaffTuCollection(APPLICANTS_STORAGE_KEY, applicants)) {
-      showNotice('Data PPDB/SPMB belum dapat disimpan pada penyimpanan browser.');
-    }
-  }, [applicants]);
+    let active = true;
+    if (!token) { setGtkStatus('error'); setGtkError('Sesi login tidak tersedia.'); return () => { active = false; }; }
+    setGtkStatus('loading'); setGtkError('');
+    api.staffTuGtk(token).then((result) => {
+      if (!active) return;
+      setTeachers((result?.records || []).map((item) => ({ ...item, id:item.id || item.userId, status:item.status || (item.isActive ? 'Aktif' : 'Nonaktif'), role:item.role || (item.roles || []).join(', ') })));
+      setGtkStatus('ready');
+    }).catch((error) => { if (!active) return; setTeachers([]); setGtkError(error.message || 'Data GTK gagal dimuat.'); setGtkStatus('error'); });
+    return () => { active = false; };
+  }, [token]);
 
-  useEffect(() => {
-    const refreshApprovals = () => {
-      const approvals = readAdminApprovalPreview().filter((item) => item.source === 'staff-tu');
-      const byId = new Map(approvals.map((item) => [item.id, item]));
-      setMutations((items) => items.map((item) => {
-        const approval = byId.get(item.id);
-        return approval ? { ...item, status: approval.status, approvalNote: approval.decisionNote || '' } : item;
-      }));
-      setApplicants((items) => items.map((item) => {
-        const approval = byId.get(item.id);
-        return approval ? { ...item, status: approval.status, approvalNote: approval.decisionNote || '' } : item;
-      }));
-    };
-    refreshApprovals();
-    window.addEventListener('storage', refreshApprovals);
-    window.addEventListener('siakad:approval-updated', refreshApprovals);
-    return () => {
-      window.removeEventListener('storage', refreshApprovals);
-      window.removeEventListener('siakad:approval-updated', refreshApprovals);
-    };
-  }, []);
 
   const allCount = students.length + teachers.length;
-  const waitingMutations = mutations.filter((item) => item.status === 'Menunggu Verifikasi').length;
   const unfinishedApplicants = applicants.filter((item) => !['Terverifikasi', 'Diterima'].includes(item.status)).length;
-  const damagedAssets = assets.filter((item) => item.condition !== 'Baik').length;
   const draftLetters = letters.filter((item) => item.status === 'Draft').length;
 
   function openModule(id) {
@@ -400,83 +439,258 @@ export default function StaffTUPage() {
   async function saveForm(values) {
     const current = modal;
     if (!current) return;
-    const id = current.record?.id || current.prefix + '-' + String(Date.now()).slice(-5);
-    const record = { ...current.record, ...values, id };
-    if (current.kind === 'student') setStudents((items) => current.mode === 'edit' ? items.map((item) => item.id === id ? record : item) : [record, ...items]);
-    if (current.kind === 'teacher' || current.kind === 'gtk') setTeachers((items) => current.mode === 'edit' ? items.map((item) => item.id === id ? record : item) : [record, ...items]);
-    if (current.kind === 'mutation') {
-      const mutation = { ...record, status: 'Menunggu Persetujuan Kepala TU' };
-      setMutations((items) => current.mode === 'edit' ? items.map((item) => item.id === id ? mutation : item) : [mutation, ...items]);
-      const approval = {
-        id, module: 'persetujuan', requestType: 'mutasi', source: 'staff-tu',
-        title: mutation.type + ' · ' + mutation.student,
-        owner: 'Staf TU', unit: 'Mutasi Siswa', date: mutation.date, due: mutation.date,
-        priority: 'Normal', status: 'Menunggu Persetujuan Kepala TU',
-        detail: mutation.reason || 'Pengajuan mutasi siswa dari Staf TU.',
-        student: mutation.student, nis: mutation.nis, className: mutation.className,
-        type: mutation.type, destination: mutation.destination, reason: mutation.reason || ''
+    if (current.kind === 'student') {
+      const payload = {
+        nis: String(values.nis || '').trim(),
+        nisn: String(values.nisn || '').trim(),
+        fullName: String(values.fullName || '').trim(),
+        gender: String(values.gender || '').toUpperCase(),
+        classId: String(values.classId || ''),
+        isActive: values.status === 'Aktif'
       };
-      if (!upsertAdminApprovalPreview(approval)) showNotice('Pengajuan mutasi gagal dikirim ke Kepala TU. Coba simpan kembali.');
+      const result = current.mode === 'edit'
+        ? await api.updateStaffTuStudent(current.record.studentId || current.record.id, payload, token)
+        : await api.createStaffTuStudent(payload, token);
+      const savedStudent = mapStaffTuStudent(result?.record || result, studentClasses);
+      setStudents((items) => current.mode === 'edit'
+        ? items.map((item) => String(item.id) === String(savedStudent.id) ? savedStudent : item)
+        : [savedStudent, ...items]);
+      setModal(null);
+      showNotice(current.mode === 'edit' ? 'Data siswa berhasil diperbarui.' : 'Data siswa berhasil ditambahkan.');
+      return;
     }
-    if (current.kind === 'letter') setLetters((items) => current.mode === 'edit' ? items.map((item) => item.id === id ? record : item) : [record, ...items]);
-    if (current.kind === 'asset') setAssets((items) => current.mode === 'edit' ? items.map((item) => item.id === id ? record : item) : [record, ...items]);
-    if (current.kind === 'roomBooking') setRoomBookings((items) => current.mode === 'edit' ? items.map((item) => item.id === id ? record : item) : [record, ...items]);
-    if (current.kind === 'attendance') setAttendanceRecords((items) => current.mode === 'edit' ? items.map((item) => item.id === id ? record : item) : [{ ...record, source: 'Input TU' }, ...items]);
+    if (current.kind === 'acceptApplicant') {
+      const accepted = await api.acceptStaffTuApplicant(current.record.id, values.classId, token);
+      if (!accepted?.student || !accepted?.applicant) throw new Error('Server belum mengembalikan data siswa hasil penerimaan.');
+      const newStudent = mapStaffTuStudent(accepted.student, studentClasses);
+      setStudents((items) => items.some((item) => String(item.id) === String(newStudent.id) || String(item.nis) === String(newStudent.nis))
+        ? items.map((item) => String(item.id) === String(newStudent.id) ? newStudent : item)
+        : [newStudent, ...items]);
+      setModal(null);
+      setDetail(null);
+      const refreshResult = await refreshApplicants();
+      showNotice(refreshResult?.ok === false
+        ? 'Siswa ' + newStudent.fullName + ' masuk Data Master dengan NIS ' + newStudent.nis + '. Daftar SPMB belum berhasil dimuat ulang.'
+        : 'Siswa ' + newStudent.fullName + ' masuk Data Master dengan NIS ' + newStudent.nis + ' dan kelas ' + newStudent.className + '.');
+      return;
+    }
+    const id = current.record?.id || current.prefix + '-' + String(Date.now());
+    const record = { ...current.record, ...values, id };
+    if (current.kind === 'teacher' || current.kind === 'gtk') {
+      const uploadedFiles = [];
+      const oldAppointmentDocument = current.record?.appointmentDocument || null;
+      const oldEducationDocument = current.record?.educationDocument || null;
+      let appointmentDocument = oldAppointmentDocument;
+      let educationDocument = oldEducationDocument;
+      let saved;
+      try {
+        if (isBrowserFile(values.appointmentFile)) {
+          appointmentDocument = await uploadStaffTuDocument(values.appointmentFile, token);
+          uploadedFiles.push(appointmentDocument);
+        }
+        if (isBrowserFile(values.educationFile)) {
+          educationDocument = await uploadStaffTuDocument(values.educationFile, token);
+          uploadedFiles.push(educationDocument);
+        }
+        const payload = {
+          id,
+          linkedUserId: String(Object.prototype.hasOwnProperty.call(values, 'linkedUserId') ? values.linkedUserId : (current.record?.linkedUserId || current.record?.userId || '')).trim(),
+          nik: String(values.nik || '').trim(),
+          nip: String(values.nip || '').trim(),
+          nuptk: String(values.nuptk || '').trim(),
+          fullName: String(values.fullName || '').trim(),
+          gender: String(values.gender || '').toUpperCase(),
+          role: String(values.role || '').trim(),
+          birthPlace: String(values.birthPlace || '').trim(),
+          birthDate: String(values.birthDate || ''),
+          education: String(values.education || '').trim(),
+          appointmentDate: String(values.appointmentDate || ''),
+          phone: String(values.phone || '').trim(),
+          appointmentDocument: appointmentDocument,
+          educationDocument: educationDocument,
+          appointmentFile: appointmentDocument?.name || current.record?.appointmentFile || '',
+          educationFile: educationDocument?.name || current.record?.educationFile || '',
+          status: String(values.status || 'Aktif')
+        };
+        saved = await api.saveStaffTuGtkProfile(payload, token);
+      } catch (error) {
+        await Promise.allSettled(uploadedFiles.map((item) => api.deleteStaffTuDocument(item.fileId, token)));
+        throw error;
+      }
+      const savedProfile = {
+        ...current.record, ...(saved?.record || {}),
+        id: saved?.record?.id || id,
+        linkedUserId: String(Object.prototype.hasOwnProperty.call(values, 'linkedUserId') ? values.linkedUserId : (current.record?.linkedUserId || current.record?.userId || '')).trim(),
+        status: String(values.status || 'Aktif'),
+        role: String(values.role || '').trim(),
+        appointmentDocument: appointmentDocument,
+        educationDocument: educationDocument
+      };
+      setTeachers((items) => {
+        const index = items.findIndex((item) =>
+          String(item.id || item.userId) === String(savedProfile.id) ||
+          (savedProfile.linkedUserId && String(item.userId || item.linkedUserId) === String(savedProfile.linkedUserId))
+        );
+        if (index < 0) return [savedProfile, ...items];
+        return items.map((item, itemIndex) => itemIndex === index ? { ...item, ...savedProfile } : item);
+      });
+      setModal(null);
+      const replacedFileIds = [];
+      if (uploadedFiles.length && oldAppointmentDocument?.fileId && appointmentDocument?.fileId !== oldAppointmentDocument.fileId) replacedFileIds.push(oldAppointmentDocument.fileId);
+      if (uploadedFiles.length && oldEducationDocument?.fileId && educationDocument?.fileId !== oldEducationDocument.fileId) replacedFileIds.push(oldEducationDocument.fileId);
+      const retainedReplacedFiles = await cleanupReplacedStaffTuDocuments(replacedFileIds, token);
+      const retainedNotice = retainedReplacedFiles
+        ? ' ' + retainedReplacedFiles + ' berkas lama tetap disimpan karena masih dirujuk data lain atau penghapusannya perlu diperiksa.'
+        : '';
+      try {
+        const refreshed = await api.staffTuGtk(token);
+        setTeachers((refreshed?.records || []).map((item) => ({
+          ...item, id: item.id || item.userId,
+          status: item.status || (item.isActive ? 'Aktif' : 'Nonaktif'),
+          role: item.role || (item.roles || []).join(', ')
+        })));
+        setGtkError('');
+        setGtkStatus('ready');
+        showNotice((current.mode === 'edit' ? 'Data GTK dan berkasnya berhasil diperbarui.' : 'Data GTK dan berkasnya berhasil disimpan.') + retainedNotice);
+      } catch (refreshError) {
+        setGtkError(refreshError.message || 'Data GTK tersimpan, tetapi daftar belum berhasil dimuat ulang.');
+        setGtkStatus('ready');
+        showNotice('Data GTK sudah tersimpan. Daftar belum berhasil dimuat ulang; coba muat ulang menu.' + retainedNotice);
+      }
+      return;
+    }
+    if (current.kind === 'mutation') {
+      const mutation = {
+        id,
+        date: String(values.date || ''),
+        type: String(values.type || ''),
+        student: String(values.student || values.studentName || '').trim(),
+        studentName: String(values.student || values.studentName || '').trim(),
+        nis: String(values.nis || '').trim(),
+        className: String(values.className || '').trim(),
+        destination: String(values.destination || '').trim(),
+        reason: String(values.reason || '').trim()
+      };
+      const result = await setMutations((items) => current.mode === 'edit'
+        ? items.map((item) => item.id === id ? mutation : item)
+        : [mutation, ...items]);
+      if (!result?.ok) return;
+    }
+    if (current.kind === 'letter') {
+      const result = await setLetters((items) => current.mode === 'edit' ? items.map((item) => item.id === id ? record : item) : [record, ...items]);
+      if (!result?.ok) return;
+    }
+    if (current.kind === 'book') {
+      const result = await setBookRecords((items) => current.mode === 'edit' ? items.map((item) => item.id === id ? record : item) : [record, ...items]);
+      if (!result?.ok) return;
+    }
+    if (current.kind === 'attendance') {
+      const result = await setAttendanceRecords((items) => current.mode === 'edit' ? items.map((item) => item.id === id ? { ...record, source: 'Input TU' } : item) : [{ ...record, source: 'Input TU' }, ...items]);
+      if (!result?.ok) return;
+    }
+    if (current.kind === 'asset') {
+      const result = await setAssets((items) => current.mode === 'edit' ? items.map((item) => item.id === id ? record : item) : [record, ...items]);
+      if (!result?.ok) return;
+    }
+    if (current.kind === 'roomBooking') {
+      const result = await setRoomBookings((items) => current.mode === 'edit' ? items.map((item) => item.id === id ? record : item) : [record, ...items]);
+      if (!result?.ok) return;
+    }
     if (current.kind === 'applicant') {
-      const docs = {
-        kk: Boolean(values.kk || values.kkFile?.name),
-        akta: Boolean(values.akta || values.aktaFile?.name),
-        ijazah: Boolean(values.ijazah || values.ijazahFile?.name),
-        photo: Boolean(values.photo)
-      };
-      const applicant = {
-        ...record,
-        docFiles: {
-          kk: values.kkFile?.name ? { name: values.kkFile.name } : null,
-          akta: values.aktaFile?.name ? { name: values.aktaFile.name } : null,
-          ijazah: values.ijazahFile?.name ? { name: values.ijazahFile.name } : null
-        },
-        docs,
-        status: Object.values(docs).every(Boolean) ? 'Siap Diajukan' : 'Perlu Dilengkapi'
-      };
-      delete applicant.kk; delete applicant.akta; delete applicant.ijazah; delete applicant.photo;
-      delete applicant.kkFile; delete applicant.aktaFile; delete applicant.ijazahFile;
-      setApplicants((items) => current.mode === 'edit' ? items.map((item) => item.id === id ? applicant : item) : [applicant, ...items]);
+      const uploadedFiles = [];
+      const existingDocFiles = current.record?.docFiles || {};
+      const savedDocFiles = {};
+      try {
+        for (const [key, fieldName] of [['kk', 'kkFile'], ['akta', 'aktaFile'], ['ijazah', 'ijazahFile'], ['photo', 'photoFile']]) {
+          const selectedFile = values[fieldName];
+          if (isBrowserFile(selectedFile)) {
+            const uploaded = await uploadStaffTuDocument(selectedFile, token);
+            uploadedFiles.push(uploaded);
+            savedDocFiles[key] = uploaded;
+          } else {
+            savedDocFiles[key] = selectedFile?.fileId
+              ? selectedFile
+              : (existingDocFiles[key] || (selectedFile?.name ? selectedFile : null));
+          }
+        }
+        const docs = {
+          kk: Boolean(values.kk || savedDocFiles.kk?.name),
+          akta: Boolean(values.akta || savedDocFiles.akta?.name),
+          ijazah: Boolean(values.ijazah || savedDocFiles.ijazah?.name),
+          photo: Boolean(savedDocFiles.photo?.name || (current.mode === 'edit' && current.record?.docs?.photo))
+        };
+        const applicant = {
+          ...record, docFiles: savedDocFiles, documentNames: savedDocFiles, docs,
+          status: Object.values(docs).every(Boolean) ? 'Menunggu Persetujuan Kepala TU' : 'Perlu Dilengkapi'
+        };
+        delete applicant.kk; delete applicant.akta; delete applicant.ijazah; delete applicant.photo;
+        delete applicant.kkFile; delete applicant.aktaFile; delete applicant.ijazahFile; delete applicant.photoFile;
+        const result = await setApplicants((items) => current.mode === 'edit'
+          ? items.map((item) => item.id === id ? applicant : item)
+          : [applicant, ...items]);
+        if (!result?.ok) throw new Error(result?.error || 'Data pendaftar gagal disimpan.');
+        const replacedFileIds = [];
+        [['kk', 'kkFile'], ['akta', 'aktaFile'], ['ijazah', 'ijazahFile'], ['photo', 'photoFile']].forEach(([key]) => {
+          const oldFileId = existingDocFiles[key]?.fileId;
+          const newFileId = savedDocFiles[key]?.fileId;
+          if (oldFileId && oldFileId !== newFileId && newFileId) replacedFileIds.push(oldFileId);
+        });
+        const retainedReplacedFiles = await cleanupReplacedStaffTuDocuments(replacedFileIds, token);
+        if (retainedReplacedFiles) {
+          record._retainedDocumentCount = retainedReplacedFiles;
+        }
+      } catch (error) {
+        await Promise.allSettled(uploadedFiles.map((item) => api.deleteStaffTuDocument(item.fileId, token)));
+        throw error;
+      }
     }
     setModal(null);
     if (current.kind === 'mutation') {
-      showNotice('Pengajuan mutasi dikirim ke menu Persetujuan Administrasi Kepala TU.');
+      showNotice(current.mode === 'edit' ? 'Catatan mutasi berhasil diperbarui.' : 'Catatan mutasi berhasil disimpan.');
     } else {
-      showNotice(current.mode === 'edit' ? 'Perubahan tersimpan pada simulasi preview.' : 'Data ditambahkan ke simulasi preview.');
+      const savedMessage = current.mode === 'edit' ? 'Perubahan berhasil disimpan.' : 'Data berhasil ditambahkan.';
+      const retainedCount = Number(record._retainedDocumentCount || 0);
+      showNotice(savedMessage + (retainedCount
+        ? ' ' + retainedCount + ' berkas lama tetap disimpan karena masih dirujuk arsip/data lain atau penghapusannya perlu diperiksa.'
+        : ''));
     }
   }
   function startCreate(kind) {
     const map = {
-      siswa: { kind: 'student', prefix: 'S', title: 'Tambah data siswa', fields: MASTER_FIELDS.siswa },
+      siswa: { kind: 'student', prefix: 'S', title: 'Tambah data siswa', fields: studentFormFields },
       guru: { kind: 'teacher', prefix: 'G', title: 'Tambah data guru', fields: MASTER_FIELDS.guru },
-      gtk: { kind: 'gtk', prefix: 'GTK', title: 'Entri Data GTK Baru', fields: MASTER_FIELDS.guru },
-      mutation: { kind: 'mutation', prefix: 'MTS', title: 'Catat mutasi siswa', fields: MUTATION_FIELDS },
+      gtk: { kind: 'gtk', prefix: 'GTK', title: 'Entri Data GTK Baru', fields: buildGtkFormFields({}) },
+      mutation: { kind: 'mutation', prefix: 'MTS', title: 'Catat data siswa', fields: MUTATION_FIELDS },
       letter: { kind: 'letter', prefix: 'SK', title: 'Buat / catat surat', fields: LETTER_FIELDS },
       asset: { kind: 'asset', prefix: 'INV', title: 'Tambah inventaris', fields: ASSET_FIELDS },
-      applicant: { kind: 'applicant', prefix: 'PPDB', title: 'Entri Siswa Baru PPDB', fields: APPLICANT_FIELDS },
+      applicant: { kind: 'applicant', prefix: 'SPMB', title: 'Entri Siswa Baru SPMB', fields: APPLICANT_FIELDS },
       roomBooking: { kind: 'roomBooking', prefix: 'RU', title: 'Jadwalkan Peminjaman Ruangan', fields: ROOM_BOOKING_FIELDS },
       attendance: { kind: 'attendance', prefix: 'PRS', title: 'Input Keterangan Presensi', fields: ATTENDANCE_FIELDS }
     };
     const config = map[kind];
-    openForm({ ...config, mode: 'create', record: {} });
+    openForm({ ...config, mode: 'create', record: kind === 'mutation' ? { date: new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10) } : {} });
   }
 
   function editRecord(kind, record) {
     const map = {
-      siswa: { kind: 'student', title: 'Edit data siswa', fields: MASTER_FIELDS.siswa, prefix: 'S' },
-      guru: { kind: 'teacher', title: 'Edit data guru', fields: MASTER_FIELDS.guru, prefix: 'G' },
-      gtk: { kind: 'gtk', title: 'Edit data GTK', fields: MASTER_FIELDS.guru, prefix: 'GTK' },
-      mutation: { kind: 'mutation', title: 'Edit data mutasi', fields: MUTATION_FIELDS, prefix: 'MTS' },
+      siswa: {
+        kind: 'student', title: 'Edit data siswa', prefix: 'S',
+        fields: studentFormFields.map((field) => field.name === 'status' && record.status === 'Nonaktif'
+          ? { ...field, options: [{ value: 'Aktif', label: 'Aktif' }, { value: 'Nonaktif', label: 'Nonaktif' }] }
+          : field)
+      },
+      guru: { kind: 'teacher', title: 'Edit data guru', fields: MASTER_FIELDS.guru, prefix: 'G', record: { ...record, appointmentFile: record.appointmentDocument || (record.appointmentFile ? { name: record.appointmentFile } : null), educationFile: record.educationDocument || (record.educationFile ? { name: record.educationFile } : null) } },
+      gtk: { kind: 'gtk', title: 'Edit data GTK', fields: buildGtkFormFields(record), prefix: 'GTK', record: { ...record, appointmentFile: record.appointmentDocument || (record.appointmentFile ? { name: record.appointmentFile } : null), educationFile: record.educationDocument || (record.educationFile ? { name: record.educationFile } : null) } },
+      mutation: { kind: 'mutation', title: 'Edit catatan siswa', fields: MUTATION_FIELDS, prefix: 'MTS', record: {
+        ...record,
+        student: record.student || record.studentName || '',
+        type: normalizeMutationType(record.type)
+      } },
       letter: { kind: 'letter', title: 'Edit surat', fields: LETTER_FIELDS, prefix: 'SK' },
       asset: { kind: 'asset', title: 'Edit inventaris', fields: ASSET_FIELDS, prefix: 'INV' },
       roomBooking: { kind: 'roomBooking', title: 'Edit peminjaman ruangan', fields: ROOM_BOOKING_FIELDS, prefix: 'RU' },
       attendance: { kind: 'attendance', title: 'Edit rekap presensi', fields: ATTENDANCE_FIELDS, prefix: 'PRS' },
-      applicant: { kind: 'applicant', title: 'Edit data pendaftar', fields: APPLICANT_FIELDS, prefix: 'PPDB', record: { ...record, kk: record.docs?.kk, akta: record.docs?.akta, ijazah: record.docs?.ijazah, photo: record.docs?.photo, kkFile: record.docFiles?.kk, aktaFile: record.docFiles?.akta, ijazahFile: record.docFiles?.ijazah } }
+      applicant: { kind: 'applicant', title: 'Edit data pendaftar', fields: APPLICANT_FIELDS, prefix: 'SPMB', record: { ...record, kk: record.docs?.kk, akta: record.docs?.akta, ijazah: record.docs?.ijazah, kkFile: record.docFiles?.kk, aktaFile: record.docFiles?.akta, ijazahFile: record.docFiles?.ijazah, photoFile: record.docFiles?.photo } }
     };
     const config = map[kind];
     openForm({ ...config, mode: 'edit', record: config.record || record });
@@ -484,7 +698,7 @@ export default function StaffTUPage() {
 
   const visibleStudents = useMemo(() => students.filter((item) => [item.fullName, item.nis, item.nisn, item.className, item.major].join(' ').toLowerCase().includes(query.toLowerCase()) && (statusFilter === 'Semua' || item.status === statusFilter)), [students, query, statusFilter]);
   const visibleTeachers = useMemo(() => teachers.filter((item) => [item.fullName, item.nip, item.role].join(' ').toLowerCase().includes(query.toLowerCase()) && (statusFilter === 'Semua' || item.status === statusFilter)), [teachers, query, statusFilter]);
-  const visibleMutations = useMemo(() => mutations.filter((item) => [item.id, item.student, item.nis, item.type].join(' ').toLowerCase().includes(query.toLowerCase()) && (statusFilter === 'Semua' || item.status === statusFilter)), [mutations, query, statusFilter]);
+  const visibleMutations = useMemo(() => mutations.filter((item) => [item.id, item.date, item.student, item.studentName, item.nis, item.className, item.type, item.destination, item.reason].join(' ').toLowerCase().includes(query.toLowerCase())), [mutations, query]);
   const visibleLetters = useMemo(() => letters.filter((item) => item.direction === letterTab && [item.number, item.sender, item.subject].join(' ').toLowerCase().includes(query.toLowerCase()) && (statusFilter === 'Semua' || item.status === statusFilter)), [letters, letterTab, query, statusFilter]);
   const visibleAssets = useMemo(() => assets.filter((item) => [item.code, item.name, item.workshop, item.category].join(' ').toLowerCase().includes(query.toLowerCase()) && (assetCategory === 'Semua' || item.category === assetCategory) && (statusFilter === 'Semua' || item.condition === statusFilter)), [assets, query, assetCategory, statusFilter]);
   const visibleApplicants = useMemo(() => applicants.filter((item) => [item.id, item.fullName, item.nisn, item.origin, item.major].join(' ').toLowerCase().includes(query.toLowerCase()) && (applicantFilter === 'Semua' || item.status === applicantFilter)), [applicants, query, applicantFilter]);
@@ -493,7 +707,7 @@ export default function StaffTUPage() {
     const file = event.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = () => {
+    reader.onload = async () => {
       const lines = String(reader.result || '').split(/\r?\n/).filter(Boolean);
       if (lines.length < 2) { showNotice('File CSV tidak berisi baris data.'); return; }
       const delimiter = lines[0].includes(';') ? ';' : ',';
@@ -525,46 +739,29 @@ export default function StaffTUPage() {
         };
       }).filter((row) => row.date && row.name);
       if (!imported.length) { showNotice('Kolom tanggal dan nama tidak ditemukan. Periksa format CSV mesin.'); return; }
-      setAttendanceRecords((items) => [...imported, ...items]);
-      showNotice(imported.length + ' baris presensi diimpor ke simulasi preview.');
+      const result = await setAttendanceRecords((items) => [...imported, ...items]);
+      if (!result?.ok) return;
+      showNotice(imported.length + ' baris presensi berhasil diimpor.');
     };
     reader.onerror = () => showNotice('File CSV gagal dibaca.');
     reader.readAsText(file);
     event.target.value = '';
   }
 
-  function submitApplicantForApproval(record) {
+  async function submitApplicantForApproval(record) {
     const requiredDocs = ['kk', 'akta', 'ijazah', 'photo'];
     const complete = requiredDocs.every((key) => Boolean(record.docs?.[key]));
     if (!complete) {
       showNotice('Lengkapi checklist KK, Akta, Ijazah/SKL, dan pas foto terlebih dahulu.');
       return;
     }
-    const approval = {
-      id: record.id, module: 'persetujuan', requestType: 'ppdb', source: 'staff-tu',
-      title: 'Verifikasi PPDB · ' + record.fullName,
-      owner: 'Staf TU', unit: 'PPDB / SPMB', date: record.date, due: record.date,
-      priority: 'Normal', status: 'Menunggu Persetujuan Kepala TU',
-      detail: 'Pemeriksaan administrasi pendaftar PPDB/SPMB. Seluruh dokumen wajib telah dicentang oleh Staf TU.',
-      fullName: record.fullName, nisn: record.nisn, origin: record.origin, major: record.major,
-      phone: record.phone, address: record.address, docs: record.docs,
-      documentNames: record.docFiles || {}
-    };
-    if (!upsertAdminApprovalPreview(approval)) {
-      showNotice('Pengajuan PPDB/SPMB gagal dikirim ke Kepala TU. Coba kembali.');
-      return;
-    }
     const updated = { ...record, status: 'Menunggu Persetujuan Kepala TU', approvalNote: '' };
-    setApplicants((items) => items.map((item) => item.id === record.id ? updated : item));
+    const result = await setApplicants((items) => items.map((item) => item.id === record.id ? updated : item));
+    if (!result?.ok) return;
     setDetail({ kind: 'applicant', record: updated });
-    showNotice('Berkas PPDB/SPMB dikirim ke Persetujuan Administrasi Kepala TU.');
+    showNotice('Berkas SPMB dikirim untuk pemeriksaan Kepala TU.');
   }
 
-  function updateMutationStatus(record, status) {
-    setMutations((items) => items.map((item) => item.id === record.id ? { ...item, status } : item));
-    setDetail(null);
-    showNotice('Status mutasi diperbarui pada simulasi preview.');
-  }
 
   function generateNextStudentNis(dateValue) {
     const year = String(dateValue || new Date().toISOString().slice(0, 10)).slice(2, 4);
@@ -579,28 +776,57 @@ export default function StaffTUPage() {
     return candidate;
   }
 
-  function updateApplicantStatus(record, status) {
-    const generatedNis = status === 'Diterima'
-      ? (record.generatedNis || generateNextStudentNis(record.date))
-      : record.generatedNis;
-    const updated = { ...record, status, generatedNis };
-    setApplicants((items) => items.map((item) => item.id === record.id ? updated : item));
-    updateAdminApprovalPreview(record.id, { status, decisionNote: status === 'Ditolak' ? 'Pendaftaran tidak diterima oleh Staf TU.' : '' });
-    if (status === 'Diterima') {
-      setStudents((items) => items.some((item) => item.nis === generatedNis) ? items : [{
-        id: 'S-' + generatedNis, nis: generatedNis, nisn: record.nisn, fullName: record.fullName,
-        className: 'Belum ditempatkan', major: record.major, gender: record.gender || 'L', status: 'Aktif',
-        documents: { ...(record.docs || {}) }, docFiles: { ...(record.docFiles || {}) },
-        dapodikStatus: 'Siap diambil Operator'
-      }, ...items]);
+  function openApplicantAcceptance(record) {
+    const eligibleClasses = studentClasses.filter((item) =>
+      item.isActive &&
+      String(item.tingkat || '').toUpperCase() === 'X' &&
+      String(item.majorCode || '').trim().toUpperCase() === String(record.major || '').trim().toUpperCase()
+    );
+    if (!eligibleClasses.length) {
+      showNotice('Belum ada kelas X aktif untuk jurusan ' + record.major + '. Buat atau aktifkan kelasnya terlebih dahulu.');
+      return;
     }
-    setDetail(null);
-    showNotice(status === 'Diterima' ? 'Pendaftar diterima. NIS ' + generatedNis + ' dibuat pada simulasi preview.' : 'Status pendaftar diperbarui pada simulasi preview.');
+    openForm({
+      kind: 'acceptApplicant', prefix: 'SPMB', title: 'Tetapkan Kelas Siswa Baru',
+      mode: 'create', record: record,
+      fields: [{
+        name: 'classId', label: 'Kelas masuk', type: 'select', required: true,
+        options: eligibleClasses.map((item) => ({ value: item.classId, label: item.className + ' · ' + item.majorCode }))
+      }]
+    });
   }
 
-  function toggleDocument(record, key) {
+  async function updateApplicantStatus(record, status) {
+    if (status === 'Diterima') {
+      openApplicantAcceptance(record);
+      return;
+    }
+    const updated = { ...record, status };
+    const result = await setApplicants((items) => items.map((item) => item.id === record.id ? updated : item));
+    if (!result?.ok) return;
+    setDetail(null);
+    showNotice('Status pendaftar berhasil diperbarui.');
+  }
+
+  async function restoreAcceptedApplicantArchive(record) {
+    if (String(record.status || '') !== 'Diterima' || !record.studentId) return;
+    const result = await api.acceptStaffTuApplicant(
+      record.id,
+      record.assignedClassId || 'archive-backfill',
+      token
+    );
+    if (!result?.student || !result?.applicant) {
+      throw new Error('Server belum mengembalikan data siswa untuk pemeriksaan arsip.');
+    }
+    setDetail(null);
+    showNotice(result.archiveCreated
+      ? 'Arsip dokumen siswa ' + result.student.fullName + ' berhasil dipulihkan dari berkas SPMB.'
+      : 'Arsip dokumen siswa sudah tersedia. Tidak ada data yang ditimpa.');
+  }
+
+  async function toggleDocument(record, key) {
     let updatedRecord = record;
-    setApplicants((items) => items.map((item) => {
+    const result = await setApplicants((items) => items.map((item) => {
       if (item.id !== record.id) return item;
       const docs = { ...item.docs, [key]: !item.docs?.[key] };
       const complete = Object.values(docs).every(Boolean);
@@ -610,6 +836,7 @@ export default function StaffTUPage() {
       updatedRecord = { ...item, docs, status };
       return updatedRecord;
     }));
+    if (!result?.ok) return;
     setDetail((current) => current?.id === record.id ? { ...current, ...updatedRecord } : current);
   }
 
@@ -621,7 +848,7 @@ export default function StaffTUPage() {
     const url = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' }));
     const anchor = document.createElement('a');
     anchor.href = url; anchor.download = filename; anchor.click(); URL.revokeObjectURL(url);
-    showNotice('File CSV berhasil dibuat dari data simulasi.');
+    showNotice('File CSV berhasil dibuat.');
   }
 
   function moduleHeader(title, description, actionLabel, onAction, Icon = FilePlus2) {
@@ -631,9 +858,9 @@ export default function StaffTUPage() {
           <h2 className="text-base font-bold text-ink">{title}</h2>
           <p className="mt-1 text-xs leading-5 text-muted">{description}</p>
         </div>
-        <button type="button" onClick={onAction} className="button-primary min-h-10 shrink-0 gap-2">
+        {actionLabel && <button type="button" onClick={onAction} className="button-primary min-h-10 shrink-0 gap-2">
           <Icon size={16}/>{actionLabel}
-        </button>
+        </button>}
       </div>
     );
   }
@@ -654,15 +881,24 @@ export default function StaffTUPage() {
     const total = masterTab === 'siswa' ? students.length : teachers.length;
     return (
       <div className="space-y-4">
-        {moduleHeader('Data Master', 'Kelola data identitas siswa dan guru.', 'Tambah ' + (masterTab === 'siswa' ? 'Siswa' : 'Guru'), () => startCreate(masterTab), Users)}
+        {moduleHeader('Data Master', 'Kelola data identitas siswa dan guru.', 'Tambah ' + (masterTab === 'siswa' ? 'Siswa' : 'Guru'), () => {
+          if (masterTab === 'siswa' && (studentDataStatus !== 'ready' || !studentClasses.some((item) => item.isActive))) {
+            showNotice('Data siswa atau daftar kelas aktif belum tersedia.');
+            return;
+          }
+          startCreate(masterTab);
+        }, Users)}
+        {masterTab === 'siswa' && <div role="status" className={'rounded-xl border px-4 py-3 text-xs ' + (studentDataStatus === 'error' ? 'border-rose-200 bg-rose-50 text-rose-800' : 'border-blue-100 bg-blue-50 text-blue-800')}>
+          {studentDataStatus === 'loading' ? 'Memuat data siswa…' : studentDataStatus === 'error' ? 'Data siswa gagal dimuat: ' + studentDataError + ' Tidak ada data contoh yang ditampilkan.' : '' + studentClasses.length + ' kelas tersedia untuk penempatan siswa.'}
+        </div>}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="inline-flex rounded-xl border border-line bg-slate-50 p-1">
             {['siswa', 'guru'].map((tab) => <button key={tab} type="button" onClick={() => { setMasterTab(tab); setQuery(''); setStatusFilter('Semua'); }} className={'rounded-lg px-4 py-2 text-xs font-semibold ' + (masterTab === tab ? 'bg-white text-brand-700 shadow-sm' : 'text-muted')}>{tab === 'siswa' ? 'Data Siswa' : 'Data Guru'}</button>)}
           </div>
-          <button type="button" onClick={() => exportRows(masterTab === 'siswa' ? 'data-siswa-preview.csv' : 'data-guru-preview.csv', current)} className="button-secondary min-h-9 gap-2"><Download size={15}/>Ekspor CSV</button>
+          <button type="button" onClick={() => exportRows(masterTab === 'siswa' ? 'data-siswa.csv' : 'data-guru-preview.csv', current)} className="button-secondary min-h-9 gap-2"><Download size={15}/>Ekspor CSV</button>
         </div>
         <div className="rounded-2xl border border-line bg-white p-4 shadow-sm">
-          <div className="mb-3 flex flex-col gap-2 sm:flex-row">{searchBar(masterTab === 'siswa' ? 'Cari nama, NIS, NISN, atau kelas...' : 'Cari nama, NIP, atau tugas...')}<select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="field-control min-h-10 sm:w-40"><option>Semua</option><option>Aktif</option><option>{masterTab === 'siswa' ? 'Pindah' : 'Nonaktif'}</option>{masterTab === 'siswa' && <option>Lulus</option>}</select></div>
+          <div className="mb-3 flex flex-col gap-2 sm:flex-row">{searchBar(masterTab === 'siswa' ? 'Cari nama, NIS, NISN, atau kelas...' : 'Cari nama, NIP, atau tugas...')}<select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="field-control min-h-10 sm:w-40"><option>Semua</option><option>Aktif</option><option>Nonaktif</option></select></div>
           <TableWrap>
             <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr>{(masterTab === 'siswa' ? ['NIS', 'Nama siswa', 'Kelas', 'Jurusan', 'Status'] : ['NIP / NUPTK', 'Nama guru', 'Jabatan / tugas', 'No. HP', 'Status']).map((label) => <th key={label} className="px-4 py-3">{label}</th>)}<th className="px-4 py-3 text-right">Aksi</th></tr></thead>
             <tbody className="divide-y divide-line">
@@ -672,8 +908,8 @@ export default function StaffTUPage() {
               </tr>)}
             </tbody>
           </TableWrap>
-          {!current.length && <EmptyRows/>}
-          <p className="mt-3 text-xs text-muted">Menampilkan {current.length} dari {total} data contoh.</p>
+          {!current.length && <EmptyRows title={masterTab === 'siswa' && studentDataStatus === 'loading' ? 'Memuat data siswa…' : masterTab === 'siswa' && studentDataStatus === 'error' ? 'Data siswa tidak tersedia.' : undefined}/>}
+          <p className="mt-3 text-xs text-muted">Menampilkan {current.length} dari {total} {masterTab === 'siswa' ? 'data' : 'data preview'}.</p>
         </div>
       </div>
     );
@@ -682,7 +918,8 @@ export default function StaffTUPage() {
   function renderGtk() {
     return (
       <div className="space-y-4">
-        {moduleHeader('Data GTK', 'Kelola biodata guru dan tenaga kependidikan beserta berkas kepegawaiannya.', 'Entri GTK Baru', () => startCreate('gtk'), Users)}
+        {moduleHeader('Data GTK', 'Data induk guru dan tenaga kependidikan.', 'Tambah GTK', () => startCreate('gtk'), Users)}
+        {gtkStatus === 'loading' ? <div className="space-y-2">{[1,2,3,4].map((n) => <div key={n} className="h-12 animate-pulse rounded-lg bg-slate-100"/> )}</div> : gtkStatus === 'error' ? <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">{gtkError}</div> : null}
         <div className="rounded-2xl border border-line bg-white p-4 shadow-sm">
           <div className="mb-3 flex flex-col gap-2 sm:flex-row">
             {searchBar('Cari nama, NIK, NIP, NUPTK, atau jabatan...')}
@@ -690,15 +927,17 @@ export default function StaffTUPage() {
             <button type="button" onClick={() => exportRows('data-gtk-preview.csv', teachers)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button>
           </div>
           <TableWrap>
-            <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr>{['NIK','NIP / NUPTK','Nama GTK','Pendidikan','Jabatan','Berkas SK','Status','Aksi'].map((x) => <th key={x} className="px-4 py-3">{x}</th>)}</tr></thead>
-            <tbody className="divide-y divide-line">{teachers.filter((item) => [item.nik,item.nip,item.nuptk,item.fullName,item.role].join(' ').toLowerCase().includes(query.toLowerCase()) && (statusFilter === 'Semua' || item.status === statusFilter)).map((item) => <tr key={item.id} className="hover:bg-slate-50/70">
-              <td className="px-4 py-3 text-xs">{item.nik || '—'}</td><td className="px-4 py-3 text-xs">{item.nip || '—'}<p className="text-[11px] text-muted">NUPTK {item.nuptk || '—'}</p></td>
-              <td className="px-4 py-3 font-semibold text-ink">{item.fullName}</td><td className="px-4 py-3">{item.education || '—'}</td><td className="px-4 py-3">{item.role}</td>
-              <td className="px-4 py-3 text-xs">{item.appointmentFile?.name || 'Belum diunggah'}</td><td className="px-4 py-3"><StatusPill value={item.status}/></td>
-              <td className="px-4 py-3 text-right"><button type="button" onClick={() => editRecord('gtk', item)} className="icon-button" title="Edit data GTK"><Pencil size={16}/></button></td>
+            <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr>{['Nama GTK','NIP / NUPTK','Jabatan / Tugas','Akun Login','Status','Aksi'].map((x) => <th key={x} className="px-4 py-3">{x}</th>)}</tr></thead>
+            <tbody className="divide-y divide-line">{teachers.filter((item) => [item.username,item.fullName,item.nik,item.nip,item.nuptk,item.role].join(' ').toLowerCase().includes(query.toLowerCase()) && (statusFilter === 'Semua' || item.status === statusFilter)).map((item) => <tr key={item.id} className="hover:bg-slate-50/70">
+              <td className="px-4 py-3"><div className="font-semibold text-ink">{item.fullName}</div><div className="text-xs text-muted">{item.nik || 'NIK belum diisi'}</div></td>
+              <td className="px-4 py-3 text-xs">{[item.nip, item.nuptk].filter(Boolean).join(' / ') || '—'}</td>
+              <td className="px-4 py-3">{item.role || (item.roles || []).join(', ') || '—'}</td>
+              <td className="px-4 py-3 text-xs">{item.username || 'Belum ditautkan'}</td>
+              <td className="px-4 py-3"><StatusPill value={item.status}/></td>
+              <td className="px-4 py-3"><button type="button" onClick={() => editRecord('gtk', item)} className="icon-button" title="Edit data GTK"><Pencil size={16}/></button></td>
             </tr>)}</tbody>
           </TableWrap>
-          {!teachers.length && <EmptyRows/>}
+          {gtkStatus === 'ready' && !teachers.length && <EmptyRows title="Belum ada akun guru atau pegawai."/>}
         </div>
       </div>
     );
@@ -751,39 +990,45 @@ export default function StaffTUPage() {
   }
 
   function renderBooks() {
-    const books = {
-      induk: { title:'Buku Induk Siswa', rows:students.map((item)=>({NIS:item.nis,NISN:item.nisn,Nama:item.fullName,Kelas:item.className,Jurusan:item.major,Status:item.status})) },
-      mutasi: { title:'Buku Mutasi Siswa', rows:mutations.map((item)=>({Nomor:item.id,Tanggal:item.date,Nama:item.student,NIS:item.nis,Jenis:item.type,Tujuan:item.destination,Status:item.status})) },
-      agenda: { title:'Buku Agenda Surat', rows:letters.map((item)=>({Nomor:item.number,Tanggal:item.date,Arah:item.direction,Jenis:item.category,Perihal:item.subject,Status:item.status})) },
-      inventaris: { title:'Buku Inventaris Sarpras', rows:assets.map((item)=>({Kode:item.code,Nama:item.name,Kategori:item.category,Lokasi:item.workshop,Jumlah:item.quantity,Kondisi:item.condition})) }
-    };
-    const selectedBook=books[bookType];
-    const rows=selectedBook.rows.filter((item)=>Object.values(item).join(' ').toLowerCase().includes(query.toLowerCase()));
+    const rows = bookRecords.filter((item) =>
+      [item.code, item.title, item.subject, item.author, item.location, item.condition].join(' ').toLowerCase().includes(query.toLowerCase())
+    );
     return (
       <div className="space-y-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div><h2 className="text-base font-bold text-ink">Rekap Buku Administrasi</h2></div>
-          <div className="flex flex-wrap gap-2"><button type="button" onClick={()=>exportRows('rekap-'+bookType+'-preview.csv',rows)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button><button type="button" onClick={()=>window.print()} className="button-secondary min-h-10 gap-2"><FileText size={15}/>Cetak</button></div>
-        </div>
+        {moduleHeader('Rekap Buku Pelajaran', 'Kelola koleksi, distribusi, dan ketersediaan buku pelajaran.', 'Tambah Buku', () => openForm({ kind: 'book', prefix: 'BKU', title: 'Tambah Buku Pelajaran', mode: 'create', fields: BOOK_FIELDS }), BookOpen)}
         <section className="rounded-2xl border border-line bg-white p-4 shadow-sm">
-          <div className="mb-3 grid gap-2 sm:grid-cols-[260px_1fr]"><label className="block"><span className="form-label">Jenis buku</span><select value={bookType} onChange={(event)=>{setBookType(event.target.value);setQuery('');}} className="field-control min-h-10"><option value="induk">Buku Induk Siswa</option><option value="mutasi">Buku Mutasi Siswa</option><option value="agenda">Buku Agenda Surat</option><option value="inventaris">Buku Inventaris Sarpras</option></select></label>{searchBar('Cari data dalam buku...')}</div>
-          <TableWrap><thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr>{Object.keys(rows[0]||selectedBook.rows[0]||{}).map((key)=><th key={key} className="px-4 py-3">{key}</th>)}</tr></thead><tbody className="divide-y divide-line">{rows.map((item,index)=><tr key={index}>{Object.values(item).map((value,i)=><td key={i} className="px-4 py-3">{value||'—'}</td>)}</tr>)}</tbody></TableWrap>
-          {!rows.length&&<EmptyRows/>}
+          <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            {searchBar('Cari judul, penulis, mata pelajaran, atau kode buku...')}
+            <button type="button" onClick={() => exportRows('rekap-buku-pelajaran.csv', rows)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button>
+          </div>
+          <TableWrap>
+            <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr>{['Kode Buku','Judul Buku','Mata Pelajaran','Penulis','Jumlah','Kondisi','Lokasi','Aksi'].map((key)=><th key={key} className="px-4 py-3">{key}</th>)}</tr></thead>
+            <tbody className="divide-y divide-line">
+              {rows.map((item) => <tr key={item.id} className="hover:bg-slate-50/70">
+                <td className="px-4 py-3 text-xs font-semibold text-muted">{item.code}</td>
+                <td className="px-4 py-3 font-semibold text-ink">{item.title}</td>
+                <td className="px-4 py-3">{item.subject}</td>
+                <td className="px-4 py-3">{item.author || '—'}</td>
+                <td className="px-4 py-3 tabular-nums">{item.quantity ?? 0}</td>
+                <td className="px-4 py-3"><StatusPill value={item.condition || 'Belum diperiksa'}/></td>
+                <td className="px-4 py-3">{item.location || '—'}</td>
+                <td className="px-4 py-3 text-right"><button type="button" onClick={() => openForm({ kind: 'book', prefix: 'BKU', title: 'Edit Buku Pelajaran', mode: 'edit', fields: BOOK_FIELDS, record: item })} className="icon-button" title="Edit buku"><Pencil size={16}/></button></td>
+              </tr>)}
+            </tbody>
+          </TableWrap>
+          {!rows.length && <EmptyRows title={booksStatus === 'loading' ? 'Memuat koleksi buku…' : 'Belum ada data koleksi buku pelajaran.'}/>}
         </section>
       </div>
     );
   }
 
-  function updateTuTaskStatus(task, nextStatus) {
+  async function updateTuTaskStatus(task, nextStatus) {
     const updated = tuTasks.map((item) => item.id === task.id
       ? { ...item, status: nextStatus, updatedAt: new Date().toISOString(), lastUpdatedBy: user?.fullName || user?.name || user?.username || 'Staf TU' }
       : item);
-    setTuTasks(updated);
-    if (!writeTuTaskPreview(updated)) {
-      showNotice('Status tugas belum dapat disimpan. Periksa ruang penyimpanan browser.');
-      return;
-    }
-    showNotice(nextStatus === 'Berjalan' ? 'Tugas dimulai.' : 'Pekerjaan dikirim untuk pemeriksaan Kepala TU.');
+    const result = await setTuTasks(updated);
+    if (!result?.ok) return;
+    showNotice(nextStatus === 'Berjalan' ? 'Tugas berhasil diperbarui.' : 'Pekerjaan dikirim untuk pemeriksaan Kepala TU.');
   }
 
   function renderTuTasks() {
@@ -819,11 +1064,40 @@ export default function StaffTUPage() {
   function renderMutations() {
     return (
       <div className="space-y-4">
-        {moduleHeader('Mutasi Siswa', 'Catat perpindahan siswa dan tindak lanjuti berkas administrasinya.', 'Catat Mutasi', () => startCreate('mutation'), ArrowLeftRight)}
+        {moduleHeader('Mutasi Siswa', 'Catat murid baru, pindah masuk, pindah keluar, dan keluar sekolah.', 'Tambah Data', () => startCreate('mutation'), ArrowLeftRight)}
+        {mutationsError && <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">{mutationsError}</div>}
         <div className="rounded-2xl border border-line bg-white p-4 shadow-sm">
-          <div className="mb-3 flex flex-col gap-2 sm:flex-row">{searchBar('Cari nama siswa atau nomor mutasi...')}<select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="field-control min-h-10 sm:w-52"><option>Semua</option><option>Menunggu Persetujuan Kepala TU</option><option>Disetujui</option><option>Perlu Dilengkapi</option><option>Ditolak</option></select></div>
-          <TableWrap><thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr>{['Nomor', 'Tanggal', 'Siswa', 'Jenis', 'Tujuan / asal', 'Status', 'Aksi'].map((x) => <th key={x} className="px-4 py-3">{x}</th>)}</tr></thead><tbody className="divide-y divide-line">{visibleMutations.map((item) => <tr key={item.id} className="hover:bg-slate-50/70"><td className="px-4 py-3 text-xs font-semibold text-slate-500">{item.id}</td><td className="px-4 py-3 whitespace-nowrap">{formatDate(item.date)}</td><td className="px-4 py-3 font-semibold text-ink">{item.student}<p className="text-[11px] font-normal text-muted">{item.nis} · {item.className}</p></td><td className="px-4 py-3">{item.type}</td><td className="px-4 py-3">{item.destination}</td><td className="px-4 py-3"><StatusPill value={item.status}/></td><td className="px-4 py-3 text-right"><button type="button" onClick={() => setDetail({ kind: 'mutation', record: item })} className="button-secondary min-h-8 gap-1 px-2.5 text-xs">Proses <ChevronRight size={13}/></button></td></tr>)}</tbody></TableWrap>
-          {!visibleMutations.length && <EmptyRows/>}
+          <div className="mb-3">{searchBar('Cari nama, NIS, tanggal, atau jenis pencatatan...')}</div>
+          <TableWrap>
+            <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+              <tr>{['Tanggal', 'Nama Siswa', 'NIS', 'Kelas', 'Jenis', 'Sekolah Asal / Tujuan', 'Keterangan', 'Aksi'].map((label) => <th key={label} className="px-4 py-3">{label}</th>)}</tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {visibleMutations.map((item) => (
+                <tr key={item.id} className="hover:bg-slate-50/70">
+                  <td className="whitespace-nowrap px-4 py-3">{formatDate(item.date)}</td>
+                  <td className="px-4 py-3 font-semibold text-ink">{item.student || item.studentName || '—'}</td>
+                  <td className="px-4 py-3 tabular-nums">{item.nis || '—'}</td>
+                  <td className="px-4 py-3">{item.className || '—'}</td>
+                  <td className="px-4 py-3">{normalizeMutationType(item.type) || '—'}</td>
+                  <td className="px-4 py-3">{item.destination || '—'}</td>
+                  <td className="max-w-[260px] whitespace-normal px-4 py-3">{item.reason || '—'}</td>
+                  <td className="whitespace-nowrap px-4 py-3">
+                    <div className="flex items-center gap-1">
+                      <button type="button" onClick={() => editRecord('mutation', item)} className="icon-button" title="Edit catatan"><Pencil size={15}/></button>
+                      <button type="button" onClick={async () => {
+                        if (!window.confirm('Hapus catatan mutasi siswa ini?')) return;
+                        const result = await setMutations((items) => items.filter((row) => String(row.id) !== String(item.id)));
+                        if (!result?.ok) showNotice(result?.error || 'Catatan gagal dihapus.');
+                        else showNotice('Catatan berhasil dihapus.');
+                      }} className="icon-button text-rose-600" title="Hapus catatan"><Trash2 size={15}/></button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+              {!visibleMutations.length && <tr><td colSpan={8}><EmptyRows title="Belum ada catatan mutasi siswa."/></td></tr>}
+            </tbody>
+          </TableWrap>
         </div>
       </div>
     );
@@ -832,7 +1106,7 @@ export default function StaffTUPage() {
   function renderLetters() {
     return (
       <div className="space-y-4">
-        {moduleHeader('Surat Menyurat', 'Pencatatan surat masuk, surat keluar, dan status pengiriman.', 'Tambah Surat', () => { const today = '2026-12-21'; openForm({ kind: 'letter', prefix: letterTab === 'Masuk' ? 'SM' : 'SK', title: letterTab === 'Masuk' ? 'Catat surat masuk' : 'Buat surat keluar', mode: 'create', fields: LETTER_FIELDS, record: { direction: letterTab, date: today, number: letterTab === 'Masuk' ? '' : '421.5/033/SMK-TH/XII/2026', status: letterTab === 'Masuk' ? 'Diterima' : 'Draft' } }); }, Mail)}
+        {moduleHeader('Surat Menyurat', 'Pencatatan surat masuk, surat keluar, dan status pengiriman.', 'Tambah Surat', () => { const today = todayDateInput(); openForm({ kind: 'letter', prefix: letterTab === 'Masuk' ? 'SM' : 'SK', title: letterTab === 'Masuk' ? 'Catat surat masuk' : 'Buat surat keluar', mode: 'create', fields: LETTER_FIELDS, record: { direction: letterTab, date: today, number: '', status: letterTab === 'Masuk' ? 'Diterima' : 'Draft' } }); }, Mail)}
         <div className="flex flex-wrap items-center justify-between gap-3"><div className="inline-flex rounded-xl border border-line bg-slate-50 p-1">{['Masuk', 'Keluar'].map((tab) => <button key={tab} type="button" onClick={() => { setLetterTab(tab); setQuery(''); setStatusFilter('Semua'); }} className={'rounded-lg px-4 py-2 text-xs font-semibold ' + (letterTab === tab ? 'bg-white text-brand-700 shadow-sm' : 'text-muted')}>Surat {tab}</button>)}</div><button type="button" onClick={() => exportRows('arsip-surat-' + letterTab.toLowerCase() + '.csv', visibleLetters)} className="button-secondary min-h-9 gap-2"><Download size={15}/>Ekspor CSV</button></div>
         <div className="rounded-2xl border border-line bg-white p-4 shadow-sm"><div className="mb-3 flex flex-col gap-2 sm:flex-row">{searchBar('Cari nomor surat, pengirim, atau perihal...')}<select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="field-control min-h-10 sm:w-40"><option>Semua</option><option>Draft</option><option>Diterima</option><option>Terkirim</option></select></div><TableWrap><thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr>{['Nomor surat', 'Tanggal', 'Jenis', letterTab === 'Masuk' ? 'Pengirim' : 'Tujuan', 'Perihal', 'Status', 'Aksi'].map((x) => <th key={x} className="px-4 py-3">{x}</th>)}</tr></thead><tbody className="divide-y divide-line">{visibleLetters.map((item) => <tr key={item.id} className="hover:bg-slate-50/70"><td className="px-4 py-3 text-xs font-semibold text-ink">{item.number}</td><td className="px-4 py-3 whitespace-nowrap">{formatDate(item.date)}</td><td className="px-4 py-3">{item.category}</td><td className="px-4 py-3">{item.sender}</td><td className="px-4 py-3 font-medium text-ink">{item.subject}</td><td className="px-4 py-3"><StatusPill value={item.status}/></td><td className="px-4 py-3 text-right"><div className="flex justify-end gap-1"><button type="button" onClick={() => setDetail({ kind: 'letter', record: item })} className="icon-button" title="Lihat surat"><Eye size={16}/></button><button type="button" onClick={() => editRecord('letter', item)} className="icon-button" title="Edit surat"><Pencil size={16}/></button></div></td></tr>)}</tbody></TableWrap>{!visibleLetters.length && <EmptyRows/>}</div>
       </div>
@@ -851,40 +1125,77 @@ export default function StaffTUPage() {
   function renderApplicants() {
     return (
       <div className="space-y-4">
-        {moduleHeader('Verifikasi PPDB/SPMB', 'Periksa kelengkapan dokumen dan hasil verifikasi pendaftar.', 'Tambah Pendaftar', () => startCreate('applicant'), FileCheck2)}
+        {moduleHeader('Verifikasi SPMB/SPMB', 'Periksa kelengkapan dokumen dan hasil verifikasi pendaftar.', 'Tambah Pendaftar', () => startCreate('applicant'), FileCheck2)}
         <div className="rounded-2xl border border-line bg-white p-4 shadow-sm"><div className="mb-3 flex flex-col gap-2 sm:flex-row">{searchBar('Cari nama, nomor daftar, NISN, atau asal sekolah...')}<select value={applicantFilter} onChange={(event) => setApplicantFilter(event.target.value)} className="field-control min-h-10 sm:w-52"><option>Semua</option><option>Perlu Dilengkapi</option><option>Siap Diajukan</option><option>Menunggu Persetujuan Kepala TU</option><option>Disetujui</option><option>Diterima</option><option>Ditolak</option><option>Terverifikasi</option><option>Menunggu Verifikasi</option></select></div><TableWrap><thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr>{['Nomor daftar', 'Calon siswa', 'Asal sekolah', 'Jurusan', 'Dokumen', 'Status', 'Aksi'].map((x) => <th key={x} className="px-4 py-3">{x}</th>)}</tr></thead><tbody className="divide-y divide-line">{visibleApplicants.map((item) => <tr key={item.id} className="hover:bg-slate-50/70"><td className="px-4 py-3 text-xs font-semibold text-slate-500">{item.id}<p className="mt-0.5 font-normal">{formatDate(item.date)}</p></td><td className="px-4 py-3 font-semibold text-ink">{item.fullName}<p className="text-[11px] font-normal text-muted">NISN {item.nisn}</p></td><td className="px-4 py-3">{item.origin}</td><td className="px-4 py-3">{item.major}</td><td className="px-4 py-3 text-xs">{Object.values(item.docs).filter(Boolean).length}/4 berkas{item.generatedNis && <p className="mt-0.5 font-semibold text-emerald-700">NIS {item.generatedNis}</p>}</td><td className="px-4 py-3"><StatusPill value={item.status}/></td><td className="px-4 py-3 text-right"><button type="button" onClick={() => setDetail({ kind: 'applicant', record: item })} className="button-secondary min-h-8 gap-1 px-2.5 text-xs">Verifikasi <ChevronRight size={13}/></button></td></tr>)}</tbody></TableWrap>{!visibleApplicants.length && <EmptyRows/>}</div>
       </div>
     );
   }
 
+  async function updateStudentDocument(student, key, checked) {
+    const result = await setStudentDocumentRecords((items) => {
+      // Baca arsip terbaru di dalam antrean tulis. Ini mencegah dua checklist
+      // yang diklik berdekatan saling menimpa perubahan satu sama lain.
+      const existing = items.find((item) =>
+        String(item.studentId || item.id) === String(student.id)
+      );
+      const next = {
+        ...(existing || {}),
+        id: existing?.id || student.id,
+        studentId: student.id,
+        nis: student.nis,
+        fullName: student.fullName,
+        documents: {
+          ...(existing?.documents || existing?.docs || {}),
+          [key]: Boolean(checked)
+        },
+        files: existing?.files || existing?.docFiles || {},
+        updatedAt: new Date().toISOString(),
+        updatedBy: user?.fullName || user?.username || ''
+      };
+      return existing
+        ? items.map((item) => String(item.studentId || item.id) === String(student.id) ? next : item)
+        : [next, ...items];
+    });
+    if (!result?.ok) return;
+  }
+
   function renderStudentDocuments(archived = false) {
-    const archivedStatuses = ['Pindah', 'Lulus', 'Nonaktif'];
+    const archivedStatuses = ['Nonaktif'];
     const rows = students
       .filter((item) => archived ? archivedStatuses.includes(item.status) : !archivedStatuses.includes(item.status))
       .filter((item) => [item.nis, item.nisn, item.fullName, item.className, item.major].join(' ').toLowerCase().includes(query.toLowerCase()));
-    const documentValue = (item, key) => item.docFiles?.[key]?.name || (item.documents?.[key] ? 'Terverifikasi' : 'Belum ada');
+    const documentRecord = (student) => {
+      const entry = studentDocumentRecords.find((item) => String(item.studentId || item.id) === String(student.id)) || {};
+      return {
+        ...entry,
+        documents: entry.documents || entry.docs || {},
+        files: entry.files || entry.docFiles || {}
+      };
+    };
+    const documentKeys = [{ key: 'kk', label: 'KK' }, { key: 'akta', label: 'Akta' }, { key: 'ijazah', label: 'Ijazah / SKL' }, { key: 'photo', label: 'Pas Foto' }];
     const title = archived ? 'Arsip Dokumen Siswa' : 'Dokumen Siswa';
     return (
       <div className="space-y-4">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <h2 className="text-base font-bold text-ink">{title}</h2>
-          <button type="button" onClick={() => exportRows(archived ? 'arsip-dokumen-siswa-preview.csv' : 'dokumen-siswa-preview.csv', rows)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button>
+          <button type="button" onClick={() => exportRows(archived ? 'arsip-dokumen-siswa.csv' : 'dokumen-siswa.csv', rows.map((item) => ({ ...item, documentChecklist: documentRecord(item).documents || {} })))} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button>
         </div>
+        {documentsError && <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">{documentsError}</div>}
         <div className="rounded-2xl border border-line bg-white p-4 shadow-sm">
           <div className="mb-3">{searchBar('Cari nama siswa, NIS, kelas, atau jurusan...')}</div>
           <TableWrap>
-            <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr>{['NIS','Nama Siswa','Kelas','KK','Akta','Ijazah / SKL','Pas Foto','Status'].map((label) => <th key={label} className="px-4 py-3">{label}</th>)}</tr></thead>
+            <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr>{['NIS','Nama Siswa','Kelas',...documentKeys.map((item)=>item.label),'Status'].map((label) => <th key={label} className="px-4 py-3">{label}</th>)}</tr></thead>
             <tbody className="divide-y divide-line">
-              {rows.map((item) => <tr key={item.id} className="hover:bg-slate-50/70">
-                <td className="px-4 py-3 text-xs tabular-nums text-muted">{item.nis || '—'}</td>
-                <td className="px-4 py-3 font-semibold text-ink">{item.fullName}<span className="mt-0.5 block text-[10px] font-normal text-muted">NISN {item.nisn || '—'}</span></td>
-                <td className="px-4 py-3">{item.className || 'Belum ditempatkan'}</td>
-                <td className="px-4 py-3 text-xs">{documentValue(item, 'kk')}</td>
-                <td className="px-4 py-3 text-xs">{documentValue(item, 'akta')}</td>
-                <td className="px-4 py-3 text-xs">{documentValue(item, 'ijazah')}</td>
-                <td className="px-4 py-3 text-xs">{item.documents?.photo ? 'Terverifikasi' : 'Belum ada'}</td>
-                <td className="px-4 py-3"><StatusPill value={item.status}/></td>
-              </tr>)}
+              {rows.map((item) => {
+                const docs = documentRecord(item).documents || {};
+                return <tr key={item.id} className="hover:bg-slate-50/70">
+                  <td className="px-4 py-3 text-xs tabular-nums text-muted">{item.nis || '—'}</td>
+                  <td className="px-4 py-3 font-semibold text-ink">{item.fullName}<span className="mt-0.5 block text-[10px] font-normal text-muted">NISN {item.nisn || '—'}</span></td>
+                  <td className="px-4 py-3">{item.className || 'Belum ditempatkan'}</td>
+                  {documentKeys.map((doc) => { const file = documentRecord(item).files?.[doc.key]; return <td key={doc.key} className="px-4 py-3 text-center"><div className="flex flex-col items-center gap-1"><label className="inline-flex items-center gap-2 text-xs"><input type="checkbox" checked={Boolean(docs[doc.key])} disabled={documentsStatus !== 'ready'} onChange={(event) => updateStudentDocument(item, doc.key, event.target.checked)} className="h-4 w-4 rounded border-line text-brand-600"/><span>{docs[doc.key] ? 'Lengkap' : 'Belum'}</span></label>{file?.url && <a href={file.url} target="_blank" rel="noreferrer" className="text-[10px] font-semibold text-brand-700 underline">Buka berkas</a>}</div></td>; })}
+                  <td className="px-4 py-3"><StatusPill value={item.status}/></td>
+                </tr>;
+              })}
             </tbody>
           </TableWrap>
           {!rows.length && <EmptyRows title={archived ? 'Belum ada arsip dokumen siswa.' : 'Belum ada dokumen siswa aktif.'}/>}
@@ -897,16 +1208,15 @@ export default function StaffTUPage() {
     if (!detail) return null;
     const record = detail.record;
     const close = () => setDetail(null);
-    if (detail.kind === 'mutation') return <DetailModal title={record.student} subtitle={record.id + ' · ' + record.type} onClose={close} footer={<>{!['Menunggu Persetujuan Kepala TU','Disetujui','Ditolak'].includes(record.status)&&<button type="button" onClick={() => { setDetail(null); editRecord('mutation', record); }} className="button-secondary min-h-10 gap-2"><Pencil size={15}/>Edit pengajuan</button>}<button type="button" onClick={close} className="button-primary min-h-10">Tutup</button></>}><DetailLine label="Tanggal" value={formatDate(record.date)}/><DetailLine label="NIS / Kelas" value={record.nis + ' · ' + record.className}/><DetailLine label="Sekolah tujuan / asal" value={record.destination}/><DetailLine label="Alasan" value={record.reason}/><DetailLine label="Catatan Kepala TU" value={record.approvalNote}/><DetailLine label="Status" value={<StatusPill value={record.status}/>}/></DetailModal>;
     if (detail.kind === 'applicant') {
       const current = applicants.find((item) => item.id === record.id) || record;
       const docLabels = [{ key: 'kk', label: 'Kartu Keluarga' }, { key: 'akta', label: 'Akta Kelahiran' }, { key: 'ijazah', label: 'Ijazah / SKL' }, { key: 'photo', label: 'Pas foto' }];
-      return <DetailModal title={current.fullName} subtitle={current.id + ' · Pendaftar ' + formatDate(current.date)} onClose={close} footer={<>{current.status === 'Disetujui' ? <><button type="button" onClick={() => updateApplicantStatus(current, 'Ditolak')} className="button-secondary min-h-10">Tidak diterima</button><button type="button" onClick={() => updateApplicantStatus(current, 'Diterima')} className="button-primary min-h-10 gap-2"><Check size={15}/>Tetapkan diterima</button></> : current.status === 'Menunggu Persetujuan Kepala TU' ? <span className="self-center text-xs font-semibold text-amber-700">Menunggu keputusan Kepala TU</span> : ['Diterima','Ditolak'].includes(current.status) ? <StatusPill value={current.status}/> : Object.values(current.docs || {}).every(Boolean) ? <button type="button" onClick={() => submitApplicantForApproval(current)} className="button-primary min-h-10 gap-2"><Check size={15}/>{current.status === 'Perlu Dilengkapi' ? 'Ajukan Ulang ke Kepala TU' : 'Ajukan ke Kepala TU'}</button> : <span className="self-center text-xs text-amber-700">Lengkapi semua dokumen sebelum mengajukan.</span>}<button type="button" onClick={close} className="button-secondary min-h-10">Tutup</button></>}><div className="grid gap-3 sm:grid-cols-2"><DetailLine label="NISN" value={current.nisn}/><DetailLine label="NIS hasil generate" value={current.generatedNis || 'Dibuat saat diterima'}/><DetailLine label="Tempat / tanggal lahir" value={(current.birthPlace || '—') + ' / ' + formatDate(current.birthDate)}/><DetailLine label="Nama orang tua" value={(current.fatherName || '—') + ' / ' + (current.motherName || '—')}/><DetailLine label="Berkas scan" value={['kk','akta','ijazah'].map((key)=>current.docFiles?.[key]?.name || 'Belum ada').join(' · ')}/><DetailLine label="Asal sekolah" value={current.origin}/><DetailLine label="Pilihan jurusan" value={current.major}/><DetailLine label="No. HP orang tua" value={current.phone}/></div><DetailLine label="Alamat" value={current.address}/><DetailLine label="Catatan Kepala TU" value={current.approvalNote}/><div className="rounded-xl border border-line p-3"><p className="mb-2 text-xs font-bold text-ink">Checklist dokumen</p><div className="space-y-2">{docLabels.map((doc) => <label key={doc.key} className="flex min-h-10 items-center gap-3 rounded-lg px-2 hover:bg-slate-50"><input type="checkbox" checked={Boolean(current.docs?.[doc.key])} onChange={() => toggleDocument(current, doc.key)} className="h-4 w-4 rounded border-line text-brand-600"/><span className="flex-1 text-sm text-ink">{doc.label}</span>{current.docs?.[doc.key] ? <StatusPill value="Terverifikasi"/> : <StatusPill value="Perlu Dilengkapi"/>}</label>)}</div></div><DetailLine label="Status" value={<StatusPill value={current.status}/>}/></DetailModal>;
+      return <DetailModal title={current.fullName} subtitle={current.id + ' · Pendaftar ' + formatDate(current.date)} onClose={close} footer={<>{current.status === 'Disetujui' ? <button type="button" onClick={() => updateApplicantStatus(current, 'Diterima')} className="button-primary min-h-10 gap-2"><Check size={15}/>Tetapkan diterima</button> : current.status === 'Menunggu Persetujuan Kepala TU' ? <span className="self-center text-xs font-semibold text-amber-700">Menunggu keputusan Kepala TU</span> : current.status === 'Diterima' ? <><StatusPill value={current.status}/><button type="button" onClick={() => restoreAcceptedApplicantArchive(current)} className="button-secondary min-h-10">Pulihkan arsip dokumen</button></> : current.status === 'Ditolak' ? <StatusPill value={current.status}/> : Object.values(current.docs || {}).every(Boolean) ? <button type="button" onClick={() => submitApplicantForApproval(current)} className="button-primary min-h-10 gap-2"><Check size={15}/>{current.status === 'Perlu Dilengkapi' ? 'Ajukan Ulang ke Kepala TU' : 'Ajukan ke Kepala TU'}</button> : <span className="self-center text-xs text-amber-700">Lengkapi semua dokumen sebelum mengajukan.</span>}<button type="button" onClick={close} className="button-secondary min-h-10">Tutup</button></>}><div className="grid gap-3 sm:grid-cols-2"><DetailLine label="NISN" value={current.nisn}/><DetailLine label="NIS hasil generate" value={current.generatedNis || 'Dibuat saat diterima'}/><DetailLine label="Tempat / tanggal lahir" value={(current.birthPlace || '—') + ' / ' + formatDate(current.birthDate)}/><DetailLine label="Nama orang tua" value={(current.fatherName || '—') + ' / ' + (current.motherName || '—')}/><DetailLine label="Berkas scan" value={<div className="space-y-1">{[['kk','Kartu Keluarga'],['akta','Akta Kelahiran'],['ijazah','Ijazah / SKL'],['photo','Pas foto']].map(([key,label])=>{const file=current.docFiles?.[key];return file?.url?<a key={key} href={file.url} target="_blank" rel="noreferrer" className="block font-semibold text-brand-700 underline">{label}: {file.name}</a>:<span key={key} className="block text-muted">{label}: {file?.name||'Belum ada'}</span>;})}</div>}/><DetailLine label="Asal sekolah" value={current.origin}/><DetailLine label="Pilihan jurusan" value={current.major}/><DetailLine label="No. HP orang tua" value={current.phone}/></div><DetailLine label="Alamat" value={current.address}/><DetailLine label="Catatan Kepala TU" value={current.approvalNote}/><div className="rounded-xl border border-line p-3"><p className="mb-2 text-xs font-bold text-ink">Checklist dokumen</p><div className="space-y-2">{docLabels.map((doc) => <label key={doc.key} className="flex min-h-10 items-center gap-3 rounded-lg px-2 hover:bg-slate-50"><input type="checkbox" checked={Boolean(current.docs?.[doc.key])} disabled={doc.key === 'photo' && !current.docFiles?.photo && !current.docs?.photo} onChange={() => toggleDocument(current, doc.key)} className="h-4 w-4 rounded border-line text-brand-600 disabled:cursor-not-allowed disabled:opacity-50"/><span className="flex-1 text-sm text-ink">{doc.label}</span>{current.docs?.[doc.key] ? <StatusPill value="Terverifikasi"/> : <StatusPill value="Perlu Dilengkapi"/>}</label>)}</div></div><DetailLine label="Status" value={<StatusPill value={current.status}/>}/></DetailModal>;
     }
     if (detail.kind === 'letter') return <DetailModal title={record.subject} subtitle={record.number} onClose={close} footer={<button type="button" onClick={() => { setDetail(null); editRecord('letter', record); }} className="button-primary min-h-10 gap-2"><Pencil size={15}/>Edit surat</button>}><DetailLine label="Tanggal" value={formatDate(record.date)}/><DetailLine label="Jenis surat" value={record.category}/><DetailLine label={record.direction === 'Masuk' ? 'Pengirim' : 'Tujuan'} value={record.sender}/><DetailLine label="Status" value={<StatusPill value={record.status}/>}/></DetailModal>;
     if (detail.kind === 'asset') return <DetailModal title={record.name} subtitle={record.code} onClose={close} footer={<button type="button" onClick={() => { setDetail(null); editRecord('asset', record); }} className="button-primary min-h-10 gap-2"><Pencil size={15}/>Edit inventaris</button>}><DetailLine label="Kategori" value={record.category}/><DetailLine label="Lokasi" value={record.workshop}/><DetailLine label="Jumlah" value={record.quantity + ' ' + record.unit}/><DetailLine label="Kondisi" value={<StatusPill value={record.condition}/>}/><DetailLine label="Pemeriksaan terakhir" value={formatDate(record.checkedAt)}/></DetailModal>;
     const item = record;
-    return <DetailModal title={item.fullName} subtitle={detail.kind === 'siswa' ? 'Data siswa · ' + item.id : 'Data guru · ' + item.id} onClose={close} footer={<button type="button" onClick={() => { setDetail(null); editRecord(detail.kind, item); }} className="button-primary min-h-10 gap-2"><Pencil size={15}/>Edit data</button>}>{detail.kind === 'siswa' ? <><DetailLine label="NIS / NISN" value={item.nis + ' / ' + item.nisn}/><DetailLine label="Kelas" value={item.className}/><DetailLine label="Jurusan" value={item.major}/><DetailLine label="Jenis kelamin" value={item.gender === 'L' ? 'Laki-laki' : 'Perempuan'}/></> : <><DetailLine label="NIP / NUPTK" value={item.nip || '—'}/><DetailLine label="Jabatan / tugas" value={item.role}/><DetailLine label="Nomor HP" value={item.phone || '—'}/></>}<DetailLine label="Status" value={<StatusPill value={item.status}/>}/></DetailModal>;
+    return <DetailModal title={item.fullName} subtitle={detail.kind === 'siswa' ? 'Data siswa · ' + item.id : 'Data guru · ' + item.id} onClose={close} footer={<button type="button" onClick={() => { setDetail(null); editRecord(detail.kind, item); }} className="button-primary min-h-10 gap-2"><Pencil size={15}/>Edit data</button>}>{detail.kind === 'siswa' ? <><DetailLine label="NIS / NISN" value={item.nis + ' / ' + item.nisn}/><DetailLine label="Kelas" value={item.className}/><DetailLine label="Jurusan" value={item.major}/><DetailLine label="Jenis kelamin" value={item.gender === 'L' ? 'Laki-laki' : 'Perempuan'}/></> : <><DetailLine label="NIP / NUPTK" value={item.nip || '—'}/><DetailLine label="Jabatan / tugas" value={item.role}/><DetailLine label="Nomor HP" value={item.phone || '—'}/><DetailLine label="SK Pengangkatan" value={item.appointmentDocument?.url ? <a href={item.appointmentDocument.url} target="_blank" rel="noreferrer" className="font-semibold text-brand-700 underline">{item.appointmentDocument.name}</a> : (item.appointmentFile || '—')}/><DetailLine label="Ijazah / Sertifikat" value={item.educationDocument?.url ? <a href={item.educationDocument.url} target="_blank" rel="noreferrer" className="font-semibold text-brand-700 underline">{item.educationDocument.name}</a> : (item.educationFile || '—')}/></>}<DetailLine label="Status" value={<StatusPill value={item.status}/>}/></DetailModal>;
   }
 
   return (
@@ -916,19 +1226,20 @@ export default function StaffTUPage() {
         {selected && <button type="button" onClick={() => openModule('')} className="button-secondary min-h-10 self-start">Kembali ke ringkasan</button>}
       </header>
 
-      <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-900">
-        <strong>Mode preview.</strong> Semua data dan perubahan pada halaman ini adalah simulasi di browser. Tidak ada data Google Sheets yang dibaca atau diubah.
+      <div className="rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-xs leading-5 text-blue-800">
+        
       </div>
 
       {notice && <div role="status" className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"><CheckCircle2 size={16}/>{notice}</div>}
+      {[tasksError, mutationsError, lettersError, applicantsError, documentsError, booksError, attendanceError, assetsError, roomBookingsError].filter(Boolean).length > 0 && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800">{[tasksError, mutationsError, lettersError, applicantsError, documentsError, booksError, attendanceError, assetsError, roomBookingsError].filter(Boolean).join(' · ')}</div>}
 
       {!selected ? (
         <div className="space-y-5">
           <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard label="Data siswa & guru" value={allCount} helper={students.length + ' siswa · ' + teachers.length + ' guru'} icon={Users}/>
-            <StatCard label="Berkas PPDB belum lengkap" value={unfinishedApplicants} helper="Perlu pemeriksaan Staf TU" icon={FileCheck2} tone="amber"/>
+            <StatCard label="Berkas SPMB belum lengkap" value={unfinishedApplicants} helper="Perlu pemeriksaan Staf TU" icon={FileCheck2} tone="amber"/>
             <StatCard label="Dokumen siswa aktif" value={students.filter((item) => item.status === 'Aktif').length} helper="Data induk dikelola Staf TU" icon={Archive} tone="violet"/>
-            <StatCard label="Inventaris perlu tindakan" value={damagedAssets} helper="Perbaikan atau rusak" icon={Package} tone="rose"/>
+            <StatCard label="Tugas belum selesai" value={tuTasks.filter((item) => !['Selesai','Dibatalkan'].includes(item.status)).length} helper="Tugas dari Kepala TU" icon={ClipboardList} tone="rose"/>
           </section>
           <section>
             <div className="mb-3 flex items-center justify-between gap-2"><div><h2 className="text-base font-bold text-ink">Modul Tata Usaha</h2><p className="mt-1 text-xs text-muted">Pilih modul untuk melihat fungsi dan alur kerjanya.</p></div><span className="rounded-full bg-brand-50 px-3 py-1.5 text-[11px] font-semibold text-brand-700">{MODULES.length} modul</span></div>
@@ -937,13 +1248,14 @@ export default function StaffTUPage() {
             </div>
           </section>
           <section className="grid gap-4 lg:grid-cols-2">
-            <div className="rounded-2xl border border-line bg-white p-4 shadow-sm"><div className="mb-3 flex items-center gap-2"><ClipboardList size={18} className="text-brand-700"/><h2 className="text-sm font-bold text-ink">Perlu ditindaklanjuti</h2></div><div className="space-y-3">{unfinishedApplicants > 0 && <QuickTask title={unfinishedApplicants + ' pendaftar perlu pemeriksaan dokumen'} description="Lengkapi checklist dokumen PPDB/SPMB." onClick={() => openModule('ppdb')}/>} {damagedAssets > 0 && <QuickTask title={damagedAssets + ' inventaris perlu tindakan'} description="Tinjau kondisi sarana bengkel." onClick={() => openModule('inventaris')}/>}</div></div>
+            <div className="rounded-2xl border border-line bg-white p-4 shadow-sm"><div className="mb-3 flex items-center gap-2"><ClipboardList size={18} className="text-brand-700"/><h2 className="text-sm font-bold text-ink">Perlu ditindaklanjuti</h2></div><div className="space-y-3">{unfinishedApplicants > 0 && <QuickTask title={unfinishedApplicants + ' pendaftar perlu pemeriksaan dokumen'} description="Lengkapi checklist dokumen SPMB." onClick={() => openModule('ppdb')}/>}</div></div>
             <div className="rounded-2xl border border-line bg-white p-4 shadow-sm"><div className="mb-3 flex items-center gap-2"><LayoutDashboard size={18} className="text-brand-700"/><h2 className="text-sm font-bold text-ink">Fungsi yang tersedia di preview</h2></div><div className="grid gap-2 sm:grid-cols-2">{['Entri data induk siswa dan GTK', 'Pemeriksaan dokumen siswa', 'Pembuatan NIS siswa diterima', 'Tugas dari Kepala TU', 'Ekspor tabel ke CSV'].map((x) => <div key={x} className="flex items-center gap-2 text-xs text-slate-600"><CheckCircle2 size={15} className="shrink-0 text-emerald-600"/>{x}</div>)}</div></div>
           </section>
         </div>
       ) : (
         <section>
           {activeModule === 'tugas' && renderTuTasks()}
+          {activeModule === 'mutasi' && renderMutations()}
           {activeModule === 'master' && renderMaster()}
           {activeModule === 'gtk' && renderGtk()}
           {activeModule === 'presensi' && renderAttendance()}
@@ -956,7 +1268,7 @@ export default function StaffTUPage() {
         </section>
       )}
 
-      {modal && <Modal key={modal.kind + ':' + modal.mode + ':' + (modal.record?.id || 'new')} title={modal.title} description="Data contoh untuk simulasi preview." fields={modal.fields} record={modal.record} onClose={() => setModal(null)} onSubmit={saveForm} submitLabel="Simpan simulasi"/>}
+      {modal && <Modal key={modal.kind + ':' + modal.mode + ':' + (modal.record?.id || 'new')} title={modal.title}  fields={modal.fields} record={modal.record} onClose={() => setModal(null)} onSubmit={saveForm} submitLabel="Simpan"/>}
       {renderDetail()}
     </div>
   );

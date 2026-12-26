@@ -7,6 +7,7 @@ const RoleAccessPage = lazy(() => import('./pages/RoleAccessPage.jsx'));
 const AdminPage = lazy(() => import('./pages/AdminPage.jsx'));
 const OperatorDapodikPage = lazy(() => import('./pages/OperatorDapodikPage.jsx'));
 const TeacherPage = lazy(() => import('./pages/TeacherPage.jsx'));
+const TeachingSchedulePage = lazy(() => import('./pages/TeachingSchedulePage.jsx'));
 const TeacherAttendanceJournalPage = lazy(() => import('./pages/TeacherAttendanceJournalPage.jsx'));
 const TeacherLearningMaterialsPage = lazy(() => import('./pages/TeacherLearningMaterialsPage.jsx'));
 const OverviewPage = lazy(() => import('./pages/OverviewPage.jsx'));
@@ -120,7 +121,7 @@ export default function App() {
       <Route element={<ProtectedLayout roles={['ADMIN']} />}>
         <Route path="/preview-presensi" element={<DigitalAttendancePreviewPage />} />
       </Route>
-      <Route element={<ProtectedLayout roles={['ADMIN', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'WALI_KELAS']} />}>
+      <Route element={<ProtectedLayout roles={['ADMIN', 'STAF_TU', 'KEPALA_TU', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'WALI_KELAS']} />}>
         <Route path="/presensi-monitoring" element={<AttendanceMonitoringPage />} />
       </Route>
       <Route element={<ProtectedLayout roles={['ADMIN']} />}>
@@ -134,6 +135,7 @@ export default function App() {
       </Route>
       <Route element={<ProtectedLayout roles={['GURU_MAPEL']} />}>
         <Route path="/teacher" element={<TeacherPage />} />
+        <Route path="/teacher/schedule" element={<TeachingSchedulePage />} />
         <Route path="/teacher/attendance-journal" element={<TeacherAttendanceJournalPage />} />
         <Route path="/teacher/learning" element={<TeacherLearningMaterialsPage />} />
         <Route path="/teacher/overview" element={<Navigate to="/dashboard" replace />} />
@@ -141,6 +143,7 @@ export default function App() {
       <Route element={<ProtectedLayout roles={['WALI_KELAS']} />}>
         <Route path="/homeroom" element={<Navigate to="/homeroom/attendance" replace />} />
         <Route path="/homeroom/completeness" element={<HomeroomCompletenessPage />} />
+        <Route path="/homeroom/schedule" element={<TeachingSchedulePage />} />
         <Route path="/homeroom/attendance" element={<HomeroomModulePage section="absensi" />} />
         <Route path="/homeroom/kokurikuler" element={<HomeroomModulePage section="p5" />} />
         <Route path="/homeroom/extracurricular" element={<HomeroomModulePage section="ekskul" />} />

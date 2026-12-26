@@ -4,9 +4,8 @@ import {
   Download, FileClock, Search, ShieldCheck, X
 } from 'lucide-react';
 import { useAuth } from '../AuthContext.jsx';
-import {
-  correctAttendanceRecord, readAttendancePreviewStore, reviewAttendanceRequest, localDateValue
-} from '../utils/attendancePreviewStore.js';
+import { api } from '../api.js';
+import { useSheetCollection } from '../utils/useSheetCollection.js';
 
 const STATUS_LABELS = {
   HADIR: 'Hadir', TERLAMBAT: 'Terlambat', SAKIT: 'Sakit', IZIN: 'Izin',
@@ -22,6 +21,7 @@ const statusTone = (status) => ({
   PULANG_AWAL: 'bg-orange-50 text-orange-700',
   'Menunggu Verifikasi': 'bg-amber-50 text-amber-800'
 }[status] || 'bg-slate-100 text-slate-600');
+const localDateValue = (date = new Date()) => [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
 const fmtDate = (value) => value ? new Intl.DateTimeFormat('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(value + 'T00:00:00')) : '—';
 const fmtTime = (value) => value ? new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit' }).format(new Date(value)) : '—';
 const quote = (value) => '"' + String(value ?? '').replace(/"/g, '""') + '"';
@@ -49,15 +49,19 @@ function StatusPill({ value }) {
 }
 
 export default function AttendanceMonitoringPage() {
-  const { user } = useAuth();
+  const { user, token } = useAuth();
   const roles = Array.isArray(user?.roles) ? user.roles : [];
   const isAdmin = roles.includes('ADMIN');
   const isKurikulum = roles.includes('WAKA_KURIKULUM');
   const isKesiswaan = roles.includes('WAKA_KESISWAAN');
-  const isPrincipal = roles.includes('KEPALA_SEKOLAH');
+  const isPrincipal = roles.includes('KEPALA_SEKOLAH') || roles.includes('KEPALA_TU');
   const isHomeroom = roles.includes('WALI_KELAS');
   const isHubin = roles.includes('WAKASEK_HUBIN');
-  const [store, setStore] = useState(() => readAttendancePreviewStore());
+  const canReadAttendanceAudit = roles.some((role) => ['ADMIN', 'STAF_TU', 'KEPALA_TU', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'KEPALA_SEKOLAH'].includes(role));
+  const { items: events, setItems: setEvents, error: eventsError } = useSheetCollection('presensi.records', token);
+  const { items: requests, refresh: refreshRequests, error: requestsError } = useSheetCollection('presensi.requests', token);
+  const { items: audit, setItems: setAudit, error: auditError } = useSheetCollection('presensi.audit', token, canReadAttendanceAudit);
+  const store = { events, requests, audit };
   const [date, setDate] = useState(localDateValue());
   const [periodMode, setPeriodMode] = useState('day');
   const [month, setMonth] = useState(localDateValue().slice(0, 7));
@@ -71,29 +75,14 @@ export default function AttendanceMonitoringPage() {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
-  useEffect(() => {
-    const refresh = () => setStore(readAttendancePreviewStore());
-    window.addEventListener('storage', refresh);
-    window.addEventListener('erapor:attendance-preview-updated', refresh);
-    return () => {
-      window.removeEventListener('storage', refresh);
-      window.removeEventListener('erapor:attendance-preview-updated', refresh);
-    };
-  }, []);
-
-  const currentClassName = String(user?.className || user?.class || user?.kelas || '').trim();
-  const currentClassId = String(user?.classId || '').trim();
   const visibleEvents = useMemo(() => store.events.filter((item) => {
-    if (isAdmin || isPrincipal) return true;
-    if (isHomeroom) {
-      if (currentClassId) return String(item.classId || '') === currentClassId;
-      return Boolean(currentClassName) && String(item.className || '').toLowerCase() === currentClassName.toLowerCase();
-    }
-    if (isKesiswaan) return item.personType === 'SISWA' || item.target === 'PKL';
-    if (isKurikulum) return item.personType === 'GURU' || item.personType === 'PEGAWAI' || item.target === 'DINAS';
-    if (isHubin) return item.target === 'PKL';
-    return false;
-  }), [store.events, isAdmin, isPrincipal, isHomeroom, isKesiswaan, isKurikulum, isHubin, currentClassId, currentClassName]);
+    if (isAdmin || isPrincipal || isKurikulum) return true;
+    // Backend already scopes Wali Kelas to classes assigned through Kelas.homeroomTeacherId.
+    const belongsToHomeroom = isHomeroom;
+    const belongsToKesiswaan = isKesiswaan && (item.personType === 'SISWA' || item.target === 'PKL');
+    const belongsToHubin = isHubin && item.target === 'PKL';
+    return belongsToHomeroom || belongsToKesiswaan || belongsToHubin;
+  }), [store.events, isAdmin, isPrincipal, isHomeroom, isKesiswaan, isKurikulum, isHubin]);
 
   const dayEvents = useMemo(() => visibleEvents.filter((item) => periodMode === 'month' ? String(item.date || '').startsWith(month) : item.date === date), [visibleEvents, date, periodMode, month]);
   const filteredEvents = useMemo(() => dayEvents.filter((item) =>
@@ -101,16 +90,12 @@ export default function AttendanceMonitoringPage() {
       .join(' ').toLowerCase().includes(query.toLowerCase())
   ), [dayEvents, query]);
   const visibleRequests = useMemo(() => store.requests.filter((item) => {
-    if (isAdmin || isPrincipal) return true;
-    if (isKesiswaan) return item.personType === 'SISWA';
-    if (isKurikulum) return item.personType !== 'SISWA';
-    if (isHubin) return item.type === 'Verifikasi PKL';
-    if (isHomeroom) {
-      if (currentClassId) return String(item.classId || '') === currentClassId;
-      return Boolean(currentClassName) && String(item.className || '').toLowerCase() === currentClassName.toLowerCase();
-    }
-    return false;
-  }).filter((item) => requestFilter === 'Semua Status' || item.status === requestFilter), [store.requests, isAdmin, isPrincipal, isKesiswaan, isKurikulum, isHubin, isHomeroom, currentClassId, currentClassName, requestFilter]);
+    if (isAdmin || isPrincipal || isKurikulum) return true;
+    const belongsToKesiswaan = isKesiswaan && item.personType === 'SISWA';
+    const belongsToHubin = isHubin && item.type === 'Verifikasi PKL';
+    const belongsToHomeroom = isHomeroom;
+    return belongsToKesiswaan || belongsToHubin || belongsToHomeroom;
+  }).filter((item) => requestFilter === 'Semua Status' || item.status === requestFilter), [store.requests, isAdmin, isPrincipal, isKesiswaan, isKurikulum, isHubin, isHomeroom, requestFilter]);
 
   const todayRows = visibleEvents.filter((item) => item.date === localDateValue());
   const totalRecorded = todayRows.length;
@@ -140,43 +125,66 @@ export default function AttendanceMonitoringPage() {
             : isHomeroom ? 'Presensi Kelas Wali' : 'Monitoring Presensi';
 
   function refreshNotice(text) {
-    setStore(readAttendancePreviewStore());
     setMessage(text);
     setError('');
   }
 
   function canReview(request) {
+    const isOwnRequest = String(request.username || '').trim().toLowerCase() === String(user?.username || '').trim().toLowerCase();
+    if (!isAdmin && isOwnRequest) return false;
+    const isPklVerification = request.type === 'Verifikasi PKL';
     return isAdmin ||
-      (isKesiswaan && request.personType === 'SISWA' && request.type !== 'Verifikasi PKL') ||
+      (isKesiswaan && request.personType === 'SISWA' && !isPklVerification) ||
       (isKurikulum && request.personType !== 'SISWA') ||
-      (isHubin && request.type === 'Verifikasi PKL');
+      (isHubin && isPklVerification) ||
+      (isHomeroom && !isPklVerification);
   }
 
-  function handleReview(request, status) {
+  async function handleReview(request, status) {
     if (!canReview(request)) return;
-    const ok = reviewAttendanceRequest(request.id, status, user?.fullName || user?.username, reviewNote);
-    if (!ok) {
-      setError('Pengajuan tidak ditemukan. Muat ulang daftar.');
-      return;
+    try {
+      await api.presensiRequestReview(request.id, status, reviewNote, token);
+      await refreshRequests();
+      setReviewNote('');
+      refreshNotice(status === 'Disetujui' ? 'Pengajuan berhasil disetujui.' : 'Pengajuan berhasil ditolak.');
+    } catch (failure) {
+      setError(failure.message || 'Keputusan belum dapat disimpan.');
     }
-    setReviewNote('');
-    refreshNotice(status === 'Disetujui' ? 'Pengajuan berhasil disetujui pada preview.' : 'Pengajuan ditolak pada preview.');
   }
 
-  function saveCorrection(event) {
+  async function saveCorrection(event) {
     event.preventDefault();
     if (!correctionId || !correctionReason.trim()) {
       setError('Pilih catatan dan isi alasan koreksi.');
       return;
     }
-    const ok = correctAttendanceRecord(correctionId, correctionStatus, correctionReason, user?.fullName || user?.username);
-    if (!ok) {
+    const current = events.find((item) => String(item.id) === String(correctionId));
+    if (!current) {
       setError('Catatan presensi tidak ditemukan.');
       return;
     }
+    const reviewer = user?.fullName || user?.username || 'Petugas';
+    const correctedAt = new Date().toISOString();
+    const eventResult = await setEvents((items) => items.map((item) => String(item.id) === String(correctionId) ? {
+      ...item, status: correctionStatus, correctedBy: reviewer,
+      correctionReason: correctionReason.trim(), correctedAt
+    } : item));
+    if (!eventResult?.ok) throw new Error(eventResult?.error || 'Koreksi presensi gagal disimpan.');
+    const auditResult = await setAudit((items) => [{
+      id: 'AUD-' + String(Date.now()),
+      action: 'Koreksi presensi',
+      performedBy: reviewer,
+      date: current.date,
+      personName: current.personName || current.fullName || current.username,
+      detail: (current.status || '—') + ' → ' + correctionStatus + ' · ' + correctionReason.trim(),
+      recordId: correctionId,
+      target: current.target,
+      createdAt: correctedAt
+    }, ...items]);
+    if (!auditResult?.ok) throw new Error(auditResult?.error || 'Jejak audit koreksi belum berhasil disimpan.');
     setCorrectionId('');
     setCorrectionReason('');
-    refreshNotice('Koreksi presensi dan audit berhasil disimpan pada preview.');
+    refreshNotice('Koreksi presensi dan jejak audit berhasil disimpan.');
   }
 
   function handleExport() {
@@ -189,26 +197,26 @@ export default function AttendanceMonitoringPage() {
       koreksi_oleh: item.correctedBy || '', alasan_koreksi: item.correctionReason || ''
     }));
     if (!exportCsv('rekap-presensi-' + (periodMode === 'month' ? month : date) + '.csv', rows)) setError('Belum ada data pada periode ini untuk diekspor.');
-    else setMessage('CSV rekap presensi dibuat dari data preview.');
+    else setMessage('CSV rekap presensi berhasil diekspor.');
   }
 
   const showRequests = isAdmin || isKesiswaan || isKurikulum || isHomeroom || isHubin;
-  const showAudit = isAdmin || isKurikulum || isKesiswaan || isHubin;
-  const showCorrections = isAdmin || isKesiswaan;
+  const showAudit = isAdmin || isPrincipal || roles.includes('STAF_TU') || isKurikulum || isKesiswaan || isHubin;
+  const showCorrections = isAdmin || isKurikulum;
   const canSeeAllEvents = isAdmin || isPrincipal;
   const visibleAudit = useMemo(() => {
-    if (isAdmin || isKesiswaan) return store.audit;
+    if (isAdmin || isPrincipal || roles.includes('STAF_TU') || isKesiswaan) return store.audit;
     if (isKurikulum) return store.audit.filter((item) => /pegawai|piket|aturan/i.test(item.action + ' ' + item.detail));
     if (isHubin) return store.audit.filter((item) => /pkl/i.test(item.action + ' ' + item.detail));
     return [];
-  }, [store.audit, isAdmin, isKesiswaan, isKurikulum, isHubin]);
+  }, [store.audit, isAdmin, isPrincipal, isKesiswaan, isKurikulum, isHubin, roles]);
 
   return <div className="mx-auto w-full max-w-7xl space-y-5 pb-8">
     <header className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-      <div><div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-brand-700"><Activity size={15}/> Presensi Digital</div><h1 className="mt-1 text-2xl font-bold tracking-tight text-ink">{heading}</h1><p className="mt-1 text-xs text-muted">Data simulasi lokal · diperbarui saat ada aktivitas pada browser yang sama.</p></div>
+      <div><div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-brand-700"><Activity size={15}/> Presensi Digital</div><h1 className="mt-1 text-2xl font-bold tracking-tight text-ink">{heading}</h1><p className="mt-1 text-xs text-muted">Data kehadiran, pengajuan, dan koreksi tercatat dalam sistem.</p></div>
       <div className="flex flex-wrap items-end gap-2"><div className="flex rounded-lg border border-line bg-white p-1"><button type="button" onClick={() => setPeriodMode('day')} className={'rounded-md px-3 py-2 text-xs font-semibold '+(periodMode==='day'?'bg-brand-700 text-white':'text-muted')}>Harian</button><button type="button" onClick={() => setPeriodMode('month')} className={'rounded-md px-3 py-2 text-xs font-semibold '+(periodMode==='month'?'bg-brand-700 text-white':'text-muted')}>Bulanan</button></div>{periodMode==='day'?<label className="block"><span className="form-label">Tanggal rekap</span><input type="date" value={date} onChange={(event) => setDate(event.target.value)} className="field-control min-h-10"/></label>:<label className="block"><span className="form-label">Bulan rekap</span><input type="month" value={month} onChange={(event) => setMonth(event.target.value)} className="field-control min-h-10"/></label>}</div>
     </header>
-    <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-900"><strong>Mode preview.</strong> Daftar ini belum mengambil atau menyimpan data ke Google Sheets. Untuk uji antar-akun, gunakan browser yang sama. Validasi role, tanda tangan QR, dan audit final harus dikerjakan di GAS sebelum produksi.</div>
+    <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-900"><strong>Data tersambung.</strong> Presensi, pengajuan, koreksi, dan audit tercatat dalam sistem. Keputusan pengajuan diproses dan diperiksa oleh server.</div>
     {message && <div role="status" className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-800"><CheckCircle2 size={15}/>{message}</div>}
     {error && <div role="alert" className="flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800"><AlertCircle size={15}/>{error}</div>}
 
@@ -216,10 +224,10 @@ export default function AttendanceMonitoringPage() {
       <Metric label={periodMode==='month'?'Presensi tercatat bulan ini':'Presensi tercatat hari ini'} value={dayEvents.length} detail={isPrincipal || isAdmin ? 'Seluruh aktivitas pada periode' : 'Sesuai kewenangan akun'} icon={CalendarDays}/>
       <Metric label="Terlambat" value={dayEvents.filter((item)=>item.status==='TERLAMBAT').length} detail="Berdasarkan jam dan toleransi" icon={FileClock} tone="amber"/>
       <Metric label="Pengajuan menunggu" value={absentRequests} detail="Perlu verifikasi petugas" icon={ClipboardList} tone="violet"/>
-      <Metric label="Pengajuan disetujui" value={approvedRequests} detail="Status persetujuan preview" icon={ShieldCheck} tone="green"/>
+      <Metric label="Pengajuan disetujui" value={approvedRequests} detail="Status keputusan" icon={ShieldCheck} tone="green"/>
     </section>
 
-    {!canSeeAllEvents && isHomeroom && !currentClassId && !currentClassName && <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs leading-5 text-amber-900">Akun Wali Kelas belum memiliki identitas kelas pada profil preview. Rekap kelas akan muncul setelah kelas wali terhubung.</div>}
+    
 
     <div className="flex flex-wrap gap-2 border-b border-line pb-3">
       <button type="button" onClick={()=>setSection('presensi')} className={'min-h-9 rounded-lg px-3 text-xs font-semibold '+(section==='presensi'?'bg-brand-700 text-white':'border border-line bg-white text-muted')}>Rekap Presensi</button>
@@ -246,7 +254,7 @@ export default function AttendanceMonitoringPage() {
             <td className="px-3 py-3"><StatusPill value={item.status}/>{item.correctionReason && <p className="mt-1 max-w-36 text-[10px] text-muted">Koreksi: {item.correctionReason}</p>}</td>
             <td className="px-3 py-3">{item.channel || '—'}</td>
           </tr>)}
-          {!filteredEvents.length && <tr><td colSpan="8" className="px-4 py-10 text-center text-xs text-muted">Belum ada presensi tercatat pada tanggal ini di preview.</td></tr>}</tbody>
+          {!filteredEvents.length && <tr><td colSpan="8" className="px-4 py-10 text-center text-xs text-muted">Belum ada presensi tercatat pada tanggal ini.</td></tr>}</tbody>
         </table></div>
       </div>
       {classCounts.length>0 && <div className="rounded-2xl border border-line bg-white p-4 shadow-sm"><h2 className="text-sm font-bold text-ink">Rekap siswa per kelas</h2><div className="mt-3 overflow-x-auto"><table className="w-full min-w-[620px] text-left text-xs"><thead className="bg-slate-50 text-[10px] uppercase text-muted"><tr>{['Kelas','Hadir','Terlambat','Izin','Sakit','Alpa'].map((x)=><th key={x} className="px-3 py-2">{x}</th>)}</tr></thead><tbody className="divide-y divide-line">{classCounts.map((item)=><tr key={item.className}><td className="px-3 py-3 font-semibold text-ink">{item.className}</td><td className="px-3 py-3">{item.hadir}</td><td className="px-3 py-3">{item.terlambat}</td><td className="px-3 py-3">{item.izin}</td><td className="px-3 py-3">{item.sakit}</td><td className="px-3 py-3">{item.alpa}</td></tr>)}</tbody></table></div></div>}
@@ -262,15 +270,15 @@ export default function AttendanceMonitoringPage() {
 
     {section==='koreksi' && showCorrections && <div className="grid gap-4 xl:grid-cols-[.9fr_1.1fr]">
       <form onSubmit={saveCorrection} className="rounded-2xl border border-line bg-white p-4 shadow-sm">
-        <h2 className="text-sm font-bold text-ink">Koreksi Status Presensi</h2><p className="mt-1 text-xs leading-5 text-muted">Pilih catatan presensi, status pengganti, dan alasan. Setiap koreksi masuk ke audit preview.</p>
+        <h2 className="text-sm font-bold text-ink">Koreksi Status Presensi</h2><p className="mt-1 text-xs leading-5 text-muted">Pilih catatan presensi, status pengganti, dan alasan. Setiap koreksi disimpan bersama jejak audit.</p>
         <label className="mt-4 block"><span className="form-label">Catatan presensi</span><select value={correctionId} onChange={(event)=>setCorrectionId(event.target.value)} className="field-control"><option value="">Pilih catatan</option>{visibleEvents.filter((item)=>item.date===date).map((item)=><option key={item.id} value={item.id}>{item.personName || item.fullName} · {item.action} · {fmtTime(item.at||item.timestamp)}</option>)}</select></label>
         <label className="mt-3 block"><span className="form-label">Status baru</span><select value={correctionStatus} onChange={(event)=>setCorrectionStatus(event.target.value)} className="field-control">{['HADIR','TERLAMBAT','SAKIT','IZIN','ALPA','DISPENSASI'].map((item)=><option key={item} value={item}>{STATUS_LABELS[item]}</option>)}</select></label>
         <label className="mt-3 block"><span className="form-label">Alasan koreksi wajib</span><textarea value={correctionReason} onChange={(event)=>setCorrectionReason(event.target.value)} rows={3} className="field-control" placeholder="Contoh: bukti surat izin telah diverifikasi."/></label>
         <button type="submit" className="button-primary mt-4 min-h-10 w-full">Simpan Koreksi</button>
       </form>
-      <div className="rounded-2xl border border-line bg-white p-4 shadow-sm"><h2 className="text-sm font-bold text-ink">Riwayat koreksi</h2><div className="mt-3 space-y-2">{store.audit.filter((item)=>item.action==='Koreksi presensi').slice(0,12).map((item)=><div key={item.id} className="rounded-lg bg-canvas p-3"><p className="text-xs font-semibold text-ink">{item.actor}</p><p className="mt-1 text-[10px] leading-5 text-muted">{item.detail}</p><p className="mt-1 text-[10px] text-muted">{fmtTime(item.at)}</p></div>)}{!store.audit.some((item)=>item.action==='Koreksi presensi')&&<p className="py-8 text-center text-xs text-muted">Belum ada koreksi.</p>}</div></div>
+      <div className="rounded-2xl border border-line bg-white p-4 shadow-sm"><h2 className="text-sm font-bold text-ink">Riwayat koreksi</h2><div className="mt-3 space-y-2">{store.audit.filter((item)=>item.action==='Koreksi presensi').slice(0,12).map((item)=><div key={item.id} className="rounded-lg bg-canvas p-3"><p className="text-xs font-semibold text-ink">{item.actor || item.performedBy || item.reviewedBy}</p><p className="mt-1 text-[10px] leading-5 text-muted">{item.detail}</p><p className="mt-1 text-[10px] text-muted">{fmtTime(item.at)}</p></div>)}{!store.audit.some((item)=>item.action==='Koreksi presensi')&&<p className="py-8 text-center text-xs text-muted">Belum ada koreksi.</p>}</div></div>
     </div>}
 
-    {section==='audit' && showAudit && <div className="rounded-2xl border border-line bg-white p-4 shadow-sm"><div className="flex items-center gap-2"><ShieldCheck size={17} className="text-brand-700"/><h2 className="text-sm font-bold text-ink">Audit Aktivitas Presensi</h2></div><p className="mt-1 text-xs text-muted">Mencatat pembuatan jadwal, perubahan aturan, pengajuan, persetujuan, presensi, dan koreksi pada preview ini.</p><div className="mt-3 divide-y divide-line">{visibleAudit.slice(0,100).map((item)=><div key={item.id} className="py-3"><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs font-semibold text-ink">{item.action}</p><span className="text-[10px] tabular-nums text-muted">{fmtDate(localDateValue(new Date(item.at)))} · {fmtTime(item.at)}</span></div><p className="mt-1 text-[11px] text-muted">Oleh: {item.actor}</p><p className="mt-1 break-all text-[10px] leading-5 text-slate-600">{item.detail}</p></div>)}{!visibleAudit.length&&<p className="py-8 text-center text-xs text-muted">Belum ada aktivitas audit.</p>}</div></div>}
+    {section==='audit' && showAudit && <div className="rounded-2xl border border-line bg-white p-4 shadow-sm"><div className="flex items-center gap-2"><ShieldCheck size={17} className="text-brand-700"/><h2 className="text-sm font-bold text-ink">Audit Aktivitas Presensi</h2></div><p className="mt-1 text-xs text-muted">Mencatat pembuatan jadwal, perubahan aturan, pengajuan, persetujuan, presensi, dan koreksi.</p><div className="mt-3 divide-y divide-line">{visibleAudit.slice(0,100).map((item)=><div key={item.id} className="py-3"><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs font-semibold text-ink">{item.action}</p><span className="text-[10px] tabular-nums text-muted">{fmtDate(item.date || localDateValue(new Date(item.at || item.createdAt)))} · {fmtTime(item.at)}</span></div><p className="mt-1 text-[11px] text-muted">Oleh: {item.actor}</p><p className="mt-1 break-all text-[10px] leading-5 text-slate-600">{item.detail}</p></div>)}{!visibleAudit.length&&<p className="py-8 text-center text-xs text-muted">Belum ada aktivitas audit.</p>}</div></div>}
   </div>;
 }

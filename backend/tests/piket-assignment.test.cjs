@@ -1,0 +1,445 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const backendPath = path.join(__dirname, '..', 'Code.gs');
+const backendSource = fs.readFileSync(backendPath, 'utf8');
+
+function extractFunction(name) {
+  const start = backendSource.indexOf('function ' + name + '(');
+  assert.notEqual(start, -1, 'Backend function ' + name + ' must exist.');
+  const end = backendSource.indexOf('\nfunction ', start + 10);
+  return backendSource.slice(start, end === -1 ? backendSource.length : end);
+}
+
+function createPiketFixture({ dutyStatus = 'Aktif' } = {}) {
+  const account = {
+    userId: 'teacher-17',
+    username: 'guru.piket',
+    fullName: 'Guru Piket',
+    roles: JSON.stringify(['GURU_MAPEL']),
+    isActive: true
+  };
+  const assignment = {
+    moduleKey: 'presensi.piketAssignments',
+    recordId: 'presensi.piketAssignments::duty-1',
+    payloadJson: JSON.stringify({
+      id: 'duty-1',
+      username: 'guru.piket',
+      teacherUserId: 'teacher-17',
+      status: dutyStatus,
+      date: '2026-12-26',
+      startTime: '06:30',
+      endTime: '15:30'
+    })
+  };
+  const getRows = (sheet) => sheet === 'Users' ? [account] : [assignment];
+  const toBoolean = (value) => value === true ||
+    String(value).toLowerCase() === 'true' || String(value) === '1';
+  const normalizeRoleList = (value) => Array.isArray(value)
+    ? value
+    : JSON.parse(value || '[]');
+  const parsePayload = (row) => JSON.parse(row.payloadJson);
+  const utilities = {
+    formatDate: (date, timezone, format) => {
+      if (format === 'yyyy-MM-dd') return '2026-12-26';
+      if (format === 'H') return '14';
+      if (format === 'm') return '13';
+      throw new Error('Unexpected Utilities.formatDate format: ' + format);
+    }
+  };
+  const session = { getScriptTimeZone: () => 'Asia/Jakarta' };
+  const hasActivePiketAssignment = new Function(
+    'getRows_', 'toBoolean_', 'normalizeRoleList_', 'Utilities',
+    'Session', 'parseSIAKADPayload_',
+    extractFunction('hasActivePiketAssignment_') +
+      '; return hasActivePiketAssignment_;'
+  )(getRows, toBoolean, normalizeRoleList, utilities, session, parsePayload);
+
+  return {
+    account,
+    getRows,
+    toBoolean,
+    normalizeRoleList,
+    parsePayload,
+    hasActivePiketAssignment
+  };
+}
+
+function createSessionLookup(fixture) {
+  const activeSession = {
+    id: 'session-1',
+    sessionId: 'session-1',
+    nonce: 'a'.repeat(32),
+    target: 'SISWA',
+    action: 'MASUK',
+    status: 'AKTIF',
+    createdBy: fixture.account.userId,
+    expiresAt: Date.now() + 60_000
+  };
+  const getPresensiModuleRows = (key) =>
+    key === 'presensi.sessions' ? [activeSession] : [];
+  const apiError = (code, message) => Object.assign(new Error(message), { code });
+
+  const findActivePresensiSession = new Function(
+    'getPresensiModuleRows_', 'getRows_', 'toBoolean_',
+    'normalizeRoleList_', 'hasActivePiketAssignment_', 'apiError_',
+    'parseSIAKADPayload_',
+    extractFunction('findActivePresensiSession_') +
+      '; return findActivePresensiSession_;'
+  )(
+    getPresensiModuleRows,
+    fixture.getRows,
+    fixture.toBoolean,
+    fixture.normalizeRoleList,
+    fixture.hasActivePiketAssignment,
+    apiError,
+    fixture.parsePayload
+  );
+
+  return {
+    activeSession,
+    findActivePresensiSession,
+    payload: {
+      sessionId: activeSession.sessionId,
+      nonce: activeSession.nonce,
+      target: activeSession.target,
+      action: activeSession.action,
+      slot: Math.floor(Date.now() / 15_000)
+    }
+  };
+}
+
+test('active Guru Piket assignment is recognized using username, userId, and date', () => {
+  const fixture = createPiketFixture();
+  const at = new Date('2026-12-26T07:13:00.000Z');
+
+  assert.equal(
+    fixture.hasActivePiketAssignment('guru.piket', 'teacher-17', at),
+    true
+  );
+
+  // This is the old, incorrect call shape: the Date was passed as userId.
+  assert.equal(fixture.hasActivePiketAssignment('guru.piket', at), false);
+});
+
+test('student QR accepts a valid session created by an actively assigned Guru Piket', () => {
+  const fixture = createPiketFixture();
+  const lookup = createSessionLookup(fixture);
+
+  const resolved = lookup.findActivePresensiSession(lookup.payload);
+
+  assert.equal(resolved.id, 'session-1');
+  assert.equal(resolved.createdBy, 'teacher-17');
+});
+
+test('student QR rejects a session when its creator no longer has active piket duty', () => {
+  const fixture = createPiketFixture({ dutyStatus: 'Dicabut' });
+  const lookup = createSessionLookup(fixture);
+
+  assert.throws(
+    () => lookup.findActivePresensiSession(lookup.payload),
+    (error) => error && error.code === 'SESSION_NOT_ALLOWED'
+  );
+});
+
+test('every production caller passes the Guru Piket userId before the timestamp', () => {
+  const callLines = backendSource.split('\n')
+    .map((line) => line.trim())
+    .filter((line) =>
+      line.includes('hasActivePiketAssignment_(') &&
+      !line.startsWith('function ')
+    );
+
+  assert.equal(callLines.length, 3);
+  assert.ok(callLines.some((line) =>
+    line.includes('hasActivePiketAssignment_(creator.username, creator.userId, new Date())')
+  ));
+  assert.ok(callLines.some((line) =>
+    line.includes('hasActivePiketAssignment_(assignedUsername, user.userId, new Date())')
+  ));
+  assert.ok(callLines.some((line) =>
+    line.includes('hasActivePiketAssignment_(user && user.username, user && user.userId, new Date())')
+  ));
+});
+
+test('general student QR attendance keeps the class from Master Siswa, not the QR payload', () => {
+  const getQrAttendanceScope = new Function(
+    extractFunction('getQrAttendanceScope_') + '; return getQrAttendanceScope_;'
+  )();
+
+  const student = {
+    classId: 'class-master',
+    className: 'X-RPL.1'
+  };
+  const untrustedSession = {
+    classId: 'class-other',
+    className: 'X-TKR.1',
+    subjectId: 'subject-other',
+    subjectName: 'Mapel lain'
+  };
+
+  assert.deepEqual(
+    getQrAttendanceScope(untrustedSession, 'SISWA', student),
+    {
+      classId: 'class-master',
+      className: 'X-RPL.1',
+      subjectId: '',
+      subjectName: ''
+    }
+  );
+});
+
+test('subject QR attendance keeps its verified class and subject session scope', () => {
+  const getQrAttendanceScope = new Function(
+    extractFunction('getQrAttendanceScope_') + '; return getQrAttendanceScope_;'
+  )();
+
+  const student = {
+    classId: 'class-master',
+    className: 'X-RPL.1'
+  };
+  const subjectSession = {
+    classId: 'class-master',
+    className: 'X-RPL.1',
+    subjectId: 'subject-rpl',
+    subjectName: 'Pemrograman Dasar'
+  };
+
+  assert.deepEqual(
+    getQrAttendanceScope(subjectSession, 'MAPEL', student),
+    {
+      classId: 'class-master',
+      className: 'X-RPL.1',
+      subjectId: 'subject-rpl',
+      subjectName: 'Pemrograman Dasar'
+    }
+  );
+});
+
+test('assigned Guru Piket sees only their own active QR session; Admin and Waka Kurikulum can see all', () => {
+  const isVisible = new Function(
+    'normalizeRoleList_', 'hasActivePiketAssignment_',
+    extractFunction('isActiveStudentPiketSessionAllowed_') +
+      '; return isActiveStudentPiketSessionAllowed_;'
+  )(
+    (value) => Array.isArray(value) ? value : JSON.parse(value || '[]'),
+    () => true
+  );
+
+  const now = Date.now();
+  const ownSession = {
+    target: 'SISWA',
+    status: 'AKTIF',
+    expiresAt: now + 60_000,
+    createdBy: 'teacher-17'
+  };
+  const otherSession = { ...ownSession, createdBy: 'teacher-22' };
+  const assignedTeacher = {
+    userId: 'teacher-17',
+    username: 'guru.piket',
+    roles: ['GURU_MAPEL']
+  };
+
+  assert.equal(isVisible(ownSession, assignedTeacher), true);
+  assert.equal(isVisible(otherSession, assignedTeacher), false);
+  assert.equal(isVisible(otherSession, {
+    userId: 'admin-1',
+    username: 'admin',
+    roles: ['ADMIN']
+  }), true);
+  assert.equal(isVisible(otherSession, {
+    userId: 'wakakur-1',
+    username: 'wakakur',
+    roles: ['WAKA_KURIKULUM']
+  }), true);
+});
+
+test('HARIAN and MASUK share a duplicate key for school attendance; MAPEL uses HADIR', () => {
+  const duplicateActionKey = new Function(
+    extractFunction('getPresensiDuplicateActionKey_') +
+      '; return getPresensiDuplicateActionKey_;'
+  )();
+
+  assert.equal(duplicateActionKey({ target: 'SISWA', action: 'HARIAN' }), 'MASUK');
+  assert.equal(duplicateActionKey({ target: 'SISWA', action: 'MASUK' }), 'MASUK');
+  assert.equal(duplicateActionKey({ target: 'MAPEL', action: 'HARIAN' }), 'HADIR');
+  assert.equal(duplicateActionKey({ target: 'MAPEL', action: 'HADIR' }), 'HADIR');
+  assert.equal(duplicateActionKey({ target: 'GURU', action: 'MASUK' }), 'MASUK');
+  assert.equal(duplicateActionKey({ target: 'SISWA', action: 'PULANG' }), 'PULANG');
+  assert.equal(duplicateActionKey({ target: 'DINAS', action: 'DINAS LUAR' }), 'DINAS LUAR');
+});
+
+test('duplicate checks scope MAPEL by class and subject while preserving school attendance rules', () => {
+  const duplicateActionKey = new Function(
+    extractFunction('getPresensiDuplicateActionKey_') +
+      '; return getPresensiDuplicateActionKey_;'
+  )();
+  const isDuplicate = new Function(
+    'getPresensiDuplicateActionKey_',
+    extractFunction('isDuplicatePresensiRecord_') +
+      '; return isDuplicatePresensiRecord_;'
+  )(duplicateActionKey);
+
+  const existingLesson = {
+    personId: 'student-1',
+    date: '2026-12-26',
+    target: 'MAPEL',
+    action: 'HADIR',
+    classId: 'class-rpl',
+    subjectId: 'subject-pemrograman'
+  };
+
+  assert.equal(isDuplicate(existingLesson, {
+    ...existingLesson,
+    action: 'HARIAN'
+  }), true);
+  assert.equal(isDuplicate(existingLesson, {
+    ...existingLesson,
+    subjectId: 'subject-sistem-komputer'
+  }), false);
+  assert.equal(isDuplicate(existingLesson, {
+    ...existingLesson,
+    classId: 'class-tkr'
+  }), false);
+  assert.equal(isDuplicate(existingLesson, {
+    ...existingLesson,
+    date: '2026-12-27'
+  }), false);
+  assert.equal(isDuplicate(existingLesson, {
+    ...existingLesson,
+    target: 'SISWA',
+    action: 'MASUK'
+  }), false);
+});
+
+test('savePresensiRecord rejects manual HARIAN after QR MASUK but allows separate PULANG', () => {
+  const storedRows = [{
+    recordId: 'presensi.records::qr-in',
+    moduleKey: 'presensi.records',
+    payloadJson: JSON.stringify({
+      id: 'qr-in',
+      personId: 'student-1',
+      date: '2026-12-26',
+      target: 'SISWA',
+      action: 'MASUK'
+    })
+  }];
+  const appended = [];
+  const duplicateActionKey = new Function(
+    extractFunction('getPresensiDuplicateActionKey_') +
+      '; return getPresensiDuplicateActionKey_;'
+  )();
+  const isDuplicate = new Function(
+    'getPresensiDuplicateActionKey_',
+    extractFunction('isDuplicatePresensiRecord_') +
+      '; return isDuplicatePresensiRecord_;'
+  )(duplicateActionKey);
+  const saveRecord = new Function(
+    'withWriteLock_', 'getRows_', 'parseSIAKADPayload_', 'apiError_',
+    'isDuplicatePresensiRecord_', 'nowIso_', 'appendRecords_', 'addLog_',
+    extractFunction('savePresensiRecord_') + '; return savePresensiRecord_;'
+  )(
+    (callback) => callback(),
+    (sheet) => sheet === 'DataSIAKAD' ? storedRows : [],
+    (row) => JSON.parse(row.payloadJson),
+    (code, message) => Object.assign(new Error(message), { code }),
+    isDuplicate,
+    () => '2026-12-26T07:00:00.000Z',
+    (sheet, rows) => appended.push(...rows),
+    () => {}
+  );
+
+  assert.throws(
+    () => saveRecord({
+      id: 'manual-1',
+      personId: 'student-1',
+      date: '2026-12-26',
+      target: 'SISWA',
+      action: 'HARIAN',
+      status: 'HADIR'
+    }, { userId: 'staff-1', username: 'staff' }),
+    (error) => error && error.code === 'DUPLICATE_ATTENDANCE'
+  );
+  assert.equal(appended.length, 0);
+
+  const result = saveRecord({
+    id: 'qr-out',
+    personId: 'student-1',
+    date: '2026-12-26',
+    target: 'SISWA',
+    action: 'PULANG',
+    status: 'HADIR'
+  }, { userId: 'student-1', username: 'student' });
+  assert.equal(result.saved, true);
+  assert.equal(appended.length, 1);
+});
+
+test('savePresensiRecord allows a different MAPEL subject but blocks repeat for the same subject', () => {
+  const storedRows = [{
+    recordId: 'presensi.records::mapel-in',
+    moduleKey: 'presensi.records',
+    payloadJson: JSON.stringify({
+      id: 'mapel-in',
+      personId: 'student-1',
+      date: '2026-12-26',
+      target: 'MAPEL',
+      action: 'HADIR',
+      classId: 'class-rpl',
+      subjectId: 'subject-pemrograman'
+    })
+  }];
+  const appended = [];
+  const duplicateActionKey = new Function(
+    extractFunction('getPresensiDuplicateActionKey_') +
+      '; return getPresensiDuplicateActionKey_;'
+  )();
+  const isDuplicate = new Function(
+    'getPresensiDuplicateActionKey_',
+    extractFunction('isDuplicatePresensiRecord_') +
+      '; return isDuplicatePresensiRecord_;'
+  )(duplicateActionKey);
+  const saveRecord = new Function(
+    'withWriteLock_', 'getRows_', 'parseSIAKADPayload_', 'apiError_',
+    'isDuplicatePresensiRecord_', 'nowIso_', 'appendRecords_', 'addLog_',
+    extractFunction('savePresensiRecord_') + '; return savePresensiRecord_;'
+  )(
+    (callback) => callback(),
+    (sheet) => sheet === 'DataSIAKAD' ? storedRows : [],
+    (row) => JSON.parse(row.payloadJson),
+    (code, message) => Object.assign(new Error(message), { code }),
+    isDuplicate,
+    () => '2026-12-26T07:00:00.000Z',
+    (sheet, rows) => appended.push(...rows),
+    () => {}
+  );
+
+  assert.throws(
+    () => saveRecord({
+      id: 'repeat-lesson',
+      personId: 'student-1',
+      date: '2026-12-26',
+      target: 'MAPEL',
+      action: 'HADIR',
+      classId: 'class-rpl',
+      subjectId: 'subject-pemrograman'
+    }, { userId: 'student-1', username: 'student' }),
+    (error) => error && error.code === 'DUPLICATE_ATTENDANCE'
+  );
+  assert.equal(appended.length, 0);
+
+  const result = saveRecord({
+    id: 'next-lesson',
+    personId: 'student-1',
+    date: '2026-12-26',
+    target: 'MAPEL',
+    action: 'HADIR',
+    classId: 'class-rpl',
+    subjectId: 'subject-sistem-komputer'
+  }, { userId: 'student-1', username: 'student' });
+  assert.equal(result.saved, true);
+  assert.equal(appended.length, 1);
+});

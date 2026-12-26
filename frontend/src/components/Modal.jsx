@@ -29,7 +29,7 @@ function FieldControl({ field, value, onChange, choices = [] }) {
           accept={field.accept || undefined}
           multiple={Boolean(field.multiple)}
           onChange={(event) => {
-            const files = Array.from(event.target.files || []).map((file) => ({
+            const files = Array.from(event.target.files || []).map((file) => field.upload ? file : ({
               name: file.name, size: file.size, type: file.type, lastModified: file.lastModified
             }));
             onChange(field.multiple ? files : (files[0] || null));

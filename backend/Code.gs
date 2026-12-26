@@ -48,7 +48,9 @@ const SCHEMAS = Object.freeze({
     'disiplin', 'kreatifMotivasi', 'tanggungJawab', 'keselamatanKerja',
     'pembekalanPFM', 'bimbinganLaporan', 'laporan', 'presentasi',
     'nilaiAkhir', 'predikat', 'createdAt', 'updatedAt', 'createdBy', 'updatedBy'
-  ]
+  ],
+  JadwalKBM: ['scheduleId', 'assignmentId', 'day', 'startTime', 'endTime', 'room', 'learningType', 'academicYear', 'semester', 'createdAt', 'updatedAt', 'createdBy'],
+  DataSIAKAD: ['recordId', 'moduleKey', 'payloadJson', 'createdAt', 'createdBy', 'updatedAt', 'updatedBy']
 });
 
 const PRIMARY_KEYS = Object.freeze({
@@ -57,17 +59,74 @@ const PRIMARY_KEYS = Object.freeze({
   TemplateCP: 'templateId', TujuanPembelajaran: 'tpId', CapaianTP: 'achievementId', Absensi: 'attendanceId', Ekskul: 'extracurricularId',
   P5: 'p5Id', CatatanWali: 'noteId', Log: 'logId',
   KelompokMapelPilihan: 'groupId', PesertaMapelPilihan: 'participantId',
-  PenilaianPKL: 'pklId'
+  PenilaianPKL: 'pklId', JadwalKBM: 'scheduleId', DataSIAKAD: 'recordId'
 });
 
 const ADMIN_CRUD_ENTITIES = Object.freeze(['Jurusan', 'Kelas', 'Siswa', 'Mapel', 'Pengampu', 'TemplateCP']);
+const GTK_ACCOUNT_ROLES = Object.freeze(['GURU_MAPEL','WALI_KELAS','GURU_BK','KAPROG','KEPALA_TU','STAF_TU','BENDAHARA','KEPALA_SEKOLAH','WAKA_KURIKULUM','WAKA_KESISWAAN','WAKASEK_HUBIN']);
+const SIAKAD_MODULE_ACCESS = Object.freeze({
+  'stafftu.gtkProfiles': { read: ['ADMIN', 'STAF_TU', 'KEPALA_TU'], write: ['ADMIN', 'STAF_TU'] },
+  'stafftu.mutations': { read: ['ADMIN', 'STAF_TU', 'KEPALA_TU'], write: ['ADMIN', 'STAF_TU'] },
+  'stafftu.letters': { read: ['ADMIN', 'STAF_TU', 'KEPALA_TU'], write: ['ADMIN', 'STAF_TU', 'KEPALA_TU'] },
+  'stafftu.applicants': { read: ['ADMIN', 'STAF_TU', 'KEPALA_TU', 'WAKA_KESISWAAN'], write: ['ADMIN', 'STAF_TU', 'KEPALA_TU'] },
+  'stafftu.documents': { read: ['ADMIN', 'STAF_TU', 'KEPALA_TU'], write: ['ADMIN', 'STAF_TU'] },
+  'stafftu.books': { read: ['ADMIN', 'STAF_TU', 'KEPALA_TU'], write: ['ADMIN', 'STAF_TU'] },
+  'stafftu.attendance': { read: ['ADMIN', 'STAF_TU', 'KEPALA_TU'], write: ['ADMIN', 'STAF_TU'] },
+  'stafftu.assets': { read: ['ADMIN', 'STAF_TU', 'KEPALA_TU'], write: ['ADMIN', 'STAF_TU'] },
+  'stafftu.roomBookings': { read: ['ADMIN', 'STAF_TU', 'KEPALA_TU'], write: ['ADMIN', 'STAF_TU'] },
+  'stafftu.tasks': { read: ['ADMIN', 'STAF_TU', 'KEPALA_TU', 'KEPALA_SEKOLAH'], write: ['ADMIN', 'STAF_TU', 'KEPALA_TU'] },
+  'kepalatu.workspace': { read: ['ADMIN', 'KEPALA_TU'], write: ['ADMIN', 'KEPALA_TU'] },
+  'kepalatu.letterBranding': { read: ['ADMIN', 'KEPALA_TU'], write: ['ADMIN', 'KEPALA_TU'] },
+  'kepalasekolah.documents': { read: ['ADMIN', 'KEPALA_SEKOLAH'], write: ['ADMIN', 'KEPALA_SEKOLAH'] },
+  'operator.dapodik.history': { read: ['ADMIN'], write: ['ADMIN'] },
+  'bendahara.finance': { read: ['ADMIN', 'BENDAHARA', 'KEPALA_SEKOLAH'], write: ['ADMIN', 'BENDAHARA'] },
+  'bendahara.payroll': { read: ['ADMIN', 'BENDAHARA', 'KEPALA_SEKOLAH'], write: ['ADMIN', 'BENDAHARA'] },
+  'wakakur.agenda': { read: ['ADMIN', 'WAKA_KURIKULUM', 'KEPALA_SEKOLAH', 'BENDAHARA', 'STAF_TU', 'KEPALA_TU', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'KAPROG', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'SISWA'], write: ['ADMIN', 'WAKA_KURIKULUM'] },
+  'wakakur.attendanceRules': { read: ['ADMIN', 'WAKA_KURIKULUM'], write: ['ADMIN', 'WAKA_KURIKULUM'] },
+  'wakasis.discipline': { read: ['ADMIN', 'WAKA_KESISWAAN', 'KEPALA_SEKOLAH'], write: ['ADMIN', 'WAKA_KESISWAAN'] },
+  'wakasis.extracurricular': { read: ['ADMIN', 'WAKA_KESISWAAN'], write: ['ADMIN', 'WAKA_KESISWAAN'] },
+  'wakasis.applicants': { read: ['ADMIN', 'WAKA_KESISWAAN', 'STAF_TU'], write: ['ADMIN', 'WAKA_KESISWAAN'] },
+  'hubin.mentorAssignments': { read: ['ADMIN', 'WAKASEK_HUBIN', 'GURU_MAPEL'], write: ['ADMIN', 'WAKASEK_HUBIN'] },
+  'hubin.placements': { read: ['ADMIN', 'WAKASEK_HUBIN', 'KAPROG', 'GURU_MAPEL'], write: ['ADMIN', 'WAKASEK_HUBIN', 'KAPROG'] },
+  'hubin.alumni': { read: ['ADMIN', 'WAKASEK_HUBIN'], write: ['ADMIN', 'WAKASEK_HUBIN'] },
+  'hubin.partners': { read: ['ADMIN', 'WAKASEK_HUBIN'], write: ['ADMIN', 'WAKASEK_HUBIN'] },
+  'hubin.monitorings': { read: ['ADMIN', 'WAKASEK_HUBIN', 'GURU_MAPEL'], write: ['ADMIN', 'WAKASEK_HUBIN', 'GURU_MAPEL'] },
+  'hubin.jobs': { read: ['ADMIN', 'WAKASEK_HUBIN'], write: ['ADMIN', 'WAKASEK_HUBIN'] },
+  'hubin.jobFairs': { read: ['ADMIN', 'WAKASEK_HUBIN'], write: ['ADMIN', 'WAKASEK_HUBIN'] },
+  'hubin.agreements': { read: ['ADMIN', 'WAKASEK_HUBIN'], write: ['ADMIN', 'WAKASEK_HUBIN'] },
+  'hubin.pklAdmin': { read: ['ADMIN', 'WAKASEK_HUBIN'], write: ['ADMIN', 'WAKASEK_HUBIN'] },
+  'hubin.synchronizations': { read: ['ADMIN', 'WAKASEK_HUBIN'], write: ['ADMIN', 'WAKASEK_HUBIN'] },
+  'hubin.proposals': { read: ['ADMIN', 'WAKASEK_HUBIN', 'KAPROG'], write: ['ADMIN', 'WAKASEK_HUBIN', 'KAPROG'] },
+  'hubin.tefa': { read: ['ADMIN', 'WAKASEK_HUBIN'], write: ['ADMIN', 'WAKASEK_HUBIN'] },
+  'hubin.programs': { read: ['ADMIN', 'WAKASEK_HUBIN'], write: ['ADMIN', 'WAKASEK_HUBIN'] },
+  'kaprog.workshopAssets': { read: ['ADMIN', 'KAPROG'], write: ['ADMIN', 'KAPROG'] },
+  'kaprog.procurements': { read: ['ADMIN', 'KAPROG', 'BENDAHARA', 'KEPALA_SEKOLAH'], write: ['ADMIN', 'KAPROG', 'BENDAHARA'] },
+  'kaprog.sops': { read: ['ADMIN', 'KAPROG', 'KEPALA_SEKOLAH'], write: ['ADMIN', 'KAPROG'] },
+  'kaprog.maintenance': { read: ['ADMIN', 'KAPROG', 'KEPALA_SEKOLAH'], write: ['ADMIN', 'KAPROG'] },
+  'kaprog.orders': { read: ['ADMIN', 'KAPROG', 'WAKASEK_HUBIN', 'KEPALA_SEKOLAH'], write: ['ADMIN', 'KAPROG'] },
+  'bk.guidance': { read: ['ADMIN', 'GURU_BK'], write: ['ADMIN', 'GURU_BK'] },
+  'bk.counseling': { read: ['ADMIN', 'GURU_BK'], write: ['ADMIN', 'GURU_BK'] },
+  'bk.points': { read: ['ADMIN', 'GURU_BK', 'WAKA_KESISWAAN'], write: ['ADMIN', 'GURU_BK', 'WAKA_KESISWAAN'] },
+  'bk.warnings': { read: ['ADMIN', 'GURU_BK', 'WAKA_KESISWAAN'], write: ['ADMIN', 'GURU_BK', 'WAKA_KESISWAAN'] },
+  'siswa.pklJournal': { read: ['ADMIN', 'SISWA', 'WALI_KELAS', 'WAKASEK_HUBIN'], write: ['ADMIN', 'SISWA'] },
+  'siswa.learningMaterials': { read: ['ADMIN', 'SISWA', 'GURU_MAPEL'], write: ['ADMIN', 'GURU_MAPEL'] },
+  'siswa.learningSubmissions': { read: ['ADMIN', 'SISWA', 'GURU_MAPEL'], write: ['ADMIN', 'SISWA'] },
+  'presensi.config': { read: ['ADMIN', 'WAKA_KURIKULUM', 'KEPALA_SEKOLAH'], write: ['ADMIN', 'WAKA_KURIKULUM'] },
+  'presensi.sessions': { read: ['ADMIN', 'WAKA_KURIKULUM', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'KAPROG', 'WAKASEK_HUBIN', 'WAKA_KESISWAAN'], write: ['ADMIN', 'WAKA_KURIKULUM', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'KAPROG', 'WAKASEK_HUBIN', 'WAKA_KESISWAAN'] },
+  'presensi.piketAssignments': { read: ['ADMIN', 'WAKA_KURIKULUM', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'KAPROG', 'WAKASEK_HUBIN', 'WAKA_KESISWAAN'], write: ['ADMIN', 'WAKA_KURIKULUM'] },
+  'presensi.pklSites': { read: ['ADMIN', 'SISWA', 'WAKA_KURIKULUM', 'WAKASEK_HUBIN', 'KAPROG'], write: ['ADMIN', 'WAKA_KURIKULUM', 'WAKASEK_HUBIN'] },
+  'presensi.requests': { read: ['ADMIN', 'STAF_TU', 'KEPALA_TU', 'BENDAHARA', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'KAPROG', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'SISWA'], write: ['ADMIN', 'STAF_TU', 'KEPALA_TU', 'BENDAHARA', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'KAPROG', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'SISWA'] },
+  'presensi.audit': { read: ['ADMIN', 'STAF_TU', 'KEPALA_TU', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'KEPALA_SEKOLAH'], write: ['ADMIN', 'WAKA_KURIKULUM'] },
+  'presensi.records': { read: ['ADMIN', 'SISWA', 'WAKA_KURIKULUM', 'KEPALA_TU', 'STAF_TU', 'BENDAHARA', 'WALI_KELAS', 'GURU_MAPEL', 'GURU_BK', 'KEPALA_SEKOLAH', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'KAPROG'], write: ['ADMIN', 'WAKA_KURIKULUM', 'STAF_TU'] }
+});
 const REFERENCE_SHEETS = Object.freeze(['Pengaturan', 'Jurusan', 'Kelas', 'Mapel', 'Pengampu', 'TemplateCP', 'KelompokMapelPilihan', 'PesertaMapelPilihan']);
 
 /** Endpoint publik hanya untuk auth.challenge dan auth.loginProof. Aksi lain wajib memiliki token sesi valid. */
 function doPost(e) {
+  let action = '(belum terbaca)';
   try {
     const request = parseRequest_(e);
-    const action = String(request.action || '').trim();
+    action = String(request.action || '').trim();
     if (!action) throw apiError_('BAD_REQUEST', 'Aksi API wajib diisi.');
 
     let data;
@@ -96,7 +155,9 @@ function doPost(e) {
     }
     return jsonResponse_({ ok: true, data: data, error: null });
   } catch (error) {
-    const normalized = normalizeError_(error);
+    const detail = error && error.stack ? error.stack : String(error);
+    console.error('[API_ERROR] action=' + action + ' code=' + String(error && error.apiCode || 'INTERNAL_ERROR') + ' detail=' + detail);
+    const normalized = normalizeError_(error, action);
     return jsonResponse_({ ok: false, data: null, error: normalized });
   }
 }
@@ -120,12 +181,29 @@ function jsonResponse_(payload) {
     .setMimeType(ContentService.MimeType.JSON);
 }
 
-function normalizeError_(error) {
+function normalizeError_(error, action) {
   if (error && error.apiCode) {
     return { code: error.apiCode, message: error.message || 'Permintaan tidak dapat diproses.' };
   }
-  console.error(error && error.stack ? error.stack : error);
-  return { code: 'INTERNAL_ERROR', message: 'Terjadi kesalahan pada server. Periksa log Apps Script.' };
+
+  // Tampilkan detail operasional yang aman agar pengguna dapat melaporkan
+  // penyebab kegagalan tanpa perlu membuka Cloud Logs. Stack trace tetap
+  // hanya disimpan di log server dan tidak pernah dikirim ke browser.
+  const rawMessage = String(error && error.message || error || 'Kesalahan tidak diketahui.');
+  const safeMessage = rawMessage
+    .replace(/https?:\/\/[^\s]+/gi, '[tautan disamarkan]')
+    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[email disamarkan]')
+    .replace(/\b[A-Za-z0-9_-]{25,}\b/g, '[ID disamarkan]')
+    .replace(/[\r\n\t]+/g, ' ')
+    .trim()
+    .slice(0, 220);
+
+  const actionLabel = String(action || 'API').replace(/[^a-zA-Z0-9._-]/g, '').slice(0, 60);
+  const detail = safeMessage || 'Tidak ada detail tambahan dari server.';
+  return {
+    code: 'INTERNAL_ERROR',
+    message: 'Gagal pada ' + actionLabel + '. Detail server: ' + detail
+  };
 }
 
 function apiError_(code, message) {
@@ -153,6 +231,9 @@ function dispatchAuthenticated_(action, data, user) {
     case 'admin.users.create':
       requireRole_(user, ['ADMIN']);
       return createUser_(data, user);
+    case 'admin.students.accounts.provision':
+      requireRole_(user, ['ADMIN']);
+      return provisionStudentAccounts_(data, user);
     case 'admin.users.update':
       requireRole_(user, ['ADMIN']);
       return updateUser_(data, user);
@@ -177,6 +258,93 @@ function dispatchAuthenticated_(action, data, user) {
     case 'admin.elective.groups.delete':
       requireRole_(user, ['ADMIN']);
       return deleteElectiveGroup_(data, user);
+    case 'stafftu.students.list':
+      requireRole_(user, ['ADMIN', 'STAF_TU']);
+      return staffTuListStudents_();
+    case 'stafftu.gtk.list':
+      requireRole_(user, ['ADMIN', 'STAF_TU', 'KEPALA_TU']);
+      return staffTuListGtk_(true);
+    case 'bendahara.students.list':
+      requireRole_(user, ['ADMIN', 'BENDAHARA']);
+      return bendaharaListStudents_();
+    case 'bendahara.gtk.list':
+      requireRole_(user, ['ADMIN', 'BENDAHARA']);
+      return bendaharaListGtk_();
+    case 'stafftu.students.create':
+      requireRole_(user, ['ADMIN', 'STAF_TU']);
+      return adminCreateEntity_({ entity: 'Siswa', record: data.record || {} }, user);
+    case 'stafftu.students.update':
+      requireRole_(user, ['ADMIN', 'STAF_TU']);
+      return adminUpdateEntity_({ entity: 'Siswa', id: data.id, record: data.record || {} }, user);
+    case 'stafftu.document.upload':
+      requireRole_(user, ['ADMIN', 'STAF_TU']);
+      return uploadStaffTuDocument_(data, user);
+    case 'stafftu.document.delete':
+      requireRole_(user, ['ADMIN', 'STAF_TU']);
+      return deleteStaffTuDocument_(data, user);
+    case 'stafftu.applicants.accept':
+      requireRole_(user, ['ADMIN', 'STAF_TU']);
+      return acceptStaffTuApplicant_(data, user);
+    case 'kepalatu.workspace.letterBranding.upload':
+      requireRole_(user, ['ADMIN', 'KEPALA_TU']);
+      return uploadKepalaTULetterBranding_(data, user);
+    case 'kepalatu.workspace.letterBranding.delete':
+      requireRole_(user, ['ADMIN', 'KEPALA_TU']);
+      return deleteKepalaTULetterBranding_(data, user);
+    case 'learning.attachment.upload':
+      requireRole_(user, ['ADMIN', 'GURU_MAPEL']);
+      return uploadLearningAttachment_(data, user);
+    case 'siakad.records.list':
+      return listSIAKADRecords_(data, user);
+    case 'siakad.records.save':
+      if (String(data.moduleKey || '').trim() === 'kepalatu.letterBranding') {
+        throw apiError_('FORBIDDEN', 'Kop surat, tanda tangan, dan cap hanya dapat diubah melalui unggahan khusus Kepala TU.');
+      }
+      return saveSIAKADRecord_(data, user);
+    case 'siakad.records.delete':
+      if (String(data.moduleKey || '').trim() === 'kepalatu.letterBranding') {
+        throw apiError_('FORBIDDEN', 'Atribut surat hanya dapat dihapus melalui pengelolaan khusus Kepala TU.');
+      }
+      return deleteSIAKADRecord_(data, user);
+    case 'schedule.list':
+      requireRole_(user, ['ADMIN', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM', 'GURU_MAPEL', 'WALI_KELAS', 'BENDAHARA']);
+      return listTeachingSchedules_(data, user);
+    case 'wakakur.reportProgress.list':
+      requireRole_(user, ['ADMIN', 'WAKA_KURIKULUM', 'KEPALA_SEKOLAH']);
+      return listWakaReportProgress_();
+    case 'kepalasekolah.dashboard.summary':
+      requireRole_(user, ['ADMIN', 'KEPALA_SEKOLAH']);
+      return getKepalaSekolahDashboardSummary_();
+    case 'operator.dapodik.snapshot':
+      requireRole_(user, ['ADMIN']);
+      return getOperatorDapodikSnapshot_();
+    case 'student.portal.data':
+      requireRole_(user, ['ADMIN', 'SISWA']);
+      return getStudentPortalData_(user);
+    case 'student.portal.preview':
+      requireRole_(user, ['ADMIN']);
+      return getStudentPortalPreviewData_(data, user);
+    case 'presensi.qr.submit':
+      requireRole_(user, ['ADMIN', 'SISWA', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'STAF_TU', 'KEPALA_TU', 'BENDAHARA', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'KAPROG']);
+      return submitPresensiQr_(data, user);
+    case 'presensi.manual.submit':
+      requireRole_(user, ['ADMIN', 'WAKA_KURIKULUM', 'STAF_TU']);
+      return submitManualPresensi_(data, user);
+    case 'presensi.request.review':
+      requireRole_(user, ['ADMIN', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'WALI_KELAS']);
+      return reviewPresensiRequest_(data, user);
+    case 'presensi.selfie.upload':
+      requireRole_(user, ['ADMIN', 'SISWA', 'WAKA_KURIKULUM']);
+      return uploadPresensiSelfie_(data, user);
+    case 'presensi.pkl.submit':
+      requireRole_(user, ['ADMIN', 'SISWA', 'WAKA_KURIKULUM']);
+      return submitPklPresensi_(data, user);
+    case 'schedule.save':
+      requireRole_(user, ['ADMIN', 'WAKA_KURIKULUM']);
+      return saveTeachingSchedule_(data, user);
+    case 'schedule.delete':
+      requireRole_(user, ['ADMIN', 'WAKA_KURIKULUM']);
+      return deleteTeachingSchedule_(data, user);
     case 'admin.crud.list':
       requireRole_(user, ['ADMIN']);
       return adminListEntity_(data);
@@ -279,6 +447,464 @@ function dispatchAuthenticated_(action, data, user) {
     default:
       throw apiError_('NOT_FOUND', 'Aksi API tidak dikenal.');
   }
+}
+
+/* Jadwal KBM bersama: sumber data terpusat untuk Waka Kurikulum, guru, dan wali kelas. */
+
+function getStudentPortalData_(user) {
+  const student = getStudentRecordForAccount_(user);
+  if (!student) throw apiError_('NOT_FOUND', 'Data siswa untuk akun ini belum tersedia. Pastikan username akun sama dengan NIS.');
+  return buildStudentPortalData_(student);
+}
+
+function getStudentPortalPreviewData_(data, user) {
+  const studentId = requiredString_(data.studentId, 'Identitas siswa', 160);
+  const student = findUniqueEntityById_('Siswa', studentId);
+  if (!student) throw apiError_('NOT_FOUND', 'Siswa untuk pratinjau portal tidak ditemukan pada Master Siswa.');
+  return buildStudentPortalData_(student);
+}
+
+function buildStudentPortalData_(student) {
+  const classRow = getRows_('Kelas').find(function (item) { return String(item.classId) === String(student.classId); }) || {};
+  const major = getRows_('Jurusan').find(function (item) { return String(item.jurusanId) === String(classRow.jurusanId); }) || {};
+  const teacher = getRows_('Users').find(function (item) { return String(item.userId) === String(classRow.homeroomTeacherId); }) || {};
+  const term = getActiveTerm_({});
+  const subjects = getRows_('Mapel');
+  const grades = getRows_('Nilai').filter(function (item) {
+    return String(item.studentId) === String(student.studentId) &&
+      String(item.academicYear || '') === term.academicYear &&
+      String(item.semester || '').toUpperCase() === term.semester;
+  }).map(function (item) {
+    const subject = subjects.find(function (entry) { return String(entry.subjectId) === String(item.subjectId); }) || {};
+    return {
+      subject: subject.subjectName || subject.code || 'Mata Pelajaran',
+      score: item.finalScore === '' || item.finalScore === null ? null : Number(item.finalScore),
+      status: item.status || 'Dalam Proses',
+      achievementDescription: item.achievementDescription || ''
+    };
+  });
+  const assignments = getRows_('Pengampu').filter(function (item) {
+    return String(item.classId) === String(student.classId) &&
+      String(item.academicYear || '') === term.academicYear &&
+      String(item.semester || '').toUpperCase() === term.semester;
+  });
+  const schedules = getRows_('JadwalKBM').filter(function (item) {
+    return String(item.academicYear || '') === term.academicYear &&
+      String(item.semester || '').toUpperCase() === term.semester &&
+      assignments.some(function (assignment) { return String(assignment.assignmentId) === String(item.assignmentId); });
+  }).map(function (item) {
+    const assignment = assignments.find(function (entry) { return String(entry.assignmentId) === String(item.assignmentId); }) || {};
+    const subject = subjects.find(function (entry) { return String(entry.subjectId) === String(assignment.subjectId); }) || {};
+    const teacherRow = getRows_('Users').find(function (entry) { return String(entry.userId) === String(assignment.teacherId); }) || {};
+    return {
+      day: item.day, start: item.startTime, end: item.endTime,
+      time: item.startTime + '–' + item.endTime, subject: subject.subjectName || subject.code || '',
+      room: item.room || '', teacher: teacherRow.fullName || '', learningType: item.learningType || ''
+    };
+  });
+  const announcements = getRows_('DataSIAKAD').filter(function (row) { return String(row.moduleKey) === 'wakakur.agenda'; })
+    .map(parseSIAKADPayload_)
+    .filter(function (item) { return !item.classId || String(item.classId) === String(student.classId); })
+    .map(function (item) { return { id: item.id, category: item.category || 'Akademik', date: item.date || '', title: item.title || '', summary: item.description || '', detail: item.description || '' }; })
+    .sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); });
+  const financeRows = getRows_('DataSIAKAD').filter(function (row) { return String(row.moduleKey) === 'bendahara.finance'; }).map(parseSIAKADPayload_);
+  const studentNis = String(student.nis || '').trim();
+  const bills = studentNis
+    ? financeRows.filter(function (item) {
+        return item.recordType === 'bill' && String(item.nis || '').trim() === studentNis;
+      })
+    : [];
+  const payments = bills.map(function (bill) {
+    const paid = Number(bill.paidAmount || 0);
+    const total = Number(bill.amount || 0);
+    const remaining = Math.max(0, total - paid);
+    return {
+      id: bill.id, name: bill.item || 'Tagihan', period: bill.period || '',
+      dueDate: bill.dueDate || '', amount: total, paidAmount: paid,
+      remainingAmount: remaining, status: remaining <= 0 ? 'Lunas' : paid > 0 ? 'Sebagian Dibayar' : 'Belum Dibayar'
+    };
+  });
+  return {
+    term: term,
+    profile: {
+      studentId: student.studentId, fullName: student.fullName, nis: student.nis, nisn: student.nisn,
+      gender: student.gender, birthPlace: student.birthPlace, birthDate: student.birthDate,
+      address: student.address, classId: student.classId,
+      className: classRow.className || '', majorName: major.name || major.code || '',
+      homeroomTeacherName: teacher.fullName || '',
+      isActive: student.isActive === undefined || student.isActive === null || student.isActive === ''
+        ? true : toBoolean_(student.isActive)
+    },
+    grades: grades,
+    schedules: schedules,
+    announcements: announcements,
+    payments: payments
+  };
+}
+
+function getOperatorDapodikSnapshot_() {
+  const term = getActiveTerm_({});
+  const settings = getSettingsObject_();
+  const students = getRows_('Siswa');
+  const users = getRows_('Users');
+  const classes = getRows_('Kelas');
+  const majors = getRows_('Jurusan');
+  const subjects = getRows_('Mapel');
+  const assignments = getRows_('Pengampu').filter(function (row) {
+    return String(row.academicYear || '') === term.academicYear &&
+      String(row.semester || '').toUpperCase() === term.semester;
+  });
+  const schedules = getRows_('JadwalKBM').filter(function (row) {
+    return String(row.academicYear || '') === term.academicYear &&
+      String(row.semester || '').toUpperCase() === term.semester;
+  });
+  const usersById = Object.create(null);
+  users.forEach(function (row) { usersById[String(row.userId)] = row; });
+  const classesById = Object.create(null);
+  classes.forEach(function (row) { classesById[String(row.classId)] = row; });
+  const majorsById = Object.create(null);
+  majors.forEach(function (row) { majorsById[String(row.jurusanId)] = row; });
+  const subjectsById = Object.create(null);
+  subjects.forEach(function (row) { subjectsById[String(row.subjectId)] = row; });
+  const durationHours = function (start, end) {
+    const from = String(start || '').split(':').map(Number);
+    const to = String(end || '').split(':').map(Number);
+    if (from.length < 2 || to.length < 2) return 0;
+    const minutes = ((to[0] || 0) * 60 + (to[1] || 0)) - ((from[0] || 0) * 60 + (from[1] || 0));
+    return minutes > 0 ? minutes / 60 : 0;
+  };
+  const staffTuMutations = getRows_('DataSIAKAD').filter(function (row) {
+    return String(row.moduleKey) === 'stafftu.mutations';
+  }).map(parseSIAKADPayload_);
+  const placements = getRows_('DataSIAKAD').filter(function (row) {
+    return String(row.moduleKey) === 'hubin.placements';
+  }).map(parseSIAKADPayload_);
+  const history = getRows_('DataSIAKAD').filter(function (row) {
+    return String(row.moduleKey) === 'operator.dapodik.history';
+  }).map(parseSIAKADPayload_);
+  const school = [
+    { id: 'school-name', field: 'Nama Sekolah', value: settings.schoolName || '', target: 'nama', status: settings.schoolName ? 'Terisi dari Pengaturan' : 'Belum diisi' },
+    { id: 'school-npsn', field: 'NPSN', value: settings.schoolNpsn || settings.npsn || '', target: 'npsn', status: settings.schoolNpsn || settings.npsn ? 'Terisi dari Pengaturan' : 'Belum tersedia di Pengaturan' },
+    { id: 'school-address', field: 'Alamat Sekolah', value: settings.schoolAddress || '', target: 'alamat_jalan', status: settings.schoolAddress ? 'Terisi dari Pengaturan' : 'Belum diisi' },
+    { id: 'school-year', field: 'Tahun Ajaran Aktif', value: term.academicYear, target: 'semester_id', status: 'Terisi dari Pengaturan' }
+  ];
+  const studentRows = students.map(function (student) {
+    const classRow = classesById[String(student.classId)] || {};
+    return {
+      id: student.studentId, studentId: student.studentId,
+      nis: student.nis || '', nisn: student.nisn || '', fullName: student.fullName || '',
+      gender: student.gender || '', classId: student.classId || '',
+      className: classRow.className || '', source: 'Google Sheets · Siswa',
+      status: student.nis && student.nisn && student.fullName && classRow.className ? 'Siap dipetakan' : 'Perlu dilengkapi'
+    };
+  });
+  const staffRows = users.filter(function (row) {
+    return toBoolean_(row.isActive) && normalizeRoleList_(row.roles).some(function (role) { return role !== 'SISWA'; });
+  }).map(function (row) {
+    const roles = normalizeRoleList_(row.roles);
+    const isTeacher = roles.some(function (role) { return ['GURU_MAPEL', 'WALI_KELAS', 'GURU_BK'].indexOf(role) !== -1; });
+    return {
+      id: row.userId, userId: row.userId, fullName: row.fullName || '',
+      username: row.username || '', identityNo: row.nip || row.nuptk || '',
+      type: isTeacher ? 'Guru' : 'Tenaga Kependidikan',
+      roles: roles.join(', '), status: (row.nip || row.nuptk) ? 'Identitas GTK terisi' : 'NIP/NUPTK belum tersedia di Users'
+    };
+  });
+  const classRows = classes.map(function (classRow) {
+    const major = majorsById[String(classRow.jurusanId)] || {};
+    const homeroom = usersById[String(classRow.homeroomTeacherId)] || {};
+    return {
+      id: classRow.classId, classId: classRow.classId,
+      className: classRow.className || '', grade: classRow.tingkat || '',
+      major: major.code || major.name || '', academicYear: classRow.academicYear || '',
+      homeroomTeacher: homeroom.fullName || '',
+      dapodikCode: classRow.dapodikCode || '',
+      status: classRow.className && classRow.homeroomTeacherId ? 'Data rombel tersedia' : 'Wali kelas atau nama rombel perlu dilengkapi'
+    };
+  });
+  const learningRows = assignments.map(function (assignment) {
+    const classRow = classesById[String(assignment.classId)] || {};
+    const subject = subjectsById[String(assignment.subjectId)] || {};
+    const teacher = usersById[String(assignment.teacherId)] || {};
+    const hours = schedules.filter(function (item) { return String(item.assignmentId) === String(assignment.assignmentId); })
+      .reduce(function (sum, item) { return sum + durationHours(item.startTime, item.endTime); }, 0);
+    return {
+      id: assignment.assignmentId, assignmentId: assignment.assignmentId,
+      className: classRow.className || '', subject: subject.subjectName || '',
+      teacher: teacher.fullName || '', hours: hours,
+      academicYear: term.academicYear, semester: term.semester,
+      status: classRow.className && subject.subjectName && teacher.fullName ? 'Penugasan aktif' : 'Perlu dilengkapi'
+    };
+  });
+  const placementRows = placements.map(function (item) {
+    const student = students.find(function (row) {
+      return String(row.nis || '') === String(item.nis || '') ||
+        String(row.studentId || '') === String(item.studentId || '');
+    }) || {};
+    const classRow = classesById[String(student.classId || item.classId || '')] || {};
+    const major = majorsById[String(classRow.jurusanId || '')] || {};
+    return {
+      id: item.id || item.placementId || item.nis || makeId_(),
+      nis: student.nis || item.nis || '',
+      studentName: student.fullName || item.studentName || item.name || '',
+      className: classRow.className || item.className || '',
+      major: major.code || item.program || '',
+      academicYear: item.academicYear || term.academicYear,
+      status: item.status || 'Belum ditetapkan'
+    };
+  });
+  const mutationRows = staffTuMutations.map(function (item) {
+    const rawType = String(item.type || '').trim();
+    const typeAliases = {
+      'mutasi masuk': 'Pindah Masuk', 'mutasi keluar': 'Pindah Keluar',
+      'keluar / lulus': 'Keluar Sekolah', 'keluar / do': 'Keluar Sekolah',
+      'keluar / drop out': 'Keluar Sekolah'
+    };
+    return {
+      id: item.id || item.mutationId || makeId_(),
+      date: item.date || '',
+      studentName: item.studentName || item.student || item.fullName || item.name || '',
+      nis: item.nis || '',
+      className: item.className || '',
+      type: typeAliases[rawType.toLocaleLowerCase('id-ID')] || rawType,
+      destination: item.destination || '',
+      reason: item.reason || ''
+    };
+  });
+  const periodikRows = students.map(function (student) {
+    return {
+      id: student.studentId, nis: student.nis || '', fullName: student.fullName || '',
+      address: student.address || '', gender: student.gender || '',
+      birthPlace: student.birthPlace || '', birthDate: student.birthDate || '',
+      updatedAt: student.updatedAt || '',
+      status: student.address ? 'Data tersedia pada master siswa' : 'Alamat belum diisi pada master siswa'
+    };
+  });
+  return {
+    term: term,
+    sekolah: school,
+    siswa: studentRows,
+    ptk: staffRows,
+    rombel: classRows,
+    pembelajaran: learningRows,
+    penempatan: placementRows,
+    periodik: periodikRows,
+    mutasi: mutationRows,
+    validasi: [],
+    riwayat: history
+  };
+}
+
+function getKepalaSekolahDashboardSummary_() {
+  const students = getRows_('Siswa');
+  const users = getRows_('Users');
+  const activeStudents = students.filter(function (row) {
+    const status = String(row.status || '').toLowerCase();
+    return row.isActive !== false && ['pindah', 'keluar', 'nonaktif', 'lulus'].indexOf(status) === -1;
+  });
+  const activeGtk = users.filter(function (row) {
+    const roles = normalizeRoleList_(row.roles);
+    return row.isActive !== false && roles.some(function (role) { return role !== 'SISWA'; });
+  });
+  const moduleRows = getRows_('DataSIAKAD');
+  const parse = function (row) {
+    try { return JSON.parse(String(row.payloadJson || '{}')); } catch (error) { return {}; }
+  };
+  const attendance = moduleRows.filter(function (row) { return String(row.moduleKey) === 'presensi.records'; }).map(parse);
+  const now = new Date();
+  const month = Utilities.formatDate(now, Session.getScriptTimeZone(), 'yyyy-MM');
+  const monthAttendance = attendance.filter(function (row) { return String(row.date || row.timestamp || '').slice(0, 7) === month; });
+  const validAttendance = monthAttendance.filter(function (row) { return !row.status || ['VALID', 'HADIR', 'TERVERIFIKASI', 'VALIDATED'].indexOf(String(row.status).toUpperCase()) !== -1; });
+  const documents = moduleRows.filter(function (row) { return String(row.moduleKey) === 'kepalasekolah.documents'; }).map(parse);
+  const pendingDocuments = documents.filter(function (row) { return String(row.status || '').toLowerCase().indexOf('menunggu') !== -1; }).length;
+  const tasks = moduleRows.filter(function (row) { return String(row.moduleKey) === 'stafftu.tasks'; }).map(parse);
+  const openTasks = tasks.filter(function (row) { return ['Selesai', 'Dibatalkan'].indexOf(String(row.status || '')) === -1; }).length;
+  const agendas = moduleRows.filter(function (row) { return String(row.moduleKey) === 'wakakur.agenda'; }).map(parse);
+  const upcomingAgendas = agendas.filter(function (row) { return String(row.date || '') >= Utilities.formatDate(now, Session.getScriptTimeZone(), 'yyyy-MM-dd'); }).length;
+  return {
+    period: month, activeStudents: activeStudents.length, activeGtk: activeGtk.length,
+    attendanceRecords: validAttendance.length, totalAttendanceRecords: monthAttendance.length,
+    pendingDocuments: pendingDocuments, openTasks: openTasks, upcomingAgendas: upcomingAgendas
+  };
+}
+
+function listWakaReportProgress_() {
+  const term = getActiveTerm_({});
+  const classes = getRows_('Kelas').filter(function (row) { return String(row.academicYear || '').trim() === term.academicYear && row.isActive !== false; });
+  const assignments = getRows_('Pengampu').filter(function (row) {
+    return String(row.academicYear || '').trim() === term.academicYear && String(row.semester || '').trim().toUpperCase() === term.semester;
+  });
+  const grades = getRows_('Nilai').filter(function (row) {
+    return String(row.academicYear || '').trim() === term.academicYear && String(row.semester || '').trim().toUpperCase() === term.semester;
+  });
+  const users = getRows_('Users');
+  const byClass = Object.create(null);
+  assignments.forEach(function (assignment) {
+    const key = String(assignment.classId || '');
+    if (!key) return;
+    if (!byClass[key]) byClass[key] = { subjectIds: Object.create(null), assignments: [] };
+    byClass[key].subjectIds[String(assignment.subjectId || '')] = true;
+    byClass[key].assignments.push(assignment);
+  });
+  return {
+    term: term,
+    records: classes.map(function (classRow) {
+      const grouped = byClass[String(classRow.classId)] || { subjectIds: {}, assignments: [] };
+      const classGrades = grades.filter(function (grade) { return String(grade.classId) === String(classRow.classId); });
+      const uniqueInput = Object.create(null);
+      classGrades.forEach(function (grade) {
+        const key = String(grade.subjectId || '');
+        if (!key) return;
+        uniqueInput[key] = grade;
+      });
+      const input = Object.keys(uniqueInput).length;
+      const finalCount = Object.keys(uniqueInput).filter(function (key) {
+        return String(uniqueInput[key].status || '').toUpperCase() === 'FINAL' || Boolean(uniqueInput[key].finalizedAt);
+      }).length;
+      const total = Object.keys(grouped.subjectIds).length;
+      const latest = classGrades.reduce(function (value, grade) {
+        const candidate = String(grade.updatedAt || grade.finalizedAt || '');
+        return candidate > value ? candidate : value;
+      }, '');
+      const homeroom = users.find(function (item) { return String(item.userId) === String(classRow.homeroomTeacherId || ''); });
+      return {
+        id: classRow.classId, classId: classRow.classId, className: classRow.className,
+        subjectCount: total, input: input, draft: Math.max(0, input - finalCount), final: finalCount,
+        teacher: homeroom ? homeroom.fullName : '', lastUpdate: latest
+      };
+    })
+  };
+}
+
+function listTeachingSchedules_(data, user) {
+  const term = getActiveTerm_(data || {});
+  const roles = normalizeRoleList_(user.roles);
+  let rows = getRows_('JadwalKBM').filter(function (row) {
+    return String(row.academicYear || '').trim() === term.academicYear && String(row.semester || '').trim().toUpperCase() === term.semester;
+  });
+  const canViewAll = ['ADMIN', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM', 'BENDAHARA'].some(function (role) {
+    return roles.indexOf(role) !== -1;
+  });
+  if (!canViewAll) {
+    const allowedAssignments = Object.create(null);
+    const assignmentsForTerm = getRows_('Pengampu').filter(function (item) {
+      return String(item.academicYear || '').trim() === term.academicYear && String(item.semester || '').trim().toUpperCase() === term.semester;
+    });
+    if (roles.indexOf('GURU_MAPEL') !== -1) {
+      // Gunakan sumber penugasan yang sama dengan modul Guru Mapel agar
+      // filter jadwal konsisten dengan validasi assignment pada input nilai.
+      const teacherAssignments = getTeacherAssignments_(data || {}, user).assignments;
+      teacherAssignments.forEach(function (item) {
+        allowedAssignments[String(item.assignmentId)] = true;
+      });
+    }
+    if (roles.indexOf('WALI_KELAS') !== -1) {
+      const ownClasses = getHomeroomClassRecords_(user).map(function (item) { return String(item.classId); });
+      assignmentsForTerm.filter(function (item) {
+        return ownClasses.indexOf(String(item.classId)) !== -1;
+      }).forEach(function (item) { allowedAssignments[String(item.assignmentId)] = true; });
+    }
+    rows = rows.filter(function (row) { return Boolean(allowedAssignments[String(row.assignmentId)]); });
+  }
+  const assignments = getRows_('Pengampu');
+  const classes = getRows_('Kelas');
+  const subjects = getRows_('Mapel');
+  const users = getRows_('Users');
+  const assignmentCatalog = canViewAll ? assignments.filter(function (item) {
+    return String(item.academicYear || '').trim() === term.academicYear && String(item.semester || '').trim().toUpperCase() === term.semester;
+  }).map(function (item) {
+    const classRecord = classes.find(function (entry) { return String(entry.classId) === String(item.classId); });
+    const subject = subjects.find(function (entry) { return String(entry.subjectId) === String(item.subjectId); });
+    const teacher = users.find(function (entry) { return String(entry.userId) === String(item.teacherId); });
+    return {
+      assignmentId: item.assignmentId, classId: item.classId, className: classRecord ? classRecord.className : '',
+      subjectId: item.subjectId, subjectName: subject ? subject.subjectName : '',
+      teacherId: item.teacherId, teacherName: teacher ? teacher.fullName : ''
+    };
+  }) : [];
+  return {
+    term: term,
+    assignments: assignmentCatalog,
+    schedules: rows.map(function (row) {
+      const assignment = assignments.find(function (item) { return String(item.assignmentId) === String(row.assignmentId); });
+      const classRecord = assignment && classes.find(function (item) { return String(item.classId) === String(assignment.classId); });
+      const subject = assignment && subjects.find(function (item) { return String(item.subjectId) === String(assignment.subjectId); });
+      const teacher = assignment && users.find(function (item) { return String(item.userId) === String(assignment.teacherId); });
+      return {
+        scheduleId: row.scheduleId, assignmentId: row.assignmentId, day: row.day,
+        startTime: row.startTime, endTime: row.endTime, room: row.room, learningType: row.learningType,
+        classId: assignment ? assignment.classId : '', className: classRecord ? classRecord.className : '',
+        subjectId: assignment ? assignment.subjectId : '', subjectName: subject ? subject.subjectName : '',
+        teacherId: assignment ? assignment.teacherId : '', teacherName: teacher ? teacher.fullName : ''
+      };
+    })
+  };
+}
+
+function saveTeachingSchedule_(data, user) {
+  const input = data.record || {};
+  const scheduleId = String(data.scheduleId || '').trim();
+  const day = requiredString_(input.day, 'Hari', 12);
+  const startTime = requiredString_(input.startTime, 'Jam mulai', 5);
+  const endTime = requiredString_(input.endTime, 'Jam selesai', 5);
+  const room = requiredString_(input.room, 'Ruang/bengkel', 80);
+  const learningType = requiredString_(input.learningType, 'Jenis pembelajaran', 20);
+  const assignmentId = requiredString_(input.assignmentId, 'Penugasan guru', 80);
+  const validDays = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+  const validTypes = ['Teori', 'Praktik'];
+  if (validDays.indexOf(day) === -1 || validTypes.indexOf(learningType) === -1 ||
+      !/^([01]\d|2[0-3]):[0-5]\d$/.test(startTime) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(endTime)) {
+    throw apiError_('VALIDATION_ERROR', 'Hari, jam, atau jenis pembelajaran tidak valid.');
+  }
+  const start = Number(startTime.slice(0, 2)) * 60 + Number(startTime.slice(3));
+  const end = Number(endTime.slice(0, 2)) * 60 + Number(endTime.slice(3));
+  if (end <= start) throw apiError_('VALIDATION_ERROR', 'Jam selesai harus lebih besar daripada jam mulai.');
+  const term = getActiveTerm_(data);
+  return withWriteLock_(function () {
+    const assignment = findByField_('Pengampu', 'assignmentId', assignmentId, false);
+    if (!assignment || String(assignment.academicYear || '').trim() !== term.academicYear || String(assignment.semester || '').trim().toUpperCase() !== term.semester) {
+      throw apiError_('INVALID_ASSIGNMENT', 'Penugasan guru tidak ditemukan pada tahun ajaran dan semester aktif.');
+    }
+    const existing = scheduleId ? findById_('JadwalKBM', scheduleId) : null;
+    if (scheduleId && !existing) throw apiError_('NOT_FOUND', 'Jadwal tidak ditemukan.');
+    const allAssignments = getRows_('Pengampu');
+    const rows = getRows_('JadwalKBM');
+    const conflict = rows.find(function (row) {
+      if (String(row.scheduleId) === scheduleId || row.day !== day ||
+          String(row.academicYear) !== term.academicYear || String(row.semester) !== term.semester) return false;
+      const other = allAssignments.find(function (item) { return String(item.assignmentId) === String(row.assignmentId); });
+      if (!other) return false;
+      const otherStart = Number(String(row.startTime).slice(0, 2)) * 60 + Number(String(row.startTime).slice(3));
+      const otherEnd = Number(String(row.endTime).slice(0, 2)) * 60 + Number(String(row.endTime).slice(3));
+      if (start >= otherEnd || end <= otherStart) return false;
+      return String(other.teacherId) === String(assignment.teacherId) ||
+        String(other.classId) === String(assignment.classId) || String(row.room).toLowerCase() === room.toLowerCase();
+    });
+    if (conflict) throw apiError_('SCHEDULE_CONFLICT', 'Jadwal bentrok pada guru, kelas, atau ruang yang sama.');
+    const now = nowIso_();
+    const record = {
+      scheduleId: scheduleId || makeId_(), assignmentId: assignmentId, day: day,
+      startTime: startTime, endTime: endTime, room: room, learningType: learningType,
+      academicYear: term.academicYear, semester: term.semester,
+      createdAt: existing ? existing.createdAt : now, updatedAt: now,
+      createdBy: existing ? existing.createdBy : user.userId
+    };
+    if (existing) writeRecord_('JadwalKBM', existing._rowNumber, record);
+    else appendRecords_('JadwalKBM', [record]);
+    addLog_(user, existing ? 'UPDATE' : 'CREATE', 'JadwalKBM', record.scheduleId, { assignmentId: assignmentId });
+    return { schedule: record };
+  });
+}
+
+function deleteTeachingSchedule_(data, user) {
+  const scheduleId = requiredString_(data.scheduleId, 'ID jadwal', 80);
+  return withWriteLock_(function () {
+    const existing = findById_('JadwalKBM', scheduleId);
+    if (!existing) throw apiError_('NOT_FOUND', 'Jadwal tidak ditemukan.');
+    deleteRecord_('JadwalKBM', existing._rowNumber);
+    addLog_(user, 'DELETE', 'JadwalKBM', scheduleId, {});
+    return { deleted: true, scheduleId: scheduleId };
+  });
 }
 
 /* Autentikasi, sesi, dan otorisasi                                            */
@@ -753,9 +1379,9 @@ function startAdminSwitchAccess_(data, adminUser) {
   }
   const targetRoles = parseJsonArray_(targetUser.roles);
   if (targetRoles.indexOf('ADMIN') !== -1 || !targetRoles.some(function (role) {
-    return role === 'GURU_MAPEL' || role === 'WALI_KELAS';
+    return role === 'GURU_MAPEL' || role === 'WALI_KELAS' || role === 'STAF_TU' || role === 'BENDAHARA';
   })) {
-    throw apiError_('VALIDATION_ERROR', 'Tukar Akses hanya tersedia untuk akun Guru Mapel atau Wali Kelas yang aktif.');
+    throw apiError_('VALIDATION_ERROR', 'Tukar Akses hanya tersedia untuk akun Guru Mapel, Wali Kelas, Staf TU, atau Bendahara yang aktif.');
   }
   if (String(targetUser.userId) === String(adminUser.userId)) {
     throw apiError_('VALIDATION_ERROR', 'Pilih akun selain akun Admin yang sedang digunakan.');
@@ -1549,8 +2175,91 @@ function setSemesterLock_(data, user) {
   });
 }
 
-/* Administrasi pengguna                                                       */
 
+/** Buat akun SISWA dari master siswa aktif. Username=NIS; hash password dibuat di browser. */
+function provisionStudentAccounts_(data, actor) {
+  const items = Array.isArray(data.accounts) ? data.accounts : [];
+  if (!items.length || items.length > 300) {
+    throw apiError_('VALIDATION_ERROR', 'Daftar akun siswa kosong atau melebihi batas 300 akun.');
+  }
+
+  return withWriteLock_(function () {
+    const students = getRows_('Siswa').filter(function (row) { return toBoolean_(row.isActive); });
+    const users = getRows_('Users');
+    const studentByNis = Object.create(null);
+    students.forEach(function (student) {
+      const nis = String(student.nis || '').trim();
+      if (!nis) return;
+      if (studentByNis[nis]) {
+        throw apiError_('DATA_INCONSISTENT', 'NIS terduplikasi pada master siswa: ' + nis);
+      }
+      studentByNis[nis] = student;
+    });
+
+    const existingByUsername = Object.create(null);
+    users.forEach(function (user) {
+      const key = String(user.username || '').trim().toLowerCase();
+      if (key) existingByUsername[key] = user;
+    });
+
+    const seen = Object.create(null);
+    const records = [];
+    const skipped = [];
+    items.forEach(function (item) {
+      const nis = String(item.nis || '').trim();
+      const student = studentByNis[nis];
+      if (!nis || !student || String(student.studentId) !== String(item.studentId || '')) {
+        throw apiError_('VALIDATION_ERROR', 'Data akun tidak cocok dengan master siswa aktif. Muat ulang data siswa.');
+      }
+      if (seen[nis]) throw apiError_('DUPLICATE', 'NIS muncul lebih dari sekali: ' + nis);
+      seen[nis] = true;
+
+      const existing = existingByUsername[nis.toLowerCase()];
+      if (existing) {
+        if (normalizeRoleList_(existing.roles).indexOf('SISWA') !== -1) {
+          skipped.push({ nis: nis, reason: 'Akun sudah ada' });
+          return;
+        }
+        throw apiError_('DUPLICATE', 'NIS ' + nis + ' sudah digunakan akun non-siswa.');
+      }
+
+      const salt = String(item.passwordSalt || '');
+      const storedKey = String(item.passwordStoredKey || '');
+      const iterations = Number(item.passwordIterations);
+      if (!/^[0-9a-f]{32}$/i.test(salt) ||
+          !/^[A-Za-z0-9+/=]{40,50}$/.test(storedKey) ||
+          !Number.isInteger(iterations) || iterations !== getPasswordIterations_()) {
+        throw apiError_('VALIDATION_ERROR', 'Kredensial salah satu akun siswa tidak valid. Silakan ulangi proses.');
+      }
+
+      const now = nowIso_();
+      records.push({
+        userId: makeId_(),
+        username: nis,
+        fullName: String(student.fullName || '').trim(),
+        roles: JSON.stringify(['SISWA']),
+        isActive: true,
+        mustChangePassword: true,
+        createdAt: now,
+        updatedAt: now,
+        gender: normalizeProfileGender_(student.gender),
+        jurusanIds: JSON.stringify([]),
+        passwordSalt: salt,
+        passwordHash: storedKey,
+        passwordAlgorithm: 'SCRAM-PBKDF2-HMAC-SHA256$' + iterations + '$32'
+      });
+    });
+
+    if (records.length) {
+      appendRecords_('Users', records);
+      addLog_(actor, 'PROVISION_STUDENT_ACCOUNTS', 'Users', '', {
+        created: records.length,
+        skipped: skipped.length
+      });
+    }
+    return { created: records.length, skipped: skipped };
+  });
+}
 function listUsers_() {
   return { users: getRows_('Users').map(publicUser_) };
 }
@@ -1736,6 +2445,2854 @@ function assertAdminEntity_(entity) {
   if (ADMIN_CRUD_ENTITIES.indexOf(entity) === -1) throw apiError_('BAD_REQUEST', 'Entitas tidak tersedia pada CRUD admin.');
 }
 
+function staffTuListGtk_(includeProfiles) {
+  const allowedRoles = GTK_ACCOUNT_ROLES;
+  const users = getRows_('Users').filter(function (row) {
+    return normalizeRoleList_(row.roles).some(function (role) { return allowedRoles.indexOf(role) !== -1; });
+  }).map(function (row) {
+    const item = publicUser_(row);
+    return { userId:item.userId, username:item.username, fullName:item.fullName, gender:item.gender, roles:item.roles, isActive:item.isActive };
+  });
+  const profiles = includeProfiles ? getRows_('DataSIAKAD').filter(function (row) {
+    return String(row.moduleKey || '') === 'stafftu.gtkProfiles';
+  }).map(function (row) {
+    const profile = parseSIAKADPayload_(row);
+    if (!profile.id) profile.id = String(row.recordId).replace('stafftu.gtkProfiles::', '');
+    const linkedUser = users.find(function (item) {
+      return String(item.userId) === String(profile.linkedUserId || '');
+    });
+    return Object.assign({}, profile, {
+      userId: linkedUser ? linkedUser.userId : '',
+      username: linkedUser ? linkedUser.username : '',
+      gender: profile.gender || (linkedUser && linkedUser.gender) || '',
+      accountLinked: Boolean(linkedUser),
+      accountStatus: linkedUser ? (linkedUser.isActive ? 'Aktif' : 'Nonaktif') : 'Belum ditautkan',
+      roles: linkedUser ? linkedUser.roles : []
+    });
+  }) : [];
+  const linkedIds = Object.create(null);
+  profiles.forEach(function (profile) {
+    if (profile.linkedUserId) linkedIds[String(profile.linkedUserId)] = true;
+  });
+  users.forEach(function (item) {
+    if (linkedIds[String(item.userId)]) return;
+    profiles.push({
+      id: String(item.userId), linkedUserId: String(item.userId), userId: item.userId,
+      username: item.username, fullName: item.fullName, gender: item.gender,
+      role: item.roles.join(', '), roles: item.roles, status: item.isActive ? 'Aktif' : 'Nonaktif',
+      accountLinked: true, accountStatus: item.isActive ? 'Aktif' : 'Nonaktif', source: 'Users'
+    });
+  });
+  profiles.sort(function (a, b) { return String(a.fullName || '').localeCompare(String(b.fullName || ''), 'id'); });
+  return { records: includeProfiles ? profiles : users };
+}
+
+function bendaharaListStudents_() {
+  const classes = getRows_('Kelas').map(function (classRecord) {
+    return { classId: classRecord.classId, className: classRecord.className };
+  });
+  const classById = Object.create(null);
+  classes.forEach(function (item) { classById[String(item.classId)] = item; });
+  const records = getRows_('Siswa').map(function (student) {
+    const classInfo = classById[String(student.classId)] || {};
+    return {
+      studentId: student.studentId,
+      nis: student.nis || '',
+      fullName: student.fullName || '',
+      classId: student.classId || '',
+      className: classInfo.className || 'Belum ditempatkan',
+      isActive: toBoolean_(student.isActive)
+    };
+  });
+  return { entity: 'Siswa', primaryKey: 'studentId', records: records, classes: classes };
+}
+
+function bendaharaListGtk_() {
+  const result = staffTuListGtk_(true);
+  const records = (result.records || []).map(function (item) {
+    return {
+      id: item.id || item.userId || '',
+      userId: item.userId || '',
+      fullName: item.fullName || '',
+      nik: item.nik || '',
+      nip: item.nip || '',
+      nuptk: item.nuptk || '',
+      role: item.role || (item.roles || []).join(', '),
+      roles: item.roles || [],
+      status: item.status || (item.accountStatus === 'Nonaktif' ? 'Nonaktif' : 'Aktif')
+    };
+  });
+  return { records: records };
+}
+
+function staffTuListStudents_() {
+  const majors = getRows_('Jurusan');
+  const classes = getRows_('Kelas');
+  const majorById = Object.create(null);
+  const classById = Object.create(null);
+  majors.forEach(function (major) { majorById[String(major.jurusanId)] = major; });
+  const classOptions = classes.map(function (classRecord) {
+    const major = majorById[String(classRecord.jurusanId)] || {};
+    const item = {
+      classId: classRecord.classId,
+      className: classRecord.className,
+      jurusanId: classRecord.jurusanId,
+      majorCode: major.code || '',
+      majorName: major.name || '',
+      tingkat: String(classRecord.tingkat || ''),
+      academicYear: String(classRecord.academicYear || ''),
+      isActive: toBoolean_(classRecord.isActive)
+    };
+    classById[String(item.classId)] = item;
+    return item;
+  });
+  const records = getRows_('Siswa').map(function (student) {
+    const item = Object.assign({}, student);
+    delete item._rowNumber;
+    const classInfo = classById[String(item.classId)] || {};
+    item.className = classInfo.className || 'Belum ditempatkan';
+    item.major = classInfo.majorCode || classInfo.majorName || '—';
+    return item;
+  });
+  return { entity: 'Siswa', primaryKey: 'studentId', records: records, classes: classOptions };
+}
+
+
+function assertStaffTuDocumentUpload_(document) {
+  const fileId = requiredString_(document && document.fileId, 'Dokumen siswa', 160);
+  let file;
+  try { file = DriveApp.getFileById(fileId); }
+  catch (error) { throw apiError_('VALIDATION_ERROR', 'Dokumen siswa tidak ditemukan di Google Drive.'); }
+  if (String(file.getDescription() || '').indexOf('SIAKAD_STAF_TU_DOCUMENT:') !== 0) {
+    throw apiError_('FORBIDDEN', 'Dokumen bukan unggahan resmi modul Staf TU.');
+  }
+  const folder = getLoginImageFolder_();
+  const parents = file.getParents();
+  let belongsToSchoolFolder = false;
+  while (parents.hasNext()) {
+    if (String(parents.next().getId()) === String(folder.getId())) { belongsToSchoolFolder = true; break; }
+  }
+  if (!belongsToSchoolFolder) throw apiError_('FORBIDDEN', 'Dokumen tidak berada pada folder dokumen sekolah.');
+  return true;
+}
+
+function assertStaffTuPhotoUpload_(document) {
+  const fileId = requiredString_(document && document.fileId, 'Berkas pas foto', 160);
+  let file;
+  try { file = DriveApp.getFileById(fileId); }
+  catch (error) { throw apiError_('VALIDATION_ERROR', 'Berkas pas foto tidak ditemukan di Google Drive.'); }
+  const description = String(file.getDescription() || '');
+  if (description.indexOf('SIAKAD_STAF_TU_DOCUMENT:') !== 0) {
+    throw apiError_('FORBIDDEN', 'Berkas pas foto bukan unggahan resmi modul Staf TU.');
+  }
+  const mimeType = String(file.getMimeType() || '').toLowerCase();
+  if (['image/jpeg', 'image/png', 'image/webp'].indexOf(mimeType) === -1) {
+    throw apiError_('VALIDATION_ERROR', 'Pas foto harus berupa JPG, PNG, atau WebP.');
+  }
+  const folder = getLoginImageFolder_();
+  const parents = file.getParents();
+  let belongsToSchoolFolder = false;
+  while (parents.hasNext()) {
+    if (String(parents.next().getId()) === String(folder.getId())) {
+      belongsToSchoolFolder = true;
+      break;
+    }
+  }
+  if (!belongsToSchoolFolder) {
+    throw apiError_('FORBIDDEN', 'Berkas pas foto tidak berada pada folder dokumen sekolah.');
+  }
+  return true;
+}
+
+function uploadStaffTuDocument_(data, user) {
+  const dataUrl = String(data.fileDataUrl || '');
+  if (!dataUrl || dataUrl.length > 800000) throw apiError_('PAYLOAD_TOO_LARGE', 'Ukuran berkas maksimal 550 KB.');
+  const match = dataUrl.match(/^data:(application\/pdf|image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]+={0,2})$/);
+  if (!match) throw apiError_('VALIDATION_ERROR', 'Format berkas harus PDF, JPG, PNG, atau WebP.');
+  const bytes = Utilities.base64Decode(match[2]);
+  if (!bytes || !bytes.length || bytes.length > 550000) throw apiError_('PAYLOAD_TOO_LARGE', 'Ukuran berkas maksimal 550 KB.');
+  const rawName = String(data.fileName || 'dokumen');
+  const safeName = rawName.replace(/[^A-Za-z0-9._ -]/g, '_').slice(0, 100) || 'dokumen';
+  let file;
+  try { file = getLoginImageFolder_().createFile(Utilities.newBlob(bytes, match[1], safeName)); }
+  catch (error) { throw apiError_('DRIVE_UPLOAD_FAILED', 'Berkas gagal disimpan ke Google Drive sekolah.'); }
+  try {
+    file.setDescription('SIAKAD_STAF_TU_DOCUMENT:' + String(user.userId || ''));
+  } catch (error) {
+    try { file.setTrashed(true); } catch (cleanupError) { console.warn('Berkas gagal dibersihkan setelah penanda keamanan gagal.'); }
+    throw apiError_('DRIVE_UPLOAD_FAILED', 'Berkas gagal diamankan setelah diunggah ke Google Drive sekolah.');
+  }
+  try {
+    addLog_(user, 'UPLOAD', 'DokumenStafTU', file.getId(), { fileName: safeName, mimeType: match[1], size: bytes.length });
+  } catch (error) {
+    try { file.setTrashed(true); } catch (cleanupError) { console.warn('Berkas gagal dibersihkan setelah audit gagal.'); }
+    throw apiError_('AUDIT_LOG_FAILED', 'Unggahan dibatalkan karena audit log gagal.');
+  }
+  return {
+    fileId: file.getId(), name: safeName, mimeType: match[1], size: bytes.length,
+    url: 'https://drive.google.com/uc?export=download&id=' + encodeURIComponent(file.getId())
+  };
+}
+
+function staffTuDocumentValueReferencesFile_(value, fileId, depth) {
+  // Jika struktur terlalu dalam untuk diperiksa, anggap masih direferensikan.
+  // Pemeriksaan penghapusan harus fail-closed agar berkas tidak hilang karena batas rekursi.
+  if (depth > 12) return true;
+  if (value === null || value === undefined) return false;
+  if (typeof value === 'string') return value.indexOf(fileId) !== -1;
+  if (Array.isArray(value)) {
+    return value.some(function (item) {
+      return staffTuDocumentValueReferencesFile_(item, fileId, depth + 1);
+    });
+  }
+  if (typeof value === 'object') {
+    return Object.keys(value).some(function (key) {
+      if (String(key).toLowerCase() === 'fileid' && String(value[key] || '') === fileId) return true;
+      return staffTuDocumentValueReferencesFile_(value[key], fileId, depth + 1);
+    });
+  }
+  return false;
+}
+
+function staffTuDocumentIsReferenced_(fileId) {
+  // Semua dokumen GTK, pendaftar SPMB, dan arsip siswa disimpan sebagai
+  // payload modul di DataSIAKAD. Periksa seluruh modul agar file bersama
+  // tidak terhapus hanya karena satu formulir mengganti lampirannya.
+  return getRows_('DataSIAKAD').some(function (row) {
+    const payload = String(row.payloadJson || '');
+    if (!payload) return false;
+    if (payload.indexOf(fileId) === -1) return false;
+    try {
+      return staffTuDocumentValueReferencesFile_(JSON.parse(payload), fileId, 0);
+    } catch (error) {
+      // Payload yang tidak dapat dibaca diperlakukan sebagai referensi
+      // potensial: lebih aman mempertahankan berkas daripada menghapusnya.
+      return true;
+    }
+  });
+}
+
+function deleteStaffTuDocument_(data, user) {
+  const fileId = requiredString_(data.fileId, 'ID berkas', 160);
+  return withWriteLock_(function () {
+    if (staffTuDocumentIsReferenced_(fileId)) {
+      return { deleted: false, referenced: true, fileId: fileId,
+        message: 'Berkas masih digunakan oleh data GTK, SPMB, atau arsip siswa sehingga dipertahankan.' };
+    }
+    let file;
+    try {
+      file = DriveApp.getFileById(fileId);
+      if (String(file.getDescription() || '').indexOf('SIAKAD_STAF_TU_DOCUMENT:') !== 0) {
+        throw apiError_('FORBIDDEN', 'Berkas bukan dokumen yang dikelola modul Staf TU.');
+      }
+      const folder = getLoginImageFolder_();
+      const parents = file.getParents();
+      let belongsToSchoolFolder = false;
+      while (parents.hasNext()) {
+        if (String(parents.next().getId()) === String(folder.getId())) { belongsToSchoolFolder = true; break; }
+      }
+      if (!belongsToSchoolFolder) throw apiError_('FORBIDDEN', 'Berkas tidak berada pada folder dokumen sekolah.');
+      file.setTrashed(true);
+    } catch (error) {
+      if (error && error.apiCode) throw error;
+      throw apiError_('DRIVE_DELETE_FAILED', 'Berkas tidak dapat dihapus dari Google Drive.');
+    }
+    try { addLog_(user, 'DELETE', 'DokumenStafTU', fileId, {}); }
+    catch (error) { console.warn('Audit penghapusan dokumen Staf TU tidak berhasil ditulis.'); }
+    return { deleted: true, fileId: fileId };
+  });
+}
+
+function staffTuFindStudentDocumentArchiveRows_(studentId) {
+  const targetId = String(studentId || '').trim();
+  if (!targetId) return [];
+  return getRows_('DataSIAKAD').filter(function (row) {
+    if (String(row.moduleKey || '') !== 'stafftu.documents') return false;
+    const payload = parseSIAKADPayload_(row);
+    return String(payload.studentId || payload.id || '').trim() === targetId;
+  });
+}
+
+function acceptStaffTuApplicant_(data, user) {
+  const applicantId = requiredString_(data.id, 'ID pendaftar', 160);
+  const classId = requiredString_(data.classId, 'Kelas masuk', 100);
+  return withWriteLock_(function () {
+    const recordId = 'stafftu.applicants::' + applicantId;
+    const rows = getRows_('DataSIAKAD').filter(function (row) {
+      return String(row.moduleKey) === 'stafftu.applicants' && String(row.recordId) === recordId;
+    });
+    if (rows.length > 1) throw apiError_('DATA_INCONSISTENT', 'ID pendaftar terduplikasi.');
+    if (!rows.length) throw apiError_('NOT_FOUND', 'Data pendaftar tidak ditemukan.');
+    const applicantRow = rows[0];
+    const applicant = parseSIAKADPayload_(applicantRow);
+
+    if (String(applicant.status || '') === 'Diterima' && applicant.studentId) {
+      const existingStudent = findUniqueEntityById_('Siswa', applicant.studentId);
+      if (!existingStudent) {
+        throw apiError_('DATA_INCONSISTENT', 'Pendaftar sudah diterima tetapi data master siswanya tidak ditemukan.');
+      }
+
+      // Backfill arsip untuk penerimaan lama yang terjadi sebelum arsip dokumen
+      // otomatis dibuat. Baris yang sudah ada tidak pernah ditimpa.
+      const archiveRecordId = 'stafftu.documents::' + applicant.studentId;
+      const archiveRows = staffTuFindStudentDocumentArchiveRows_(applicant.studentId);
+      if (archiveRows.length > 1) {
+        throw apiError_('DATA_INCONSISTENT', 'Arsip dokumen siswa terduplikasi. Periksa DataSIAKAD sebelum melanjutkan.');
+      }
+      if (!archiveRows.length) {
+        const sourceFiles = applicant.docFiles || {};
+        ['kk', 'akta', 'ijazah', 'photo'].forEach(function (key) {
+          const document = sourceFiles[key];
+          if (document && document.fileId) assertStaffTuDocumentUpload_(document);
+        });
+        const sourceDocs = applicant.docs || {};
+        const now = nowIso_();
+        const studentDocuments = {
+          id: applicant.studentId,
+          studentId: applicant.studentId,
+          nis: existingStudent.nis || applicant.generatedNis || '',
+          fullName: existingStudent.fullName || applicant.fullName || '',
+          documents: {
+            kk: Boolean(sourceDocs.kk),
+            akta: Boolean(sourceDocs.akta),
+            ijazah: Boolean(sourceDocs.ijazah),
+            photo: Boolean(sourceDocs.photo)
+          },
+          files: sourceFiles,
+          sourceApplicantId: applicantId,
+          createdAt: now,
+          updatedAt: now,
+          updatedBy: user.fullName || user.username || user.userId
+        };
+        const archiveRow = {
+          recordId: archiveRecordId,
+          moduleKey: 'stafftu.documents',
+          payloadJson: JSON.stringify(studentDocuments),
+          createdAt: now,
+          createdBy: user.userId,
+          updatedAt: now,
+          updatedBy: user.userId
+        };
+        appendRecords_('DataSIAKAD', [archiveRow]);
+        try {
+          addLog_(user, 'BACKFILL_SPMB_DOCUMENT_ARCHIVE', 'Siswa', applicant.studentId, {
+            applicantId: applicantId,
+            nis: studentDocuments.nis
+          });
+        } catch (auditError) {
+          try {
+            const insertedRows = staffTuFindStudentDocumentArchiveRows_(applicant.studentId);
+            insertedRows.forEach(function (row) {
+              if (String(row.recordId || '') === archiveRecordId) deleteRecord_('DataSIAKAD', row._rowNumber);
+            });
+          } catch (rollbackError) {
+            throw apiError_('SAVE_INCONSISTENT', 'Arsip dokumen berhasil dibuat tetapi audit gagal dan pemulihan otomatis tidak tuntas. Periksa arsip siswa.');
+          }
+          throw auditError;
+        }
+      }
+      return { applicant: applicant, student: existingStudent, alreadyAccepted: true,
+        archiveCreated: archiveRows.length === 0 };
+    }
+    if (String(applicant.status || '') !== 'Disetujui') {
+      throw apiError_('CONFLICT', 'Pendaftar harus disetujui Kepala TU sebelum ditetapkan sebagai siswa.');
+    }
+    const docs = applicant.docs || {};
+    if (!['kk', 'akta', 'ijazah', 'photo'].every(function (key) { return Boolean(docs[key]); })) {
+      throw apiError_('VALIDATION_ERROR', 'Kelengkapan berkas pendaftar belum terpenuhi.');
+    }
+    if (applicant.docFiles && applicant.docFiles.photo && applicant.docFiles.photo.fileId) {
+      assertStaffTuPhotoUpload_(applicant.docFiles.photo);
+    }
+
+    const classRecord = findUniqueEntityById_('Kelas', classId);
+    if (!classRecord || !toBoolean_(classRecord.isActive)) throw apiError_('VALIDATION_ERROR', 'Kelas masuk tidak ditemukan atau tidak aktif.');
+    if (String(classRecord.tingkat || '').toUpperCase() !== 'X') {
+      throw apiError_('VALIDATION_ERROR', 'Siswa baru SPMB harus ditempatkan pada kelas X.');
+    }
+    const major = findUniqueEntityById_('Jurusan', classRecord.jurusanId);
+    if (!major || !toBoolean_(major.isActive) ||
+        String(major.code || '').trim().toUpperCase() !== String(applicant.major || '').trim().toUpperCase()) {
+      throw apiError_('VALIDATION_ERROR', 'Jurusan kelas masuk harus sesuai pilihan jurusan pendaftar.');
+    }
+
+    const registrationDate = String(applicant.date || '').slice(0, 10);
+    const yearCode = /^\d{4}-\d{2}-\d{2}$/.test(registrationDate)
+      ? registrationDate.slice(2, 4) : String(new Date().getFullYear()).slice(2, 4);
+    const usedNis = Object.create(null);
+    getRows_('Siswa').forEach(function (student) {
+      const value = String(student.nis || '').trim();
+      if (value) usedNis[value] = true;
+    });
+    getRows_('DataSIAKAD').filter(function (row) {
+      return String(row.moduleKey) === 'stafftu.applicants';
+    }).forEach(function (row) {
+      const item = parseSIAKADPayload_(row);
+      const value = String(item.generatedNis || '').trim();
+      if (value) usedNis[value] = true;
+    });
+    let serial = 1;
+    let nis = yearCode + String(serial).padStart(5, '0');
+    while (usedNis[nis]) {
+      serial += 1;
+      if (serial > 99999) throw apiError_('CONFLICT', 'Nomor NIS tahun ini sudah mencapai batas.');
+      nis = yearCode + String(serial).padStart(5, '0');
+    }
+
+    const now = nowIso_();
+    const student = {
+      studentId: makeId_(), nis: nis, nisn: String(applicant.nisn || '').trim(),
+      fullName: requiredString_(applicant.fullName, 'Nama siswa', 150),
+      gender: String(applicant.gender || '').toUpperCase(),
+      birthPlace: String(applicant.birthPlace || '').trim(), birthDate: String(applicant.birthDate || ''),
+      address: String(applicant.address || '').trim(), classId: classId,
+      enrollmentYear: String(classRecord.academicYear || '').slice(0, 4),
+      isActive: true, createdAt: now, updatedAt: now
+    };
+    normalizeEntityDefaults_('Siswa', student);
+    validateEntityRecord_('Siswa', student, null);
+    assertUniqueEntity_('Siswa', student, null);
+
+    const updatedApplicant = Object.assign({}, applicant, {
+      status: 'Diterima', generatedNis: nis, studentId: student.studentId,
+      assignedClassId: classId, assignedClassName: classRecord.className,
+      acceptedAt: now, acceptedBy: user.fullName || user.username || user.userId
+    });
+    const updatedApplicantRow = Object.assign({}, applicantRow, {
+      payloadJson: JSON.stringify(updatedApplicant), updatedAt: now, updatedBy: user.userId
+    });
+
+    const documentFiles = applicant.docFiles || {};
+    ['kk', 'akta', 'ijazah', 'photo'].forEach(function (key) {
+      const document = documentFiles[key];
+      if (document && document.fileId) assertStaffTuDocumentUpload_(document);
+    });
+    const studentDocuments = {
+      id: student.studentId, studentId: student.studentId, nis: student.nis,
+      fullName: student.fullName, documents: {
+        kk: Boolean(docs.kk), akta: Boolean(docs.akta),
+        ijazah: Boolean(docs.ijazah), photo: Boolean(docs.photo)
+      },
+      files: documentFiles, sourceApplicantId: applicantId,
+      createdAt: now, updatedAt: now,
+      updatedBy: user.fullName || user.username || user.userId
+    };
+    const studentDocumentsRow = {
+      recordId: 'stafftu.documents::' + student.studentId,
+      moduleKey: 'stafftu.documents', payloadJson: JSON.stringify(studentDocuments),
+      createdAt: now, createdBy: user.userId, updatedAt: now, updatedBy: user.userId
+    };
+    let studentCreated = false;
+    let documentsCreated = false;
+    let applicantUpdated = false;
+    try {
+      appendRecords_('Siswa', [student]);
+      studentCreated = true;
+      appendRecords_('DataSIAKAD', [studentDocumentsRow]);
+      documentsCreated = true;
+      writeRecord_('DataSIAKAD', applicantRow._rowNumber, updatedApplicantRow);
+      applicantUpdated = true;
+      addLog_(user, 'ACCEPT_SPMB', 'Siswa', student.studentId, {
+        applicantId: applicantId, nis: nis, classId: classId
+      });
+    } catch (error) {
+      let rollbackError = null;
+      if (applicantUpdated) {
+        try { writeRecord_('DataSIAKAD', applicantRow._rowNumber, applicantRow); }
+        catch (restoreError) { rollbackError = restoreError; }
+      }
+      if (documentsCreated) {
+        try {
+          const insertedDocuments = getRows_('DataSIAKAD').filter(function (row) {
+            return String(row.moduleKey) === 'stafftu.documents' && String(row.recordId) === studentDocumentsRow.recordId;
+          });
+          insertedDocuments.forEach(function (row) { deleteRecord_('DataSIAKAD', row._rowNumber); });
+        } catch (removeError) { rollbackError = rollbackError || removeError; }
+      }
+      if (studentCreated) {
+        try {
+          const inserted = findUniqueEntityById_('Siswa', student.studentId);
+          if (inserted) deleteRecord_('Siswa', inserted._rowNumber);
+        } catch (removeError) { rollbackError = rollbackError || removeError; }
+      }
+      if (rollbackError) {
+        throw apiError_('SAVE_INCONSISTENT', 'Penerimaan SPMB gagal dan pemulihan otomatis tidak tuntas. Periksa master Siswa, arsip dokumen, dan daftar pendaftar.');
+      }
+      throw error;
+    }
+    return { applicant: updatedApplicant, student: student, alreadyAccepted: false };
+  });
+}
+
+function uploadLearningAttachment_(data, user) {
+  const assignmentId = requiredString_(data.assignmentId, 'Penugasan', 120);
+  if (normalizeRoleList_(user.roles).indexOf('ADMIN') === -1) {
+    const assignment = getRows_('Pengampu').find(function (item) {
+      return String(item.assignmentId) === assignmentId && String(item.teacherId) === String(user.userId);
+    });
+    if (!assignment) throw apiError_('FORBIDDEN', 'Lampiran hanya dapat diunggah untuk penugasan guru sendiri.');
+  }
+  const dataUrl = String(data.fileDataUrl || '');
+  if (dataUrl.length > 2200000) throw apiError_('PAYLOAD_TOO_LARGE', 'Lampiran terlalu besar. Batas maksimal 1,5 MB.');
+  const match = dataUrl.match(/^data:(application\/pdf|image\/(?:jpeg|png|webp)|text\/plain);base64,([A-Za-z0-9+/]+={0,2})$/);
+  if (!match) throw apiError_('VALIDATION_ERROR', 'Format lampiran tidak didukung. Gunakan PDF, JPG, PNG, WebP, atau teks.');
+  const bytes = Utilities.base64Decode(match[2]);
+  if (!bytes || !bytes.length || bytes.length > 1500000) throw apiError_('PAYLOAD_TOO_LARGE', 'Ukuran lampiran maksimal 1,5 MB.');
+  const rawName = String(data.fileName || 'materi-pembelajaran');
+  const safeName = rawName.replace(/[^A-Za-z0-9._ -]/g, '_').slice(0, 100) || 'materi-pembelajaran';
+  const blob = Utilities.newBlob(bytes, match[1], safeName);
+  let file;
+  try {
+    file = getLoginImageFolder_().createFile(blob);
+    file.setDescription('SIAKAD_LEARNING_ATTACHMENT|user=' + String(user.userId || '') +
+      '|assignment=' + assignmentId);
+  } catch (error) {
+    try { if (file) file.setTrashed(true); } catch (cleanupError) {}
+    throw apiError_('DRIVE_UPLOAD_FAILED', 'Lampiran gagal disimpan atau diamankan di Google Drive.');
+  }
+  try {
+    addLog_(user, 'UPLOAD', 'LampiranPembelajaran', file.getId(), { assignmentId: assignmentId, fileName: safeName });
+  } catch (error) {
+    try { file.setTrashed(true); } catch (cleanupError) { console.warn('Lampiran gagal dibersihkan setelah audit gagal.'); }
+    throw error;
+  }
+  return {
+    name: safeName, type: match[1], size: bytes.length, fileId: file.getId(),
+    url: 'https://drive.google.com/uc?export=download&id=' + encodeURIComponent(file.getId())
+  };
+}
+
+function getKepalaTULetterBrandingRecord_(field) {
+  const recordId = 'kepalatu.letterBranding::' + String(field || '');
+  const rows = getRows_('DataSIAKAD').filter(function (row) {
+    return String(row.moduleKey || '') === 'kepalatu.letterBranding' &&
+      String(row.recordId || '') === recordId;
+  });
+  if (rows.length > 1) throw apiError_('DATA_INCONSISTENT', 'Atribut surat terduplikasi pada DataSIAKAD.');
+  return rows.length ? parseSIAKADPayload_(rows[0]) : null;
+}
+
+function assertKepalaTULetterBrandingFile_(fileId, field) {
+  const id = requiredString_(fileId, 'ID gambar surat', 160);
+  let file;
+  try {
+    file = DriveApp.getFileById(id);
+    const folder = getLoginImageFolder_();
+    const parents = file.getParents();
+    let belongsToSchoolFolder = false;
+    while (parents.hasNext()) {
+      if (String(parents.next().getId()) === String(folder.getId())) {
+        belongsToSchoolFolder = true;
+        break;
+      }
+    }
+    if (!belongsToSchoolFolder) throw apiError_('FORBIDDEN', 'Gambar tidak berada pada folder aset sekolah.');
+    const description = String(file.getDescription() || '');
+    const markerPrefix = 'SIAKAD_KEPALA_TU_LETTER_BRANDING:';
+    if (description.indexOf(markerPrefix) === 0 && description !== markerPrefix + String(field || '')) {
+      throw apiError_('FORBIDDEN', 'Gambar ditandai untuk atribut surat yang berbeda.');
+    }
+    return file;
+  } catch (error) {
+    if (error && error.apiCode) throw error;
+    throw apiError_('DRIVE_FILE_NOT_FOUND', 'Gambar surat tidak ditemukan atau tidak dapat diakses.');
+  }
+}
+
+function assertLearningAttachmentUpload_(fileId, user, assignmentId) {
+  const id = requiredString_(fileId, 'ID lampiran', 160);
+  let file;
+  try {
+    file = DriveApp.getFileById(id);
+    const expectedMarker = 'SIAKAD_LEARNING_ATTACHMENT|user=' + String(user.userId || '') +
+      '|assignment=' + String(assignmentId || '');
+    if (String(file.getDescription() || '') !== expectedMarker) {
+      throw apiError_('FORBIDDEN', 'Lampiran bukan hasil unggahan akun untuk penugasan ini.');
+    }
+    const folder = getLoginImageFolder_();
+    const parents = file.getParents();
+    let belongsToSchoolFolder = false;
+    while (parents.hasNext()) {
+      if (String(parents.next().getId()) === String(folder.getId())) {
+        belongsToSchoolFolder = true;
+        break;
+      }
+    }
+    if (!belongsToSchoolFolder) throw apiError_('FORBIDDEN', 'Lampiran tidak berada pada folder dokumen sekolah.');
+    const mimeType = String(file.getMimeType() || '').toLowerCase();
+    if (['application/pdf', 'image/jpeg', 'image/png', 'image/webp', 'text/plain'].indexOf(mimeType) === -1) {
+      throw apiError_('VALIDATION_ERROR', 'Jenis file lampiran tidak diizinkan.');
+    }
+    return {
+      fileId: id,
+      name: file.getName(),
+      type: mimeType,
+      size: file.getSize(),
+      url: 'https://drive.google.com/uc?export=download&id=' + encodeURIComponent(id)
+    };
+  } catch (error) {
+    if (error && error.apiCode) throw error;
+    throw apiError_('DRIVE_FILE_NOT_FOUND', 'Lampiran tidak ditemukan atau tidak dapat diakses.');
+  }
+}
+
+function uploadKepalaTULetterBranding_(data, user) {
+  const allowedFields = ['letterhead', 'principalSignature', 'schoolStamp'];
+  const field = requiredString_(data.field, 'Jenis gambar', 40);
+  if (allowedFields.indexOf(field) === -1) throw apiError_('VALIDATION_ERROR', 'Jenis gambar surat tidak dikenal.');
+  const previousRecord = getKepalaTULetterBrandingRecord_(field);
+  const previousFileId = String(previousRecord && previousRecord.fileId || '');
+  const requestedPreviousFileId = String(data.previousFileId || '');
+  if (requestedPreviousFileId && requestedPreviousFileId !== previousFileId) {
+    throw apiError_('CONFLICT', 'Atribut surat sudah berubah. Muat ulang data sebelum mengganti gambar.');
+  }
+  const dataUrl = String(data.imageDataUrl || '');
+  if (dataUrl.length > 800000) throw apiError_('PAYLOAD_TOO_LARGE', 'Gambar terlalu besar. Optimalkan gambar sebelum diunggah.');
+  const match = dataUrl.match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]+={0,2})$/);
+  if (!match) throw apiError_('VALIDATION_ERROR', 'Format gambar tidak valid. Gunakan JPG, PNG, atau WebP.');
+  const bytes = Utilities.base64Decode(match[2]);
+  if (!bytes || !bytes.length || bytes.length > 600000) throw apiError_('PAYLOAD_TOO_LARGE', 'Ukuran gambar maksimal 600 KB setelah optimasi.');
+  const safeName = String(data.fileName || field).replace(/\.[^.]*$/, '').replace(/[^A-Za-z0-9._ -]/g, '_').slice(0, 70) || field;
+  const blob = Utilities.newBlob(bytes, match[1], safeName + '.' + (match[1] === 'image/png' ? 'png' : match[1] === 'image/webp' ? 'webp' : 'jpg'));
+  let file;
+  try {
+    file = getLoginImageFolder_().createFile(blob);
+    file.setDescription('SIAKAD_KEPALA_TU_LETTER_BRANDING:' + field);
+  } catch (error) {
+    try { if (file) file.setTrashed(true); } catch (cleanupError) {}
+    const detail = String(error && error.message ? error.message : error).slice(0, 180);
+    throw apiError_('DRIVE_UPLOAD_FAILED', 'Gambar surat gagal disimpan atau diamankan di Google Drive. Detail: ' + detail);
+  }
+  const record = {
+    id: field, field: field, name: file.getName(), fileId: file.getId(),
+    url: 'https://drive.google.com/uc?export=view&id=' + encodeURIComponent(file.getId()),
+    mimeType: match[1], updatedAt: nowIso_(), updatedBy: user.userId
+  };
+  try {
+    saveSIAKADRecord_({ moduleKey: 'kepalatu.letterBranding', record: record }, user);
+  } catch (error) {
+    try { file.setTrashed(true); } catch (cleanupError) { console.warn('Gambar surat yatim tidak dapat dibersihkan: ' + cleanupError.message); }
+    throw error;
+  }
+  if (previousFileId && previousFileId !== record.fileId) {
+    try { assertKepalaTULetterBrandingFile_(previousFileId, field).setTrashed(true); }
+    catch (cleanupError) { console.warn('Gambar surat lama tidak dapat dipindahkan ke Sampah: ' + cleanupError.message); }
+  }
+  return record;
+}
+
+function deleteKepalaTULetterBranding_(data, user) {
+  const field = requiredString_(data.field, 'Jenis gambar', 40);
+  const allowedFields = ['letterhead', 'principalSignature', 'schoolStamp'];
+  if (allowedFields.indexOf(field) === -1) throw apiError_('VALIDATION_ERROR', 'Jenis gambar surat tidak dikenal.');
+  const current = listSIAKADRecords_({ moduleKey: 'kepalatu.letterBranding' }, user).records.find(function (item) { return item.id === field; });
+  if (!current) return { deleted: true, field: field };
+  if (current.fileId) {
+    try { assertKepalaTULetterBrandingFile_(current.fileId, field).setTrashed(true); }
+    catch (error) {
+      if (error && error.apiCode) throw error;
+      throw apiError_('DRIVE_DELETE_FAILED', 'Gambar belum dapat dihapus dari Google Drive.');
+    }
+  }
+  deleteSIAKADRecord_({ moduleKey: 'kepalatu.letterBranding', id: field }, user);
+  return { deleted: true, field: field };
+}
+
+function getPresensiModuleRows_(moduleKey) {
+  return getRows_('DataSIAKAD').filter(function (row) {
+    return String(row.moduleKey || '') === String(moduleKey);
+  }).map(function (row) {
+    const record = parseSIAKADPayload_(row);
+    if (!record.id) record.id = String(row.recordId || '');
+    // Sesi historis mungkin belum menyimpan createdBy di payload JSON.
+    // Gunakan metadata baris sebagai fallback untuk kepemilikan sesi.
+    if (!record.createdBy && row.createdBy) record.createdBy = String(row.createdBy);
+    record._rowNumber = row._rowNumber;
+    return record;
+  });
+}
+
+function getPresensiConfig_() {
+  return getPresensiModuleRows_('presensi.config').find(function (row) {
+    return String(row.id) === 'attendance-rules';
+  }) || { rules: {} };
+}
+
+function getPresensiDuplicateActionKey_(record) {
+  const target = String(record && record.target || '').trim().toUpperCase();
+  const action = String(record && record.action || '').trim().toUpperCase();
+  if (target === 'MAPEL' && ['HADIR', 'HARIAN', 'MASUK'].indexOf(action) !== -1) {
+    return 'HADIR';
+  }
+  if (['SISWA', 'GURU'].indexOf(target) !== -1 &&
+      ['MASUK', 'HARIAN'].indexOf(action) !== -1) {
+    return 'MASUK';
+  }
+  return action;
+}
+
+function isDuplicatePresensiRecord_(existing, incoming) {
+  const samePersonDateTarget =
+    String(existing && existing.personId || '') === String(incoming && incoming.personId || '') &&
+    String(existing && existing.date || '') === String(incoming && incoming.date || '') &&
+    String(existing && existing.target || '').toUpperCase() === String(incoming && incoming.target || '').toUpperCase();
+  if (!samePersonDateTarget ||
+      getPresensiDuplicateActionKey_(existing) !== getPresensiDuplicateActionKey_(incoming)) {
+    return false;
+  }
+  if (String(incoming && incoming.target || '').toUpperCase() === 'MAPEL') {
+    return String(existing && existing.classId || '') === String(incoming && incoming.classId || '') &&
+      String(existing && existing.subjectId || '') === String(incoming && incoming.subjectId || '');
+  }
+  return true;
+}
+
+function savePresensiRecord_(record, user) {
+  return withWriteLock_(function () {
+    const attendanceRows = getRows_('DataSIAKAD').filter(function (row) {
+      return String(row.moduleKey || '') === 'presensi.records';
+    });
+    const selfieFileId = String(record.selfieFileId || '').trim();
+    if (selfieFileId && attendanceRows.some(function (row) {
+      const existing = parseSIAKADPayload_(row);
+      return String(existing.selfieFileId || '').trim() === selfieFileId;
+    })) {
+      throw apiError_('SELFIE_ALREADY_USED', 'Foto selfie ini sudah pernah digunakan untuk presensi PKL. Silakan unggah selfie baru.');
+    }
+    const sameAttendanceAlreadyExists = attendanceRows.some(function (row) {
+      return isDuplicatePresensiRecord_(parseSIAKADPayload_(row), record);
+    });
+    if (sameAttendanceAlreadyExists) {
+      throw apiError_('DUPLICATE_ATTENDANCE', 'Presensi untuk orang ini sudah tercatat pada tanggal dan sesi tersebut.');
+    }
+    const recordId = 'presensi.records::' + record.id;
+    const duplicateIds = attendanceRows.filter(function (row) {
+      return String(row.recordId) === recordId;
+    });
+    if (duplicateIds.length) throw apiError_('DUPLICATE_ATTENDANCE', 'ID catatan presensi sudah digunakan.');
+    const now = nowIso_();
+    appendRecords_('DataSIAKAD', [{
+      recordId: recordId, moduleKey: 'presensi.records', payloadJson: JSON.stringify(record),
+      createdAt: now, createdBy: user.userId, updatedAt: now, updatedBy: user.userId
+    }]);
+    try { addLog_(user, 'CREATE', 'Presensi', record.id, { target: record.target, action: record.action, status: record.status, date: record.date }); }
+    catch (error) { console.warn('Log audit presensi tidak dapat ditulis.'); }
+    return { saved: true, record: record };
+  });
+}
+
+function getAttendancePerson_(data, user, target) {
+  const roles = normalizeRoleList_(user.roles);
+  const userIsAdmin = roles.indexOf('ADMIN') !== -1;
+  const mayManageOthers = userIsAdmin ||
+    roles.indexOf('WAKA_KURIKULUM') !== -1 ||
+    roles.indexOf('STAF_TU') !== -1;
+  const attendanceTarget = String(target || '').toUpperCase();
+  if (['SISWA', 'MAPEL', 'PKL', 'GURU', 'DINAS'].indexOf(attendanceTarget) === -1) {
+    throw apiError_('VALIDATION_ERROR', 'Jenis presensi tidak dikenal.');
+  }
+
+  // Employee sessions must resolve the authenticated employee first, including
+  // accounts that also carry a SISWA role.
+  if (['GURU', 'DINAS'].indexOf(attendanceTarget) !== -1 && !data.personId) {
+    const employeeRoles = [
+      'ADMIN', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'STAF_TU', 'KEPALA_TU',
+      'BENDAHARA', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN',
+      'WAKASEK_HUBIN', 'KAPROG'
+    ];
+    if (!employeeRoles.some(function (role) { return roles.indexOf(role) !== -1; })) {
+      throw apiError_('FORBIDDEN', 'Akun ini tidak memiliki akses presensi pegawai.');
+    }
+    const employee = getRows_('Users').find(function (row) { return String(row.userId) === String(user.userId); }) || {};
+    if (!employee.userId) throw apiError_('NOT_FOUND', 'Akun pegawai tidak ditemukan pada master Users.');
+    return {
+      personType: 'GURU', personId: employee.userId,
+      personName: employee.fullName || user.fullName || user.username,
+      fullName: employee.fullName || user.fullName || user.username,
+      username: employee.username || user.username,
+      roleLabel: parseJsonArray_(employee.roles).join(', '), target: attendanceTarget
+    };
+  }
+
+  if (roles.indexOf('SISWA') !== -1 &&
+      ['SISWA', 'MAPEL', 'PKL'].indexOf(attendanceTarget) !== -1) {
+    const student = getStudentRecordForAccount_(user);
+    if (!student) throw apiError_('NOT_FOUND', 'Data siswa untuk akun ini belum ditemukan.');
+    if (!data.personId || String(data.personId) === String(student.studentId)) {
+      const classRow = getRows_('Kelas').find(function (row) { return String(row.classId) === String(student.classId); }) || {};
+      return {
+        personType: 'SISWA', personId: student.studentId, personName: student.fullName,
+        fullName: student.fullName, username: user.username, nis: student.nis,
+        classId: student.classId, className: classRow.className || '',
+        enrollmentYear: student.enrollmentYear, target: attendanceTarget
+      };
+    }
+    if (!mayManageOthers) {
+      throw apiError_('FORBIDDEN', 'Akun siswa hanya dapat mengisi presensi dirinya sendiri.');
+    }
+    // Akun multi-role petugas boleh memilih siswa lain secara eksplisit.
+    // Tanpa personId, QR siswa selalu memakai identitas siswa milik akun sendiri.
+  }
+
+  if (!mayManageOthers) throw apiError_('FORBIDDEN', 'Akun ini tidak memiliki kewenangan memilih orang lain untuk presensi.');
+  const personId = requiredString_(data.personId, 'Identitas orang', 100);
+  if (['SISWA', 'MAPEL', 'PKL'].indexOf(attendanceTarget) !== -1) {
+    const student = getRows_('Siswa').find(function (row) { return String(row.studentId) === personId; });
+    if (!student) throw apiError_('NOT_FOUND', 'Data siswa tidak ditemukan pada master Google Sheets.');
+    const classRow = getRows_('Kelas').find(function (row) { return String(row.classId) === String(student.classId); }) || {};
+    return {
+      personType: 'SISWA', personId: student.studentId, personName: student.fullName,
+      fullName: student.fullName, username: '', nis: student.nis,
+      classId: student.classId, className: classRow.className || '',
+      enrollmentYear: student.enrollmentYear, target: attendanceTarget
+    };
+  }
+  const staff = getRows_('Users').find(function (row) { return String(row.userId) === personId; });
+  if (!staff) throw apiError_('NOT_FOUND', 'Data pegawai tidak ditemukan pada master akun Google Sheets.');
+  return {
+    personType: 'GURU', personId: staff.userId, personName: staff.fullName,
+    fullName: staff.fullName, username: staff.username,
+    roleLabel: parseJsonArray_(staff.roles).join(', '), target: attendanceTarget
+  };
+}
+
+function haversineMeters_(leftLat, leftLng, rightLat, rightLng) {
+  const rad = Math.PI / 180;
+  const dLat = (rightLat - leftLat) * rad;
+  const dLng = (rightLng - leftLng) * rad;
+  const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(leftLat * rad) * Math.cos(rightLat * rad) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+  return 6371000 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function assertInsideSchoolFence_(data, config) {
+  const fence = config.schoolFence || {};
+  const lat = Number(data.latitude);
+  const lng = Number(data.longitude);
+  const accuracy = Number(data.accuracy);
+  if (!Number.isFinite(lat) || lat < -90 || lat > 90 ||
+      !Number.isFinite(lng) || lng < -180 || lng > 180) {
+    throw apiError_('LOCATION_REQUIRED', 'Koordinat GPS wajib valid untuk presensi.');
+  }
+  const maxAccuracy = Number((config.rules || {}).pklGpsMaxAccuracy || 100);
+  if (!Number.isFinite(accuracy) || accuracy <= 0 || accuracy > maxAccuracy) {
+    throw apiError_('LOCATION_ACCURACY', 'Akurasi GPS belum mencukupi. Coba ambil lokasi di area terbuka.');
+  }
+  if (!Number.isFinite(Number(fence.latitude)) || !Number.isFinite(Number(fence.longitude))) {
+    throw apiError_('SCHOOL_GEOFENCE_NOT_SET', 'Titik geofence sekolah belum diatur. Atur melalui menu Keamanan QR.');
+  }
+  const radius = Number(fence.radius || (config.rules || {}).defaultGeofenceRadius || 120);
+  const distance = haversineMeters_(Number(fence.latitude), Number(fence.longitude), lat, lng);
+  if (distance > radius) throw apiError_('OUTSIDE_GEOFENCE', 'Lokasi berada di luar area presensi sekolah (' + Math.round(distance) + ' m dari titik sekolah).');
+  return { distanceMeters: Math.round(distance), accuracy: Number.isFinite(accuracy) ? accuracy : null };
+}
+
+function findActivePresensiSession_(payload) {
+  const session = getPresensiModuleRows_('presensi.sessions').find(function (row) {
+    return String(row.id || row.sessionId) === String(payload.sessionId) &&
+      String(row.status || '').toUpperCase() === 'AKTIF';
+  });
+  if (!session) throw apiError_('SESSION_NOT_FOUND', 'Sesi presensi tidak ditemukan atau sudah ditutup.');
+  if (String(session.nonce || '') !== String(payload.nonce || '')) throw apiError_('INVALID_QR', 'Kunci QR tidak sesuai dengan sesi server.');
+  const slot = Number(payload.slot);
+  const currentSlot = Math.floor(Date.now() / 15000);
+  if (!Number.isInteger(slot) || currentSlot - slot < 0 || currentSlot - slot > 1) throw apiError_('EXPIRED_QR', 'QR telah kedaluwarsa. Pindai kode terbaru.');
+  if (String(session.target || '') !== String(payload.target || '') || String(session.action || '') !== String(payload.action || '')) {
+    throw apiError_('INVALID_QR', 'QR tidak sesuai dengan sesi presensi yang aktif.');
+  }
+  if (String(session.target || '') === 'SISWA') {
+    const creator = getRows_('Users').find(function (item) {
+      return String(item.userId || '') === String(session.createdBy || '');
+    });
+    if (!creator || !toBoolean_(creator.isActive)) {
+      throw apiError_('SESSION_NOT_ALLOWED', 'Akun pembuat sesi QR sudah tidak aktif.');
+    }
+    const creatorRoles = normalizeRoleList_(creator.roles);
+    const canManageAllSessions = creatorRoles.indexOf('ADMIN') !== -1 || creatorRoles.indexOf('WAKA_KURIKULUM') !== -1;
+    if (!canManageAllSessions && !hasActivePiketAssignment_(creator.username, creator.userId, new Date())) {
+      throw apiError_('SESSION_NOT_ALLOWED', 'Masa tugas Guru Piket untuk sesi QR ini sudah berakhir.');
+    }
+  }
+  const expiresAt = Number(session.expiresAt || 0);
+  if (expiresAt && Date.now() > expiresAt) throw apiError_('SESSION_EXPIRED', 'Masa sesi presensi telah berakhir.');
+  return session;
+}
+
+function getQrAttendanceScope_(session, target, person) {
+  const isSubjectSession = String(target || '').toUpperCase() === 'MAPEL';
+  return {
+    // Presensi QR siswa umum selalu memakai kelas dari Master Siswa.
+    // Hanya sesi mata pelajaran yang boleh menetapkan kelas melalui sesi QR.
+    classId: isSubjectSession
+      ? String(session.classId || person.classId || '')
+      : String(person.classId || ''),
+    className: isSubjectSession
+      ? String(session.className || person.className || '')
+      : String(person.className || ''),
+    subjectId: isSubjectSession ? String(session.subjectId || '') : '',
+    subjectName: isSubjectSession ? String(session.subjectName || '') : ''
+  };
+}
+
+function submitPresensiQr_(data, user) {
+  let payload;
+  try { payload = typeof data.qrPayload === 'string' ? JSON.parse(data.qrPayload) : data.qrPayload; }
+  catch (error) { throw apiError_('INVALID_QR', 'QR presensi tidak dapat dibaca.'); }
+  if (!payload || payload.app !== 'TH-PRESENSI') throw apiError_('INVALID_QR', 'QR bukan kode presensi sekolah.');
+  const session = findActivePresensiSession_(payload);
+  const target = String(session.target || '');
+  const person = getAttendancePerson_(data, user, target);
+  if (target === 'MAPEL' && String(person.classId || '') !== String(session.classId || '')) {
+    throw apiError_('FORBIDDEN', 'Siswa bukan anggota kelas pada sesi mata pelajaran.');
+  }
+  if (target === 'PKL') throw apiError_('USE_PKL_CHECKIN', 'Gunakan alur presensi PKL dengan lokasi mitra dan selfie.');
+  const attendanceConfig = getPresensiConfig_();
+  if (target === 'SISWA' || target === 'MAPEL' || target === 'GURU') {
+    assertInsideSchoolFence_(data, attendanceConfig);
+  } else if (target === 'DINAS') {
+    const latitude = Number(data.latitude);
+    const longitude = Number(data.longitude);
+    const accuracy = Number(data.accuracy);
+    const maxAccuracy = Number((attendanceConfig.rules || {}).pklGpsMaxAccuracy || 100);
+    if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90 ||
+        !Number.isFinite(longitude) || longitude < -180 || longitude > 180) {
+      throw apiError_('LOCATION_REQUIRED', 'Koordinat GPS untuk presensi dinas luar tidak valid.');
+    }
+    if (!Number.isFinite(accuracy) || accuracy <= 0 || accuracy > maxAccuracy) {
+      throw apiError_('LOCATION_ACCURACY', 'Akurasi GPS belum mencukupi untuk mencatat dinas luar.');
+    }
+  }
+  const date = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  const action = String(session.action || 'MASUK').toUpperCase();
+  const nowDate = new Date();
+  const currentMinute = Number(Utilities.formatDate(nowDate, Session.getScriptTimeZone(), 'H')) * 60 +
+    Number(Utilities.formatDate(nowDate, Session.getScriptTimeZone(), 'm'));
+  const rules = getPresensiConfig_().rules || {};
+  const startParts = String(rules.schoolStartTime || '07:00').split(':').map(Number);
+  const endParts = String(rules.schoolEndTime || '15:00').split(':').map(Number);
+  const lateThreshold = (Number(startParts[0] || 7) * 60 + Number(startParts[1] || 0)) + Number(rules.lateToleranceMinutes || 0);
+  const endMinute = Number(endParts[0] || 15) * 60 + Number(endParts[1] || 0);
+  const status = action === 'PULANG' && currentMinute < endMinute ? 'PULANG_AWAL'
+    : action === 'MASUK' && currentMinute > lateThreshold && (target === 'SISWA' || target === 'GURU') ? 'TERLAMBAT'
+    : 'HADIR';
+  if (target === 'MAPEL' && (!session.classId || !session.subjectId)) {
+    throw apiError_('DATA_INCONSISTENT', 'Sesi mata pelajaran harus memiliki kelas dan mata pelajaran yang valid.');
+  }
+  const priorCandidate = Object.assign({}, person, {
+    date: date,
+    target: target,
+    action: action,
+    classId: target === 'MAPEL' ? session.classId : person.classId,
+    subjectId: target === 'MAPEL' ? session.subjectId : ''
+  });
+  const prior = getPresensiModuleRows_('presensi.records').some(function (row) {
+    return isDuplicatePresensiRecord_(row, priorCandidate);
+  });
+  if (prior) throw apiError_('DUPLICATE_ATTENDANCE', 'Presensi untuk sesi ini sudah tercatat.');
+  const now = nowIso_();
+  const attendanceScope = getQrAttendanceScope_(session, target, person);
+  const record = Object.assign({}, person, {
+    id: makeId_(), date: date, timestamp: now, at: now,
+    target: target, action: action, status: status,
+    channel: 'QR DINAMIS + GPS', sessionId: session.id || session.sessionId,
+    latitude: Number(data.latitude), longitude: Number(data.longitude),
+    locationAccuracy: Number(data.accuracy || 0), locationVerified: true,
+    classId: attendanceScope.classId,
+    className: attendanceScope.className,
+    subjectId: attendanceScope.subjectId,
+    subjectName: attendanceScope.subjectName,
+    actorUserId: user.userId
+  });
+  return savePresensiRecord_(record, user);
+}
+
+function reviewPresensiRequest_(data, user) {
+  const requestId = requiredString_(data.id, 'ID pengajuan', 160);
+  const nextStatus = String(data.status || '').trim();
+  if (['Disetujui', 'Ditolak', 'Perlu Dilengkapi'].indexOf(nextStatus) === -1) {
+    throw apiError_('VALIDATION_ERROR', 'Status keputusan tidak valid.');
+  }
+  const note = String(data.note || '').slice(0, 1000);
+  return withWriteLock_(function () {
+    const row = getRows_('DataSIAKAD').find(function (item) {
+      return String(item.moduleKey) === 'presensi.requests' && String(item.recordId) === 'presensi.requests::' + requestId;
+    });
+    if (!row) throw apiError_('NOT_FOUND', 'Pengajuan presensi tidak ditemukan.');
+    const request = parseSIAKADPayload_(row);
+    const roles = normalizeRoleList_(user.roles);
+    const isAdmin = roles.indexOf('ADMIN') !== -1;
+    const requestUsername = String(request.username || '').trim().toLowerCase();
+    const reviewerUsername = String(user.username || '').trim().toLowerCase();
+    const sameUsername = Boolean(requestUsername && reviewerUsername && requestUsername === reviewerUsername);
+    const sameCreator = Boolean(row.createdBy && user.userId && String(row.createdBy) === String(user.userId));
+    let samePerson = false;
+    if (String(request.personType || '').toUpperCase() === 'PEGAWAI') {
+      samePerson = Boolean(request.personId && user.userId && String(request.personId) === String(user.userId));
+    } else if (String(request.personType || '').toUpperCase() === 'SISWA' && roles.indexOf('SISWA') !== -1) {
+      const reviewerStudent = getStudentRecordForAccount_(user);
+      const reviewerStudentId = String(reviewerStudent && reviewerStudent.studentId || '').trim();
+      samePerson = Boolean(request.personId && reviewerStudentId && String(request.personId) === reviewerStudentId);
+    }
+    if (!isAdmin && (sameUsername || sameCreator || samePerson)) {
+      throw apiError_('FORBIDDEN', 'Pengajuan presensi milik sendiri tidak dapat diverifikasi oleh akun yang sama, meskipun memiliki role petugas.');
+    }
+    const currentStatus = String(request.status || '').trim();
+    if (['Disetujui', 'Ditolak'].indexOf(currentStatus) !== -1) {
+      throw apiError_('CONFLICT', 'Pengajuan presensi ini sudah diputuskan dan tidak dapat diverifikasi ulang.');
+    }
+    const homeroomClasses = roles.indexOf('WALI_KELAS') !== -1
+      ? getRows_('Kelas').filter(function (item) {
+          return String(item.homeroomTeacherId || '') === String(user.userId || '');
+        })
+      : [];
+    const homeroomClassIds = homeroomClasses.map(function (item) { return String(item.classId || ''); });
+    const homeroomClassNames = homeroomClasses.map(function (item) { return String(item.className || '').trim().toLowerCase(); });
+    const isAssignedHomeroomRequest = String(request.personType || '').toUpperCase() === 'SISWA' && (
+      homeroomClassIds.indexOf(String(request.classId || '')) !== -1 ||
+      homeroomClassNames.indexOf(String(request.className || '').trim().toLowerCase()) !== -1
+    );
+    const isPklVerification = String(request.type || '') === 'Verifikasi PKL';
+    const allowed = isAdmin ||
+      (request.personType === 'SISWA' && !isPklVerification && roles.indexOf('WAKA_KESISWAAN') !== -1) ||
+      (request.personType !== 'SISWA' && roles.indexOf('WAKA_KURIKULUM') !== -1) ||
+      (isPklVerification && roles.indexOf('WAKASEK_HUBIN') !== -1) ||
+      (!isPklVerification && roles.indexOf('WALI_KELAS') !== -1 && isAssignedHomeroomRequest);
+    if (!allowed) throw apiError_('FORBIDDEN', 'Role ini tidak berwenang memutuskan pengajuan presensi tersebut.');
+    request.status = nextStatus;
+    request.reviewNote = note;
+    request.reviewedAt = nowIso_();
+    request.reviewedBy = user.fullName || user.username;
+    writeRecord_('DataSIAKAD', row._rowNumber, Object.assign({}, row, {
+      payloadJson: JSON.stringify(request), updatedAt: nowIso_(), updatedBy: user.userId
+    }));
+    try {
+      appendRecords_('DataSIAKAD', [{
+        recordId: 'presensi.audit::' + makeId_(), moduleKey: 'presensi.audit',
+        payloadJson: JSON.stringify({
+          id: makeId_(), action: 'Verifikasi pengajuan presensi', requestId: requestId,
+          status: nextStatus, performedBy: user.fullName || user.username,
+          date: Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd'),
+          detail: request.personName + ' · ' + request.type + ' · ' + nextStatus
+        }),
+        createdAt: nowIso_(), createdBy: user.userId, updatedAt: nowIso_(), updatedBy: user.userId
+      }]);
+    } catch (error) { console.warn('Audit verifikasi pengajuan presensi gagal ditulis: ' + error.message); }
+    return { id: requestId, request: request };
+  });
+}
+
+function submitManualPresensi_(data, user) {
+  const target = String(data.target || 'SISWA').trim().toUpperCase();
+  if (['SISWA', 'MAPEL', 'GURU', 'DINAS'].indexOf(target) === -1) {
+    throw apiError_('FORBIDDEN', 'Presensi manual hanya untuk presensi umum siswa dan pegawai. Presensi PKL wajib melalui verifikasi GPS, lokasi mitra, dan selfie.');
+  }
+  const person = getAttendancePerson_(data, user, target);
+  const date = requiredString_(data.date, 'Tanggal presensi', 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw apiError_('VALIDATION_ERROR', 'Format tanggal presensi tidak valid.');
+  const status = String(data.status || '').toUpperCase();
+  const allowed = ['HADIR', 'SAKIT', 'IZIN', 'ALPA', 'TERLAMBAT', 'PULANG_AWAL', 'DISPENSASI'];
+  if (allowed.indexOf(status) === -1) throw apiError_('VALIDATION_ERROR', 'Status presensi manual tidak valid.');
+  const reason = requiredString_(data.reason || (status === 'HADIR' ? 'Input manual petugas piket' : ''), 'Alasan presensi', 500);
+  const actor = getRows_('Users').find(function (row) { return String(row.userId) === String(user.userId); }) || {};
+  const record = Object.assign({}, person, {
+    id: makeId_(), date: date, timestamp: nowIso_(), at: nowIso_(),
+    target: target, action: String(data.action || 'HARIAN').toUpperCase(), status: status,
+    channel: 'INPUT MANUAL PETUGAS', detail: reason, actorUserId: user.userId,
+    actor: actor.fullName || user.fullName || user.username,
+    // Kelas selalu berasal dari identitas Master Siswa, bukan payload browser.
+    classId: person.classId || '', className: person.className || '',
+    latitude: Number.isFinite(Number(data.latitude)) ? Number(data.latitude) : null,
+    longitude: Number.isFinite(Number(data.longitude)) ? Number(data.longitude) : null,
+    locationAccuracy: Number.isFinite(Number(data.accuracy)) ? Number(data.accuracy) : null,
+    locationVerified: target === 'DINAS' ? Boolean(Number.isFinite(Number(data.latitude)) && Number.isFinite(Number(data.longitude))) : false
+  });
+  return savePresensiRecord_(record, user);
+}
+
+function uploadPresensiSelfie_(data, user) {
+  const roles = normalizeRoleList_(user.roles);
+  const isStudentAccount = roles.indexOf('SISWA') !== -1 && roles.indexOf('ADMIN') === -1;
+  const student = isStudentAccount
+    ? getStudentRecordForAccount_(user)
+    : getRows_('Siswa').find(function (row) { return String(row.studentId) === String(data.personId || ''); });
+  if (!student || !isGradeTwelveStudent_({ classId: student.classId })) {
+    throw apiError_('FORBIDDEN', 'Selfie presensi PKL hanya dapat diunggah untuk siswa kelas XII yang teridentifikasi.');
+  }
+  if (isStudentAccount && String(data.personId || student.studentId) !== String(student.studentId)) {
+    throw apiError_('FORBIDDEN', 'Akun siswa hanya dapat mengunggah selfie untuk dirinya sendiri.');
+  }
+  const dataUrl = String(data.imageDataUrl || '');
+  if (dataUrl.length > 1800000) throw apiError_('PAYLOAD_TOO_LARGE', 'Foto selfie maksimal 1,2 MB setelah kompresi.');
+  const match = dataUrl.match(/^data:image\/(?:jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/);
+  if (!match) throw apiError_('VALIDATION_ERROR', 'Format selfie harus JPG, PNG, atau WebP.');
+  const bytes = Utilities.base64Decode(match[1]);
+  if (!bytes || !bytes.length || bytes.length > 1200000) throw apiError_('PAYLOAD_TOO_LARGE', 'Foto selfie maksimal 1,2 MB setelah kompresi.');
+  const safeName = 'presensi-pkl-' + (student ? student.nis : user.username) + '-' + Date.now() + '.jpg';
+  const folder = getLoginImageFolder_();
+  const file = folder.createFile(Utilities.newBlob(bytes, match[0].indexOf('image/jpeg') === 0 ? 'image/jpeg' : match[0].indexOf('image/png') === 0 ? 'image/png' : 'image/webp', safeName));
+  file.setDescription('TH_PRESENSI_PKL_SELFIE|user=' + String(user.userId) + '|person=' + String(student.studentId) + '|created=' + nowIso_());
+  try { addLog_(user, 'UPLOAD', 'PresensiPKL', file.getId(), { fileName: safeName }); }
+  catch (error) { try { file.setTrashed(true); } catch (cleanupError) {} throw apiError_('AUDIT_LOG_FAILED', 'Unggahan selfie dibatalkan karena audit log gagal.'); }
+  return { fileId: file.getId(), fileName: safeName, url: 'https://drive.google.com/uc?export=view&id=' + encodeURIComponent(file.getId()) };
+}
+
+function isGradeTwelveStudent_(person) {
+  const classRecord = getRows_('Kelas').find(function (row) {
+    return String(row.classId) === String(person.classId || '');
+  }) || {};
+  const level = String(classRecord.tingkat || classRecord.className || person.className || '').toUpperCase();
+  return /(^|[^A-Z])XII([^A-Z]|$)/.test(level) || String(classRecord.tingkat || '') === '12';
+}
+
+function submitPklPresensi_(data, user) {
+  const person = getAttendancePerson_(data, user, 'PKL');
+  if (!isGradeTwelveStudent_(person)) throw apiError_('FORBIDDEN', 'Presensi PKL hanya tersedia untuk siswa kelas XII.');
+  const siteId = requiredString_(data.siteId, 'Lokasi mitra', 160);
+  const site = getPresensiModuleRows_('presensi.pklSites').find(function (row) {
+    return String(row.id) === siteId && String(row.status || 'Aktif') === 'Aktif';
+  });
+  if (!site) throw apiError_('NOT_FOUND', 'Lokasi mitra PKL tidak ditemukan atau tidak aktif.');
+  const studentNis = String(person.nis || '').trim().toLowerCase();
+  if (!studentNis) throw apiError_('DATA_INCONSISTENT', 'NIS siswa belum tersedia untuk memverifikasi penempatan PKL.');
+  const activePlacements = getPresensiModuleRows_('hubin.placements').filter(function (item) {
+    return String(item.nis || '').trim().toLowerCase() === studentNis &&
+      ['Berjalan', 'Aktif', 'Penempatan'].indexOf(String(item.status || '')) !== -1;
+  });
+  if (activePlacements.length !== 1) {
+    throw apiError_(activePlacements.length ? 'DATA_INCONSISTENT' : 'FORBIDDEN',
+      activePlacements.length ? 'Penempatan PKL siswa terdeteksi ganda. Hubungi admin Hubin.' : 'Siswa belum memiliki penempatan PKL aktif.');
+  }
+  const assignedCompany = String(activePlacements[0].company || '').trim().toLowerCase();
+  if (!assignedCompany || assignedCompany !== String(site.name || '').trim().toLowerCase()) {
+    throw apiError_('FORBIDDEN', 'Lokasi mitra tidak sesuai dengan penempatan PKL siswa ini.');
+  }
+  const lat = Number(data.latitude), lng = Number(data.longitude), accuracy = Number(data.accuracy);
+  if (!Number.isFinite(lat) || lat < -90 || lat > 90 || !Number.isFinite(lng) || lng < -180 || lng > 180) {
+    throw apiError_('LOCATION_REQUIRED', 'Koordinat GPS wajib valid untuk presensi PKL.');
+  }
+  const maxAccuracy = Number((getPresensiConfig_().rules || {}).pklGpsMaxAccuracy || 100);
+  if (!Number.isFinite(accuracy) || accuracy <= 0 || accuracy > maxAccuracy) {
+    throw apiError_('LOCATION_ACCURACY', 'Akurasi GPS belum mencukupi. Coba lagi di area terbuka.');
+  }
+  const siteLat = Number(site.latitude), siteLng = Number(site.longitude);
+  if (!Number.isFinite(siteLat) || siteLat < -90 || siteLat > 90 || !Number.isFinite(siteLng) || siteLng < -180 || siteLng > 180) {
+    throw apiError_('DATA_INCONSISTENT', 'Koordinat lokasi mitra PKL belum valid. Hubungi administrator.');
+  }
+  const distance = haversineMeters_(siteLat, siteLng, lat, lng);
+  const radius = Number(site.radius || 120);
+  if (distance > radius) throw apiError_('OUTSIDE_GEOFENCE', 'Lokasi berada di luar geofence mitra PKL (' + Math.round(distance) + ' m).');
+  const selfieFileId = requiredString_(data.selfieFileId, 'Selfie PKL', 160);
+  let selfie;
+  try { selfie = DriveApp.getFileById(selfieFileId); }
+  catch (error) { throw apiError_('NOT_FOUND', 'Berkas selfie PKL tidak ditemukan.'); }
+  if (selfie.isTrashed()) throw apiError_('NOT_FOUND', 'Berkas selfie tidak tersedia.');
+  if (!/^image\/(jpeg|png|webp)$/i.test(String(selfie.getMimeType() || ''))) {
+    throw apiError_('VALIDATION_ERROR', 'Berkas bukti PKL harus berupa foto.');
+  }
+  const expectedDescription = 'TH_PRESENSI_PKL_SELFIE|user=' + String(user.userId) + '|person=' + String(person.personId) + '|';
+  if (String(selfie.getDescription() || '').indexOf(expectedDescription) !== 0) {
+    throw apiError_('FORBIDDEN', 'Bukti selfie harus diunggah melalui akun yang sama untuk siswa yang dipilih.');
+  }
+  const selfieDescription = String(selfie.getDescription() || '');
+  const createdMatch = selfieDescription.match(/\|created=([^|]+)$/);
+  const selfieCreatedAt = createdMatch ? new Date(createdMatch[1]).getTime() : NaN;
+  const selfieAgeMs = Date.now() - selfieCreatedAt;
+  if (!Number.isFinite(selfieCreatedAt) || selfieAgeMs < -60000 || selfieAgeMs > 30 * 60 * 1000) {
+    throw apiError_('SELFIE_EXPIRED', 'Selfie PKL harus diambil ulang. Foto hanya berlaku selama 30 menit.');
+  }
+  const parents = selfie.getParents();
+  let storedInAttendanceFolder = false;
+  while (parents.hasNext()) {
+    if (String(parents.next().getId()) === String(getLoginImageFolder_().getId())) storedInAttendanceFolder = true;
+  }
+  if (!storedInAttendanceFolder) throw apiError_('FORBIDDEN', 'Berkas selfie tidak berada di folder bukti presensi sekolah.');
+  const date = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  // Tampilan siswa menyediakan satu kali presensi PKL harian (GPS + selfie),
+  // bukan pasangan tombol Masuk/Pulang. Tetapkan HARIAN sebagai default server.
+  const action = String(data.action || 'HARIAN').trim().toUpperCase();
+  if (action !== 'HARIAN') {
+    throw apiError_('VALIDATION_ERROR', 'Presensi PKL dicatat satu kali setiap hari.');
+  }
+  const todayRecords = getPresensiModuleRows_('presensi.records').filter(function (row) {
+    return String(row.personId || '') === String(person.personId) &&
+      String(row.date || '') === date && String(row.target || '') === 'PKL';
+  });
+  if (todayRecords.length) {
+    throw apiError_('DUPLICATE_ATTENDANCE', 'Presensi PKL hari ini sudah tercatat.');
+  }
+  const workHours = Number(data.workHours || 8);
+  if (!Number.isFinite(workHours) || workHours < 1 || workHours > 16) {
+    throw apiError_('VALIDATION_ERROR', 'Durasi kerja PKL harus antara 1 sampai 16 jam.');
+  }
+  const now = nowIso_();
+  const record = Object.assign({}, person, {
+    id: makeId_(), date: date, timestamp: now, at: now, target: 'PKL', action: action, status: 'HADIR',
+    channel: 'GPS + SELFIE PKL', siteId: siteId, partnerName: site.name || '',
+    latitude: lat, longitude: lng, locationAccuracy: Number.isFinite(accuracy) ? accuracy : null,
+    distanceMeters: Math.round(distance), selfieFileId: selfieFileId,
+    selfieUrl: 'https://drive.google.com/uc?export=view&id=' + encodeURIComponent(selfieFileId),
+    workHours: workHours, activityNote: String(data.note || '').slice(0, 500),
+    locationVerified: true, actorUserId: user.userId
+  });
+  return savePresensiRecord_(record, user);
+}
+
+function getSIAKADModulePolicy_(moduleKey, user, action) {
+  const key = String(moduleKey || '').trim();
+  const policy = SIAKAD_MODULE_ACCESS[key];
+  if (!policy) throw apiError_('BAD_REQUEST', 'Modul data SIAKAD tidak terdaftar.');
+  const roles = normalizeRoleList_(user && user.roles);
+  const allowed = policy[action] || [];
+  if (!allowed.some(function (role) { return roles.indexOf(role) !== -1; })) {
+    throw apiError_('FORBIDDEN', 'Akun tidak memiliki akses ke data modul ini.');
+  }
+  return { key: key, roles: roles };
+}
+
+function parseSIAKADPayload_(row) {
+  try {
+    const value = JSON.parse(String(row.payloadJson || '{}'));
+    return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+  } catch (error) {
+    throw apiError_('DATA_INCONSISTENT', 'Data JSON modul SIAKAD rusak. Periksa baris pada sheet DataSIAKAD.');
+  }
+}
+
+function getStudentRecordForAccount_(user) {
+  const username = String(user && user.username || '').trim();
+  if (!username) return null;
+  return getRows_('Siswa').find(function (row) {
+    return String(row.nis || '').trim() === username || String(row.studentId || '').trim() === String(user.studentId || '');
+  }) || null;
+}
+
+function hasUnscopedKaprogModuleAccess_(moduleKey, roles, action) {
+  const policy = SIAKAD_MODULE_ACCESS[String(moduleKey || '').trim()];
+  if (!policy) return false;
+  // Only a role that is itself authorized for this exact module/action may
+  // override the narrower Kaprog program scope.
+  const broadRoles = ['KEPALA_SEKOLAH', 'BENDAHARA', 'WAKASEK_HUBIN'];
+  return (policy[action] || []).some(function (role) {
+    return broadRoles.indexOf(role) !== -1 && roles.indexOf(role) !== -1;
+  });
+}
+
+function getActiveHubinTeacherScopes_(username, userId) {
+  const normalizedUsername = String(username || '').trim().toLowerCase();
+  const normalizedUserId = String(userId || '').trim();
+  if (!normalizedUsername && !normalizedUserId) return [];
+  return getRows_('DataSIAKAD').filter(function (row) {
+    return String(row.moduleKey || '') === 'hubin.mentorAssignments';
+  }).map(parseSIAKADPayload_).filter(function (item) {
+    const assignedUserId = String(item.teacherUserId || '').trim();
+    const belongsToTeacher = assignedUserId
+      ? Boolean(normalizedUserId) && assignedUserId === normalizedUserId
+      : String(item.username || '').trim().toLowerCase() === normalizedUsername;
+    return belongsToTeacher && String(item.status || '') === 'Aktif';
+  }).map(function (item) {
+    return {
+      className: String(item.className || '').trim().toLowerCase(),
+      program: String(item.program || '').trim().toUpperCase()
+    };
+  }).filter(function (item) { return item.className && item.program; });
+}
+
+function isHubinTeacherScopeMatch_(record, scopes) {
+  return (scopes || []).some(function (scope) {
+    return scope.className === String(record.className || '').trim().toLowerCase() &&
+      scope.program === String(record.program || '').trim().toUpperCase();
+  });
+}
+
+function hasActivePiketAssignment_(username, userId, at) {
+  const normalizedUsername = String(username || '').trim().toLowerCase();
+  const normalizedUserId = String(userId || '').trim();
+  if (!normalizedUsername && !normalizedUserId) return false;
+  const account = getRows_('Users').find(function (item) {
+    return normalizedUserId
+      ? String(item.userId || '').trim() === normalizedUserId
+      : String(item.username || '').trim().toLowerCase() === normalizedUsername;
+  });
+  if (!account || !toBoolean_(account.isActive)) return false;
+  const eligibleRoles = ['GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'KAPROG'];
+  const accountRoles = normalizeRoleList_(account.roles);
+  if (!eligibleRoles.some(function (role) { return accountRoles.indexOf(role) !== -1; })) return false;
+  const now = at instanceof Date ? at : new Date();
+  const today = Utilities.formatDate(now, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  const minute = Number(Utilities.formatDate(now, Session.getScriptTimeZone(), 'H')) * 60 +
+    Number(Utilities.formatDate(now, Session.getScriptTimeZone(), 'm'));
+  const assignments = getRows_('DataSIAKAD').filter(function (row) {
+    return String(row.moduleKey || '') === 'presensi.piketAssignments';
+  }).map(parseSIAKADPayload_);
+  return assignments.some(function (item) {
+    const assignedUserId = String(item.teacherUserId || '').trim();
+    const belongsToTeacher = assignedUserId
+      ? Boolean(normalizedUserId) && assignedUserId === normalizedUserId
+      : String(item.username || '').trim().toLowerCase() === normalizedUsername;
+    if (!belongsToTeacher) return false;
+    if (String(item.status || '') !== 'Aktif' || (String(item.date || '') !== 'ALL' && String(item.date || '') !== today)) return false;
+    const start = String(item.startTime || '06:30').split(':').map(Number);
+    const end = String(item.endTime || '15:30').split(':').map(Number);
+    const startMinute = (Number(start[0]) || 0) * 60 + (Number(start[1]) || 0);
+    const endMinute = (Number(end[0]) || 0) * 60 + (Number(end[1]) || 0);
+    return minute >= startMinute && minute <= endMinute;
+  });
+}
+
+function isActiveStudentPiketSessionAllowed_(record, user) {
+  const roles = normalizeRoleList_(user && user.roles);
+  const canViewAllSessions = roles.indexOf('ADMIN') !== -1 ||
+    roles.indexOf('WAKA_KURIKULUM') !== -1;
+  const isActiveStudentSession = String(record.target || '') === 'SISWA' &&
+    String(record.status || '').toUpperCase() === 'AKTIF' &&
+    Number(record.expiresAt || 0) > Date.now();
+  if (!isActiveStudentSession) return false;
+  if (canViewAllSessions) return true;
+  return String(record.createdBy || '') === String(user && user.userId || '') &&
+    hasActivePiketAssignment_(user && user.username, user && user.userId, new Date());
+}
+
+function getAttendanceOwnerScope_(user, roles) {
+  const student = roles.indexOf('SISWA') !== -1 ? getStudentRecordForAccount_(user) : null;
+  return {
+    username: String(user && user.username || '').trim().toLowerCase(),
+    userId: String(user && user.userId || '').trim(),
+    studentId: String(student && student.studentId || '').trim(),
+    nis: String(student && student.nis || '').trim().toLowerCase()
+  };
+}
+
+function isAttendanceRecordOwnedByUser_(record, owner) {
+  const personId = String(record && record.personId || '').trim();
+  if (personId) {
+    const personType = String(record.personType || '').trim().toUpperCase();
+    if (personType === 'SISWA') return Boolean(owner.studentId) && personId === owner.studentId;
+    if (['GURU', 'PEGAWAI', 'DINAS'].indexOf(personType) !== -1) {
+      return Boolean(owner.userId) && personId === owner.userId;
+    }
+    return (Boolean(owner.studentId) && personId === owner.studentId) ||
+      (Boolean(owner.userId) && personId === owner.userId);
+  }
+  const recordUsername = String(record && record.username || '').trim().toLowerCase();
+  const recordNis = String(record && record.nis || '').trim().toLowerCase();
+  return (Boolean(owner.username) && recordUsername === owner.username) ||
+    (Boolean(owner.nis) && recordNis === owner.nis);
+}
+
+function listSIAKADRecords_(data, user) {
+  const access = getSIAKADModulePolicy_(data.moduleKey, user, 'read');
+  const roles = access.roles;
+  const attendanceOwnerScope = ['presensi.records', 'presensi.requests'].indexOf(access.key) !== -1
+    ? getAttendanceOwnerScope_(user, roles)
+    : null;
+  let records = getRows_('DataSIAKAD').filter(function (row) { return String(row.moduleKey) === access.key; }).map(function (row) {
+    const record = parseSIAKADPayload_(row);
+    if (!record.id) record.id = String(row.recordId);
+    return record;
+  });
+  const kaprogScopedModules = ['hubin.placements', 'hubin.proposals'];
+  const hubinReadOverridesKaprogScope = hasUnscopedKaprogModuleAccess_(access.key, roles, 'read');
+  if (roles.indexOf('KAPROG') !== -1 && roles.indexOf('ADMIN') === -1 &&
+      !hubinReadOverridesKaprogScope &&
+      (access.key.indexOf('kaprog.') === 0 || kaprogScopedModules.indexOf(access.key) !== -1)) {
+    const allowedIds = parseJsonArray_(user.jurusanIds).map(String);
+    const allowedCodes = getRows_('Jurusan').filter(function (major) {
+      return allowedIds.indexOf(String(major.jurusanId)) !== -1 && toBoolean_(major.isActive);
+    }).map(function (major) { return String(major.code || '').trim().toUpperCase(); });
+    records = records.filter(function (record) {
+      return allowedCodes.indexOf(String(record.program || '').trim().toUpperCase()) !== -1;
+    });
+  }
+  const hasBroaderAttendanceScope = roles.some(function (role) {
+    return ['STAF_TU', 'KEPALA_TU', 'BENDAHARA', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'WALI_KELAS', 'KAPROG'].indexOf(role) !== -1;
+  });
+  const isAttendanceScopeModule = ['presensi.records', 'presensi.requests', 'presensi.sessions'].indexOf(access.key) !== -1;
+  const isMentorScopeModule = ['hubin.mentorAssignments', 'hubin.placements', 'hubin.monitorings', 'presensi.piketAssignments'].indexOf(access.key) !== -1;
+  // Akun multi-role SISWA tetap memperoleh cakupan role non-siswa pada modul
+  // yang memang memberi hak baca kepada role tersebut. Modul data milik siswa,
+  // materi/tugas, presensi, dan penugasan guru tetap memakai filter khususnya.
+  const isStudentOwnedScopeModule = ['siswa.pklJournal', 'siswa.learningMaterials', 'siswa.learningSubmissions'].indexOf(access.key) !== -1;
+  const hasOtherModuleReadRole = !isAttendanceScopeModule && !isMentorScopeModule &&
+    !isStudentOwnedScopeModule && (SIAKAD_MODULE_ACCESS[access.key].read || []).some(function (role) {
+      return role !== 'SISWA' && roles.indexOf(role) !== -1;
+    });
+  if (roles.indexOf('GURU_MAPEL') !== -1 && roles.indexOf('ADMIN') === -1 &&
+      roles.indexOf('WAKASEK_HUBIN') === -1 && access.key === 'hubin.mentorAssignments') {
+    const teacherUsername = String(user.username || '').trim().toLowerCase();
+    const teacherUserId = String(user.userId || '').trim();
+    records = records.filter(function (record) {
+      const assignedUserId = String(record.teacherUserId || '').trim();
+      return assignedUserId
+        ? Boolean(teacherUserId) && assignedUserId === teacherUserId
+        : String(record.username || '').trim().toLowerCase() === teacherUsername;
+    });
+  }
+  if (roles.indexOf('GURU_MAPEL') !== -1 && roles.indexOf('KAPROG') !== -1 &&
+      roles.indexOf('ADMIN') === -1 && roles.indexOf('WAKASEK_HUBIN') === -1 &&
+      access.key === 'hubin.monitorings') {
+    const teacherUsername = String(user.username || '').trim().toLowerCase();
+    const teacherUserId = String(user.userId || '').trim();
+    const assignedScopes = getRows_('DataSIAKAD').filter(function (row) {
+      return String(row.moduleKey || '') === 'hubin.mentorAssignments';
+    }).map(parseSIAKADPayload_).filter(function (item) {
+      const assignedUserId = String(item.teacherUserId || '').trim();
+      const belongsToTeacher = assignedUserId
+        ? Boolean(teacherUserId) && assignedUserId === teacherUserId
+        : String(item.username || '').trim().toLowerCase() === teacherUsername;
+      return belongsToTeacher && String(item.status || '') === 'Aktif';
+    }).map(function (item) {
+      return {
+        className: String(item.className || '').trim().toLowerCase(),
+        program: String(item.program || '').trim().toUpperCase()
+      };
+    }).filter(function (item) { return item.className && item.program; });
+    records = records.filter(function (record) {
+      return assignedScopes.some(function (scope) {
+        return scope.className === String(record.className || '').trim().toLowerCase() &&
+          scope.program === String(record.program || '').trim().toUpperCase();
+      });
+    });
+  }
+  if (roles.indexOf('SISWA') !== -1 && roles.indexOf('ADMIN') === -1 &&
+      !(isAttendanceScopeModule && hasBroaderAttendanceScope) &&
+      !(isMentorScopeModule && roles.indexOf('GURU_MAPEL') !== -1) &&
+      !(access.key === 'siswa.pklJournal' && roles.indexOf('WAKASEK_HUBIN') !== -1) &&
+      !hasOtherModuleReadRole) {
+    const username = String(user.username || '').trim().toLowerCase();
+    const student = getStudentRecordForAccount_(user);
+    const studentId = String(student && student.studentId || '').trim();
+    const classId = String(student && student.classId || '');
+    if (access.key === 'presensi.records' || access.key === 'presensi.requests') {
+      records = records.filter(function (record) {
+        return isAttendanceRecordOwnedByUser_(record, attendanceOwnerScope);
+      });
+    } else if (access.key === 'siswa.pklJournal') {
+      const homeroomClasses = roles.indexOf('WALI_KELAS') !== -1 && roles.indexOf('WAKASEK_HUBIN') === -1
+        ? getRows_('Kelas').filter(function (item) {
+            return String(item.homeroomTeacherId || '') === String(user.userId || '');
+          })
+        : [];
+      const homeroomClassIds = homeroomClasses.map(function (item) { return String(item.classId || ''); });
+      const homeroomClassNames = homeroomClasses.map(function (item) { return String(item.className || '').trim().toLowerCase(); });
+      records = records.filter(function (record) {
+        const recordStudentId = String(record.studentId || '').trim();
+        const studentOwns = recordStudentId
+          ? Boolean(studentId) && recordStudentId === studentId
+          : String(record.username || '').trim().toLowerCase() === username;
+        const homeroomOwns = homeroomClassIds.indexOf(String(record.classId || '')) !== -1 ||
+          homeroomClassNames.indexOf(String(record.className || '').trim().toLowerCase()) !== -1;
+        return studentOwns || homeroomOwns;
+      });
+    } else if (access.key === 'siswa.learningSubmissions') {
+      records = records.filter(function (record) {
+        const recordStudentId = String(record.studentId || '').trim();
+        const studentOwns = recordStudentId
+          ? Boolean(studentId) && recordStudentId === studentId
+          : String(record.username || '').trim().toLowerCase() === username;
+        const teacherOwns = roles.indexOf('GURU_MAPEL') !== -1 &&
+          String(record.teacherUsername || '').trim().toLowerCase() === username;
+        return studentOwns || teacherOwns;
+      });
+    } else if (access.key === 'presensi.piketAssignments') {
+      if (roles.indexOf('ADMIN') === -1 && roles.indexOf('WAKA_KURIKULUM') === -1) {
+        records = records.filter(function (record) {
+          const assignedUserId = String(record.teacherUserId || '').trim();
+          return assignedUserId
+            ? Boolean(user.userId) && assignedUserId === String(user.userId)
+            : String(record.username || '').trim().toLowerCase() === username;
+        });
+      }
+    } else if (access.key === 'presensi.sessions') {
+      records = records.filter(function (record) {
+        return isActiveStudentPiketSessionAllowed_(record, user);
+      });
+    } else if (access.key === 'presensi.pklSites') {
+      const placements = getRows_('DataSIAKAD').filter(function (row) { return String(row.moduleKey) === 'hubin.placements'; }).map(parseSIAKADPayload_);
+      const currentPlacement = placements.find(function (item) {
+        return String(item.nis || '').trim().toLowerCase() === username &&
+          ['Berjalan', 'Aktif', 'Penempatan'].indexOf(String(item.status || '')) !== -1;
+      });
+      const assignedCompany = String(currentPlacement && currentPlacement.company || '').trim().toLowerCase();
+      records = assignedCompany ? records.filter(function (site) {
+        return String(site.name || '').trim().toLowerCase() === assignedCompany;
+      }) : [];
+    } else if (access.key === 'siswa.learningMaterials') {
+      records = records.filter(function (record) {
+        const studentCanRead = String(record.status || '').toUpperCase() === 'PUBLISHED' &&
+          (classId
+            ? String(record.classId || '') === classId
+            : String(record.className || '').trim() === String(student && student.className || '').trim());
+        const recordTeacherUserId = String(record.teacherUserId || '').trim();
+        const teacherCanRead = roles.indexOf('GURU_MAPEL') !== -1 && (
+          recordTeacherUserId
+            ? Boolean(user.userId) && recordTeacherUserId === String(user.userId)
+            : String(record.teacherUsername || '').trim().toLowerCase() === username
+        );
+        return studentCanRead || teacherCanRead;
+      });
+    } else if (access.key === 'siswa.learningSubmissions' && roles.indexOf('GURU_MAPEL') !== -1) {
+      records = records.filter(function (record) {
+        const recordStudentId = String(record.studentId || '').trim();
+        const studentOwns = recordStudentId
+          ? Boolean(studentId) && recordStudentId === studentId
+          : String(record.username || '').trim().toLowerCase() === username;
+        const recordTeacherUserId = String(record.teacherUserId || '').trim();
+        const teacherOwns = recordTeacherUserId
+          ? Boolean(user.userId) && recordTeacherUserId === String(user.userId)
+          : String(record.teacherUsername || '').trim().toLowerCase() === username;
+        return studentOwns || teacherOwns;
+      });
+    }
+  } else if (roles.indexOf('GURU_MAPEL') !== -1 && roles.indexOf('ADMIN') === -1 && !roles.some(function (role) { return ['STAF_TU', 'KEPALA_TU', 'BENDAHARA', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'WALI_KELAS'].indexOf(role) !== -1; })) {
+    const username = String(user.username || '').trim().toLowerCase();
+    if (access.key === 'presensi.records' || access.key === 'presensi.requests') {
+      records = records.filter(function (record) {
+        return isAttendanceRecordOwnedByUser_(record, attendanceOwnerScope);
+      });
+    } else if (access.key === 'presensi.piketAssignments') {
+      records = records.filter(function (record) {
+        const assignedUserId = String(record.teacherUserId || '').trim();
+        return assignedUserId
+          ? Boolean(user.userId) && assignedUserId === String(user.userId)
+          : String(record.username || '').trim().toLowerCase() === username;
+      });
+    } else if (access.key === 'presensi.sessions') {
+      records = records.filter(function (record) { return isActiveStudentPiketSessionAllowed_(record, user); });
+    } else if (access.key === 'hubin.mentorAssignments') {
+      records = records.filter(function (record) {
+        const assignedUserId = String(record.teacherUserId || '').trim();
+        return assignedUserId
+          ? Boolean(user.userId) && assignedUserId === String(user.userId)
+          : String(record.username || '').trim().toLowerCase() === username;
+      });
+    } else if ((access.key === 'hubin.placements' && roles.indexOf('KAPROG') === -1) || access.key === 'hubin.monitorings') {
+      const assignedScopes = getRows_('DataSIAKAD').filter(function (row) {
+        return String(row.moduleKey || '') === 'hubin.mentorAssignments';
+      }).map(parseSIAKADPayload_).filter(function (item) {
+        const assignedUserId = String(item.teacherUserId || '').trim();
+        const belongsToTeacher = assignedUserId
+          ? Boolean(user.userId) && assignedUserId === String(user.userId)
+          : String(item.username || '').trim().toLowerCase() === username;
+        return belongsToTeacher && String(item.status || '') === 'Aktif';
+      }).map(function (item) {
+        return {
+          className: String(item.className || '').trim().toLowerCase(),
+          program: String(item.program || '').trim().toUpperCase()
+        };
+      }).filter(function (item) { return item.className && item.program; });
+      records = records.filter(function (record) {
+        return assignedScopes.some(function (scope) {
+          return scope.className === String(record.className || '').trim().toLowerCase() &&
+            scope.program === String(record.program || '').trim().toUpperCase();
+        });
+      });
+    } else if (access.key === 'siswa.learningMaterials' || access.key === 'siswa.learningSubmissions') {
+      records = records.filter(function (record) {
+        const recordTeacherUserId = String(record.teacherUserId || '').trim();
+        return recordTeacherUserId
+          ? Boolean(user.userId) && recordTeacherUserId === String(user.userId)
+          : String(record.teacherUsername || '').trim().toLowerCase() === username;
+      });
+    }
+  } else {
+    const privileged = roles.some(function (role) {
+      return ['ADMIN', 'STAF_TU', 'KEPALA_TU', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM'].indexOf(role) !== -1;
+    });
+    if (!privileged && (access.key === 'presensi.records' || access.key === 'presensi.requests' || access.key === 'presensi.piketAssignments')) {
+      const username = String(user.username || '').trim().toLowerCase();
+      const homeroomClasses = roles.indexOf('WALI_KELAS') !== -1
+        ? getRows_('Kelas').filter(function (item) { return String(item.homeroomTeacherId || '') === String(user.userId || ''); })
+        : [];
+      const homeroomClassIds = homeroomClasses.map(function (item) { return String(item.classId || ''); });
+      const homeroomClassNames = homeroomClasses.map(function (item) { return String(item.className || '').trim().toLowerCase(); });
+      records = records.filter(function (record) {
+        if (access.key === 'presensi.piketAssignments') {
+          const assignedUserId = String(record.teacherUserId || '').trim();
+          return assignedUserId
+            ? Boolean(user.userId) && assignedUserId === String(user.userId)
+            : String(record.username || '').trim().toLowerCase() === username;
+        }
+        const own = isAttendanceRecordOwnedByUser_(record, attendanceOwnerScope);
+        if (own) return true;
+        const personType = String(record.personType || '').toUpperCase();
+        if (access.key === 'presensi.requests') {
+          return (roles.indexOf('WAKA_KESISWAAN') !== -1 && personType === 'SISWA') ||
+            (roles.indexOf('WAKASEK_HUBIN') !== -1 && String(record.type || '') === 'Verifikasi PKL') ||
+            (roles.indexOf('WALI_KELAS') !== -1 && personType === 'SISWA' && (
+              homeroomClassIds.indexOf(String(record.classId || '')) !== -1 ||
+              homeroomClassNames.indexOf(String(record.className || '').trim().toLowerCase()) !== -1
+            ));
+        }
+        if (access.key === 'presensi.records') {
+          return (roles.indexOf('BENDAHARA') !== -1 && ['GURU', 'DINAS'].indexOf(String(record.target || '').toUpperCase()) !== -1) ||
+            (roles.indexOf('WAKA_KESISWAAN') !== -1 && (personType === 'SISWA' || String(record.target || '') === 'PKL')) ||
+            (roles.indexOf('WAKASEK_HUBIN') !== -1 && String(record.target || '') === 'PKL') ||
+            (roles.indexOf('WALI_KELAS') !== -1 && personType === 'SISWA' && (
+              homeroomClassIds.indexOf(String(record.classId || '')) !== -1 ||
+              homeroomClassNames.indexOf(String(record.className || '').trim().toLowerCase()) !== -1
+            ));
+        }
+        return false;
+      });
+    } else if (!privileged && access.key === 'presensi.sessions') {
+      records = records.filter(function (record) { return isActiveStudentPiketSessionAllowed_(record, user); });
+    }
+  }
+  if (access.key === 'siswa.pklJournal' && roles.indexOf('WALI_KELAS') !== -1 &&
+      roles.indexOf('SISWA') === -1 && roles.indexOf('WAKASEK_HUBIN') === -1 &&
+      roles.indexOf('ADMIN') === -1) {
+    const homeroomClasses = getRows_('Kelas').filter(function (item) {
+      return String(item.homeroomTeacherId || '') === String(user.userId || '');
+    });
+    const homeroomClassIds = homeroomClasses.map(function (item) { return String(item.classId || ''); });
+    const homeroomClassNames = homeroomClasses.map(function (item) { return String(item.className || '').trim().toLowerCase(); });
+    records = records.filter(function (record) {
+      return homeroomClassIds.indexOf(String(record.classId || '')) !== -1 ||
+        homeroomClassNames.indexOf(String(record.className || '').trim().toLowerCase()) !== -1;
+    });
+  }
+  if (roles.indexOf('ADMIN') === -1 && roles.indexOf('KEPALA_SEKOLAH') === -1 &&
+      roles.indexOf('STAF_TU') === -1) {
+    if (roles.indexOf('KEPALA_TU') !== -1 &&
+        access.key === 'presensi.requests' &&
+        roles.indexOf('WAKA_KURIKULUM') === -1 && roles.indexOf('WAKA_KESISWAAN') === -1 &&
+        roles.indexOf('WAKASEK_HUBIN') === -1 && roles.indexOf('WALI_KELAS') === -1) {
+      records = records.filter(function (record) {
+        return isAttendanceRecordOwnedByUser_(record, attendanceOwnerScope);
+      });
+    }
+    if (roles.indexOf('BENDAHARA') !== -1 && access.key === 'presensi.records' &&
+        roles.indexOf('WAKA_KURIKULUM') === -1 && roles.indexOf('WAKA_KESISWAAN') === -1 &&
+        roles.indexOf('WAKASEK_HUBIN') === -1 && roles.indexOf('WALI_KELAS') === -1) {
+      records = records.filter(function (record) {
+        const own = isAttendanceRecordOwnedByUser_(record, attendanceOwnerScope);
+        return own || ['GURU', 'DINAS'].indexOf(String(record.target || '').toUpperCase()) !== -1;
+      });
+    }
+    if (roles.indexOf('BENDAHARA') !== -1 && access.key === 'presensi.requests' &&
+        roles.indexOf('WAKA_KURIKULUM') === -1 && roles.indexOf('WAKA_KESISWAAN') === -1 &&
+        roles.indexOf('WAKASEK_HUBIN') === -1 && roles.indexOf('WALI_KELAS') === -1) {
+      records = records.filter(function (record) {
+        return isAttendanceRecordOwnedByUser_(record, attendanceOwnerScope);
+      });
+    }
+    if (roles.indexOf('WAKA_KURIKULUM') !== -1 &&
+        ['presensi.records', 'presensi.requests'].indexOf(access.key) !== -1) {
+      const homeroomClasses = roles.indexOf('WALI_KELAS') !== -1
+        ? getRows_('Kelas').filter(function (item) {
+            return String(item.homeroomTeacherId || '') === String(user.userId || '');
+          })
+        : [];
+      const homeroomClassIds = homeroomClasses.map(function (item) { return String(item.classId || ''); });
+      const homeroomClassNames = homeroomClasses.map(function (item) { return String(item.className || '').trim().toLowerCase(); });
+      records = records.filter(function (record) {
+        const own = isAttendanceRecordOwnedByUser_(record, attendanceOwnerScope);
+        if (own) return true;
+        const target = String(record.target || '').toUpperCase();
+        const personType = String(record.personType || '').toUpperCase();
+        const isStudentPerson = personType === 'SISWA' || ['SISWA', 'MAPEL', 'PKL'].indexOf(target) !== -1;
+        const isPklRecord = target === 'PKL' || String(record.type || '') === 'Verifikasi PKL';
+        const isEmployeePerson = ['GURU', 'PEGAWAI', 'DINAS'].indexOf(personType || target) !== -1 ||
+          target === 'DINAS';
+        const assignedHomeroomStudent = roles.indexOf('WALI_KELAS') !== -1 && isStudentPerson && (
+          homeroomClassIds.indexOf(String(record.classId || '')) !== -1 ||
+          homeroomClassNames.indexOf(String(record.className || '').trim().toLowerCase()) !== -1
+        );
+        const kesiswaanStudent = roles.indexOf('WAKA_KESISWAAN') !== -1 && isStudentPerson;
+        const hubinPkl = roles.indexOf('WAKASEK_HUBIN') !== -1 && isPklRecord;
+        if (access.key === 'presensi.requests') {
+          return !isStudentPerson || kesiswaanStudent || hubinPkl || assignedHomeroomStudent;
+        }
+        const kesiswaanAttendance = roles.indexOf('WAKA_KESISWAAN') !== -1 &&
+          (isStudentPerson || isPklRecord);
+        return isEmployeePerson || kesiswaanAttendance || hubinPkl || assignedHomeroomStudent;
+      });
+    }
+  }
+  if (roles.indexOf('GURU_MAPEL') !== -1 && roles.indexOf('ADMIN') === -1) {
+    const teacherUsername = String(user.username || '').trim().toLowerCase();
+    if (access.key === 'hubin.placements' &&
+        roles.indexOf('WAKASEK_HUBIN') === -1 && roles.indexOf('KAPROG') === -1) {
+      const teacherScopes = getActiveHubinTeacherScopes_(teacherUsername, user.userId);
+      records = records.filter(function (record) {
+        return isHubinTeacherScopeMatch_(record, teacherScopes);
+      });
+    }
+    if (access.key === 'hubin.monitorings' && roles.indexOf('WAKASEK_HUBIN') === -1) {
+      const teacherScopes = getActiveHubinTeacherScopes_(teacherUsername, user.userId);
+      records = records.filter(function (record) {
+        return isHubinTeacherScopeMatch_(record, teacherScopes);
+      });
+    }
+    if (roles.indexOf('SISWA') === -1 &&
+        (access.key === 'siswa.learningMaterials' || access.key === 'siswa.learningSubmissions')) {
+      records = records.filter(function (record) {
+        const recordTeacherUserId = String(record.teacherUserId || '').trim();
+        return recordTeacherUserId
+          ? Boolean(user.userId) && recordTeacherUserId === String(user.userId)
+          : String(record.teacherUsername || '').trim().toLowerCase() === teacherUsername;
+      });
+    }
+  }
+  return { moduleKey: access.key, records: records };
+}
+
+function saveSIAKADRecord_(data, user) {
+  const access = getSIAKADModulePolicy_(data.moduleKey, user, 'write');
+  const input = data.record;
+  if (!input || typeof input !== 'object' || Array.isArray(input)) throw apiError_('VALIDATION_ERROR', 'Data yang disimpan tidak valid.');
+  const record = Object.assign({}, input);
+  record.id = requiredString_(record.id || makeId_(), 'ID data', 160);
+  const roles = access.roles;
+  const username = String(user.username || '').trim();
+  const isAdmin = roles.indexOf('ADMIN') !== -1;
+  if (access.key === 'presensi.requests' && !isAdmin) {
+    const requestedPersonType = String(record.personType || '').trim().toUpperCase() ||
+      (roles.indexOf('SISWA') !== -1 ? 'SISWA' : 'PEGAWAI');
+    let stableRequestOwner = false;
+    if (requestedPersonType === 'SISWA' && roles.indexOf('SISWA') !== -1) {
+      const requestOwnerStudent = getStudentRecordForAccount_(user);
+      stableRequestOwner = Boolean(requestOwnerStudent && record.personId &&
+        String(record.personId) === String(requestOwnerStudent.studentId));
+    } else if (requestedPersonType === 'PEGAWAI') {
+      stableRequestOwner = Boolean(record.personId && user.userId &&
+        String(record.personId) === String(user.userId));
+    }
+    if (record.username && String(record.username).trim().toLowerCase() !== username.toLowerCase() && !stableRequestOwner) {
+      throw apiError_('FORBIDDEN', 'Pengajuan hanya boleh dibuat atau diperbarui oleh pemilik akun.');
+    }
+    record.username = username;
+    if (String(record.type || '') === 'Verifikasi PKL' && requestedPersonType !== 'SISWA') {
+      throw apiError_('FORBIDDEN', 'Verifikasi PKL harus diajukan menggunakan identitas siswa.');
+    }
+    if (requestedPersonType === 'SISWA') {
+      if (roles.indexOf('SISWA') === -1) {
+        throw apiError_('FORBIDDEN', 'Akun ini tidak memiliki identitas siswa untuk pengajuan tersebut.');
+      }
+      const student = getStudentRecordForAccount_(user);
+      if (!student) throw apiError_('NOT_FOUND', 'Data siswa untuk akun ini tidak ditemukan.');
+      record.personId = student.studentId;
+      record.personName = student.fullName;
+      record.personType = 'SISWA';
+      record.nis = student.nis;
+      record.classId = student.classId;
+      const studentClass = getRows_('Kelas').find(function (item) { return String(item.classId) === String(student.classId); });
+      record.className = studentClass ? String(studentClass.className || '') : '';
+    } else if (requestedPersonType === 'PEGAWAI') {
+      const employeeRoles = [
+        'ADMIN', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'STAF_TU', 'KEPALA_TU',
+        'BENDAHARA', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN',
+        'WAKASEK_HUBIN', 'KAPROG'
+      ];
+      if (!employeeRoles.some(function (role) { return roles.indexOf(role) !== -1; })) {
+        throw apiError_('FORBIDDEN', 'Akun ini tidak memiliki identitas pegawai untuk pengajuan tersebut.');
+      }
+      record.personId = user.userId;
+      record.personName = user.fullName || username;
+      record.personType = 'PEGAWAI';
+      // Identitas kelas hanya berasal dari Master Siswa; pegawai tidak boleh
+      // menyisipkan classId agar pengajuan pribadinya masuk cakupan Wali Kelas.
+      delete record.nis;
+      delete record.classId;
+      delete record.className;
+    } else {
+      throw apiError_('VALIDATION_ERROR', 'Identitas pengajuan harus Siswa atau Pegawai.');
+    }
+  }
+  if (access.key === 'siswa.pklJournal' && roles.indexOf('SISWA') !== -1 && !isAdmin) {
+    const student = getStudentRecordForAccount_(user);
+    if (!student) throw apiError_('NOT_FOUND', 'Data siswa untuk akun ini tidak ditemukan.');
+    const journalStudentId = String(record.studentId || '').trim();
+    const journalBelongsToStudent = journalStudentId
+      ? journalStudentId === String(student.studentId)
+      : String(record.username || '').trim().toLowerCase() === username.toLowerCase();
+    if (record.username && String(record.username).trim().toLowerCase() !== username.toLowerCase() && !journalBelongsToStudent) {
+      throw apiError_('FORBIDDEN', 'Jurnal hanya boleh disimpan atas akun siswa yang sedang login.');
+    }
+    record.username = username;
+    record.studentId = student.studentId;
+    record.nis = student.nis;
+    record.studentName = student.fullName;
+    record.classId = student.classId;
+  }
+  if (access.key === 'siswa.learningSubmissions' && roles.indexOf('SISWA') !== -1 && !isAdmin) {
+    const student = getStudentRecordForAccount_(user);
+    if (!student) throw apiError_('NOT_FOUND', 'Data siswa untuk akun ini tidak ditemukan.');
+    const submissionStudentId = String(record.studentId || '').trim();
+    const submissionBelongsToStudent = submissionStudentId
+      ? submissionStudentId === String(student.studentId)
+      : String(record.username || '').trim().toLowerCase() === username.toLowerCase();
+    if (record.username && String(record.username).trim().toLowerCase() !== username.toLowerCase() && !submissionBelongsToStudent) {
+      throw apiError_('FORBIDDEN', 'Pengumpulan hanya boleh dilakukan oleh akun siswa yang sedang login.');
+    }
+    const parentRows = getRows_('DataSIAKAD').filter(function (row) { return row.moduleKey === 'siswa.learningMaterials'; });
+    const parent = parentRows.map(parseSIAKADPayload_).find(function (item) { return String(item.id) === String(record.itemId); });
+    if (!parent || String(parent.classId || '') !== String(student.classId || '') || String(parent.status || '').toUpperCase() !== 'PUBLISHED') {
+      throw apiError_('FORBIDDEN', 'Tugas tidak ditemukan atau tidak ditujukan untuk kelas akun ini.');
+    }
+    record.username = username;
+    record.studentId = student.studentId;
+    record.studentName = student.fullName;
+    record.classId = student.classId;
+    record.className = parent.className || record.className || '';
+    record.teacherUsername = parent.teacherUsername;
+    record.teacherUserId = parent.teacherUserId;
+  }
+  if (access.key === 'siswa.learningMaterials' && roles.indexOf('GURU_MAPEL') !== -1 && !isAdmin) {
+    const materialTeacherUserId = String(record.teacherUserId || '').trim();
+    const materialBelongsToTeacher = materialTeacherUserId
+      ? Boolean(user.userId) && materialTeacherUserId === String(user.userId)
+      : String(record.teacherUsername || '').trim().toLowerCase() === username.toLowerCase();
+    if ((record.teacherUsername || materialTeacherUserId) && !materialBelongsToTeacher) {
+      throw apiError_('FORBIDDEN', 'Guru hanya dapat mengelola materi dan tugas miliknya sendiri.');
+    }
+    record.teacherUsername = username;
+    record.teacherUserId = user.userId;
+    const assignment = getRows_('Pengampu').find(function (item) {
+      return String(item.assignmentId) === String(record.assignmentId) && String(item.teacherId) === String(user.userId);
+    });
+    if (!assignment) throw apiError_('FORBIDDEN', 'Penugasan mata pelajaran tidak sesuai akun guru.');
+    if (String(record.classId || '') !== String(assignment.classId)) throw apiError_('FORBIDDEN', 'Materi hanya boleh dipasang pada kelas penugasan guru.');
+  }
+  const kaprogWritableModules = ['hubin.placements', 'hubin.proposals'];
+  const hubinWriteOverridesKaprogScope = hasUnscopedKaprogModuleAccess_(access.key, access.roles, 'write');
+  if ((access.key.indexOf('kaprog.') === 0 || kaprogWritableModules.indexOf(access.key) !== -1) &&
+      access.roles.indexOf('KAPROG') !== -1 && access.roles.indexOf('ADMIN') === -1 &&
+      !hubinWriteOverridesKaprogScope) {
+    const allowedIds = parseJsonArray_(user.jurusanIds).map(String);
+    const allowedCodes = getRows_('Jurusan').filter(function (major) {
+      return allowedIds.indexOf(String(major.jurusanId)) !== -1 && toBoolean_(major.isActive);
+    }).map(function (major) { return String(major.code || '').trim().toUpperCase(); });
+    if (allowedCodes.indexOf(String(record.program || '').trim().toUpperCase()) === -1) {
+      throw apiError_('FORBIDDEN', 'Program keahlian di luar cakupan akun Kaprog.');
+    }
+  }
+  let recordId = access.key + '::' + record.id;
+  return withWriteLock_(function () {
+  if (access.key === 'stafftu.gtkProfiles') {
+    record.fullName = requiredString_(record.fullName, 'Nama GTK', 160);
+    record.role = requiredString_(record.role, 'Jabatan / tugas', 120);
+    record.status = String(record.status || 'Aktif') === 'Nonaktif' ? 'Nonaktif' : 'Aktif';
+    record.nik = String(record.nik || '').trim();
+    record.nip = String(record.nip || '').trim();
+    record.nuptk = String(record.nuptk || '').trim();
+    record.linkedUserId = String(record.linkedUserId || '').trim();
+    if (record.linkedUserId) {
+      const linkedUser = findByIdCached_('Users', record.linkedUserId);
+      if (!linkedUser) throw apiError_('VALIDATION_ERROR', 'Akun yang ditautkan tidak ditemukan.');
+      const linkedRoles = normalizeRoleList_(linkedUser.roles);
+      if (!linkedRoles.some(function (role) { return GTK_ACCOUNT_ROLES.indexOf(role) !== -1; })) {
+        throw apiError_('VALIDATION_ERROR', 'Akun yang ditautkan harus memiliki role GTK/pegawai yang terdaftar.');
+      }
+    }
+    const existingProfiles = getRows_('DataSIAKAD').filter(function (row) {
+      return String(row.moduleKey || '') === 'stafftu.gtkProfiles';
+    }).map(parseSIAKADPayload_);
+    ['nik', 'nip', 'nuptk'].forEach(function (field) {
+      if (!record[field]) return;
+      const duplicate = existingProfiles.some(function (item) {
+        return String(item.id) !== String(record.id) &&
+          String(item[field] || '').trim().toLowerCase() === record[field].toLowerCase();
+      });
+      if (duplicate) throw apiError_('VALIDATION_ERROR', field.toUpperCase() + ' sudah digunakan pada data GTK lain.');
+    });
+    const duplicateLink = record.linkedUserId && existingProfiles.some(function (item) {
+      return String(item.id) !== String(record.id) && String(item.linkedUserId || '') === record.linkedUserId;
+    });
+    if (duplicateLink) throw apiError_('VALIDATION_ERROR', 'Akun login tersebut sudah ditautkan ke data GTK lain.');
+  }
+    if (access.key === 'stafftu.applicants') {
+      if (String(record.status || '').trim().toLowerCase() === 'diterima') {
+        throw apiError_('FORBIDDEN', 'Status Diterima hanya dapat ditetapkan melalui proses penerimaan SPMB agar data master siswa dibuat secara bersamaan.');
+      }
+      ['studentId', 'generatedNis', 'assignedClassId', 'assignedClassName', 'acceptedAt', 'acceptedBy'].forEach(function (field) {
+        delete record[field];
+      });
+    }
+    let rows;
+    if (access.key === 'stafftu.documents') {
+      const studentId = requiredString_(record.studentId || record.id, 'ID siswa', 160);
+      const masterStudent = findUniqueEntityById_('Siswa', studentId);
+      if (!masterStudent) {
+        throw apiError_('NOT_FOUND', 'Data master siswa untuk arsip dokumen tidak ditemukan.');
+      }
+      record.id = studentId;
+      record.studentId = studentId;
+      record.nis = String(masterStudent.nis || '');
+      record.fullName = String(masterStudent.fullName || '');
+      recordId = access.key + '::' + studentId;
+      rows = staffTuFindStudentDocumentArchiveRows_(studentId);
+    } else {
+      rows = getRows_('DataSIAKAD').filter(function (row) {
+        return String(row.moduleKey) === access.key && String(row.recordId) === recordId;
+      });
+    }
+    if (rows.length > 1) throw apiError_('DATA_INCONSISTENT', 'Arsip dokumen siswa terduplikasi. Periksa DataSIAKAD sebelum melanjutkan.');
+    const existing = rows[0] || null;
+    if (access.key === 'siswa.learningMaterials' && !isAdmin) {
+      const previousMaterial = existing ? parseSIAKADPayload_(existing) : null;
+      const incomingAttachment = record.attachment;
+      if (incomingAttachment) {
+        if (typeof incomingAttachment !== 'object' || Array.isArray(incomingAttachment)) {
+          throw apiError_('VALIDATION_ERROR', 'Metadata lampiran tidak valid.');
+        }
+        const incomingFileId = requiredString_(incomingAttachment.fileId, 'ID lampiran', 160);
+        const previousFileId = String(previousMaterial && previousMaterial.attachment &&
+          previousMaterial.attachment.fileId || '');
+        const previousAssignmentId = String(previousMaterial && previousMaterial.assignmentId || '');
+        if (previousFileId && incomingFileId === previousFileId &&
+            previousAssignmentId === String(record.assignmentId || '')) {
+          // Metadata lampiran lama dipertahankan dari server hanya untuk
+          // penugasan yang sama, bukan saat materi dipindahkan ke kelas lain.
+          record.attachment = previousMaterial.attachment;
+        } else {
+          record.attachment = assertLearningAttachmentUpload_(incomingFileId, user, record.assignmentId);
+        }
+      } else {
+        record.attachment = null;
+      }
+    }
+    if (access.key === 'presensi.records' && !isAdmin) {
+      // Staf TU mencatat kehadiran melalui endpoint presensi.manual.submit,
+      // bukan dengan mengubah payload riwayat melalui CRUD generik.
+      if (roles.indexOf('WAKA_KURIKULUM') === -1) {
+        throw apiError_('FORBIDDEN', 'Riwayat presensi hanya dapat dikoreksi oleh Admin atau Waka Kurikulum melalui alur koreksi resmi.');
+      }
+      if (!existing) {
+        throw apiError_('FORBIDDEN', 'Koreksi tidak dapat membuat catatan presensi baru.');
+      }
+      const previousAttendance = parseSIAKADPayload_(existing);
+      const editableFields = ['status', 'correctedBy', 'correctionReason', 'correctedAt', 'previousStatus'];
+      const allAttendanceKeys = Object.keys(previousAttendance).concat(Object.keys(record)).filter(function (field, index, list) {
+        return list.indexOf(field) === index;
+      });
+      const changedOutsideCorrection = allAttendanceKeys.some(function (field) {
+        return editableFields.indexOf(field) === -1 &&
+          JSON.stringify(previousAttendance[field]) !== JSON.stringify(record[field]);
+      });
+      if (changedOutsideCorrection) {
+        throw apiError_('FORBIDDEN', 'Koreksi tidak boleh mengubah identitas, tanggal, waktu, lokasi, target, maupun bukti presensi.');
+      }
+      const allowedCorrectionStatuses = ['HADIR', 'TERLAMBAT', 'SAKIT', 'IZIN', 'ALPA', 'DISPENSASI', 'PULANG_AWAL'];
+      if (allowedCorrectionStatuses.indexOf(String(record.status || '').toUpperCase()) === -1) {
+        throw apiError_('VALIDATION_ERROR', 'Status koreksi presensi tidak dikenal.');
+      }
+      record.previousStatus = String(previousAttendance.status || '');
+      record.correctedBy = String(user.fullName || user.username || 'Waka Kurikulum').slice(0, 160);
+      record.correctedAt = nowIso_();
+      record.correctionReason = requiredString_(record.correctionReason, 'Alasan koreksi', 1000);
+    }
+    if (access.key === 'presensi.audit' && !isAdmin) {
+      if (roles.indexOf('WAKA_KURIKULUM') === -1 || existing ||
+          String(record.action || '') !== 'Koreksi presensi') {
+        throw apiError_('FORBIDDEN', 'Waka Kurikulum hanya dapat menambahkan jejak untuk koreksi presensi yang tersimpan; catatan audit tidak dapat diubah.');
+      }
+      const linkedId = requiredString_(record.recordId, 'ID catatan presensi', 160);
+      const linkedRow = getRows_('DataSIAKAD').find(function (row) {
+        return String(row.moduleKey || '') === 'presensi.records' && String(row.recordId || '') === 'presensi.records::' + linkedId;
+      });
+      if (!linkedRow) throw apiError_('NOT_FOUND', 'Catatan presensi yang dikoreksi tidak ditemukan.');
+      const linkedAttendance = parseSIAKADPayload_(linkedRow);
+      const actorName = String(user.fullName || user.username || 'Waka Kurikulum').slice(0, 160);
+      if (!linkedAttendance.correctedAt || !linkedAttendance.correctionReason ||
+          String(linkedAttendance.correctedBy || '') !== actorName ||
+          !String(linkedAttendance.previousStatus || '')) {
+        throw apiError_('FORBIDDEN', 'Jejak audit hanya dapat dibuat setelah koreksi presensi tersimpan oleh akun ini.');
+      }
+      const duplicateAudit = getRows_('DataSIAKAD').filter(function (row) {
+        return String(row.moduleKey || '') === 'presensi.audit';
+      }).map(parseSIAKADPayload_).some(function (item) {
+        return String(item.recordId || '') === linkedId &&
+          String(item.createdAt || '') === String(linkedAttendance.correctedAt || '');
+      });
+      if (duplicateAudit) throw apiError_('CONFLICT', 'Jejak audit untuk koreksi ini sudah tercatat.');
+      record.action = 'Koreksi presensi';
+      record.recordId = linkedId;
+      record.date = String(linkedAttendance.date || '');
+      record.personName = String(linkedAttendance.personName || linkedAttendance.fullName || linkedAttendance.username || '');
+      record.target = String(linkedAttendance.target || '');
+      record.detail = String(linkedAttendance.previousStatus || '—') + ' → ' +
+        String(linkedAttendance.status || '') + ' · ' + String(linkedAttendance.correctionReason || '');
+      record.performedBy = actorName;
+      record.createdAt = String(linkedAttendance.correctedAt);
+    }
+    if (access.key === 'presensi.requests' && !isAdmin) {
+      if (existing) {
+        const previousRequest = parseSIAKADPayload_(existing);
+        const previousCreator = String(existing.createdBy || '').trim();
+        const previousPersonId = String(previousRequest.personId || '').trim();
+        let previousPersonMatches = false;
+        if (String(previousRequest.personType || '').toUpperCase() === 'PEGAWAI') {
+          previousPersonMatches = Boolean(previousPersonId && user.userId &&
+            previousPersonId === String(user.userId));
+        } else if (String(previousRequest.personType || '').toUpperCase() === 'SISWA' && roles.indexOf('SISWA') !== -1) {
+          const currentStudent = getStudentRecordForAccount_(user);
+          previousPersonMatches = Boolean(previousPersonId && currentStudent &&
+            previousPersonId === String(currentStudent.studentId));
+        }
+        const previousOwnerMatches =
+          (Boolean(previousCreator && user.userId) && previousCreator === String(user.userId)) ||
+          previousPersonMatches ||
+          (!previousCreator && !previousPersonId &&
+            String(previousRequest.username || '').trim().toLowerCase() === username.toLowerCase());
+        if (!previousOwnerMatches) {
+          throw apiError_('FORBIDDEN', 'Akun hanya dapat memperbarui pengajuan presensinya sendiri.');
+        }
+        if (['Disetujui', 'Ditolak'].indexOf(String(previousRequest.status || '').trim()) !== -1) {
+          throw apiError_('FORBIDDEN', 'Pengajuan yang sudah diputuskan tidak dapat diubah lagi.');
+        }
+        // Status keputusan dan jejak pemeriksa hanya boleh diubah oleh endpoint verifikasi.
+        ['status', 'reviewNote', 'reviewedAt', 'reviewedBy', 'createdAt'].forEach(function (field) {
+          if (previousRequest[field] === undefined) delete record[field];
+          else record[field] = previousRequest[field];
+        });
+      } else {
+        record.status = 'Menunggu Verifikasi';
+        record.reviewNote = '';
+        record.reviewedAt = '';
+        record.reviewedBy = '';
+        record.createdAt = nowIso_();
+      }
+    }
+    if (existing && !isAdmin && roles.indexOf('SISWA') !== -1 &&
+        ['siswa.pklJournal', 'siswa.learningSubmissions'].indexOf(access.key) !== -1) {
+      const previousStudentRecord = parseSIAKADPayload_(existing);
+      const currentStudent = getStudentRecordForAccount_(user);
+      const previousStudentId = String(previousStudentRecord.studentId || '').trim();
+      const previousStudentOwnsRecord = previousStudentId
+        ? Boolean(currentStudent && previousStudentId === String(currentStudent.studentId))
+        : String(previousStudentRecord.username || '').trim().toLowerCase() === username.toLowerCase();
+      if (!previousStudentOwnsRecord) {
+        throw apiError_('FORBIDDEN', 'Siswa hanya dapat memperbarui catatan miliknya sendiri.');
+      }
+      if (access.key === 'siswa.learningSubmissions' &&
+          String(previousStudentRecord.itemId || '') !== String(record.itemId || '')) {
+        throw apiError_('FORBIDDEN', 'Jawaban yang sudah dikirim tidak dapat dipindahkan ke tugas lain.');
+      }
+    }
+    if (existing && !isAdmin && access.key === 'siswa.learningMaterials' &&
+        roles.indexOf('GURU_MAPEL') !== -1) {
+      const previousMaterial = parseSIAKADPayload_(existing);
+      const previousTeacherUserId = String(previousMaterial.teacherUserId || '').trim();
+      const previousMaterialBelongsToTeacher = previousTeacherUserId
+        ? Boolean(user.userId) && previousTeacherUserId === String(user.userId)
+        : String(previousMaterial.teacherUsername || '').trim().toLowerCase() === username.toLowerCase();
+      if (!previousMaterialBelongsToTeacher) {
+        throw apiError_('FORBIDDEN', 'Guru hanya dapat memperbarui materi dan tugas miliknya sendiri.');
+      }
+    }
+    const hubinWriteOverridesPreviousKaprogScope = hasUnscopedKaprogModuleAccess_(access.key, roles, 'write');
+    if (existing && !isAdmin && roles.indexOf('KAPROG') !== -1 &&
+        !hubinWriteOverridesPreviousKaprogScope &&
+        (access.key.indexOf('kaprog.') === 0 || ['hubin.placements', 'hubin.proposals'].indexOf(access.key) !== -1)) {
+      const previousProgram = String(parseSIAKADPayload_(existing).program || '').trim().toUpperCase();
+      const allowedIds = parseJsonArray_(user.jurusanIds).map(String);
+      const allowedCodes = getRows_('Jurusan').filter(function (major) {
+        return allowedIds.indexOf(String(major.jurusanId)) !== -1 && toBoolean_(major.isActive);
+      }).map(function (major) { return String(major.code || '').trim().toUpperCase(); });
+      if (allowedCodes.indexOf(previousProgram) === -1) {
+        throw apiError_('FORBIDDEN', 'Kaprog tidak dapat memperbarui data yang berada di luar Program Keahliannya.');
+      }
+    }
+    if (access.key === 'hubin.placements') {
+      const nis = requiredString_(record.nis, 'NIS siswa', 40).trim();
+      const student = getRows_('Siswa').find(function (item) {
+        return String(item.nis || '').trim().toLowerCase() === nis.toLowerCase();
+      });
+      if (!student) throw apiError_('NOT_FOUND', 'Siswa dengan NIS tersebut tidak ditemukan pada Master Siswa.');
+      const classRecord = getRows_('Kelas').find(function (item) {
+        return String(item.classId || '') === String(student.classId || '');
+      });
+      if (!classRecord) throw apiError_('DATA_INCONSISTENT', 'Kelas siswa belum terdaftar pada Master Kelas.');
+      const major = getRows_('Jurusan').find(function (item) {
+        return String(item.jurusanId || '') === String(classRecord.jurusanId || '') && toBoolean_(item.isActive);
+      });
+      const programCode = String(record.program || '').trim().toUpperCase();
+      if (!major || String(major.code || '').trim().toUpperCase() !== programCode) {
+        throw apiError_('VALIDATION_ERROR', 'Program Keahlian penempatan harus sesuai dengan jurusan pada Master Siswa dan Kelas.');
+      }
+      if (String(record.student || '').trim().toLowerCase() !== String(student.fullName || '').trim().toLowerCase() ||
+          String(record.className || '').trim().toLowerCase() !== String(classRecord.className || '').trim().toLowerCase()) {
+        throw apiError_('VALIDATION_ERROR', 'Nama dan kelas penempatan harus sesuai dengan data siswa pada Master Siswa.');
+      }
+      const placementStatus = String(record.status || '').trim();
+      if (['Menunggu Penempatan', 'Berjalan', 'Selesai', 'Perlu Penempatan Ulang'].indexOf(placementStatus) === -1) {
+        throw apiError_('VALIDATION_ERROR', 'Status penempatan PKL tidak dikenal.');
+      }
+      const startDate = requiredString_(record.startDate, 'Tanggal mulai PKL', 10);
+      const endDate = requiredString_(record.endDate, 'Tanggal selesai PKL', 10);
+      [startDate, endDate].forEach(function (date) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+            isNaN(new Date(date + 'T00:00:00Z').getTime()) ||
+            new Date(date + 'T00:00:00Z').toISOString().slice(0, 10) !== date) {
+          throw apiError_('VALIDATION_ERROR', 'Tanggal penempatan PKL tidak valid.');
+        }
+      });
+      if (endDate < startDate) throw apiError_('VALIDATION_ERROR', 'Tanggal selesai PKL tidak boleh mendahului tanggal mulai.');
+      if (placementStatus === 'Berjalan' && !toBoolean_(student.isActive)) {
+        throw apiError_('VALIDATION_ERROR', 'Penempatan PKL berjalan hanya dapat diberikan kepada siswa aktif.');
+      }
+      if (placementStatus === 'Berjalan') {
+        const duplicateActivePlacement = getRows_('DataSIAKAD').filter(function (row) {
+          return String(row.moduleKey || '') === 'hubin.placements' && String(row.recordId || '') !== recordId;
+        }).map(parseSIAKADPayload_).some(function (item) {
+          return String(item.nis || '').trim().toLowerCase() === nis.toLowerCase() &&
+            String(item.status || '') === 'Berjalan';
+        });
+        if (duplicateActivePlacement) {
+          throw apiError_('VALIDATION_ERROR', 'Siswa sudah memiliki penempatan PKL yang sedang berjalan.');
+        }
+      }
+      record.student = String(student.fullName || '').trim();
+      record.nis = String(student.nis || '').trim();
+      record.className = String(classRecord.className || '').trim();
+      record.program = programCode;
+      record.startDate = startDate;
+      record.endDate = endDate;
+      record.status = placementStatus;
+      record.company = requiredString_(record.company, 'Mitra / tempat PKL', 200).trim();
+      record.schoolMentor = requiredString_(record.schoolMentor, 'Pembimbing sekolah', 160).trim();
+      record.industryMentor = String(record.industryMentor || '').trim().slice(0, 160);
+    }
+    if (access.key === 'hubin.mentorAssignments') {
+      const mentorUsername = String(record.username || '').trim().toLowerCase();
+      const mentorAccount = getRows_('Users').find(function (item) {
+        return String(item.username || '').trim().toLowerCase() === mentorUsername;
+      });
+      if (!mentorUsername || !mentorAccount ||
+          normalizeRoleList_(mentorAccount.roles).indexOf('GURU_MAPEL') === -1) {
+        throw apiError_('VALIDATION_ERROR', 'Username harus terhubung ke akun Guru Mata Pelajaran yang terdaftar.');
+      }
+      if (String(record.teacherName || '').trim().toLowerCase() !== String(mentorAccount.fullName || '').trim().toLowerCase()) {
+        throw apiError_('VALIDATION_ERROR', 'Nama guru harus sesuai dengan nama pada akun e-Rapor yang dipilih.');
+      }
+      const programCode = requiredString_(record.program, 'Program keahlian', 40).trim().toUpperCase();
+      const major = getRows_('Jurusan').find(function (item) {
+        return String(item.code || '').trim().toUpperCase() === programCode && toBoolean_(item.isActive);
+      });
+      if (!major) throw apiError_('VALIDATION_ERROR', 'Program keahlian tidak ditemukan atau tidak aktif.');
+      const className = requiredString_(record.className, 'Kelas penugasan', 120).trim();
+      const classRecord = getRows_('Kelas').find(function (item) {
+        return String(item.className || '').trim().toLowerCase() === className.toLowerCase();
+      });
+      if (!classRecord || String(classRecord.jurusanId || '') !== String(major.jurusanId || '')) {
+        throw apiError_('VALIDATION_ERROR', 'Kelas harus terdaftar pada Program Keahlian yang dipilih.');
+      }
+      const assignmentStatus = String(record.status || 'Aktif').trim();
+      if (['Aktif', 'Dicabut'].indexOf(assignmentStatus) === -1) {
+        throw apiError_('VALIDATION_ERROR', 'Status penugasan guru tidak dikenal.');
+      }
+      if (assignmentStatus === 'Aktif' &&
+          (!toBoolean_(mentorAccount.isActive) || !toBoolean_(classRecord.isActive))) {
+        throw apiError_('VALIDATION_ERROR', 'Penugasan aktif memerlukan akun guru dan kelas yang masih aktif.');
+      }
+      const duplicateAssignment = getRows_('DataSIAKAD').filter(function (row) {
+        return String(row.moduleKey || '') === 'hubin.mentorAssignments' &&
+          String(row.recordId || '') !== recordId;
+      }).map(parseSIAKADPayload_).some(function (item) {
+        const assignedUserId = String(item.teacherUserId || '').trim();
+        const sameTeacher = assignedUserId
+          ? assignedUserId === String(mentorAccount.userId)
+          : String(item.username || '').trim().toLowerCase() === mentorUsername;
+        return String(item.status || '') === 'Aktif' && sameTeacher &&
+          String(item.className || '').trim().toLowerCase() === className.toLowerCase();
+      });
+      if (assignmentStatus === 'Aktif' && duplicateAssignment) {
+        throw apiError_('VALIDATION_ERROR', 'Guru tersebut sudah memiliki penugasan aktif pada kelas ini.');
+      }
+      if (existing) {
+        const previousAssignment = parseSIAKADPayload_(existing);
+        record.assignedAt = String(previousAssignment.assignedAt || record.assignedAt || nowIso_().slice(0, 10));
+      } else {
+        record.assignedAt = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+      }
+      record.username = mentorUsername;
+      record.teacherUserId = String(mentorAccount.userId || '');
+      record.teacherName = String(mentorAccount.fullName || '').trim();
+      record.program = programCode;
+      record.className = className;
+      record.status = assignmentStatus;
+    }
+    if (access.key === 'hubin.monitorings' &&
+        roles.indexOf('GURU_MAPEL') !== -1 && !isAdmin &&
+        roles.indexOf('WAKASEK_HUBIN') === -1) {
+      const teacherUsername = String(user.username || '').trim().toLowerCase();
+      const teacherUserId = String(user.userId || '').trim();
+      const assignedScopes = getRows_('DataSIAKAD').filter(function (row) {
+        return String(row.moduleKey || '') === 'hubin.mentorAssignments';
+      }).map(parseSIAKADPayload_).filter(function (item) {
+        const assignedUserId = String(item.teacherUserId || '').trim();
+        const belongsToTeacher = assignedUserId
+          ? Boolean(teacherUserId) && assignedUserId === teacherUserId
+          : String(item.username || '').trim().toLowerCase() === teacherUsername;
+        return belongsToTeacher && String(item.status || '') === 'Aktif';
+      }).map(function (item) {
+        return {
+          className: String(item.className || '').trim().toLowerCase(),
+          program: String(item.program || '').trim().toUpperCase()
+        };
+      }).filter(function (item) { return item.className && item.program; });
+      const previous = existing ? parseSIAKADPayload_(existing) : null;
+      if (previous && !assignedScopes.some(function (scope) {
+        return scope.className === String(previous.className || '').trim().toLowerCase() &&
+          scope.program === String(previous.program || '').trim().toUpperCase();
+      })) {
+        throw apiError_('FORBIDDEN', 'Guru hanya dapat memperbarui monitoring pada kelas dan program penugasan aktifnya.');
+      }
+      if (!record.student || !record.className || !record.company || !record.program ||
+          !assignedScopes.some(function (scope) {
+            return scope.className === String(record.className || '').trim().toLowerCase() &&
+              scope.program === String(record.program || '').trim().toUpperCase();
+          })) {
+        throw apiError_('FORBIDDEN', 'Monitoring hanya dapat dibuat untuk kelas penugasan aktif guru.');
+      }
+      if (previous && ['student', 'className', 'program', 'company'].some(function (field) {
+        return String(previous[field] || '').trim().toLowerCase() !== String(record[field] || '').trim().toLowerCase();
+      })) {
+        throw apiError_('FORBIDDEN', 'Identitas siswa, kelas, program, dan mitra pada monitoring tidak dapat dialihkan oleh guru.');
+      }
+      const matchingPlacement = getRows_('DataSIAKAD').filter(function (row) {
+        return String(row.moduleKey || '') === 'hubin.placements';
+      }).map(parseSIAKADPayload_).some(function (item) {
+        return ['Berjalan', 'Selesai'].indexOf(String(item.status || '')) !== -1 &&
+          String(item.student || '').trim().toLowerCase() === String(record.student || '').trim().toLowerCase() &&
+          String(item.className || '').trim().toLowerCase() === String(record.className || '').trim().toLowerCase() &&
+          String(item.program || '').trim().toUpperCase() === String(record.program || '').trim().toUpperCase() &&
+          String(item.company || '').trim().toLowerCase() === String(record.company || '').trim().toLowerCase();
+      });
+      if (!matchingPlacement) throw apiError_('FORBIDDEN', 'Siswa dan mitra monitoring harus sesuai data penempatan PKL yang tercatat.');
+      const monitoringDate = requiredString_(record.date, 'Tanggal monitoring', 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(monitoringDate) ||
+          isNaN(new Date(monitoringDate + 'T00:00:00Z').getTime()) ||
+          new Date(monitoringDate + 'T00:00:00Z').toISOString().slice(0, 10) !== monitoringDate) {
+        throw apiError_('VALIDATION_ERROR', 'Tanggal monitoring PKL tidak valid.');
+      }
+      record.date = monitoringDate;
+      record.technicalCompetency = requiredString_(record.technicalCompetency, 'Kompetensi teknis', 2000);
+      if (['Belum Diisi', 'Menunggu Validasi', 'Tervalidasi'].indexOf(String(record.logbook || '')) === -1 ||
+          ['Belum Dijadwalkan', 'Jadwal Kunjungan', 'Sudah Dikunjungi', 'Perlu Tindak Lanjut'].indexOf(String(record.schoolVisit || '')) === -1) {
+        throw apiError_('VALIDATION_ERROR', 'Status jurnal atau kunjungan monitoring tidak valid.');
+      }
+      const finalScore = Number(record.finalScore || 0);
+      if (!isFinite(finalScore) || finalScore < 0 || finalScore > 100) {
+        throw apiError_('VALIDATION_ERROR', 'Nilai akhir PKL harus berada pada rentang 0 sampai 100.');
+      }
+      record.finalScore = finalScore;
+      record.note = String(record.note || '').trim().slice(0, 2000);
+      record.teacherUsername = teacherUsername;
+      record.teacherUserId = user.userId;
+    }
+    if (access.key === 'stafftu.letters') {
+      record.direction = String(record.direction || 'Keluar').trim();
+      if (['Masuk', 'Keluar'].indexOf(record.direction) === -1) {
+        throw apiError_('VALIDATION_ERROR', 'Arah surat harus Masuk atau Keluar.');
+      }
+      record.number = requiredString_(record.number, 'Nomor surat', 100);
+      const letterDate = requiredString_(record.date, 'Tanggal surat', 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(letterDate) ||
+          isNaN(new Date(letterDate + 'T00:00:00Z').getTime()) ||
+          new Date(letterDate + 'T00:00:00Z').toISOString().slice(0, 10) !== letterDate) {
+        throw apiError_('VALIDATION_ERROR', 'Tanggal surat tidak valid.');
+      }
+      record.date = letterDate;
+      record.category = requiredString_(record.category, 'Jenis surat', 40);
+      if (['Undangan', 'Keterangan', 'Tugas', 'Pemberitahuan', 'Permohonan', 'Lainnya'].indexOf(record.category) === -1) {
+        throw apiError_('VALIDATION_ERROR', 'Jenis surat tidak valid.');
+      }
+      record.sender = requiredString_(record.sender, 'Tujuan / pengirim', 240);
+      record.subject = requiredString_(record.subject, 'Perihal', 300);
+      record.status = String(record.status || (record.direction === 'Masuk' ? 'Diterima' : 'Draft')).trim();
+      if (['Draft', 'Diterima', 'Terkirim'].indexOf(record.status) === -1) {
+        throw apiError_('VALIDATION_ERROR', 'Status surat tidak valid.');
+      }
+      const duplicateNumber = getRows_('DataSIAKAD').some(function (row) {
+        if (String(row.moduleKey || '') !== access.key || String(row.recordId || '') === recordId) return false;
+        const item = parseSIAKADPayload_(row);
+        return String(item.direction || 'Keluar') === record.direction &&
+          String(item.number || '').trim().toLowerCase() === record.number.toLowerCase();
+      });
+      if (duplicateNumber) throw apiError_('DUPLICATE', 'Nomor surat sudah digunakan pada arsip surat dengan arah yang sama.');
+    }
+    if (access.key === 'stafftu.documents') {
+      const previousArchive = existing ? parseSIAKADPayload_(existing) : null;
+      const incomingDocuments = record.documents || record.docs || {};
+      record.documents = {
+        kk: toBoolean_(incomingDocuments.kk),
+        akta: toBoolean_(incomingDocuments.akta),
+        ijazah: toBoolean_(incomingDocuments.ijazah),
+        photo: toBoolean_(incomingDocuments.photo)
+      };
+      delete record.docs;
+      // Referensi file dibuat dan diverifikasi oleh proses penerimaan SPMB.
+      // Endpoint checklist tidak boleh menambah, mengganti, atau menghapus ID file.
+      record.files = previousArchive
+        ? (previousArchive.files || previousArchive.docFiles || {})
+        : {};
+      delete record.docFiles;
+      record.sourceApplicantId = previousArchive ? String(previousArchive.sourceApplicantId || '') : '';
+      record.createdAt = previousArchive ? String(previousArchive.createdAt || existing.createdAt || '') : nowIso_();
+      record.updatedAt = nowIso_();
+      record.updatedBy = user.fullName || user.username || user.userId;
+    }
+    if (access.key === 'stafftu.attendance') {
+      // Mesin presensi memiliki variasi format kolom; tanggal dan jam dipertahankan
+      // sebagai teks, tetapi panjang dan kolom identitas dibatasi di server.
+      record.date = requiredString_(record.date, 'Tanggal presensi', 30);
+      record.name = requiredString_(record.name, 'Nama pada rekap presensi', 160);
+      record.group = String(record.group || 'Guru').trim().slice(0, 40);
+      record.className = String(record.className || '').trim().slice(0, 120);
+      record.status = String(record.status || 'Hadir').trim().slice(0, 80);
+      record.time = String(record.time || '').trim().slice(0, 30);
+      record.reason = String(record.reason || '').trim().slice(0, 500);
+      record.source = String(record.source || 'Input TU').trim().slice(0, 80);
+    }
+    if (access.key === 'stafftu.assets' || access.key === 'stafftu.books') {
+      const isAsset = access.key === 'stafftu.assets';
+      const codeField = 'code';
+      record[codeField] = requiredString_(record[codeField], isAsset ? 'Kode inventaris' : 'Kode buku', 100);
+      if (isAsset) {
+        record.name = requiredString_(record.name, 'Nama barang', 180);
+        record.category = requiredString_(record.category, 'Kategori barang', 80);
+        if (['Komputer', 'Alat praktik', 'Mesin', 'Perangkat kantor', 'Perlengkapan'].indexOf(record.category) === -1) {
+          throw apiError_('VALIDATION_ERROR', 'Kategori inventaris tidak valid.');
+        }
+        record.workshop = requiredString_(record.workshop, 'Lokasi bengkel / lab / ruang', 160);
+        record.source = requiredString_(record.source, 'Asal / sumber barang', 180);
+        const receivedAt = requiredString_(record.receivedAt, 'Tanggal barang masuk', 10);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(receivedAt) ||
+            isNaN(new Date(receivedAt + 'T00:00:00Z').getTime()) ||
+            new Date(receivedAt + 'T00:00:00Z').toISOString().slice(0, 10) !== receivedAt) {
+          throw apiError_('VALIDATION_ERROR', 'Tanggal barang masuk tidak valid.');
+        }
+        record.receivedAt = receivedAt;
+        if (record.checkedAt) {
+          const checkedAt = String(record.checkedAt).trim();
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(checkedAt) ||
+              isNaN(new Date(checkedAt + 'T00:00:00Z').getTime()) ||
+              new Date(checkedAt + 'T00:00:00Z').toISOString().slice(0, 10) !== checkedAt) {
+            throw apiError_('VALIDATION_ERROR', 'Tanggal pemeriksaan inventaris tidak valid.');
+          }
+          record.checkedAt = checkedAt;
+        }
+      } else {
+        record.title = requiredString_(record.title, 'Judul buku', 240);
+        record.subject = requiredString_(record.subject, 'Mata pelajaran', 160);
+      }
+      const quantity = Number(record.quantity);
+      if (!isFinite(quantity) || quantity < 0 || Math.floor(quantity) !== quantity) {
+        throw apiError_('VALIDATION_ERROR', isAsset ? 'Jumlah inventaris harus berupa bilangan bulat minimal 0.' : 'Jumlah buku harus berupa bilangan bulat minimal 0.');
+      }
+      record.quantity = quantity;
+      const duplicateCode = getRows_('DataSIAKAD').some(function (row) {
+        if (String(row.moduleKey || '') !== access.key || String(row.recordId || '') === recordId) return false;
+        const item = parseSIAKADPayload_(row);
+        return String(item.code || '').trim().toLowerCase() === record.code.toLowerCase();
+      });
+      if (duplicateCode) {
+        throw apiError_('VALIDATION_ERROR', (isAsset ? 'Kode inventaris' : 'Kode buku') + ' sudah digunakan pada data lain.');
+      }
+      if (isAsset && record.condition && ['Baik', 'Perlu Perbaikan', 'Rusak'].indexOf(String(record.condition)) === -1) {
+        throw apiError_('VALIDATION_ERROR', 'Kondisi inventaris tidak valid.');
+      }
+      if (!isAsset && record.condition && ['Baik', 'Perlu Perbaikan', 'Rusak'].indexOf(String(record.condition)) === -1) {
+        throw apiError_('VALIDATION_ERROR', 'Kondisi buku tidak valid.');
+      }
+    }
+    if (access.key === 'stafftu.roomBookings') {
+      const bookingDate = requiredString_(record.date, 'Tanggal peminjaman', 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(bookingDate) ||
+          isNaN(new Date(bookingDate + 'T00:00:00Z').getTime()) ||
+          new Date(bookingDate + 'T00:00:00Z').toISOString().slice(0, 10) !== bookingDate) {
+        throw apiError_('VALIDATION_ERROR', 'Tanggal peminjaman ruangan tidak valid.');
+      }
+      record.date = bookingDate;
+      record.room = requiredString_(record.room, 'Ruangan', 100);
+      record.requester = requiredString_(record.requester, 'Peminjam / penanggung jawab', 160);
+      record.activity = requiredString_(record.activity, 'Kegiatan', 300);
+      const startTime = String(record.startTime || '').trim();
+      const endTime = String(record.endTime || '').trim();
+      const validTime = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+      if (!validTime.test(startTime) || !validTime.test(endTime) || startTime >= endTime) {
+        throw apiError_('VALIDATION_ERROR', 'Jam peminjaman tidak valid. Jam selesai harus setelah jam mulai.');
+      }
+      record.startTime = startTime;
+      record.endTime = endTime;
+      record.status = String(record.status || (existing ? parseSIAKADPayload_(existing).status : 'Menunggu Persetujuan')).trim();
+      if (['Menunggu Persetujuan', 'Disetujui', 'Ditolak'].indexOf(record.status) === -1) {
+        throw apiError_('VALIDATION_ERROR', 'Status peminjaman ruangan tidak valid.');
+      }
+      if (record.status !== 'Ditolak') {
+        const overlapping = getRows_('DataSIAKAD').filter(function (row) {
+          return String(row.moduleKey || '') === 'stafftu.roomBookings' &&
+            String(row.recordId || '') !== recordId;
+        }).map(parseSIAKADPayload_).some(function (item) {
+          if (String(item.date || '') !== bookingDate ||
+              String(item.room || '').trim().toLowerCase() !== record.room.trim().toLowerCase() ||
+              String(item.status || '') === 'Ditolak') return false;
+          const otherStart = String(item.startTime || '').trim();
+          const otherEnd = String(item.endTime || '').trim();
+          if (!validTime.test(otherStart) || !validTime.test(otherEnd) || otherStart >= otherEnd) {
+            throw apiError_('DATA_INCONSISTENT', 'Jadwal ruangan lain pada tanggal yang sama memiliki waktu tidak valid. Periksa data peminjaman sebelum menyimpan.');
+          }
+          return startTime < otherEnd && endTime > otherStart;
+        });
+        if (overlapping) {
+          throw apiError_('CONFLICT', 'Ruangan sudah memiliki jadwal peminjaman yang bertabrakan pada tanggal dan rentang waktu tersebut.');
+        }
+      }
+    }
+    if (access.key === 'presensi.sessions' && !isAdmin && roles.indexOf('WAKA_KURIKULUM') === -1) {
+      const assignedUsername = String(user.username || '').trim().toLowerCase();
+      if (String(record.target || '') !== 'SISWA' || !hasActivePiketAssignment_(assignedUsername, user.userId, new Date())) {
+        throw apiError_('FORBIDDEN', 'Hanya Guru Piket yang sedang bertugas dapat mengelola sesi QR siswa.');
+      }
+      if (existing) {
+        const previousSession = parseSIAKADPayload_(existing);
+        const immutableFields = ['id', 'sessionId', 'nonce', 'target', 'action', 'createdAt', 'expiresAt', 'createdBy'];
+        const changedSessionFields = immutableFields.some(function (field) {
+          return JSON.stringify(record[field]) !== JSON.stringify(previousSession[field]);
+        });
+        if (String(previousSession.createdBy || '') !== String(user.userId || '') ||
+            String(previousSession.status || '').toUpperCase() !== 'AKTIF' ||
+            String(record.status || '').toUpperCase() !== 'DITUTUP' ||
+            changedSessionFields) {
+          throw apiError_('FORBIDDEN', 'Guru Piket hanya dapat menutup sesi QR siswa miliknya sendiri yang masih aktif.');
+        }
+        record.closedAt = nowIso_();
+      } else {
+        const sessionId = requiredString_(record.sessionId, 'ID sesi QR', 160);
+        const nonce = String(record.nonce || '').trim();
+        const action = String(record.action || '').toUpperCase();
+        if (sessionId !== record.id || !/^[a-f0-9]{32}$/i.test(nonce) ||
+            ['MASUK', 'PULANG'].indexOf(action) === -1 ||
+            String(record.status || '').toUpperCase() !== 'AKTIF') {
+          throw apiError_('VALIDATION_ERROR', 'Data sesi QR siswa tidak valid.');
+        }
+        record.sessionId = sessionId;
+        record.nonce = nonce;
+        record.action = action;
+        record.status = 'AKTIF';
+        record.createdBy = user.userId;
+        record.createdAt = nowIso_();
+        record.expiresAt = Date.now() + (2 * 60 * 60 * 1000);
+      }
+    }
+    if (access.key === 'presensi.piketAssignments') {
+      const assignedUsername = requiredString_(record.username, 'Username Guru Piket', 100).toLowerCase();
+      const assignedEmployee = getRows_('Users').find(function (item) {
+        return String(item.username || '').trim().toLowerCase() === assignedUsername;
+      });
+      if (!assignedEmployee || !toBoolean_(assignedEmployee.isActive)) {
+        throw apiError_('NOT_FOUND', 'Akun Guru Piket tidak ditemukan atau sudah nonaktif.');
+      }
+      const assignedRoles = normalizeRoleList_(assignedEmployee.roles);
+      const eligibleRoles = [
+        'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'WAKA_KURIKULUM',
+        'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'KAPROG'
+      ];
+      if (!eligibleRoles.some(function (role) { return assignedRoles.indexOf(role) !== -1; })) {
+        throw apiError_('VALIDATION_ERROR', 'Penugasan Guru Piket hanya dapat diberikan kepada akun guru/GTK pengajar yang aktif.');
+      }
+      const dutyDate = String(record.date || '').trim();
+      if (dutyDate !== 'ALL') {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(dutyDate)) {
+          throw apiError_('VALIDATION_ERROR', 'Tanggal Guru Piket harus menggunakan format kalender yang valid.');
+        }
+        const dutyDateValue = new Date(dutyDate + 'T12:00:00');
+        if (isNaN(dutyDateValue.getTime()) ||
+            Utilities.formatDate(dutyDateValue, Session.getScriptTimeZone(), 'yyyy-MM-dd') !== dutyDate) {
+          throw apiError_('VALIDATION_ERROR', 'Tanggal Guru Piket tidak valid pada kalender.');
+        }
+      }
+      const startTime = String(record.startTime || '').trim();
+      const endTime = String(record.endTime || '').trim();
+      const validTime = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+      if (!validTime.test(startTime) || !validTime.test(endTime) || startTime >= endTime) {
+        throw apiError_('VALIDATION_ERROR', 'Rentang jam Guru Piket tidak valid. Jam selesai harus setelah jam mulai.');
+      }
+      const dutyStatus = String(record.status || 'Aktif').trim();
+      if (['Aktif', 'Nonaktif'].indexOf(dutyStatus) === -1) {
+        throw apiError_('VALIDATION_ERROR', 'Status penugasan Guru Piket tidak valid.');
+      }
+      if (dutyStatus === 'Aktif') {
+        const duplicateDuty = getRows_('DataSIAKAD').filter(function (row) {
+          return String(row.moduleKey || '') === 'presensi.piketAssignments' &&
+            String(row.recordId || '') !== recordId;
+        }).map(parseSIAKADPayload_).some(function (item) {
+          const assignedUserId = String(item.teacherUserId || '').trim();
+          const sameTeacher = assignedUserId
+            ? assignedUserId === String(assignedEmployee.userId || '')
+            : String(item.username || '').trim().toLowerCase() === assignedUsername;
+          const activeDuty = String(item.status || '') === 'Aktif';
+          const datesOverlap = String(item.date || '') === 'ALL' || dutyDate === 'ALL' ||
+            String(item.date || '') === dutyDate;
+          return sameTeacher && activeDuty && datesOverlap;
+        });
+        if (duplicateDuty) {
+          throw apiError_('CONFLICT', 'Guru tersebut sudah memiliki penugasan piket aktif pada tanggal yang sama atau mencakup tanggal tersebut.');
+        }
+      }
+      record.username = assignedUsername;
+      record.teacherUserId = String(assignedEmployee.userId || '');
+      record.fullName = String(assignedEmployee.fullName || assignedEmployee.username || assignedUsername);
+      record.status = dutyStatus;
+      record.assignedBy = user.fullName || user.username;
+      record.createdAt = existing ? String(parseSIAKADPayload_(existing).createdAt || nowIso_()) : nowIso_();
+    }
+    if (access.key === 'presensi.requests' && !isAdmin) {
+      const protectedReviewFields = ['reviewedAt', 'reviewedBy', 'reviewNote'];
+      if (existing) {
+        const previousRequest = parseSIAKADPayload_(existing);
+        const previousPersonId = String(previousRequest.personId || '').trim();
+        const previousCreator = String(existing.createdBy || '').trim();
+        const ownerScope = getAttendanceOwnerScope_(user, roles);
+        const previousOwnerMatches = previousPersonId
+          ? isAttendanceRecordOwnedByUser_(previousRequest, ownerScope)
+          : previousCreator
+            ? Boolean(user.userId) && previousCreator === String(user.userId)
+            : isAttendanceRecordOwnedByUser_(previousRequest, ownerScope);
+        if (!previousOwnerMatches) {
+          throw apiError_('FORBIDDEN', 'Pengajuan presensi hanya dapat diubah oleh pemilik identitas Siswa/Pegawai yang tercatat.');
+        }
+        if (String(record.status || '') !== String(previousRequest.status || '')) {
+          throw apiError_('FORBIDDEN', 'Status pengajuan hanya dapat diubah oleh petugas verifikasi.');
+        }
+        const changedReviewMetadata = protectedReviewFields.some(function (field) {
+          return JSON.stringify(record[field]) !== JSON.stringify(previousRequest[field]);
+        });
+        // Username mengikuti akun yang terautentikasi. Identitas subjek dan
+        // cakupan pengajuan tetap immutable; perubahan username tidak memindahkan pemilik.
+        const immutableRequestFields = ['personType', 'personId', 'personName', 'nis', 'classId', 'className', 'type', 'date', 'createdAt', 'submittedAt', 'createdBy'];
+        const changedIdentityOrScope = immutableRequestFields.some(function (field) {
+          return Object.prototype.hasOwnProperty.call(record, field) &&
+            JSON.stringify(record[field]) !== JSON.stringify(previousRequest[field]);
+        });
+        if (changedIdentityOrScope) {
+          throw apiError_('FORBIDDEN', 'Identitas, jenis, kelas, dan tanggal pengajuan tidak dapat diubah setelah dikirim.');
+        }
+        if (changedReviewMetadata) {
+          throw apiError_('FORBIDDEN', 'Pemilik pengajuan tidak dapat mengubah catatan atau metadata verifikasi.');
+        }
+      } else {
+        const initialStatus = String(record.status || '').trim();
+        if (initialStatus !== 'Menunggu Verifikasi' ||
+            protectedReviewFields.some(function (field) { return record[field] !== undefined && record[field] !== null && record[field] !== ''; })) {
+          throw apiError_('FORBIDDEN', 'Pengajuan baru harus berstatus Menunggu Verifikasi dan tidak dapat membawa metadata keputusan.');
+        }
+      }
+    }
+    if (access.key === 'stafftu.mutations') {
+      const date = requiredString_(record.date, 'Tanggal', 20);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+          isNaN(new Date(date + 'T00:00:00Z').getTime()) ||
+          new Date(date + 'T00:00:00Z').toISOString().slice(0, 10) !== date) {
+        throw apiError_('VALIDATION_ERROR', 'Tanggal pencatatan tidak valid.');
+      }
+      const rawType = requiredString_(record.type, 'Jenis pencatatan', 40);
+      const typeAliases = {
+        'murid baru': 'Murid Baru',
+        'pindah masuk': 'Pindah Masuk',
+        'mutasi masuk': 'Pindah Masuk',
+        'pindah keluar': 'Pindah Keluar',
+        'mutasi keluar': 'Pindah Keluar',
+        'keluar sekolah': 'Keluar Sekolah',
+        'keluar / lulus': 'Keluar Sekolah',
+        'keluar / do': 'Keluar Sekolah',
+        'keluar / drop out': 'Keluar Sekolah'
+      };
+      const type = typeAliases[rawType.toLocaleLowerCase('id-ID')] || rawType;
+      if (['Murid Baru', 'Pindah Masuk', 'Pindah Keluar', 'Keluar Sekolah'].indexOf(type) === -1) {
+        throw apiError_('VALIDATION_ERROR', 'Jenis pencatatan siswa tidak dikenal.');
+      }
+      const studentName = requiredString_(record.student || record.studentName, 'Nama siswa', 160);
+      const cleaned = {
+        id: record.id,
+        date: date,
+        type: type,
+        student: studentName,
+        studentName: studentName,
+        nis: String(record.nis || '').trim().slice(0, 40),
+        className: String(record.className || '').trim().slice(0, 120),
+        destination: String(record.destination || '').trim().slice(0, 300),
+        reason: String(record.reason || '').trim().slice(0, 2000)
+      };
+      Object.keys(record).forEach(function (key) { delete record[key]; });
+      Object.assign(record, cleaned);
+    }
+    if (access.key === 'stafftu.applicants') {
+      const allowedStatuses = ['Perlu Dilengkapi', 'Menunggu Persetujuan Kepala TU', 'Siap Diajukan', 'Disetujui', 'Ditolak'];
+      const nextStatus = String(record.status || '').trim();
+      if (nextStatus && allowedStatuses.indexOf(nextStatus) === -1) {
+        throw apiError_('VALIDATION_ERROR', 'Status pendaftar tidak dikenal.');
+      }
+      if (existing) {
+        const previousApplicant = parseSIAKADPayload_(existing);
+        const previousStatus = String(previousApplicant.status || '').trim();
+        const isHeadTu = roles.indexOf('KEPALA_TU') !== -1 && roles.indexOf('ADMIN') === -1;
+        const isOwnStaffTuSubmission = isHeadTu && roles.indexOf('STAF_TU') !== -1 &&
+          String(existing.createdBy || '') === String(user.userId || '');
+        if (isHeadTu && !isOwnStaffTuSubmission) {
+          // Kepala TU dapat memutuskan pengajuan akun lain, tetapi tidak boleh
+          // memutuskan pengajuan sendiri meskipun juga memegang role Staf TU.
+          if (String(existing.createdBy || '') &&
+              String(existing.createdBy || '') === String(user.userId || '')) {
+            throw apiError_('FORBIDDEN', 'Akun yang mengajukan pendaftar tidak dapat memutuskan pengajuan SPMB yang sama.');
+          }
+          if (['Menunggu Persetujuan Kepala TU', 'Siap Diajukan'].indexOf(previousStatus) === -1 ||
+              ['Disetujui', 'Ditolak', 'Perlu Dilengkapi'].indexOf(nextStatus) === -1 ||
+              nextStatus === previousStatus) {
+            throw apiError_('FORBIDDEN', 'Kepala TU hanya dapat memutuskan pendaftar yang sudah masuk antrean persetujuan.');
+          }
+          record.decidedAt = nowIso_();
+          record.decidedBy = user.fullName || user.username || user.userId;
+          record.approvalNote = String(record.approvalNote || '').trim().slice(0, 2000);
+          if (['Ditolak', 'Perlu Dilengkapi'].indexOf(nextStatus) !== -1 && !record.approvalNote) {
+            throw apiError_('VALIDATION_ERROR', 'Catatan wajib diisi untuk penolakan atau permintaan perbaikan SPMB.');
+          }
+          const editableDecisionFields = ['status', 'approvalNote', 'decidedAt', 'decidedBy'];
+          const allApplicantKeys = Object.keys(previousApplicant).concat(Object.keys(record)).filter(function (key, index, list) {
+            return list.indexOf(key) === index;
+          });
+          const changedOutsideDecision = allApplicantKeys.some(function (key) {
+            return editableDecisionFields.indexOf(key) === -1 &&
+              JSON.stringify(previousApplicant[key]) !== JSON.stringify(record[key]);
+          });
+          if (changedOutsideDecision) {
+            throw apiError_('FORBIDDEN', 'Kepala TU hanya dapat mengubah keputusan dan catatan verifikasi SPMB, bukan data pendaftar atau berkasnya.');
+          }
+        } else if (roles.indexOf('ADMIN') === -1 && roles.indexOf('STAF_TU') !== -1 &&
+            ['Menunggu Persetujuan Kepala TU', 'Disetujui', 'Ditolak'].indexOf(previousStatus) !== -1) {
+          throw apiError_('FORBIDDEN', 'Data pendaftar yang sedang menunggu keputusan atau sudah diputuskan tidak dapat diubah oleh Staf TU. Jika perlu perbaikan, minta Kepala TU mengembalikan pendaftar ke status Perlu Dilengkapi.');
+        } else if (roles.indexOf('ADMIN') === -1 && roles.indexOf('STAF_TU') !== -1 && previousStatus === 'Siap Diajukan') {
+          const submissionFields = ['status', 'approvalNote'];
+          const applicantKeys = Object.keys(previousApplicant).concat(Object.keys(record)).filter(function (key, index, list) {
+            return list.indexOf(key) === index;
+          });
+          const changedOutsideSubmission = applicantKeys.some(function (key) {
+            return submissionFields.indexOf(key) === -1 &&
+              JSON.stringify(previousApplicant[key]) !== JSON.stringify(record[key]);
+          });
+          if (nextStatus !== 'Menunggu Persetujuan Kepala TU' || changedOutsideSubmission) {
+            throw apiError_('FORBIDDEN', 'Pendaftar yang siap diajukan hanya dapat dikirim ke antrean persetujuan Kepala TU tanpa mengubah identitas atau berkas.');
+          }
+        } else if (nextStatus && nextStatus !== previousStatus && roles.indexOf('ADMIN') === -1) {
+          const isStaffTuSubmission = roles.indexOf('STAF_TU') !== -1 &&
+            ['Menunggu Persetujuan Kepala TU', 'Siap Diajukan'].indexOf(nextStatus) !== -1;
+          if (['Disetujui', 'Ditolak'].indexOf(nextStatus) !== -1) {
+            throw apiError_('FORBIDDEN', 'Keputusan verifikasi SPMB hanya dapat diberikan oleh Kepala TU.');
+          }
+          if (!isStaffTuSubmission) {
+            throw apiError_('FORBIDDEN', 'Perubahan status SPMB tidak diizinkan untuk peran ini.');
+          }
+        }
+      } else if (roles.indexOf('ADMIN') === -1 && roles.indexOf('STAF_TU') !== -1 &&
+          ['Perlu Dilengkapi', 'Menunggu Persetujuan Kepala TU', 'Siap Diajukan'].indexOf(nextStatus) === -1) {
+        throw apiError_('FORBIDDEN', 'Staf TU hanya dapat mengirim pendaftar untuk verifikasi Kepala TU.');
+      } else if (roles.indexOf('KEPALA_TU') !== -1 && roles.indexOf('STAF_TU') === -1 &&
+          roles.indexOf('ADMIN') === -1) {
+        throw apiError_('FORBIDDEN', 'Kepala TU tidak dapat membuat data pendaftar SPMB.');
+      }
+    }
+    if (access.key === 'stafftu.applicants' && existing) {
+      const previousApplicant = parseSIAKADPayload_(existing);
+      if (String(previousApplicant.status || '').trim().toLowerCase() === 'diterima') {
+        throw apiError_('FORBIDDEN', 'Data pendaftar yang sudah diterima hanya dapat diubah melalui proses administrasi master siswa.');
+      }
+      if (record.docs && toBoolean_(record.docs.photo)) {
+        if (record.docFiles && record.docFiles.photo && record.docFiles.photo.fileId) {
+          assertStaffTuPhotoUpload_(record.docFiles.photo);
+        } else if (!toBoolean_(previousApplicant.docs && previousApplicant.docs.photo)) {
+          throw apiError_('VALIDATION_ERROR', 'Pas foto harus diunggah ke Google Drive sebelum checklist dinyatakan lengkap.');
+        }
+      }
+    } else if (access.key === 'stafftu.applicants' && record.docs && toBoolean_(record.docs.photo)) {
+      if (!record.docFiles || !record.docFiles.photo || !record.docFiles.photo.fileId) {
+        throw apiError_('VALIDATION_ERROR', 'Pas foto harus diunggah ke Google Drive sebelum checklist dinyatakan lengkap.');
+      }
+      assertStaffTuPhotoUpload_(record.docFiles.photo);
+    }
+    if (access.key === 'stafftu.tasks' && access.roles.indexOf('STAF_TU') !== -1 && access.roles.indexOf('KEPALA_TU') === -1 && access.roles.indexOf('ADMIN') === -1) {
+      if (!existing) throw apiError_('FORBIDDEN', 'Staf TU hanya dapat memperbarui tugas yang sudah diberikan Kepala TU.');
+      const previous = parseSIAKADPayload_(existing);
+      const editable = ['status', 'updatedAt', 'lastUpdatedBy', 'workNote', 'completionNote', 'submissionNote'];
+      const allKeys = Object.keys(previous).concat(Object.keys(record)).filter(function (key, index, list) { return list.indexOf(key) === index; });
+      const changedForbidden = allKeys.some(function (key) {
+        return editable.indexOf(key) === -1 && JSON.stringify(previous[key]) !== JSON.stringify(record[key]);
+      });
+      if (changedForbidden) throw apiError_('FORBIDDEN', 'Staf TU hanya dapat memperbarui progres dan catatan penyelesaian tugas.');
+      const previousStatus = String(previous.status || '').trim();
+      const nextStatus = String(record.status || '').trim();
+      const staffTransitions = {
+        'Ditugaskan': ['Berjalan'],
+        'Berjalan': ['Menunggu Pemeriksaan'],
+        'Revisi': ['Menunggu Pemeriksaan'],
+        'Menunggu Pemeriksaan': [],
+        'Selesai': [],
+        'Dibatalkan': []
+      };
+      const headTransitions = {
+        'Ditugaskan': ['Dibatalkan'],
+        'Berjalan': ['Dibatalkan'],
+        'Revisi': ['Dibatalkan'],
+        'Menunggu Pemeriksaan': ['Revisi', 'Selesai'],
+        'Selesai': [],
+        'Dibatalkan': []
+      };
+      const isStaffOnly = access.roles.indexOf('STAF_TU') !== -1 && access.roles.indexOf('KEPALA_TU') === -1;
+      const transitions = isStaffOnly ? staffTransitions : headTransitions;
+      if (!Object.prototype.hasOwnProperty.call(transitions, previousStatus) ||
+          (nextStatus !== previousStatus && transitions[previousStatus].indexOf(nextStatus) === -1)) {
+        throw apiError_('FORBIDDEN', isStaffOnly
+          ? 'Perubahan status tugas tidak sesuai alur Staf TU.'
+          : 'Perubahan status tugas tidak sesuai alur persetujuan Kepala TU.');
+      }
+      record.updatedAt = nowIso_();
+      record.lastUpdatedBy = String(user.fullName || user.username || user.userId || '').slice(0, 160);
+    }
+    if (access.key === 'stafftu.tasks' &&
+        access.roles.indexOf('KEPALA_TU') !== -1 &&
+        access.roles.indexOf('ADMIN') === -1) {
+      if (existing) {
+        const previous = parseSIAKADPayload_(existing);
+        const editable = ['status', 'updatedAt', 'lastUpdatedBy'];
+        const allKeys = Object.keys(previous).concat(Object.keys(record)).filter(function (key, index, list) {
+          return list.indexOf(key) === index;
+        });
+        const changedForbidden = allKeys.some(function (key) {
+          return editable.indexOf(key) === -1 && JSON.stringify(previous[key]) !== JSON.stringify(record[key]);
+        });
+        if (changedForbidden) {
+          throw apiError_('FORBIDDEN', 'Kepala TU hanya dapat memperbarui status tugas, bukan mengubah isi atau penugasan.');
+        }
+        const previousStatus = String(previous.status || '').trim();
+        const nextStatus = String(record.status || '').trim();
+        const headTransitions = {
+          'Ditugaskan': ['Dibatalkan'],
+          'Berjalan': ['Dibatalkan'],
+          'Revisi': ['Dibatalkan'],
+          'Menunggu Pemeriksaan': ['Revisi', 'Selesai'],
+          'Selesai': [],
+          'Dibatalkan': []
+        };
+        if (!Object.prototype.hasOwnProperty.call(headTransitions, previousStatus) ||
+            (nextStatus !== previousStatus && headTransitions[previousStatus].indexOf(nextStatus) === -1)) {
+          throw apiError_('FORBIDDEN', 'Perubahan status tugas tidak sesuai alur persetujuan Kepala TU.');
+        }
+      } else {
+        if (String(record.status || '').trim() !== 'Ditugaskan') {
+          throw apiError_('VALIDATION_ERROR', 'Tugas baru dari Kepala TU harus dimulai dengan status Ditugaskan.');
+        }
+        record.title = requiredString_(record.title, 'Judul tugas', 200);
+        record.assignee = requiredString_(record.assignee, 'Penanggung jawab tugas', 160);
+        record.due = requiredString_(record.due, 'Tenggat tugas', 20);
+        record.assignedBy = String(user.fullName || user.username || 'Kepala TU').slice(0, 160);
+        record.createdAt = nowIso_();
+      }
+      record.updatedAt = nowIso_();
+      record.lastUpdatedBy = String(user.fullName || user.username || user.userId || '').slice(0, 160);
+    }
+    const payloadJson = JSON.stringify(record);
+    if (payloadJson.length > 40000) throw apiError_('PAYLOAD_TOO_LARGE', 'Satu data modul maksimal 40 KB. Simpan berkas di Drive dan tautkan ID/URL-nya.');
+    const now = nowIso_();
+    if (existing) {
+      const next = Object.assign({}, existing, { payloadJson: payloadJson, updatedAt: now, updatedBy: user.userId });
+      writeRecord_('DataSIAKAD', existing._rowNumber, next);
+    } else {
+      appendRecords_('DataSIAKAD', [{
+        recordId: recordId, moduleKey: access.key, payloadJson: payloadJson,
+        createdAt: now, createdBy: user.userId, updatedAt: now, updatedBy: user.userId
+      }]);
+    }
+    try { addLog_(user, existing ? 'UPDATE' : 'CREATE', 'DataSIAKAD:' + access.key, record.id, {}); } catch (error) { console.warn('Audit log DataSIAKAD tidak berhasil ditulis.'); }
+    return { moduleKey: access.key, record: record };
+  });
+}
+
+function deleteSIAKADRecord_(data, user) {
+  const access = getSIAKADModulePolicy_(data.moduleKey, user, 'write');
+  const id = requiredString_(data.id, 'ID data', 160);
+  const roles = access.roles;
+  if (access.key === 'hubin.monitorings' && roles.indexOf('GURU_MAPEL') !== -1 && roles.indexOf('ADMIN') === -1 && roles.indexOf('WAKASEK_HUBIN') === -1) {
+    throw apiError_('FORBIDDEN', 'Guru pembimbing dapat memperbarui monitoring kelas penugasannya, tetapi tidak dapat menghapus riwayat monitoring.');
+  }
+  if (access.key === 'presensi.audit') {
+    throw apiError_('FORBIDDEN', 'Catatan audit presensi bersifat permanen dan tidak dapat dihapus melalui API modul.');
+  }
+  if (access.key === 'presensi.records' && roles.indexOf('ADMIN') === -1) {
+    throw apiError_('FORBIDDEN', 'Riwayat presensi hanya dapat dikoreksi melalui alur resmi; penghapusan langsung memerlukan Admin.');
+  }
+  if (access.key === 'presensi.sessions' && roles.indexOf('ADMIN') === -1) {
+    throw apiError_('FORBIDDEN', 'Sesi QR merupakan riwayat presensi dan tidak dapat dihapus oleh role petugas. Gunakan aksi tutup sesi agar riwayat tetap tersimpan.');
+  }
+  // Profil GTK yang terhubung ke akun, riwayat penerimaan, dan arsip siswa
+  // merupakan data induk/audit. Penghapusannya hanya boleh dilakukan Admin.
+  if (['stafftu.gtkProfiles', 'stafftu.applicants', 'stafftu.documents', 'stafftu.attendance', 'stafftu.assets', 'stafftu.roomBookings', 'stafftu.books', 'stafftu.letters'].indexOf(access.key) !== -1 &&
+      access.roles.indexOf('ADMIN') === -1) {
+    throw apiError_('FORBIDDEN', 'Data induk dan arsip administrasi, termasuk presensi, inventaris, peminjaman ruangan, buku pelajaran, serta surat masuk/keluar, tidak dapat dihapus oleh role ini. Gunakan proses koreksi atau pembaruan status agar riwayat tetap utuh.');
+  }
+  if (access.key === 'stafftu.tasks' && access.roles.indexOf('ADMIN') === -1) {
+    throw apiError_('FORBIDDEN', 'Riwayat tugas Kepala TU tidak dapat dihapus. Gunakan perubahan status atau pembatalan agar jejak pekerjaan tetap tersimpan.');
+  }
+  const preserveHistoryModules = [
+    'bendahara.finance', 'bendahara.payroll',
+    'kepalatu.workspace', 'kepalasekolah.documents',
+    'wakakur.agenda', 'wakakur.attendanceRules',
+    'presensi.config', 'presensi.pklSites', 'presensi.requests',
+    'siswa.pklJournal', 'siswa.learningSubmissions',
+    'wakasis.discipline', 'wakasis.extracurricular', 'wakasis.applicants',
+    'hubin.mentorAssignments', 'hubin.placements', 'hubin.alumni', 'hubin.partners',
+    'hubin.monitorings', 'hubin.jobs', 'hubin.jobFairs', 'hubin.agreements',
+    'hubin.pklAdmin', 'hubin.synchronizations', 'hubin.proposals', 'hubin.tefa',
+    'hubin.programs',
+    'kaprog.workshopAssets', 'kaprog.procurements', 'kaprog.sops',
+    'kaprog.maintenance', 'kaprog.orders',
+    'bk.guidance', 'bk.counseling', 'bk.points', 'bk.warnings'
+  ];
+  if (preserveHistoryModules.indexOf(access.key) !== -1 && access.roles.indexOf('ADMIN') === -1) {
+    throw apiError_('FORBIDDEN', 'Data modul ini tidak dapat dihapus melalui API. Gunakan pembaruan atau perubahan status agar riwayat tetap tersimpan.');
+  }
+  return withWriteLock_(function () {
+    const recordId = access.key + '::' + id;
+    const rows = getRows_('DataSIAKAD').filter(function (row) { return String(row.recordId) === recordId && String(row.moduleKey) === access.key; });
+    if (rows.length > 1) throw apiError_('DATA_INCONSISTENT', 'ID data modul terduplikasi.');
+    if (!rows.length) throw apiError_('NOT_FOUND', 'Data modul tidak ditemukan.');
+    const record = parseSIAKADPayload_(rows[0]);
+    const roles = access.roles;
+    const kaprogDeleteModules = ['hubin.placements', 'hubin.proposals'];
+    const hubinDeleteOverridesKaprogScope = hasUnscopedKaprogModuleAccess_(access.key, roles, 'write');
+    if (roles.indexOf('KAPROG') !== -1 && roles.indexOf('ADMIN') === -1 &&
+        !hubinDeleteOverridesKaprogScope &&
+        (access.key.indexOf('kaprog.') === 0 || kaprogDeleteModules.indexOf(access.key) !== -1)) {
+      const allowedIds = parseJsonArray_(user.jurusanIds).map(String);
+      const allowedCodes = getRows_('Jurusan').filter(function (major) {
+        return allowedIds.indexOf(String(major.jurusanId)) !== -1 && toBoolean_(major.isActive);
+      }).map(function (major) { return String(major.code || '').trim().toUpperCase(); });
+      if (allowedCodes.indexOf(String(record.program || '').trim().toUpperCase()) === -1) {
+        throw apiError_('FORBIDDEN', 'Kaprog hanya dapat menghapus data pada Program Keahlian yang ditetapkan Admin.');
+      }
+    }
+    if (roles.indexOf('ADMIN') === -1) {
+      if (access.key === 'presensi.requests') {
+        if (String(record.username || '').trim().toLowerCase() !== String(user.username || '').trim().toLowerCase()) throw apiError_('FORBIDDEN', 'Akun hanya dapat menghapus pengajuan miliknya sendiri.');
+        if (['Disetujui', 'Ditolak'].indexOf(String(record.status || '').trim()) !== -1) throw apiError_('FORBIDDEN', 'Pengajuan yang sudah diputuskan tidak dapat dihapus.');
+      } else if (access.key === 'siswa.pklJournal' || access.key === 'siswa.learningSubmissions') {
+        if (roles.indexOf('SISWA') === -1 || String(record.username || '').trim().toLowerCase() !== String(user.username || '').trim().toLowerCase()) throw apiError_('FORBIDDEN', 'Akun hanya dapat menghapus catatannya sendiri.');
+      } else if (access.key === 'siswa.learningMaterials') {
+        const recordTeacherUserId = String(record.teacherUserId || '').trim();
+        const belongsToTeacher = recordTeacherUserId
+          ? Boolean(user.userId) && recordTeacherUserId === String(user.userId)
+          : String(record.teacherUsername || '').trim().toLowerCase() === String(user.username || '').trim().toLowerCase();
+        if (roles.indexOf('GURU_MAPEL') === -1 || !belongsToTeacher) {
+          throw apiError_('FORBIDDEN', 'Guru hanya dapat menghapus materi miliknya sendiri.');
+        }
+      }
+    }
+    deleteRecord_('DataSIAKAD', rows[0]._rowNumber);
+    try { addLog_(user, 'DELETE', 'DataSIAKAD:' + access.key, id, {}); } catch (error) { console.warn('Audit log DataSIAKAD tidak berhasil ditulis.'); }
+    return { moduleKey: access.key, id: id, deleted: true };
+  });
+}
+
 function adminListEntity_(data) {
   const entity = String(data.entity || '');
   assertAdminEntity_(entity);
@@ -1841,6 +5398,10 @@ function adminUpdateEntity_(data, user) {
         }
       }
     }
+    if (entity === 'Siswa' && toBoolean_(current.isActive) && !toBoolean_(next.isActive) &&
+        normalizeRoleList_(user.roles).indexOf('ADMIN') === -1) {
+      throw apiError_('FORBIDDEN', 'Catatan Mutasi Siswa hanya bersifat administratif dan tidak mengubah status siswa. Perubahan status siswa aktif menjadi Nonaktif harus dilakukan Admin melalui pengelolaan data master.');
+    }
     if (entity === 'Siswa' && String(current.classId) !== String(next.classId)) {
       assertStudentClassChangeSafe_(id);
     }
@@ -1939,9 +5500,11 @@ function validateEntityRecord_(entity, record, existingId) {
       throw apiError_('VALIDATION_ERROR', 'Wali kelas harus merupakan pengguna dengan role WALI_KELAS.');
     }
   } else if (entity === 'Siswa') {
-    requiredString_(record.nis, 'NIS', 30);
-    requiredString_(record.fullName, 'Nama siswa', 150);
-    if (['L', 'P'].indexOf(String(record.gender || '').toUpperCase()) === -1) throw apiError_('VALIDATION_ERROR', 'Jenis kelamin harus L atau P.');
+    record.nis = requiredString_(record.nis, 'NIS', 30);
+    record.fullName = requiredString_(record.fullName, 'Nama siswa', 150).replace(/\s+/g, ' ');
+    record.gender = String(record.gender || '').trim().toUpperCase();
+    record.classId = requiredString_(record.classId, 'Kelas', 100);
+    if (['L', 'P'].indexOf(record.gender) === -1) throw apiError_('VALIDATION_ERROR', 'Jenis kelamin harus L atau P.');
     const studentClass = findUniqueEntityById_('Kelas', record.classId);
     if (!studentClass || (toBoolean_(record.isActive) && !toBoolean_(studentClass.isActive))) {
       throw apiError_('VALIDATION_ERROR', 'Siswa aktif harus ditempatkan pada kelas yang masih aktif.');
@@ -1980,8 +5543,9 @@ function assertUniqueEntity_(entity, record, existingId) {
   const fields = entity === 'Jurusan' ? ['code'] :
     entity === 'Siswa' ? ['nis'] : [];
   fields.forEach(function (field) {
+    const normalizedValue = String(record[field] === null || record[field] === undefined ? '' : record[field]).trim().toLowerCase();
     const duplicate = getRows_(entity).find(function (row) {
-      return String(row[field]).toLowerCase() === String(record[field]).toLowerCase() &&
+      return String(row[field] === null || row[field] === undefined ? '' : row[field]).trim().toLowerCase() === normalizedValue &&
         String(row[PRIMARY_KEYS[entity]]) !== String(existingId || '');
     });
     if (duplicate) throw apiError_('DUPLICATE', field + ' sudah digunakan.');
@@ -2019,6 +5583,29 @@ function assertStudentClassChangeSafe_(studentId) {
       return String(row.studentId) === String(studentId);
     });
   });
+  // Riwayat akademik SIAKAD juga harus tetap terikat pada kelas saat kejadian.
+  // Arsip dokumen siswa sengaja tidak dimasukkan karena bukan catatan akademik.
+  const siakadHistoryModules = {
+    'siswa.pklJournal': 'Jurnal PKL',
+    'siswa.learningSubmissions': 'Pengumpulan tugas',
+    'presensi.records': 'Riwayat presensi',
+    'presensi.requests': 'Pengajuan presensi'
+  };
+  const hasSiakadHistory = getRows_('DataSIAKAD').some(function (row) {
+    const moduleKey = String(row.moduleKey || '');
+    if (!siakadHistoryModules[moduleKey]) return false;
+    const payload = parseSIAKADPayload_(row);
+    if (moduleKey === 'presensi.requests') {
+      return String(payload.personType || '').toUpperCase() === 'SISWA' &&
+        String(payload.personId || '') === String(studentId);
+    }
+    if (moduleKey === 'presensi.records') {
+      return String(payload.personId || '') === String(studentId) &&
+        ['SISWA', 'MAPEL', 'PKL'].indexOf(String(payload.target || '').toUpperCase()) !== -1;
+    }
+    return String(payload.studentId || '') === String(studentId);
+  });
+  if (hasSiakadHistory) usedIn.push('DataSIAKAD (riwayat akademik SIAKAD)');
   if (usedIn.length) {
     throw apiError_(
       'STUDENT_TRANSFER_REQUIRES_HISTORY',
@@ -3158,7 +6745,7 @@ function getTeacherGradeList_(data, user) {
   getRows_('NilaiAsesmen').filter(function (row) {
     const student = studentById[String(row.studentId || '').trim()];
     return student && String(row.classId || '').trim() === String(student.classId || '').trim() && String(row.subjectId || '').trim() === subjectId &&
-      String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
+      String(row.academicYear || '').trim() === term.academicYear && String(row.semester || '').trim().toUpperCase() === term.semester;
   }).forEach(function (row) {
     const studentKey = String(row.studentId || '').trim();
     if (assessmentMap[studentKey]) {
@@ -3169,7 +6756,7 @@ function getTeacherGradeList_(data, user) {
   getRows_('Nilai').filter(function (row) {
     const student = studentById[String(row.studentId || '').trim()];
     return student && String(row.classId || '').trim() === String(student.classId || '').trim() && String(row.subjectId || '').trim() === subjectId &&
-      String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
+      String(row.academicYear || '').trim() === term.academicYear && String(row.semester || '').trim().toUpperCase() === term.semester;
   }).forEach(function (grade) {
     const studentKey = String(grade.studentId || '').trim();
     if (gradeMap[studentKey]) {
@@ -3401,7 +6988,7 @@ function saveTeacherGrade_(data, user) {
     if (!subject || !toBoolean_(subject.isActive)) throw apiError_('NOT_FOUND', 'Mata pelajaran tidak ditemukan atau tidak aktif.');
     const matchingGrades = getRows_('Nilai').filter(function (row) {
       return String(row.studentId) === studentId && String(row.subjectId) === subjectId && String(row.classId) === String(student.classId) &&
-        String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
+        String(row.academicYear || '').trim() === term.academicYear && String(row.semester || '').trim().toUpperCase() === term.semester;
     });
     if (matchingGrades.length > 1) {
       throw apiError_('DATA_INCONSISTENT', 'Ditemukan lebih dari satu data nilai untuk siswa, mapel, kelas, dan semester ini. Periksa sheet Nilai sebelum menyimpan.');
@@ -3978,7 +7565,7 @@ function getGradeCompleteness_(data, homeroomUser) {
   });
 
   const grades = getRows_('Nilai').filter(function (row) {
-    return String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
+    return String(row.academicYear || '').trim() === term.academicYear && String(row.semester || '').trim().toUpperCase() === term.semester;
   });
   const gradeByKey = Object.create(null);
   grades.forEach(function (grade) {
@@ -4094,15 +7681,15 @@ function getHomeroomDashboard_(data, user) {
   });
   const finalScores = finalGrades.map(function (row) { return Number(row.finalScore); });
   const attendanceRows = getRows_('Absensi').filter(function (row) {
-    return String(row.academicYear) === term.academicYear && String(row.semester) === term.semester &&
+    return String(row.academicYear || '').trim() === term.academicYear && String(row.semester || '').trim().toUpperCase() === term.semester &&
       Boolean(studentById[String(row.studentId || '').trim()]);
   });
   const extracurricularRows = getRows_('Ekskul').filter(function (row) {
-    return String(row.academicYear) === term.academicYear && String(row.semester) === term.semester &&
+    return String(row.academicYear || '').trim() === term.academicYear && String(row.semester || '').trim().toUpperCase() === term.semester &&
       Boolean(studentById[String(row.studentId || '').trim()]);
   });
   const p5Rows = getRows_('P5').filter(function (row) {
-    return String(row.academicYear) === term.academicYear && String(row.semester) === term.semester &&
+    return String(row.academicYear || '').trim() === term.academicYear && String(row.semester || '').trim().toUpperCase() === term.semester &&
       Boolean(studentById[String(row.studentId || '').trim()]);
   });
 
@@ -4451,7 +8038,7 @@ function generateHomeroomNarrative_(studentId, classId, term) {
   const student = findUniqueEntityById_('Siswa', studentId);
   const grades = getRows_('Nilai').filter(function (row) {
     return String(row.studentId) === studentId && String(row.classId) === classId &&
-      String(row.academicYear) === term.academicYear && String(row.semester) === term.semester &&
+      String(row.academicYear || '').trim() === term.academicYear && String(row.semester || '').trim().toUpperCase() === term.semester &&
       String(row.status || '').toUpperCase() === 'FINAL';
   }).map(function (row) { return Number(row.finalScore); }).filter(function (score) {
     return Number.isFinite(score) && score >= 0 && score <= 100;
@@ -4459,12 +8046,12 @@ function generateHomeroomNarrative_(studentId, classId, term) {
   const average = grades.length ? grades.reduce(function (sum, score) { return sum + score; }, 0) / grades.length : null;
   const attendanceRows = getRows_('Absensi').filter(function (row) {
     return String(row.studentId) === studentId && String(row.classId) === classId &&
-      String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
+      String(row.academicYear || '').trim() === term.academicYear && String(row.semester || '').trim().toUpperCase() === term.semester;
   });
   const alpha = attendanceRows.length ? Number(attendanceRows[0].alphaDays || 0) : 0;
   const p5Rows = getRows_('P5').filter(function (row) {
     return String(row.studentId) === studentId && String(row.classId) === classId &&
-      String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
+      String(row.academicYear || '').trim() === term.academicYear && String(row.semester || '').trim().toUpperCase() === term.semester;
   });
   const predicates = Object.create(null);
   p5Rows.forEach(function (row) {
@@ -4558,7 +8145,7 @@ function saveP5_(data, user) {
     } else {
       const sameTheme = getRows_('P5').filter(function (row) {
         return String(row.studentId) === studentId && String(row.classId) === classId &&
-          String(row.academicYear) === term.academicYear && String(row.semester) === term.semester &&
+          String(row.academicYear || '').trim() === term.academicYear && String(row.semester || '').trim().toUpperCase() === term.semester &&
           String(row.theme || '').trim().toLowerCase() === theme.toLowerCase();
       });
       if (sameTheme.length > 1) {
@@ -5059,7 +8646,7 @@ function buildStudentReport_(studentId, classId, term, owned, teacherPreviewOpti
   const teacherPreviewSubjectId = teacherPreviewOptions ? String(teacherPreviewOptions.subjectId || '') : '';
   const allStudentTermGrades = getRows_('Nilai').filter(function (row) {
     return String(row.studentId) === studentId && String(row.classId) === classId &&
-      String(row.academicYear) === term.academicYear && String(row.semester) === term.semester &&
+      String(row.academicYear || '').trim() === term.academicYear && String(row.semester || '').trim().toUpperCase() === term.semester &&
       (!teacherPreviewSubjectId || String(row.subjectId) === teacherPreviewSubjectId);
   });
   // Guru tetap dapat melihat baris mapelnya saat belum ada nilai yang disimpan,
@@ -5268,24 +8855,24 @@ function buildStudentReport_(studentId, classId, term, owned, teacherPreviewOpti
   });
   const matchingAttendance = getRows_('Absensi').filter(function (row) {
     return String(row.studentId) === studentId && String(row.classId) === classId &&
-      String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
+      String(row.academicYear || '').trim() === term.academicYear && String(row.semester || '').trim().toUpperCase() === term.semester;
   });
   if (matchingAttendance.length > 1) {
     throw apiError_('DATA_INCONSISTENT', 'Rapor tidak dapat dibuat karena ditemukan data absensi ganda untuk siswa ini. Periksa sheet Absensi.');
   }
   const attendance = matchingAttendance[0] || { sakitDays: 0, izinDays: 0, alphaDays: 0 };
   const extracurriculars = getRows_('Ekskul').filter(function (row) {
-    return String(row.studentId) === studentId && String(row.classId) === classId && String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
+    return String(row.studentId) === studentId && String(row.classId) === classId && String(row.academicYear || '').trim() === term.academicYear && String(row.semester || '').trim().toUpperCase() === term.semester;
   });
   const savedP5Themes = homeroomP5ThemeListFromValue_(getSettingsObject_()[homeroomP5ThemeSettingKey_(classId, term)] || '');
   const p5Records = getRows_('P5').filter(function (row) {
-    return String(row.studentId) === studentId && String(row.classId) === classId && String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
+    return String(row.studentId) === studentId && String(row.classId) === classId && String(row.academicYear || '').trim() === term.academicYear && String(row.semester || '').trim().toUpperCase() === term.semester;
   }).map(function (row) {
     return String(row.theme || '').trim() ? row : Object.assign({}, row, { theme: savedP5Themes[0] || '' });
   });
   const matchingNotes = getRows_('CatatanWali').filter(function (row) {
     return String(row.studentId) === studentId && String(row.classId) === classId &&
-      String(row.academicYear) === term.academicYear && String(row.semester) === term.semester;
+      String(row.academicYear || '').trim() === term.academicYear && String(row.semester || '').trim().toUpperCase() === term.semester;
   });
   if (matchingNotes.length > 1) {
     throw apiError_('DATA_INCONSISTENT', 'Rapor tidak dapat dibuat karena ditemukan catatan wali kelas ganda untuk siswa ini. Periksa sheet CatatanWali.');

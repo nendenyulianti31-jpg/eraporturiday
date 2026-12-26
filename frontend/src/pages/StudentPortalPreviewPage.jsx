@@ -1,23 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../AuthContext.jsx';
+import { api } from '../api.js';
+import { useSheetCollection } from '../utils/useSheetCollection.js';
 import {
   Bell, BookOpen, CalendarDays, CheckCircle2, ChevronRight, Clock3,
   CreditCard, FileText, GraduationCap, MapPin, ShieldCheck, TrendingUp,
   UserRound, Wallet, ClipboardList, Download, Send
 } from 'lucide-react';
-import { readLearningPreviewStore, saveLearningSubmission, learningPreviewUpdateEvent } from '../utils/learningPreviewStore.js';
 import AcademicCalendarMini from '../components/AcademicCalendarMini.jsx';
-
-const PKL_JOURNAL_STORAGE_KEY = 'siakad.student.pkl-journal.preview.v1';
-
-function readStudentPklJournal() {
-  try {
-    const rows = JSON.parse(window.localStorage.getItem(PKL_JOURNAL_STORAGE_KEY) || '[]');
-    return Array.isArray(rows) ? rows : [];
-  } catch {
-    return [];
-  }
-}
 
 const navItems = [
   { id: 'ringkasan', label: 'Ringkasan', icon: GraduationCap },
@@ -31,80 +21,6 @@ const navItems = [
 ];
 
 const weekDays = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat'];
-
-const timetable = {
-  Senin: [
-    ['07.00–08.30', 'Pemrograman Dasar', 'Lab Komputer 1', 'Bu Rina'],
-    ['08.30–10.00', 'Bahasa Indonesia', 'Ruang X-RPL.1', 'Pak Dedi'],
-    ['10.15–11.45', 'Informatika', 'Lab Komputer 1', 'Pak Arif'],
-    ['12.30–14.00', 'Pendidikan Pancasila', 'Ruang X-RPL.1', 'Bu Sari']
-  ],
-  Selasa: [
-    ['07.00–08.30', 'Matematika', 'Ruang X-RPL.1', 'Pak Budi'],
-    ['08.30–10.00', 'Dasar-Dasar Kejuruan', 'Lab Komputer 2', 'Bu Rina'],
-    ['10.15–11.45', 'Bahasa Inggris', 'Ruang X-RPL.1', 'Bu Maya'],
-    ['12.30–14.00', 'PJOK', 'Lapangan', 'Pak Andi']
-  ],
-  Rabu: [
-    ['07.00–08.30', 'Pemrograman Dasar', 'Lab Komputer 1', 'Bu Rina'],
-    ['08.30–10.00', 'Sejarah', 'Ruang X-RPL.1', 'Pak Dedi'],
-    ['10.15–11.45', 'Seni Budaya', 'Ruang X-RPL.1', 'Bu Sari'],
-    ['12.30–14.00', 'Dasar-Dasar Kejuruan', 'Lab Komputer 2', 'Bu Rina']
-  ],
-  Kamis: [
-    ['07.00–08.30', 'Matematika', 'Ruang X-RPL.1', 'Pak Budi'],
-    ['08.30–10.00', 'Pendidikan Agama', 'Ruang X-RPL.1', 'Ust. Rahmat'],
-    ['10.15–11.45', 'Bahasa Inggris', 'Ruang X-RPL.1', 'Bu Maya'],
-    ['12.30–14.00', 'Projek Kreatif', 'Lab Komputer 1', 'Pak Arif']
-  ],
-  Jumat: [
-    ['07.00–08.00', 'Pembiasaan & Literasi', 'Lapangan', 'Wali Kelas'],
-    ['08.00–09.30', 'Dasar-Dasar Kejuruan', 'Lab Komputer 2', 'Bu Rina'],
-    ['09.45–11.15', 'Bahasa Indonesia', 'Ruang X-RPL.1', 'Pak Dedi']
-  ]
-};
-
-const grades = [
-  { subject: 'Matematika', score: 88, status: 'Tuntas' },
-  { subject: 'Bahasa Indonesia', score: 86, status: 'Tuntas' },
-  { subject: 'Bahasa Inggris', score: 84, status: 'Tuntas' },
-  { subject: 'Pemrograman Dasar', score: 92, status: 'Tuntas' },
-  { subject: 'Dasar-Dasar Kejuruan', score: 89, status: 'Tuntas' },
-  { subject: 'Pendidikan Pancasila', score: 85, status: 'Tuntas' }
-];
-
-const announcements = [
-  {
-    id: 1,
-    category: 'Akademik',
-    date: '22 Desember 2026',
-    title: 'Pengingat pengumpulan tugas projek',
-    summary: 'Pastikan seluruh berkas projek sudah dikumpulkan melalui guru mata pelajaran.',
-    detail: 'Pengumpulan projek akhir semester dilakukan melalui guru mata pelajaran masing-masing. Periksa kembali nama file dan kelengkapan tugas sebelum dikirim. Siswa yang mengalami kendala dapat menghubungi guru pengampu.'
-  },
-  {
-    id: 2,
-    category: 'Kesiswaan',
-    date: '19 Desember 2026',
-    title: 'Informasi kegiatan Jumat Bersih',
-    summary: 'Setiap kelas membawa perlengkapan kebersihan sesuai pembagian wali kelas.',
-    detail: 'Kegiatan Jumat Bersih dilaksanakan bersama di lingkungan sekolah. Ketua kelas diminta mengoordinasikan perlengkapan dan pembagian area bersama wali kelas.'
-  },
-  {
-    id: 3,
-    category: 'Sekolah',
-    date: '16 Desember 2026',
-    title: 'Pembaruan kalender akademik',
-    summary: 'Periksa agenda sekolah dan tanggal penting pada kalender akademik.',
-    detail: 'Kalender akademik dapat berubah mengikuti kebijakan sekolah dan dinas pendidikan. Gunakan informasi kalender pada aplikasi sebagai rujukan terbaru dan perhatikan pengumuman perubahan.'
-  }
-];
-
-const payments = [
-  { name: 'SPP Desember 2026', due: '10 Desember 2026', amount: 'Rp150.000', status: 'Lunas' },
-  { name: 'Kegiatan Semester', due: '20 Desember 2026', amount: 'Rp75.000', status: 'Menunggu verifikasi' },
-  { name: 'SPP Januari 2027', due: '10 Januari 2027', amount: 'Rp150.000', status: 'Belum dibayar' }
-];
 
 function SectionTitle({ eyebrow, title, description, action }) {
   return (
@@ -152,30 +68,87 @@ function DataRow({ label, value }) {
 }
 
 export default function StudentPortalPreviewPage() {
-  const { user } = useAuth();
+  const { user, token } = useAuth();
   const accountRoles = Array.isArray(user?.roles) ? user.roles : [];
   const isAdminPreview = accountRoles.includes('ADMIN');
-  const studentName = user?.fullName || user?.name || user?.username || 'Peserta Didik';
-  const studentClass = user?.className || user?.class || user?.kelas || 'Kelas belum ditetapkan';
-  const studentNis = user?.nis || user?.NIS || 'Belum diisi';
-  const studentNisn = user?.nisn || user?.NISN || 'Belum diisi';
-  const studentBirthInfo = [user?.birthPlace || user?.birthplace, user?.birthDate || user?.tanggalLahir].filter(Boolean).join(', ') || 'Belum diisi';
-  const studentGender = ['P', 'PEREMPUAN', 'F', 'FEMALE'].includes(String(user?.gender || '').toUpperCase()) ? 'Perempuan'
-    : ['L', 'LAKI-LAKI', 'M', 'MALE'].includes(String(user?.gender || '').toUpperCase()) ? 'Laki-laki' : 'Belum diisi';
-  const studentProgram = user?.jurusanName || user?.programKeahlian || user?.majorName || 'Belum ditetapkan';
-  const homeroomTeacher = user?.homeroomTeacherName || user?.waliKelasName || 'Belum ditetapkan';
-  const activeStatus = user?.isActive === false ? 'Tidak aktif' : 'Aktif';
+  const [portalData, setPortalData] = useState({ profile: null, grades: [], schedules: [], announcements: [], payments: [], term: null });
+  const [portalLoading, setPortalLoading] = useState(true);
+  const [portalError, setPortalError] = useState('');
+  const [previewStudents, setPreviewStudents] = useState([]);
+  const [previewStudentId, setPreviewStudentId] = useState('');
+  const { items: learningMaterials, error: learningMaterialsError } = useSheetCollection('siswa.learningMaterials', token);
+  const { items: learningSubmissions, setItems: setLearningSubmissions, error: learningSubmissionsError } = useSheetCollection('siswa.learningSubmissions', token);
+  const { items: pklJournalEntries, setItems: setPklJournalEntries, error: pklJournalErrorFromServer } = useSheetCollection('siswa.pklJournal', token);
+  const { items: attendanceRecords, error: attendanceError } = useSheetCollection('presensi.records', token);
+
+  useEffect(() => {
+    if (!isAdminPreview) return undefined;
+    let active = true;
+    setPortalLoading(true);
+    setPortalError('');
+    api.staffTuStudents(token).then((result) => {
+      if (!active) return;
+      const records = Array.isArray(result?.records) ? result.records : [];
+      setPreviewStudents(records);
+      const first = records.find((item) => item.isActive !== false && String(item.isActive).toLowerCase() !== 'false') || records[0];
+      if (!first) {
+        setPortalData({ profile: null, grades: [], schedules: [], announcements: [], payments: [], term: null });
+        setPortalError('Data siswa belum tersedia pada Master Siswa.');
+        setPortalLoading(false);
+        return;
+      }
+      setPreviewStudentId((current) => records.some((item) => String(item.studentId) === String(current))
+        ? current
+        : String(first.studentId || ''));
+    }).catch((error) => {
+      if (active) {
+        setPortalError(error.message || 'Daftar siswa untuk pratinjau gagal dimuat.');
+        setPortalLoading(false);
+      }
+    });
+    return () => { active = false; };
+  }, [isAdminPreview, token]);
+
+  useEffect(() => {
+    let active = true;
+    setPortalLoading(true);
+    setPortalError('');
+    const request = isAdminPreview
+      ? (previewStudentId ? api.studentPortalPreview(previewStudentId, token) : null)
+      : api.studentPortalData(token);
+    if (!request) {
+      setPortalLoading(false);
+      return () => { active = false; };
+    }
+    request.then((result) => {
+      if (active) setPortalData(result || { profile: null, grades: [], schedules: [], announcements: [], payments: [], term: null });
+    }).catch((error) => {
+      if (active) setPortalError(error.message || 'Data portal siswa gagal dimuat.');
+    }).finally(() => {
+      if (active) setPortalLoading(false);
+    });
+    return () => { active = false; };
+  }, [isAdminPreview, previewStudentId, previewStudents.length, token]);
+  const studentProfile = portalData.profile || {};
+  const studentName = studentProfile.fullName || user?.fullName || user?.name || user?.username || 'Peserta Didik';
+  const studentClass = studentProfile.className || user?.className || user?.class || user?.kelas || 'Kelas belum ditetapkan';
+  const studentNis = studentProfile.nis || user?.nis || user?.NIS || 'Belum diisi';
+  const studentNisn = studentProfile.nisn || user?.nisn || user?.NISN || 'Belum diisi';
+  const studentBirthInfo = [studentProfile.birthPlace || user?.birthPlace || user?.birthplace, studentProfile.birthDate || user?.birthDate || user?.tanggalLahir].filter(Boolean).join(', ') || 'Belum diisi';
+  const studentGender = ['P', 'PEREMPUAN', 'F', 'FEMALE'].includes(String(studentProfile.gender || user?.gender || '').toUpperCase()) ? 'Perempuan'
+    : ['L', 'LAKI-LAKI', 'M', 'MALE'].includes(String(studentProfile.gender || user?.gender || '').toUpperCase()) ? 'Laki-laki' : 'Belum diisi';
+  const studentProgram = studentProfile.majorName || user?.jurusanName || user?.programKeahlian || user?.majorName || 'Belum ditetapkan';
+  const homeroomTeacher = studentProfile.homeroomTeacherName || user?.homeroomTeacherName || user?.waliKelasName || 'Belum ditetapkan';
+  const activeStatus = studentProfile.isActive === false || user?.isActive === false ? 'Tidak aktif' : 'Aktif';
   const classLevel = String(studentClass).toUpperCase().match(/(^|[^A-Z])(XII|XI|X)([^A-Z]|$)/)?.[2] || '';
   const visibleNavItems = classLevel === 'XII'
     ? [...navItems, { id: 'jurnal-pkl', label: 'Jurnal Harian PKL', icon: ClipboardList }]
     : navItems;
-  const phaseLabel = user?.fase || (classLevel === 'X' ? 'E' : classLevel ? 'F' : 'Belum ditetapkan');
+  const phaseLabel = studentProfile.fase || user?.fase || (classLevel === 'X' ? 'E' : classLevel ? 'F' : 'Belum ditetapkan');
   const [activeSection, setActiveSection] = useState('ringkasan');
-  const [selectedDay, setSelectedDay] = useState('Senin');
+  const [selectedDay, setSelectedDay] = useState(['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'][new Date().getDay()]);
   const [selectedAnnouncement, setSelectedAnnouncement] = useState(null);
   const [showPaymentDetails, setShowPaymentDetails] = useState(false);
-  const [learningStore, setLearningStore] = useState(() => readLearningPreviewStore());
-  const [pklJournalEntries, setPklJournalEntries] = useState(() => readStudentPklJournal());
   const [pklJournalForm, setPklJournalForm] = useState({ date: new Date().toLocaleDateString('en-CA'), activity: '', competency: '', hours: '8', reflection: '' });
   const [pklJournalNotice, setPklJournalNotice] = useState('');
   const [pklJournalError, setPklJournalError] = useState('');
@@ -183,73 +156,87 @@ export default function StudentPortalPreviewPage() {
   const [learningMessage, setLearningMessage] = useState('');
   const [learningError, setLearningError] = useState('');
   const currentNav = visibleNavItems.find((item) => item.id === activeSection) || visibleNavItems[0];
-  const schedule = useMemo(() => timetable[selectedDay] || [], [selectedDay]);
-  const displaySchedule = useMemo(() => schedule.map(([time, subject, room, teacher]) => [time, subject, room.replace('X-RPL.1', studentClass), teacher]), [schedule, studentClass]);
-  const average = useMemo(() => (grades.reduce((sum, item) => sum + item.score, 0) / grades.length).toFixed(1), []);
-  const studentLearningItems = useMemo(() => {
-    const classId = String(user?.classId || '');
-    const className = String(studentClass || '').trim().toLocaleLowerCase('id-ID');
-    if (!classId && (!className || className === 'kelas belum ditetapkan')) return [];
-    return learningStore.items.filter((item) => {
-      if (item.status !== 'PUBLISHED') return false;
-      if (classId && item.classId) return String(item.classId) === classId;
-      return className && String(item.className || '').trim().toLocaleLowerCase('id-ID') === className;
-    });
-  }, [learningStore.items, user?.classId, studentClass]);
-  const studentIdentity = String(user?.studentId || user?.userId || user?.username || '').toLowerCase();
+  const schedules = portalData.schedules || [];
+  const grades = portalData.grades || [];
+  const announcements = portalData.announcements || [];
+  const payments = portalData.payments || [];
+  const schedule = useMemo(() => schedules.filter((item) => item.day === selectedDay)
+    .sort((a, b) => String(a.start || '').localeCompare(String(b.start || ''))), [schedules, selectedDay]);
+  const displaySchedule = useMemo(() => schedule.map((item) => [item.time || ((item.start || '') + '–' + (item.end || '')), item.subject, item.room, item.teacher]), [schedule]);
+  const average = useMemo(() => {
+    const scores = grades.map((item) => Number(item.score)).filter(Number.isFinite);
+    return scores.length ? (scores.reduce((sum, value) => sum + value, 0) / scores.length).toFixed(1) : '—';
+  }, [grades]);
+  const studentLearningItems = learningMaterials.filter((item) => {
+    if (String(item.status || '').toUpperCase() !== 'PUBLISHED') return false;
+    if (!isAdminPreview) return true;
+    return item.classId
+      ? String(item.classId) === String(studentProfile.classId || '')
+      : String(item.className || '').trim().toLowerCase() === String(studentClass || '').trim().toLowerCase();
+  });
+  const studentIdentity = String(isAdminPreview ? (studentProfile.nis || '') : (user?.username || '')).trim().toLowerCase();
+  const selectedStudentId = String(studentProfile.studentId || '').trim();
   const studentPklJournal = useMemo(() => pklJournalEntries
-    .filter((item) => String(item.studentIdentity || '').toLowerCase() === studentIdentity)
-    .sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(b.createdAt).localeCompare(String(a.createdAt))), [pklJournalEntries, studentIdentity]);
-  const studentSubmissions = useMemo(() => learningStore.submissions.filter((item) =>
-    String(item.studentId || item.username || '').toLowerCase() === studentIdentity
-  ), [learningStore.submissions, studentIdentity]);
+    .filter((item) => {
+      const recordStudentId = String(item.studentId || '').trim();
+      return recordStudentId
+        ? Boolean(selectedStudentId) && recordStudentId === selectedStudentId
+        : Boolean(studentIdentity) && String(item.username || '').trim().toLowerCase() === studentIdentity;
+    })
+    .sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(b.createdAt).localeCompare(String(a.createdAt))), [pklJournalEntries, studentIdentity, selectedStudentId]);
+  const studentSubmissions = useMemo(() => learningSubmissions.filter((item) => {
+    const recordStudentId = String(item.studentId || '').trim();
+    return recordStudentId
+      ? Boolean(selectedStudentId) && recordStudentId === selectedStudentId
+      : Boolean(studentIdentity) && String(item.username || '').trim().toLowerCase() === studentIdentity;
+  }), [learningSubmissions, studentIdentity, selectedStudentId]);
+  const currentAttendance = attendanceRecords.filter((item) => {
+    if (!item.status || !item.date) return false;
+    if (!isAdminPreview) return true;
+    return String(item.personId || '') === String(studentProfile.studentId || '') ||
+      (studentIdentity && String(item.nis || '').trim().toLowerCase() === studentIdentity) ||
+      (studentIdentity && String(item.username || '').trim().toLowerCase() === studentIdentity);
+  });
+  const presentAttendance = currentAttendance.filter((item) => ['HADIR', 'TERLAMBAT'].includes(String(item.status).toUpperCase())).length;
+  const attendanceRate = currentAttendance.length ? Math.round(presentAttendance / currentAttendance.length * 1000) / 10 : null;
+  const activeBills = payments.filter((item) => Number(item.remainingAmount || 0) > 0);
+  const outstandingAmount = activeBills.reduce((sum, item) => sum + Number(item.remainingAmount || 0), 0);
 
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(PKL_JOURNAL_STORAGE_KEY, JSON.stringify(pklJournalEntries));
-    } catch {
-      setPklJournalError('Jurnal belum dapat disimpan pada penyimpanan browser ini.');
-    }
-  }, [pklJournalEntries]);
 
-  useEffect(() => {
-    const refresh = () => setLearningStore(readLearningPreviewStore());
-    const eventName = learningPreviewUpdateEvent();
-    refresh();
-    window.addEventListener(eventName, refresh);
-    window.addEventListener('storage', refresh);
-    return () => {
-      window.removeEventListener(eventName, refresh);
-      window.removeEventListener('storage', refresh);
-    };
-  }, []);
-
-  function submitLearningAnswer(event, item) {
+  async function submitLearningAnswer(event, item) {
     event.preventDefault();
+    if (isAdminPreview) return;
     const answer = String(learningAnswers[item.id] || '').trim();
     if (answer.length < 3) {
       setLearningError('Jawaban minimal 3 karakter.');
       setLearningMessage('');
       return;
     }
-    try {
-      saveLearningSubmission({
+    const existing = learningSubmissions.find((row) => row.itemId === item.id && String(row.username || '').toLowerCase() === studentIdentity);
+    const result = await setLearningSubmissions((rows) => {
+      const submission = {
+        id: existing?.id || undefined,
         itemId: item.id,
-        studentId: user?.studentId || user?.userId || '',
         username: user?.username || '',
         studentName,
-        classId: user?.classId || '',
         className: studentClass,
-        answer
-      });
-      setLearningStore(readLearningPreviewStore());
-      setLearningError('');
-      setLearningMessage('Jawaban tugas berhasil dikirim pada preview.');
-    } catch (failure) {
-      setLearningError(failure.message || 'Jawaban belum dapat disimpan.');
+        answer,
+        teacherUsername: item.teacherUsername,
+        submittedAt: new Date().toISOString()
+      };
+      return existing
+        ? rows.map((row) => row.id === existing.id ? { ...row, ...submission } : row)
+        : [submission, ...rows];
+    });
+    if (!result?.ok) {
+      setLearningError(result?.error || 'Jawaban tugas belum berhasil disimpan.');
       setLearningMessage('');
+      return;
     }
+    setLearningError('');
+    setLearningMessage('Jawaban tugas berhasil dikirim.');
   }
+
 
   const renderLearning = () => (
     <div className="space-y-4">
@@ -282,8 +269,9 @@ export default function StudentPortalPreviewPage() {
                 <h3 className="mt-2 text-sm font-bold text-ink">{item.title}</h3>
                 {item.description && <p className="mt-1 whitespace-pre-wrap text-xs leading-5 text-slate-600">{item.description}</p>}
                 {item.type === 'TUGAS' && <p className="mt-2 text-xs font-semibold text-amber-800">Tenggat: {item.dueDate ? new Intl.DateTimeFormat('id-ID', { day: '2-digit', month: 'long', year: 'numeric' }).format(new Date(item.dueDate + 'T00:00:00')) : 'Tidak ditentukan'}</p>}
-                {item.attachment?.dataUrl && <a href={item.attachment.dataUrl} download={item.attachment.name} className="mt-3 inline-flex items-center gap-2 text-xs font-semibold text-brand-700 hover:text-brand-900"><Download size={14}/>{item.attachment.name}</a>}
-                {item.type === 'TUGAS' && (
+                {item.attachment?.url && <a href={item.attachment.url} target="_blank" rel="noreferrer" download={item.attachment.name} className="mt-3 inline-flex items-center gap-2 text-xs font-semibold text-brand-700 hover:text-brand-900"><Download size={14}/>{item.attachment.name}</a>}
+                {isAdminPreview && item.type === 'TUGAS' && submission?.answer && <div className="mt-4 rounded-xl bg-canvas p-3 text-xs leading-5 text-slate-600"><strong className="block text-ink">Jawaban siswa</strong><p className="mt-1 whitespace-pre-wrap">{submission.answer}</p></div>}
+                {!isAdminPreview && item.type === 'TUGAS' && (
                   <form onSubmit={(event) => submitLearningAnswer(event, item)} className="mt-4 border-t border-line pt-3">
                     <label className="block">
                       <span className="mb-1.5 block text-xs font-semibold text-slate-600">Jawaban / hasil pengerjaan</span>
@@ -300,23 +288,26 @@ export default function StudentPortalPreviewPage() {
           })}
         </div>
       )}
-      <p className="text-[10px] leading-5 text-muted">Data ini berasal dari penyimpanan preview pada browser yang sama. Pengumpulan tugas belum tersinkron ke server sekolah.</p>
+      <p className="text-[10px] leading-5 text-muted">Materi dan jawaban tersimpan. Lampiran dibuka dari penyimpanan sekolah.</p>
     </div>
   );
 
-  function submitPklJournal(event) {
+  async function submitPklJournal(event) {
     event.preventDefault();
+    if (isAdminPreview) return;
     const activity = pklJournalForm.activity.trim();
     const competency = pklJournalForm.competency.trim();
     if (!pklJournalForm.date || activity.length < 5 || competency.length < 3 || Number(pklJournalForm.hours) <= 0) {
-      setPklJournalError('Lengkapi tanggal, kegiatan, kompetensi yang dipelajari, dan durasi dengan benar.');
+      setPklJournalError('Lengkapi tanggal, kegiatan, kompetensi yang dipelajari, dan durasi kegiatan.');
       setPklJournalNotice('');
       return;
     }
     const entry = {
       id: 'JPKL-' + String(Date.now()),
+      username: user?.username || '',
       studentIdentity,
       studentName,
+      nis: studentNis,
       className: studentClass,
       date: pklJournalForm.date,
       activity,
@@ -325,26 +316,32 @@ export default function StudentPortalPreviewPage() {
       reflection: pklJournalForm.reflection.trim(),
       createdAt: new Date().toISOString()
     };
-    setPklJournalEntries((rows) => [entry, ...rows]);
+    const result = await setPklJournalEntries((rows) => [entry, ...rows]);
+    if (!result?.ok) {
+      setPklJournalError(result?.error || 'Jurnal PKL belum berhasil disimpan.');
+      setPklJournalNotice('');
+      return;
+    }
     setPklJournalForm((current) => ({ ...current, activity: '', competency: '', reflection: '' }));
     setPklJournalError('');
-    setPklJournalNotice('Jurnal kegiatan PKL tersimpan pada preview browser ini.');
+    setPklJournalNotice('Jurnal kegiatan PKL berhasil disimpan.');
   }
+
 
   const renderPklJournal = () => (
     <div className="space-y-4">
       <section className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
         <SectionTitle title="Jurnal Harian PKL" description="Catat kegiatan, kompetensi yang dipelajari, dan durasi kegiatan di tempat PKL." />
-        {pklJournalError && <p role="alert" className="mb-3 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-800">{pklJournalError}</p>}
+        {(pklJournalError || pklJournalErrorFromServer) && <p role="alert" className="mb-3 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-800">{pklJournalError || pklJournalErrorFromServer}</p>}
         {pklJournalNotice && <p role="status" className="mb-3 rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-800">{pklJournalNotice}</p>}
-        <form onSubmit={submitPklJournal} className="grid gap-3 sm:grid-cols-2">
+        {!isAdminPreview && <form onSubmit={submitPklJournal} className="grid gap-3 sm:grid-cols-2">
           <label className="block"><span className="form-label">Tanggal kegiatan</span><input required type="date" value={pklJournalForm.date} onChange={(event) => setPklJournalForm((current) => ({ ...current, date: event.target.value }))} className="field-control"/></label>
           <label className="block"><span className="form-label">Durasi (jam)</span><input required type="number" min="1" max="24" value={pklJournalForm.hours} onChange={(event) => setPklJournalForm((current) => ({ ...current, hours: event.target.value }))} className="field-control"/></label>
           <label className="block sm:col-span-2"><span className="form-label">Kegiatan yang dilakukan</span><textarea required rows={3} value={pklJournalForm.activity} onChange={(event) => setPklJournalForm((current) => ({ ...current, activity: event.target.value }))} className="field-control" placeholder="Uraikan pekerjaan atau kegiatan hari ini."/></label>
           <label className="block sm:col-span-2"><span className="form-label">Kompetensi yang dipelajari</span><textarea required rows={2} value={pklJournalForm.competency} onChange={(event) => setPklJournalForm((current) => ({ ...current, competency: event.target.value }))} className="field-control" placeholder="Tuliskan keterampilan atau pengetahuan yang diperoleh."/></label>
           <label className="block sm:col-span-2"><span className="form-label">Refleksi / kendala (opsional)</span><textarea rows={2} value={pklJournalForm.reflection} onChange={(event) => setPklJournalForm((current) => ({ ...current, reflection: event.target.value }))} className="field-control" placeholder="Catatan singkat untuk pembimbing."/></label>
           <div className="flex justify-end sm:col-span-2"><button type="submit" className="button-primary min-h-10 gap-2"><Send size={15}/>Simpan Jurnal</button></div>
-        </form>
+        </form>}
       </section>
       <section className="overflow-hidden rounded-2xl border border-line bg-white shadow-card">
         <div className="border-b border-line p-4"><h3 className="text-sm font-bold text-ink">Riwayat Jurnal Saya</h3></div>
@@ -361,16 +358,19 @@ export default function StudentPortalPreviewPage() {
     </div>
   );
 
+  const todayDay = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'][new Date().getDay()];
+  const todaySchedule = schedules.filter((item) => item.day === todayDay).sort((a,b) => String(a.start || '').localeCompare(String(b.start || '')));
+
   const renderOverview = () => (
     <div className="space-y-6">
       <div className="overflow-hidden rounded-3xl bg-[#14325C] p-5 text-white shadow-soft sm:p-7">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="max-w-2xl">
             <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[11px] font-semibold text-blue-100">
-              <GraduationCap size={14} /> Portal Siswa · Tahun Ajaran 2026/2027
+              <GraduationCap size={14} /> Portal Siswa · Tahun Pelajaran {portalData.term?.academicYear || '—'}
             </div>
             <h2 className="mt-4 text-2xl font-bold tracking-tight sm:text-3xl">Selamat belajar, {studentName}!</h2>
-            <p className="mt-2 max-w-xl text-sm leading-6 text-blue-100">Semangat belajar hari ini. Pantau jadwal, kehadiran, hasil belajar, dan informasi sekolah dari satu tempat.</p>
+            <p className="mt-2 max-w-xl text-sm leading-6 text-blue-100">Pantau jadwal, kehadiran, hasil belajar, dan informasi sekolah dari satu tempat.</p>
             <div className="mt-4 flex flex-wrap gap-2 text-xs">
               <span className="rounded-full bg-white/10 px-3 py-1.5">{studentClass}</span>
               <span className="rounded-full bg-white/10 px-3 py-1.5">NIS {studentNis}</span>
@@ -384,10 +384,10 @@ export default function StudentPortalPreviewPage() {
       </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <SummaryCard label="Kehadiran Semester Ini" value="96,2%" note="52 hadir · 2 sakit · 1 izin" icon={ShieldCheck} tone="green" />
-        <SummaryCard label="Rata-rata Nilai" value={average} note="6 mata pelajaran ditampilkan" icon={TrendingUp} tone="blue" />
-        <SummaryCard label="Jadwal Hari Ini" value="4 Mapel" note="07.00–14.00 WIB" icon={CalendarDays} tone="violet" />
-        <SummaryCard label="Tagihan Aktif" value="Rp225.000" note="Termasuk menunggu verifikasi" icon={CreditCard} tone="amber" />
+        <SummaryCard label="Kehadiran Semester Ini" value={attendanceRate === null ? '—' : attendanceRate.toLocaleString('id-ID') + '%'} note={currentAttendance.length + ' rekaman presensi'} icon={ShieldCheck} tone="green" />
+        <SummaryCard label="Rata-rata Nilai" value={average} note={grades.length + ' mata pelajaran tersimpan'} icon={TrendingUp} tone="blue" />
+        <SummaryCard label="Jadwal Hari Ini" value={todaySchedule.length + ' Mapel'} note={todaySchedule.length ? todaySchedule[0].time + ' hingga ' + todaySchedule[todaySchedule.length - 1].time : 'Belum ada jadwal'} icon={CalendarDays} tone="violet" />
+        <SummaryCard label="Tagihan Aktif" value={new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(outstandingAmount)} note={activeBills.length + ' tagihan belum lunas'} icon={CreditCard} tone="amber" />
       </div>
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.3fr)_minmax(300px,.7fr)]">
@@ -395,27 +395,28 @@ export default function StudentPortalPreviewPage() {
           <div className="mb-4 flex items-center justify-between gap-3">
             <div>
               <h3 className="font-semibold text-ink">Jadwal Pelajaran</h3>
-              <p className="mt-1 text-xs text-muted">Ringkasan jadwal hari Senin</p>
+              <p className="mt-1 text-xs text-muted">Ringkasan jadwal hari ini · {todayDay}</p>
             </div>
             <button type="button" onClick={() => setActiveSection('jadwal')} className="inline-flex items-center gap-1 text-xs font-semibold text-brand-700 hover:text-brand-800">Lihat jadwal <ChevronRight size={14} /></button>
           </div>
           <div className="space-y-3">
-            {timetable.Senin.slice(0, 3).map((item) => (
-              <div key={item[0] + item[1]} className="flex gap-3 rounded-xl bg-canvas p-3">
-                <div className="w-24 shrink-0 text-xs font-semibold text-brand-700">{item[0]}</div>
+            {todaySchedule.slice(0, 3).map((item) => (
+              <div key={item.scheduleId || item.assignmentId + item.start} className="flex gap-3 rounded-xl bg-canvas p-3">
+                <div className="w-24 shrink-0 text-xs font-semibold text-brand-700">{item.time}</div>
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold text-ink">{item[1]}</p>
-                  <p className="mt-1 text-xs text-muted">{item[2]} · {item[3]}</p>
+                  <p className="text-sm font-semibold text-ink">{item.subject}</p>
+                  <p className="mt-1 text-xs text-muted">{item.room} · {item.teacher}</p>
                 </div>
               </div>
             ))}
+            {!todaySchedule.length && <p className="rounded-xl bg-canvas p-4 text-center text-xs text-muted">Belum ada jadwal pada hari ini.</p>}
           </div>
         </section>
 
         <section className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
           <div className="mb-4 flex items-center justify-between gap-3">
             <div>
-              <h3 className="font-semibold text-ink">Pengumuman Terbaru</h3>
+              <h3 className="font-semibold text-ink">Agenda Terbaru</h3>
               <p className="mt-1 text-xs text-muted">Informasi dari sekolah</p>
             </div>
             <button type="button" onClick={() => setActiveSection('pengumuman')} className="inline-flex items-center gap-1 text-xs font-semibold text-brand-700 hover:text-brand-800">Semua <ChevronRight size={14} /></button>
@@ -463,7 +464,7 @@ export default function StudentPortalPreviewPage() {
 
   const renderSchedule = () => (
     <section className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
-      <SectionTitle eyebrow="Kegiatan belajar mengajar" title="Jadwal Pelajaran" description={`Contoh jadwal mingguan untuk ${studentClass}. Jadwal resmi belum terhubung ke data sekolah.`} />
+      <SectionTitle eyebrow="Kegiatan belajar mengajar" title="Jadwal Pelajaran" description={`Jadwal KBM resmi untuk ${studentClass}.`} />
       <div className="mb-5 flex gap-2 overflow-x-auto pb-1">
         {weekDays.map((day) => (
           <button type="button" key={day} onClick={() => setSelectedDay(day)} className={`min-h-10 shrink-0 rounded-xl border px-4 text-sm font-semibold transition ${selectedDay === day ? 'border-brand-600 bg-brand-600 text-white' : 'border-line bg-white text-slate-600 hover:bg-canvas'}`}>{day}</button>
@@ -482,30 +483,27 @@ export default function StudentPortalPreviewPage() {
         ))}
         {!schedule.length && <p className="rounded-xl bg-canvas p-5 text-center text-sm text-muted">Tidak ada jadwal pada hari ini.</p>}
       </div>
-      <p className="mt-4 text-xs text-muted">Jadwal pada halaman ini merupakan contoh untuk preview.</p>
     </section>
   );
 
   const renderAttendance = () => (
     <div className="space-y-5">
       <section className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
-        <SectionTitle title="Riwayat Kehadiran" description="Contoh rekap kehadiran semester ganjil 2026/2027." />
+        <SectionTitle title="Riwayat Kehadiran" description="Rekaman presensi yang tersimpan untuk akun siswa ini." />
         <div className="overflow-x-auto">
           <table className="w-full min-w-[520px] text-left text-sm">
             <thead><tr className="border-b border-line text-xs text-muted"><th className="py-3 pr-4 font-semibold">Tanggal</th><th className="py-3 pr-4 font-semibold">Kegiatan</th><th className="py-3 font-semibold">Status</th></tr></thead>
             <tbody>
-              {[
-                ['21 Desember 2026', 'Kegiatan belajar di kelas', 'Hadir'],
-                ['18 Desember 2026', 'Kegiatan belajar di kelas', 'Hadir'],
-                ['15 Desember 2026', 'Kegiatan belajar di kelas', 'Sakit'],
-                ['11 Desember 2026', 'Kegiatan belajar di kelas', 'Hadir'],
-                ['08 Desember 2026', 'Kegiatan belajar di kelas', 'Izin']
-              ].map((row) => (
-                <tr key={row[0]} className="border-b border-line last:border-0">
-                  <td className="py-3 pr-4 text-ink">{row[0]}</td><td className="py-3 pr-4 text-muted">{row[1]}</td>
-                  <td className="py-3"><span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${row[2] === 'Hadir' ? 'bg-emerald-50 text-emerald-700' : row[2] === 'Sakit' ? 'bg-blue-50 text-blue-700' : 'bg-amber-50 text-amber-700'}`}>{row[2]}</span></td>
-                </tr>
-              ))}
+              {currentAttendance.map((row) => {
+                const status = String(row.status || '').toUpperCase();
+                const label = status === 'HADIR' ? 'Hadir' : status === 'TERLAMBAT' ? 'Terlambat' : status === 'SAKIT' ? 'Sakit' : status === 'IZIN' ? 'Izin' : status === 'ALPA' ? 'Alpa' : status;
+                const dateLabel = new Date(String(row.date).slice(0,10) + 'T00:00:00').toLocaleDateString('id-ID', { day:'2-digit', month:'long', year:'numeric' });
+                return <tr key={row.id} className="border-b border-line last:border-0">
+                  <td className="py-3 pr-4 text-ink">{dateLabel}</td><td className="py-3 pr-4 text-muted">{row.detail || row.channel || 'Kegiatan belajar'}</td>
+                  <td className="py-3"><span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${['HADIR','TERLAMBAT'].includes(status) ? 'bg-emerald-50 text-emerald-700' : status === 'SAKIT' ? 'bg-blue-50 text-blue-700' : 'bg-amber-50 text-amber-700'}`}>{label}</span></td>
+                </tr>;
+              })}
+              {!currentAttendance.length && <tr><td colSpan={3} className="py-8 text-center text-xs text-muted">Belum ada rekaman presensi.</td></tr>}
             </tbody>
           </table>
         </div>
@@ -516,7 +514,7 @@ export default function StudentPortalPreviewPage() {
   const renderGrades = () => (
     <div className="space-y-5">
       <section className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
-        <SectionTitle title="Hasil Belajar" description="Nilai contoh untuk semester ganjil 2026/2027." />
+        <SectionTitle title="Hasil Belajar" description="Nilai yang telah disimpan guru pada semester aktif." />
         <div className="overflow-x-auto">
           <table className="w-full min-w-[480px] text-left text-sm">
             <thead><tr className="border-b border-line text-xs text-muted"><th className="py-3 pr-4 font-semibold">Mata Pelajaran</th><th className="py-3 pr-4 text-center font-semibold">Nilai Akhir</th><th className="py-3 text-right font-semibold">Keterangan</th></tr></thead>
@@ -526,7 +524,9 @@ export default function StudentPortalPreviewPage() {
                 <td className="py-3 pr-4 text-center font-bold tabular-nums text-ink">{item.score}</td>
                 <td className="py-3 text-right"><span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">{item.status}</span></td>
               </tr>
-            ))}</tbody>
+            ))}
+              {!grades.length && <tr><td colSpan={3} className="py-8 text-center text-xs text-muted">Belum ada nilai yang disimpan untuk semester aktif.</td></tr>}
+            </tbody>
           </table>
         </div>
         <div className="mt-4 flex flex-col gap-3 rounded-xl bg-canvas p-4 sm:flex-row sm:items-center sm:justify-between">
@@ -540,19 +540,20 @@ export default function StudentPortalPreviewPage() {
   const renderPayments = () => (
     <div className="space-y-5">
       <section className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
-        <SectionTitle title="Tagihan Saya" description="Informasi tagihan yang tercatat pada simulasi." action={<button type="button" onClick={() => setShowPaymentDetails((value) => !value)} className="min-h-9 rounded-lg border border-line px-3 text-xs font-semibold text-slate-600 hover:bg-canvas">{showPaymentDetails ? 'Sembunyikan rincian' : 'Lihat rincian'}</button>} />
+        <SectionTitle title="Tagihan Saya" description="Informasi tagihan yang tercatat oleh Bendahara." action={<button type="button" onClick={() => setShowPaymentDetails((value) => !value)} className="min-h-9 rounded-lg border border-line px-3 text-xs font-semibold text-slate-600 hover:bg-canvas">{showPaymentDetails ? 'Sembunyikan rincian' : 'Lihat rincian'}</button>} />
         <div className="space-y-3">
           {payments.map((item) => (
-            <div key={item.name} className="flex flex-col gap-3 rounded-xl border border-line p-4 sm:flex-row sm:items-center sm:justify-between">
-              <div><p className="text-sm font-semibold text-ink">{item.name}</p><p className="mt-1 text-xs text-muted">Jatuh tempo {item.due}</p></div>
+            <div key={item.id} className="flex flex-col gap-3 rounded-xl border border-line p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div><p className="text-sm font-semibold text-ink">{item.name} · {item.period}</p><p className="mt-1 text-xs text-muted">Jatuh tempo {item.dueDate ? new Date(item.dueDate + 'T00:00:00').toLocaleDateString('id-ID') : '—'}</p></div>
               <div className="flex items-center justify-between gap-3 sm:justify-end">
-                <p className="text-sm font-bold tabular-nums text-ink">{item.amount}</p>
-                <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${item.status === 'Lunas' ? 'bg-emerald-50 text-emerald-700' : item.status === 'Belum dibayar' ? 'bg-amber-50 text-amber-700' : 'bg-blue-50 text-blue-700'}`}>{item.status}</span>
+                <p className="text-sm font-bold tabular-nums text-ink">{new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(item.amount || 0)}</p>
+                <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${item.status === 'Lunas' ? 'bg-emerald-50 text-emerald-700' : item.status === 'Belum Dibayar' ? 'bg-amber-50 text-amber-700' : 'bg-blue-50 text-blue-700'}`}>{item.status}</span>
               </div>
             </div>
           ))}
+          {!payments.length && <p className="rounded-xl bg-canvas p-5 text-center text-sm text-muted">Belum ada tagihan yang tercatat untuk NIS ini.</p>}
         </div>
-        {showPaymentDetails && <div className="mt-4 rounded-xl bg-blue-50 p-4 text-xs leading-5 text-blue-800">Rincian pembayaran dan konfirmasi transaksi pada aplikasi sesungguhnya akan dikelola oleh Bendahara. Halaman ini hanya menampilkan contoh informasi tagihan, bukan instruksi pembayaran.</div>}
+        {showPaymentDetails && <div className="mt-4 rounded-xl bg-blue-50 p-4 text-xs leading-5 text-blue-800">Rincian pembayaran dikelola oleh Bendahara. Informasi ini menampilkan catatan keuangan yang tersimpan untuk NIS Anda.</div>}
       </section>
     </div>
   );
@@ -616,14 +617,15 @@ export default function StudentPortalPreviewPage() {
     <div className="space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl font-bold tracking-tight text-ink">Portal Siswa</h1>
-            <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-amber-800">Simulasi</span>
-          </div>
-          <p className="mt-1 text-sm text-muted">Pratinjau menu dan informasi yang dapat diakses siswa.</p>
+          <h1 className="text-2xl font-bold tracking-tight text-ink">Portal Siswa</h1>
+          <p className="mt-1 text-sm text-muted">Informasi akademik dan layanan siswa.</p>
+          {isAdminPreview && <select value={previewStudentId} onChange={(event) => setPreviewStudentId(event.target.value)} className="field-control mt-2 min-h-10 min-w-[260px] text-xs" aria-label="Pilih siswa untuk pratinjau">
+            <option value="" disabled>Pilih siswa</option>
+            {previewStudents.map((item) => <option key={item.studentId} value={item.studentId}>{item.fullName} · {item.nis} · {item.className}</option>)}
+          </select>}
         </div>
         <div className="inline-flex items-center gap-2 self-start rounded-xl border border-line bg-white px-3 py-2 text-xs font-medium text-muted">
-          <ShieldCheck size={15} className="text-emerald-600" /> {isAdminPreview ? "Mode uji coba Admin" : "Mode akun Siswa"}
+          <ShieldCheck size={15} className="text-emerald-600" /> Tahun Pelajaran {portalData.term?.academicYear || '—'}
         </div>
       </div>
 
@@ -641,12 +643,12 @@ export default function StudentPortalPreviewPage() {
         </div>
       </div>
 
+      {portalLoading && <div className="rounded-xl bg-canvas p-3 text-xs text-muted">Memuat data siswa…</div>}
+      {[portalError, attendanceError, learningMaterialsError, learningSubmissionsError, pklJournalErrorFromServer].filter(Boolean).length > 0 && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">{[portalError, attendanceError, learningMaterialsError, learningSubmissionsError, pklJournalErrorFromServer].filter(Boolean).join(' · ')}</div>}
       <div aria-live="polite">
         {renderContent()}
       </div>
-      <div className="rounded-xl border border-dashed border-amber-300 bg-amber-50/70 px-4 py-3 text-xs leading-5 text-amber-900">
-        <span className="font-semibold">Catatan preview:</span> Identitas dasar ditampilkan dari akun yang sedang login. Jadwal, nilai, kehadiran, tagihan, dan pengumuman masih data simulasi dan belum terhubung ke Google Sheets/GAS.
-      </div>
+
     </div>
   );
 }

@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react';
+import { useAuth } from '../AuthContext.jsx';
+import { useSheetCollection } from '../utils/useSheetCollection.js';
 import {
   CalendarDays, ChevronLeft, ChevronRight, Plus, Search, X, MapPin,
   Pencil, Trash2, ExternalLink, BookOpen, Landmark
 } from 'lucide-react';
-import { OFFICIAL_EVENTS, readSchoolCalendarEvents, saveSchoolCalendarEvents } from './academicCalendarData.js';
+import { OFFICIAL_EVENTS } from './academicCalendarData.js';
 
 const SOURCE_LINKS = {
   jabar: 'https://disdikkbb.org/jawa-barat-tetapkan-pedoman-dan-kalender-pendidikan-tahun-ajaran-2026-2027/',
@@ -70,10 +72,20 @@ function newDraft(date) {
 }
 
 export default function AcademicCalendar() {
+  const { token } = useAuth();
+  const { items: schoolAgenda, setItems: setSchoolAgenda, error: calendarError, status: calendarStatus } = useSheetCollection('wakakur.agenda', token);
   const today = useMemo(() => new Date(), []);
   const [month, setMonth] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1));
   const [selectedDate, setSelectedDate] = useState(() => new Date(today.getFullYear(), today.getMonth(), today.getDate()));
-  const [events, setEvents] = useState(() => [...OFFICIAL_EVENTS, ...readSchoolCalendarEvents()]);
+  const events = useMemo(() => [
+    ...OFFICIAL_EVENTS,
+    ...schoolAgenda.map((item) => ({
+      ...item,
+      startDate: item.startDate || item.date || '',
+      endDate: item.endDate || item.date || item.startDate || '',
+      source: 'school'
+    })).filter((item) => item.startDate && item.endDate)
+  ], [schoolAgenda]);
   const [filter, setFilter] = useState('all');
   const [query, setQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
@@ -142,7 +154,7 @@ export default function AcademicCalendar() {
     setDialog('form');
   }
 
-  function saveAgenda(event) {
+  async function saveAgenda(event) {
     event.preventDefault();
     if (!draft.title.trim() || !draft.startDate || !draft.endDate) return;
     if (draft.endDate < draft.startDate) {
@@ -158,15 +170,17 @@ export default function AcademicCalendar() {
       category: draft.category,
       description: draft.description.trim()
     };
-    const savedSchoolEvents = readSchoolCalendarEvents();
-    const nextSchoolEvents = editingId
-      ? savedSchoolEvents.map((item) => item.id === editingId ? next : item)
-      : [...savedSchoolEvents, next];
-    saveSchoolCalendarEvents(nextSchoolEvents);
-    setEvents((current) => editingId
-      ? current.map((item) => item.id === editingId ? next : item)
-      : [...current, next]
+    const savedRecord = {
+      ...next,
+      date: next.startDate,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString()
+    };
+    const result = await setSchoolAgenda((current) => editingId
+      ? current.map((item) => item.id === editingId ? { ...item, ...savedRecord } : item)
+      : [savedRecord, ...current]
     );
+    if (!result?.ok) return;
     setMonth(new Date(parseDate(next.startDate).getFullYear(), parseDate(next.startDate).getMonth(), 1));
     setSelectedDate(parseDate(next.startDate));
     setDialog(null);
@@ -174,12 +188,11 @@ export default function AcademicCalendar() {
     setEditingId(null);
   }
 
-  function deleteAgenda() {
+  async function deleteAgenda() {
     if (!activeEvent || activeEvent.source !== 'school') return;
-    if (!window.confirm('Hapus agenda sekolah ini dari preview?')) return;
-    const nextSchoolEvents = readSchoolCalendarEvents().filter((item) => item.id !== activeEvent.id);
-    saveSchoolCalendarEvents(nextSchoolEvents);
-    setEvents((current) => current.filter((item) => item.id !== activeEvent.id));
+    if (!window.confirm('Hapus agenda sekolah ini dari Google Sheets?')) return;
+    const result = await setSchoolAgenda((current) => current.filter((item) => item.id !== activeEvent.id));
+    if (!result?.ok) return;
     setDialog(null);
     setActiveEvent(null);
   }
@@ -192,6 +205,8 @@ export default function AcademicCalendar() {
 
   return (
     <div className="space-y-4">
+      {calendarError && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800">{calendarError}</div>}
+      {calendarStatus === 'loading' && <div className="rounded-xl border border-line bg-white px-4 py-3 text-xs text-muted">Memuat agenda sekolah…</div>}
       <div className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-4 shadow-sm sm:p-5">
         <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
           <div className="flex min-w-0 items-center gap-3">
@@ -319,7 +334,7 @@ export default function AcademicCalendar() {
         <div className="fixed inset-0 z-[130] flex items-center justify-center overflow-y-auto bg-slate-950/50 p-3 backdrop-blur-sm" onMouseDown={(event) => { if (event.target === event.currentTarget) closeDialog(); }}>
           <form onSubmit={saveAgenda} className="my-auto w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-4 shadow-2xl sm:p-5">
             <div className="mb-4 flex items-start justify-between gap-3">
-              <div><h3 className="text-base font-bold text-slate-900">{editingId ? 'Edit agenda sekolah' : 'Tambah agenda sekolah'}</h3><p className="mt-1 text-xs text-slate-500">Agenda ini hanya tersimpan pada simulasi preview.</p></div>
+              <div><h3 className="text-base font-bold text-slate-900">{editingId ? 'Edit agenda sekolah' : 'Tambah agenda sekolah'}</h3><p className="mt-1 text-xs text-slate-500">Agenda disimpan ke Google Sheets dan dapat dilihat oleh semua role.</p></div>
               <button type="button" onClick={closeDialog} className="icon-button h-8 w-8" aria-label="Tutup"><X size={16}/></button>
             </div>
             <div className="space-y-3">

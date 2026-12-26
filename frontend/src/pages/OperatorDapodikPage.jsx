@@ -1,14 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useAuth } from '../AuthContext.jsx';
+import { api } from '../api.js';
+import { useSheetCollection } from '../utils/useSheetCollection.js';
 import {
   AlertTriangle, ArrowDownToLine, ArrowUpDown, BookOpen, Building2, CheckCircle2,
   ClipboardCheck, Database, Download, GraduationCap, History, Search, ShieldCheck,
-  Users, X, Save
+  Users, X
 } from 'lucide-react';
-import { readStudentMasterPreview, STUDENT_MASTER_UPDATED_EVENT } from '../utils/studentMasterPreviewStore.js';
 import AcademicCalendarMini from '../components/AcademicCalendarMini.jsx';
-
-const STORAGE_KEY = 'erapor.dapodik.preview.v1';
-const APPROVALS_STORAGE_KEY = 'siakad.kepala-tu.approvals.preview.v1';
 
 const MODULES = [
   { id: 'overview', label: 'Ringkasan', icon: Building2 },
@@ -18,7 +17,7 @@ const MODULES = [
   { id: 'rombel', label: 'Rombongan Belajar', icon: Database },
   { id: 'penempatan', label: 'Penempatan Rombel', icon: GraduationCap },
   { id: 'periodik', label: 'Pembaruan Data Periodik', icon: Users },
-  { id: 'mutasi', label: 'Pengajuan Mutasi', icon: ClipboardCheck },
+  { id: 'mutasi', label: 'Catatan Mutasi Siswa', icon: ClipboardCheck },
   { id: 'pembelajaran', label: 'Pembelajaran', icon: BookOpen },
   { id: 'validasi', label: 'Validasi Data', icon: ClipboardCheck },
   { id: 'bridge', label: 'Koneksi Bridge Lokal', icon: Database },
@@ -106,10 +105,10 @@ const CONFIG = {
       { key: 'academicYear', label: 'Tahun Ajaran' }, { key: 'status', label: 'Status' }
     ],
     fields: [
-      { key: 'studentName', label: 'Nama siswa', required: true, options: ['Aditya Pratama', 'Aulia Rahma', 'Bagas Saputra', 'Citra Lestari', 'Fitri Handayani'] },
+      { key: 'studentName', label: 'Nama siswa', required: true },
       { key: 'nis', label: 'NIS', required: true },
-      { key: 'className', label: 'Rombel tujuan', required: true, options: ['X-RPL.1', 'X-TKR.1', 'X-TPM.1', 'XI-RPL.1', 'XI-TKR.1', 'XI-TPM.1', 'XII-RPL.1', 'XII-TKR.1', 'XII-TPM.1'] },
-      { key: 'major', label: 'Program Keahlian', required: true, options: ['RPL', 'TKR', 'TPM'] },
+      { key: 'className', label: 'Rombel tujuan', required: true },
+      { key: 'major', label: 'Program Keahlian', required: true },
       { key: 'academicYear', label: 'Tahun ajaran', required: true },
       { key: 'placementNote', label: 'Catatan penempatan' }
     ]
@@ -135,24 +134,18 @@ const CONFIG = {
     ]
   },
   mutasi: {
-    title: 'Pengajuan Mutasi',
+    title: 'Catatan Mutasi Siswa',
     key: 'id',
     columns: [
-      { key: 'date', label: 'Tanggal' }, { key: 'studentName', label: 'Nama Siswa' },
-      { key: 'nis', label: 'NIS' }, { key: 'type', label: 'Jenis Mutasi' },
-      { key: 'destination', label: 'Sekolah Tujuan / Asal' }, { key: 'status', label: 'Status Persetujuan' }
-    ],
-    fields: [
-      { key: 'date', label: 'Tanggal pengajuan', type: 'date', required: true },
-      { key: 'studentName', label: 'Nama siswa', required: true },
+      { key: 'date', label: 'Tanggal' },
+      { key: 'studentName', label: 'Nama Siswa' },
       { key: 'nis', label: 'NIS' },
-      { key: 'className', label: 'Rombel saat ini' },
-      { key: 'type', label: 'Jenis mutasi', required: true, options: ['Mutasi Masuk', 'Mutasi Keluar', 'Keluar / DO'] },
-      { key: 'destination', label: 'Sekolah asal / tujuan', required: true },
-      { key: 'parentName', label: 'Nama orang tua / wali', required: true },
-      { key: 'reason', label: 'Alasan pengajuan', type: 'textarea', required: true },
-      { key: 'parentLetter', label: 'Surat permohonan orang tua', type: 'file', accept: '.pdf,.jpg,.jpeg,.png', required: true }
-    ]
+      { key: 'className', label: 'Kelas' },
+      { key: 'type', label: 'Jenis Pencatatan' },
+      { key: 'destination', label: 'Sekolah Asal / Tujuan' },
+      { key: 'reason', label: 'Keterangan' }
+    ],
+    fields: []
   },
   pembelajaran: {
     title: 'Pembelajaran',
@@ -173,56 +166,6 @@ const CONFIG = {
   }
 };
 
-function initialData() {
-  return {
-    sekolah: [
-      { id: 'school-name', field: 'Nama Sekolah', value: 'SMK Tutwuri Handayani', target: 'nama', status: 'Terisi' },
-      { id: 'school-npsn', field: 'NPSN', value: '', target: 'npsn', status: 'Belum dipetakan' },
-      { id: 'school-level', field: 'Jenjang', value: 'SMK', target: 'bentuk_pendidikan', status: 'Terisi' },
-      { id: 'school-year', field: 'Tahun Ajaran Aktif', value: '2026/2027', target: 'semester_id', status: 'Terisi' },
-      { id: 'school-address', field: 'Alamat Sekolah', value: '', target: 'alamat_jalan', status: 'Belum dipetakan' }
-    ],
-    siswa: [
-      { id: 's-001', nis: 'SIM-001', nisn: '', fullName: 'Contoh Peserta Didik 01', gender: 'Laki-laki', className: 'X-RPL.1', status: 'Belum diperiksa' },
-      { id: 's-002', nis: 'SIM-002', nisn: '0000000001', fullName: 'Contoh Peserta Didik 02', gender: 'Perempuan', className: 'X-TKR.1', status: 'Belum diperiksa' }
-    ],
-    ptk: [
-      { id: 't-001', fullName: 'Contoh PTK 01', identityNo: '', type: 'Guru', status: 'Belum diperiksa' },
-      { id: 't-002', fullName: 'Contoh PTK 02', identityNo: 'SIM-NIP-002', type: 'Tenaga Kependidikan', status: 'Belum diperiksa' }
-    ],
-    rombel: [
-      { id: 'r-001', dapodikCode: '', className: 'X-RPL.1', grade: 'X', major: 'RPL', academicYear: '2026/2027', homeroomTeacher: '', status: 'Belum diperiksa' },
-      { id: 'r-002', dapodikCode: 'SIM-ROMBEL-02', className: 'X-TKR.1', grade: 'X', major: 'TKR', academicYear: '2026/2027', homeroomTeacher: 'Contoh PTK 01', status: 'Belum diperiksa' }
-    ],
-    pembelajaran: [
-      { id: 'p-001', className: 'X-RPL.1', subject: 'Pemrograman Dasar', teacher: '', hours: 4, status: 'Belum diperiksa' },
-      { id: 'p-002', className: 'X-TKR.1', subject: 'Teknik Dasar Otomotif', teacher: 'Contoh PTK 01', hours: 6, status: 'Belum diperiksa' }
-    ],
-    penempatan: [
-      { id: 'pl-001', nis: '2601001', studentName: 'Aditya Pratama', className: 'X-RPL.1', major: 'RPL', academicYear: '2026/2027', status: 'Sudah ditempatkan' },
-      { id: 'pl-002', nis: '2601006', studentName: 'Fitri Handayani', className: 'X-TKR.1', major: 'TKR', academicYear: '2026/2027', status: 'Sudah ditempatkan' }
-    ],
-    periodik: [
-      { id: 'pd-001', nis: '2601001', fullName: 'Aditya Pratama', address: 'Cimahi', parentPhone: '081234567801', assistance: 'PIP', height: 165, weight: 54, updatedAt: '2026-12-10', status: 'Diperbarui' },
-      { id: 'pd-002', nis: '2601006', fullName: 'Fitri Handayani', address: 'Cimahi Selatan', parentPhone: '081234567806', assistance: 'Tidak menerima', height: 158, weight: 48, updatedAt: '2026-12-12', status: 'Diperbarui' }
-    ],
-    mutasi: [],
-    validasi: [],
-    riwayat: []
-  };
-}
-
-function readSavedData() {
-  try {
-    const saved = window.localStorage.getItem(STORAGE_KEY);
-    if (!saved) return initialData();
-    const parsed = JSON.parse(saved);
-    return { ...initialData(), ...parsed };
-  } catch {
-    return initialData();
-  }
-}
-
 function labelStatus(value) {
   const normalized = String(value || '').toLowerCase();
   if (normalized.includes('lengkap') || normalized === 'terisi' || normalized === 'siap') {
@@ -242,60 +185,55 @@ function csvCell(value) {
 }
 
 export default function OperatorDapodikPage() {
-  const [data, setData] = useState(readSavedData);
+  const { token } = useAuth();
+  const [data, setData] = useState({
+    sekolah: [], siswa: [], ptk: [], rombel: [], penempatan: [],
+    periodik: [], mutasi: [], pembelajaran: [], validasi: [], riwayat: []
+  });
+  const [snapshotLoading, setSnapshotLoading] = useState(true);
+  const [snapshotError, setSnapshotError] = useState('');
+  const { items: dapodikHistory, setItems: setDapodikHistory, error: historyError } = useSheetCollection('operator.dapodik.history', token);
   const [activeModule, setActiveModule] = useState('overview');
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('Semua Status');
   const [sort, setSort] = useState({ key: '', direction: 'asc' });
-  const [modal, setModal] = useState(null);
   const [notice, setNotice] = useState('');
   const [bridgeHelpOpen, setBridgeHelpOpen] = useState(false);
   const [syncScope, setSyncScope] = useState(['sekolah', 'siswa', 'ptk', 'rombel', 'pembelajaran']);
   const [syncMode, setSyncMode] = useState('manual');
 
   useEffect(() => {
-    const syncStudentMaster = () => {
-      const masterRows = readStudentMasterPreview([]);
-      const mappedRows = masterRows
-        .filter((item) => !['Pindah', 'Lulus', 'Nonaktif'].includes(String(item.status || 'Aktif')))
-        .map((item) => ({
-          id: item.id || 'tu-' + item.nis,
-          nis: item.nis || '',
-          nisn: item.nisn || '',
-          fullName: item.fullName || '',
-          className: item.className || '',
-          source: 'Data induk Staf TU',
-          status: item.dapodikStatus || 'Siap dipetakan'
-        }));
-      setData((current) => ({ ...current, siswa: mappedRows }));
-    };
-    syncStudentMaster();
-    window.addEventListener('storage', syncStudentMaster);
-    window.addEventListener(STUDENT_MASTER_UPDATED_EVENT, syncStudentMaster);
-    return () => {
-      window.removeEventListener('storage', syncStudentMaster);
-      window.removeEventListener(STUDENT_MASTER_UPDATED_EVENT, syncStudentMaster);
-    };
-  }, []);
+    let active = true;
+    setSnapshotLoading(true);
+    setSnapshotError('');
+    api.operatorDapodikSnapshot(token).then((result) => {
+      if (!active) return;
+      setData({
+        sekolah: result?.sekolah || [],
+        siswa: result?.siswa || [],
+        ptk: result?.ptk || [],
+        rombel: result?.rombel || [],
+        penempatan: result?.penempatan || [],
+        periodik: result?.periodik || [],
+        mutasi: result?.mutasi || [],
+        pembelajaran: result?.pembelajaran || [],
+        validasi: [],
+        riwayat: result?.riwayat || []
+      });
+    }).catch((failure) => {
+      if (active) setSnapshotError(failure.message || 'Data master gagal dimuat.');
+    }).finally(() => {
+      if (active) setSnapshotLoading(false);
+    });
+    return () => { active = false; };
+  }, [token]);
 
   useEffect(() => {
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-    } catch {
-      setNotice('Penyimpanan browser tidak tersedia. Perubahan hanya aktif selama halaman terbuka.');
-    }
-  }, [data]);
+    if (dapodikHistory.length) setData((current) => ({ ...current, riwayat: dapodikHistory }));
+  }, [dapodikHistory]);
 
-  useEffect(() => {
-    setQuery('');
-    setStatusFilter('Semua Status');
-    setSort({ key: '', direction: 'asc' });
-    setNotice('');
-  }, [activeModule]);
-
-  const isDataModule = Boolean(CONFIG[activeModule]);
   const config = CONFIG[activeModule];
-  const sourceRows = activeModule === 'validasi' ? data.validasi : activeModule === 'riwayat' ? data.riwayat : (data[activeModule] || []);
+  const sourceRows = activeModule === 'validasi' ? data.validasi : activeModule === 'riwayat' ? dapodikHistory : (data[activeModule] || []);
 
   const filteredRows = useMemo(() => {
     let rows = [...sourceRows];
@@ -305,7 +243,7 @@ export default function OperatorDapodikPage() {
         String(value ?? '').toLocaleLowerCase('id-ID').includes(normalized)
       ));
     }
-    if (statusFilter !== 'Semua Status') {
+    if (activeModule !== 'mutasi' && statusFilter !== 'Semua Status') {
       rows = rows.filter((row) => String(row.status || row.result || '') === statusFilter);
     }
     if (sort.key) {
@@ -319,81 +257,7 @@ export default function OperatorDapodikPage() {
   }
 
   function pullStudentsFromTu() {
-    const masterRows = readStudentMasterPreview([]);
-    const mappedRows = masterRows
-      .filter((item) => !['Pindah', 'Lulus', 'Nonaktif'].includes(String(item.status || 'Aktif')))
-      .map((item) => ({
-        id: item.id || 'tu-' + item.nis,
-        nis: item.nis || '',
-        nisn: item.nisn || '',
-        fullName: item.fullName || '',
-        className: item.className || '',
-        source: 'Data induk Staf TU',
-        status: item.dapodikStatus || 'Siap dipetakan'
-      }));
-    setData((current) => ({ ...current, siswa: mappedRows }));
-    setNotice(mappedRows.length + ' data siswa berhasil ditarik dari Data Induk Staf TU pada preview.');
-  }
-
-  function openCreate() {
-    if (activeModule === 'siswa') {
-      setNotice('Data identitas siswa dikelola Staf TU. Operator hanya mengambil dan memetakan data ke Dapodik.');
-      return;
-    }
-    const record = {};
-    config.fields.forEach((field) => { record[field.key] = ''; });
-    setModal({ mode: 'create', record: { ...record, status: 'Belum diperiksa' } });
-  }
-
-  function openEdit(record) {
-    if (activeModule === 'siswa') {
-      setNotice('Perubahan identitas siswa harus dilakukan Staf TU pada Data Induk Siswa.');
-      return;
-    }
-    setModal({ mode: 'edit', record: { ...record } });
-  }
-
-  function saveRecord(event) {
-    event.preventDefault();
-    if (!modal) return;
-    const missing = config.fields.find((field) => field.required && (field.type === 'file' ? !modal.record[field.key]?.name : !String(modal.record[field.key] || '').trim()));
-    if (missing) {
-      setNotice('Kolom ' + missing.label + ' wajib diisi.');
-      return;
-    }
-    const records = [...(data[activeModule] || [])];
-    const nextStatus = activeModule === 'mutasi' ? 'Pending Approval' : activeModule === 'penempatan' ? 'Sudah ditempatkan' : 'Belum diperiksa';
-    const savedRecord = { ...modal.record, status: nextStatus };
-    if (modal.mode === 'edit') {
-      const index = records.findIndex((item) => item.id === modal.record.id);
-      if (index >= 0) records[index] = savedRecord;
-    } else {
-      savedRecord.id = activeModule + '-' + Date.now();
-      records.unshift(savedRecord);
-    }
-    setData((current) => ({ ...current, [activeModule]: records }));
-    if (activeModule === 'mutasi') {
-      try {
-        const existing = JSON.parse(window.localStorage.getItem(APPROVALS_STORAGE_KEY) || '[]');
-        const approval = {
-          id: savedRecord.id, module: 'mutasi', source: 'operator-dapodik',
-          title: savedRecord.type + ' · ' + savedRecord.studentName,
-          owner: 'Operator Dapodik', unit: savedRecord.className || 'Data siswa',
-          date: savedRecord.date, due: savedRecord.date, status: 'Pending Approval',
-          priority: 'Normal', detail: savedRecord.reason,
-          nis: savedRecord.nis, destination: savedRecord.destination,
-          parentName: savedRecord.parentName, attachmentName: savedRecord.parentLetter?.name || ''
-        };
-        window.localStorage.setItem(APPROVALS_STORAGE_KEY, JSON.stringify([approval, ...existing.filter((item) => item.id !== approval.id)]));
-        window.dispatchEvent(new CustomEvent('siakad:approval-updated'));
-      } catch { /* preview storage may be unavailable */ }
-    }
-    setModal(null);
-    setNotice('Perubahan disimpan pada simulasi preview di browser ini.');
-  }
-
-  function updateModalField(key, value) {
-    setModal((current) => ({ ...current, record: { ...current.record, [key]: value } }));
+    setNotice('Daftar siswa sudah dibaca langsung dari master SIAKAD. Tidak diperlukan penyalinan lokal.');
   }
 
   function exportCsv(rows, filename, columns) {
@@ -408,10 +272,10 @@ export default function OperatorDapodikPage() {
     anchor.download = filename;
     anchor.click();
     URL.revokeObjectURL(url);
-    setNotice('File CSV dibuat dari data simulasi yang sedang ditampilkan.');
+    setNotice('File CSV berhasil diekspor dari data yang sedang ditampilkan.');
   }
 
-  function runValidation() {
+  async function runValidation() {
     const issues = [];
     const inspectedAt = new Date().toISOString();
     function check(module, moduleLabel, records, fields) {
@@ -447,17 +311,11 @@ export default function OperatorDapodikPage() {
       status: issues.length ? 'Perlu dilengkapi' : 'Lolos pemeriksaan dasar'
     };
     const stampedIssues = issues.map((issue) => ({ ...issue, checkedAt: completedAt }));
-    setData((current) => ({
-      ...current,
-      validasi: stampedIssues,
-      riwayat: [historyEntry, ...current.riwayat].slice(0, 100),
-      siswa: current.siswa.map((row) => ({ ...row, status: row.nis && row.nisn && row.fullName && row.className ? 'Perlu dicocokkan' : 'Perlu dilengkapi' })),
-      ptk: current.ptk.map((row) => ({ ...row, status: row.fullName && row.identityNo ? 'Perlu dicocokkan' : 'Perlu dilengkapi' })),
-      rombel: current.rombel.map((row) => ({ ...row, status: row.className && row.dapodikCode && row.homeroomTeacher ? 'Perlu dicocokkan' : 'Perlu dilengkapi' })),
-      pembelajaran: current.pembelajaran.map((row) => ({ ...row, status: row.className && row.subject && row.teacher && row.hours ? 'Perlu dicocokkan' : 'Perlu dilengkapi' }))
-    }));
+    setData((current) => ({ ...current, validasi: stampedIssues }));
+    const result = await setDapodikHistory((current) => [historyEntry, ...current].slice(0, 100));
+    if (!result?.ok) return;
     setActiveModule('validasi');
-    setNotice('Pemeriksaan kelengkapan lokal selesai. Ini bukan validasi resmi atau sinkronisasi Dapodik.');
+    setNotice('Pemeriksaan kelengkapan data SIAKAD selesai. Hasil pemeriksaan berhasil disimpan; ini bukan validasi resmi atau sinkronisasi Dapodik.');
   }
 
   const statusOptions = useMemo(() => {
@@ -479,18 +337,7 @@ export default function OperatorDapodikPage() {
 
   const title = MODULES.find((module) => module.id === activeModule)?.label || 'Operator Dapodik';
 
-  function createSyncPreview() {
-    const entry = {
-      id: 'sync-preview-' + Date.now(),
-      date: new Date().toLocaleString('id-ID'),
-      action: 'Simulasi penarikan data dari Bridge Lokal',
-      result: 'Simulasi preview — tidak ada koneksi ke Dapodik',
-      status: 'Simulasi'
-    };
-    setData((current) => ({ ...current, riwayat: [entry, ...current.riwayat].slice(0, 100) }));
-    setActiveModule('riwayat');
-    setNotice('Catatan simulasi dibuat. Bridge belum terpasang dan tidak ada data Dapodik yang ditarik.');
-  }
+
 
   function toggleSyncScope(id) {
     setSyncScope((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id]);
@@ -502,8 +349,8 @@ export default function OperatorDapodikPage() {
         <div className="min-w-0">
           <h1 className="text-2xl font-bold tracking-tight text-ink">Operator Dapodik</h1>
           <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 font-semibold text-amber-800"><AlertTriangle size={13}/>Mode preview · Data simulasi</span>
-            <span className="text-muted">Integrasi layanan Dapodik belum diaktifkan</span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 font-semibold text-blue-800"><Database size={13}/>Data master SIAKAD</span>
+            <span className="text-muted">Bridge Dapodik resmi belum terpasang</span>
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -512,6 +359,7 @@ export default function OperatorDapodikPage() {
         </div>
       </header>
 
+    {(snapshotLoading || snapshotError || historyError) && <div role={snapshotError || historyError ? 'alert' : 'status'} className={'rounded-xl border px-4 py-3 text-xs ' + (snapshotError || historyError ? 'border-rose-200 bg-rose-50 text-rose-800' : 'border-line bg-white text-muted')}>{snapshotLoading ? 'Memuat master siswa, GTK, rombel, dan pembelajaran…' : [snapshotError, historyError].filter(Boolean).join(' · ')}</div>}
       {notice && <div role="status" className="flex items-start gap-2 rounded-xl border border-line bg-white px-3 py-2.5 text-xs text-muted"><CheckCircle2 size={15} className="mt-0.5 shrink-0 text-brand-600"/><span>{notice}</span></div>}
 
       <nav aria-label="Modul Operator Dapodik" className="flex min-w-0 gap-1 overflow-x-auto rounded-xl border border-line bg-white p-1.5 shadow-sm">
@@ -558,7 +406,7 @@ export default function OperatorDapodikPage() {
             <div className="space-y-3">
               <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4">
                 <div className="flex items-center gap-2 text-amber-900"><AlertTriangle size={16}/><h2 className="text-sm font-semibold">Bridge Lokal belum terpasang</h2></div>
-                <p className="mt-2 text-xs leading-5 text-amber-900">Koneksi ke Dapodik sekolah belum aktif. Angka di halaman ini berasal dari data simulasi preview, bukan data Dapodik langsung.</p>
+                <p className="mt-2 text-xs leading-5 text-amber-900">Bridge lokal belum terpasang. Data siswa, GTK, rombel, penugasan, dan penempatan pada tabel ini berasal dari master SIAKAD, bukan dari server Dapodik.</p>
                 <button type="button" onClick={() => setModule('bridge')} className="mt-3 text-xs font-semibold text-amber-950 underline underline-offset-2">Siapkan koneksi Bridge</button>
               </div>
               <div className="rounded-2xl border border-line bg-white p-4">
@@ -585,7 +433,7 @@ export default function OperatorDapodikPage() {
               <div className="rounded-xl border border-line bg-slate-50 p-4">
                 <p className="text-xs font-semibold text-muted">Status agen lokal</p>
                 <p className="mt-2 text-lg font-bold text-ink">Tidak terdeteksi</p>
-                <p className="mt-1 text-xs leading-5 text-muted">Preview ini belum menjalankan agen di komputer sekolah. Status tidak melakukan pemeriksaan jaringan sungguhan.</p>
+                <p className="mt-1 text-xs leading-5 text-muted">Belum ada agen lokal yang terhubung. Status ini tidak melakukan pemeriksaan jaringan.</p>
               </div>
               <div className="rounded-xl border border-line bg-slate-50 p-4">
                 <p className="text-xs font-semibold text-muted">Identitas perangkat</p>
@@ -607,7 +455,7 @@ export default function OperatorDapodikPage() {
             </div>
           </section>
           <section className="rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-xs leading-5 text-amber-900">
-            <strong>Batas preview:</strong> belum ada installer, service lokal, pairing, penyimpanan token, maupun komunikasi jaringan. Jangan memasukkan token Web Service Dapodik ke halaman ini.
+            <strong>Status integrasi:</strong> belum ada installer, service lokal, pairing, penyimpanan token, maupun komunikasi jaringan. Jangan memasukkan token Web Service Dapodik ke halaman ini.
           </section>
         </div>
       ) : activeModule === 'sinkronisasi' ? (
@@ -643,8 +491,7 @@ export default function OperatorDapodikPage() {
                 ))}
               </div>
               <div className="mt-4 flex flex-wrap items-center gap-2">
-                <button type="button" disabled title="Bridge Lokal belum terpasang" onClick={createSyncPreview} className="button-primary min-h-10 gap-2 opacity-60"><ArrowDownToLine size={15}/>Jalankan sinkronisasi</button>
-                <button type="button" onClick={createSyncPreview} className="button-secondary min-h-10 gap-2">Buat simulasi alur</button>
+                <button type="button" disabled title="Bridge Lokal belum terpasang"  className="button-primary min-h-10 gap-2 opacity-60"><ArrowDownToLine size={15}/>Jalankan sinkronisasi</button>
                 <span className="text-xs text-muted">{syncScope.length} kelompok data dipilih · {syncMode === 'manual' ? 'Manual' : syncMode === 'daily' ? 'Harian' : 'Mingguan'}</span>
               </div>
             </div>
@@ -662,9 +509,8 @@ export default function OperatorDapodikPage() {
             {activeModule === 'siswa' && <p className="mt-1 text-[11px] text-muted">Data bersumber dari Data Induk Staf TU. Operator tidak mengubah identitas siswa di halaman ini.</p>}
           </div>
           <div className="flex flex-wrap gap-2">
-            {activeModule === 'siswa' ? <button type="button" onClick={pullStudentsFromTu} className="button-primary min-h-10 gap-2"><ArrowDownToLine size={15}/>Ambil Data dari Staf TU</button> : isDataModule && activeModule !== 'sekolah' && <button type="button" onClick={openCreate} className="button-primary min-h-10 gap-2"><ArrowDownToLine size={15}/>Tambah Data</button>}
-            {activeModule === 'sekolah' && <button type="button" onClick={() => openEdit(data.sekolah[0])} className="button-secondary min-h-10 gap-2">Edit Identitas</button>}
-            <button type="button" onClick={() => exportCsv(filteredRows, 'dapodik-' + activeModule + '-preview.csv', columns)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button>
+            {activeModule === 'siswa' && <span className="inline-flex min-h-10 items-center rounded-lg border border-line bg-slate-50 px-3 text-xs text-muted">Sumber: master siswa SIAKAD</span>}
+            <button type="button" onClick={() => exportCsv(filteredRows, 'dapodik-' + activeModule + '.csv', columns)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button>
           </div>
         </div>
 
@@ -673,9 +519,9 @@ export default function OperatorDapodikPage() {
             <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/>
             <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={'Cari pada ' + title.toLocaleLowerCase('id-ID') + '...'} className="field-control min-h-10 w-full pl-9 text-xs"/>
           </label>
-          <select aria-label="Filter status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="field-control min-h-10 sm:w-60">
+          {activeModule !== 'mutasi' && <select aria-label="Filter status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="field-control min-h-10 sm:w-60">
             {statusOptions.map((status) => <option key={status}>{status}</option>)}
-          </select>
+          </select>}
         </div>
 
         <div className="w-full max-w-full overflow-x-auto" role="region" aria-label={'Tabel ' + title} tabIndex={0}>
@@ -689,7 +535,6 @@ export default function OperatorDapodikPage() {
                     </button>
                   </th>
                 ))}
-                {isDataModule && activeModule !== 'siswa' && <th className="whitespace-nowrap px-4 py-3 text-right">Aksi</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
@@ -702,21 +547,20 @@ export default function OperatorDapodikPage() {
                         : (row[column.key] || '—')}
                     </td>
                   ))}
-                  {isDataModule && activeModule !== 'siswa' && <td data-label="Aksi" className="whitespace-nowrap px-4 py-3 text-right"><button type="button" onClick={() => openEdit(row)} className="font-semibold text-brand-700 hover:underline">Edit</button></td>}
                 </tr>
               ))}
-              {!filteredRows.length && <tr><td colSpan={columns.length + (isDataModule ? 1 : 0)} className="px-4 py-12 text-center text-sm text-muted">{activeModule === 'validasi' ? 'Belum ada hasil. Jalankan Validasi Data untuk memeriksa kelengkapan.' : activeModule === 'riwayat' ? 'Belum ada aktivitas pemeriksaan pada browser ini.' : 'Data tidak ditemukan.'}</td></tr>}
+              {!filteredRows.length && <tr><td colSpan={columns.length + (activeModule === 'mutasi' ? 1 : 0)} className="px-4 py-12 text-center text-sm text-muted">{activeModule === 'validasi' ? 'Belum ada hasil. Jalankan Validasi Data untuk memeriksa kelengkapan.' : activeModule === 'riwayat' ? 'Belum ada riwayat pemeriksaan.' : activeModule === 'mutasi' ? 'Belum ada catatan murid baru atau mutasi.' : 'Data tidak ditemukan.'}</td></tr>}
             </tbody>
           </table>
         </div>
         <div className="flex flex-col gap-2 border-t border-line px-4 py-3 text-[11px] text-muted sm:flex-row sm:items-center sm:justify-between">
           <span>{filteredRows.length} baris ditampilkan</span>
-          <span>Perubahan tersimpan lokal pada browser preview</span>
+          <span>Data baca-saja dari master SIAKAD · Sinkronisasi Dapodik menunggu Bridge lokal</span>
         </div>
       </section>
 
       <div className="rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-xs leading-5 text-amber-900">
-        Pemeriksaan ini hanya mengecek kelengkapan dasar data contoh. Struktur field, validasi resmi, dan proses pertukaran data harus dicocokkan dengan format serta mekanisme Dapodik yang berlaku sebelum integrasi produksi.
+        Pemeriksaan ini hanya mengecek kelengkapan dasar data master yang tersedia. Pemeriksaan ini bukan validasi resmi Dapodik; struktur field dan proses pertukaran data tetap harus dicocokkan dengan format serta mekanisme Dapodik yang berlaku sebelum integrasi produksi.
       </div>
       </>
       )}
@@ -733,47 +577,7 @@ export default function OperatorDapodikPage() {
           </section>
         </div>
       )}
-      {modal && isDataModule && (
-        <div className="modal-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) setModal(null); }}>
-          <section role="dialog" aria-modal="true" aria-labelledby="dapodik-modal-title" className="modal-panel modal-panel-enter !max-w-lg">
-            <div className="modal-header">
-              <div><h2 id="dapodik-modal-title" className="font-bold text-ink">{modal.mode === 'create' ? 'Tambah ' : 'Edit '}{config.title}</h2></div>
-              <button type="button" onClick={() => setModal(null)} aria-label="Tutup" className="icon-button"><X size={17}/></button>
-            </div>
-            <form onSubmit={saveRecord}>
-              <div className="modal-content space-y-3">
-                {config.fields.map((field) => (
-                  <label key={field.key} className="block">
-                    <span className="form-label">{field.label}{field.required ? ' *' : ''}</span>
-                    {field.type === 'file' ? (
-                      <div className="space-y-1">
-                        <input type="file" accept={field.accept || undefined} onChange={(event) => {
-                          const file = event.target.files?.[0];
-                          updateModalField(field.key, file ? { name: file.name, size: file.size, type: file.type } : null);
-                        }} className="field-control file:mr-3 file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-brand-700"/>
-                        {modal.record[field.key]?.name && <p className="break-all text-[11px] text-muted">{modal.record[field.key].name}</p>}
-                      </div>
-                    ) : field.type === 'textarea' ? (
-                      <textarea rows={3} value={modal.record[field.key] || ''} onChange={(event) => updateModalField(field.key, event.target.value)} className="field-control min-h-24 resize-y" required={field.required}/>
-                    ) : field.options ? (
-                      <select value={modal.record[field.key] || ''} onChange={(event) => updateModalField(field.key, event.target.value)} className="field-control">
-                        <option value="">Pilih {field.label.toLowerCase()}</option>
-                        {field.options.map((option) => <option key={option}>{option}</option>)}
-                      </select>
-                    ) : (
-                      <input type={field.type || 'text'} min={field.type === 'number' ? '0' : undefined} value={modal.record[field.key] ?? ''} onChange={(event) => updateModalField(field.key, event.target.value)} className="field-control" required={field.required}/>
-                    )}
-                  </label>
-                ))}
-              </div>
-              <div className="modal-footer">
-                <button type="button" onClick={() => setModal(null)} className="button-secondary">Batal</button>
-                <button type="submit" className="button-primary gap-2"><Save size={15}/>Simpan Preview</button>
-              </div>
-            </form>
-          </section>
-        </div>
-      )}
+
     </div>
   );
 }
