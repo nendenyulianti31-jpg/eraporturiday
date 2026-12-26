@@ -3271,6 +3271,22 @@ function findActivePresensiSession_(payload) {
   return session;
 }
 
+function getQrAttendanceScope_(session, target, person) {
+  const isSubjectSession = String(target || '').toUpperCase() === 'MAPEL';
+  return {
+    // Presensi QR siswa umum selalu memakai kelas dari Master Siswa.
+    // Hanya sesi mata pelajaran yang boleh menetapkan kelas melalui sesi QR.
+    classId: isSubjectSession
+      ? String(session.classId || person.classId || '')
+      : String(person.classId || ''),
+    className: isSubjectSession
+      ? String(session.className || person.className || '')
+      : String(person.className || ''),
+    subjectId: isSubjectSession ? String(session.subjectId || '') : '',
+    subjectName: isSubjectSession ? String(session.subjectName || '') : ''
+  };
+}
+
 function submitPresensiQr_(data, user) {
   let payload;
   try { payload = typeof data.qrPayload === 'string' ? JSON.parse(data.qrPayload) : data.qrPayload; }
@@ -3320,15 +3336,17 @@ function submitPresensiQr_(data, user) {
   });
   if (prior) throw apiError_('DUPLICATE_ATTENDANCE', 'Presensi untuk sesi ini sudah tercatat.');
   const now = nowIso_();
+  const attendanceScope = getQrAttendanceScope_(session, target, person);
   const record = Object.assign({}, person, {
     id: makeId_(), date: date, timestamp: now, at: now,
     target: target, action: action, status: status,
     channel: 'QR DINAMIS + GPS', sessionId: session.id || session.sessionId,
     latitude: Number(data.latitude), longitude: Number(data.longitude),
     locationAccuracy: Number(data.accuracy || 0), locationVerified: true,
-    classId: session.classId || person.classId || '',
-    className: session.className || person.className || '',
-    subjectId: session.subjectId || '', subjectName: session.subjectName || '',
+    classId: attendanceScope.classId,
+    className: attendanceScope.className,
+    subjectId: attendanceScope.subjectId,
+    subjectName: attendanceScope.subjectName,
     actorUserId: user.userId
   });
   return savePresensiRecord_(record, user);
