@@ -393,7 +393,7 @@ export default function StaffTUPage() {
       if (!active) return;
       setStudents([]);
       setStudentClasses([]);
-      setStudentDataError(error.message || 'Data siswa gagal dimuat dari Google Sheets.');
+      setStudentDataError(error.message || 'Data siswa gagal dimuat dari sistem.');
       setStudentDataStatus('error');
     });
     return () => { active = false; };
@@ -407,7 +407,7 @@ export default function StaffTUPage() {
       if (!active) return;
       setTeachers((result?.records || []).map((item) => ({ ...item, id:item.id || item.userId, status:item.status || (item.isActive ? 'Aktif' : 'Nonaktif'), role:item.role || (item.roles || []).join(', ') })));
       setGtkStatus('ready');
-    }).catch((error) => { if (!active) return; setTeachers([]); setGtkError(error.message || 'Data GTK gagal dimuat dari Google Sheets.'); setGtkStatus('error'); });
+    }).catch((error) => { if (!active) return; setTeachers([]); setGtkError(error.message || 'Data GTK gagal dimuat dari sistem.'); setGtkStatus('error'); });
     return () => { active = false; };
   }, [token]);
 
@@ -456,7 +456,7 @@ export default function StaffTUPage() {
         ? items.map((item) => String(item.id) === String(savedStudent.id) ? savedStudent : item)
         : [savedStudent, ...items]);
       setModal(null);
-      showNotice(current.mode === 'edit' ? 'Data siswa berhasil diperbarui di Google Sheets.' : 'Data siswa berhasil ditambahkan ke Google Sheets.');
+      showNotice(current.mode === 'edit' ? 'Data siswa berhasil berhasil diperbarui.' : 'Data siswa berhasil ditambahkan ke sistem.');
       return;
     }
     if (current.kind === 'acceptApplicant') {
@@ -551,7 +551,7 @@ export default function StaffTUPage() {
         })));
         setGtkError('');
         setGtkStatus('ready');
-        showNotice((current.mode === 'edit' ? 'Data GTK dan berkasnya diperbarui di Google Sheets/Drive.' : 'Data GTK dan berkasnya disimpan di Google Sheets/Drive.') + retainedNotice);
+        showNotice((current.mode === 'edit' ? 'Data GTK dan berkasnya berhasil diperbarui/Drive.' : 'Data GTK dan berkasnya berhasil disimpan/Drive.') + retainedNotice);
       } catch (refreshError) {
         setGtkError(refreshError.message || 'Data GTK tersimpan, tetapi daftar belum berhasil dimuat ulang.');
         setGtkStatus('ready');
@@ -628,7 +628,7 @@ export default function StaffTUPage() {
         const result = await setApplicants((items) => current.mode === 'edit'
           ? items.map((item) => item.id === id ? applicant : item)
           : [applicant, ...items]);
-        if (!result?.ok) throw new Error(result?.error || 'Data pendaftar gagal disimpan ke Google Sheets.');
+        if (!result?.ok) throw new Error(result?.error || 'Data pendaftar gagal berhasil disimpan.');
         const replacedFileIds = [];
         [['kk', 'kkFile'], ['akta', 'aktaFile'], ['ijazah', 'ijazahFile'], ['photo', 'photoFile']].forEach(([key]) => {
           const oldFileId = existingDocFiles[key]?.fileId;
@@ -648,7 +648,7 @@ export default function StaffTUPage() {
     if (current.kind === 'mutation') {
       showNotice(current.mode === 'edit' ? 'Catatan mutasi berhasil diperbarui.' : 'Catatan mutasi berhasil disimpan.');
     } else {
-      const savedMessage = current.mode === 'edit' ? 'Perubahan dikirim ke Google Sheets.' : 'Data ditambahkan ke Google Sheets.';
+      const savedMessage = current.mode === 'edit' ? 'Perubahan dikirim ke sistem.' : 'Data ditambahkan ke sistem.';
       const retainedCount = Number(record._retainedDocumentCount || 0);
       showNotice(savedMessage + (retainedCount
         ? ' ' + retainedCount + ' berkas lama tetap disimpan karena masih dirujuk arsip/data lain atau penghapusannya perlu diperiksa.'
@@ -741,7 +741,7 @@ export default function StaffTUPage() {
       if (!imported.length) { showNotice('Kolom tanggal dan nama tidak ditemukan. Periksa format CSV mesin.'); return; }
       const result = await setAttendanceRecords((items) => [...imported, ...items]);
       if (!result?.ok) return;
-      showNotice(imported.length + ' baris presensi tersimpan ke Google Sheets.');
+      showNotice(imported.length + ' baris presensi berhasil disimpan.');
     };
     reader.onerror = () => showNotice('File CSV gagal dibaca.');
     reader.readAsText(file);
@@ -759,7 +759,7 @@ export default function StaffTUPage() {
     const result = await setApplicants((items) => items.map((item) => item.id === record.id ? updated : item));
     if (!result?.ok) return;
     setDetail({ kind: 'applicant', record: updated });
-    showNotice('Berkas SPMB dikirim untuk pemeriksaan Kepala TU melalui Google Sheets.');
+    showNotice('Berkas SPMB dikirim untuk pemeriksaan Kepala TU melalui sistem.');
   }
 
 
@@ -805,7 +805,7 @@ export default function StaffTUPage() {
     const result = await setApplicants((items) => items.map((item) => item.id === record.id ? updated : item));
     if (!result?.ok) return;
     setDetail(null);
-    showNotice('Status pendaftar diperbarui ke Google Sheets.');
+    showNotice('Status pendaftar diperbarui ke sistem.');
   }
 
   async function restoreAcceptedApplicantArchive(record) {
@@ -883,13 +883,13 @@ export default function StaffTUPage() {
       <div className="space-y-4">
         {moduleHeader('Data Master', 'Kelola data identitas siswa dan guru.', 'Tambah ' + (masterTab === 'siswa' ? 'Siswa' : 'Guru'), () => {
           if (masterTab === 'siswa' && (studentDataStatus !== 'ready' || !studentClasses.some((item) => item.isActive))) {
-            showNotice('Data siswa atau daftar kelas aktif belum tersedia dari Google Sheets.');
+            showNotice('Data siswa atau daftar kelas aktif belum tersedia dari sistem.');
             return;
           }
           startCreate(masterTab);
         }, Users)}
         {masterTab === 'siswa' && <div role="status" className={'rounded-xl border px-4 py-3 text-xs ' + (studentDataStatus === 'error' ? 'border-rose-200 bg-rose-50 text-rose-800' : 'border-blue-100 bg-blue-50 text-blue-800')}>
-          {studentDataStatus === 'loading' ? 'Memuat data siswa dari Google Sheets…' : studentDataStatus === 'error' ? 'Data siswa gagal dimuat: ' + studentDataError + ' Tidak ada data contoh yang ditampilkan.' : 'Terhubung ke Google Sheets · ' + studentClasses.length + ' kelas tersedia untuk penempatan siswa.'}
+          {studentDataStatus === 'loading' ? 'Memuat data siswa dari sistem…' : studentDataStatus === 'error' ? 'Data siswa gagal dimuat: ' + studentDataError + ' Tidak ada data contoh yang ditampilkan.' : 'Terhubung ke sistem · ' + studentClasses.length + ' kelas tersedia untuk penempatan siswa.'}
         </div>}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="inline-flex rounded-xl border border-line bg-slate-50 p-1">
@@ -909,7 +909,7 @@ export default function StaffTUPage() {
             </tbody>
           </TableWrap>
           {!current.length && <EmptyRows title={masterTab === 'siswa' && studentDataStatus === 'loading' ? 'Memuat data siswa…' : masterTab === 'siswa' && studentDataStatus === 'error' ? 'Data siswa tidak tersedia.' : undefined}/>}
-          <p className="mt-3 text-xs text-muted">Menampilkan {current.length} dari {total} {masterTab === 'siswa' ? 'data Google Sheets' : 'data preview'}.</p>
+          <p className="mt-3 text-xs text-muted">Menampilkan {current.length} dari {total} {masterTab === 'siswa' ? 'data sistem' : 'data preview'}.</p>
         </div>
       </div>
     );
@@ -937,7 +937,7 @@ export default function StaffTUPage() {
               <td className="px-4 py-3"><button type="button" onClick={() => editRecord('gtk', item)} className="icon-button" title="Edit data GTK"><Pencil size={16}/></button></td>
             </tr>)}</tbody>
           </TableWrap>
-          {gtkStatus === 'ready' && !teachers.length && <EmptyRows title="Belum ada akun guru atau pegawai pada Google Sheets."/>}
+          {gtkStatus === 'ready' && !teachers.length && <EmptyRows title="Belum ada akun guru atau pegawai pada sistem."/>}
         </div>
       </div>
     );
@@ -1016,7 +1016,7 @@ export default function StaffTUPage() {
               </tr>)}
             </tbody>
           </TableWrap>
-          {!rows.length && <EmptyRows title={booksStatus === 'loading' ? 'Memuat koleksi buku dari Google Sheets…' : 'Belum ada data koleksi buku pelajaran di Google Sheets.'}/>}
+          {!rows.length && <EmptyRows title={booksStatus === 'loading' ? 'Memuat koleksi buku dari sistem…' : 'Belum ada data koleksi buku pelajaran di sistem.'}/>}
         </section>
       </div>
     );
@@ -1028,7 +1028,7 @@ export default function StaffTUPage() {
       : item);
     const result = await setTuTasks(updated);
     if (!result?.ok) return;
-    showNotice(nextStatus === 'Berjalan' ? 'Tugas diperbarui di Google Sheets.' : 'Pekerjaan dikirim untuk pemeriksaan Kepala TU melalui Google Sheets.');
+    showNotice(nextStatus === 'Berjalan' ? 'Tugas berhasil diperbarui.' : 'Pekerjaan dikirim untuk pemeriksaan Kepala TU melalui sistem.');
   }
 
   function renderTuTasks() {
@@ -1227,7 +1227,7 @@ export default function StaffTUPage() {
       </header>
 
       <div className="rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-xs leading-5 text-blue-800">
-        Data administrasi dibaca dan disimpan melalui Google Sheets. Daftar tanpa catatan ditampilkan kosong, bukan diisi data contoh.
+        Data administrasi dibaca dan disimpan melalui sistem. Daftar tanpa catatan ditampilkan kosong, bukan diisi data contoh.
       </div>
 
       {notice && <div role="status" className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"><CheckCircle2 size={16}/>{notice}</div>}
@@ -1268,7 +1268,7 @@ export default function StaffTUPage() {
         </section>
       )}
 
-      {modal && <Modal key={modal.kind + ':' + modal.mode + ':' + (modal.record?.id || 'new')} title={modal.title} description="Data disimpan ke Google Sheets melalui GAS." fields={modal.fields} record={modal.record} onClose={() => setModal(null)} onSubmit={saveForm} submitLabel="Simpan ke Google Sheets"/>}
+      {modal && <Modal key={modal.kind + ':' + modal.mode + ':' + (modal.record?.id || 'new')} title={modal.title} description="Data berhasil disimpan melalui GAS." fields={modal.fields} record={modal.record} onClose={() => setModal(null)} onSubmit={saveForm} submitLabel="Simpan"/>}
       {renderDetail()}
     </div>
   );
