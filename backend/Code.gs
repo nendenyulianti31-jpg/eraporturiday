@@ -3262,7 +3262,7 @@ function findActivePresensiSession_(payload) {
     }
     const creatorRoles = normalizeRoleList_(creator.roles);
     const canManageAllSessions = creatorRoles.indexOf('ADMIN') !== -1 || creatorRoles.indexOf('WAKA_KURIKULUM') !== -1;
-    if (!canManageAllSessions && !hasActivePiketAssignment_(creator.username, new Date())) {
+    if (!canManageAllSessions && !hasActivePiketAssignment_(creator.username, creator.userId, new Date())) {
       throw apiError_('SESSION_NOT_ALLOWED', 'Masa tugas Guru Piket untuk sesi QR ini sudah berakhir.');
     }
   }
@@ -4765,7 +4765,7 @@ function saveSIAKADRecord_(data, user) {
     }
     if (access.key === 'presensi.sessions' && !isAdmin && roles.indexOf('WAKA_KURIKULUM') === -1) {
       const assignedUsername = String(user.username || '').trim().toLowerCase();
-      if (String(record.target || '') !== 'SISWA' || !hasActivePiketAssignment_(assignedUsername, new Date())) {
+      if (String(record.target || '') !== 'SISWA' || !hasActivePiketAssignment_(assignedUsername, user.userId, new Date())) {
         throw apiError_('FORBIDDEN', 'Hanya Guru Piket yang sedang bertugas dapat mengelola sesi QR siswa.');
       }
       if (existing) {
