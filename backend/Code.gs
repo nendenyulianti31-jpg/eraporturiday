@@ -3499,7 +3499,11 @@ function listSIAKADRecords_(data, user) {
       return allowedCodes.indexOf(String(record.program || '').trim().toUpperCase()) !== -1;
     });
   }
-  if (roles.indexOf('SISWA') !== -1 && roles.indexOf('ADMIN') === -1) {
+  const hasBroaderAttendanceScope = roles.some(function (role) {
+    return ['STAF_TU', 'KEPALA_TU', 'BENDAHARA', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'WALI_KELAS'].indexOf(role) !== -1;
+  });
+  const isAttendanceScopeModule = ['presensi.records', 'presensi.requests', 'presensi.sessions'].indexOf(access.key) !== -1;
+  if (roles.indexOf('SISWA') !== -1 && roles.indexOf('ADMIN') === -1 && !(isAttendanceScopeModule && hasBroaderAttendanceScope)) {
     const username = String(user.username || '').trim().toLowerCase();
     const student = getStudentRecordForAccount_(user);
     const classId = String(student && student.classId || '');
@@ -3554,8 +3558,6 @@ function listSIAKADRecords_(data, user) {
         return String(record.teacherUsername || '').trim().toLowerCase() === username;
       });
     }
-  } else if (roles.indexOf('WAKA_KESISWAAN') !== -1 && roles.indexOf('ADMIN') === -1 && access.key === 'presensi.requests') {
-    records = records.filter(function (record) { return String(record.personType || '').toUpperCase() === 'SISWA'; });
   } else {
     const privileged = roles.some(function (role) {
       return ['ADMIN', 'STAF_TU', 'KEPALA_TU', 'BENDAHARA', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM'].indexOf(role) !== -1;
