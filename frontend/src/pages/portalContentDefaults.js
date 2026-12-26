@@ -1,5 +1,10 @@
 export const DEFAULT_PORTAL_CONTENT = {
   published: true,
+  login: {
+    title: 'Selamat Datang!',
+    description: 'Masuk ke Sistem Informasi Akademik Terpadu SMK Tutwuri Handayani.',
+    helpText: 'Belum memiliki akun? Hubungi Admin sekolah.'
+  },
   hero: {
     badge: 'Terakreditasi A • Tahun Ajaran 2026/2027',
     description: 'Kelola data akademik, presensi, e-Rapor Kurikulum Merdeka, dan administrasi PKL dalam satu portal terintegrasi.'
@@ -108,7 +113,7 @@ export const DEFAULT_PORTAL_CONTENT = {
 export function mergePortalContent(saved) {
   if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return DEFAULT_PORTAL_CONTENT;
   const merged = { ...DEFAULT_PORTAL_CONTENT, ...saved };
-  ['hero', 'contact', 'countdown', 'ppdb'].forEach((key) => {
+  ['hero', 'contact', 'countdown', 'ppdb', 'login'].forEach((key) => {
     merged[key] = { ...DEFAULT_PORTAL_CONTENT[key], ...(saved[key] || {}) };
   });
   ['announcements', 'agenda', 'programs', 'services', 'downloads', 'faqs'].forEach((key) => {
