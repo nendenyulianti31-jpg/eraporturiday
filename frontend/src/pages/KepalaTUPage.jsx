@@ -69,7 +69,7 @@ function rowCells(row, module) {
 
 const NAV = [
   ['monitoring','Monitoring Pekerjaan TU'],['persetujuan','Persetujuan Administrasi'],
-  ['master','Data Master Siswa & PTK'],['mutasi','Pengajuan Mutasi Operator'],['surat','Surat Menyurat & Disposisi'],
+  ['master','Data Master Siswa & PTK'],['mutasi','Catatan Mutasi Siswa'],['surat','Surat Menyurat & Disposisi'],
   ['arsip','Kepegawaian & Arsip'],['inventaris','Inventaris & Sarpras'],['ppdb','SPMB'],['laporan','Laporan Administrasi']
 ];
 
