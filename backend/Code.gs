@@ -239,7 +239,7 @@ function dispatchAuthenticated_(action, data, user) {
       requireRole_(user, ['ADMIN']);
       return deleteElectiveGroup_(data, user);
     case 'stafftu.students.list':
-      requireRole_(user, ['ADMIN', 'STAF_TU']);
+      requireRole_(user, ['ADMIN', 'STAF_TU', 'KEPALA_TU']);
       return staffTuListStudents_();
     case 'stafftu.gtk.list':
       requireRole_(user, ['ADMIN', 'STAF_TU', 'KEPALA_TU']);
