@@ -608,13 +608,18 @@ function getOperatorDapodikSnapshot_() {
   });
   const mutationRows = staffTuMutations.map(function (item) {
     const rawType = String(item.type || '').trim();
+    const typeAliases = {
+      'mutasi masuk': 'Pindah Masuk', 'mutasi keluar': 'Pindah Keluar',
+      'keluar / lulus': 'Keluar Sekolah', 'keluar / do': 'Keluar Sekolah',
+      'keluar / drop out': 'Keluar Sekolah'
+    };
     return {
       id: item.id || item.mutationId || makeId_(),
       date: item.date || '',
       studentName: item.studentName || item.student || item.fullName || item.name || '',
       nis: item.nis || '',
       className: item.className || '',
-      type: rawType === 'Keluar / Lulus' ? 'Keluar Sekolah' : rawType,
+      type: typeAliases[rawType.toLocaleLowerCase('id-ID')] || rawType,
       destination: item.destination || '',
       reason: item.reason || ''
     };
@@ -3989,7 +3994,18 @@ function saveSIAKADRecord_(data, user) {
         throw apiError_('VALIDATION_ERROR', 'Tanggal pencatatan tidak valid.');
       }
       const rawType = requiredString_(record.type, 'Jenis pencatatan', 40);
-      const type = rawType === 'Keluar / Lulus' ? 'Keluar Sekolah' : rawType;
+      const typeAliases = {
+        'murid baru': 'Murid Baru',
+        'pindah masuk': 'Pindah Masuk',
+        'mutasi masuk': 'Pindah Masuk',
+        'pindah keluar': 'Pindah Keluar',
+        'mutasi keluar': 'Pindah Keluar',
+        'keluar sekolah': 'Keluar Sekolah',
+        'keluar / lulus': 'Keluar Sekolah',
+        'keluar / do': 'Keluar Sekolah',
+        'keluar / drop out': 'Keluar Sekolah'
+      };
+      const type = typeAliases[rawType.toLocaleLowerCase('id-ID')] || rawType;
       if (['Murid Baru', 'Pindah Masuk', 'Pindah Keluar', 'Keluar Sekolah'].indexOf(type) === -1) {
         throw apiError_('VALIDATION_ERROR', 'Jenis pencatatan siswa tidak dikenal.');
       }
