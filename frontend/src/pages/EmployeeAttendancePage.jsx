@@ -54,7 +54,7 @@ function getCurrentPosition() {
 function readImage(file, maxBytes) {
   return new Promise((resolve, reject) => {
     if (!file?.type?.startsWith('image/')) return reject(new Error('Lampiran harus berupa foto atau gambar.'));
-    if (file.size > maxBytes) return reject(new Error('Ukuran foto terlalu besar untuk diunggah ke Google Drive.'));
+    if (file.size > maxBytes) return reject(new Error('Ukuran foto terlalu besar untuk diunggah.'));
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result || ''));
     reader.onerror = () => reject(new Error('Foto tidak dapat dibaca oleh browser.'));
@@ -121,7 +121,7 @@ export default function EmployeeAttendancePage() {
         setProfileError('');
       }
     }).catch((failure) => {
-      if (active) setProfileError(failure.message || 'Data siswa gagal dimuat dari Google Sheets.');
+      if (active) setProfileError(failure.message || 'Data siswa gagal dimuat.');
     });
     return () => { active = false; };
   }, [isStudent, token]);
@@ -264,7 +264,7 @@ export default function EmployeeAttendancePage() {
         ? 'Presensi berhasil dicatat dengan status terlambat.'
         : savedStatus === 'PULANG_AWAL'
           ? 'Presensi pulang tercatat sebelum jam pulang sekolah.'
-          : 'Presensi berhasil diverifikasi dan disimpan di Google Sheets.');
+          : 'Presensi berhasil diverifikasi dan disimpan.');
       setScanValue('');
     } catch (scanError) {
       setError(scanError.message || 'QR belum dapat diverifikasi.');
@@ -322,7 +322,7 @@ export default function EmployeeAttendancePage() {
       if (!result?.ok) throw new Error(result?.error || 'Pengajuan belum dapat disimpan.');
       setRequestReason('');
       setRequestAttachment(null);
-      setMessage('Pengajuan berhasil dikirim dan tersimpan di Google Sheets.');
+      setMessage('Pengajuan berhasil dikirim.');
     } catch (failure) {
       setError(failure.message || 'Pengajuan belum dapat disimpan.');
     } finally {
@@ -338,7 +338,7 @@ export default function EmployeeAttendancePage() {
       const dataUrl = await readImage(file, 1200 * 1024);
       setPklPhoto(dataUrl);
       setError('');
-      setMessage('Selfie siap diunggah ke Google Drive saat presensi disimpan.');
+      setMessage('Selfie siap diunggah saat presensi disimpan.');
     } catch (failure) { setError(failure.message); }
   }
 
@@ -377,7 +377,7 @@ export default function EmployeeAttendancePage() {
       await refreshEvents();
       setPklPhoto('');
       setPklNote('');
-      setMessage('Presensi PKL berhasil divalidasi dan tersimpan di Google Sheets.');
+      setMessage('Presensi PKL berhasil divalidasi dan disimpan.');
       return result;
     } catch (failure) {
       setError(failure.message || 'Presensi PKL belum dapat dicatat.');
@@ -459,7 +459,7 @@ export default function EmployeeAttendancePage() {
       <section data-attendance-reveal className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
         <div className="flex items-center gap-2"><MapPin size={17} className="text-brand-700"/><h2 className="text-sm font-bold text-ink">Presensi PKL kelas XII</h2></div>
         <p className="mt-1 text-xs leading-5 text-muted">Presensi harian mandiri di lokasi mitra menggunakan GPS dan selfie.</p>
-        {pklSite ? <div className="mt-3 rounded-xl bg-canvas p-3"><p className="text-xs font-semibold text-ink">{pklSite.name}</p><p className="mt-1 text-[10px] text-muted">{pklSite.address || 'Lokasi mitra'} · Radius {pklSite.radius} m</p></div> : <p className="mt-3 rounded-lg bg-amber-50 p-3 text-xs text-amber-800">{activePklSites.length ? 'Pilih lokasi mitra PKL yang sesuai dengan penempatan Anda.' : 'Lokasi mitra PKL belum tersedia di Google Sheets.'}</p>}
+        {pklSite ? <div className="mt-3 rounded-xl bg-canvas p-3"><p className="text-xs font-semibold text-ink">{pklSite.name}</p><p className="mt-1 text-[10px] text-muted">{pklSite.address || 'Lokasi mitra'} · Radius {pklSite.radius} m</p></div> : <p className="mt-3 rounded-lg bg-amber-50 p-3 text-xs text-amber-800">{activePklSites.length ? 'Pilih lokasi mitra PKL yang sesuai dengan penempatan Anda.' : 'Lokasi mitra PKL belum tersedia.'}</p>}
         {activePklSites.length > 1 && <label className="mt-3 block"><span className="form-label">Lokasi mitra PKL</span><select value={selectedPklSiteId} onChange={(event) => setSelectedPklSiteId(event.target.value)} className="field-control"><option value="">Pilih lokasi</option>{activePklSites.map((site) => <option key={site.id} value={site.id}>{site.name} · {site.address || 'Lokasi mitra'}</option>)}</select></label>}
         <div className="mt-4">
           <label className="block"><span className="form-label">Catatan kegiatan (opsional)</span><input value={pklNote} onChange={(event)=>setPklNote(event.target.value)} className="field-control" placeholder="Ringkasan kegiatan hari ini"/></label>
