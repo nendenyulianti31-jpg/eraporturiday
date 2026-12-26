@@ -3726,6 +3726,12 @@ function listSIAKADRecords_(data, user) {
           String(record.teacherUsername || '').trim().toLowerCase() === username;
         return studentOwns || teacherOwns;
       });
+    } else if (access.key === 'presensi.piketAssignments') {
+      if (roles.indexOf('ADMIN') === -1 && roles.indexOf('WAKA_KURIKULUM') === -1) {
+        records = records.filter(function (record) {
+          return String(record.username || '').trim().toLowerCase() === username;
+        });
+      }
     } else if (access.key === 'presensi.sessions') {
       records = records.filter(function (record) {
         return isActiveStudentPiketSessionAllowed_(record, username);
