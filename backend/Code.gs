@@ -4412,6 +4412,15 @@ function saveSIAKADRecord_(data, user) {
             (nextStatus !== previousStatus && headTransitions[previousStatus].indexOf(nextStatus) === -1)) {
           throw apiError_('FORBIDDEN', 'Perubahan status tugas tidak sesuai alur persetujuan Kepala TU.');
         }
+      } else {
+        if (String(record.status || '').trim() !== 'Ditugaskan') {
+          throw apiError_('VALIDATION_ERROR', 'Tugas baru dari Kepala TU harus dimulai dengan status Ditugaskan.');
+        }
+        record.title = requiredString_(record.title, 'Judul tugas', 200);
+        record.assignee = requiredString_(record.assignee, 'Penanggung jawab tugas', 160);
+        record.due = requiredString_(record.due, 'Tenggat tugas', 20);
+        record.assignedBy = String(user.fullName || user.username || 'Kepala TU').slice(0, 160);
+        record.createdAt = nowIso_();
       }
       record.updatedAt = nowIso_();
       record.lastUpdatedBy = String(user.fullName || user.username || user.userId || '').slice(0, 160);
