@@ -266,7 +266,7 @@ export default function KepalaTUPage() {
       <div><p className="text-xs font-semibold text-brand-700">KEPALA TATA USAHA</p><h1 className="mt-1 text-2xl font-bold tracking-tight text-ink">{title}</h1></div>
       <div className="flex flex-wrap gap-2">{module==='monitoring'&&<button onClick={openTaskComposer} className="button-primary min-h-10 gap-2"><Plus size={15}/>Tugaskan Pekerjaan</button>}{module==='surat'&&<button onClick={openLetterComposer} className="button-primary min-h-10 gap-2"><FileText size={15}/>Buat Surat</button>}{current&&<button onClick={()=>open('')} className="button-secondary min-h-10 self-start">Kembali ke Ringkasan</button>}</div>
     </header>
-    <div className="rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-xs text-blue-800">Monitoring tugas, persetujuan mutasi/SPMB, dan administrasi Kepala TU terhubung ke Google Sheets melalui GAS.</div>
+    <div className="rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-xs text-blue-800">Monitoring tugas dan administrasi Kepala TU terhubung ke Google Sheets melalui GAS.</div>
      {[rowsError,tasksError,mutationsError,applicantsError,brandingError].filter(Boolean).length>0&&<div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800">{[rowsError,tasksError,mutationsError,applicantsError,brandingError].filter(Boolean).join(' · ')}</div>}
     {!current ? <div className="space-y-5">
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
