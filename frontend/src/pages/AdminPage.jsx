@@ -767,7 +767,10 @@ export default function AdminPage() {
       canvas.width = Math.max(1, Math.round(image.width * scale));
       canvas.height = Math.max(1, Math.round(image.height * scale));
       const context = canvas.getContext('2d');
-      context.clearRect(0, 0, canvas.width, canvas.height);
+      // Logo disimpan sebagai JPEG agar ukuran data tetap kecil.
+      // Isi area transparan dengan putih terlebih dahulu agar tidak berubah hitam saat ekspor JPEG.
+      context.fillStyle = '#ffffff';
+      context.fillRect(0, 0, canvas.width, canvas.height);
       context.drawImage(image, 0, 0, canvas.width, canvas.height);
       let encoded = '';
       for (const quality of [0.82, 0.72, 0.62, 0.52, 0.42]) {
