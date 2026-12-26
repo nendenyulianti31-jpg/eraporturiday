@@ -3792,14 +3792,25 @@ function listSIAKADRecords_(data, user) {
           (classId
             ? String(record.classId || '') === classId
             : String(record.className || '').trim() === String(student && student.className || '').trim());
-        const teacherCanRead = roles.indexOf('GURU_MAPEL') !== -1 &&
-          String(record.teacherUsername || '').trim().toLowerCase() === username;
+        const recordTeacherUserId = String(record.teacherUserId || '').trim();
+        const teacherCanRead = roles.indexOf('GURU_MAPEL') !== -1 && (
+          recordTeacherUserId
+            ? Boolean(user.userId) && recordTeacherUserId === String(user.userId)
+            : String(record.teacherUsername || '').trim().toLowerCase() === username
+        );
         return studentCanRead || teacherCanRead;
       });
     } else if (access.key === 'siswa.learningSubmissions' && roles.indexOf('GURU_MAPEL') !== -1) {
       records = records.filter(function (record) {
-        return String(record.username || '').trim().toLowerCase() === username ||
-          String(record.teacherUsername || '').trim().toLowerCase() === username;
+        const recordStudentId = String(record.studentId || '').trim();
+        const studentOwns = recordStudentId
+          ? Boolean(studentId) && recordStudentId === studentId
+          : String(record.username || '').trim().toLowerCase() === username;
+        const recordTeacherUserId = String(record.teacherUserId || '').trim();
+        const teacherOwns = recordTeacherUserId
+          ? Boolean(user.userId) && recordTeacherUserId === String(user.userId)
+          : String(record.teacherUsername || '').trim().toLowerCase() === username;
+        return studentOwns || teacherOwns;
       });
     }
   } else if (roles.indexOf('GURU_MAPEL') !== -1 && roles.indexOf('ADMIN') === -1 && !roles.some(function (role) { return ['STAF_TU', 'KEPALA_TU', 'BENDAHARA', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'WALI_KELAS'].indexOf(role) !== -1; })) {
@@ -3831,13 +3842,12 @@ function listSIAKADRecords_(data, user) {
             scope.program === String(record.program || '').trim().toUpperCase();
         });
       });
-    } else if (access.key === 'siswa.learningMaterials') {
+    } else if (access.key === 'siswa.learningMaterials' || access.key === 'siswa.learningSubmissions') {
       records = records.filter(function (record) {
-        return String(record.teacherUsername || '').trim().toLowerCase() === username;
-      });
-    } else if (access.key === 'siswa.learningSubmissions') {
-      records = records.filter(function (record) {
-        return String(record.teacherUsername || '').trim().toLowerCase() === username;
+        const recordTeacherUserId = String(record.teacherUserId || '').trim();
+        return recordTeacherUserId
+          ? Boolean(user.userId) && recordTeacherUserId === String(user.userId)
+          : String(record.teacherUsername || '').trim().toLowerCase() === username;
       });
     }
   } else {
