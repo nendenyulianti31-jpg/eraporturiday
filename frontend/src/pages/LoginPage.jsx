@@ -4,6 +4,7 @@ import { Navigate, useNavigate } from 'react-router-dom';
 import { ArrowRight, Eye, EyeOff, LockKeyhole, School, UserRound } from 'lucide-react';
 import { useAuth } from '../AuthContext.jsx';
 import { api } from '../api.js';
+import { DEFAULT_PORTAL_CONTENT, mergePortalContent } from './portalContentDefaults.js';
 
 const REMEMBERED_USERNAME_KEY = 'erapor.remembered.username';
 const LOGIN_IMAGE_URL_CACHE_KEY = 'erapor.login.image.url';
@@ -32,8 +33,9 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [branding, setBranding] = useState(() => ({ schoolName: 'SMK Tutwuri Handayani', systemName: 'e-Rapor', schoolLogoDataUrl: '', loginImageUrl: getCachedLoginImageUrl() }));
+  const [branding, setBranding] = useState(() => ({ schoolName: 'SMK Tutwuri Handayani', systemName: 'SIAKAD', schoolLogoDataUrl: '', loginImageUrl: getCachedLoginImageUrl(), portalContent: DEFAULT_PORTAL_CONTENT }));
   const pageRef = useRef(null);
+  const loginCopy = mergePortalContent(branding.portalContent).login;
 
   useEffect(() => {
     let active = true;
@@ -53,7 +55,7 @@ export default function LoginPage() {
           image.decoding = 'async';
           image.src = imageUrl;
         }
-        setBranding((current) => ({ ...current, ...settings }));
+        setBranding((current) => ({ ...current, ...settings, portalContent: mergePortalContent(settings?.portalContent) }));
       })
       .catch(() => { /* Login tetap tersedia meski pengaturan branding publik belum dapat dimuat. */ });
     return () => { active = false; };
@@ -112,8 +114,8 @@ export default function LoginPage() {
             </div>
 
             <div className="login-welcome">
-              <h1>Welcome Teacher&#39;s!</h1>
-              <p>Selamat datang kembali di sistem e-Rapor sekolah.</p>
+              <h1>{loginCopy.title}</h1>
+              <p>{loginCopy.description}</p>
             </div>
 
             <form onSubmit={submit} className="login-form">
@@ -165,7 +167,7 @@ export default function LoginPage() {
                   />
                   <span>Ingat username</span>
                 </label>
-                <span className="login-help-text">Belum memiliki akun? <strong>Hubungi Admin sekolah.</strong></span>
+                <span className="login-help-text">{loginCopy.helpText}</span>
               </div>
 
               {error && <p role="alert" className="login-error">{error}</p>}
