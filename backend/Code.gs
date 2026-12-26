@@ -3856,6 +3856,49 @@ function saveSIAKADRecord_(data, user) {
     }
     if (rows.length > 1) throw apiError_('DATA_INCONSISTENT', 'Arsip dokumen siswa terduplikasi. Periksa DataSIAKAD sebelum melanjutkan.');
     const existing = rows[0] || null;
+    if (access.key === 'stafftu.roomBookings') {
+      const bookingDate = requiredString_(record.date, 'Tanggal peminjaman', 10);
+      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(bookingDate) ||
+          isNaN(new Date(bookingDate + 'T00:00:00Z').getTime()) ||
+          new Date(bookingDate + 'T00:00:00Z').toISOString().slice(0, 10) !== bookingDate) {
+        throw apiError_('VALIDATION_ERROR', 'Tanggal peminjaman ruangan tidak valid.');
+      }
+      record.date = bookingDate;
+      record.room = requiredString_(record.room, 'Ruangan', 100);
+      record.requester = requiredString_(record.requester, 'Peminjam / penanggung jawab', 160);
+      record.activity = requiredString_(record.activity, 'Kegiatan', 300);
+      const startTime = String(record.startTime || '').trim();
+      const endTime = String(record.endTime || '').trim();
+      const validTime = /^(?:[01]\\d|2[0-3]):[0-5]\\d$/;
+      if (!validTime.test(startTime) || !validTime.test(endTime) || startTime >= endTime) {
+        throw apiError_('VALIDATION_ERROR', 'Jam peminjaman tidak valid. Jam selesai harus setelah jam mulai.');
+      }
+      record.startTime = startTime;
+      record.endTime = endTime;
+      record.status = String(record.status || (existing ? parseSIAKADPayload_(existing).status : 'Menunggu Persetujuan')).trim();
+      if (['Menunggu Persetujuan', 'Disetujui', 'Ditolak'].indexOf(record.status) === -1) {
+        throw apiError_('VALIDATION_ERROR', 'Status peminjaman ruangan tidak valid.');
+      }
+      if (record.status !== 'Ditolak') {
+        const overlapping = getRows_('DataSIAKAD').filter(function (row) {
+          return String(row.moduleKey || '') === 'stafftu.roomBookings' &&
+            String(row.recordId || '') !== recordId;
+        }).map(parseSIAKADPayload_).some(function (item) {
+          if (String(item.date || '') !== bookingDate ||
+              String(item.room || '').trim().toLowerCase() !== record.room.trim().toLowerCase() ||
+              String(item.status || '') === 'Ditolak') return false;
+          const otherStart = String(item.startTime || '').trim();
+          const otherEnd = String(item.endTime || '').trim();
+          if (!validTime.test(otherStart) || !validTime.test(otherEnd) || otherStart >= otherEnd) {
+            throw apiError_('DATA_INCONSISTENT', 'Jadwal ruangan lain pada tanggal yang sama memiliki waktu tidak valid. Periksa data peminjaman sebelum menyimpan.');
+          }
+          return startTime < otherEnd && endTime > otherStart;
+        });
+        if (overlapping) {
+          throw apiError_('CONFLICT', 'Ruangan sudah memiliki jadwal peminjaman yang bertabrakan pada tanggal dan rentang waktu tersebut.');
+        }
+      }
+    }
     if (access.key === 'presensi.sessions' && !isAdmin && roles.indexOf('WAKA_KURIKULUM') === -1) {
       const assignedUsername = String(user.username || '').trim().toLowerCase();
       if (String(record.target || '') !== 'SISWA' || !hasActivePiketAssignment_(assignedUsername, new Date())) {
