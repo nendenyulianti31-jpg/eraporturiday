@@ -3605,14 +3605,18 @@ function hasUnscopedKaprogModuleAccess_(moduleKey, roles, action) {
   });
 }
 
-function getActiveHubinTeacherScopes_(username) {
+function getActiveHubinTeacherScopes_(username, userId) {
   const normalizedUsername = String(username || '').trim().toLowerCase();
-  if (!normalizedUsername) return [];
+  const normalizedUserId = String(userId || '').trim();
+  if (!normalizedUsername && !normalizedUserId) return [];
   return getRows_('DataSIAKAD').filter(function (row) {
     return String(row.moduleKey || '') === 'hubin.mentorAssignments';
   }).map(parseSIAKADPayload_).filter(function (item) {
-    return String(item.username || '').trim().toLowerCase() === normalizedUsername &&
-      String(item.status || '') === 'Aktif';
+    const assignedUserId = String(item.teacherUserId || '').trim();
+    const belongsToTeacher = assignedUserId
+      ? Boolean(normalizedUserId) && assignedUserId === normalizedUserId
+      : String(item.username || '').trim().toLowerCase() === normalizedUsername;
+    return belongsToTeacher && String(item.status || '') === 'Aktif';
   }).map(function (item) {
     return {
       className: String(item.className || '').trim().toLowerCase(),
@@ -3700,18 +3704,27 @@ function listSIAKADRecords_(data, user) {
   if (roles.indexOf('GURU_MAPEL') !== -1 && roles.indexOf('ADMIN') === -1 &&
       roles.indexOf('WAKASEK_HUBIN') === -1 && access.key === 'hubin.mentorAssignments') {
     const teacherUsername = String(user.username || '').trim().toLowerCase();
+    const teacherUserId = String(user.userId || '').trim();
     records = records.filter(function (record) {
-      return String(record.username || '').trim().toLowerCase() === teacherUsername;
+      const assignedUserId = String(record.teacherUserId || '').trim();
+      return assignedUserId
+        ? Boolean(teacherUserId) && assignedUserId === teacherUserId
+        : String(record.username || '').trim().toLowerCase() === teacherUsername;
     });
   }
   if (roles.indexOf('GURU_MAPEL') !== -1 && roles.indexOf('KAPROG') !== -1 &&
       roles.indexOf('ADMIN') === -1 && roles.indexOf('WAKASEK_HUBIN') === -1 &&
       access.key === 'hubin.monitorings') {
     const teacherUsername = String(user.username || '').trim().toLowerCase();
+    const teacherUserId = String(user.userId || '').trim();
     const assignedScopes = getRows_('DataSIAKAD').filter(function (row) {
       return String(row.moduleKey || '') === 'hubin.mentorAssignments';
     }).map(parseSIAKADPayload_).filter(function (item) {
-      return String(item.username || '').trim().toLowerCase() === teacherUsername && String(item.status || '') === 'Aktif';
+      const assignedUserId = String(item.teacherUserId || '').trim();
+      const belongsToTeacher = assignedUserId
+        ? Boolean(teacherUserId) && assignedUserId === teacherUserId
+        : String(item.username || '').trim().toLowerCase() === teacherUsername;
+      return belongsToTeacher && String(item.status || '') === 'Aktif';
     }).map(function (item) {
       return {
         className: String(item.className || '').trim().toLowerCase(),
@@ -3823,13 +3836,20 @@ function listSIAKADRecords_(data, user) {
       records = records.filter(function (record) { return isActiveStudentPiketSessionAllowed_(record, username); });
     } else if (access.key === 'hubin.mentorAssignments') {
       records = records.filter(function (record) {
-        return String(record.username || '').trim().toLowerCase() === username;
+        const assignedUserId = String(record.teacherUserId || '').trim();
+        return assignedUserId
+          ? Boolean(user.userId) && assignedUserId === String(user.userId)
+          : String(record.username || '').trim().toLowerCase() === username;
       });
     } else if ((access.key === 'hubin.placements' && roles.indexOf('KAPROG') === -1) || access.key === 'hubin.monitorings') {
       const assignedScopes = getRows_('DataSIAKAD').filter(function (row) {
         return String(row.moduleKey || '') === 'hubin.mentorAssignments';
       }).map(parseSIAKADPayload_).filter(function (item) {
-        return String(item.username || '').trim().toLowerCase() === username && String(item.status || '') === 'Aktif';
+        const assignedUserId = String(item.teacherUserId || '').trim();
+        const belongsToTeacher = assignedUserId
+          ? Boolean(user.userId) && assignedUserId === String(user.userId)
+          : String(item.username || '').trim().toLowerCase() === username;
+        return belongsToTeacher && String(item.status || '') === 'Aktif';
       }).map(function (item) {
         return {
           className: String(item.className || '').trim().toLowerCase(),
@@ -3972,13 +3992,13 @@ function listSIAKADRecords_(data, user) {
     const teacherUsername = String(user.username || '').trim().toLowerCase();
     if (access.key === 'hubin.placements' &&
         roles.indexOf('WAKASEK_HUBIN') === -1 && roles.indexOf('KAPROG') === -1) {
-      const teacherScopes = getActiveHubinTeacherScopes_(teacherUsername);
+      const teacherScopes = getActiveHubinTeacherScopes_(teacherUsername, user.userId);
       records = records.filter(function (record) {
         return isHubinTeacherScopeMatch_(record, teacherScopes);
       });
     }
     if (access.key === 'hubin.monitorings' && roles.indexOf('WAKASEK_HUBIN') === -1) {
-      const teacherScopes = getActiveHubinTeacherScopes_(teacherUsername);
+      const teacherScopes = getActiveHubinTeacherScopes_(teacherUsername, user.userId);
       records = records.filter(function (record) {
         return isHubinTeacherScopeMatch_(record, teacherScopes);
       });
@@ -3986,7 +4006,10 @@ function listSIAKADRecords_(data, user) {
     if (roles.indexOf('SISWA') === -1 &&
         (access.key === 'siswa.learningMaterials' || access.key === 'siswa.learningSubmissions')) {
       records = records.filter(function (record) {
-        return String(record.teacherUsername || '').trim().toLowerCase() === teacherUsername;
+        const recordTeacherUserId = String(record.teacherUserId || '').trim();
+        return recordTeacherUserId
+          ? Boolean(user.userId) && recordTeacherUserId === String(user.userId)
+          : String(record.teacherUsername || '').trim().toLowerCase() === teacherUsername;
       });
     }
   }
@@ -4446,8 +4469,11 @@ function saveSIAKADRecord_(data, user) {
         return String(row.moduleKey || '') === 'hubin.mentorAssignments' &&
           String(row.recordId || '') !== recordId;
       }).map(parseSIAKADPayload_).some(function (item) {
-        return String(item.status || '') === 'Aktif' &&
-          String(item.username || '').trim().toLowerCase() === mentorUsername &&
+        const assignedUserId = String(item.teacherUserId || '').trim();
+        const sameTeacher = assignedUserId
+          ? assignedUserId === String(mentorAccount.userId)
+          : String(item.username || '').trim().toLowerCase() === mentorUsername;
+        return String(item.status || '') === 'Aktif' && sameTeacher &&
           String(item.className || '').trim().toLowerCase() === className.toLowerCase();
       });
       if (assignmentStatus === 'Aktif' && duplicateAssignment) {
@@ -4460,6 +4486,7 @@ function saveSIAKADRecord_(data, user) {
         record.assignedAt = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
       }
       record.username = mentorUsername;
+      record.teacherUserId = String(mentorAccount.userId || '');
       record.teacherName = String(mentorAccount.fullName || '').trim();
       record.program = programCode;
       record.className = className;
@@ -4469,10 +4496,15 @@ function saveSIAKADRecord_(data, user) {
         roles.indexOf('GURU_MAPEL') !== -1 && !isAdmin &&
         roles.indexOf('WAKASEK_HUBIN') === -1) {
       const teacherUsername = String(user.username || '').trim().toLowerCase();
+      const teacherUserId = String(user.userId || '').trim();
       const assignedScopes = getRows_('DataSIAKAD').filter(function (row) {
         return String(row.moduleKey || '') === 'hubin.mentorAssignments';
       }).map(parseSIAKADPayload_).filter(function (item) {
-        return String(item.username || '').trim().toLowerCase() === teacherUsername && String(item.status || '') === 'Aktif';
+        const assignedUserId = String(item.teacherUserId || '').trim();
+        const belongsToTeacher = assignedUserId
+          ? Boolean(teacherUserId) && assignedUserId === teacherUserId
+          : String(item.username || '').trim().toLowerCase() === teacherUsername;
+        return belongsToTeacher && String(item.status || '') === 'Aktif';
       }).map(function (item) {
         return {
           className: String(item.className || '').trim().toLowerCase(),
