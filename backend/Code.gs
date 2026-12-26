@@ -3459,6 +3459,15 @@ function getStudentRecordForAccount_(user) {
   }) || null;
 }
 
+function hasUnscopedKaprogModuleAccess_(moduleKey, roles, action) {
+  const policy = SIAKAD_MODULE_ACCESS[String(moduleKey || '').trim()];
+  if (!policy) return false;
+  const broadRoles = ['KEPALA_SEKOLAH', 'BENDAHARA', 'WAKASEK_HUBIN'];
+  return (policy[action] || []).some(function (role) {
+    return broadRoles.indexOf(role) !== -1 && roles.indexOf(role) !== -1;
+  });
+}
+
 function getActiveHubinTeacherScopes_(username) {
   const normalizedUsername = String(username || '').trim().toLowerCase();
   if (!normalizedUsername) return [];
@@ -3526,8 +3535,7 @@ function listSIAKADRecords_(data, user) {
     return record;
   });
   const kaprogScopedModules = ['hubin.placements', 'hubin.proposals'];
-  const hubinReadOverridesKaprogScope = roles.indexOf('WAKASEK_HUBIN') !== -1 &&
-    ['hubin.placements', 'hubin.proposals', 'kaprog.orders'].indexOf(access.key) !== -1;
+  const hubinReadOverridesKaprogScope = hasUnscopedKaprogModuleAccess_(access.key, roles, 'read');
   if (roles.indexOf('KAPROG') !== -1 && roles.indexOf('ADMIN') === -1 &&
       !hubinReadOverridesKaprogScope &&
       (access.key.indexOf('kaprog.') === 0 || kaprogScopedModules.indexOf(access.key) !== -1)) {
@@ -3874,8 +3882,7 @@ function saveSIAKADRecord_(data, user) {
     if (String(record.classId || '') !== String(assignment.classId)) throw apiError_('FORBIDDEN', 'Materi hanya boleh dipasang pada kelas penugasan guru.');
   }
   const kaprogWritableModules = ['hubin.placements', 'hubin.proposals'];
-  const hubinWriteOverridesKaprogScope = access.roles.indexOf('WAKASEK_HUBIN') !== -1 &&
-    kaprogWritableModules.indexOf(access.key) !== -1;
+  const hubinWriteOverridesKaprogScope = hasUnscopedKaprogModuleAccess_(access.key, access.roles, 'write');
   if ((access.key.indexOf('kaprog.') === 0 || kaprogWritableModules.indexOf(access.key) !== -1) &&
       access.roles.indexOf('KAPROG') !== -1 && access.roles.indexOf('ADMIN') === -1 &&
       !hubinWriteOverridesKaprogScope) {
@@ -4053,8 +4060,7 @@ function saveSIAKADRecord_(data, user) {
         throw apiError_('FORBIDDEN', 'Guru hanya dapat memperbarui materi dan tugas miliknya sendiri.');
       }
     }
-    const hubinWriteOverridesPreviousKaprogScope = roles.indexOf('WAKASEK_HUBIN') !== -1 &&
-      ['hubin.placements', 'hubin.proposals'].indexOf(access.key) !== -1;
+    const hubinWriteOverridesPreviousKaprogScope = hasUnscopedKaprogModuleAccess_(access.key, roles, 'write');
     if (existing && !isAdmin && roles.indexOf('KAPROG') !== -1 &&
         !hubinWriteOverridesPreviousKaprogScope &&
         (access.key.indexOf('kaprog.') === 0 || ['hubin.placements', 'hubin.proposals'].indexOf(access.key) !== -1)) {
@@ -4788,8 +4794,7 @@ function deleteSIAKADRecord_(data, user) {
     const record = parseSIAKADPayload_(rows[0]);
     const roles = access.roles;
     const kaprogDeleteModules = ['hubin.placements', 'hubin.proposals'];
-    const hubinDeleteOverridesKaprogScope = roles.indexOf('WAKASEK_HUBIN') !== -1 &&
-      kaprogDeleteModules.indexOf(access.key) !== -1;
+    const hubinDeleteOverridesKaprogScope = hasUnscopedKaprogModuleAccess_(access.key, roles, 'write');
     if (roles.indexOf('KAPROG') !== -1 && roles.indexOf('ADMIN') === -1 &&
         !hubinDeleteOverridesKaprogScope &&
         (access.key.indexOf('kaprog.') === 0 || kaprogDeleteModules.indexOf(access.key) !== -1)) {
