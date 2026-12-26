@@ -3965,6 +3965,61 @@ function saveSIAKADRecord_(data, user) {
         throw apiError_('FORBIDDEN', 'Kaprog tidak dapat memperbarui data yang berada di luar Program Keahliannya.');
       }
     }
+    if (access.key === 'hubin.mentorAssignments') {
+      const mentorUsername = String(record.username || '').trim().toLowerCase();
+      const mentorAccount = getRows_('Users').find(function (item) {
+        return String(item.username || '').trim().toLowerCase() === mentorUsername;
+      });
+      if (!mentorUsername || !mentorAccount ||
+          normalizeRoleList_(mentorAccount.roles).indexOf('GURU_MAPEL') === -1) {
+        throw apiError_('VALIDATION_ERROR', 'Username harus terhubung ke akun Guru Mata Pelajaran yang terdaftar.');
+      }
+      if (String(record.teacherName || '').trim().toLowerCase() !== String(mentorAccount.fullName || '').trim().toLowerCase()) {
+        throw apiError_('VALIDATION_ERROR', 'Nama guru harus sesuai dengan nama pada akun e-Rapor yang dipilih.');
+      }
+      const programCode = requiredString_(record.program, 'Program keahlian', 40).trim().toUpperCase();
+      const major = getRows_('Jurusan').find(function (item) {
+        return String(item.code || '').trim().toUpperCase() === programCode && toBoolean_(item.isActive);
+      });
+      if (!major) throw apiError_('VALIDATION_ERROR', 'Program keahlian tidak ditemukan atau tidak aktif.');
+      const className = requiredString_(record.className, 'Kelas penugasan', 120).trim();
+      const classRecord = getRows_('Kelas').find(function (item) {
+        return String(item.className || '').trim().toLowerCase() === className.toLowerCase();
+      });
+      if (!classRecord || String(classRecord.jurusanId || '') !== String(major.jurusanId || '')) {
+        throw apiError_('VALIDATION_ERROR', 'Kelas harus terdaftar pada Program Keahlian yang dipilih.');
+      }
+      const assignmentStatus = String(record.status || 'Aktif').trim();
+      if (['Aktif', 'Dicabut'].indexOf(assignmentStatus) === -1) {
+        throw apiError_('VALIDATION_ERROR', 'Status penugasan guru tidak dikenal.');
+      }
+      if (assignmentStatus === 'Aktif' &&
+          (!toBoolean_(mentorAccount.isActive) || !toBoolean_(classRecord.isActive))) {
+        throw apiError_('VALIDATION_ERROR', 'Penugasan aktif memerlukan akun guru dan kelas yang masih aktif.');
+      }
+      const duplicateAssignment = getRows_('DataSIAKAD').filter(function (row) {
+        return String(row.moduleKey || '') === 'hubin.mentorAssignments' &&
+          String(row.recordId || '') !== recordId;
+      }).map(parseSIAKADPayload_).some(function (item) {
+        return String(item.status || '') === 'Aktif' &&
+          String(item.username || '').trim().toLowerCase() === mentorUsername &&
+          String(item.className || '').trim().toLowerCase() === className.toLowerCase();
+      });
+      if (assignmentStatus === 'Aktif' && duplicateAssignment) {
+        throw apiError_('VALIDATION_ERROR', 'Guru tersebut sudah memiliki penugasan aktif pada kelas ini.');
+      }
+      if (existing) {
+        const previousAssignment = parseSIAKADPayload_(existing);
+        record.assignedAt = String(previousAssignment.assignedAt || record.assignedAt || nowIso_().slice(0, 10));
+      } else {
+        record.assignedAt = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+      }
+      record.username = mentorUsername;
+      record.teacherName = String(mentorAccount.fullName || '').trim();
+      record.program = programCode;
+      record.className = className;
+      record.status = assignmentStatus;
+    }
     if (access.key === 'hubin.monitorings' &&
         roles.indexOf('GURU_MAPEL') !== -1 && !isAdmin &&
         roles.indexOf('WAKASEK_HUBIN') === -1) {
