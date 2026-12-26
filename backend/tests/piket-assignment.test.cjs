@@ -165,3 +165,57 @@ test('every production caller passes the Guru Piket userId before the timestamp'
     line.includes('hasActivePiketAssignment_(user && user.username, user && user.userId, new Date())')
   ));
 });
+
+test('general student QR attendance keeps the class from Master Siswa, not the QR payload', () => {
+  const getQrAttendanceScope = new Function(
+    extractFunction('getQrAttendanceScope_') + '; return getQrAttendanceScope_;'
+  )();
+
+  const student = {
+    classId: 'class-master',
+    className: 'X-RPL.1'
+  };
+  const untrustedSession = {
+    classId: 'class-other',
+    className: 'X-TKR.1',
+    subjectId: 'subject-other',
+    subjectName: 'Mapel lain'
+  };
+
+  assert.deepEqual(
+    getQrAttendanceScope(untrustedSession, 'SISWA', student),
+    {
+      classId: 'class-master',
+      className: 'X-RPL.1',
+      subjectId: '',
+      subjectName: ''
+    }
+  );
+});
+
+test('subject QR attendance keeps its verified class and subject session scope', () => {
+  const getQrAttendanceScope = new Function(
+    extractFunction('getQrAttendanceScope_') + '; return getQrAttendanceScope_;'
+  )();
+
+  const student = {
+    classId: 'class-master',
+    className: 'X-RPL.1'
+  };
+  const subjectSession = {
+    classId: 'class-master',
+    className: 'X-RPL.1',
+    subjectId: 'subject-rpl',
+    subjectName: 'Pemrograman Dasar'
+  };
+
+  assert.deepEqual(
+    getQrAttendanceScope(subjectSession, 'MAPEL', student),
+    {
+      classId: 'class-master',
+      className: 'X-RPL.1',
+      subjectId: 'subject-rpl',
+      subjectName: 'Pemrograman Dasar'
+    }
+  );
+});
