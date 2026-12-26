@@ -16,6 +16,7 @@ import Pagination from '../components/Pagination.jsx';
 import AdvancedTableToolbar from '../components/AdvancedTableToolbar.jsx';
 import ElectiveGroupsPage from './ElectiveGroupsPage.jsx';
 import StudentAccountsPreview from './StudentAccountsPreview.jsx';
+import PortalContentAdminPage from './PortalContentAdminPage.jsx';
 import { useDeleteManager } from '../components/DeleteManager.jsx';
 import { ErrorState, SuccessMessage } from '../components/FeedbackStates.jsx';
 
@@ -1228,6 +1229,8 @@ export default function AdminPage() {
           </section>
         </section>
       )}
+
+      {section === 'portal' && <PortalContentAdminPage />}
 
       {section === 'settings' && (
         <form onSubmit={saveSettings} className="min-w-0 space-y-4">
