@@ -38,13 +38,17 @@ export default function StudentAttendanceQrPage() {
     return (hour || 0) * 60 + (minute || 0);
   };
   const { items: assignments, setItems: setAssignments, error: assignmentsError } = useSheetCollection('presensi.piketAssignments', token);
-  const myDuty = assignments.find((item) =>
-    String(item.username || '').trim().toLowerCase() === username &&
+  const myDuty = assignments.find((item) => {
+    const assignedUserId = String(item.teacherUserId || '').trim();
+    const belongsToCurrentTeacher = assignedUserId
+      ? Boolean(user?.userId) && assignedUserId === String(user.userId)
+      : String(item.username || '').trim().toLowerCase() === username;
+    return belongsToCurrentTeacher &&
     item.status === 'Aktif' &&
     (item.date === 'ALL' || item.date === today) &&
     currentMinute >= minuteValue(item.startTime) &&
-    currentMinute <= minuteValue(item.endTime)
-  );
+    currentMinute <= minuteValue(item.endTime);
+  });
   const { items: sessions, error: sessionsError } = useSheetCollection('presensi.sessions', token, canAlwaysDisplay || Boolean(myDuty));
   const canDisplayQr = canAlwaysDisplay || Boolean(myDuty);
   const activeSessions = sessions.filter((item) =>
