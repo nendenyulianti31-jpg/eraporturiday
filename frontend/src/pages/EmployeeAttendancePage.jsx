@@ -75,6 +75,8 @@ export default function EmployeeAttendancePage() {
   const roleLabel = roles.map((role) => ROLE_LABELS[role] || role).join(' · ') || (isStudent ? 'Siswa' : 'Pegawai');
   const [now, setNow] = useState(() => new Date());
   const [activeTab, setActiveTab] = useState('PRESENSI');
+  const hasDualAttendanceIdentity = isStudent && canAttendAsEmployee;
+  const [attendanceIdentityTarget, setAttendanceIdentityTarget] = useState(isStudent ? 'SISWA' : 'GURU');
   const [scanOpen, setScanOpen] = useState(false);
   const [scanValue, setScanValue] = useState('');
   const [scanBusy, setScanBusy] = useState(false);
@@ -159,9 +161,10 @@ export default function EmployeeAttendancePage() {
     (studentProfile?.nis && String(item.nis || '') === String(studentProfile.nis))
   );
   const todayRecords = accountEventsForUser.filter((item) => String(item.date || '').slice(0, 10) === dateKey);
-  const schoolTarget = isStudent ? 'SISWA' : 'GURU';
-  const schoolRecord = todayRecords.find((item) => item.target === schoolTarget && ['MASUK', 'HARIAN'].includes(String(item.action || '').toUpperCase()) && !['PULANG', 'PULANG_AWAL'].includes(String(item.status || '').toUpperCase()));
-  const leaveRecord = todayRecords.find((item) => item.target === schoolTarget && ['PULANG', 'PULANG_AWAL'].includes(String(item.action || '').toUpperCase()));
+  const schoolTarget = hasDualAttendanceIdentity ? attendanceIdentityTarget : (isStudent ? 'SISWA' : 'GURU');
+  const schoolTargets = schoolTarget === 'GURU' ? ['GURU', 'DINAS'] : [schoolTarget];
+  const schoolRecord = todayRecords.find((item) => schoolTargets.includes(String(item.target || '').toUpperCase()) && ['MASUK', 'HARIAN'].includes(String(item.action || '').toUpperCase()) && !['PULANG', 'PULANG_AWAL'].includes(String(item.status || '').toUpperCase()));
+  const leaveRecord = todayRecords.find((item) => schoolTargets.includes(String(item.target || '').toUpperCase()) && ['PULANG', 'PULANG_AWAL'].includes(String(item.action || '').toUpperCase()));
   const pklRecord = todayRecords.find((item) => item.target === 'PKL');
   const status = leaveRecord ? 'Sudah pulang' : schoolRecord ? (schoolRecord.status === 'TERLAMBAT' ? 'Terlambat' : 'Sudah masuk') : 'Belum presensi';
   const myRequestsForUser = requestRecords.filter((item) =>
@@ -253,6 +256,9 @@ export default function EmployeeAttendancePage() {
         accuracy: position.accuracy
       }, token);
       await refreshEvents();
+      if (hasDualAttendanceIdentity) {
+        setAttendanceIdentityTarget(['SISWA', 'MAPEL'].includes(target) ? 'SISWA' : 'GURU');
+      }
       const savedStatus = String(result?.record?.status || '').toUpperCase();
       setMessage(savedStatus === 'TERLAMBAT'
         ? 'Presensi berhasil dicatat dengan status terlambat.'
@@ -412,6 +418,7 @@ export default function EmployeeAttendancePage() {
 
     {activeTab === 'PRESENSI' && (
       <div id="presensi-panel" role="tabpanel" aria-labelledby="tab-presensi" className="space-y-5">
+    {hasDualAttendanceIdentity && <label className="block max-w-xs"><span className="form-label">Tampilkan status sebagai</span><select value={attendanceIdentityTarget} onChange={(event) => setAttendanceIdentityTarget(event.target.value)} className="field-control"><option value="SISWA">Siswa</option><option value="GURU">Pegawai</option></select></label>}
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
       <StatusCard title="Status hari ini" value={status} helper={schoolRecord ? (schoolRecord.status === 'TERLAMBAT' ? 'Melewati batas toleransi' : 'Kehadiran akun ini') : 'Belum presensi masuk'} icon={CheckCircle2} tone={leaveRecord ? 'green' : schoolRecord?.status === 'TERLAMBAT' ? 'amber' : schoolRecord ? 'green' : 'blue'}/>
       <StatusCard title="Jam masuk" value={schoolRecord ? fmtTime(new Date(schoolRecord.at)) : '—'} helper={schoolRecord ? statusLabel(schoolRecord.status) : 'Belum memindai QR masuk'} icon={LogIn} tone="green"/>
