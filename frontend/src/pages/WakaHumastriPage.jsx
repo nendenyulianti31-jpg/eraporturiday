@@ -242,7 +242,7 @@ export default function WakaHumastriPage() {
       : field)
     : fields;
   const currentUsername = normalizePklMentorUsername(user?.username);
-  const { items: mentorAssignments, setItems: setMentorAssignments, error: mentorAssignmentsError } = useSheetCollection('hubin.mentorAssignments', token, canReadMentorData);
+  const { items: mentorAssignments, setItems: setMentorAssignments, error: mentorAssignmentsError } = useSheetCollection('hubin.mentorAssignments', token, canReadMentorAssignments);
   const currentMentorAssignments = mentorAssignments.filter((item) =>
     normalizePklMentorUsername(item.username) === currentUsername && item.status === 'Aktif'
   );
@@ -250,23 +250,25 @@ export default function WakaHumastriPage() {
   const assignedClassNames = currentMentorAssignments.map((item) => item.className);
   const canReadHubinSchool = isAdmin || isHubin;
   const canReadKaprogModules = isAdmin || isKaprog;
-  const canReadMentorData = canReadHubinSchool || canReadKaprogModules || roles.includes('GURU_MAPEL');
+  const canReadMentorAssignments = canReadHubinSchool || roles.includes('GURU_MAPEL');
+  const canReadPlacements = canReadHubinSchool || canReadKaprogModules || roles.includes('GURU_MAPEL');
+  const canReadMonitorings = canReadHubinSchool || roles.includes('GURU_MAPEL');
   const canAccessModule = isAdmin ||
     (selected?.group === 'Hubungan Industri · Sekolah' && isHubin) ||
     (selected?.group === 'Program Keahlian · Kaprog' && isKaprog && allowedKaprogPrograms.length > 0) ||
     (selected?.group === 'Tugas Pembimbing PKL' && isAssignedMentor);
-  const { items: placements, setItems: setPlacements, error: placementsError } = useSheetCollection('hubin.placements', token, canReadMentorData);
-  const { items: partners, setItems: setPartners, error: partnersError } = useSheetCollection('hubin.partners', token, canReadHubinSchool || canReadKaprogModules);
-  const { items: monitorings, setItems: setMonitorings, error: monitoringsError } = useSheetCollection('hubin.monitorings', token, canReadMentorData);
+  const { items: placements, setItems: setPlacements, error: placementsError } = useSheetCollection('hubin.placements', token, canReadPlacements);
+  const { items: partners, setItems: setPartners, error: partnersError } = useSheetCollection('hubin.partners', token, canReadHubinSchool);
+  const { items: monitorings, setItems: setMonitorings, error: monitoringsError } = useSheetCollection('hubin.monitorings', token, canReadMonitorings);
   const { items: jobs, setItems: setJobs, error: jobsError } = useSheetCollection('hubin.jobs', token, canReadHubinSchool);
   const { items: jobFairs, setItems: setJobFairs, error: jobFairsError } = useSheetCollection('hubin.jobFairs', token, canReadHubinSchool);
   const { items: alumni, setItems: setAlumni, error: alumniError } = useSheetCollection('hubin.alumni', token, canReadHubinSchool);
-  const { items: programs, setItems: setPrograms, error: programsError } = useSheetCollection('hubin.programs', token, canReadHubinSchool || canReadKaprogModules);
-  const { items: agreements, setItems: setAgreements, error: agreementsError } = useSheetCollection('hubin.agreements', token, canReadHubinSchool || canReadKaprogModules);
+  const { items: programs, setItems: setPrograms, error: programsError } = useSheetCollection('hubin.programs', token, canReadHubinSchool);
+  const { items: agreements, setItems: setAgreements, error: agreementsError } = useSheetCollection('hubin.agreements', token, canReadHubinSchool);
   const { items: pklAdmin, setItems: setPklAdmin, error: pklAdminError } = useSheetCollection('hubin.pklAdmin', token, canReadHubinSchool);
   const { items: synchronizations, setItems: setSynchronizations, error: synchronizationsError } = useSheetCollection('hubin.synchronizations', token, canReadHubinSchool);
   const { items: proposals, setItems: setProposals, error: proposalsError } = useSheetCollection('hubin.proposals', token, canReadHubinSchool || canReadKaprogModules);
-  const { items: tefa, setItems: setTefa, error: tefaError } = useSheetCollection('hubin.tefa', token, canReadHubinSchool || canReadKaprogModules);
+  const { items: tefa, setItems: setTefa, error: tefaError } = useSheetCollection('hubin.tefa', token, canReadHubinSchool);
   const [bkkTab, setBkkTab] = useState('lowongan');
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('Semua Status');
