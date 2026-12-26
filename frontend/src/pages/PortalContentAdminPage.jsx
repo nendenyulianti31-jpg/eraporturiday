@@ -166,6 +166,15 @@ export default function PortalContentAdminPage() {
       </section>
 
       <section className="rounded-xl border border-line bg-white p-4 shadow-sm sm:p-5">
+        <h2 className="mb-4 text-sm font-bold text-ink">Konten Halaman Login</h2>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="sm:col-span-2"><Field label="Judul sambutan" value={content.login.title} onChange={(value) => setGroup('login', 'title', value)} /></div>
+          <div className="sm:col-span-2"><Field label="Kalimat sambutan" value={content.login.description} onChange={(value) => setGroup('login', 'description', value)} multiline rows={2} /></div>
+          <div className="sm:col-span-2"><Field label="Bantuan akun" value={content.login.helpText} onChange={(value) => setGroup('login', 'helpText', value)} /></div>
+        </div>
+      </section>
+
+      <section className="rounded-xl border border-line bg-white p-4 shadow-sm sm:p-5">
         <h2 className="mb-4 text-sm font-bold text-ink">Kontak & Jam Layanan</h2>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Email resmi" value={content.contact.email} onChange={(value) => setGroup('contact', 'email', value)} type="email" />
