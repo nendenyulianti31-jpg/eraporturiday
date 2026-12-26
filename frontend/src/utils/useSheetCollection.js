@@ -2,9 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../api.js';
 
 /**
- * Shared collection backed by the DataSIAKAD Google Sheets tab.
+ * Shared collection backed by the DataSIAKAD sistem tab.
  * Writes are serialized per collection and local state changes only after
- * Google Sheets confirms the complete transaction.
+ * sistem confirms the complete transaction.
  */
 export function useSheetCollection(moduleKey, token, enabled = true) {
   const [items, setItemsState] = useState([]);
@@ -43,7 +43,7 @@ export function useSheetCollection(moduleKey, token, enabled = true) {
       if (!active) return;
       recordsRef.current = [];
       setItemsState([]);
-      setError(requestError?.message || 'Data gagal dimuat dari Google Sheets.');
+      setError(requestError?.message || 'Data gagal dimuat dari sistem.');
       setStatus('error');
     });
     return () => { active = false; };
@@ -54,7 +54,7 @@ export function useSheetCollection(moduleKey, token, enabled = true) {
       if (!enabled || !readyRef.current || !token) {
         const message = !token
           ? 'Sesi login tidak tersedia. Silakan login ulang.'
-          : 'Data belum selesai dimuat dari Google Sheets. Perubahan belum disimpan.';
+          : 'Data belum selesai dimuat dari sistem. Perubahan belum disimpan.';
         setError(message);
         return { ok: false, error: message };
       }
@@ -117,7 +117,7 @@ export function useSheetCollection(moduleKey, token, enabled = true) {
           }
         }
         if (failed) {
-          let message = failed?.message || 'Perubahan gagal disimpan ke Google Sheets.';
+          let message = failed?.message || 'Perubahan gagal berhasil disimpan.';
           try {
             const refreshed = await api.siakadRecordsList(moduleKey, token);
             const authoritativeRows = Array.isArray(refreshed?.records) ? refreshed.records : [];
@@ -144,7 +144,7 @@ export function useSheetCollection(moduleKey, token, enabled = true) {
         setError('');
         return { ok: true, items: next };
       } catch (requestError) {
-        const message = requestError?.message || 'Perubahan gagal disimpan ke Google Sheets.';
+        const message = requestError?.message || 'Perubahan gagal berhasil disimpan.';
         setError(message);
         if (typeof window !== 'undefined') {
           window.dispatchEvent(new CustomEvent('erapor:siakad-write-error', {
@@ -185,7 +185,7 @@ export function useSheetCollection(moduleKey, token, enabled = true) {
       setStatus('ready');
       return { ok: true, items: rows };
     } catch (requestError) {
-      const message = requestError?.message || 'Data gagal dimuat dari Google Sheets.';
+      const message = requestError?.message || 'Data gagal dimuat dari sistem.';
       setError(message);
       setStatus('error');
       return { ok: false, error: message };
