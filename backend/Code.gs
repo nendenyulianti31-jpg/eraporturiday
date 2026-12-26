@@ -3459,6 +3459,29 @@ function getStudentRecordForAccount_(user) {
   }) || null;
 }
 
+function getActiveHubinTeacherScopes_(username) {
+  const normalizedUsername = String(username || '').trim().toLowerCase();
+  if (!normalizedUsername) return [];
+  return getRows_('DataSIAKAD').filter(function (row) {
+    return String(row.moduleKey || '') === 'hubin.mentorAssignments';
+  }).map(parseSIAKADPayload_).filter(function (item) {
+    return String(item.username || '').trim().toLowerCase() === normalizedUsername &&
+      String(item.status || '') === 'Aktif';
+  }).map(function (item) {
+    return {
+      className: String(item.className || '').trim().toLowerCase(),
+      program: String(item.program || '').trim().toUpperCase()
+    };
+  }).filter(function (item) { return item.className && item.program; });
+}
+
+function isHubinTeacherScopeMatch_(record, scopes) {
+  return (scopes || []).some(function (scope) {
+    return scope.className === String(record.className || '').trim().toLowerCase() &&
+      scope.program === String(record.program || '').trim().toUpperCase();
+  });
+}
+
 function hasActivePiketAssignment_(username, at) {
   const normalizedUsername = String(username || '').trim().toLowerCase();
   if (!normalizedUsername) return false;
@@ -3503,7 +3526,11 @@ function listSIAKADRecords_(data, user) {
     return record;
   });
   const kaprogScopedModules = ['hubin.placements', 'hubin.proposals'];
-  if (roles.indexOf('KAPROG') !== -1 && roles.indexOf('ADMIN') === -1 && roles.indexOf('WAKASEK_HUBIN') === -1 && (access.key.indexOf('kaprog.') === 0 || kaprogScopedModules.indexOf(access.key) !== -1)) {
+  const hubinReadOverridesKaprogScope = roles.indexOf('WAKASEK_HUBIN') !== -1 &&
+    ['hubin.placements', 'hubin.proposals', 'kaprog.orders'].indexOf(access.key) !== -1;
+  if (roles.indexOf('KAPROG') !== -1 && roles.indexOf('ADMIN') === -1 &&
+      !hubinReadOverridesKaprogScope &&
+      (access.key.indexOf('kaprog.') === 0 || kaprogScopedModules.indexOf(access.key) !== -1)) {
     const allowedIds = parseJsonArray_(user.jurusanIds).map(String);
     const allowedCodes = getRows_('Jurusan').filter(function (major) {
       return allowedIds.indexOf(String(major.jurusanId)) !== -1 && toBoolean_(major.isActive);
@@ -3753,6 +3780,28 @@ function listSIAKADRecords_(data, user) {
       });
     }
   }
+  if (roles.indexOf('GURU_MAPEL') !== -1 && roles.indexOf('ADMIN') === -1) {
+    const teacherUsername = String(user.username || '').trim().toLowerCase();
+    if (access.key === 'hubin.placements' &&
+        roles.indexOf('WAKASEK_HUBIN') === -1 && roles.indexOf('KAPROG') === -1) {
+      const teacherScopes = getActiveHubinTeacherScopes_(teacherUsername);
+      records = records.filter(function (record) {
+        return isHubinTeacherScopeMatch_(record, teacherScopes);
+      });
+    }
+    if (access.key === 'hubin.monitorings' && roles.indexOf('WAKASEK_HUBIN') === -1) {
+      const teacherScopes = getActiveHubinTeacherScopes_(teacherUsername);
+      records = records.filter(function (record) {
+        return isHubinTeacherScopeMatch_(record, teacherScopes);
+      });
+    }
+    if (roles.indexOf('SISWA') === -1 &&
+        (access.key === 'siswa.learningMaterials' || access.key === 'siswa.learningSubmissions')) {
+      records = records.filter(function (record) {
+        return String(record.teacherUsername || '').trim().toLowerCase() === teacherUsername;
+      });
+    }
+  }
   return { moduleKey: access.key, records: records };
 }
 
@@ -3825,7 +3874,11 @@ function saveSIAKADRecord_(data, user) {
     if (String(record.classId || '') !== String(assignment.classId)) throw apiError_('FORBIDDEN', 'Materi hanya boleh dipasang pada kelas penugasan guru.');
   }
   const kaprogWritableModules = ['hubin.placements', 'hubin.proposals'];
-  if ((access.key.indexOf('kaprog.') === 0 || kaprogWritableModules.indexOf(access.key) !== -1) && access.roles.indexOf('KAPROG') !== -1 && access.roles.indexOf('ADMIN') === -1 && access.roles.indexOf('WAKASEK_HUBIN') === -1) {
+  const hubinWriteOverridesKaprogScope = access.roles.indexOf('WAKASEK_HUBIN') !== -1 &&
+    kaprogWritableModules.indexOf(access.key) !== -1;
+  if ((access.key.indexOf('kaprog.') === 0 || kaprogWritableModules.indexOf(access.key) !== -1) &&
+      access.roles.indexOf('KAPROG') !== -1 && access.roles.indexOf('ADMIN') === -1 &&
+      !hubinWriteOverridesKaprogScope) {
     const allowedIds = parseJsonArray_(user.jurusanIds).map(String);
     const allowedCodes = getRows_('Jurusan').filter(function (major) {
       return allowedIds.indexOf(String(major.jurusanId)) !== -1 && toBoolean_(major.isActive);
@@ -4000,8 +4053,10 @@ function saveSIAKADRecord_(data, user) {
         throw apiError_('FORBIDDEN', 'Guru hanya dapat memperbarui materi dan tugas miliknya sendiri.');
       }
     }
+    const hubinWriteOverridesPreviousKaprogScope = roles.indexOf('WAKASEK_HUBIN') !== -1 &&
+      ['hubin.placements', 'hubin.proposals'].indexOf(access.key) !== -1;
     if (existing && !isAdmin && roles.indexOf('KAPROG') !== -1 &&
-        roles.indexOf('WAKASEK_HUBIN') === -1 &&
+        !hubinWriteOverridesPreviousKaprogScope &&
         (access.key.indexOf('kaprog.') === 0 || ['hubin.placements', 'hubin.proposals'].indexOf(access.key) !== -1)) {
       const previousProgram = String(parseSIAKADPayload_(existing).program || '').trim().toUpperCase();
       const allowedIds = parseJsonArray_(user.jurusanIds).map(String);
@@ -4733,8 +4788,10 @@ function deleteSIAKADRecord_(data, user) {
     const record = parseSIAKADPayload_(rows[0]);
     const roles = access.roles;
     const kaprogDeleteModules = ['hubin.placements', 'hubin.proposals'];
+    const hubinDeleteOverridesKaprogScope = roles.indexOf('WAKASEK_HUBIN') !== -1 &&
+      kaprogDeleteModules.indexOf(access.key) !== -1;
     if (roles.indexOf('KAPROG') !== -1 && roles.indexOf('ADMIN') === -1 &&
-        roles.indexOf('WAKASEK_HUBIN') === -1 &&
+        !hubinDeleteOverridesKaprogScope &&
         (access.key.indexOf('kaprog.') === 0 || kaprogDeleteModules.indexOf(access.key) !== -1)) {
       const allowedIds = parseJsonArray_(user.jurusanIds).map(String);
       const allowedCodes = getRows_('Jurusan').filter(function (major) {
