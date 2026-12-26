@@ -130,6 +130,8 @@ export default function AttendanceMonitoringPage() {
   }
 
   function canReview(request) {
+    const isOwnRequest = String(request.username || '').trim().toLowerCase() === String(user?.username || '').trim().toLowerCase();
+    if (!isAdmin && isOwnRequest) return false;
     const isPklVerification = request.type === 'Verifikasi PKL';
     return isAdmin ||
       (isKesiswaan && request.personType === 'SISWA' && !isPklVerification) ||
