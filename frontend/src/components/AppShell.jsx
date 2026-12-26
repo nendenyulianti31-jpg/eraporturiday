@@ -369,6 +369,7 @@ export default function AppShell() {
     return () => window.clearInterval(timer);
   }, []);
   const currentPiketUsername = String(user?.username || '').trim().toLowerCase();
+  const currentPiketUserId = String(user?.userId || '').trim();
   const currentPiketDate = new Date(piketAccessClock);
   const piketDateKey = [currentPiketDate.getFullYear(), String(currentPiketDate.getMonth() + 1).padStart(2, '0'), String(currentPiketDate.getDate()).padStart(2, '0')].join('-');
   const piketMinute = currentPiketDate.getHours() * 60 + currentPiketDate.getMinutes();
@@ -376,13 +377,17 @@ export default function AppShell() {
     const [hour, minute] = String(value || '00:00').split(':').map(Number);
     return (hour || 0) * 60 + (minute || 0);
   };
-  const isAssignedStudentPiket = canBeAssignedPiket && piketDutyAssignments.some((item) =>
-    String(item.username || '').trim().toLowerCase() === currentPiketUsername &&
+  const isAssignedStudentPiket = canBeAssignedPiket && piketDutyAssignments.some((item) => {
+    const assignedUserId = String(item.teacherUserId || '').trim();
+    const belongsToCurrentTeacher = assignedUserId
+      ? Boolean(currentPiketUserId) && assignedUserId === currentPiketUserId
+      : String(item.username || '').trim().toLowerCase() === currentPiketUsername;
+    return belongsToCurrentTeacher &&
     item.status === 'Aktif' &&
     (item.date === 'ALL' || item.date === piketDateKey) &&
     piketMinute >= piketToMinutes(item.startTime || '06:30') &&
-    piketMinute <= piketToMinutes(item.endTime || '15:30')
-  );
+    piketMinute <= piketToMinutes(item.endTime || '15:30');
+  });
   const isAdmin = roles.includes('ADMIN');
   const routeParams = new URLSearchParams(location.search);
   const isAdminOverview = location.pathname === '/admin' && (!routeParams.get('section') || routeParams.get('section') === 'overview');
