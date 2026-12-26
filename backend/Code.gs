@@ -3146,22 +3146,24 @@ function getAttendancePerson_(data, user, target) {
     };
   }
 
-  if (roles.indexOf('SISWA') !== -1 && !userIsAdmin && !mayManageOthers) {
-    if (['SISWA', 'MAPEL', 'PKL'].indexOf(attendanceTarget) === -1) {
-      throw apiError_('FORBIDDEN', 'Akun siswa tidak dapat mengisi presensi pegawai.');
-    }
+  if (roles.indexOf('SISWA') !== -1 &&
+      ['SISWA', 'MAPEL', 'PKL'].indexOf(attendanceTarget) !== -1) {
     const student = getStudentRecordForAccount_(user);
     if (!student) throw apiError_('NOT_FOUND', 'Data siswa untuk akun ini belum ditemukan.');
-    if (data.personId && String(data.personId) !== String(student.studentId)) {
+    if (!data.personId || String(data.personId) === String(student.studentId)) {
+      const classRow = getRows_('Kelas').find(function (row) { return String(row.classId) === String(student.classId); }) || {};
+      return {
+        personType: 'SISWA', personId: student.studentId, personName: student.fullName,
+        fullName: student.fullName, username: user.username, nis: student.nis,
+        classId: student.classId, className: classRow.className || '',
+        enrollmentYear: student.enrollmentYear, target: attendanceTarget
+      };
+    }
+    if (!mayManageOthers) {
       throw apiError_('FORBIDDEN', 'Akun siswa hanya dapat mengisi presensi dirinya sendiri.');
     }
-    const classRow = getRows_('Kelas').find(function (row) { return String(row.classId) === String(student.classId); }) || {};
-    return {
-      personType: 'SISWA', personId: student.studentId, personName: student.fullName,
-      fullName: student.fullName, username: user.username, nis: student.nis,
-      classId: student.classId, className: classRow.className || '',
-      enrollmentYear: student.enrollmentYear, target: attendanceTarget
-    };
+    // Akun multi-role petugas boleh memilih siswa lain secara eksplisit.
+    // Tanpa personId, QR siswa selalu memakai identitas siswa milik akun sendiri.
   }
 
   if (!mayManageOthers) throw apiError_('FORBIDDEN', 'Akun ini tidak memiliki kewenangan memilih orang lain untuk presensi.');
