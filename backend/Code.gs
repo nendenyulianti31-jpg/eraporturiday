@@ -3101,11 +3101,30 @@ function getPresensiConfig_() {
 function getPresensiDuplicateActionKey_(record) {
   const target = String(record && record.target || '').trim().toUpperCase();
   const action = String(record && record.action || '').trim().toUpperCase();
-  if (['SISWA', 'MAPEL', 'GURU'].indexOf(target) !== -1 &&
+  if (target === 'MAPEL' && ['HADIR', 'HARIAN', 'MASUK'].indexOf(action) !== -1) {
+    return 'HADIR';
+  }
+  if (['SISWA', 'GURU'].indexOf(target) !== -1 &&
       ['MASUK', 'HARIAN'].indexOf(action) !== -1) {
     return 'MASUK';
   }
   return action;
+}
+
+function isDuplicatePresensiRecord_(existing, incoming) {
+  const samePersonDateTarget =
+    String(existing && existing.personId || '') === String(incoming && incoming.personId || '') &&
+    String(existing && existing.date || '') === String(incoming && incoming.date || '') &&
+    String(existing && existing.target || '').toUpperCase() === String(incoming && incoming.target || '').toUpperCase();
+  if (!samePersonDateTarget ||
+      getPresensiDuplicateActionKey_(existing) !== getPresensiDuplicateActionKey_(incoming)) {
+    return false;
+  }
+  if (String(incoming && incoming.target || '').toUpperCase() === 'MAPEL') {
+    return String(existing && existing.classId || '') === String(incoming && incoming.classId || '') &&
+      String(existing && existing.subjectId || '') === String(incoming && incoming.subjectId || '');
+  }
+  return true;
 }
 
 function savePresensiRecord_(record, user) {
@@ -3121,12 +3140,7 @@ function savePresensiRecord_(record, user) {
       throw apiError_('SELFIE_ALREADY_USED', 'Foto selfie ini sudah pernah digunakan untuk presensi PKL. Silakan unggah selfie baru.');
     }
     const sameAttendanceAlreadyExists = attendanceRows.some(function (row) {
-      const existing = parseSIAKADPayload_(row);
-      const samePersonDateTarget = String(existing.personId || '') === String(record.personId || '') &&
-        String(existing.date || '') === String(record.date || '') &&
-        String(existing.target || '') === String(record.target || '');
-      if (!samePersonDateTarget) return false;
-      return getPresensiDuplicateActionKey_(existing) === getPresensiDuplicateActionKey_(record);
+      return isDuplicatePresensiRecord_(parseSIAKADPayload_(row), record);
     });
     if (sameAttendanceAlreadyExists) {
       throw apiError_('DUPLICATE_ATTENDANCE', 'Presensi untuk orang ini sudah tercatat pada tanggal dan sesi tersebut.');
@@ -3341,11 +3355,18 @@ function submitPresensiQr_(data, user) {
   const status = action === 'PULANG' && currentMinute < endMinute ? 'PULANG_AWAL'
     : action === 'MASUK' && currentMinute > lateThreshold && (target === 'SISWA' || target === 'GURU') ? 'TERLAMBAT'
     : 'HADIR';
+  if (target === 'MAPEL' && (!session.classId || !session.subjectId)) {
+    throw apiError_('DATA_INCONSISTENT', 'Sesi mata pelajaran harus memiliki kelas dan mata pelajaran yang valid.');
+  }
+  const priorCandidate = Object.assign({}, person, {
+    date: date,
+    target: target,
+    action: action,
+    classId: target === 'MAPEL' ? session.classId : person.classId,
+    subjectId: target === 'MAPEL' ? session.subjectId : ''
+  });
   const prior = getPresensiModuleRows_('presensi.records').some(function (row) {
-    return String(row.personId || '') === String(person.personId) &&
-      String(row.date || '') === date &&
-      String(row.target || '') === target &&
-      String(row.action || '') === action;
+    return isDuplicatePresensiRecord_(row, priorCandidate);
   });
   if (prior) throw apiError_('DUPLICATE_ATTENDANCE', 'Presensi untuk sesi ini sudah tercatat.');
   const now = nowIso_();
