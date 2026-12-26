@@ -4389,6 +4389,16 @@ function saveSIAKADRecord_(data, user) {
 function deleteSIAKADRecord_(data, user) {
   const access = getSIAKADModulePolicy_(data.moduleKey, user, 'write');
   const id = requiredString_(data.id, 'ID data', 160);
+  const roles = access.roles;
+  if (access.key === 'presensi.audit') {
+    throw apiError_('FORBIDDEN', 'Catatan audit presensi bersifat permanen dan tidak dapat dihapus melalui API modul.');
+  }
+  if (access.key === 'presensi.records' && roles.indexOf('ADMIN') === -1) {
+    throw apiError_('FORBIDDEN', 'Riwayat presensi hanya dapat dikoreksi melalui alur resmi; penghapusan langsung memerlukan Admin.');
+  }
+  if (access.key === 'presensi.sessions' && roles.indexOf('ADMIN') === -1 && roles.indexOf('WAKA_KURIKULUM') === -1) {
+    throw apiError_('FORBIDDEN', 'Guru Piket dapat menutup sesi QR miliknya, tetapi tidak dapat menghapus sesi. Pengelolaan penghapusan sesi hanya untuk Admin atau Waka Kurikulum.');
+  }
   // Profil GTK yang terhubung ke akun, riwayat penerimaan, dan arsip siswa
   // merupakan data induk/audit. Penghapusannya hanya boleh dilakukan Admin.
   if (['stafftu.gtkProfiles', 'stafftu.applicants', 'stafftu.documents', 'stafftu.attendance', 'stafftu.assets', 'stafftu.roomBookings', 'stafftu.books', 'stafftu.letters'].indexOf(access.key) !== -1 &&
