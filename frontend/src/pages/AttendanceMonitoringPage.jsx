@@ -57,9 +57,10 @@ export default function AttendanceMonitoringPage() {
   const isPrincipal = roles.includes('KEPALA_SEKOLAH') || roles.includes('KEPALA_TU');
   const isHomeroom = roles.includes('WALI_KELAS');
   const isHubin = roles.includes('WAKASEK_HUBIN');
+  const canReadAttendanceAudit = roles.some((role) => ['ADMIN', 'STAF_TU', 'KEPALA_TU', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'KEPALA_SEKOLAH'].includes(role));
   const { items: events, setItems: setEvents, error: eventsError } = useSheetCollection('presensi.records', token);
   const { items: requests, refresh: refreshRequests, error: requestsError } = useSheetCollection('presensi.requests', token);
-  const { items: audit, setItems: setAudit, error: auditError } = useSheetCollection('presensi.audit', token);
+  const { items: audit, setItems: setAudit, error: auditError } = useSheetCollection('presensi.audit', token, canReadAttendanceAudit);
   const store = { events, requests, audit };
   const [date, setDate] = useState(localDateValue());
   const [periodMode, setPeriodMode] = useState('day');
