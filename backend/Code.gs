@@ -741,7 +741,7 @@ function listTeachingSchedules_(data, user) {
   let rows = getRows_('JadwalKBM').filter(function (row) {
     return String(row.academicYear || '').trim() === term.academicYear && String(row.semester || '').trim().toUpperCase() === term.semester;
   });
-  const canViewAll = ['ADMIN', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM'].some(function (role) {
+  const canViewAll = ['ADMIN', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM', 'BENDAHARA'].some(function (role) {
     return roles.indexOf(role) !== -1;
   });
   if (!canViewAll) {
