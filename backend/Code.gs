@@ -277,8 +277,14 @@ function dispatchAuthenticated_(action, data, user) {
     case 'siakad.records.list':
       return listSIAKADRecords_(data, user);
     case 'siakad.records.save':
+      if (String(data.moduleKey || '') === 'kepalatu.letterBranding') {
+        throw apiError_('FORBIDDEN', 'Kop surat, tanda tangan, dan cap hanya dapat diubah melalui unggahan khusus Kepala TU.');
+      }
       return saveSIAKADRecord_(data, user);
     case 'siakad.records.delete':
+      if (String(data.moduleKey || '') === 'kepalatu.letterBranding') {
+        throw apiError_('FORBIDDEN', 'Atribut surat hanya dapat dihapus melalui pengelolaan khusus Kepala TU.');
+      }
       return deleteSIAKADRecord_(data, user);
     case 'schedule.list':
       requireRole_(user, ['ADMIN', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM', 'GURU_MAPEL', 'WALI_KELAS', 'BENDAHARA']);
@@ -2909,10 +2915,53 @@ function uploadLearningAttachment_(data, user) {
   };
 }
 
+function getKepalaTULetterBrandingRecord_(field) {
+  const recordId = 'kepalatu.letterBranding::' + String(field || '');
+  const rows = getRows_('DataSIAKAD').filter(function (row) {
+    return String(row.moduleKey || '') === 'kepalatu.letterBranding' &&
+      String(row.recordId || '') === recordId;
+  });
+  if (rows.length > 1) throw apiError_('DATA_INCONSISTENT', 'Atribut surat terduplikasi pada DataSIAKAD.');
+  return rows.length ? parseSIAKADPayload_(rows[0]) : null;
+}
+
+function assertKepalaTULetterBrandingFile_(fileId, field) {
+  const id = requiredString_(fileId, 'ID gambar surat', 160);
+  let file;
+  try {
+    file = DriveApp.getFileById(id);
+    const folder = getLoginImageFolder_();
+    const parents = file.getParents();
+    let belongsToSchoolFolder = false;
+    while (parents.hasNext()) {
+      if (String(parents.next().getId()) === String(folder.getId())) {
+        belongsToSchoolFolder = true;
+        break;
+      }
+    }
+    if (!belongsToSchoolFolder) throw apiError_('FORBIDDEN', 'Gambar tidak berada pada folder aset sekolah.');
+    const description = String(file.getDescription() || '');
+    const markerPrefix = 'SIAKAD_KEPALA_TU_LETTER_BRANDING:';
+    if (description.indexOf(markerPrefix) === 0 && description !== markerPrefix + String(field || '')) {
+      throw apiError_('FORBIDDEN', 'Gambar ditandai untuk atribut surat yang berbeda.');
+    }
+    return file;
+  } catch (error) {
+    if (error && error.apiCode) throw error;
+    throw apiError_('DRIVE_FILE_NOT_FOUND', 'Gambar surat tidak ditemukan atau tidak dapat diakses.');
+  }
+}
+
 function uploadKepalaTULetterBranding_(data, user) {
   const allowedFields = ['letterhead', 'principalSignature', 'schoolStamp'];
   const field = requiredString_(data.field, 'Jenis gambar', 40);
   if (allowedFields.indexOf(field) === -1) throw apiError_('VALIDATION_ERROR', 'Jenis gambar surat tidak dikenal.');
+  const previousRecord = getKepalaTULetterBrandingRecord_(field);
+  const previousFileId = String(previousRecord && previousRecord.fileId || '');
+  const requestedPreviousFileId = String(data.previousFileId || '');
+  if (requestedPreviousFileId && requestedPreviousFileId !== previousFileId) {
+    throw apiError_('CONFLICT', 'Atribut surat sudah berubah. Muat ulang data sebelum mengganti gambar.');
+  }
   const dataUrl = String(data.imageDataUrl || '');
   if (dataUrl.length > 800000) throw apiError_('PAYLOAD_TOO_LARGE', 'Gambar terlalu besar. Optimalkan gambar sebelum diunggah.');
   const match = dataUrl.match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]+={0,2})$/);
@@ -2924,9 +2973,11 @@ function uploadKepalaTULetterBranding_(data, user) {
   let file;
   try {
     file = getLoginImageFolder_().createFile(blob);
+    file.setDescription('SIAKAD_KEPALA_TU_LETTER_BRANDING:' + field);
   } catch (error) {
+    try { if (file) file.setTrashed(true); } catch (cleanupError) {}
     const detail = String(error && error.message ? error.message : error).slice(0, 180);
-    throw apiError_('DRIVE_UPLOAD_FAILED', 'Gambar surat gagal disimpan ke Google Drive. Detail: ' + detail);
+    throw apiError_('DRIVE_UPLOAD_FAILED', 'Gambar surat gagal disimpan atau diamankan di Google Drive. Detail: ' + detail);
   }
   const record = {
     id: field, field: field, name: file.getName(), fileId: file.getId(),
@@ -2939,9 +2990,9 @@ function uploadKepalaTULetterBranding_(data, user) {
     try { file.setTrashed(true); } catch (cleanupError) { console.warn('Gambar surat yatim tidak dapat dibersihkan: ' + cleanupError.message); }
     throw error;
   }
-  const previousFileId = String(data.previousFileId || '');
   if (previousFileId && previousFileId !== record.fileId) {
-    try { DriveApp.getFileById(previousFileId).setTrashed(true); } catch (cleanupError) { console.warn('Gambar surat lama tidak dapat dipindahkan ke Sampah.'); }
+    try { assertKepalaTULetterBrandingFile_(previousFileId, field).setTrashed(true); }
+    catch (cleanupError) { console.warn('Gambar surat lama tidak dapat dipindahkan ke Sampah: ' + cleanupError.message); }
   }
   return record;
 }
@@ -2953,8 +3004,11 @@ function deleteKepalaTULetterBranding_(data, user) {
   const current = listSIAKADRecords_({ moduleKey: 'kepalatu.letterBranding' }, user).records.find(function (item) { return item.id === field; });
   if (!current) return { deleted: true, field: field };
   if (current.fileId) {
-    try { DriveApp.getFileById(current.fileId).setTrashed(true); }
-    catch (error) { throw apiError_('DRIVE_DELETE_FAILED', 'Gambar belum dapat dihapus dari Google Drive.'); }
+    try { assertKepalaTULetterBrandingFile_(current.fileId, field).setTrashed(true); }
+    catch (error) {
+      if (error && error.apiCode) throw error;
+      throw apiError_('DRIVE_DELETE_FAILED', 'Gambar belum dapat dihapus dari Google Drive.');
+    }
   }
   deleteSIAKADRecord_({ moduleKey: 'kepalatu.letterBranding', id: field }, user);
   return { deleted: true, field: field };
