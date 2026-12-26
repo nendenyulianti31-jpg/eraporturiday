@@ -3858,7 +3858,7 @@ function saveSIAKADRecord_(data, user) {
     const existing = rows[0] || null;
     if (access.key === 'stafftu.roomBookings') {
       const bookingDate = requiredString_(record.date, 'Tanggal peminjaman', 10);
-      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(bookingDate) ||
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(bookingDate) ||
           isNaN(new Date(bookingDate + 'T00:00:00Z').getTime()) ||
           new Date(bookingDate + 'T00:00:00Z').toISOString().slice(0, 10) !== bookingDate) {
         throw apiError_('VALIDATION_ERROR', 'Tanggal peminjaman ruangan tidak valid.');
@@ -3869,7 +3869,7 @@ function saveSIAKADRecord_(data, user) {
       record.activity = requiredString_(record.activity, 'Kegiatan', 300);
       const startTime = String(record.startTime || '').trim();
       const endTime = String(record.endTime || '').trim();
-      const validTime = /^(?:[01]\\d|2[0-3]):[0-5]\\d$/;
+      const validTime = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
       if (!validTime.test(startTime) || !validTime.test(endTime) || startTime >= endTime) {
         throw apiError_('VALIDATION_ERROR', 'Jam peminjaman tidak valid. Jam selesai harus setelah jam mulai.');
       }
