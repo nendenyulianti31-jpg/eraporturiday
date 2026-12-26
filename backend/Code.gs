@@ -2537,6 +2537,17 @@ function staffTuLinkInboundMutationStudent_(data, user) {
     if (String(mutation.nis || '').trim() && String(mutation.nis).trim() !== String(student.nis || '').trim()) {
       throw apiError_('CONFLICT', 'NIS siswa tidak cocok dengan NIS pada pengajuan mutasi.');
     }
+    const linkedElsewhere = getRows_('DataSIAKAD').some(function (candidate) {
+      if (String(candidate.moduleKey || '') !== 'stafftu.mutations' ||
+          String(candidate.recordId || '') === recordId) return false;
+      const otherMutation = parseSIAKADPayload_(candidate);
+      return String(otherMutation.type || '').trim() === 'Pindah Masuk' &&
+        String(otherMutation.status || '').trim() === 'Disetujui' &&
+        String(otherMutation.followUpStudentId || '') === String(student.studentId);
+    });
+    if (linkedElsewhere) {
+      throw apiError_('CONFLICT', 'Siswa ini sudah ditautkan ke pengajuan mutasi masuk lain. Periksa riwayat mutasi sebelum melanjutkan.');
+    }
     if (mutation.followUpStudentId) {
       if (String(mutation.followUpStudentId) === String(studentId)) {
         return { record: mutation, unchanged: true };
