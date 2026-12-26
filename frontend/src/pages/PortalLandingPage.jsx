@@ -179,8 +179,8 @@ export default function PortalLandingPage() {
   const contact = {
     ...portalContent.contact,
     email: portalContent.contact.email || '',
-    address: publicInfo?.schoolAddress || portalContent.contact.address || '',
-    fullAddress: publicInfo?.schoolAddress || portalContent.contact.fullAddress || portalContent.contact.address || ''
+    address: portalContent.contact.address || publicInfo?.schoolAddress || '',
+    fullAddress: portalContent.contact.fullAddress || publicInfo?.schoolAddress || portalContent.contact.address || ''
   };
   const schoolName = publicInfo?.schoolName || 'SMK Tutwuri Handayani Cimahi';
   const activeYear = publicInfo?.activeAcademicYear || '';
