@@ -607,11 +607,17 @@ function getOperatorDapodikSnapshot_() {
     };
   });
   const mutationRows = staffTuMutations.map(function (item) {
-    return Object.assign({}, item, {
+    const rawType = String(item.type || '').trim();
+    return {
       id: item.id || item.mutationId || makeId_(),
-      studentName: item.studentName || item.fullName || item.name || '',
-      status: item.status || 'Menunggu'
-    });
+      date: item.date || '',
+      studentName: item.studentName || item.student || item.fullName || item.name || '',
+      nis: item.nis || '',
+      className: item.className || '',
+      type: rawType === 'Keluar / Lulus' ? 'Keluar Sekolah' : rawType,
+      destination: item.destination || '',
+      reason: item.reason || ''
+    };
   });
   const periodikRows = students.map(function (student) {
     return {
