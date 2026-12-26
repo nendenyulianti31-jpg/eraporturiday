@@ -3084,6 +3084,9 @@ function getPresensiModuleRows_(moduleKey) {
   }).map(function (row) {
     const record = parseSIAKADPayload_(row);
     if (!record.id) record.id = String(row.recordId || '');
+    // Sesi historis mungkin belum menyimpan createdBy di payload JSON.
+    // Gunakan metadata baris sebagai fallback untuk kepemilikan sesi.
+    if (!record.createdBy && row.createdBy) record.createdBy = String(row.createdBy);
     record._rowNumber = row._rowNumber;
     return record;
   });
