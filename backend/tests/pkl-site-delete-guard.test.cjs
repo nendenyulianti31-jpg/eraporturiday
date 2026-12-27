@@ -85,7 +85,8 @@ test('save API prevents changing PKL identities already referenced by attendance
   assert.match(save, /access\\.key === 'presensi\\.pklSites'[\\s\\S]*?isPklSiteReferencedByAttendance_\\(record\\.id\\)/);
   assert.match(save, /access\\.key === 'hubin\\.partners'[\\s\\S]*?isPklPartnerReferenced_\\(previousRecord\\.name\\)/);
   assert.match(save, /access\\.key === 'hubin\\.placements'[\\s\\S]*?isPklPlacementReferencedByAttendance_\\(previousRecord\\)/);
-  assert.match(save, /Jangan ubah NIS atau mitra/);
+  assert.match(save, /\['student', 'nis', 'className', 'program', 'company'\]\.some\(function \(field\)/);
+  assert.match(save, /Pertahankan identitas tersebut; perbarui status penempatan saja/);
 });
 
 test('PKL attendance write lock revalidates active placement, site and partner', () => {
