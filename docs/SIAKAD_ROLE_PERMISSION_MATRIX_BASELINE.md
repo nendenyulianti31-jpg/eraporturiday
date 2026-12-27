@@ -143,7 +143,7 @@ Pemeriksaan lanjutan pada `backend/Code.gs` branch `production/ui-copy-cleanup` 
 
 ## Prioritas sebelum implementasi matriks final
 
-1. Audit semua penggunaan `siakad.records.save` untuk modul dengan status keputusan, terutama `stafftu.roomBookings` dan `wakasis.applicants`.
+1. Audit semua penggunaan `siakad.records.save` untuk modul dengan status keputusan, terutama `wakasis.applicants`. Untuk `stafftu.roomBookings`, audit difokuskan pada pencatatan jadwal dan validasi bentrok, bukan persetujuan.
 2. Audit seluruh endpoint dan UI SPMB agar keputusan Kepala TU tidak tertukar dengan penerimaan final oleh Staf TU.
 3. Buat izin Cetak/Ekspor per dataset, termasuk validasi data yang dikirim ke browser.
 4. Setelah kebijakan sekolah disepakati, pecah izin Tambah dan Edit jika memang berbeda; jangan mengubah semantik saat ini tanpa daftar role yang disetujui.
@@ -155,6 +155,6 @@ Pemeriksaan lanjutan pada `backend/Code.gs` branch `production/ui-copy-cleanup` 
 Pemeriksaan silang halaman frontend memperjelas dua modul yang sebelumnya masih perlu ditelusuri:
 
 - **PPDB/pendaftar Waka Kesiswaan (`wakasis.applicants`) bukan antrean persetujuan Waka Kesiswaan.** Halaman hanya menyediakan aksi Perbarui dan secara eksplisit menyatakan verifikasi kelengkapan berkas dilakukan TU, sedangkan Waka Kesiswaan memantau tahapan seleksi dan hasil penerimaan. Maka jangan masukkan Waka Kesiswaan sebagai pejabat persetujuan final dari modul ini tanpa kebijakan baru.
-- **Peminjaman ruangan (`stafftu.roomBookings`) saat ini belum memiliki alur persetujuan berbasis role yang terpisah.** UI Staf TU menyediakan Edit jadwal; backend menerima status Menunggu Persetujuan / Disetujui / Ditolak melalui penyimpanan generik, sambil memeriksa bentrok jadwal. Belum terlihat pemeriksaan bahwa hanya pejabat tertentu yang boleh mengganti status keputusan. Ini merupakan celah pemisahan kewenangan yang perlu ditutup setelah sekolah menetapkan siapa pemberi persetujuan. Validasi bentrok jadwal bukan pengganti otorisasi persetujuan.
+- **Peminjaman ruangan (`stafftu.roomBookings`) adalah pencatatan dan pengelolaan jadwal, bukan proses persetujuan.** Implementasi lama masih mengenal status Menunggu Persetujuan / Disetujui / Ditolak melalui penyimpanan generik; status tersebut perlu diselaraskan dengan kebijakan baru agar tidak menimbulkan kesan ada pejabat yang harus menyetujui. Validasi bentrok jadwal tetap wajib dipertahankan.
 
 **Kebijakan peminjaman ruangan sudah ditetapkan pengguna:** tidak ada persetujuan. Kepala TU mengisi/mengatur jadwal, tanggal, waktu, dan keterangan; Staf TU dapat membantu pencatatan serta pengelolaan sesuai kewenangan. Sistem tetap memeriksa bentrok jadwal. Status yang bermakna Menunggu Persetujuan, Disetujui, atau Ditolak tidak boleh dipakai sebagai alur keputusan aktif.
