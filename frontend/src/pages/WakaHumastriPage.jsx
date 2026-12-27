@@ -526,7 +526,7 @@ export default function WakaHumastriPage() {
         <section className="grid grid-cols-2 gap-3 xl:grid-cols-4">
           {summaryItems.map(([label, value, hint, Icon, tone]) => {
             const toneMap = { blue: 'text-blue-700 bg-blue-50', green: 'text-emerald-700 bg-emerald-50', amber: 'text-amber-800 bg-amber-50', violet: 'text-violet-700 bg-violet-50' };
-            return <div key={label} className="rounded-2xl border border-line bg-white p-4"><div className="flex items-start justify-between gap-2"><span className="text-xs text-muted">{label}</span><span className={'rounded-xl p-2 ' + toneMap[tone]}><Icon size={17}/></span></div><div className="mt-2 text-2xl font-bold tabular-nums text-ink">{value}</div><p className="mt-1 text-[10px] text-muted">{hint}</p></div>;
+            return <div key={label} className="rz-kpi-card rounded-2xl border border-line bg-white p-4"><div className="flex items-start justify-between gap-2"><span className="rz-kpi-label text-xs text-muted">{label}</span><span className={'rz-kpi-icon rounded-xl p-2 ' + toneMap[tone]}><Icon size={17}/></span></div><div className="rz-kpi-num mt-2 text-2xl font-bold tabular-nums text-ink">{value}</div><p className="rz-card-sub mt-1 text-[10px] text-muted">{hint}</p></div>;
           })}
         </section>
         <section className="rounded-2xl border border-line bg-white">
