@@ -150,3 +150,20 @@ Urutan implementasi yang disarankan:
 6. Uji di Preview dan lakukan regresi e-Rapor sebelum persetujuan Production.
 
 **Catatan:** audit ini membaca kode pada branch Preview hasil salinan commit dasar. Tidak ada perubahan pada `backend/Code.gs`; tidak ada perubahan Production atau deployment GAS.
+
+## Verifikasi lanjutan: operasi simpan dan hapus pada backend
+
+Pemeriksaan langsung terhadap `saveSIAKADRecord_`, `deleteSIAKADRecord_`, dan `getSIAKADModulePolicy_` pada branch Preview mengonfirmasi:
+
+1. **Tambah dan Edit belum menjadi izin terpisah.** `saveSIAKADRecord_` memeriksa `write` sebelum masuk ke proses simpan. Setelah record dicari, backend menentukan operasi aktual: record yang sudah ada diperbarui (`UPDATE`), sedangkan record baru ditambahkan (`CREATE`). Pembedaan ini dipakai untuk pencatatan log, bukan untuk memeriksa daftar role yang berbeda.
+2. **Hapus juga belum memiliki daftar izin mandiri.** `deleteSIAKADRecord_` memeriksa `write` sebagai gerbang awal, lalu menjalankan larangan berdasarkan modul, role, status, kepemilikan, dan cakupan Program Keahlian. Dengan demikian, hasil efektif penghapusan tidak sama dengan hak tulis dan tidak boleh ditampilkan sebagai turunan sederhana dari tombol Edit.
+3. **Pembatasan pemilik dan status sudah menjadi bagian dari aturan penting.** Contohnya, siswa hanya dapat menghapus pengajuan presensi miliknya yang belum diputus; siswa hanya dapat menghapus jurnal/pengumpulan miliknya; Guru Mapel hanya dapat menghapus materi miliknya; riwayat presensi, sesi QR, audit, arsip administrasi, dan banyak modul historis memiliki larangan penghapusan.
+4. **Cakupan Kaprog harus tetap diterapkan untuk operasi yang diizinkan.** Untuk modul Kaprog dan beberapa modul Hubin, backend memeriksa Program Keahlian dari `jurusanIds`, dengan pengecualian hanya jika akun multi-role memiliki role lain yang memang diizinkan pada modul/aksi tersebut.
+
+### Keputusan teknis untuk tahap implementasi
+
+- Jangan mengubah `write` menjadi `create`/`update` dengan daftar role hasil tebakan. Daftar izin terpisah harus berasal dari matriks kebijakan sekolah yang disetujui.
+- Saat izin terpisah diterapkan, operasi harus ditentukan dari keberadaan record **di dalam lock**, lalu diperiksa dengan izin `create` atau `update` sebelum perubahan sheet dilakukan. Ini mencegah pemeriksaan berdasarkan ID dari browser menjadi sumber otorisasi.
+- Hak `delete` harus diperiksa secara eksplisit dan tetap mempertahankan semua guard kepemilikan, status, audit, serta Program Keahlian.
+- Persetujuan tetap menggunakan endpoint/alur keputusan spesifik; tidak boleh dibuka melalui izin `update` generik.
+- Belum ada perubahan pada `backend/Code.gs` dalam verifikasi ini. Belum ada perubahan perilaku aplikasi, database dummy, atau deployment GAS.
