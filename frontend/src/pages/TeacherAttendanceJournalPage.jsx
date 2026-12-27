@@ -129,7 +129,7 @@ export default function TeacherAttendanceJournalPage() {
           <h1 className="text-xl font-bold tracking-tight text-ink sm:text-2xl">Administrasi Guru Harian</h1>
         </div>
         <div className="flex items-center gap-2">
-          <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[10px] font-semibold text-amber-800">Preview</span>
+          <span className="badge rz-badge-soft rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[10px] font-semibold text-amber-800">Preview</span>
           <button type="button" onClick={loadAssignments} disabled={loading} aria-label="Muat ulang penugasan" title="Muat ulang" className="icon-button">
             <RefreshCw size={16} className={loading ? 'animate-spin' : ''}/>
           </button>
