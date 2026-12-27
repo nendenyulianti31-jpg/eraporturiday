@@ -19,12 +19,12 @@ export default class AppErrorBoundary extends React.Component {
     if (this.state.hasError) {
       return (
         <main className="flex min-h-screen items-center justify-center bg-[#F7F7F5] p-5">
-          <section role="alert" className="w-full max-w-md rz-well rounded-2xl border p-6 text-center shadow-sm">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rz-avatar rounded-full">
+          <section role="alert" aria-describedby="app-error-description" className="w-full max-w-md rz-well rounded-2xl border p-6 text-center shadow-sm">
+            <div aria-hidden="true" className="mx-auto flex h-12 w-12 items-center justify-center rz-avatar rounded-full">
               <span className="text-xl font-bold">!</span>
             </div>
             <h1 className="mt-4 text-lg font-semibold text-ink">Halaman mengalami kendala</h1>
-            <p className="mt-2 text-sm leading-6 text-muted">
+            <p id="app-error-description" className="mt-2 text-sm leading-6 text-muted">
               Aplikasi mengalami kesalahan saat menampilkan halaman. Sesi dan data yang sudah tersimpan tidak dihapus.
               Muat ulang aplikasi untuk memulihkan tampilan.
             </p>
