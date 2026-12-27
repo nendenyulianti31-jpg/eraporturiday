@@ -5795,8 +5795,14 @@ function isPklStudentReferencedByAttendance_(studentId) {
 }
 
 function isPklPlacementReferencedByAttendance_(placement) {
-  const student = findUniqueStudentByNis_(placement && placement.nis);
-  if (!student) return false;
+  const nis = String(placement && placement.nis || '').trim();
+  if (!nis) {
+    throw apiError_('DATA_INCONSISTENT', 'Penempatan PKL tidak memiliki NIS siswa. Perbaiki data penempatan sebelum mengubah atau menghapusnya.');
+  }
+  const student = findUniqueStudentByNis_(nis);
+  if (!student || !String(student.studentId || '').trim()) {
+    throw apiError_('DATA_INCONSISTENT', 'Penempatan PKL merujuk NIS yang tidak ditemukan pada Master Siswa. Pulihkan keterkaitan data siswa sebelum mengubah atau menghapus penempatan.');
+  }
   return getPresensiModuleRows_('presensi.records').some(function (record) {
     return String(record.target || '').trim().toUpperCase() === 'PKL' &&
       String(record.personId || '') === String(student.studentId || '');
