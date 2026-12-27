@@ -938,6 +938,7 @@ export default function DigitalAttendancePreviewPage() {
             ) : <div className="rounded-xl bg-canvas px-4 py-12 text-center"><QrCode size={26} className="mx-auto text-slate-300"/><p className="mt-2 text-sm font-semibold text-ink">Belum ada QR aktif</p><p className="mt-1 text-xs text-muted">Buka sesi untuk menampilkan QR yang berganti otomatis.</p></div>}
           </SectionCard>
 
+          {!isAdminPreview && (
           <SectionCard title="Validasi hasil scan QR" description="Masukkan hasil pindai QR untuk validasi server. Lokasi GPS diperiksa untuk presensi di lingkungan sekolah.">
             {qrSession && qrSession.target !== 'MAPEL' ? (
               <>
@@ -963,6 +964,7 @@ export default function DigitalAttendancePreviewPage() {
               </>
             ) : <p className="rounded-xl bg-canvas p-4 text-xs leading-5 text-muted">Buka sesi QR sekolah terlebih dahulu. Untuk presensi per mata pelajaran, gunakan tab Per Mata Pelajaran.</p>}
           </SectionCard>
+          )}
 
           <SectionCard title="Lokasi sekolah" description="Ambil titik dari perangkat saat berada di gerbang sekolah. Koordinat berhasil disimpan dan diperiksa server.">
             <div className="flex flex-wrap items-center gap-2"><button type="button" disabled={locationBusy} onClick={() => captureLocation('titik sekolah').catch(() => {})} className="button-secondary inline-flex min-h-10 items-center gap-2"><LocateFixed size={15}/>{locationBusy ? 'Membaca GPS…' : 'Ambil GPS perangkat'}</button><button type="button" disabled={!lastPosition} onClick={configureSchoolFence} className="button-primary inline-flex min-h-10 items-center gap-2">Jadikan titik sekolah</button></div>
