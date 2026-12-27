@@ -113,6 +113,24 @@ function createSessionLookup(fixture) {
   };
 }
 
+test('PKL placement duplicate guard recognizes legacy active statuses and excludes the current record', () => {
+  const placements = [
+    { id: 'legacy-active', nis: 'NIS-001', status: 'Aktif' },
+    { id: 'legacy-placement', nis: 'NIS-002', status: 'Penempatan' },
+    { id: 'same-record', nis: 'NIS-003', status: 'Berjalan' }
+  ];
+  const getPresensiModuleRows = (key) => key === 'hubin.placements' ? placements : [];
+  const hasOtherActivePklPlacement = new Function(
+    'getPresensiModuleRows_', extractFunction('hasOtherActivePklPlacement_') +
+      '; return hasOtherActivePklPlacement_;'
+  )(getPresensiModuleRows);
+
+  assert.equal(hasOtherActivePklPlacement(' nis-001 ', 'new-record'), true);
+  assert.equal(hasOtherActivePklPlacement('NIS-002', 'new-record'), true);
+  assert.equal(hasOtherActivePklPlacement('NIS-003', 'same-record'), false);
+  assert.equal(hasOtherActivePklPlacement('NIS-004', 'new-record'), false);
+});
+
 test('active Guru Piket assignment is recognized using username, userId, and date', () => {
   const fixture = createPiketFixture();
   const at = new Date('2026-12-26T07:13:00.000Z');
