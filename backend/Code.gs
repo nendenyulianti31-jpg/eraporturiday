@@ -3716,6 +3716,15 @@ function getPresensiPklGeofenceRadius_(site) {
   return radius;
 }
 
+function getActivePklPlacementsForNis_(nis) {
+  const normalizedNis = String(nis || '').trim().toLowerCase();
+  if (!normalizedNis) return [];
+  return getPresensiModuleRows_('hubin.placements').filter(function (item) {
+    return String(item.nis || '').trim().toLowerCase() === normalizedNis &&
+      ['Berjalan', 'Aktif', 'Penempatan'].indexOf(String(item.status || '').trim()) !== -1;
+  });
+}
+
 function submitPklPresensi_(data, user) {
   const student = getSelfPklStudent_(data, user);
   const person = getAttendancePerson_({ personId: student.studentId }, user, 'PKL');
@@ -3726,10 +3735,7 @@ function submitPklPresensi_(data, user) {
   if (!site) throw apiError_('NOT_FOUND', 'Lokasi mitra PKL tidak ditemukan atau tidak aktif.');
   const studentNis = String(person.nis || '').trim().toLowerCase();
   if (!studentNis) throw apiError_('DATA_INCONSISTENT', 'NIS siswa belum tersedia untuk memverifikasi penempatan PKL.');
-  const activePlacements = getPresensiModuleRows_('hubin.placements').filter(function (item) {
-    return String(item.nis || '').trim().toLowerCase() === studentNis &&
-      ['Berjalan', 'Aktif', 'Penempatan'].indexOf(String(item.status || '')) !== -1;
-  });
+  const activePlacements = getActivePklPlacementsForNis_(studentNis);
   if (activePlacements.length !== 1) {
     throw apiError_(activePlacements.length ? 'DATA_INCONSISTENT' : 'FORBIDDEN',
       activePlacements.length ? 'Penempatan PKL siswa terdeteksi ganda. Hubungi admin Hubin.' : 'Siswa belum memiliki penempatan PKL aktif.');
@@ -4183,12 +4189,12 @@ function listSIAKADRecords_(data, user) {
         return isActiveStudentPiketSessionAllowed_(record, user);
       });
     } else if (access.key === 'presensi.pklSites') {
-      const placements = getRows_('DataSIAKAD').filter(function (row) { return String(row.moduleKey) === 'hubin.placements'; }).map(parseSIAKADPayload_);
-      const currentPlacement = placements.find(function (item) {
-        return String(item.nis || '').trim().toLowerCase() === username &&
-          ['Berjalan', 'Aktif', 'Penempatan'].indexOf(String(item.status || '')) !== -1;
-      });
-      const assignedCompany = String(currentPlacement && currentPlacement.company || '').trim().toLowerCase();
+      const activePlacements = getActivePklPlacementsForNis_(student && student.nis);
+      // Jangan tampilkan lokasi jika identitas NIS tidak ditemukan atau
+      // penempatan aktif ganda; submit endpoint juga menolak kondisi ambigu.
+      const assignedCompany = activePlacements.length === 1
+        ? String(activePlacements[0].company || '').trim().toLowerCase()
+        : '';
       records = assignedCompany ? records.filter(function (site) {
         return String(site.name || '').trim().toLowerCase() === assignedCompany;
       }) : [];
