@@ -60,8 +60,8 @@ test('Waka Kesiswaan may read BK points but not private counseling notes', () =>
   );
 });
 
-test('Staf TU may read GTK profiles but cannot write them', () => {
-  const user = { roles: ['STAF_TU'] };
+test('Kepala TU may read GTK profiles but cannot write them', () => {
+  const user = { roles: ['KEPALA_TU'] };
   assert.doesNotThrow(() => check('stafftu.gtkProfiles', user, 'read'));
   assert.throws(
     () => check('stafftu.gtkProfiles', user, 'write'),
