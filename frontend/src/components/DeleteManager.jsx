@@ -138,10 +138,10 @@ export function DeleteManagerProvider({ children }) {
                   item.status === 'error' ? 'bg-red-50 text-red-600' :
                   item.status === 'deleting' ? 'bg-brand-50 text-brand-700' : 'bg-amber-50 text-amber-700'
                 }`}>
-                  {item.status === 'success' ? <CheckCircle2 size={18} /> :
-                   item.status === 'error' ? <AlertCircle size={18} /> :
-                   item.status === 'deleting' ? <LoaderCircle size={18} className="animate-spin" /> :
-                   <Clock3 size={18} className="animate-pulse" />}
+                  {item.status === 'success' ? <CheckCircle2 size={18} aria-hidden="true" /> :
+                   item.status === 'error' ? <AlertCircle size={18} aria-hidden="true" /> :
+                   item.status === 'deleting' ? <LoaderCircle size={18} className="animate-spin" aria-hidden="true" /> :
+                   <Clock3 size={18} className="animate-pulse" aria-hidden="true" />}
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="rz-delete-toast-title truncate text-xs font-bold text-ink">
@@ -157,8 +157,9 @@ export function DeleteManagerProvider({ children }) {
                 </div>
                 {item.status === 'undoable' && (
                   <button type="button" onClick={() => undoDelete(item.id)}
+                    aria-label={`Batalkan penghapusan ${item.label}`}
                     className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg rz-delete-undo bg-brand-50 px-3 text-[11px] font-bold text-brand-700 transition hover:bg-brand-100 active:scale-95">
-                    <RotateCcw size={13} />Undo
+                    <RotateCcw size={13} aria-hidden="true" />Undo
                   </button>
                 )}
                 {item.status === 'success' && <span className="rz-delete-success text-[10px] font-semibold text-emerald-700">Selesai</span>}
