@@ -160,3 +160,82 @@ table tbody td {
   background: var(--rz-row-hover);
   color: var(--bs-body-color);
 }
+
+
+/* Confirmation and SPMB modal color bridge. Geometry and motion stay in index.css. */
+.confirm-action-backdrop,
+.modal-overlay {
+  background: color-mix(in srgb, var(--rz-rail, #14325C) 58%, transparent);
+}
+.confirm-action-panel,
+.spmb-form-panel {
+  background: var(--rz-surface);
+  border-color: var(--bs-border-color);
+  color: var(--bs-body-color);
+  box-shadow: var(--rz-shadow-raised);
+}
+.confirm-action-footer,
+.spmb-form-header,
+.spmb-form-footer {
+  border-color: var(--bs-border-color);
+  background: var(--rz-surface);
+}
+.spmb-form-content { background: var(--rz-page); }
+.confirm-action-title,
+.confirm-action-context-label,
+.confirm-action-context-caption,
+.spmb-form-header h2,
+.spmb-form-content h3 { color: var(--bs-body-color); }
+.confirm-action-description,
+.confirm-action-eyebrow,
+.confirm-action-context-caption,
+.spmb-form-header p,
+.spmb-form-content p { color: var(--bs-secondary-color); }
+.confirm-action-context,
+.confirm-action-note,
+.spmb-form-content > .grid {
+  border-color: var(--bs-border-color);
+  background: var(--rz-surface-muted);
+}
+.confirm-action-cancel {
+  border-color: var(--bs-border-color);
+  background: var(--rz-surface);
+  color: var(--bs-body-color);
+}
+.confirm-action-cancel:hover:not(:disabled) {
+  border-color: var(--rz-brand-light);
+  background: var(--rz-row-hover);
+}
+.confirm-action-submit-neutral,
+.confirm-action-button-neutral {
+  background: var(--rz-brand);
+  border-color: var(--rz-brand);
+  color: var(--rz-brand-fg);
+}
+.confirm-action-close { color: var(--bs-secondary-color); }
+.confirm-action-close:hover:not(:disabled) {
+  background: var(--rz-row-hover);
+  color: var(--bs-body-color);
+}
+.spmb-form-content section {
+  border-color: var(--bs-border-color);
+  background: var(--rz-surface);
+}
+.spmb-form-content input:not([type="checkbox"]):not([type="file"]),
+.spmb-form-content select,
+.spmb-form-content textarea {
+  border-color: var(--bs-border-color);
+  background: var(--rz-input);
+  color: var(--bs-body-color);
+}
+.spmb-form-content input:focus,
+.spmb-form-content select:focus,
+.spmb-form-content textarea:focus {
+  border-color: var(--rz-brand);
+  box-shadow: 0 0 0 .2rem var(--bs-focus-ring-color);
+}
+.spmb-form-content .form-label { color: var(--bs-body-color); }
+.spmb-form-content .icon-button,
+.spmb-form-content label[for] {
+  border-color: var(--bs-border-color);
+}
