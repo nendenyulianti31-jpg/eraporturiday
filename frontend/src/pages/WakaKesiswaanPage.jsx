@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../AuthContext.jsx';
 import { useSheetCollection } from '../utils/useSheetCollection.js';
@@ -105,6 +105,9 @@ export default function WakaKesiswaanPage() {
   const [notice, setNotice] = useState('');
   const [modal, setModal] = useState(null);
   const [editingId, setEditingId] = useState(null);
+  const [reviewTarget, setReviewTarget] = useState(null);
+  const [reviewNote, setReviewNote] = useState('');
+  const [reviewBusy, setReviewBusy] = useState(false);
 
 
 
@@ -179,24 +182,52 @@ export default function WakaKesiswaanPage() {
     }));
   }
 
-  async function reviewBkRecommendation(record, decision) {
-    const note = decision === 'Perlu Revisi'
-      ? window.prompt('Catatan perbaikan untuk Guru BK:', '')
-      : decision === 'Ditolak' ? window.prompt('Alasan penolakan (opsional):', '') : '';
-    if (note === null) return;
+  function openBkReview(record, decision) {
+    setReviewNote('');
+    setReviewTarget({ record, decision });
+  }
+
+  async function reviewBkRecommendation() {
+    if (!reviewTarget || reviewBusy) return;
+    const { record, decision } = reviewTarget;
+    setReviewBusy(true);
     const result = await setBkRecommendations((items) => items.map((item) => item.id === record.id ? {
-      ...item, status: decision, reviewNote: note.trim(),
+      ...item, status: decision, reviewNote: reviewNote.trim(),
       reviewedBy: user?.fullName || user?.username || 'Waka Kesiswaan',
       reviewedAt: new Date().toISOString(),
       forwardedToHeadTu: decision === 'Disetujui' ? true : item.forwardedToHeadTu
     } : item));
+    setReviewBusy(false);
     if (!result?.ok) return;
+    setReviewTarget(null);
     notify(decision === 'Disetujui'
       ? 'Rekomendasi disetujui dan tersimpan untuk proses surat.'
       : decision === 'Perlu Revisi'
         ? 'Rekomendasi dikembalikan kepada Guru BK untuk diperbaiki.'
         : 'Rekomendasi ditolak.');
   }
+
+  useEffect(() => {
+    if (!reviewTarget) return undefined;
+    const dialog = document.querySelector('[data-bk-review-dialog]');
+    if (!dialog) return undefined;
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const getFocusable = () => [...dialog.querySelectorAll('button:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')]
+      .filter((element) => element instanceof HTMLElement && !element.hidden && !element.closest('[hidden], [inert], [aria-hidden="true"]'));
+    const focusable = getFocusable();
+    (dialog.querySelector('textarea') || focusable[0] || dialog).focus();
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') { if (!reviewBusy) { event.preventDefault(); setReviewTarget(null); } return; }
+      if (event.key !== 'Tab') return;
+      const items = getFocusable();
+      if (!items.length) { event.preventDefault(); dialog.focus(); return; }
+      const first = items[0]; const last = items[items.length - 1];
+      if (event.shiftKey && (document.activeElement === first || !dialog.contains(document.activeElement))) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && (document.activeElement === last || !dialog.contains(document.activeElement))) { event.preventDefault(); first.focus(); }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => { document.removeEventListener('keydown', onKeyDown); if (previousFocus?.isConnected) previousFocus.focus(); };
+  }, [reviewTarget, reviewBusy]);
 
   function openCreate(kind) {
     setEditingId(null);
@@ -489,9 +520,9 @@ export default function WakaKesiswaanPage() {
               <td className="px-3 py-3"><Status value={item.status}/>{item.forwardedToHeadTu && <span className="mt-1 block text-[10px] font-semibold text-emerald-700">Diteruskan ke Kepala TU</span>}{item.reviewNote && <span className="mt-1 block text-[10px] text-muted">{item.reviewNote}</span>}</td>
               <td className="px-3 py-3">
                 {item.status === 'Menunggu Persetujuan Waka Kesiswaan' ? <div className="flex flex-col gap-1">
-                  <button type="button" onClick={() => reviewBkRecommendation(item, 'Disetujui')} className="button-primary min-h-8 px-2 text-[11px]">Setujui & teruskan</button>
-                  <button type="button" onClick={() => reviewBkRecommendation(item, 'Perlu Revisi')} className="button-secondary min-h-8 px-2 text-[11px]">Minta revisi</button>
-                  <button type="button" onClick={() => reviewBkRecommendation(item, 'Ditolak')} className="button-secondary min-h-8 px-2 text-[11px] text-rose-700">Tolak</button>
+                  <button type="button" onClick={() => openBkReview(item, 'Disetujui')} className="button-primary min-h-8 px-2 text-[11px]">Setujui & teruskan</button>
+                  <button type="button" onClick={() => openBkReview(item, 'Perlu Revisi')} className="button-secondary min-h-8 px-2 text-[11px]">Minta revisi</button>
+                  <button type="button" onClick={() => openBkReview(item, 'Ditolak')} className="button-secondary min-h-8 px-2 text-[11px] text-rose-700">Tolak</button>
                 </div> : <span className="text-[10px] text-muted">Tidak ada tindakan</span>}
               </td>
             </tr>)}
@@ -556,6 +587,13 @@ export default function WakaKesiswaanPage() {
       {notice && <div role="status" className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"><CheckCircle2 size={16}/>{notice}</div>}
       {!selected ? renderDashboard() : <section>{activeModule === 'kedisiplinan' && renderDiscipline()}{activeModule === 'ekstrakurikuler' && renderExtracurricular()}{activeModule === 'ppdb' && renderPpdb()}{activeModule === 'rekomendasi-bk' && renderBkRecommendations()}</section>}
 
+      {reviewTarget && <div className="modal-overlay">
+        <section data-bk-review-dialog role="dialog" aria-modal="true" aria-labelledby="bk-review-title" tabIndex={-1} className="modal-panel modal-panel-enter w-full max-w-lg">
+          <header className="modal-header"><div><h2 id="bk-review-title" className="text-lg font-bold text-ink">{reviewTarget.decision === 'Perlu Revisi' ? 'Catatan perbaikan untuk Guru BK' : 'Alasan penolakan rekomendasi'}</h2><p className="mt-1 text-xs text-muted">{reviewTarget.record.studentName || reviewTarget.record.name || 'Rekomendasi BK'}</p></div><button type="button" className="icon-button" disabled={reviewBusy} onClick={() => setReviewTarget(null)} aria-label="Tutup"><span aria-hidden="true">×</span></button></header>
+          <div className="space-y-3 p-5"><label className="block text-xs font-semibold text-ink" htmlFor="bk-review-note">Catatan {reviewTarget.decision === 'Perlu Revisi' ? '(wajib diisi)' : '(opsional)'}</label><textarea id="bk-review-note" autoFocus rows={4} value={reviewNote} onChange={(event) => setReviewNote(event.target.value)} className="field-control w-full resize-y" placeholder={reviewTarget.decision === 'Perlu Revisi' ? 'Tuliskan bagian yang perlu diperbaiki…' : 'Tuliskan alasan penolakan…'} /></div>
+          <footer className="modal-footer"><button type="button" className="button-secondary" disabled={reviewBusy} onClick={() => setReviewTarget(null)}>Batal</button><button type="button" className="button-primary" disabled={reviewBusy || (reviewTarget.decision === 'Perlu Revisi' && !reviewNote.trim())} onClick={reviewBkRecommendation}>{reviewBusy ? 'Menyimpan…' : 'Simpan keputusan'}</button></footer>
+        </section>
+      </div>}
       {modal && <Modal key={modal.kind + ':' + (editingId || 'new')} title={modal.title} description="Data berhasil disimpan." fields={modal.fields} record={modal.record} onClose={() => { setModal(null); setEditingId(null); }} onSubmit={saveModal} submitLabel="Simpan perubahan"/>}
     </div>
   );
