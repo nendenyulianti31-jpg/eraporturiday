@@ -189,6 +189,7 @@ const adminPreviewPaths = {
   previewGuruBK: '/guru-bk?module=pembinaan',
   previewSiswa: '/preview-siswa',
   previewPresensi: '/preview-presensi',
+  previewPresensiPegawai: '/preview-presensi',
   previewPresensiMonitoring: '/presensi-monitoring',
   previewQrSiswa: '/presensi-siswa-piket'
 };
@@ -998,7 +999,7 @@ export default function AppShell() {
             const Icon = item.icon;
             const to = isAdmin ? adminMenuPath(item.id) : item.to;
             const active = isAdmin
-              ? (location.pathname.startsWith('/admin') && adminSection === item.id) || (location.pathname === '/tu' && item.id === 'previewTU') || (location.pathname === '/bendahara' && item.id === 'previewBendahara') || (location.pathname === '/kepala-sekolah' && item.id === 'previewKepalaSekolah') || (location.pathname === '/waka-kurikulum' && item.id === 'previewWakaKurikulum') || (location.pathname === '/waka-kesiswaan' && item.id === 'previewWakaKesiswaan') || (location.pathname === '/waka-humastri' && item.id === 'previewWakaHumastri') || (location.pathname === '/preview-siswa' && item.id === 'previewSiswa') || (location.pathname === '/presensi-online' && item.id === 'previewPresensiPegawai')
+              ? (location.pathname.startsWith('/admin') && adminSection === item.id) || (location.pathname === '/tu' && item.id === 'previewTU') || (location.pathname === '/bendahara' && item.id === 'previewBendahara') || (location.pathname === '/kepala-sekolah' && item.id === 'previewKepalaSekolah') || (location.pathname === '/waka-kurikulum' && item.id === 'previewWakaKurikulum') || (location.pathname === '/waka-kesiswaan' && item.id === 'previewWakaKesiswaan') || (location.pathname === '/waka-humastri' && item.id === 'previewWakaHumastri') || (location.pathname === '/preview-siswa' && item.id === 'previewSiswa') || (location.pathname === '/presensi-online' && item.id === 'previewPresensiPegawai') || (location.pathname === '/preview-presensi' && item.id === 'previewPresensiPegawai')
               : (() => {
                   const [path, query] = item.to.split('?');
                   return location.pathname === path && (query ? location.search === '?' + query : !location.search);
