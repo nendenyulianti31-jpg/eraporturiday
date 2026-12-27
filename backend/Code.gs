@@ -3737,6 +3737,16 @@ function validatePklSiteRecord_(record) {
   return site;
 }
 
+function hasOtherActivePklPlacement_(nis, currentPlacementId) {
+  const normalizedNis = String(nis || '').trim().toLowerCase();
+  if (!normalizedNis) return false;
+  return getPresensiModuleRows_('hubin.placements').some(function (item) {
+    return String(item.nis || '').trim().toLowerCase() === normalizedNis &&
+      String(item.id || '') !== String(currentPlacementId || '') &&
+      ['Berjalan', 'Aktif', 'Penempatan'].indexOf(String(item.status || '').trim()) !== -1;
+  });
+}
+
 function getActivePklPlacementsForNis_(nis) {
   const normalizedNis = String(nis || '').trim().toLowerCase();
   if (!normalizedNis) return [];
@@ -4937,16 +4947,8 @@ function saveSIAKADRecord_(data, user) {
       if (placementStatus === 'Berjalan' && !toBoolean_(student.isActive)) {
         throw apiError_('VALIDATION_ERROR', 'Penempatan PKL berjalan hanya dapat diberikan kepada siswa aktif.');
       }
-      if (placementStatus === 'Berjalan') {
-        const duplicateActivePlacement = getRows_('DataSIAKAD').filter(function (row) {
-          return String(row.moduleKey || '') === 'hubin.placements' && String(row.recordId || '') !== recordId;
-        }).map(parseSIAKADPayload_).some(function (item) {
-          return String(item.nis || '').trim().toLowerCase() === nis.toLowerCase() &&
-            String(item.status || '') === 'Berjalan';
-        });
-        if (duplicateActivePlacement) {
-          throw apiError_('VALIDATION_ERROR', 'Siswa sudah memiliki penempatan PKL yang sedang berjalan.');
-        }
+      if (placementStatus === 'Berjalan' && hasOtherActivePklPlacement_(nis, record.id)) {
+        throw apiError_('VALIDATION_ERROR', 'Siswa sudah memiliki penempatan PKL yang sedang berjalan.');
       }
       record.student = String(student.fullName || '').trim();
       record.nis = String(student.nis || '').trim();
