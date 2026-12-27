@@ -193,6 +193,9 @@ function apiError_(code, message) {
 }
 
 function dispatchAuthenticated_(action, data, user) {
+  if (String(action || '').indexOf('presensi.') === 0 && normalizeRoleList_(user && user.roles).indexOf('ADMIN') !== -1) {
+    throw apiError_('FORBIDDEN', 'Admin tidak menggunakan modul Presensi Online.');
+  }
   switch (action) {
     case 'settings.get':
       return { settings: getPublicSettings_() };
@@ -3464,6 +3467,9 @@ function submitPresensiQr_(data, user) {
 }
 
 function reviewPresensiRequest_(data, user) {
+  if (normalizeRoleList_(user && user.roles).indexOf('ADMIN') !== -1) {
+    throw apiError_('FORBIDDEN', 'Admin tidak menjadi pemeriksa pengajuan Presensi Online.');
+  }
   const requestId = requiredString_(data.id, 'ID pengajuan', 160);
   const nextStatus = String(data.status || '').trim();
   if (['Disetujui', 'Ditolak', 'Perlu Dilengkapi'].indexOf(nextStatus) === -1) {
@@ -3477,7 +3483,7 @@ function reviewPresensiRequest_(data, user) {
     if (!row) throw apiError_('NOT_FOUND', 'Pengajuan presensi tidak ditemukan.');
     const request = parseSIAKADPayload_(row);
     const roles = normalizeRoleList_(user.roles);
-    const isAdmin = roles.indexOf('ADMIN') !== -1;
+    const isAdmin = false;
     const requestUsername = String(request.username || '').trim().toLowerCase();
     const reviewerUsername = String(user.username || '').trim().toLowerCase();
     const sameUsername = Boolean(requestUsername && reviewerUsername && requestUsername === reviewerUsername);
@@ -3509,7 +3515,7 @@ function reviewPresensiRequest_(data, user) {
       homeroomClassNames.indexOf(String(request.className || '').trim().toLowerCase()) !== -1
     );
     const isPklVerification = String(request.type || '') === 'Verifikasi PKL';
-    const allowed = isAdmin ||
+    const allowed =
       (request.personType === 'SISWA' && !isPklVerification && roles.indexOf('WAKA_KESISWAAN') !== -1) ||
       (request.personType !== 'SISWA' && roles.indexOf('WAKA_KURIKULUM') !== -1) ||
       (isPklVerification && roles.indexOf('WAKASEK_HUBIN') !== -1) ||
@@ -3699,7 +3705,11 @@ function getSIAKADModulePolicy_(moduleKey, user, action) {
   const policy = SIAKAD_MODULE_ACCESS[key];
   if (!policy) throw apiError_('BAD_REQUEST', 'Modul data SIAKAD tidak terdaftar.');
   const roles = normalizeRoleList_(user && user.roles);
-  const allowed = policy[action] || [];
+  if (key.indexOf('presensi.') === 0 && roles.indexOf('ADMIN') !== -1) {
+    throw apiError_('FORBIDDEN', 'Admin tidak menggunakan modul Presensi Online.');
+  }
+  const permissionKey = action === 'create' || action === 'update' ? action : action;
+  const allowed = policy[permissionKey] || (permissionKey === 'create' || permissionKey === 'update' ? policy.write : [] ) || [];
   if (!allowed.some(function (role) { return roles.indexOf(role) !== -1; })) {
     throw apiError_('FORBIDDEN', 'Akun tidak memiliki akses ke data modul ini.');
   }
@@ -4195,11 +4205,17 @@ function listSIAKADRecords_(data, user) {
 }
 
 function saveSIAKADRecord_(data, user) {
-  const access = getSIAKADModulePolicy_(data.moduleKey, user, 'write');
   const input = data.record;
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw apiError_('VALIDATION_ERROR', 'Data yang disimpan tidak valid.');
   const record = Object.assign({}, input);
   record.id = requiredString_(record.id || makeId_(), 'ID data', 160);
+  const moduleKey = String(data.moduleKey || '').trim();
+  const recordKey = moduleKey + '::' + record.id;
+  const isExistingAtStart = getRows_('DataSIAKAD').some(function (row) {
+    return String(row.moduleKey || '') === moduleKey && String(row.recordId || '') === recordKey;
+  });
+  const requestedPermission = isExistingAtStart ? 'update' : 'create';
+  const access = getSIAKADModulePolicy_(moduleKey, user, requestedPermission);
   const roles = access.roles;
   const username = String(user.username || '').trim();
   const isAdmin = roles.indexOf('ADMIN') !== -1;
@@ -4237,7 +4253,7 @@ function saveSIAKADRecord_(data, user) {
       record.className = studentClass ? String(studentClass.className || '') : '';
     } else if (requestedPersonType === 'PEGAWAI') {
       const employeeRoles = [
-        'ADMIN', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'STAF_TU', 'KEPALA_TU',
+        'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'STAF_TU', 'KEPALA_TU',
         'BENDAHARA', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN',
         'WAKASEK_HUBIN', 'KAPROG'
       ];
@@ -4386,6 +4402,9 @@ function saveSIAKADRecord_(data, user) {
     }
     if (rows.length > 1) throw apiError_('DATA_INCONSISTENT', 'Arsip dokumen siswa terduplikasi. Periksa DataSIAKAD sebelum melanjutkan.');
     const existing = rows[0] || null;
+    if (Boolean(existing) !== isExistingAtStart) {
+      throw apiError_('CONFLICT', 'Data berubah saat disimpan. Muat ulang data sebelum mencoba kembali.');
+    }
     if (access.key === 'siswa.learningMaterials' && !isAdmin) {
       const previousMaterial = existing ? parseSIAKADPayload_(existing) : null;
       const incomingAttachment = record.attachment;
