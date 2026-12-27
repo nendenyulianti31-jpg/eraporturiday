@@ -767,3 +767,22 @@ Bagian ini adalah **target kebijakan yang disetujui**, dan harus dibedakan dari 
 7. Uji create/update terpisah: role yang hanya memiliki create tidak boleh mengubah record lama, dan role yang hanya memiliki update tidak boleh membuat record baru.
 
 **Penting:** keputusan ini menjadi acuan implementasi. Belum ada perubahan backend, frontend, Production, atau deployment GAS pada commit dokumentasi ini.
+
+
+## Koreksi otoritatif setelah implementasi Preview — 27 Desember 2026
+
+Bagian matriks Presensi di atas merupakan snapshot awal sebelum keputusan Admin dikeluarkan dari Presensi Online diterapkan. Untuk membaca hak akses **saat ini**, bagian ini mengesampingkan setiap baris lama yang masih mencantumkan `ADMIN`.
+
+| Modul | Lihat | Tambah/Edit | Hapus | Catatan |
+|---|---|---|---|---|
+| `presensi.config` | WAKA_KURIKULUM, KEPALA_SEKOLAH | WAKA_KURIKULUM | Ditolak | ADMIN ditolak secara eksplisit sebelum dispatcher dan tidak ada pada policy. |
+| `presensi.sessions` | WAKA_KURIKULUM, GURU_MAPEL, WALI_KELAS, GURU_BK, KAPROG, WAKASEK_HUBIN, WAKA_KESISWAAN | Role yang tercantum pada policy untuk sesi | Ditolak untuk role non-Admin; Admin ditolak di dispatcher | Sesi non-Admin mengikuti pemeriksaan pemilik dan alur penutupan. |
+| `presensi.piketAssignments` | WAKA_KURIKULUM, GURU_MAPEL, WALI_KELAS, GURU_BK, KAPROG, WAKASEK_HUBIN, WAKA_KESISWAAN | WAKA_KURIKULUM | WAKA_KURIKULUM sesuai guard hapus | Admin ditolak. |
+| `presensi.pklSites` | SISWA, WAKA_KURIKULUM, WAKASEK_HUBIN, KAPROG | WAKA_KURIKULUM, WAKASEK_HUBIN | Ditolak untuk role non-Admin; Admin ditolak di dispatcher | Scope program tetap berlaku. |
+| `presensi.requests` | Role operasional yang tercantum pada policy, tanpa ADMIN | Pemilik membuat/memperbarui pengajuan; keputusan melalui endpoint review khusus | Ditolak untuk pengajuan yang sudah diputus dan sesuai guard penghapusan | Admin tidak dapat mengajukan, membaca, mengubah, atau memeriksa. Reviewer tetap dibatasi jenis pengajuan, kelas, dan konflik kepentingan. |
+| `presensi.audit` | STAF_TU, KEPALA_TU, WAKA_KURIKULUM, WAKA_KESISWAAN, WAKASEK_HUBIN, KEPALA_SEKOLAH | WAKA_KURIKULUM untuk koreksi sesuai endpoint | Selalu ditolak | Admin tidak dapat membaca atau mengubah. |
+| `presensi.records` | Role operasional pada policy, tanpa ADMIN | WAKA_KURIKULUM, STAF_TU sesuai policy dan guard koreksi | Ditolak | Admin tidak dapat membaca atau mengubah. |
+
+**Guard menyeluruh:** `dispatchAuthenticated_` menolak setiap aksi dengan prefix `presensi.` jika akun memiliki role `ADMIN`, termasuk akun multi-role Admin + role lain. Endpoint review juga memiliki guard Admin tersendiri. Karena itu, daftar role di policy modul tidak dapat digunakan untuk memberikan pengecualian kepada akun Admin.
+
+**Status bukti:** koreksi ini diverifikasi terhadap `backend/Code.gs` Preview dan tes otomatis pada CI run [52065829008](https://github.com/nendenyulianti31-jpg/eraporturiday/actions/runs/52065829008). Ini bukan pengganti uji integrasi dengan token akun nyata di runtime GAS.
