@@ -993,3 +993,34 @@ table button:disabled {
   background: var(--rz-surface);
   box-shadow: 0 0 0 .18rem color-mix(in srgb, var(--rz-brand) 15%, transparent);
 }
+
+/* Shared application modal: Reatoz surface, border, and text tokens only. */
+.rz-shared-modal-panel {
+  border-color: var(--bs-border-color);
+  background: var(--rz-surface);
+  color: var(--bs-body-color);
+  box-shadow: var(--rz-shadow-raised);
+}
+.rz-shared-modal-header,
+.rz-shared-modal-footer {
+  border-color: var(--bs-border-color);
+  background: var(--rz-surface);
+}
+.rz-shared-modal-title { color: var(--bs-heading-color); }
+.rz-shared-modal-description { color: var(--bs-secondary-color); }
+.rz-shared-modal-body { color: var(--bs-body-color); }
+.rz-shared-modal-close {
+  border: 1px solid transparent;
+  background: var(--rz-surface-muted);
+  color: var(--bs-secondary-color);
+}
+.rz-shared-modal-close:hover:not(:disabled) {
+  border-color: var(--bs-border-color);
+  background: var(--rz-row-hover);
+  color: var(--bs-heading-color);
+}
+.rz-shared-modal-close:focus-visible {
+  outline: 2px solid var(--rz-brand-light);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 .18rem var(--bs-focus-ring-color);
+}
