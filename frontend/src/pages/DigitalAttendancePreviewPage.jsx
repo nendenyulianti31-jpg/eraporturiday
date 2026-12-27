@@ -12,6 +12,7 @@ import { useAuth } from '../AuthContext.jsx';
 import { api } from '../api.js';
 import { useSheetCollection } from '../utils/useSheetCollection.js';
 import { DEFAULT_ATTENDANCE_RULES } from '../utils/attendancePreviewStore.js';
+import ConfirmActionModal from '../components/ConfirmActionModal.jsx';
 
 const QR_ROTATION_SECONDS = 15;
 const DEFAULT_RADIUS_METERS = 150;
@@ -194,6 +195,8 @@ export default function DigitalAttendancePreviewPage() {
   const [partnerName, setPartnerName] = useState('');
   const [partnerAddress, setPartnerAddress] = useState('');
   const [partnerFence, setPartnerFence] = useState(null);
+  const [deleteSiteTarget, setDeleteSiteTarget] = useState(null);
+  const [deleteSiteBusy, setDeleteSiteBusy] = useState(false);
   const [partnerRadius, setPartnerRadius] = useState(DEFAULT_ATTENDANCE_RULES.defaultGeofenceRadius);
   const [schoolQrTarget, setSchoolQrTarget] = useState('SISWA');
   const [schoolQrAction, setSchoolQrAction] = useState('MASUK');
@@ -495,10 +498,13 @@ export default function DigitalAttendancePreviewPage() {
     setError('');
   }
 
-  async function deletePartnerFence(site) {
-    if (!window.confirm('Hapus titik lokasi mitra ' + site.name + '?')) return;
-    const result = await setPklSites((items) => items.filter((item) => item.id !== site.id));
-    if (!result?.ok) return;
+  async function deletePartnerFence() {
+    if (!deleteSiteTarget || deleteSiteBusy) return;
+    setDeleteSiteBusy(true);
+    const result = await setPklSites((items) => items.filter((item) => item.id !== deleteSiteTarget.id));
+    setDeleteSiteBusy(false);
+    if (!result?.ok) { setError(result?.error || 'Lokasi mitra gagal dihapus.'); return; }
+    setDeleteSiteTarget(null);
     setPartnerFence(null);
     setPartnerName('');
     setPartnerAddress('');
@@ -1030,7 +1036,7 @@ export default function DigitalAttendancePreviewPage() {
             {partnerFence && <div className="mt-3 rounded-lg bg-emerald-50 p-3 text-xs text-emerald-800"><p className="font-semibold">{partnerFence.name}</p><p className="mt-1 tabular-nums">{partnerFence.latitude.toFixed(6)}, {partnerFence.longitude.toFixed(6)} · radius {partnerRadius} m</p></div>}
             <div className="mt-4 border-t border-line pt-3">
               <div className="mb-2 flex items-center justify-between gap-2"><h3 className="text-xs font-bold text-ink">Lokasi mitra tersimpan</h3><span className="text-[10px] text-muted">{pklSites.length} lokasi</span></div>
-              {pklSites.length ? <div className="space-y-2">{pklSites.map((site) => <div key={site.name} className="flex items-center gap-2 rounded-lg border border-line p-2"><button type="button" onClick={() => selectPartnerFence(site)} className="min-w-0 flex-1 text-left"><span className="block truncate text-xs font-semibold text-ink">{site.name}</span><span className="mt-1 block truncate text-[10px] text-muted">{site.address || 'Alamat belum diisi'} · radius {site.radius} m</span></button><button type="button" onClick={() => deletePartnerFence(site)} className="icon-button text-rose-700" aria-label={'Hapus lokasi ' + site.name}><Trash2 size={14}/></button></div>)}</div> : <p className="rounded-lg bg-canvas p-3 text-center text-[10px] text-muted">Belum ada lokasi mitra tersimpan.</p>}
+              {pklSites.length ? <div className="space-y-2">{pklSites.map((site) => <div key={site.name} className="flex items-center gap-2 rounded-lg border border-line p-2"><button type="button" onClick={() => selectPartnerFence(site)} className="min-w-0 flex-1 text-left"><span className="block truncate text-xs font-semibold text-ink">{site.name}</span><span className="mt-1 block truncate text-[10px] text-muted">{site.address || 'Alamat belum diisi'} · radius {site.radius} m</span></button><button type="button" onClick={() => setDeleteSiteTarget(site)} className="icon-button text-rose-700" aria-label={'Hapus lokasi ' + site.name}><Trash2 size={14}/></button></div>)}</div> : <p className="rounded-lg bg-canvas p-3 text-center text-[10px] text-muted">Belum ada lokasi mitra tersimpan.</p>}
             </div>
           </SectionCard>
 
@@ -1155,6 +1161,18 @@ export default function DigitalAttendancePreviewPage() {
           </SectionCard>
         </div>
       )}
+      <ConfirmActionModal
+        open={Boolean(deleteSiteTarget)}
+        onClose={() => { if (!deleteSiteBusy) setDeleteSiteTarget(null); }}
+        onConfirm={deletePartnerFence}
+        title="Hapus titik lokasi mitra?"
+        description="Titik geofence ini akan dihapus dari daftar lokasi PKL/Prakerin."
+        contextCaption="Lokasi mitra yang akan dihapus"
+        contextLabel={deleteSiteTarget?.name || ''}
+        confirmLabel="Hapus lokasi"
+        busyLabel="Menghapus…"
+        busy={deleteSiteBusy}
+      />
     </div>
   );
 }
