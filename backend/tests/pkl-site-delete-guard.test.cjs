@@ -273,11 +273,22 @@ test('mentor assignment history referenced by monitoring cannot be reassigned or
   const helperEnd = source.indexOf('\nfunction ', helperStart + 10);
   const helper = source.slice(helperStart, helperEnd === -1 ? source.length : helperEnd);
   const isReferenced = new Function(
-    'getPresensiModuleRows_', helper + '; return isHubinMentorAssignmentReferencedByMonitoring_;'
-  )((key) => key === 'hubin.monitorings' ? monitoring : []);
+    'getPresensiModuleRows_', 'apiError_', helper + '; return isHubinMentorAssignmentReferencedByMonitoring_;'
+  )(
+    (key) => key === 'hubin.monitorings' ? monitoring : [],
+    (code, message) => { const error = new Error(message); error.code = code; throw error; }
+  );
   assert.equal(isReferenced(assignment), true);
   assert.equal(isReferenced(Object.assign({}, assignment, { className: 'XII TKR 1' })), false);
   assert.equal(isReferenced(Object.assign({}, assignment, { teacherUserId: 'teacher-8' })), false);
+  assert.throws(
+    () => isReferenced(Object.assign({}, assignment, { className: '' })),
+    /Identitas penugasan guru pembimbing PKL tidak lengkap/
+  );
+  assert.throws(
+    () => isReferenced(Object.assign({}, assignment, { teacherUserId: '', username: '' })),
+    /Identitas penugasan guru pembimbing PKL tidak lengkap/
+  );
 
   const saveStart = source.indexOf('function saveSIAKADRecord_(');
   const saveEnd = source.indexOf('\nfunction ', saveStart + 10);
