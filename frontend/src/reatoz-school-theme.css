@@ -74,3 +74,47 @@ html[data-bs-theme="dark"][data-palette] {
   --bs-link-hover-color: #FFFFFF;
   --bs-focus-ring-color: rgba(232, 185, 79, .28);
 }
+
+/* Existing SIAKAD primitives consume Reatoz surface and state tokens.
+ * Dimensions, breakpoints, row heights and table overflow remain unchanged.
+ */
+.button-primary {
+  background: var(--rz-brand);
+  border-color: var(--rz-brand);
+  color: var(--rz-brand-fg);
+}
+.button-primary:hover:not(:disabled) {
+  background: var(--rz-brand-dark);
+  border-color: var(--rz-brand-dark);
+}
+.button-secondary {
+  background: var(--rz-surface);
+  border-color: var(--bs-border-color);
+  color: var(--bs-body-color);
+}
+.button-secondary:hover:not(:disabled) {
+  background: var(--rz-surface-muted);
+  border-color: var(--rz-brand-light);
+  color: var(--bs-body-color);
+}
+.data-table {
+  background: var(--rz-surface);
+  color: var(--bs-body-color);
+}
+.data-table thead th {
+  background: var(--rz-table-head-bg, var(--rz-surface-muted));
+  border-bottom-color: var(--bs-border-color);
+  color: var(--bs-secondary-color);
+}
+.data-table tbody td {
+  border-bottom-color: var(--bs-border-color);
+  color: var(--bs-body-color);
+}
+.data-table tbody tr:hover { background: var(--rz-row-hover); }
+.modal-panel {
+  background: var(--rz-surface);
+  border-color: var(--bs-border-color);
+  color: var(--bs-body-color);
+}
+.modal-header, .modal-footer { border-color: var(--bs-border-color); }
+.modal-footer { background: var(--rz-surface); }
