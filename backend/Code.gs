@@ -3797,6 +3797,25 @@ function isPklPlacementWithinDateRange_(placement, date) {
     startDate <= targetDate && targetDate <= endDate;
 }
 
+function getMatchingPklPlacementsForMonitoring_(record, monitoringDate) {
+  const student = String(record && record.student || '').trim().toLowerCase();
+  const className = String(record && record.className || '').trim().toLowerCase();
+  const program = String(record && record.program || '').trim().toUpperCase();
+  const company = String(record && record.company || '').trim().toLowerCase();
+  if (!student || !className || !program || !company) return [];
+  return getRows_('DataSIAKAD').filter(function (row) {
+    return String(row.moduleKey || '') === 'hubin.placements';
+  }).map(parseSIAKADPayload_).filter(function (item) {
+    return ['Berjalan', 'Selesai'].indexOf(String(item.status || '')) !== -1 &&
+      String(item.student || '').trim().toLowerCase() === student &&
+      String(item.className || '').trim().toLowerCase() === className &&
+      String(item.program || '').trim().toUpperCase() === program &&
+      String(item.company || '').trim().toLowerCase() === company &&
+      isPklPlacementWithinDateRange_(item, monitoringDate);
+  });
+}
+
+
 function isActivePklPartnerCompany_(company) {
   const normalizedCompany = String(company || '').trim().toLowerCase();
   if (!normalizedCompany) return false;
@@ -5152,17 +5171,13 @@ function saveSIAKADRecord_(data, user) {
           new Date(monitoringDate + 'T00:00:00Z').toISOString().slice(0, 10) !== monitoringDate) {
         throw apiError_('VALIDATION_ERROR', 'Tanggal monitoring PKL tidak valid.');
       }
-      const matchingPlacement = getRows_('DataSIAKAD').filter(function (row) {
-        return String(row.moduleKey || '') === 'hubin.placements';
-      }).map(parseSIAKADPayload_).some(function (item) {
-        return ['Berjalan', 'Selesai'].indexOf(String(item.status || '')) !== -1 &&
-          String(item.student || '').trim().toLowerCase() === String(record.student || '').trim().toLowerCase() &&
-          String(item.className || '').trim().toLowerCase() === String(record.className || '').trim().toLowerCase() &&
-          String(item.program || '').trim().toUpperCase() === String(record.program || '').trim().toUpperCase() &&
-          String(item.company || '').trim().toLowerCase() === String(record.company || '').trim().toLowerCase() &&
-          isPklPlacementWithinDateRange_(item, monitoringDate);
-      });
-      if (!matchingPlacement) throw apiError_('FORBIDDEN', 'Siswa, mitra, dan tanggal monitoring harus sesuai periode penempatan PKL yang tercatat.');
+      const matchingPlacements = getMatchingPklPlacementsForMonitoring_(record, monitoringDate);
+      if (matchingPlacements.length > 1) {
+        throw apiError_('DATA_INCONSISTENT', 'Ditemukan lebih dari satu penempatan PKL yang cocok untuk monitoring ini. Periksa data penempatan sebelum melanjutkan.');
+      }
+      if (matchingPlacements.length !== 1) {
+        throw apiError_('FORBIDDEN', 'Siswa, mitra, dan tanggal monitoring harus sesuai satu periode penempatan PKL yang tercatat.');
+      }
       record.date = monitoringDate;
       record.technicalCompetency = requiredString_(record.technicalCompetency, 'Kompetensi teknis', 2000);
       if (['Belum Diisi', 'Menunggu Validasi', 'Tervalidasi'].indexOf(String(record.logbook || '')) === -1 ||
