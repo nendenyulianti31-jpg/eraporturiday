@@ -234,8 +234,8 @@ export default function BendaharaPage() {
     const onKeyDown = (event) => {
       if (event.key === 'Escape') {
         event.preventDefault();
-        if (actionDialog && !actionBusy) setActionDialog(null);
-        else if (payrollComposerOpen) setPayrollComposerOpen(false);
+        if (actionDialog) { if (!actionBusy) setActionDialog(null); return; }
+        if (payrollComposerOpen) setPayrollComposerOpen(false);
         else if (pokjaComposerOpen) setPokjaComposerOpen(false);
         else if (detail) setDetail(null);
         return;
@@ -1301,6 +1301,7 @@ export default function BendaharaPage() {
           <footer className="flex flex-wrap justify-end gap-2 border-t border-line px-5 py-4"><button type="button" onClick={() => setPayrollComposerOpen(false)} className="button-secondary min-h-10">Batal</button><button type="button" onClick={savePayroll} className="button-primary min-h-10 gap-2"><Check size={15}/>Simpan gaji bulanan</button></footer>
         </section>
       </div>}
+      {renderDetail()}
       {actionDialog && <div className="modal-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget && !actionBusy) setActionDialog(null); }}>
         <section role="dialog" aria-modal="true" aria-labelledby="finance-action-title" tabIndex={-1} className="modal-panel modal-panel-enter w-full max-w-lg">
           <header className="modal-header"><div><h2 id="finance-action-title" className="text-lg font-bold text-ink">{actionDialog.action === 'attendance' ? 'Verifikasi honor kehadiran' : actionDialog.action === 'payroll' ? 'Konfirmasi pembayaran gaji' : actionDialog.action === 'receipt' ? 'Konfirmasi tanda terima' : 'Alasan penolakan pembayaran'}</h2><p className="mt-1 text-xs text-muted">{actionDialog.action === 'attendance' ? actionDialog.payload.row.employeeName + ' · ' + dateLabel(actionDialog.payload.row.date) : actionDialog.action === 'payroll' ? actionDialog.payload.employeeName + ' · ' + actionDialog.payload.period : actionDialog.action === 'receipt' ? actionDialog.payload.employeeName : actionDialog.payload.student + ' · ' + actionDialog.payload.item}</p></div><button type="button" className="icon-button" disabled={actionBusy} onClick={() => setActionDialog(null)} aria-label="Tutup">×</button></header>
@@ -1313,7 +1314,7 @@ export default function BendaharaPage() {
           <footer className="modal-footer"><button type="button" className="button-secondary" disabled={actionBusy} onClick={() => setActionDialog(null)}>Batal</button><button type="button" className="button-primary" disabled={actionBusy || (actionDialog.action === 'payroll' && !actionForm.date)} onClick={submitActionDialog}>{actionBusy ? 'Menyimpan…' : actionDialog.action === 'attendance' ? 'Simpan verifikasi' : actionDialog.action === 'payroll' ? 'Konfirmasi pembayaran' : actionDialog.action === 'receipt' ? 'Tandai sudah diterima' : 'Tolak pembayaran'}</button></footer>
         </section>
       </div>}
-      {renderDetail()}
+
     </div>
   );
 }
