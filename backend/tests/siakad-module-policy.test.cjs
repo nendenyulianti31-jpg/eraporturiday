@@ -183,6 +183,13 @@ test('cakupan monitoring guru harus cocok kelas dan Program Keahlian', () => {
 });
 
 
+test('Guru Piket tidak dapat mengubah atau menyisipkan field payload saat menutup sesi QR', () => {
+  const save = extractFunction('saveSIAKADRecord_');
+  assert.match(save, /Object\.keys\(previousSession\)\.concat\(Object\.keys\(record\)\)/);
+  assert.match(save, /field !== 'status' && field !== 'closedAt'/);
+  assert.match(save, /changedSessionFields/);
+});
+
 test('list presensi.sessions selalu membatasi Admin ke sesi QR sekolah yang masih aktif', () => {
   const listing = extractFunction('listSIAKADRecords_');
   assert.match(listing, /roles\.indexOf\('ADMIN'\) !== -1 && access\.key === 'presensi\.sessions'/);
