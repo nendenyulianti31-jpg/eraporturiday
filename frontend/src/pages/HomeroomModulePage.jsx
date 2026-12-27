@@ -114,7 +114,7 @@ function Field({ label, children }) {
 }
 
 function SummaryCard({ label, value, helper, icon: Icon }) {
-  return <div className="rounded-xl border border-line bg-white p-3"><div className="flex items-center justify-between gap-2"><span className="text-[11px] text-muted">{label}</span><Icon size={16} className="text-brand-700"/></div><p className="mt-2 text-xl font-bold tabular-nums text-ink">{value}</p><p className="mt-1 text-[10px] text-muted">{helper}</p></div>;
+  return <div className="rz-kpi-card rounded-xl border border-line bg-white p-3"><div className="flex items-center justify-between gap-2"><span className="rz-kpi-label text-[11px] text-muted">{label}</span><Icon size={16} className="rz-kpi-icon text-brand-700"/></div><p className="rz-kpi-num mt-2 text-xl font-bold tabular-nums text-ink">{value}</p><p className="rz-card-sub mt-1 text-[10px] text-muted">{helper}</p></div>;
 }
 
 export default function HomeroomModulePage({ section = 'absensi' }) {
