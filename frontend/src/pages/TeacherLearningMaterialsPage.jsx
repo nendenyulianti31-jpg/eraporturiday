@@ -367,7 +367,7 @@ export default function TeacherLearningMaterialsPage() {
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="block">
                   <span className="form-label">Jenis konten</span>
-                  <select className="field-control" value={form.type} onChange={(event) => setForm((current) => ({ ...current, type: event.target.value, dueDate: event.target.value === 'TUGAS' ? current.dueDate : '' }))}>
+                  <select className="field-control form-select" value={form.type} onChange={(event) => setForm((current) => ({ ...current, type: event.target.value, dueDate: event.target.value === 'TUGAS' ? current.dueDate : '' }))}>
                     <option value="MATERI">Materi pembelajaran</option>
                     <option value="TUGAS">Tugas siswa</option>
                   </select>
