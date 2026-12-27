@@ -4228,32 +4228,7 @@ function listSIAKADRecords_(data, user) {
         : String(record.username || '').trim().toLowerCase() === teacherUsername;
     });
   }
-  if (roles.indexOf('GURU_MAPEL') !== -1 && roles.indexOf('KAPROG') !== -1 &&
-      roles.indexOf('ADMIN') === -1 && roles.indexOf('WAKASEK_HUBIN') === -1 &&
-      access.key === 'hubin.monitorings') {
-    const teacherUsername = String(user.username || '').trim().toLowerCase();
-    const teacherUserId = String(user.userId || '').trim();
-    const assignedScopes = getRows_('DataSIAKAD').filter(function (row) {
-      return String(row.moduleKey || '') === 'hubin.mentorAssignments';
-    }).map(parseSIAKADPayload_).filter(function (item) {
-      const assignedUserId = String(item.teacherUserId || '').trim();
-      const belongsToTeacher = assignedUserId
-        ? Boolean(teacherUserId) && assignedUserId === teacherUserId
-        : String(item.username || '').trim().toLowerCase() === teacherUsername;
-      return belongsToTeacher && String(item.status || '') === 'Aktif';
-    }).map(function (item) {
-      return {
-        className: String(item.className || '').trim().toLowerCase(),
-        program: String(item.program || '').trim().toUpperCase()
-      };
-    }).filter(function (item) { return item.className && item.program; });
-    records = records.filter(function (record) {
-      return assignedScopes.some(function (scope) {
-        return scope.className === String(record.className || '').trim().toLowerCase() &&
-          scope.program === String(record.program || '').trim().toUpperCase();
-      });
-    });
-  }
+
   if (roles.indexOf('SISWA') !== -1 && roles.indexOf('ADMIN') === -1 &&
       !(isAttendanceScopeModule && hasBroaderAttendanceScope) &&
       !(isMentorScopeModule && roles.indexOf('GURU_MAPEL') !== -1) &&
