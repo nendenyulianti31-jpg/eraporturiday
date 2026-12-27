@@ -546,8 +546,8 @@ table tbody td {
 .rz-staff-tu-page .text-slate-600 {
   color: var(--bs-secondary-color);
 }
-.rz-staff-tu-page .hover\\:bg-slate-50\\/70:hover,
-.rz-staff-tu-page .hover\\:bg-slate-50:hover {
+.rz-staff-tu-page .hover\:bg-slate-50\/70:hover,
+.rz-staff-tu-page .hover\:bg-slate-50:hover {
   background-color: var(--rz-hover);
 }
 
