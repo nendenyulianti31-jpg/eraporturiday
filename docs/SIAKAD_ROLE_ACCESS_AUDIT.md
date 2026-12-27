@@ -225,3 +225,39 @@ Fungsi `getTeacherStudentReport_` (sekitar baris 8379) memanggil pemeriksaan pen
 **Batas audit:** ini pemeriksaan source statis. Belum dilakukan pemanggilan endpoint dengan token akun nyata, belum dilakukan uji cetak/unduh pada browser sebagai setiap role, dan belum dibuktikan seluruh hasil ekspor telah dibatasi server untuk setiap kombinasi role. Jangan menandai izin Cetak/Ekspor sebagai final sebelum pengujian tersebut selesai.
 
 **Perubahan pada tahap ini:** hanya dokumentasi audit di Preview. `backend/Code.gs`, frontend, Production, dan deployment GAS tidak diubah.
+
+
+## Hasil penelusuran backend untuk risiko cetak/ekspor
+
+Pemeriksaan lanjutan membandingkan handler UI dengan router dan fungsi pembaca data pada `backend/Code.gs`.
+
+### Temuan terkonfirmasi dari source
+
+| Area | Bukti kode | Hasil audit |
+|---|---|---|
+| BK — catatan konseling rahasia | `GuruBKPage.jsx` menampilkan menu konseling rahasia, tetapi tombol ekspor yang ditemukan hanya berada pada catatan pembinaan, poin, dan rekomendasi peringatan. Kebijakan backend `bk.counseling` membatasi baca ke Admin/Guru BK. | **Tidak ditemukan tombol ekspor/cetak untuk konseling rahasia** pada halaman yang diperiksa. Ini mengurangi risiko ekspor tidak sengaja dari UI, tetapi tetap perlu uji API dan respons data. |
+| BK — ekspor poin/rekomendasi | `GuruBKPage.jsx` mengekspor `filteredPoints`, `filteredWarnings`, dan `filteredGuidance`; kebijakan baca `bk.points`/`bk.warnings` juga mengizinkan Waka Kesiswaan. | Ekspor mengikuti data yang sudah diterima frontend. Pastikan payload modul poin/peringatan tidak menyertakan field catatan konseling pribadi. |
+| Kuitansi Bendahara | `BendaharaPage.jsx` membangun dokumen kuitansi langsung di browser dari objek `receipt`; tidak ada aksi API khusus untuk mencetak kuitansi pada router yang diperiksa. | Tidak ada validasi ulang pembayaran pada saat cetak di handler browser. Status kuitansi yang tersedia kemungkinan berasal dari alur penerbitan setelah verifikasi, tetapi itu bukan pengganti pemeriksaan server saat dokumen diminta. Perlu endpoint cetak/ambil kuitansi khusus yang memverifikasi pembayaran terverifikasi dan nominal/tagihan konsisten. |
+| Slip gaji/honor | `printPayrollDocument` membangun slip/tanda terima di browser. Kebijakan `bendahara.payroll` memberi baca kepada Admin, Bendahara, dan Kepala Sekolah; tulis hanya Admin/Bendahara. | Hak baca modul belum otomatis sama dengan hak cetak seluruh rincian payroll. Perlu keputusan apakah Kepala Sekolah boleh mencetak detail payroll atau hanya melihat ringkasan; data payroll harus tetap dibatasi oleh server. |
+| Surat Kepala TU | `KepalaTUPage.jsx` menampilkan tombol cetak hanya ketika status `Terbit`, lalu menyimpan objek surat ke state browser dan memanggil `window.print()`. | Status Terbit adalah guard UI, bukan endpoint cetak terpisah. Pemeriksaan yang ditemukan belum membuktikan server menolak pengambilan payload surat Draft/Menunggu TTD untuk tujuan cetak. Perlu aksi server khusus yang memvalidasi status Terbit dan role peminta. |
+| Rapor Wali Kelas | Router `homeroom.report.get` memanggil `getStudentReport_`; fungsi itu memanggil `requireHomeroomStudent_` sebelum membangun rapor. | Pembatasan kelas diperiksa server pada setiap permintaan rapor. Cetak tetap dilakukan browser setelah data rapor berhasil diterima. |
+| Rapor Guru Mapel | Router `teacher.report.preview` memanggil `getTeacherStudentReport_`; fungsi memanggil `requireTeacherAssignment_` dengan kelas, mapel, semester, dan siswa. | Penugasan guru diperiksa server sebelum data rapor diberikan. |
+| Data daftar Bendahara | Router membatasi `bendahara.students.list` dan `bendahara.gtk.list` untuk Admin/Bendahara; fungsi khusus mengembalikan field identitas yang dibutuhkan. | Jalur identitas Bendahara terpisah dari daftar administrasi penuh Staf TU. Pertahankan pembatasan field ini. |
+
+### Perbedaan penting: baca data vs hak cetak
+
+Pada implementasi yang diperiksa, cetak surat, slip payroll, kuitansi, dan rapor dilakukan dari data yang sudah berada di browser. Tidak ada aksi generik `print` yang dapat menjadi titik validasi server saat pengguna menekan tombol cetak. Akibatnya, status tombol di UI bukan jaminan bahwa pemanggilan langsung atau penggunaan data yang telah dimuat akan ditolak server.
+
+Ini bukan bukti bahwa semua role dapat mencetak semua dokumen: data tetap dibatasi oleh izin baca saat dimuat. Namun, **hak cetak belum bisa dinyatakan terpisah dan terjamin di backend**. Matriks enam tindakan harus menambahkan pemeriksaan server untuk dokumen yang status/jenisnya membatasi pencetakan.
+
+### Rekomendasi teknis sebelum implementasi izin Cetak
+
+1. Tambahkan aksi backend khusus untuk mengambil payload cetak surat; tolak selain status Terbit dan batasi role yang disetujui.
+2. Tambahkan aksi backend khusus untuk kuitansi; validasi pembayaran Terverifikasi, relasi tagihan, nominal, dan identitas siswa sebelum mengembalikan data cetak.
+3. Tetapkan kebijakan cetak payroll untuk Kepala Sekolah; jangan menyimpulkan hak cetak dari hak baca.
+4. Pertahankan pemeriksaan kelas/penugasan pada endpoint rapor dan tambahkan tes negatif pemanggilan langsung.
+5. Untuk BK, pertahankan larangan ekspor konseling rahasia dan uji bahwa field rahasia tidak ikut pada respons `bk.points`/`bk.warnings`.
+
+### Batas bukti
+
+Temuan di atas berasal dari pembacaan source Preview. Belum ada request API dengan token role nyata, simulasi manipulasi state browser, atau uji cetak dokumen melalui browser. Karena itu statusnya **audit statis**, bukan bukti penetrasi/runtime. Belum ada perubahan pada `backend/Code.gs`, frontend, Production, atau deployment GAS.
