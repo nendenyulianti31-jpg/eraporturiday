@@ -5645,6 +5645,26 @@ function isPklSiteReferencedByAttendance_(siteId) {
   });
 }
 
+function isPklPlacementReferencedByAttendance_(placement) {
+  const student = findUniqueStudentByNis_(placement && placement.nis);
+  if (!student) return false;
+  return getPresensiModuleRows_('presensi.records').some(function (record) {
+    return String(record.target || '').trim().toUpperCase() === 'PKL' &&
+      String(record.personId || '') === String(student.studentId || '');
+  });
+}
+
+function isPklPartnerReferenced_(partnerName) {
+  const name = String(partnerName || '').trim().toLowerCase();
+  if (!name) return false;
+  const placements = getPresensiModuleRows_('hubin.placements').some(function (record) {
+    return String(record.company || '').trim().toLowerCase() === name;
+  });
+  const sites = getPresensiModuleRows_('presensi.pklSites').some(function (record) {
+    return String(record.name || '').trim().toLowerCase() === name;
+  });
+  return placements || sites;
+}
 function deleteSIAKADRecord_(data, user) {
   const access = getSIAKADModulePolicy_(data.moduleKey, user, 'delete');
   const id = requiredString_(data.id, 'ID data', 160);
@@ -5696,6 +5716,12 @@ function deleteSIAKADRecord_(data, user) {
     const record = parseSIAKADPayload_(rows[0]);
     if (access.key === 'presensi.pklSites' && isPklSiteReferencedByAttendance_(id)) {
       throw apiError_('CONFLICT', 'Lokasi PKL sudah tercatat dalam riwayat presensi. Nonaktifkan lokasi ini; jangan hapus agar bukti dan riwayat tetap utuh.');
+    }
+    if (access.key === 'hubin.placements' && isPklPlacementReferencedByAttendance_(record)) {
+      throw apiError_('CONFLICT', 'Penempatan PKL sudah memiliki riwayat presensi siswa. Ubah status penempatan; jangan hapus riwayat penugasannya.');
+    }
+    if (access.key === 'hubin.partners' && isPklPartnerReferenced_(record.name)) {
+      throw apiError_('CONFLICT', 'Mitra DUDI masih dirujuk oleh penempatan atau lokasi PKL. Ubah status mitra menjadi Tidak Aktif; jangan hapus data induknya.');
     }
     const roles = access.roles;
     const kaprogDeleteModules = ['hubin.placements', 'hubin.proposals'];
