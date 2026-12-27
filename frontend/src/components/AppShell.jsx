@@ -765,7 +765,7 @@ export default function AppShell() {
           onClick={() => { setCommandPaletteOpen(true); setCommandQuery(''); setCommandActiveIndex(0); }}
           title="Cari menu dan aksi (Ctrl + K)"
           aria-label="Buka Command Palette"
-          className={"group flex min-h-11 w-full items-center rounded-xl border border-line bg-[#F8F9FC] text-sm text-slate-500 shadow-sm transition-all hover:border-brand-200 hover:bg-white hover:text-ink focus-visible:border-brand-300 " + (collapsed ? "mx-auto h-11 w-11 justify-center px-0" : "gap-3 px-3")}
+          className={"siakad-reference-command-trigger group flex min-h-11 w-full items-center rounded-xl border border-line text-sm shadow-sm transition-all focus-visible:border-brand-300 " + (collapsed ? "mx-auto h-11 w-11 justify-center px-0" : "gap-3 px-3")}
         >
           <Search size={17} className="shrink-0 text-slate-400 transition-colors group-hover:text-brand-600"/>
           {!collapsed && <>
