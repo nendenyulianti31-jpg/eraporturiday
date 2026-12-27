@@ -3583,10 +3583,18 @@ function submitManualPresensi_(data, user) {
     actor: actor.fullName || user.fullName || user.username,
     // Kelas selalu berasal dari identitas Master Siswa, bukan payload browser.
     classId: person.classId || '', className: person.className || '',
-    latitude: Number.isFinite(Number(data.latitude)) ? Number(data.latitude) : null,
-    longitude: Number.isFinite(Number(data.longitude)) ? Number(data.longitude) : null,
-    locationAccuracy: Number.isFinite(Number(data.accuracy)) ? Number(data.accuracy) : null,
-    locationVerified: target === 'DINAS' ? Boolean(Number.isFinite(Number(data.latitude)) && Number.isFinite(Number(data.longitude))) : false
+    // Input manual adalah koreksi petugas, bukan bukti GPS terverifikasi.
+    // Number(null) bernilai 0; karena itu jangan menganggap koordinat kosong sebagai GPS sah.
+    latitude: data.latitude !== '' && data.latitude !== null && data.latitude !== undefined &&
+      Number.isFinite(Number(data.latitude)) && Number(data.latitude) >= -90 && Number(data.latitude) <= 90
+      ? Number(data.latitude) : null,
+    longitude: data.longitude !== '' && data.longitude !== null && data.longitude !== undefined &&
+      Number.isFinite(Number(data.longitude)) && Number(data.longitude) >= -180 && Number(data.longitude) <= 180
+      ? Number(data.longitude) : null,
+    locationAccuracy: data.accuracy !== '' && data.accuracy !== null && data.accuracy !== undefined &&
+      Number.isFinite(Number(data.accuracy)) && Number(data.accuracy) > 0
+      ? Number(data.accuracy) : null,
+    locationVerified: false
   });
   return savePresensiRecord_(record, user);
 }
