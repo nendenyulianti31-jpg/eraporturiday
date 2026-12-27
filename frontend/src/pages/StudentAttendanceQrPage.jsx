@@ -215,7 +215,7 @@ export default function StudentAttendanceQrPage() {
       <section className="rounded-2xl border border-line bg-white p-4 shadow-sm sm:p-5">
         <div className="flex items-center gap-2"><QrCode size={18} className="text-brand-700"/><h2 className="text-sm font-bold text-ink">Tampilkan QR Siswa</h2></div>
         <p className="mt-1 text-xs leading-5 text-muted">Satu QR dinamis untuk presensi masuk atau pulang siswa. Sesi memiliki masa aktif terbatas dan diverifikasi server.</p>
-        <label className="mt-4 block"><span className="form-label">Jenis presensi</span><select value={action} onChange={(event) => setAction(event.target.value)} className="field-control" disabled={Boolean(session) || saving}><option value="MASUK">Masuk</option><option value="PULANG">Pulang</option></select></label>
+        <label className="mt-4 block"><span className="form-label">Jenis presensi</span><select value={action} onChange={(event) => setAction(event.target.value)} className="field-control form-select" disabled={Boolean(session) || saving}><option value="MASUK">Masuk</option><option value="PULANG">Pulang</option></select></label>
         <div className="mt-4 flex flex-wrap gap-2">
           <button type="button" onClick={startQr} disabled={Boolean(session)} className="button-primary inline-flex min-h-10 items-center gap-2 disabled:opacity-50"><QrCode size={15}/>Tampilkan QR dinamis</button>
           <button type="button" onClick={() => { endQr(); }} disabled={!session || saving} className="button-secondary min-h-10 disabled:opacity-50">Akhiri sesi</button>
