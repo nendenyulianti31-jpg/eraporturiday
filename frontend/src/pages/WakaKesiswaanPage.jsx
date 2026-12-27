@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../AuthContext.jsx';
 import { useSheetCollection } from '../utils/useSheetCollection.js';
@@ -108,6 +108,7 @@ export default function WakaKesiswaanPage() {
   const [reviewTarget, setReviewTarget] = useState(null);
   const [reviewNote, setReviewNote] = useState('');
   const [reviewBusy, setReviewBusy] = useState(false);
+  const reviewBusyRef = useRef(false);
 
 
 
@@ -212,6 +213,8 @@ export default function WakaKesiswaanPage() {
     if (saved) setReviewTarget(null);
   }
 
+  useEffect(() => { reviewBusyRef.current = reviewBusy; }, [reviewBusy]);
+
   useEffect(() => {
     if (!reviewTarget) return undefined;
     const dialog = document.querySelector('[data-bk-review-dialog]');
@@ -222,7 +225,7 @@ export default function WakaKesiswaanPage() {
     const focusable = getFocusable();
     (dialog.querySelector('textarea') || focusable[0] || dialog).focus();
     const onKeyDown = (event) => {
-      if (event.key === 'Escape') { if (!reviewBusy) { event.preventDefault(); setReviewTarget(null); } return; }
+      if (event.key === 'Escape') { if (!reviewBusyRef.current) { event.preventDefault(); setReviewTarget(null); } return; }
       if (event.key !== 'Tab') return;
       const items = getFocusable();
       if (!items.length) { event.preventDefault(); dialog.focus(); return; }
@@ -232,7 +235,7 @@ export default function WakaKesiswaanPage() {
     };
     document.addEventListener('keydown', onKeyDown);
     return () => { document.removeEventListener('keydown', onKeyDown); if (previousFocus?.isConnected) previousFocus.focus(); };
-  }, [reviewTarget, reviewBusy]);
+  }, [reviewTarget]);
 
   function openCreate(kind) {
     setEditingId(null);
