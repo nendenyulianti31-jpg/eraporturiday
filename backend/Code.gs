@@ -3240,6 +3240,7 @@ function savePresensiRecord_(record, user) {
         Number(currentSite.longitude) === Number(record.siteLongitude) &&
         currentRadius === Number(record.siteGeofenceRadius);
       if (!currentSite || !siteSnapshotMatches || currentPlacement.length !== 1 ||
+          !isPklPlacementWithinDateRange_(currentPlacement[0], record.date) ||
           String(currentPlacement[0].company || '').trim().toLowerCase() !== String(currentSite.name || '').trim().toLowerCase() ||
           String(record.partnerName || '').trim().toLowerCase() !== String(currentSite.name || '').trim().toLowerCase() ||
           !isActivePklPartnerCompany_(currentSite.name)) {
@@ -3786,6 +3787,16 @@ function getActivePklPlacementsForNis_(nis) {
   });
 }
 
+function isPklPlacementWithinDateRange_(placement, date) {
+  const targetDate = String(date || '').trim();
+  const startDate = String(placement && placement.startDate || '').trim();
+  const endDate = String(placement && placement.endDate || '').trim();
+  return /^\\d{4}-\\d{2}-\\d{2}$/.test(targetDate) &&
+    /^\\d{4}-\\d{2}-\\d{2}$/.test(startDate) &&
+    /^\\d{4}-\\d{2}-\\d{2}$/.test(endDate) &&
+    startDate <= targetDate && targetDate <= endDate;
+}
+
 function isActivePklPartnerCompany_(company) {
   const normalizedCompany = String(company || '').trim().toLowerCase();
   if (!normalizedCompany) return false;
@@ -3806,10 +3817,14 @@ function submitPklPresensi_(data, user) {
   if (!site) throw apiError_('NOT_FOUND', 'Lokasi mitra PKL tidak ditemukan atau tidak aktif.');
   const studentNis = String(person.nis || '').trim().toLowerCase();
   if (!studentNis) throw apiError_('DATA_INCONSISTENT', 'NIS siswa belum tersedia untuk memverifikasi penempatan PKL.');
+  const date = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
   const activePlacements = getActivePklPlacementsForNis_(studentNis);
   if (activePlacements.length !== 1) {
     throw apiError_(activePlacements.length ? 'DATA_INCONSISTENT' : 'FORBIDDEN',
       activePlacements.length ? 'Penempatan PKL siswa terdeteksi ganda. Hubungi admin Hubin.' : 'Siswa belum memiliki penempatan PKL aktif.');
+  }
+  if (!isPklPlacementWithinDateRange_(activePlacements[0], date)) {
+    throw apiError_('FORBIDDEN', 'Tanggal presensi berada di luar periode penempatan PKL siswa.');
   }
   const assignedCompany = String(activePlacements[0].company || '').trim().toLowerCase();
   if (!assignedCompany || assignedCompany !== String(site.name || '').trim().toLowerCase()) {
@@ -3857,7 +3872,6 @@ function submitPklPresensi_(data, user) {
     if (String(parents.next().getId()) === String(getLoginImageFolder_().getId())) storedInAttendanceFolder = true;
   }
   if (!storedInAttendanceFolder) throw apiError_('FORBIDDEN', 'Berkas selfie tidak berada di folder bukti presensi sekolah.');
-  const date = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
   // Tampilan siswa menyediakan satu kali presensi PKL harian (GPS + selfie),
   // bukan pasangan tombol Masuk/Pulang. Tetapkan HARIAN sebagai default server.
   const action = String(data.action || 'HARIAN').trim().toUpperCase();
