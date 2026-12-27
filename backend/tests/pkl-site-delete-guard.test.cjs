@@ -142,6 +142,22 @@ test('PKL placement dates cannot be changed after attendance history exists', ()
 });
 
 
+test('PKL daily duplicate lookup normalizes historical identity and target values', () => {
+  const hasAttendance = new Function(
+    'personId', 'date', 'records',
+    extractFunction('hasPklAttendanceForDate_') + '; return hasPklAttendanceForDate_;'
+  )();
+  const records = [
+    { target: ' pkl ', personId: ' student-9 ', date: ' 2026-12-27 ' },
+    { target: 'SISWA', personId: 'student-9', date: '2026-12-27' },
+    { target: 'PKL', personId: 'student-10', date: '2026-12-27' }
+  ];
+  assert.equal(hasAttendance('student-9', '2026-12-27', records), true);
+  assert.equal(hasAttendance('student-9', '2026-12-28', records), false);
+  assert.equal(hasAttendance('student-10', '2026-12-27', records), true);
+  assert.equal(hasAttendance('', '2026-12-27', records), false);
+});
+
 test('PKL student attendance reference rejects an empty student identity', () => {
   const isReferenced = new Function(
     'getPresensiModuleRows_', 'apiError_',
