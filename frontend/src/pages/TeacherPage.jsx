@@ -166,6 +166,38 @@ export default function TeacherPage() {
   const [previewReports, setPreviewReports] = useState([]);
   const [previewLoading, setPreviewLoading] = useState(false);
 
+  useEffect(() => {
+    const dialog = bulkFinalizeTarget
+      ? document.querySelector('[aria-labelledby="teacher-bulk-finalize-title"]')
+      : finalizeTarget ? document.querySelector('[aria-labelledby="teacher-finalize-title"]') : null;
+    if (!dialog) return undefined;
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const getFocusable = () => [...dialog.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')]
+      .filter((element) => element instanceof HTMLElement && !element.hidden && !element.closest('[hidden], [inert], [aria-hidden="true"]') && element.getAttribute('aria-disabled') !== 'true');
+    const focusable = getFocusable();
+    (dialog.querySelector('[autofocus]') || focusable[0] || dialog).focus();
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        if (bulkFinalizeTarget && !bulkFinalizing) setBulkFinalizeTarget(null);
+        else if (finalizeTarget && !finalizingStudentId) setFinalizeTarget(null);
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const items = getFocusable();
+      if (!items.length) { event.preventDefault(); dialog.focus(); return; }
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && (document.activeElement === first || !dialog.contains(document.activeElement))) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && (document.activeElement === last || !dialog.contains(document.activeElement))) { event.preventDefault(); first.focus(); }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      if (previousFocus?.isConnected) previousFocus.focus();
+    };
+  }, [bulkFinalizeTarget, bulkFinalizing, finalizeTarget, finalizingStudentId]);
+
 
   const [loadingAssignments, setLoadingAssignments] = useState(true);
   const [loadingGrades, setLoadingGrades] = useState(false);
@@ -1303,7 +1335,7 @@ export default function TeacherPage() {
           </div>
           <Pagination page={studentPage} pageSize={studentPageSize} total={filteredStudentRows.length} onPageChange={setStudentPage} onPageSizeChange={(size)=>{setStudentPageSize(size);setStudentPage(1);}}/>
           {bulkFinalizeTarget&&<div className="fixed inset-0 z-[96] flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-sm" onMouseDown={(event)=>{if(event.target===event.currentTarget&&!bulkFinalizing)setBulkFinalizeTarget(null);}}>
-            <section role="alertdialog" aria-modal="true" aria-labelledby="teacher-bulk-finalize-title" className="w-full max-w-md rounded-2xl border border-line bg-white p-5 shadow-2xl animate-[modal-enter_180ms_ease-out]">
+            <section role="alertdialog" aria-modal="true" aria-labelledby="teacher-bulk-finalize-title" tabIndex={-1} className="w-full max-w-md rounded-2xl border border-line bg-white p-5 shadow-2xl animate-[modal-enter_180ms_ease-out]">
               <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-50 text-amber-700"><ShieldCheck size={21}/></div>
               <h2 id="teacher-bulk-finalize-title" className="mt-4 text-base font-bold text-ink">Simpan dan finalisasi penilaian?</h2>
               <p className="mt-2 text-xs leading-5 text-muted">Draft yang belum disimpan akan disimpan terlebih dahulu. Setelah itu, <strong className="text-ink">{bulkFinalizeTarget.readyCount} siswa</strong> dengan seluruh komponen nilai lengkap akan difinalisasi dan dikunci. <strong className="text-ink">{bulkFinalizeTarget.incompleteCount} siswa</strong> yang belum lengkap tetap dapat dilanjutkan nanti.</p>
@@ -1314,7 +1346,7 @@ export default function TeacherPage() {
             </section>
           </div>}
           {finalizeTarget&&<div className="fixed inset-0 z-[95] flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-sm" onMouseDown={(event)=>{if(event.target===event.currentTarget&&!finalizingStudentId)setFinalizeTarget(null);}}>
-            <section role="alertdialog" aria-modal="true" aria-labelledby="teacher-finalize-title" className="w-full max-w-sm rounded-2xl border border-line bg-white p-5 shadow-2xl animate-[modal-enter_180ms_ease-out]">
+            <section role="alertdialog" aria-modal="true" aria-labelledby="teacher-finalize-title" tabIndex={-1} className="w-full max-w-sm rounded-2xl border border-line bg-white p-5 shadow-2xl animate-[modal-enter_180ms_ease-out]">
               <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700"><ShieldCheck size={21}/></div>
               <h2 id="teacher-finalize-title" className="mt-4 text-base font-bold text-ink">Finalisasi nilai siswa?</h2>
               <p className="mt-2 text-xs leading-5 text-muted">Nilai <strong className="text-ink">{finalizeTarget.studentName}</strong> akan dikunci dan tidak dapat diubah lagi setelah finalisasi berhasil.</p>
