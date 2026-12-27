@@ -990,9 +990,9 @@ export default function AdminPage() {
       missing: sum.missing + Number(item.missing || 0)
     }), { expected: 0, finalized: 0, drafts: 0, missing: 0 });
     const incomplete = nextLocked && (totals.drafts > 0 || totals.missing > 0);
-    const summary = 'Ringkasan nilai semester ' + activeSemester + ' ' + activeYear + ':\\n' +
-      'FINAL: ' + totals.finalized + ' dari ' + totals.expected + '\\n' +
-      'DRAFT: ' + totals.drafts + '\\n' +
+    const summary = 'Ringkasan nilai semester ' + activeSemester + ' ' + activeYear + ':\n' +
+      'FINAL: ' + totals.finalized + ' dari ' + totals.expected + '\n' +
+      'DRAFT: ' + totals.drafts + '\n' +
       'Belum diinput: ' + totals.missing;
     openAdminAction('semester-lock', { nextLocked, incomplete, totals, summary });
   }
