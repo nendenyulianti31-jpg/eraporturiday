@@ -360,19 +360,20 @@ export default function KepalaTUPage() {
     if (!hasOpenModal) return undefined;
     const previousFocus = document.activeElement;
     const focusTopModal = () => {
-      const panels = [...document.querySelectorAll('.modal-panel modal-panel-enter')];
+      const panels = [...document.querySelectorAll('.modal-panel.modal-panel-enter')];
       const panel = panels[panels.length - 1];
       const target = panel?.querySelector('[autofocus], input:not([type="hidden"]), select, textarea, button');
       target?.focus();
     };
     const frame = window.requestAnimationFrame(focusTopModal);
     const onKeyDown = (event) => {
-      const panels = [...document.querySelectorAll('.modal-panel modal-panel-enter')];
+      const panels = [...document.querySelectorAll('.modal-panel.modal-panel-enter')];
       const panel = panels[panels.length - 1];
       if (event.key === 'Escape') {
         event.preventDefault();
         if (decisionPrompt) setDecisionPrompt(null);
         else if (taskModal) setTaskModal(false);
+        else if (roomBookingModal) setRoomBookingModal(false);
         else if (letterModal) setLetterModal(false);
         else if (selected) setSelected(null);
         return;
@@ -391,7 +392,7 @@ export default function KepalaTUPage() {
       window.removeEventListener('keydown', onKeyDown);
       previousFocus?.focus?.();
     };
-  }, [hasOpenModal, taskModal, letterModal, selected?.id, decisionPrompt?.id]);
+  }, [hasOpenModal, taskModal, roomBookingModal, letterModal, selected?.id, decisionPrompt?.id]);
 
   const title=current?.title||'Ringkasan Kepala TU';
 
