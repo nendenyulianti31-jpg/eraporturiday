@@ -221,6 +221,9 @@ test('surat hanya dapat dicetak Kepala TU dan hanya setelah status Terbit', () =
   const actions = createPrintActions(rows, { roles: ['KEPALA_TU'] });
   assert.equal(actions.letter({ id: 'SUR-1' }, { roles: ['KEPALA_TU'] }).status, 'Terbit');
   assert.throws(() => actions.letter({ id: 'SUR-1' }, { roles: ['ADMIN'] }), (error) => error.code === 'FORBIDDEN');
+  for (const role of roles.filter((item) => item !== 'KEPALA_TU')) {
+    assert.throws(() => actions.letter({ id: 'SUR-1' }, { roles: [role] }), (error) => error.code === 'FORBIDDEN', role + ' tidak boleh mencetak surat');
+  }
   const draftRows = [{ ...rows[0], payloadJson: JSON.stringify({ id: 'SUR-1', module: 'surat', status: 'Draft' }) }];
   const draftActions = createPrintActions(draftRows, { roles: ['KEPALA_TU'] });
   assert.throws(() => draftActions.letter({ id: 'SUR-1' }, { roles: ['KEPALA_TU'] }), (error) => error.code === 'FORBIDDEN');
@@ -238,6 +241,9 @@ test('kuitansi hanya dapat dicetak Bendahara setelah pembayaran terverifikasi da
   assert.equal(printable.paymentId, 'PAY-1');
   assert.equal(printable.amount, 50000);
   assert.throws(() => actions.receipt({ id: 'KWT-1' }, { roles: ['ADMIN'] }), (error) => error.code === 'FORBIDDEN');
+  for (const role of roles.filter((item) => item !== 'BENDAHARA')) {
+    assert.throws(() => actions.receipt({ id: 'KWT-1' }, { roles: [role] }), (error) => error.code === 'FORBIDDEN', role + ' tidak boleh mencetak kuitansi');
+  }
   const unverifiedRows = rows.map((row, index) => index === 1
     ? { ...row, payloadJson: JSON.stringify({ ...payloads[1], status: 'Menunggu Verifikasi' }) }
     : row);
