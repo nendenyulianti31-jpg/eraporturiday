@@ -612,6 +612,15 @@ table tbody td {
 .alert--success button:hover {
   background: color-mix(in srgb, var(--bs-success) 12%, transparent);
 }
+/* Toast text and dismiss control follow the active Reatoz theme. */
+.rz-toast-title { color: var(--bs-heading-color); }
+.rz-toast-message { color: var(--bs-secondary-color); }
+.rz-toast-close { color: var(--bs-secondary-color); }
+.rz-toast-close:hover {
+  background: var(--rz-row-hover);
+  color: var(--bs-body-color);
+}
+
 .rz-toast-item .text-emerald-700,
 .rz-toast-item .text-red-700,
 .rz-toast-item .text-brand-700,
