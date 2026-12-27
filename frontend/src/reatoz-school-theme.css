@@ -571,3 +571,74 @@ table tbody td {
 .modal-footer button:disabled {
   cursor: not-allowed;
 }
+
+
+/* Loading, empty, error and success feedback surfaces. */
+.rz-well,
+.rz-empty {
+  border-color: var(--bs-border-color);
+  background: var(--rz-surface);
+  color: var(--bs-body-color);
+}
+.rz-empty .rz-avatar {
+  border-color: var(--bs-border-color);
+  background: var(--rz-surface-muted);
+  color: var(--rz-brand);
+}
+.rz-empty h2,
+.rz-well h2,
+.rz-well p.text-ink {
+  color: var(--bs-body-color);
+}
+.rz-empty p,
+.rz-well p.text-muted {
+  color: var(--bs-secondary-color);
+}
+.rz-well [role="status"] { color: var(--bs-secondary-color); }
+.rz-well .text-red-700,
+.rz-well .text-red-600 { color: var(--bs-danger-text-emphasis); }
+.rz-well .bg-red-50 {
+  background: var(--bs-danger-bg-subtle);
+}
+.alert--success,
+.save-confirmation {
+  border-color: color-mix(in srgb, var(--bs-success) 28%, var(--bs-border-color));
+  background: color-mix(in srgb, var(--bs-success-bg-subtle) 82%, var(--rz-surface));
+  color: var(--bs-success-text-emphasis);
+}
+.alert--success button {
+  color: var(--bs-success-text-emphasis);
+}
+.alert--success button:hover {
+  background: color-mix(in srgb, var(--bs-success) 12%, transparent);
+}
+.rz-toast-item .text-emerald-700,
+.rz-toast-item .text-red-700,
+.rz-toast-item .text-brand-700,
+.rz-toast-item .text-sky-700 {
+  color: inherit;
+}
+.rz-toast-item .bg-emerald-50 {
+  background: var(--bs-success-bg-subtle);
+  color: var(--bs-success-text-emphasis);
+}
+.rz-toast-item .bg-red-50 {
+  background: var(--bs-danger-bg-subtle);
+  color: var(--bs-danger-text-emphasis);
+}
+.rz-toast-item .bg-brand-50 {
+  background: var(--rz-soft);
+  color: var(--rz-soft-fg);
+}
+.rz-toast-item .bg-sky-50 {
+  background: var(--bs-info-bg-subtle);
+  color: var(--bs-info-text-emphasis);
+}
+.rz-toast-item .text-muted { color: var(--bs-secondary-color); }
+.skeleton-shimmer {
+  background: linear-gradient(90deg,
+    var(--rz-surface-muted) 0%,
+    color-mix(in srgb, var(--rz-surface-muted) 70%, var(--rz-surface)) 48%,
+    var(--rz-surface-muted) 100%);
+  background-size: 220% 100%;
+}
