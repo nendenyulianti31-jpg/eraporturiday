@@ -73,7 +73,7 @@ const SIAKAD_MODULE_ACCESS = Object.freeze({
   'stafftu.books': { read: ['ADMIN', 'STAF_TU', 'KEPALA_TU'], write: ['ADMIN', 'STAF_TU'] },
   'stafftu.attendance': { read: ['ADMIN', 'STAF_TU', 'KEPALA_TU'], write: ['ADMIN', 'STAF_TU'] },
   'stafftu.assets': { read: ['ADMIN', 'STAF_TU', 'KEPALA_TU'], write: ['ADMIN', 'STAF_TU'] },
-  'stafftu.roomBookings': { read: ['ADMIN', 'STAF_TU', 'KEPALA_TU'], write: ['ADMIN', 'STAF_TU'] },
+  'stafftu.roomBookings': { read: ['ADMIN', 'STAF_TU', 'KEPALA_TU'], write: ['ADMIN', 'KEPALA_TU'] },
   'stafftu.tasks': { read: ['ADMIN', 'STAF_TU', 'KEPALA_TU', 'KEPALA_SEKOLAH'], write: ['ADMIN', 'STAF_TU', 'KEPALA_TU'] },
   'kepalatu.workspace': { read: ['ADMIN', 'KEPALA_TU'], write: ['ADMIN', 'KEPALA_TU'] },
   'kepalatu.letterBranding': { read: ['ADMIN', 'KEPALA_TU'], write: ['ADMIN', 'KEPALA_TU'] },
@@ -4874,28 +4874,24 @@ function saveSIAKADRecord_(data, user) {
       }
       record.startTime = startTime;
       record.endTime = endTime;
-      record.status = String(record.status || (existing ? parseSIAKADPayload_(existing).status : 'Menunggu Persetujuan')).trim();
-      if (['Menunggu Persetujuan', 'Disetujui', 'Ditolak'].indexOf(record.status) === -1) {
-        throw apiError_('VALIDATION_ERROR', 'Status peminjaman ruangan tidak valid.');
-      }
-      if (record.status !== 'Ditolak') {
-        const overlapping = getRows_('DataSIAKAD').filter(function (row) {
-          return String(row.moduleKey || '') === 'stafftu.roomBookings' &&
-            String(row.recordId || '') !== recordId;
-        }).map(parseSIAKADPayload_).some(function (item) {
-          if (String(item.date || '') !== bookingDate ||
-              String(item.room || '').trim().toLowerCase() !== record.room.trim().toLowerCase() ||
-              String(item.status || '') === 'Ditolak') return false;
-          const otherStart = String(item.startTime || '').trim();
-          const otherEnd = String(item.endTime || '').trim();
-          if (!validTime.test(otherStart) || !validTime.test(otherEnd) || otherStart >= otherEnd) {
-            throw apiError_('DATA_INCONSISTENT', 'Jadwal ruangan lain pada tanggal yang sama memiliki waktu tidak valid. Periksa data peminjaman sebelum menyimpan.');
-          }
-          return startTime < otherEnd && endTime > otherStart;
-        });
-        if (overlapping) {
-          throw apiError_('CONFLICT', 'Ruangan sudah memiliki jadwal peminjaman yang bertabrakan pada tanggal dan rentang waktu tersebut.');
+      // Peminjaman ruangan adalah pencatatan jadwal, bukan alur persetujuan.
+      // Normalisasi status lama agar label Menunggu/Disetujui/Ditolak tidak lagi aktif.
+      record.status = 'Tercatat';
+      const overlapping = getRows_('DataSIAKAD').filter(function (row) {
+        return String(row.moduleKey || '') === 'stafftu.roomBookings' &&
+          String(row.recordId || '') !== recordId;
+      }).map(parseSIAKADPayload_).some(function (item) {
+        if (String(item.date || '') !== bookingDate ||
+            String(item.room || '').trim().toLowerCase() !== record.room.trim().toLowerCase()) return false;
+        const otherStart = String(item.startTime || '').trim();
+        const otherEnd = String(item.endTime || '').trim();
+        if (!validTime.test(otherStart) || !validTime.test(otherEnd) || otherStart >= otherEnd) {
+          throw apiError_('DATA_INCONSISTENT', 'Jadwal ruangan lain pada tanggal yang sama memiliki waktu tidak valid. Periksa data peminjaman sebelum menyimpan.');
         }
+        return startTime < otherEnd && endTime > otherStart;
+      });
+      if (overlapping) {
+        throw apiError_('CONFLICT', 'Ruangan sudah memiliki jadwal peminjaman yang bertabrakan pada tanggal dan rentang waktu tersebut.');
       }
     }
     if (access.key === 'presensi.sessions' && !isAdmin && roles.indexOf('WAKA_KURIKULUM') === -1) {
