@@ -317,6 +317,14 @@ test('endpoint hapus jadwal KBM hanya dapat dipanggil Admin dan Waka Kurikulum',
   assert.match(remove, /deleteRecord_\('JadwalKBM', existing\._rowNumber\)/);
 });
 
+test('hapus kop surat dan aset surat hanya dapat dilakukan Admin atau Kepala TU', () => {
+  assert.doesNotThrow(() => check('kepalatu.letterBranding', { roles: ['KEPALA_TU'] }, 'delete'));
+  assert.doesNotThrow(() => check('kepalatu.letterBranding', { roles: ['ADMIN'] }, 'delete'));
+  assert.throws(() => check('kepalatu.letterBranding', { roles: ['STAF_TU'] }, 'delete'), (error) => error && error.code === 'FORBIDDEN');
+  const dispatcher = extractFunction('dispatchAuthenticated_');
+  assert.match(dispatcher, /case 'kepalatu\.workspace\.letterBranding\.delete':\s*requireRole_\(user, \['ADMIN', 'KEPALA_TU'\]\);\s*return deleteKepalaTULetterBranding_\(data, user\);/);
+});
+
 test('delete endpoint evaluates delete policy before entering record deletion flow', () => {
   const fn = extractFunction('deleteSIAKADRecord_');
   assert.match(fn, /getSIAKADModulePolicy_\(data\.moduleKey, user, 'delete'\)/);
