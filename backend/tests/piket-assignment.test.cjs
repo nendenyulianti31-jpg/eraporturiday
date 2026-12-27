@@ -529,3 +529,30 @@ test('manual attendance rejects unsupported session actions', () => {
     target: 'DINAS', date: '2026-12-27', action: 'HAPUS', status: 'HADIR', reason: 'Koreksi'
   }, { userId: 'operator-1', username: 'operator' }), (error) => error.code === 'VALIDATION_ERROR');
 });
+
+
+test('leave request reviewer scope accepts only canonical person types and assigned roles', () => {
+  const canReview = new Function(
+    extractFunction('isPresensiRequestReviewAllowed_') + '; return isPresensiRequestReviewAllowed_;'
+  )();
+
+  const classIds = ['class-10'];
+  const classNames = ['x-rpl.1'];
+  assert.equal(canReview({ personType: 'SISWA', classId: 'class-10' }, ['WALI_KELAS'], classIds, classNames), true);
+  assert.equal(canReview({ personType: 'SISWA', classId: 'class-11' }, ['WALI_KELAS'], classIds, classNames), false);
+  assert.equal(canReview({ personType: 'SISWA' }, ['WAKA_KESISWAAN'], [], []), true);
+  assert.equal(canReview({ personType: 'PEGAWAI' }, ['WAKA_KURIKULUM'], [], []), true);
+  assert.equal(canReview({ personType: 'PEGAWAI' }, ['WAKA_KESISWAAN'], [], []), false);
+  assert.equal(canReview({ personType: 'OTHER' }, ['WAKA_KURIKULUM'], [], []), false);
+});
+
+test('PKL leave verification is restricted to Hubin and student-owned requests', () => {
+  const canReview = new Function(
+    extractFunction('isPresensiRequestReviewAllowed_') + '; return isPresensiRequestReviewAllowed_;'
+  )();
+
+  const pklRequest = { personType: 'SISWA', type: 'Verifikasi PKL' };
+  assert.equal(canReview(pklRequest, ['WAKASEK_HUBIN'], [], []), true);
+  assert.equal(canReview(pklRequest, ['WAKA_KESISWAAN', 'WAKA_KURIKULUM'], [], []), false);
+  assert.equal(canReview({ ...pklRequest, personType: 'PEGAWAI' }, ['WAKASEK_HUBIN'], [], []), false);
+});
