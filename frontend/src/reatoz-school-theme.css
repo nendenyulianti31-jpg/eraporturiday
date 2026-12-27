@@ -642,3 +642,34 @@ table tbody td {
     var(--rz-surface-muted) 100%);
   background-size: 220% 100%;
 }
+
+
+/* Delete/undo notifications share the same Reatoz feedback surface. */
+.rz-delete-toast {
+  border-color: var(--bs-border-color);
+  background: var(--rz-surface);
+  color: var(--bs-body-color);
+  box-shadow: var(--rz-shadow-raised);
+}
+.rz-delete-toast-title { color: var(--bs-body-color); }
+.rz-delete-toast-message { color: var(--bs-secondary-color); }
+.rz-delete-toast .bg-emerald-50 {
+  background: var(--bs-success-bg-subtle);
+  color: var(--bs-success-text-emphasis);
+}
+.rz-delete-toast .bg-red-50 {
+  background: var(--bs-danger-bg-subtle);
+  color: var(--bs-danger-text-emphasis);
+}
+.rz-delete-toast .bg-brand-50 {
+  background: var(--rz-soft);
+  color: var(--rz-soft-fg);
+}
+.rz-delete-toast .bg-amber-50 {
+  background: var(--bs-warning-bg-subtle);
+  color: var(--bs-warning-text-emphasis);
+}
+.rz-delete-undo {
+  border: 1px solid color-mix(in srgb, var(--rz-brand) 22%, var(--bs-border-color));
+}
+.rz-delete-success { color: var(--bs-success-text-emphasis); }
