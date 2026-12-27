@@ -111,7 +111,7 @@ const SIAKAD_MODULE_ACCESS = Object.freeze({
   'siswa.pklJournal': { read: ['ADMIN', 'SISWA', 'WALI_KELAS', 'WAKASEK_HUBIN'], write: ['ADMIN', 'SISWA'], delete: ['ADMIN'] },
   'siswa.learningMaterials': { read: ['ADMIN', 'SISWA', 'GURU_MAPEL'], write: ['ADMIN', 'GURU_MAPEL'], delete: ['ADMIN', 'GURU_MAPEL'] },
   'siswa.learningSubmissions': { read: ['ADMIN', 'SISWA', 'GURU_MAPEL'], write: ['ADMIN', 'SISWA'], delete: ['ADMIN'] },
-  'presensi.config': { read: ['ADMIN', 'WAKA_KURIKULUM', 'KEPALA_SEKOLAH'], write: ['ADMIN', 'WAKA_KURIKULUM'] },
+  'presensi.config': { read: ['ADMIN', 'WAKA_KURIKULUM', 'KEPALA_SEKOLAH'], write: ['ADMIN', 'WAKA_KURIKULUM'], delete: [] },
   'presensi.sessions': { read: ['ADMIN', 'WAKA_KURIKULUM', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'KAPROG', 'WAKASEK_HUBIN', 'WAKA_KESISWAAN'], write: ['ADMIN', 'WAKA_KURIKULUM', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'KAPROG', 'WAKASEK_HUBIN', 'WAKA_KESISWAAN'], delete: [] },
   'presensi.piketAssignments': { read: ['WAKA_KURIKULUM', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'KAPROG', 'WAKASEK_HUBIN', 'WAKA_KESISWAAN'], write: ['WAKA_KURIKULUM'] },
   'presensi.pklSites': { read: ['SISWA', 'WAKA_KURIKULUM', 'WAKASEK_HUBIN', 'KAPROG'], write: ['WAKA_KURIKULUM', 'WAKASEK_HUBIN'], delete: ['WAKA_KURIKULUM', 'WAKASEK_HUBIN'] },
