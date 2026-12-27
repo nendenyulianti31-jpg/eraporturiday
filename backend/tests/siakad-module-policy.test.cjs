@@ -169,6 +169,12 @@ test('cakupan monitoring guru harus cocok kelas dan Program Keahlian', () => {
 });
 
 
+test('list presensi.sessions selalu membatasi Admin ke sesi QR sekolah yang masih aktif', () => {
+  const listing = extractFunction('listSIAKADRecords_');
+  assert.match(listing, /roles\.indexOf\('ADMIN'\) !== -1 && access\.key === 'presensi\.sessions'/);
+  assert.match(listing, /records = records\.filter\(function \(record\) \{\s*return isActiveStudentPiketSessionAllowed_\(record, user\);/);
+});
+
 test('Admin hanya dapat memuat ulang sesi QR sekolah aktif untuk Siswa dan Guru/Pegawai', () => {
   const helpers = createScopedHelpers([]);
   const admin = { roles: ['ADMIN'], userId: 'A-1' };
