@@ -177,3 +177,17 @@ test('izin create dan update dievaluasi terpisah dengan fallback kompatibilitas 
   assert.throws(() => check('stafftu.gtkProfiles', { roles: ['KEPALA_TU'] }, 'create'), (error) => error && error.code === 'FORBIDDEN');
   assert.throws(() => check('stafftu.gtkProfiles', { roles: ['KEPALA_TU'] }, 'update'), (error) => error && error.code === 'FORBIDDEN');
 });
+
+
+test('Kepala Sekolah hanya boleh melihat ringkasan payroll, bukan record payroll individual', () => {
+  const user = { roles: ['KEPALA_SEKOLAH'] };
+  assert.throws(
+    () => check('bendahara.payroll', user, 'read'),
+    (error) => error && error.code === 'FORBIDDEN'
+  );
+  assert.throws(
+    () => check('bendahara.payroll', { roles: ['KEPALA_SEKOLAH', 'GURU_MAPEL'] }, 'read'),
+    (error) => error && error.code === 'FORBIDDEN'
+  );
+  assert.doesNotThrow(() => check('bendahara.payroll', { roles: ['BENDAHARA'] }, 'read'));
+});
