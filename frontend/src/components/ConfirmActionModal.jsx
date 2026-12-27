@@ -87,6 +87,7 @@ export default function ConfirmActionModal({
   }, [open]);
 
   if (!mounted) return null;
+  const describedBy = [description ? descriptionId : null, note ? noteId : null].filter(Boolean).join(' ') || undefined;
   const danger = tone === 'danger';
   const accent = danger
     ? { icon: 'confirm-action-icon-danger', button: 'confirm-action-button-danger', eyebrow: 'confirm-action-eyebrow-danger', mark: 'confirm-action-mark-danger' }
@@ -105,7 +106,7 @@ export default function ConfirmActionModal({
         role="alertdialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        aria-describedby={description ? descriptionId : undefined}
+        aria-describedby={describedBy}
         inert={closing}
         className={'confirm-action-panel' + (closing ? ' is-closing' : '')}
         onMouseDown={(event) => event.stopPropagation()}
