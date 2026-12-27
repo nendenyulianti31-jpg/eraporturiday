@@ -1352,7 +1352,7 @@ export default function StaffTUPage() {
         title="Hapus catatan mutasi?"
         description="Catatan administrasi mutasi siswa ini akan dihapus dari daftar."
         contextCaption="Catatan yang akan dihapus"
-        contextLabel={mutationDeleteTarget ? [mutationDeleteTarget.name, mutationDeleteTarget.type].filter(Boolean).join(' · ') : ''}
+        contextLabel={mutationDeleteTarget ? [mutationDeleteTarget.student || mutationDeleteTarget.studentName, mutationDeleteTarget.type].filter(Boolean).join(' · ') : ''}
         confirmLabel="Hapus catatan"
         busyLabel="Menghapus…"
         busy={mutationDeleteBusy}
