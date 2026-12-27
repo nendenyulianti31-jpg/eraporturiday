@@ -4882,7 +4882,8 @@ function saveSIAKADRecord_(data, user) {
           String(row.recordId || '') !== recordId;
       }).map(parseSIAKADPayload_).some(function (item) {
         if (String(item.date || '') !== bookingDate ||
-            String(item.room || '').trim().toLowerCase() !== record.room.trim().toLowerCase()) return false;
+            String(item.room || '').trim().toLowerCase() !== record.room.trim().toLowerCase() ||
+            String(item.status || '') === 'Ditolak') return false;
         const otherStart = String(item.startTime || '').trim();
         const otherEnd = String(item.endTime || '').trim();
         if (!validTime.test(otherStart) || !validTime.test(otherEnd) || otherStart >= otherEnd) {
