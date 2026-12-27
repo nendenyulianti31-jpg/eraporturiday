@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import Modal from '../components/Modal.jsx';
 import ApplicantFormModal from '../components/ApplicantFormModal.jsx';
+import ConfirmActionModal from '../components/ConfirmActionModal.jsx';
 import { useSheetCollection } from '../utils/useSheetCollection.js';
 
 const MODULES = [
@@ -397,6 +398,8 @@ export default function StaffTUPage() {
   const [statusFilter, setStatusFilter] = useState('Semua');
   const [modal, setModal] = useState(null);
   const [detail, setDetail] = useState(null);
+  const [mutationDeleteTarget, setMutationDeleteTarget] = useState(null);
+  const [mutationDeleteBusy, setMutationDeleteBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [assetCategory, setAssetCategory] = useState('Semua');
   const [applicantFilter, setApplicantFilter] = useState('Semua');
@@ -1165,12 +1168,7 @@ export default function StaffTUPage() {
                   <td className="whitespace-nowrap px-4 py-3">
                     <div className="flex items-center gap-1">
                       <button type="button" onClick={() => editRecord('mutation', item)} className="icon-button" title="Edit catatan"><Pencil size={15}/></button>
-                      <button type="button" onClick={async () => {
-                        if (!window.confirm('Hapus catatan mutasi siswa ini?')) return;
-                        const result = await setMutations((items) => items.filter((row) => String(row.id) !== String(item.id)));
-                        if (!result?.ok) showNotice(result?.error || 'Catatan gagal dihapus.');
-                        else showNotice('Catatan berhasil dihapus.');
-                      }} className="icon-button text-rose-600" title="Hapus catatan"><Trash2 size={15}/></button>
+                      <button type="button" onClick={() => setMutationDeleteTarget(item)} className="icon-button text-rose-600" title="Hapus catatan"><Trash2 size={15}/></button>
                     </div>
                   </td>
                 </tr>
@@ -1340,6 +1338,25 @@ export default function StaffTUPage() {
       )}
 
       {modal?.kind === 'applicant' ? <ApplicantFormModal key={modal.kind + ':' + modal.mode + ':' + (modal.record?.id || 'new')} title={modal.title} fields={modal.fields} record={modal.record} onClose={() => setModal(null)} onSubmit={saveForm} submitLabel={modal.mode === 'edit' ? 'Simpan Perubahan' : 'Simpan Pendaftar'}/> : modal && <Modal key={modal.kind + ':' + modal.mode + ':' + (modal.record?.id || 'new')} title={modal.title} description="Data berhasil disimpan." fields={modal.fields} record={modal.record} onClose={() => setModal(null)} onSubmit={saveForm} submitLabel="Simpan"/>}
+      <ConfirmActionModal
+        open={Boolean(mutationDeleteTarget)}
+        onClose={() => { if (!mutationDeleteBusy) setMutationDeleteTarget(null); }}
+        onConfirm={async () => {
+          if (!mutationDeleteTarget || mutationDeleteBusy) return;
+          setMutationDeleteBusy(true);
+          const result = await setMutations((items) => items.filter((row) => String(row.id) !== String(mutationDeleteTarget.id)));
+          setMutationDeleteBusy(false);
+          if (!result?.ok) showNotice(result?.error || 'Catatan gagal dihapus.');
+          else { setMutationDeleteTarget(null); showNotice('Catatan berhasil dihapus.'); }
+        }}
+        title="Hapus catatan mutasi?"
+        description="Catatan administrasi mutasi siswa ini akan dihapus dari daftar."
+        contextCaption="Catatan yang akan dihapus"
+        contextLabel={mutationDeleteTarget ? [mutationDeleteTarget.name, mutationDeleteTarget.type].filter(Boolean).join(' · ') : ''}
+        confirmLabel="Hapus catatan"
+        busyLabel="Menghapus…"
+        busy={mutationDeleteBusy}
+      />
       {renderDetail()}
     </div>
   );
