@@ -833,7 +833,7 @@ export default function DigitalAttendancePreviewPage() {
         <label className="attendance-date-control">
           <CalendarDays size={15}/>
           <span className="sr-only">Tanggal presensi</span>
-          <input type="date" value={date} onChange={(event) => setDate(event.target.value)} className="field-control min-h-10"/>
+          <input type="date" value={date} onChange={(event) => setDate(event.target.value)} className="field-control min-h-10 form-control"/>
         </label>
         <button type="button" onClick={reloadMaster} disabled={masterLoading} className="button-secondary attendance-refresh inline-flex items-center gap-2"><RefreshCw size={15} className={masterLoading ? 'animate-spin' : ''}/>Muat master</button>
       </div>
@@ -958,7 +958,7 @@ export default function DigitalAttendancePreviewPage() {
                   <p className="mt-2 text-center text-[10px] leading-5 text-white/80">{scannerStatus || 'Menyiapkan kamera…'}</p>
                 </div>}
                 {!scanCameraOpen && scannerStatus && <p role="status" className="mt-2 text-[10px] leading-5 text-muted">{scannerStatus}</p>}
-                <label className="mt-3 block"><span className="form-label">Isi QR hasil scan</span><textarea rows={3} value={scanValue} onChange={(event) => setScanValue(event.target.value)} className="field-control font-mono text-[11px]" placeholder="Tempel data hasil scan QR dinamis di sini"/></label>
+                <label className="mt-3 block"><span className="form-label">Isi QR hasil scan</span><textarea rows={3} value={scanValue} onChange={(event) => setScanValue(event.target.value)} className="field-control font-mono text-[11px] form-control" placeholder="Tempel data hasil scan QR dinamis di sini"/></label>
                 {scanError && <p role="alert" className="mt-2 rounded-lg bg-rose-50 p-2 text-xs text-rose-700">{scanError}</p>}
                 <button type="button" onClick={saveQrAttendance} disabled={scanBusy || !scanValue.trim()} className="button-primary mt-3 inline-flex min-h-10 items-center gap-2 disabled:opacity-50">{scanBusy ? <RefreshCw size={15} className="animate-spin"/> : <Check size={15}/>}Validasi GPS & catat presensi</button>
               </>
@@ -1007,7 +1007,7 @@ export default function DigitalAttendancePreviewPage() {
                   <p className="mt-2 text-center text-[10px] leading-5 text-white/80">{scannerStatus || 'Menyiapkan kamera…'}</p>
                 </div>}
                 {!scanCameraOpen && scannerStatus && <p role="status" className="mt-2 text-[10px] leading-5 text-muted">{scannerStatus}</p>}
-                <label className="mt-3 block"><span className="form-label">Isi QR hasil scan</span><textarea rows={3} value={scanValue} onChange={(event) => setScanValue(event.target.value)} className="field-control font-mono text-[11px]" placeholder="Tempel data hasil scan QR dari layar guru"/></label>
+                <label className="mt-3 block"><span className="form-label">Isi QR hasil scan</span><textarea rows={3} value={scanValue} onChange={(event) => setScanValue(event.target.value)} className="field-control font-mono text-[11px] form-control" placeholder="Tempel data hasil scan QR dari layar guru"/></label>
                 {scanError && <p role="alert" className="mt-2 rounded-lg bg-rose-50 p-2 text-xs text-rose-700">{scanError}</p>}
                 <button type="button" onClick={saveQrAttendance} disabled={scanBusy || !scanValue.trim()} className="button-primary mt-3 inline-flex min-h-10 items-center gap-2 disabled:opacity-50">{scanBusy ? <RefreshCw size={15} className="animate-spin"/> : <Check size={15}/>}Validasi GPS & catat kehadiran</button>
               </>
@@ -1026,9 +1026,9 @@ export default function DigitalAttendancePreviewPage() {
         <div className="grid gap-4 xl:grid-cols-2">
           <SectionCard title="Lokasi mitra industri / bengkel" description="Set titik geofence dari perangkat yang berada di lokasi perusahaan.">
             <div className="grid gap-3 sm:grid-cols-2">
-              <label className="block sm:col-span-2"><span className="form-label">Nama mitra / perusahaan</span><input value={partnerName} onChange={(event) => setPartnerName(event.target.value)} className="field-control" placeholder="Contoh: Nama perusahaan tempat PKL"/></label>
-              <label className="block sm:col-span-2"><span className="form-label">Alamat (opsional)</span><input value={partnerAddress} onChange={(event) => setPartnerAddress(event.target.value)} className="field-control" placeholder="Alamat lokasi PKL"/></label>
-              <label className="block"><span className="form-label">Radius geofence (meter)</span><input type="number" min="20" max="1000" value={partnerRadius} onChange={(event) => setPartnerRadius(Number(event.target.value))} className="field-control"/></label>
+              <label className="block sm:col-span-2"><span className="form-label">Nama mitra / perusahaan</span><input value={partnerName} onChange={(event) => setPartnerName(event.target.value)} className="field-control form-control" placeholder="Contoh: Nama perusahaan tempat PKL"/></label>
+              <label className="block sm:col-span-2"><span className="form-label">Alamat (opsional)</span><input value={partnerAddress} onChange={(event) => setPartnerAddress(event.target.value)} className="field-control form-control" placeholder="Alamat lokasi PKL"/></label>
+              <label className="block"><span className="form-label">Radius geofence (meter)</span><input type="number" min="20" max="1000" value={partnerRadius} onChange={(event) => setPartnerRadius(Number(event.target.value))} className="field-control form-control"/></label>
             </div>
             <div className="mt-3 flex flex-wrap gap-2"><button type="button" disabled={locationBusy} onClick={() => captureLocation('lokasi mitra PKL').catch(() => {})} className="button-secondary inline-flex min-h-10 items-center gap-2"><LocateFixed size={15}/>Ambil GPS di mitra</button><button type="button" disabled={!lastPosition || !partnerName.trim()} onClick={configurePartnerFence} className="button-primary inline-flex min-h-10 items-center gap-2">Simpan titik mitra</button></div>
             {partnerFence && <div className="mt-3 rounded-lg bg-emerald-50 p-3 text-xs text-emerald-800"><p className="font-semibold">{partnerFence.name}</p><p className="mt-1 tabular-nums">{partnerFence.latitude.toFixed(6)}, {partnerFence.longitude.toFixed(6)} · radius {partnerRadius} m</p></div>}
@@ -1042,8 +1042,8 @@ export default function DigitalAttendancePreviewPage() {
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="block sm:col-span-2"><span className="form-label">Siswa peserta PKL · kelas XII</span><select value={pklStudentRecord?.studentId || ''} onChange={(event) => setSelectedPklStudent(event.target.value)} className="field-control form-select" disabled={!pklStudents.length}><option value="" disabled>{pklStudents.length ? 'Pilih siswa kelas XII' : 'Belum ada data siswa kelas XII'}</option>{pklStudents.map((item) => <option key={item.studentId} value={item.studentId}>{item.fullName} · {item.nis || 'Tanpa NIS'} · {classNames[String(item.classId)] || item.className || 'Kelas XII'}</option>)}</select><span className="mt-1 block text-[10px] text-muted">{pklStudents.length ? pklStudents.length + ' siswa kelas XII tersedia untuk PKL.' : 'Daftar PKL hanya menampilkan kelas XII. Periksa master kelas/siswa jika data belum tersedia.'}</span></label>
               <label className="block"><span className="form-label">Jenis presensi</span><select value={pklAction} onChange={(event) => setPklAction(event.target.value)} className="field-control form-select"><option value="MASUK">Masuk</option><option value="PULANG">Pulang</option></select></label>
-              <label className="block"><span className="form-label">Durasi kerja (jam)</span><input type="number" min="1" max="16" value={pklHours} onChange={(event) => setPklHours(event.target.value)} className="field-control"/></label>
-              <label className="block sm:col-span-2"><span className="form-label">Catatan kegiatan singkat</span><textarea rows={2} value={pklNote} onChange={(event) => setPklNote(event.target.value)} className="field-control" placeholder="Contoh: pemeriksaan sistem rem dan servis berkala"/></label>
+              <label className="block"><span className="form-label">Durasi kerja (jam)</span><input type="number" min="1" max="16" value={pklHours} onChange={(event) => setPklHours(event.target.value)} className="field-control form-control"/></label>
+              <label className="block sm:col-span-2"><span className="form-label">Catatan kegiatan singkat</span><textarea rows={2} value={pklNote} onChange={(event) => setPklNote(event.target.value)} className="field-control form-control" placeholder="Contoh: pemeriksaan sistem rem dan servis berkala"/></label>
             </div>
             <label className="mt-3 flex min-h-24 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 bg-canvas p-3 text-center hover:border-brand-300">
               {pklPhoto ? <img src={pklPhoto} alt="Selfie bukti presensi PKL" className="max-h-36 rounded-lg object-cover"/> : <Camera size={22} className="text-brand-700"/>}
@@ -1057,8 +1057,8 @@ export default function DigitalAttendancePreviewPage() {
 
           <SectionCard title="Jurnal kegiatan harian PKL" description="Siswa menulis pekerjaan, pembelajaran, dan dokumentasi yang dapat dipantau guru pembimbing.">
             <div className="grid gap-3 sm:grid-cols-2">
-              <label className="block sm:col-span-2"><span className="form-label">Kegiatan / pekerjaan yang dilakukan</span><textarea rows={3} value={journalActivity} onChange={(event) => setJournalActivity(event.target.value)} className="field-control" placeholder="Uraikan pekerjaan hari ini"/></label>
-              <label className="block sm:col-span-2"><span className="form-label">Hasil / kompetensi yang dipelajari</span><textarea rows={3} value={journalLearning} onChange={(event) => setJournalLearning(event.target.value)} className="field-control" placeholder="Tuliskan hasil pembelajaran atau kendala"/></label>
+              <label className="block sm:col-span-2"><span className="form-label">Kegiatan / pekerjaan yang dilakukan</span><textarea rows={3} value={journalActivity} onChange={(event) => setJournalActivity(event.target.value)} className="field-control form-control" placeholder="Uraikan pekerjaan hari ini"/></label>
+              <label className="block sm:col-span-2"><span className="form-label">Hasil / kompetensi yang dipelajari</span><textarea rows={3} value={journalLearning} onChange={(event) => setJournalLearning(event.target.value)} className="field-control form-control" placeholder="Tuliskan hasil pembelajaran atau kendala"/></label>
             </div>
             <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-line px-3 text-xs font-semibold text-ink"><Camera size={15} className="text-brand-700"/>Tambah foto dokumentasi (opsional)<input type="file" accept="image/*" capture="environment" onChange={(event) => handlePhoto(event, 'journal')} className="sr-only"/></label>
             {journalPhotoName && <p className="mt-2 text-[10px] text-muted">Foto dipilih: {journalPhotoName}</p>}
@@ -1080,8 +1080,8 @@ export default function DigitalAttendancePreviewPage() {
         <div className="grid gap-4 xl:grid-cols-2">
           <SectionCard title="Buka QR presensi dinas luar" description="Admin atau petugas menampilkan QR sesuai agenda. Guru/pegawai memindai menggunakan akun masing-masing.">
             <div className="space-y-3">
-              <label className="block"><span className="form-label">Tujuan / lokasi dinas</span><input value={tripDestination} onChange={(event) => setTripDestination(event.target.value)} className="field-control" placeholder="Contoh: kunjungan industri / MGMP"/></label>
-              <label className="block"><span className="form-label">Keperluan / agenda</span><textarea value={tripPurpose} onChange={(event) => setTripPurpose(event.target.value)} rows={3} className="field-control" placeholder="Uraikan tugas dinas luar"/></label>
+              <label className="block"><span className="form-label">Tujuan / lokasi dinas</span><input value={tripDestination} onChange={(event) => setTripDestination(event.target.value)} className="field-control form-control" placeholder="Contoh: kunjungan industri / MGMP"/></label>
+              <label className="block"><span className="form-label">Keperluan / agenda</span><textarea value={tripPurpose} onChange={(event) => setTripPurpose(event.target.value)} rows={3} className="field-control form-control" placeholder="Uraikan tugas dinas luar"/></label>
               <div className="flex flex-wrap gap-2"><button type="button" onClick={() => openQrSession('DINAS', 'DINAS', '', { destination: tripDestination.trim(), purpose: tripPurpose.trim() })} disabled={!tripDestination.trim() || !tripPurpose.trim()} className="button-primary inline-flex min-h-10 items-center gap-2 disabled:opacity-50"><QrCode size={15}/>Tampilkan QR dinas luar</button><button type="button" onClick={closeQrSession} disabled={!qrSession || qrSession.target !== 'DINAS'} className="button-secondary disabled:opacity-50">Akhiri sesi</button></div>
             </div>
           </SectionCard>
@@ -1101,7 +1101,7 @@ export default function DigitalAttendancePreviewPage() {
               <label className="block"><span className="form-label">Petugas piket</span><select value={manualPicket} onChange={(event) => setManualPicket(event.target.value)} className="field-control form-select">{teachers.map((item) => <option key={item.userId} value={item.userId}>{item.fullName}</option>)}</select></label>
               <label className="block"><span className="form-label">Siswa</span><select value={manualStudent} onChange={(event) => setManualStudent(event.target.value)} className="field-control form-select">{students.map((item) => <option key={item.studentId} value={item.studentId}>{item.fullName} · {item.nis || 'Tanpa NIS'} · {classNames[String(item.classId)] || '—'}</option>)}</select></label>
               <label className="block"><span className="form-label">Status</span><select value={manualStatus} onChange={(event) => setManualStatus(event.target.value)} className="field-control form-select">{STATUS_OPTIONS.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
-              <label className="block"><span className="form-label">Alasan / catatan petugas</span><textarea rows={3} value={manualReason} onChange={(event) => setManualReason(event.target.value)} className="field-control" placeholder="Contoh: HP siswa rusak, surat izin diserahkan ke piket"/></label>
+              <label className="block"><span className="form-label">Alasan / catatan petugas</span><textarea rows={3} value={manualReason} onChange={(event) => setManualReason(event.target.value)} className="field-control form-control" placeholder="Contoh: HP siswa rusak, surat izin diserahkan ke piket"/></label>
               <button type="button" onClick={addManualAttendance} className="button-primary inline-flex min-h-10 items-center gap-2"><UserCheck size={15}/>Catat presensi manual</button>
             </div>
           </SectionCard>
@@ -1115,9 +1115,9 @@ export default function DigitalAttendancePreviewPage() {
         <div className="space-y-4">
           <SectionCard title="Rekap presensi" description="Gunakan tanggal, pencarian, dan kelas untuk memeriksa catatan harian.">
             <div className="grid gap-3 sm:grid-cols-[1fr_1fr_1.3fr]">
-              <label className="block"><span className="form-label">Tanggal</span><input type="date" value={date} onChange={(event) => setDate(event.target.value)} className="field-control"/></label>
+              <label className="block"><span className="form-label">Tanggal</span><input type="date" value={date} onChange={(event) => setDate(event.target.value)} className="field-control form-control"/></label>
               <label className="block"><span className="form-label">Kelas</span><select value={reportClass} onChange={(event) => setReportClass(event.target.value)} className="field-control form-select"><option value="ALL">Semua kelas</option>{classes.map((item) => <option key={item.classId} value={item.classId}>{item.className}</option>)}</select></label>
-              <label className="block"><span className="form-label">Cari nama / NIS / metode</span><div className="relative"><Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/><input value={reportQuery} onChange={(event) => setReportQuery(event.target.value)} className="field-control pl-9" placeholder="Cari data presensi"/></div></label>
+              <label className="block"><span className="form-label">Cari nama / NIS / metode</span><div className="relative"><Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/><input value={reportQuery} onChange={(event) => setReportQuery(event.target.value)} className="field-control pl-9 form-control" placeholder="Cari data presensi"/></div></label>
             </div>
             <div className="mt-4 flex flex-wrap gap-2"><button type="button" onClick={exportDailyRecords} className="button-secondary inline-flex min-h-10 items-center gap-2"><ArrowDownToLine size={15}/>Ekspor CSV presensi</button><button type="button" onClick={exportERaporSummary} className="button-primary inline-flex min-h-10 items-center gap-2"><FileSpreadsheet size={15}/>Ekspor format Absensi e-Rapor</button></div>
             <div className="mt-4 overflow-x-auto">
