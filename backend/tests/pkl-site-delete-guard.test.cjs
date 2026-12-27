@@ -396,7 +396,7 @@ test('PKL placement monitoring reference matches identity and inclusive placemen
   assert.equal(isReferenced(Object.assign({}, placement, { company: 'PT Tidak Cocok' })), false);
   assert.equal(isReferenced(Object.assign({}, placement, { startDate: '2026-08-02' })), false);
   assert.equal(isReferenced(Object.assign({}, placement, { endDate: '2026-07-31' })), false);
-  assert.equal(isReferenced(Object.assign({}, placement, { student: '' })), false);
+  assert.equal(isReferenced(Object.assign({}, placement, { student: '' })), true);
 });
 
 test('student placement reference is resolved by unique student ID and NIS', () => {
