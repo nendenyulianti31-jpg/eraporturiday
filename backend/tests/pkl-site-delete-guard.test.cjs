@@ -214,3 +214,43 @@ test('PKL placement history referenced by monitoring cannot be edited or deleted
   assert.match(deletion, /isPklPlacementReferencedByMonitoring_\\(record\\)/);
   assert.match(deletion, /Penempatan PKL sudah digunakan dalam riwayat monitoring/);
 });
+
+
+test('PKL monitoring requires exactly one matching placement', () => {
+  const rangeStart = source.indexOf('function isPklPlacementWithinDateRange_(');
+  const rangeEnd = source.indexOf('\\nfunction ', rangeStart + 10);
+  const rangeFn = source.slice(rangeStart, rangeEnd === -1 ? source.length : rangeEnd);
+  const matchStart = source.indexOf('function getMatchingPklPlacementsForMonitoring_(');
+  const matchEnd = source.indexOf('\\nfunction ', matchStart + 10);
+  const matchFn = source.slice(matchStart, matchEnd === -1 ? source.length : matchEnd);
+  const rows = [
+    { moduleKey: 'hubin.placements', payload: {
+      student: 'Siswa A', className: 'XII RPL 1', program: 'RPL',
+      company: 'PT Industri Jaya', status: 'Berjalan',
+      startDate: '2026-01-01', endDate: '2026-06-30'
+    }}
+  ];
+  const findMatches = new Function(
+    'getRows_', 'parseSIAKADPayload_', 'isPklPlacementWithinDateRange_',
+    rangeFn + ';' + matchFn + '; return getMatchingPklPlacementsForMonitoring_;'
+  )(
+    () => rows,
+    (row) => row.payload,
+    (placement, date) => placement.startDate <= date && date <= placement.endDate
+  );
+  const record = {
+    student: 'siswa a', className: 'xii rpl 1', program: 'rpl',
+    company: 'pt industri jaya'
+  };
+  assert.equal(findMatches(record, '2026-03-15').length, 1);
+  rows.push(Object.assign({}, rows[0]));
+  assert.equal(findMatches(record, '2026-03-15').length, 2);
+  assert.equal(findMatches(record, '2026-07-01').length, 0);
+
+  const start = source.indexOf('function saveSIAKADRecord_(');
+  const end = source.indexOf('\\nfunction ', start + 10);
+  const save = source.slice(start, end === -1 ? source.length : end);
+  assert.match(save, /matchingPlacements\.length > 1/);
+  assert.match(save, /DATA_INCONSISTENT/);
+  assert.match(save, /matchingPlacements\.length !== 1/);
+});
