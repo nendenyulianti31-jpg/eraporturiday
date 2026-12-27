@@ -5717,11 +5717,11 @@ function isPklSiteReferencedByAttendance_(siteId) {
 function isPklStudentReferencedByPlacement_(studentId) {
   const id = String(studentId || '');
   if (!id) return false;
-  const students = getRows_('Siswa').filter(function (student) {
-    return String(student.studentId || '') === id;
-  });
-  if (students.length !== 1) return false;
-  const nis = String(students[0].nis || '').trim().toLowerCase();
+  // Lookup memakai helper unik agar ID siswa ganda memunculkan DATA_INCONSISTENT,
+  // bukan dianggap tidak memiliki penempatan PKL (fail-open).
+  const student = findUniqueEntityById_('Siswa', id);
+  if (!student) return false;
+  const nis = String(student.nis || '').trim().toLowerCase();
   if (!nis) return false;
   return getPresensiModuleRows_('hubin.placements').some(function (placement) {
     return String(placement.nis || '').trim().toLowerCase() === nis;
