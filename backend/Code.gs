@@ -3829,6 +3829,55 @@ function hasActivePiketAssignment_(username, userId, at) {
   });
 }
 
+function validateAdminPresensiQrSession_(record, existing, user) {
+  const allowedTargets = ['SISWA', 'GURU'];
+  const target = String(record.target || '').trim().toUpperCase();
+  if (allowedTargets.indexOf(target) === -1) {
+    throw apiError_('FORBIDDEN', 'Admin hanya dapat mengelola QR sekolah untuk Siswa dan Guru/Pegawai.');
+  }
+  if (existing) {
+    const previous = parseSIAKADPayload_(existing);
+    const previousTarget = String(previous.target || '').trim().toUpperCase();
+    if (allowedTargets.indexOf(previousTarget) === -1 ||
+        String(previous.status || '').toUpperCase() !== 'AKTIF' ||
+        String(record.status || '').toUpperCase() !== 'DITUTUP') {
+      throw apiError_('FORBIDDEN', 'Admin hanya dapat menutup sesi QR sekolah yang masih aktif.');
+    }
+    const immutableKeys = Object.keys(previous).concat(Object.keys(record)).filter(function (key, index, all) {
+      return all.indexOf(key) === index && key !== 'status' && key !== 'closedAt';
+    });
+    const changed = immutableKeys.some(function (key) {
+      return JSON.stringify(previous[key]) !== JSON.stringify(record[key]);
+    });
+    if (changed) {
+      throw apiError_('FORBIDDEN', 'Admin tidak dapat mengubah isi sesi QR; hanya status penutupan yang boleh diubah.');
+    }
+    record.target = previousTarget;
+    record.closedAt = nowIso_();
+    return;
+  }
+  const sessionId = requiredString_(record.sessionId, 'ID sesi QR', 160);
+  const nonce = String(record.nonce || '').trim();
+  const action = String(record.action || '').trim().toUpperCase();
+  if (sessionId !== String(record.id) || !/^[a-f0-9]{32}$/i.test(nonce) ||
+      ['MASUK', 'PULANG'].indexOf(action) === -1 ||
+      String(record.status || '').toUpperCase() !== 'AKTIF') {
+    throw apiError_('VALIDATION_ERROR', 'Data sesi QR sekolah tidak valid.');
+  }
+  // QR sekolah tidak boleh menyimpan konteks kelas, mapel, PKL, atau dinas.
+  ['classId', 'subjectId', 'subjectName', 'className', 'teacherName', 'partnerName', 'destination', 'purpose'].forEach(function (field) {
+    delete record[field];
+  });
+  record.target = target;
+  record.sessionId = sessionId;
+  record.nonce = nonce;
+  record.action = action;
+  record.status = 'AKTIF';
+  record.createdBy = user.userId;
+  record.createdAt = nowIso_();
+  record.expiresAt = Date.now() + (2 * 60 * 60 * 1000);
+}
+
 function isActiveStudentPiketSessionAllowed_(record, user) {
   const roles = normalizeRoleList_(user && user.roles);
   const isActiveSession = String(record.status || '').toUpperCase() === 'AKTIF' &&
@@ -4993,6 +5042,9 @@ function saveSIAKADRecord_(data, user) {
         }
       }
     }
+    if (access.key === 'presensi.sessions' && isAdmin) {
+      validateAdminPresensiQrSession_(record, existing, user);
+    }
     if (access.key === 'presensi.sessions' && !isAdmin && roles.indexOf('WAKA_KURIKULUM') === -1) {
       const assignedUsername = String(user.username || '').trim().toLowerCase();
       if (String(record.target || '') !== 'SISWA' || !hasActivePiketAssignment_(assignedUsername, user.userId, new Date())) {
@@ -5373,7 +5425,10 @@ function deleteSIAKADRecord_(data, user) {
   if (access.key === 'presensi.records' && roles.indexOf('ADMIN') === -1) {
     throw apiError_('FORBIDDEN', 'Riwayat presensi hanya dapat dikoreksi melalui alur resmi; penghapusan langsung memerlukan Admin.');
   }
-  if (access.key === 'presensi.sessions' && roles.indexOf('ADMIN') === -1) {
+  if (access.key === 'presensi.sessions') {
+    throw apiError_('FORBIDDEN', 'Sesi QR merupakan riwayat presensi dan tidak dapat dihapus. Gunakan aksi tutup sesi agar riwayat tetap tersimpan.');
+  }
+  if (false) {
     throw apiError_('FORBIDDEN', 'Sesi QR merupakan riwayat presensi dan tidak dapat dihapus oleh role petugas. Gunakan aksi tutup sesi agar riwayat tetap tersimpan.');
   }
   // Profil GTK yang terhubung ke akun, riwayat penerimaan, dan arsip siswa
