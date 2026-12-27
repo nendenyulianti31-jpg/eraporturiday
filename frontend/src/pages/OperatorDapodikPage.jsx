@@ -385,9 +385,9 @@ export default function OperatorDapodikPage() {
               ['Rombongan Belajar', data.rombel.length],
               ['Pembelajaran', data.pembelajaran.length]
             ].map(([label, value]) => (
-              <div key={label} className="rounded-xl border border-line bg-white p-4 shadow-sm">
-                <p className="text-xs font-medium text-muted">{label}</p>
-                <p className="mt-2 text-2xl font-bold tabular-nums text-ink">{value}</p>
+              <div key={label} className="rz-kpi-card rounded-xl border border-line bg-white p-4 shadow-sm">
+                <p className="rz-kpi-label text-xs font-medium text-muted">{label}</p>
+                <p className="rz-kpi-num mt-2 text-2xl font-bold tabular-nums text-ink">{value}</p>
               </div>
             ))}
           </section>
