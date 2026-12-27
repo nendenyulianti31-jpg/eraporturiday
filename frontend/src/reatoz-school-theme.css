@@ -358,3 +358,69 @@ table tbody td {
 .siakad-reference-shell a:focus-visible {
   outline-color: var(--bs-focus-ring-color);
 }
+
+
+/* Command palette: Reatoz surfaces and school-brand active states. */
+.command-palette-backdrop {
+  background: color-mix(in srgb, var(--rz-rail, #14325C) 46%, transparent);
+}
+.command-palette-panel {
+  border-color: var(--bs-border-color);
+  background: var(--rz-surface);
+  color: var(--bs-body-color);
+  box-shadow: var(--rz-shadow-raised);
+}
+.command-palette-search,
+.command-palette-footer {
+  border-color: var(--bs-border-color);
+}
+.command-palette-search input {
+  color: var(--bs-body-color);
+}
+.command-palette-search input::placeholder,
+.command-palette-meta {
+  color: var(--bs-secondary-color);
+}
+.command-palette-esc,
+.command-palette-footer kbd {
+  border-color: var(--bs-border-color);
+  background: var(--rz-surface-muted);
+  color: var(--bs-secondary-color);
+}
+.command-palette-result {
+  color: var(--bs-body-color);
+}
+.command-palette-result:hover,
+.command-palette-result.is-active {
+  border-color: color-mix(in srgb, var(--rz-brand) 22%, var(--bs-border-color));
+  background: var(--rz-soft);
+  color: var(--rz-soft-fg);
+}
+.command-result-icon {
+  border-color: var(--bs-border-color);
+  background: var(--rz-surface);
+  color: var(--bs-secondary-color);
+}
+.command-palette-result.is-active .command-result-icon {
+  border-color: color-mix(in srgb, var(--rz-brand) 25%, var(--bs-border-color));
+  color: var(--rz-brand);
+}
+.command-palette-footer {
+  background: var(--rz-surface-muted);
+  color: var(--bs-secondary-color);
+}
+
+/* Toast feedback uses semantic status colors with Reatoz surfaces. */
+.rz-toast-item {
+  border-color: var(--bs-border-color);
+  background: var(--rz-surface);
+  color: var(--bs-body-color);
+  box-shadow: var(--rz-shadow-raised);
+}
+.rz-toast-title { color: var(--bs-body-color); }
+.rz-toast-message { color: var(--bs-secondary-color); }
+.rz-toast-close { color: var(--bs-secondary-color); }
+.rz-toast-close:hover {
+  background: var(--rz-row-hover);
+  color: var(--bs-body-color);
+}
