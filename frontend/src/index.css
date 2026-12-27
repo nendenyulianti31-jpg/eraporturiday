@@ -15,9 +15,9 @@ html { min-width: 320px; min-height: 100%; background: var(--bs-body-bg, #F7F7F5
 body { margin: 0; min-width: 320px; min-height: 100vh; background: var(--bs-body-bg, #f7f7f5); color: var(--bs-body-color, #1c1f24); }
 button, input, select, textarea { font: inherit; }
 button, a { -webkit-tap-highlight-color: transparent; }
-button:focus-visible, a:focus-visible { outline: 3px solid rgba(20,50,92,.35); outline-offset: 2px; }
+button:focus-visible, a:focus-visible { outline: 3px solid var(--bs-focus-ring-color, rgba(20,50,92,.35)); outline-offset: 2px; }
 button:disabled { cursor: not-allowed; opacity: .58; }
-::selection { background: #E8EDF3; color: #0F284A; }
+::selection { background: var(--rz-soft, #E8EDF3); color: var(--rz-soft-fg, #0F284A); }
 .tabular-nums, .score-value, [data-numeric="true"] { font-variant-numeric: tabular-nums lining-nums; }
 @keyframes page-enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes modal-enter { from { opacity: 0; transform: translateY(8px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
@@ -34,8 +34,8 @@ button:disabled { cursor: not-allowed; opacity: .58; }
   55% { transform: scale(1.035); }
   100% { transform: scale(1); }
 }
-.token-digit { caret-color: #14325C; box-shadow: 0 1px 2px rgba(15,23,42,.04); }
-.token-digit:focus { border-color: #14325C; background: #F7F7F5; box-shadow: 0 0 0 4px rgba(20,50,92,.13), 0 5px 16px rgba(20,50,92,.08); transform: translateY(-2px); }
+.token-digit { caret-color: var(--rz-brand, #14325C); box-shadow: 0 1px 2px rgba(15,23,42,.04); }
+.token-digit:focus { border-color: var(--rz-brand, #14325C); background: var(--rz-surface, #F7F7F5); box-shadow: 0 0 0 4px var(--bs-focus-ring-color, rgba(20,50,92,.13)), 0 5px 16px rgba(20,50,92,.08); transform: translateY(-2px); }
 .token-error-shake .token-digit { border-color: #ef4444 !important; background: #fef2f2 !important; color: #b91c1c; animation: token-shake 420ms cubic-bezier(.36,.07,.19,.97) both; }
 .token-ready-pop .token-digit { animation: token-ready-pop 260ms cubic-bezier(.2,.8,.2,1) both; }
 .token-ready-pop .token-digit:nth-child(2) { animation-delay: 20ms; }
