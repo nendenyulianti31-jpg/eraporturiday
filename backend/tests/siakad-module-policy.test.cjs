@@ -498,3 +498,57 @@ test('delete endpoint evaluates delete policy before entering record deletion fl
   assert.ok(fn.includes("'siswa.pklJournal', 'siswa.learningSubmissions'"));
   assert.ok(fn.includes("'hubin.monitorings'"));
 });
+
+
+test('presensi PKL dan selfie hanya dapat dilakukan sendiri oleh akun siswa kelas XII', () => {
+  const helperSource = extractFunction('getSelfPklStudent_');
+  const students = {
+    'student-12': { studentId: 'student-12', classId: 'class-12', nis: '12001' },
+    'student-11': { studentId: 'student-11', classId: 'class-11', nis: '11001' }
+  };
+  const resolve = new Function(
+    'normalizeRoleList_', 'getStudentRecordForAccount_', 'isGradeTwelveStudent_', 'apiError_',
+    helperSource + '; return getSelfPklStudent_;'
+  )(
+    (value) => Array.isArray(value) ? value : JSON.parse(value || '[]'),
+    (user) => students[user.userId] || null,
+    (person) => person.classId === 'class-12',
+    (code, message) => Object.assign(new Error(message), { code })
+  );
+
+  assert.equal(resolve({}, { userId: 'student-12', roles: ['SISWA'] }).studentId, 'student-12');
+  assert.equal(resolve({ personId: 'student-12' }, { userId: 'student-12', roles: ['SISWA', 'WAKA_KURIKULUM'] }).studentId, 'student-12');
+  assert.throws(
+    () => resolve({ personId: 'student-11' }, { userId: 'student-12', roles: ['SISWA', 'WAKA_KURIKULUM'] }),
+    (error) => error && error.code === 'FORBIDDEN'
+  );
+  assert.throws(
+    () => resolve({ personId: 'student-12' }, { userId: 'waka-1', roles: ['WAKA_KURIKULUM'] }),
+    (error) => error && error.code === 'NOT_FOUND'
+  );
+  assert.throws(
+    () => resolve({}, { userId: 'waka-1', roles: ['WAKA_KURIKULUM'] }),
+    (error) => error && error.code === 'FORBIDDEN'
+  );
+  assert.throws(
+    () => resolve({}, { userId: 'admin-1', roles: ['ADMIN', 'SISWA'] }),
+    (error) => error && error.code === 'FORBIDDEN'
+  );
+  assert.throws(
+    () => resolve({}, { userId: 'student-11', roles: ['SISWA'] }),
+    (error) => error && error.code === 'FORBIDDEN'
+  );
+});
+
+test('PKL selfie upload and submission dispatcher require SISWA role only', () => {
+  const dispatcher = extractFunction('dispatchAuthenticated_');
+  for (const action of ['presensi.selfie.upload', 'presensi.pkl.submit']) {
+    const start = dispatcher.indexOf("case '" + action + "':");
+    assert.notEqual(start, -1);
+    const block = dispatcher.slice(start, dispatcher.indexOf('return ', start) + 100);
+    assert.match(block, /requireRole_\(user, \['SISWA'\]\)/);
+    assert.doesNotMatch(block, /WAKA_KURIKULUM|ADMIN/);
+  }
+  assert.match(source, /function uploadPresensiSelfie_\(data, user\) \{\s*const student = getSelfPklStudent_\(data, user\);/);
+  assert.match(source, /function submitPklPresensi_\(data, user\) \{\s*const student = getSelfPklStudent_\(data, user\);/);
+});
