@@ -111,3 +111,18 @@ test('PKL attendance snapshots geofence settings and rejects concurrent site cha
   assert.match(save, /Number\\(currentSite\\.longitude\\) === Number\\(record\\.siteLongitude\\)/);
   assert.match(save, /currentRadius === Number\\(record\\.siteGeofenceRadius\\)/);
 });
+
+test('PKL attendance requires an active placement within its start and end dates', () => {
+  const helperStart = source.indexOf('function isPklPlacementWithinDateRange_(');
+  const helperEnd = source.indexOf('\\nfunction ', helperStart + 10);
+  const helper = source.slice(helperStart, helperEnd === -1 ? source.length : helperEnd);
+  assert.match(helper, /startDate <= targetDate && targetDate <= endDate/);
+  const submitStart = source.indexOf('function submitPklPresensi_(');
+  const submitEnd = source.indexOf('\\nfunction ', submitStart + 10);
+  const submit = source.slice(submitStart, submitEnd === -1 ? source.length : submitEnd);
+  assert.match(submit, /isPklPlacementWithinDateRange_\\(activePlacements\\[0\\], date\\)/);
+  const saveStart = source.indexOf('function savePresensiRecord_(');
+  const saveEnd = source.indexOf('\\nfunction ', saveStart + 10);
+  const save = source.slice(saveStart, saveEnd === -1 ? source.length : saveEnd);
+  assert.match(save, /isPklPlacementWithinDateRange_\\(currentPlacement\\[0\\], record\\.date\\)/);
+});
