@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import { api } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
 import { useSearchParams } from 'react-router-dom';
@@ -288,11 +288,13 @@ function FieldInput({ label, value, onChange, type = 'text', options, placeholde
 }
 
 function DetailModal({ title, subtitle, children, onClose, footer }) {
+  const titleId = useId();
+  const descriptionId = useId();
   return (
     <div className="modal-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <section role="dialog" aria-modal="true" className="modal-panel modal-panel-enter">
+      <section role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={subtitle ? descriptionId : undefined} className="modal-panel modal-panel-enter">
         <header className="modal-header">
-          <div className="min-w-0"><h2 className="text-lg font-bold text-ink">{title}</h2>{subtitle && <p className="mt-1 text-sm text-muted">{subtitle}</p>}</div>
+          <div className="min-w-0"><h2 id={titleId} className="text-lg font-bold text-ink">{title}</h2>{subtitle && <p id={descriptionId} className="mt-1 text-sm text-muted">{subtitle}</p>}</div>
           <button type="button" onClick={onClose} className="icon-button" aria-label="Tutup"><X size={18}/></button>
         </header>
         <div className="modal-content space-y-4">{children}</div>
