@@ -332,3 +332,12 @@ test('account changes cannot orphan active Hubin assignments or legacy username 
   assert.match(update, /presensi\\.piketAssignments/);
   assert.match(update, /Username tidak dapat diubah karena masih menjadi identitas/);
 });
+
+test('PKL attendance write guard binds the attendance person ID to the matching master student NIS', () => {
+  const start = source.indexOf('function savePresensiRecord_(');
+  const end = source.indexOf('\\nfunction ', start + 10);
+  const save = source.slice(start, end === -1 ? source.length : end);
+  assert.match(save, /findUniqueEntityById_\\('Siswa', record\\.personId\\)/);
+  assert.match(save, /pklStudent\\.nis \\|\\| ''\\)\\.trim\\(\\)\\.toLowerCase\\(\\) !== String\\(record\\.nis \\|\\| ''\\)/);
+  assert.match(save, /Identitas siswa dan NIS pada catatan presensi PKL tidak cocok dengan Master Siswa/);
+});
