@@ -317,6 +317,12 @@ test('endpoint hapus jadwal KBM hanya dapat dipanggil Admin dan Waka Kurikulum',
   assert.match(remove, /deleteRecord_\('JadwalKBM', existing\._rowNumber\)/);
 });
 
+test('hapus titik lokasi mitra PKL hanya dapat dilakukan Waka Kurikulum atau Waka Hubin', () => {
+  assert.doesNotThrow(() => check('presensi.pklSites', { roles: ['WAKA_KURIKULUM'] }, 'delete'));
+  assert.doesNotThrow(() => check('presensi.pklSites', { roles: ['WAKASEK_HUBIN'] }, 'delete'));
+  assert.throws(() => check('presensi.pklSites', { roles: ['KAPROG'] }, 'delete'), (error) => error && error.code === 'FORBIDDEN');
+});
+
 test('hapus kop surat dan aset surat hanya dapat dilakukan Admin atau Kepala TU', () => {
   assert.doesNotThrow(() => check('kepalatu.letterBranding', { roles: ['KEPALA_TU'] }, 'delete'));
   assert.doesNotThrow(() => check('kepalatu.letterBranding', { roles: ['ADMIN'] }, 'delete'));
