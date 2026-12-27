@@ -3228,6 +3228,19 @@ function isDuplicatePresensiRecord_(existing, incoming) {
 
 function savePresensiRecord_(record, user) {
   return withWriteLock_(function () {
+    if (String(record.target || '').trim().toUpperCase() === 'PKL') {
+      const currentSite = getPresensiModuleRows_('presensi.pklSites').find(function (site) {
+        return String(site.id || '') === String(record.siteId || '') &&
+          String(site.status || 'Aktif').trim() === 'Aktif';
+      });
+      const currentPlacement = getActivePklPlacementsForNis_(record.nis);
+      if (!currentSite || currentPlacement.length !== 1 ||
+          String(currentPlacement[0].company || '').trim().toLowerCase() !== String(currentSite.name || '').trim().toLowerCase() ||
+          String(record.partnerName || '').trim().toLowerCase() !== String(currentSite.name || '').trim().toLowerCase() ||
+          !isActivePklPartnerCompany_(currentSite.name)) {
+        throw apiError_('CONFLICT', 'Penempatan, mitra, atau lokasi PKL berubah saat presensi diproses. Muat ulang dan periksa penempatan kepada Hubin.');
+      }
+    }
     const attendanceRows = getRows_('DataSIAKAD').filter(function (row) {
       return String(row.moduleKey || '') === 'presensi.records';
     });
