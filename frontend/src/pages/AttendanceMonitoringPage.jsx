@@ -12,15 +12,15 @@ const STATUS_LABELS = {
   ALPA: 'Alpa', DISPENSASI: 'Dispensasi', PULANG_AWAL: 'Pulang Awal', 'MENUNGGU VERIFIKASI': 'Menunggu Verifikasi'
 };
 const statusTone = (status) => ({
-  HADIR: 'bg-emerald-50 text-emerald-700',
-  TERLAMBAT: 'bg-amber-50 text-amber-800',
-  SAKIT: 'bg-sky-50 text-sky-700',
-  IZIN: 'bg-violet-50 text-violet-700',
-  ALPA: 'bg-rose-50 text-rose-700',
-  DISPENSASI: 'bg-indigo-50 text-indigo-700',
-  PULANG_AWAL: 'bg-orange-50 text-orange-700',
-  'Menunggu Verifikasi': 'bg-amber-50 text-amber-800'
-}[status] || 'bg-slate-100 text-slate-600');
+  HADIR: 'badge rz-badge-soft',
+  TERLAMBAT: 'badge rz-badge-highlight',
+  SAKIT: 'badge rz-badge-outline',
+  IZIN: 'badge rz-badge-violet',
+  ALPA: 'badge rz-badge-coral',
+  DISPENSASI: 'badge rz-badge-outline',
+  PULANG_AWAL: 'badge rz-badge-highlight',
+  'Menunggu Verifikasi': 'badge rz-badge-highlight'
+}[status] || 'badge rz-badge-outline');
 const localDateValue = (date = new Date()) => [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
 const fmtDate = (value) => value ? new Intl.DateTimeFormat('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(value + 'T00:00:00')) : '—';
 const fmtTime = (value) => value ? new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit' }).format(new Date(value)) : '—';
@@ -45,7 +45,7 @@ function Metric({ label, value, detail, icon: Icon, tone = 'blue' }) {
 }
 
 function StatusPill({ value }) {
-  return <span className={'inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-[10px] font-semibold ' + statusTone(value)}>{STATUS_LABELS[value] || value}</span>;
+  return <span className={'inline-flex whitespace-nowrap ' + statusTone(value)}>{STATUS_LABELS[value] || value}</span>;
 }
 
 export default function AttendanceMonitoringPage() {
