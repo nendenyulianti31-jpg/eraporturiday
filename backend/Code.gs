@@ -5859,7 +5859,9 @@ function isPklPlacementReferencedByMonitoring_(placement) {
 
 function isPklPartnerReferenced_(partnerName) {
   const name = String(partnerName || '').trim().toLowerCase();
-  if (!name) return false;
+  if (!name) {
+    throw apiError_('DATA_INCONSISTENT', 'Nama mitra DUDI kosong. Lengkapi identitas mitra sebelum mengubah atau menghapus data agar keterkaitan penempatan dan lokasi PKL dapat diperiksa.');
+  }
   const placements = getPresensiModuleRows_('hubin.placements').some(function (record) {
     return String(record.company || '').trim().toLowerCase() === name;
   });
