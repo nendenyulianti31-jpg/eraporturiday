@@ -122,11 +122,12 @@ export default function KepalaSekolahPage() {
     const gtkCount = summary?.activeGtk ?? 0;
     return (
       <div className="space-y-5">
-        <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
           <StatCard label="Siswa aktif" value={summaryLoading ? '…' : studentCount} helper="Master siswa" icon={GraduationCap}/>
           <StatCard label="Tenaga pendidik & kependidikan" value={summaryLoading ? '…' : gtkCount} helper="Akun GTK aktif" icon={Users} tone="violet"/>
           <StatCard label="Rekaman presensi bulan ini" value={summaryLoading ? '…' : summary?.attendanceRecords ?? 0} helper="Catatan tersimpan" icon={CalendarDays} tone="emerald"/>
           <StatCard label="Perlu persetujuan" value={pending.length} helper="Dokumen menunggu keputusan" icon={FileCheck2} tone="amber"/>
+          <StatCard label="Total payroll bulan ini" value={summaryLoading ? '…' : new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(summary?.payrollSummary?.totalNet || 0)} helper={summary?.payrollSummary ? `${summary.payrollSummary.paid} dari ${summary.payrollSummary.records} pembayaran selesai` : 'Ringkasan penggajian'} icon={Activity} tone="emerald"/>
         </section>
         <section className="grid gap-4 xl:grid-cols-[1.35fr_1fr]">
           <div className="rounded-2xl border border-line bg-white p-4 shadow-sm sm:p-5">
