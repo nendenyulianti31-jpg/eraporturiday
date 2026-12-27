@@ -518,7 +518,7 @@ button:focus-visible, a:focus-visible { outline-color: rgba(20,50,92,.42); }
   border: 0;
   outline: 0;
   background: transparent;
-  color: #1C1F24;
+  color: var(--bs-body-color, #1C1F24);
   font-size: 14px;
   box-shadow: none !important;
 }
@@ -909,13 +909,11 @@ button:focus-visible, a:focus-visible { outline-color: rgba(20,50,92,.42); }
 .sidebar-scroll-area::-webkit-scrollbar-thumb:hover { background: #AAB3C2; background-clip: padding-box; }
 
 
-/* Final visual-system consistency: sky-blue accents, quiet neutrals, accessible tables */
-body { font-size: 16px; line-height: 1.6; color: #263244; }
-.table-scroll, .overflow-x-auto { scrollbar-color: #C7CDD8 transparent; }
-table thead th { position: sticky; top: 0; z-index: 2; background: #F8FAFD; }
+/* Shared table behavior; colors are supplied by the active Reatoz theme. */
+body { font-size: 16px; line-height: 1.6; }
+.table-scroll, .overflow-x-auto { scrollbar-color: var(--bs-border-color) transparent; }
+table thead th { position: sticky; top: 0; z-index: 2; }
 table tbody tr { transition: background-color 140ms ease; }
-table tbody tr:hover { background-color: #F7F9FC; }
-input, select, textarea { color-scheme: light; }
 button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
   outline: 3px solid rgba(20,50,92,.32); outline-offset: 2px;
 }
@@ -2359,9 +2357,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 .data-table thead th {
   padding: 12px 14px;
-  border-bottom: 1px solid #E5E7EB;
-  background: #F2F5F9;
-  color: #526071;
+  border-bottom: 1px solid var(--bs-border-color, #E5E7EB);
+  background: var(--rz-surface-muted, #F2F5F9);
+  color: var(--bs-secondary-color, #526071);
   font-size: 12px;
   font-weight: 700;
   letter-spacing: .02em;
@@ -2370,12 +2368,12 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 .data-table tbody td {
   padding: 12px 14px;
-  border-bottom: 1px solid #EDF0F4;
-  color: #263244;
+  border-bottom: 1px solid var(--bs-border-color, #EDF0F4);
+  color: var(--bs-body-color, #263244);
   font-size: 14px;
   vertical-align: middle;
 }
-.data-table tbody tr:hover { background: #F7F9FB; }
+.data-table tbody tr:hover { background: var(--rz-row-hover, #F7F9FB); }
 .data-table tbody tr:last-child td { border-bottom: 0; }
 @media (max-width: 640px) {
   .data-table { font-size: 13px; }
