@@ -141,7 +141,8 @@ function createScopedHelpers(rows) {
   return {
     getTeacherScopes: new Function('getRows_', 'parseSIAKADPayload_', extractFunction('getActiveHubinTeacherScopes_') + '; return getActiveHubinTeacherScopes_;')(getRows, parsePayload),
     matchesTeacherScope: new Function(extractFunction('isHubinTeacherScopeMatch_') + '; return isHubinTeacherScopeMatch_;')(),
-    ownsAttendance: new Function(extractFunction('isAttendanceRecordOwnedByUser_') + '; return isAttendanceRecordOwnedByUser_;')()
+    ownsAttendance: new Function(extractFunction('isAttendanceRecordOwnedByUser_') + '; return isAttendanceRecordOwnedByUser_;')(),
+    activePiketSessionAllowed: new Function('normalizeRoleList_', 'hasActivePiketAssignment_', extractFunction('isActiveStudentPiketSessionAllowed_') + '; return isActiveStudentPiketSessionAllowed_;')((value) => Array.isArray(value) ? value : JSON.parse(value || '[]'), () => true)
   };
 }
 
@@ -165,6 +166,20 @@ test('cakupan monitoring guru harus cocok kelas dan Program Keahlian', () => {
   assert.equal(helpers.matchesTeacherScope({ className: 'XI-RPL', program: 'rpl' }, scope), true);
   assert.equal(helpers.matchesTeacherScope({ className: 'X-RPL', program: 'RPL' }, scope), false);
   assert.equal(helpers.matchesTeacherScope({ className: 'XI-RPL', program: 'TKR' }, scope), false);
+});
+
+
+test('Admin hanya dapat memuat ulang sesi QR sekolah aktif untuk Siswa dan Guru/Pegawai', () => {
+  const helpers = createScopedHelpers([]);
+  const admin = { roles: ['ADMIN'], userId: 'A-1' };
+  const active = { status: 'AKTIF', expiresAt: Date.now() + 60000, createdBy: 'A-1' };
+  assert.equal(helpers.activePiketSessionAllowed({ ...active, target: 'SISWA' }, admin), true);
+  assert.equal(helpers.activePiketSessionAllowed({ ...active, target: 'GURU' }, admin), true);
+  assert.equal(helpers.activePiketSessionAllowed({ ...active, target: 'MAPEL' }, admin), false);
+  assert.equal(helpers.activePiketSessionAllowed({ ...active, target: 'GURU', expiresAt: Date.now() - 1 }, admin), false);
+  const waka = { roles: ['WAKA_KURIKULUM'], userId: 'W-1' };
+  assert.equal(helpers.activePiketSessionAllowed({ ...active, target: 'SISWA' }, waka), true);
+  assert.equal(helpers.activePiketSessionAllowed({ ...active, target: 'GURU' }, waka), false);
 });
 
 test('presensi hanya terlihat oleh pemilik identitas siswa atau pegawai', () => {
