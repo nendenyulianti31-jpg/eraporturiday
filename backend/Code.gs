@@ -3646,6 +3646,25 @@ function getSelfPklStudent_(data, user) {
   return student;
 }
 
+function isValidPresensiImageSignature_(bytes, mimeType) {
+  if (!bytes || bytes.length < 12) return false;
+  const byteAt = function (index) { return Number(bytes[index]) & 255; };
+  const mime = String(mimeType || '').toLowerCase();
+  if (mime === 'image/jpeg') {
+    return byteAt(0) === 0xFF && byteAt(1) === 0xD8 && byteAt(2) === 0xFF;
+  }
+  if (mime === 'image/png') {
+    return byteAt(0) === 0x89 && byteAt(1) === 0x50 && byteAt(2) === 0x4E &&
+      byteAt(3) === 0x47 && byteAt(4) === 0x0D && byteAt(5) === 0x0A &&
+      byteAt(6) === 0x1A && byteAt(7) === 0x0A;
+  }
+  if (mime === 'image/webp') {
+    return String.fromCharCode(byteAt(0), byteAt(1), byteAt(2), byteAt(3)) === 'RIFF' &&
+      String.fromCharCode(byteAt(8), byteAt(9), byteAt(10), byteAt(11)) === 'WEBP';
+  }
+  return false;
+}
+
 function uploadPresensiSelfie_(data, user) {
   const student = getSelfPklStudent_(data, user);
   const dataUrl = String(data.imageDataUrl || '');
@@ -3654,9 +3673,14 @@ function uploadPresensiSelfie_(data, user) {
   if (!match) throw apiError_('VALIDATION_ERROR', 'Format selfie harus JPG, PNG, atau WebP.');
   const bytes = Utilities.base64Decode(match[1]);
   if (!bytes || !bytes.length || bytes.length > 1200000) throw apiError_('PAYLOAD_TOO_LARGE', 'Foto selfie maksimal 1,2 MB setelah kompresi.');
-  const safeName = 'presensi-pkl-' + (student ? student.nis : user.username) + '-' + Date.now() + '.jpg';
+  const mimeType = match[0].slice(5, match[0].indexOf(';'));
+  if (!isValidPresensiImageSignature_(bytes, mimeType)) {
+    throw apiError_('VALIDATION_ERROR', 'Isi berkas tidak sesuai dengan format foto yang dikirim.');
+  }
+  const extension = mimeType === 'image/jpeg' ? 'jpg' : mimeType === 'image/png' ? 'png' : 'webp';
+  const safeName = 'presensi-pkl-' + student.nis + '-' + Date.now() + '.' + extension;
   const folder = getLoginImageFolder_();
-  const file = folder.createFile(Utilities.newBlob(bytes, match[0].indexOf('image/jpeg') === 0 ? 'image/jpeg' : match[0].indexOf('image/png') === 0 ? 'image/png' : 'image/webp', safeName));
+  const file = folder.createFile(Utilities.newBlob(bytes, mimeType, safeName));
   file.setDescription('TH_PRESENSI_PKL_SELFIE|user=' + String(user.userId) + '|person=' + String(student.studentId) + '|created=' + nowIso_());
   try { addLog_(user, 'UPLOAD', 'PresensiPKL', file.getId(), { fileName: safeName }); }
   catch (error) { try { file.setTrashed(true); } catch (cleanupError) {} throw apiError_('AUDIT_LOG_FAILED', 'Unggahan selfie dibatalkan karena audit log gagal.'); }
