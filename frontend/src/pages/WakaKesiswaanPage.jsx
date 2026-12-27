@@ -182,29 +182,34 @@ export default function WakaKesiswaanPage() {
     }));
   }
 
+  async function applyBkReview(record, decision, note = '') {
+    const result = await setBkRecommendations((items) => items.map((item) => item.id === record.id ? {
+      ...item, status: decision, reviewNote: note.trim(),
+      reviewedBy: user?.fullName || user?.username || 'Waka Kesiswaan',
+      reviewedAt: new Date().toISOString(),
+      forwardedToHeadTu: decision === 'Disetujui' ? true : item.forwardedToHeadTu
+    } : item));
+    if (!result?.ok) return false;
+    notify(decision === 'Disetujui'
+      ? 'Rekomendasi disetujui dan tersimpan untuk proses surat.'
+      : decision === 'Perlu Revisi'
+        ? 'Rekomendasi dikembalikan kepada Guru BK untuk diperbaiki.'
+        : 'Rekomendasi ditolak.');
+    return true;
+  }
+
   function openBkReview(record, decision) {
+    if (decision === 'Disetujui') { applyBkReview(record, decision); return; }
     setReviewNote('');
     setReviewTarget({ record, decision });
   }
 
   async function reviewBkRecommendation() {
     if (!reviewTarget || reviewBusy) return;
-    const { record, decision } = reviewTarget;
     setReviewBusy(true);
-    const result = await setBkRecommendations((items) => items.map((item) => item.id === record.id ? {
-      ...item, status: decision, reviewNote: reviewNote.trim(),
-      reviewedBy: user?.fullName || user?.username || 'Waka Kesiswaan',
-      reviewedAt: new Date().toISOString(),
-      forwardedToHeadTu: decision === 'Disetujui' ? true : item.forwardedToHeadTu
-    } : item));
+    const saved = await applyBkReview(reviewTarget.record, reviewTarget.decision, reviewNote);
     setReviewBusy(false);
-    if (!result?.ok) return;
-    setReviewTarget(null);
-    notify(decision === 'Disetujui'
-      ? 'Rekomendasi disetujui dan tersimpan untuk proses surat.'
-      : decision === 'Perlu Revisi'
-        ? 'Rekomendasi dikembalikan kepada Guru BK untuk diperbaiki.'
-        : 'Rekomendasi ditolak.');
+    if (saved) setReviewTarget(null);
   }
 
   useEffect(() => {
