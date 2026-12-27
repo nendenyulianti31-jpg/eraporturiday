@@ -3485,6 +3485,25 @@ function submitPresensiQr_(data, user) {
   return savePresensiRecord_(record, user);
 }
 
+function isPresensiRequestReviewAllowed_(request, roles, homeroomClassIds, homeroomClassNames) {
+  const personType = String(request && request.personType || '').trim().toUpperCase();
+  if (personType !== 'SISWA' && personType !== 'PEGAWAI') return false;
+  const isPklVerification = String(request && request.type || '').trim() === 'Verifikasi PKL';
+  // Pengajuan PKL hanya milik siswa dan hanya diverifikasi Hubin.
+  if (isPklVerification) {
+    return personType === 'SISWA' && roles.indexOf('WAKASEK_HUBIN') !== -1;
+  }
+  if (personType === 'SISWA') {
+    const classId = String(request.classId || '');
+    const className = String(request.className || '').trim().toLowerCase();
+    const assignedToReviewer = (homeroomClassIds || []).indexOf(classId) !== -1 ||
+      (homeroomClassNames || []).indexOf(className) !== -1;
+    return roles.indexOf('WAKA_KESISWAAN') !== -1 ||
+      (roles.indexOf('WALI_KELAS') !== -1 && assignedToReviewer);
+  }
+  return roles.indexOf('WAKA_KURIKULUM') !== -1;
+}
+
 function reviewPresensiRequest_(data, user) {
   if (normalizeRoleList_(user && user.roles).indexOf('ADMIN') !== -1) {
     throw apiError_('FORBIDDEN', 'Admin tidak menjadi pemeriksa pengajuan Presensi Online.');
@@ -3533,12 +3552,9 @@ function reviewPresensiRequest_(data, user) {
       homeroomClassIds.indexOf(String(request.classId || '')) !== -1 ||
       homeroomClassNames.indexOf(String(request.className || '').trim().toLowerCase()) !== -1
     );
-    const isPklVerification = String(request.type || '') === 'Verifikasi PKL';
-    const allowed =
-      (request.personType === 'SISWA' && !isPklVerification && roles.indexOf('WAKA_KESISWAAN') !== -1) ||
-      (request.personType !== 'SISWA' && roles.indexOf('WAKA_KURIKULUM') !== -1) ||
-      (isPklVerification && roles.indexOf('WAKASEK_HUBIN') !== -1) ||
-      (!isPklVerification && roles.indexOf('WALI_KELAS') !== -1 && isAssignedHomeroomRequest);
+    const allowed = isPresensiRequestReviewAllowed_(
+      request, roles, homeroomClassIds, homeroomClassNames
+    );
     if (!allowed) throw apiError_('FORBIDDEN', 'Role ini tidak berwenang memutuskan pengajuan presensi tersebut.');
     request.status = nextStatus;
     request.reviewNote = note;
