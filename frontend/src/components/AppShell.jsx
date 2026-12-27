@@ -250,6 +250,7 @@ export default function AppShell() {
   const [commandQuery, setCommandQuery] = useState('');
   const [commandActiveIndex, setCommandActiveIndex] = useState(0);
   const commandInputRef = useRef(null);
+  const commandReturnFocusRef = useRef(null);
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -297,8 +298,13 @@ export default function AppShell() {
 
   useEffect(() => {
     if (!commandPaletteOpen) return;
+    commandReturnFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const frame = window.requestAnimationFrame(() => commandInputRef.current?.focus());
-    return () => window.cancelAnimationFrame(frame);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      if (commandReturnFocusRef.current?.isConnected) commandReturnFocusRef.current.focus();
+      commandReturnFocusRef.current = null;
+    };
   }, [commandPaletteOpen]);
 
   useEffect(() => {
@@ -1131,6 +1137,7 @@ export default function AppShell() {
                   type="button"
                   key={item.key}
                   role="option"
+                  tabIndex={-1}
                   aria-selected={commandActiveIndex === index}
                   onMouseEnter={() => setCommandActiveIndex(index)}
                   onClick={() => {
