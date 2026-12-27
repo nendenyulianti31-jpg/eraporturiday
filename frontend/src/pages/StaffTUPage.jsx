@@ -203,7 +203,7 @@ const ROOM_BOOKING_FIELDS = [
   { name: 'activity', label: 'Kegiatan', required: true },
   { name: 'startTime', label: 'Jam mulai', type: 'time', required: true },
   { name: 'endTime', label: 'Jam selesai', type: 'time', required: true },
-  { name: 'status', label: 'Status', type: 'select', options: [{ value: 'Menunggu Persetujuan', label: 'Menunggu Persetujuan' }, { value: 'Disetujui', label: 'Disetujui' }, { value: 'Ditolak', label: 'Ditolak' }] }
+  { name: 'notes', label: 'Keterangan tambahan', type: 'textarea' }
 ];
 
 const BOOK_FIELDS = [
@@ -977,13 +977,28 @@ export default function StaffTUPage() {
   }
 
   function renderRoomBookings() {
-    const rows = roomBookings.filter((item) => [item.id,item.room,item.requester,item.activity].join(' ').toLowerCase().includes(query.toLowerCase()) && (statusFilter === 'Semua' || item.status === statusFilter));
+    const rows = roomBookings.filter((item) =>
+      [item.id,item.room,item.requester,item.activity,item.notes].join(' ').toLowerCase().includes(query.toLowerCase())
+    );
     return (
       <div className="space-y-4">
-        {moduleHeader('Peminjaman Ruangan', 'Catat pemakaian aula, ruang rapat, dan laboratorium agar jadwal tidak bertabrakan.', 'Jadwalkan Ruangan', () => startCreate('roomBooking'), Building2)}
+        {moduleHeader('Peminjaman Ruangan', 'Jadwal, tanggal, waktu, dan keterangan peminjaman dikelola oleh Kepala TU.', null, null, Building2)}
         <div className="rounded-2xl border border-line bg-white p-4 shadow-sm">
-          <div className="mb-3 flex flex-col gap-2 sm:flex-row">{searchBar('Cari ruangan, peminjam, kegiatan...')}<select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="field-control min-h-10 sm:w-52"><option>Semua</option><option>Menunggu Persetujuan</option><option>Disetujui</option><option>Ditolak</option></select><button type="button" onClick={() => exportRows('peminjaman-ruangan-preview.csv', rows)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button></div>
-          <TableWrap><thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr>{['Tanggal','Ruangan','Peminjam','Kegiatan','Waktu','Status','Aksi'].map((x) => <th key={x} className="px-4 py-3">{x}</th>)}</tr></thead><tbody className="divide-y divide-line">{rows.map((item) => <tr key={item.id}><td className="px-4 py-3 whitespace-nowrap">{formatDate(item.date)}</td><td className="px-4 py-3 font-semibold">{item.room}</td><td className="px-4 py-3">{item.requester}</td><td className="px-4 py-3">{item.activity}</td><td className="px-4 py-3 whitespace-nowrap">{item.startTime}–{item.endTime}</td><td className="px-4 py-3"><StatusPill value={item.status}/></td><td className="px-4 py-3 text-right"><button type="button" onClick={() => editRecord('roomBooking', item)} className="icon-button" title="Edit jadwal"><Pencil size={16}/></button></td></tr>)}</tbody></TableWrap>
+          <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            {searchBar('Cari ruangan, peminjam, kegiatan...')}
+            <button type="button" onClick={() => exportRows('peminjaman-ruangan-preview.csv', rows)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button>
+          </div>
+          <TableWrap>
+            <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr>{['Tanggal','Ruangan','Peminjam','Kegiatan','Waktu','Keterangan'].map((x) => <th key={x} className="px-4 py-3">{x}</th>)}</tr></thead>
+            <tbody className="divide-y divide-line">{rows.map((item) => <tr key={item.id}>
+              <td className="px-4 py-3 whitespace-nowrap">{formatDate(item.date)}</td>
+              <td className="px-4 py-3 font-semibold">{item.room}</td>
+              <td className="px-4 py-3">{item.requester}</td>
+              <td className="px-4 py-3">{item.activity}</td>
+              <td className="px-4 py-3 whitespace-nowrap">{item.startTime}–{item.endTime}</td>
+              <td className="px-4 py-3">{item.notes || '—'}</td>
+            </tr>)}</tbody>
+          </TableWrap>
           {!rows.length && <EmptyRows/>}
         </div>
       </div>
