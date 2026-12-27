@@ -204,7 +204,7 @@ export default function AcademicCalendar() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="academic-calendar-page space-y-4">
       {calendarError && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800">{calendarError}</div>}
       {calendarStatus === 'loading' && <div className="rounded-xl border border-line bg-white px-4 py-3 text-xs text-muted">Memuat agenda sekolah…</div>}
       <div className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-4 shadow-sm sm:p-5">
