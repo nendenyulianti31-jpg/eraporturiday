@@ -190,7 +190,7 @@ export default function AdminPage() {
   const [csvResult, setCsvResult] = useState('');
 
   useEffect(() => {
-    const dialogId = resetSecret ? 'reset-secret-title' : ({
+    const dialogId = adminAction ? 'admin-action-title' : resetSecret ? 'reset-secret-title' : ({
       'student-tools': 'student-tools-title',
       'homeroom-profile': 'homeroom-profile-title',
       csv: 'csv-modal-title'
@@ -206,7 +206,8 @@ export default function AdminPage() {
     const onKeyDown = (event) => {
       if (event.key === 'Escape') {
         event.preventDefault();
-        if (resetSecret) setResetSecret(null);
+        if (adminAction) { if (adminActionBusy) return; setAdminAction(null); }
+        else if (resetSecret) setResetSecret(null);
         else if (modal?.kind === 'csv' && csvBusy) return;
         else if (modal?.kind === 'homeroom-profile' && busy) return;
         else setModal(null);
@@ -225,7 +226,7 @@ export default function AdminPage() {
       document.removeEventListener('keydown', onKeyDown);
       if (previousFocus?.isConnected) previousFocus.focus();
     };
-  }, [modal?.kind, resetSecret, busy, csvBusy]);
+  }, [modal?.kind, resetSecret, busy, csvBusy, adminAction?.action, adminActionBusy]);
   const [switchTargetId, setSwitchTargetId] = useState('');
   const [switchToken, setSwitchToken] = useState(['', '', '', '', '', '']);
   const [switchTokenError, setSwitchTokenError] = useState('');
@@ -761,8 +762,10 @@ export default function AdminPage() {
 
       setResetSecret({ fullName: targetUser.fullName, password: temporaryPassword });
       showNotice('Password sementara ditampilkan. Simpan sebelum menutup dialog.');
+      return true;
     } catch (error) {
       showNotice(error.message || 'Password belum dapat direset.', 'error');
+      return false;
     }
   }
 
@@ -929,8 +932,10 @@ export default function AdminPage() {
       setLoginImagePreview('');
       setLoginImageError('');
       showNotice('Gambar sisi kanan login berhasil dihapus.');
+      return true;
     } catch (error) {
       showNotice(error.message || 'Gambar login belum dapat dihapus.', 'error');
+      return false;
     } finally {
       setLoginImageBusy(false);
     }
@@ -1000,31 +1005,32 @@ export default function AdminPage() {
       return;
     }
     setAdminActionBusy(true);
+    let saved = false;
     try {
       if (action === 'provision-students') {
         setStudentAccountsBusy(true);
         const result = await api.provisionStudentAccounts(payload.pending, adminActionForm.password, token);
         await refreshAll(false);
         showNotice(`Berhasil membuat ${result.createdCount} akun siswa. ${result.skippedCount} akun dilewati karena sudah ada.`);
-        setStudentAccountsBusy(false);
+        saved = true;
       } else if (action === 'reset-password') {
-        await performResetPassword(payload);
+        saved = await performResetPassword(payload);
       } else if (action === 'remove-login-image') {
-        await performRemoveLoginImage();
+        saved = await performRemoveLoginImage();
       } else if (action === 'semester-lock') {
         setBusy(true);
         await api.setSemesterLock(activeYear, activeSemester, payload.nextLocked, token, payload.incomplete);
         await refreshCompleteness();
         showNotice(payload.nextLocked ? 'Input nilai berhasil dikunci.' : 'Input nilai berhasil dibuka.');
-        setBusy(false);
+        saved = true;
       }
-      setAdminAction(null);
+      if (saved) setAdminAction(null);
     } catch (error) {
       showNotice(error.message || 'Tindakan belum dapat diselesaikan.', 'error');
+    } finally {
       setStudentAccountsBusy(false);
       setLoginImageBusy(false);
       setBusy(false);
-    } finally {
       setAdminActionBusy(false);
     }
   }
