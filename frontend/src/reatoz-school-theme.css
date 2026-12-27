@@ -942,6 +942,18 @@ table tbody td {
   }
 }
 
+/* Confirmation dialogs respect reduced-motion preferences without changing layout. */
+@media (prefers-reduced-motion: reduce) {
+  .confirm-action-backdrop,
+  .confirm-action-panel,
+  .confirm-action-panel *,
+  .confirm-action-spinner {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 /* Shared action controls: keep the primary action readable in both themes. */
 html[data-bs-theme="dark"][data-palette] .button-primary:hover:not(:disabled),
 html[data-bs-theme="dark"][data-palette] .button-primary:active:not(:disabled) {
