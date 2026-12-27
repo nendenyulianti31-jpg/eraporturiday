@@ -259,7 +259,7 @@ export default function BengkelLabPage() {
     return (
       <div className="flex flex-col gap-2 sm:flex-row">
         <label className="relative min-w-0 flex-1"><Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={placeholder} className="field-control min-h-10 w-full pl-9 text-xs"/></label>
-        {options.length > 0 && <select aria-label="Filter status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="field-control min-h-10 sm:w-56"><option>Semua Status</option>{options.map((value) => <option key={value}>{value}</option>)}</select>}
+        {options.length > 0 && <select aria-label="Filter status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="field-control form-select min-h-10 sm:w-56"><option>Semua Status</option>{options.map((value) => <option key={value}>{value}</option>)}</select>}
       </div>
     );
   }
