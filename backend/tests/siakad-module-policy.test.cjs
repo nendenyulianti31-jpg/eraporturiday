@@ -325,6 +325,7 @@ test('Admin hanya dapat mengelola konfigurasi dan sesi QR, bukan data operasiona
       assert.doesNotThrow(() => check(moduleKey, user, 'read'), moduleKey + ' boleh dibaca untuk pengelolaan QR');
     }
     assert.doesNotThrow(() => check('presensi.config', user, 'update'));
+    assert.throws(() => check('presensi.config', user, 'delete'), (error) => error && error.code === 'FORBIDDEN');
     assert.doesNotThrow(() => check('presensi.sessions', user, 'create'));
     assert.throws(() => check('presensi.sessions', user, 'delete'), (error) => error && error.code === 'FORBIDDEN');
     for (const moduleKey of ['presensi.piketAssignments', 'presensi.pklSites', 'presensi.requests', 'presensi.audit', 'presensi.records']) {
