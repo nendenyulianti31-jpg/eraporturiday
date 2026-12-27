@@ -3831,13 +3831,14 @@ function hasActivePiketAssignment_(username, userId, at) {
 
 function isActiveStudentPiketSessionAllowed_(record, user) {
   const roles = normalizeRoleList_(user && user.roles);
-  const canViewAllSessions = roles.indexOf('ADMIN') !== -1 ||
-    roles.indexOf('WAKA_KURIKULUM') !== -1;
-  const isActiveStudentSession = String(record.target || '') === 'SISWA' &&
-    String(record.status || '').toUpperCase() === 'AKTIF' &&
+  const isActiveSession = String(record.status || '').toUpperCase() === 'AKTIF' &&
     Number(record.expiresAt || 0) > Date.now();
+  if (roles.indexOf('ADMIN') !== -1) {
+    return isActiveSession && ['SISWA', 'GURU'].indexOf(String(record.target || '').toUpperCase()) !== -1;
+  }
+  const isActiveStudentSession = String(record.target || '') === 'SISWA' && isActiveSession;
   if (!isActiveStudentSession) return false;
-  if (canViewAllSessions) return true;
+  if (roles.indexOf('WAKA_KURIKULUM') !== -1) return true;
   return String(record.createdBy || '') === String(user && user.userId || '') &&
     hasActivePiketAssignment_(user && user.username, user && user.userId, new Date());
 }
