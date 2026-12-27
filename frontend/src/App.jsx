@@ -104,14 +104,14 @@ function LoadingScreen() {
   );
 }
 
-function ProtectedLayout({ roles }) {
+function ProtectedLayout({ roles, denyAdmin = false }) {
   const { user, loading } = useAuth();
   const location = useLocation();
   if (loading) return <LoadingScreen />;
   if (!user) return <Navigate to="/login" replace state={{ from: location }} />;
   const rawUserRoles = Array.isArray(user?.roles) ? user.roles : [];
   const userRoles = rawUserRoles.map((role) => role === 'WAKA_HUMASTRI_KAPROG' ? 'KAPROG' : role);
-  if (!roles.some((role) => userRoles.includes(role))) return <Navigate to={defaultPath(user)} replace />;
+  if ((denyAdmin && userRoles.includes('ADMIN')) || !roles.some((role) => userRoles.includes(role))) return <Navigate to={defaultPath(user)} replace />;
   return <AppShell />;
 }
 
@@ -173,16 +173,16 @@ export default function App() {
       <Route element={<ProtectedLayout roles={['SISWA', 'ADMIN']} />}>
         <Route path="/siswa" element={<StudentPortalPreviewPage />} />
       </Route>
-      <Route element={<ProtectedLayout roles={['STAF_TU', 'KEPALA_TU', 'BENDAHARA', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'KAPROG', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'SISWA']} />}>
+      <Route element={<ProtectedLayout roles={['STAF_TU', 'KEPALA_TU', 'BENDAHARA', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'KAPROG', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'SISWA']} /, denyAdmin>}>
         <Route path="/presensi-online" element={<EmployeeAttendancePage />} />
       </Route>
-      <Route element={<ProtectedLayout roles={['WAKA_KURIKULUM', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'KAPROG', 'WAKASEK_HUBIN', 'WAKA_KESISWAAN']} />}>
+      <Route element={<ProtectedLayout roles={['WAKA_KURIKULUM', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'KAPROG', 'WAKASEK_HUBIN', 'WAKA_KESISWAAN']} /, denyAdmin>}>
         <Route path="/presensi-siswa-piket" element={<StudentAttendanceQrPage />} />
       </Route>
       <Route element={<ProtectedLayout roles={['ADMIN']} />}>
         <Route path="/preview-presensi" element={<DigitalAttendancePreviewPage />} />
       </Route>
-      <Route element={<ProtectedLayout roles={['STAF_TU', 'KEPALA_TU', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'WALI_KELAS']} />}>
+      <Route element={<ProtectedLayout roles={['STAF_TU', 'KEPALA_TU', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'WALI_KELAS']} /, denyAdmin>}>
         <Route path="/presensi-monitoring" element={<AttendanceMonitoringPage />} />
       </Route>
       <Route element={<ProtectedLayout roles={['ADMIN']} />}>
