@@ -5764,7 +5764,9 @@ function saveSIAKADRecord_(data, user) {
 
 function isPklSiteReferencedByAttendance_(siteId) {
   const id = String(siteId || '').trim();
-  if (!id) return false;
+  if (!id) {
+    throw apiError_('DATA_INCONSISTENT', 'ID lokasi PKL kosong saat memeriksa riwayat presensi. Pulihkan identitas lokasi sebelum mengubah atau menghapus data.');
+  }
   return getPresensiModuleRows_('presensi.records').some(function (record) {
     return String(record.target || '').trim().toUpperCase() === 'PKL' &&
       String(record.siteId || '').trim() === id;
@@ -5792,8 +5794,10 @@ function isPklStudentReferencedByPlacement_(studentId) {
 }
 
 function isPklStudentReferencedByAttendance_(studentId) {
-  const id = String(studentId || '');
-  if (!id) return false;
+  const id = String(studentId || '').trim();
+  if (!id) {
+    throw apiError_('DATA_INCONSISTENT', 'ID siswa kosong saat memeriksa riwayat presensi PKL. Pulihkan identitas siswa sebelum mengubah atau menghapus data.');
+  }
   return getPresensiModuleRows_('presensi.records').some(function (record) {
     return String(record.target || '').trim().toUpperCase() === 'PKL' &&
       String(record.personId || '') === id;
