@@ -52,7 +52,7 @@ export default function Modal({
           </div>
           <button type="button" onClick={onClose} disabled={busy} aria-label="Tutup dialog"
             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg rz-shared-modal-close transition disabled:opacity-50">
-            <X size={18}/>
+            <X size={18} aria-hidden="true"/>
           </button>
         </header>
         <div className="rz-shared-modal-body min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6">{children}</div>
