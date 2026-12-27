@@ -292,6 +292,7 @@ function DetailModal({ title, subtitle, children, onClose, footer }) {
   const panelRef = useRef(null);
   const onCloseRef = useRef(onClose);
   const titleId = useId();
+  const descriptionId = useId();
 
   onCloseRef.current = onClose;
 
@@ -355,9 +356,9 @@ function DetailModal({ title, subtitle, children, onClose, footer }) {
 
   return (
     <div className="modal-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <section ref={panelRef} role="dialog" aria-modal="true" tabIndex="-1" aria-labelledby={titleId} className="modal-panel modal-panel-enter">
+      <section ref={panelRef} role="dialog" aria-modal="true" tabIndex="-1" aria-labelledby={titleId} aria-describedby={subtitle ? descriptionId : undefined} className="modal-panel modal-panel-enter">
         <header className="modal-header">
-          <div className="min-w-0"><h2 id={titleId} className="text-lg font-bold text-ink">{title}</h2>{subtitle && <p className="mt-1 text-sm text-muted">{subtitle}</p>}</div>
+          <div className="min-w-0"><h2 id={titleId} className="text-lg font-bold text-ink">{title}</h2>{subtitle && <p id={descriptionId} className="mt-1 text-sm text-muted">{subtitle}</p>}</div>
           <button type="button" onClick={onClose} className="icon-button" aria-label="Tutup"><X size={18}/></button>
         </header>
         <div className="modal-content space-y-4">{children}</div>
