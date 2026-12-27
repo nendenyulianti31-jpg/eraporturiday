@@ -946,8 +946,8 @@ export default function AppShell() {
         <div className="absolute right-3 top-4"><button type="button" onClick={() => setMobileOpen(false)} className="rounded-full p-2 text-muted hover:bg-canvas"><X size={18} /></button></div>
         {renderSidebar(false, true)}
       </aside>
-      <div className={`transition-[padding] duration-200 ease-out ${desktopSidebarCollapsed ? 'lg:pl-[76px]' : 'lg:pl-[252px]'}`}>
-        <header className="siakad-reference-topbar sticky top-0 z-20 flex h-[68px] items-center justify-between border-b border-line bg-white/90 px-4 backdrop-blur-xl sm:px-7">
+      <div className={`rz-main transition-[padding] duration-200 ease-out ${desktopSidebarCollapsed ? 'lg:pl-[76px]' : 'lg:pl-[252px]'}`}>
+        <header className="rz-topbar siakad-reference-topbar sticky top-0 z-20 flex h-[68px] items-center justify-between border-b border-line bg-white/90 px-4 backdrop-blur-xl sm:px-7">
           <div className="mobile-header-left flex items-center gap-3">
             <button type="button" onClick={() => setMobileOpen((open) => !open)} className="rounded-xl p-2 text-muted hover:bg-canvas lg:hidden" aria-label={mobileOpen ? "Tutup menu" : "Buka menu"} aria-expanded={mobileOpen}><span aria-hidden="true" className={"menu-morph " + (mobileOpen ? "is-open" : "")}><i /><i /><i /></span></button>
             
@@ -983,7 +983,7 @@ export default function AppShell() {
             </div>
           </div>
         )}
-        <main ref={mainRef} className="siakad-reference-main page-enter mx-auto w-full max-w-[1500px] p-4 pb-28 sm:p-6 sm:pb-28 lg:p-8 lg:pb-8">
+        <main ref={mainRef} className="rz-content siakad-reference-main page-enter mx-auto w-full max-w-[1500px] p-4 pb-28 sm:p-6 sm:pb-28 lg:p-8 lg:pb-8">
           {showAcademicCalendarMini ? (
             <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_230px] lg:items-start lg:gap-6">
               <div className="order-2 min-w-0 lg:order-1"><Outlet /></div>
