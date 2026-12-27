@@ -697,3 +697,41 @@ test('active PKL placements are matched by normalized NIS and status', () => {
   assert.deepEqual(getActive('  '), []);
   assert.deepEqual(getActive('00999').map((item) => item.company), ['Mitra Lain']);
 });
+
+
+test('PKL attendance requires one uniquely registered active DUDI partner', () => {
+  let partners = [{ id: 'partner-1', name: 'PT Contoh Industri', status: 'Aktif' }];
+  const getRows = (key) => key === 'hubin.partners' ? partners : [];
+  const getPresensiModuleRows = new Function(
+    'getRows_', 'parseSIAKADPayload_',
+    extractFunction('getPresensiModuleRows_') + '; return getPresensiModuleRows_;'
+  )(getRows, (row) => row);
+  const isActivePartner = new Function(
+    'getPresensiModuleRows_',
+    extractFunction('isActivePklPartnerCompany_') + '; return isActivePklPartnerCompany_;'
+  )(getPresensiModuleRows);
+
+  assert.equal(isActivePartner(' PT Contoh Industri '), true);
+  assert.equal(isActivePartner('PT Tidak Terdaftar'), false);
+  assert.equal(isActivePartner(''), false);
+
+  partners = [{ id: 'partner-1', name: 'PT Contoh Industri', status: 'Perlu Perpanjangan' }];
+  assert.equal(isActivePartner('PT Contoh Industri'), false);
+
+  partners = [
+    { id: 'partner-1', name: 'PT Contoh Industri', status: 'Aktif' },
+    { id: 'partner-2', name: 'PT Contoh Industri', status: 'Aktif' }
+  ];
+  assert.equal(isActivePartner('PT Contoh Industri'), false);
+});
+
+test('PKL site listing filters inactive sites and requires an active DUDI partner', () => {
+  assert.match(
+    extractFunction('listSIAKADRecords_'),
+    /isActivePklPartnerCompany_\(assignedCompany\)[\s\S]*?String\(site\.status \|\| 'Aktif'\)\.trim\(\) === 'Aktif'/
+  );
+  assert.match(
+    extractFunction('submitPklPresensi_'),
+    /isActivePklPartnerCompany_\(assignedCompany\)/
+  );
+});
