@@ -25,10 +25,10 @@ export function EmptyState({
 }) {
   return (
     <section className="rz-empty px-5 py-10">
-      <div className="rz-avatar mx-auto flex h-11 w-11 items-center justify-center"><Icon size={22}/></div>
+      <div className="rz-avatar mx-auto flex h-11 w-11 items-center justify-center"><Icon size={22} aria-hidden="true"/></div>
       <h2 className="mt-3 text-sm font-semibold text-ink">{title}</h2>
       <p className="mx-auto mt-1 max-w-md text-xs leading-5 text-muted">{description}</p>
-      {actionLabel && onAction && <button type="button" onClick={onAction} className="button-secondary mt-4 min-h-10 gap-2"><RefreshCw size={14}/>{actionLabel}</button>}
+      {actionLabel && onAction && <button type="button" onClick={onAction} className="button-secondary mt-4 min-h-10 gap-2"><RefreshCw size={14} aria-hidden="true"/>{actionLabel}</button>}
     </section>
   );
 }
@@ -43,12 +43,12 @@ export function ErrorState({
   return (
     <section className="rz-well p-5" role="alert">
       <div className="flex items-start gap-3">
-        <span className="rz-feedback-error-icon flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"><AlertCircle size={19}/></span>
+        <span className="rz-feedback-error-icon flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"><AlertCircle size={19} aria-hidden="true"/></span>
         <div className="min-w-0 flex-1">
           <h2 className="text-sm font-semibold text-ink">{title}</h2>
           <p className="rz-feedback-error-message mt-1 break-words text-xs leading-5">{message}</p>
           {description && <p className="mt-1 text-xs leading-5 text-muted">{description}</p>}
-          {onRetry && <button type="button" onClick={onRetry} className="button-secondary mt-3 min-h-9 gap-2 px-3 text-xs"><RefreshCw size={13}/>{retryLabel}</button>}
+          {onRetry && <button type="button" onClick={onRetry} className="button-secondary mt-3 min-h-9 gap-2 px-3 text-xs"><RefreshCw size={13} aria-hidden="true"/>{retryLabel}</button>}
         </div>
       </div>
     </section>
@@ -59,7 +59,7 @@ export function SuccessMessage({ message, onDismiss }) {
   if (!message) return null;
   return (
     <div role="status" aria-live="polite" className="alert alert--success save-confirmation flex items-start gap-2 px-4 py-3 text-sm">
-      <CheckCircle2 size={17} className="mt-0.5 shrink-0"/>
+      <CheckCircle2 size={17} className="mt-0.5 shrink-0" aria-hidden="true"/>
       <span className="min-w-0 flex-1">{message}</span>
       {onDismiss && <button type="button" onClick={onDismiss} className="rz-feedback-success-dismiss ml-2 shrink-0 rounded-md p-1" aria-label="Tutup pemberitahuan">×</button>}
     </div>
