@@ -968,3 +968,28 @@ table button:focus-visible {
 table button:disabled {
   cursor: not-allowed;
 }
+
+/* Shared table search uses Reatoz surfaces while retaining Bootstrap sizing. */
+.rz-table-search-group .input-group-text {
+  border-color: var(--bs-border-color);
+  background: var(--rz-surface-muted);
+  color: var(--bs-secondary-color);
+}
+.rz-table-search-group .form-control {
+  border-color: var(--bs-border-color);
+  background: var(--rz-input);
+  color: var(--bs-body-color);
+  box-shadow: none;
+}
+.rz-table-search-group .form-control::placeholder {
+  color: var(--bs-secondary-color);
+  opacity: 1;
+}
+.rz-table-search-group:focus-within .input-group-text,
+.rz-table-search-group:focus-within .form-control {
+  border-color: var(--rz-brand);
+}
+.rz-table-search-group:focus-within .form-control {
+  background: var(--rz-surface);
+  box-shadow: 0 0 0 .18rem color-mix(in srgb, var(--rz-brand) 15%, transparent);
+}
