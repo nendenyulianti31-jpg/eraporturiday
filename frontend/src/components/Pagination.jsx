@@ -25,11 +25,11 @@ export default function Pagination({ page, pageSize, total, onPageChange, onPage
           </select>
         </label>
       </div>
-      <div className="pagination-controls">
-        <button type="button" className="pagination-icon" onClick={() => onPageChange(1)} disabled={current === 1} aria-label="Halaman pertama"><ChevronsLeft size={16} /></button>
+      <div className="pagination pagination-controls">
+        <button type="button" className="page-link pagination-icon" onClick={() => onPageChange(1)} disabled={current === 1} aria-label="Halaman pertama"><ChevronsLeft size={16} /></button>
         <button type="button" className="pagination-icon" onClick={() => onPageChange(current - 1)} disabled={current === 1} aria-label="Halaman sebelumnya"><ChevronLeft size={16} /></button>
         {visible.map((value) => typeof value === 'string'
-          ? <span key={value} className="pagination-ellipsis">…</span>
+          ? <span key={value} className="page-link pagination-ellipsis">…</span>
           : <button key={value} type="button" onClick={() => onPageChange(value)} aria-current={value === current ? 'page' : undefined} className={`pagination-number ${value === current ? 'is-current' : ''}`}>{value}</button>)}
         <button type="button" className="pagination-icon" onClick={() => onPageChange(current + 1)} disabled={current === pageCount} aria-label="Halaman berikutnya"><ChevronRight size={16} /></button>
         <button type="button" className="pagination-icon" onClick={() => onPageChange(pageCount)} disabled={current === pageCount} aria-label="Halaman terakhir"><ChevronsRight size={16} /></button>
