@@ -1295,7 +1295,7 @@ export default function TeacherPage() {
               </DisabledHint>
               <DisabledHint disabled={locked||finalizableCount===0||gradeTableSaving||bulkFinalizing||loadingGrades||loadingTpData||gradeImportPreview.length>0}
                 message={locked ? 'Finalisasi baru tidak tersedia saat semester dikunci.' : finalizableCount===0 ? '' : 'Proses penyimpanan sedang berlangsung.'}>
-                <button type="button" className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-[#14325C] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#102849] disabled:cursor-not-allowed disabled:opacity-50" onClick={openBulkFinalize} disabled={locked||gradeTableSaving||bulkFinalizing||loadingGrades||loadingTpData||gradeImportPreview.length>0||finalizableCount===0}>
+                <button type="button" className="button-primary inline-flex min-h-10 items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50" onClick={openBulkFinalize} disabled={locked||gradeTableSaving||bulkFinalizing||loadingGrades||loadingTpData||gradeImportPreview.length>0||finalizableCount===0}>
                   <ShieldCheck size={14}/>{bulkFinalizing ? (gradeTableSaveProgress || 'Memproses…') : 'Simpan Penilaian'}
                 </button>
               </DisabledHint>
