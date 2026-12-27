@@ -15,7 +15,7 @@ function Field({ label, value, onChange, multiline = false, type = 'text', place
     <label className="block min-w-0">
       <span className="form-label">{label}</span>
       {multiline
-        ? <textarea {...common} rows={rows} className="field-control min-h-[82px] resize-y" />
+        ? <textarea {...common} rows={rows} className="field-control min-h-[82px] resize-y form-control" />
         : <input {...common} type={type} />}
     </label>
   );
