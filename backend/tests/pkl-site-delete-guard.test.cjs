@@ -77,3 +77,13 @@ test('delete API protects PKL placements and DUDI partners with linked records',
   assert.match(deletion, /access\\.key === 'hubin\\.placements' && isPklPlacementReferencedByAttendance_\\(record\\)/);
   assert.match(deletion, /access\\.key === 'hubin\\.partners' && isPklPartnerReferenced_\\(record\\.name\\)/);
 });
+
+test('save API prevents changing PKL identities already referenced by attendance history', () => {
+  const start = source.indexOf('function saveSIAKADRecord_(');
+  const end = source.indexOf('\\nfunction ', start + 10);
+  const save = source.slice(start, end === -1 ? source.length : end);
+  assert.match(save, /access\\.key === 'presensi\\.pklSites'[\\s\\S]*?isPklSiteReferencedByAttendance_\\(record\\.id\\)/);
+  assert.match(save, /access\\.key === 'hubin\\.partners'[\\s\\S]*?isPklPartnerReferenced_\\(previousRecord\\.name\\)/);
+  assert.match(save, /access\\.key === 'hubin\\.placements'[\\s\\S]*?isPklPlacementReferencedByAttendance_\\(previousRecord\\)/);
+  assert.match(save, /Jangan ubah NIS atau mitra/);
+});
