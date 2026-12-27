@@ -590,6 +590,7 @@ export default function KepalaTUPage() {
       description="Gambar yang dipilih akan dihapus dari penyimpanan dan tidak lagi digunakan pada hasil cetak surat."
       contextCaption="Gambar yang akan dihapus"
       contextLabel={brandingDeleteTarget?.label || ''}
+      note={brandingNotice?.type === 'error' && brandingDeleteTarget ? brandingNotice.message : ''}
       confirmLabel="Hapus gambar"
       busyLabel="Menghapus…"
       busy={brandingDeleteBusy}
