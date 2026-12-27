@@ -80,7 +80,7 @@ const SIAKAD_MODULE_ACCESS = Object.freeze({
   'kepalasekolah.documents': { read: ['ADMIN', 'KEPALA_SEKOLAH'], write: ['ADMIN', 'KEPALA_SEKOLAH'] },
   'operator.dapodik.history': { read: ['ADMIN'], write: ['ADMIN'] },
   'bendahara.finance': { read: ['ADMIN', 'BENDAHARA', 'KEPALA_SEKOLAH'], write: ['ADMIN', 'BENDAHARA'] },
-  'bendahara.payroll': { read: ['ADMIN', 'BENDAHARA', 'KEPALA_SEKOLAH'], write: ['ADMIN', 'BENDAHARA'] },
+  'bendahara.payroll': { read: ['ADMIN', 'BENDAHARA'], write: ['ADMIN', 'BENDAHARA'] },
   'wakakur.agenda': { read: ['ADMIN', 'WAKA_KURIKULUM', 'KEPALA_SEKOLAH', 'BENDAHARA', 'STAF_TU', 'KEPALA_TU', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'KAPROG', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'SISWA'], write: ['ADMIN', 'WAKA_KURIKULUM'] },
   'wakakur.attendanceRules': { read: ['ADMIN', 'WAKA_KURIKULUM'], write: ['ADMIN', 'WAKA_KURIKULUM'] },
   'wakasis.discipline': { read: ['ADMIN', 'WAKA_KESISWAAN', 'KEPALA_SEKOLAH'], write: ['ADMIN', 'WAKA_KESISWAAN'] },
@@ -704,10 +704,25 @@ function getKepalaSekolahDashboardSummary_() {
   const openTasks = tasks.filter(function (row) { return ['Selesai', 'Dibatalkan'].indexOf(String(row.status || '')) === -1; }).length;
   const agendas = moduleRows.filter(function (row) { return String(row.moduleKey) === 'wakakur.agenda'; }).map(parse);
   const upcomingAgendas = agendas.filter(function (row) { return String(row.date || '') >= Utilities.formatDate(now, Session.getScriptTimeZone(), 'yyyy-MM-dd'); }).length;
+  // Kepala Sekolah hanya menerima agregat penggajian; identitas, komponen,
+  // rincian potongan, dan slip pegawai tidak pernah dikirim pada endpoint ini.
+  const payrollRows = moduleRows.filter(function (row) { return String(row.moduleKey) === 'bendahara.payroll'; }).map(parse)
+    .filter(function (row) { return String(row.recordType || '') === 'payroll'; });
+  const payrollCurrentPeriod = payrollRows.filter(function (row) { return String(row.period || '') === month; });
+  const payrollSummary = {
+    period: month,
+    records: payrollCurrentPeriod.length,
+    paid: payrollCurrentPeriod.filter(function (row) { return ['Dibayar', 'Lunas', 'Paid'].indexOf(String(row.status || '').trim()) !== -1; }).length,
+    totalNet: payrollCurrentPeriod.reduce(function (sum, row) {
+      const amount = Number(row.net);
+      return sum + (Number.isFinite(amount) ? amount : 0);
+    }, 0)
+  };
   return {
     period: month, activeStudents: activeStudents.length, activeGtk: activeGtk.length,
     attendanceRecords: validAttendance.length, totalAttendanceRecords: monthAttendance.length,
-    pendingDocuments: pendingDocuments, openTasks: openTasks, upcomingAgendas: upcomingAgendas
+    pendingDocuments: pendingDocuments, openTasks: openTasks, upcomingAgendas: upcomingAgendas,
+    payrollSummary: payrollSummary
   };
 }
 
