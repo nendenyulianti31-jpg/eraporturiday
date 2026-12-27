@@ -1216,7 +1216,7 @@ export default function TeacherPage() {
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0"><h2 className="text-base font-bold text-ink">Daftar Nilai Siswa</h2><p className="mt-0.5 text-xs text-muted">Gunakan tabel untuk mengisi atau memperbaiki nilai secara langsung.</p></div>
             <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-              <input type="search" className="field-control min-h-10 w-full sm:w-52" value={studentSearch} onChange={event=>{setStudentSearch(event.target.value);setStudentPage(1);}} placeholder="Cari nama siswa atau NIS…" aria-label="Cari siswa"/>
+              <input type="search" className="field-control min-h-10 w-full sm:w-52 form-control" value={studentSearch} onChange={event=>{setStudentSearch(event.target.value);setStudentPage(1);}} placeholder="Cari nama siswa atau NIS…" aria-label="Cari siswa"/>
               <details className="excel-action-menu relative shrink-0">
                 <summary className="inline-flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-lg bg-[#14325C] px-3 py-2.5 text-xs font-semibold text-white transition hover:bg-[#102849]">⇅ Excel: Unduh / Unggah <ChevronDown size={15}/></summary>
                 <div className="excel-action-popover">
@@ -1338,8 +1338,8 @@ export default function TeacherPage() {
           <div className="mt-4 rounded-xl border border-line bg-canvas p-4">
             <p className="mb-3 text-xs font-semibold text-ink">Daftar Tujuan Pembelajaran</p>
             <div className="grid items-end gap-3 md:grid-cols-[120px_minmax(0,1fr)_auto]">
-              <div className="flex min-w-0 flex-col"><label className="form-label mb-1 flex min-h-9 items-end leading-4">No. TP</label><input type="number" min="1" max="99" className="field-control min-h-10" value={tpSequence} onChange={e=>setTpSequence(e.target.value)} disabled={locked||tpSaving||Boolean(editingTpId)}/></div>
-              <div className="flex min-w-0 flex-col"><label className="form-label mb-1 flex min-h-9 items-end leading-4">Rumusan tujuan pembelajaran</label><input className="field-control min-h-10" value={tpTitle} onChange={e=>setTpTitle(e.target.value)} placeholder="Contoh: Menerapkan struktur kontrol dalam program" disabled={locked||tpSaving}/></div>
+              <div className="flex min-w-0 flex-col"><label className="form-label mb-1 flex min-h-9 items-end leading-4">No. TP</label><input type="number" min="1" max="99" className="field-control min-h-10 form-control" value={tpSequence} onChange={e=>setTpSequence(e.target.value)} disabled={locked||tpSaving||Boolean(editingTpId)}/></div>
+              <div className="flex min-w-0 flex-col"><label className="form-label mb-1 flex min-h-9 items-end leading-4">Rumusan tujuan pembelajaran</label><input className="field-control min-h-10 form-control" value={tpTitle} onChange={e=>setTpTitle(e.target.value)} placeholder="Contoh: Menerapkan struktur kontrol dalam program" disabled={locked||tpSaving}/></div>
               <div className="flex min-w-0 items-end gap-2">
                 {editingTpId ? <>
                   <button type="button" className="button-secondary min-h-10 whitespace-nowrap" disabled={tpSaving} onClick={()=>{setEditingTpId('');setTpTitle('');setTpSequence(String(Math.max(0,...tpList.map(tp=>Number(tp.sequence)||0))+1));}}>Batal</button>
@@ -1359,8 +1359,8 @@ export default function TeacherPage() {
               </div>
               <div className="divide-y divide-slate-100">
                 {tpDefinitionDrafts.map((item,index)=><div key={item.draftId} className="grid gap-2 px-3 py-3 md:grid-cols-[110px_minmax(0,1fr)_auto] md:items-end">
-                  <div><label className="form-label">Formatif {item.sequence} · TP {item.sequence}</label><input type="number" min="1" max="99" className="field-control min-h-10" value={item.sequence} disabled={locked||tpSaving} onChange={e=>updateTpDefinitionDraft(item.draftId,'sequence',e.target.value)}/></div>
-                  <div><label className="form-label">Rumusan tujuan pembelajaran</label><input className="field-control min-h-10" value={item.title} disabled={locked||tpSaving} placeholder="Tulis rumusan TP…" onChange={e=>updateTpDefinitionDraft(item.draftId,'title',e.target.value)}/></div>
+                  <div><label className="form-label">Formatif {item.sequence} · TP {item.sequence}</label><input type="number" min="1" max="99" className="field-control min-h-10 form-control" value={item.sequence} disabled={locked||tpSaving} onChange={e=>updateTpDefinitionDraft(item.draftId,'sequence',e.target.value)}/></div>
+                  <div><label className="form-label">Rumusan tujuan pembelajaran</label><input className="field-control min-h-10 form-control" value={item.title} disabled={locked||tpSaving} placeholder="Tulis rumusan TP…" onChange={e=>updateTpDefinitionDraft(item.draftId,'title',e.target.value)}/></div>
                   <button type="button" className="button-secondary min-h-10 px-3 text-xs text-red-700" disabled={locked||tpSaving} onClick={()=>removeTpDefinitionDraft(item)}>Hapus</button>
                 </div>)}
               </div>
