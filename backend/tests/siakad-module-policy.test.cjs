@@ -559,6 +559,8 @@ test('Guru tidak dapat mencatat monitoring PKL di luar periode penempatan siswa'
   const save = extractFunction('saveSIAKADRecord_');
   const monitoringStart = save.indexOf("if (access.key === 'hubin.monitorings' &&");
   const monitoring = save.slice(monitoringStart);
-  assert.match(monitoring, /isPklPlacementWithinDateRange_\(item, monitoringDate\)/);
-  assert.match(monitoring, /tanggal monitoring harus sesuai periode penempatan PKL/);
+  assert.match(monitoring, /getMatchingPklPlacementsForMonitoring_\(record, monitoringDate\)/);
+  assert.match(monitoring, /tanggal monitoring harus sesuai satu periode penempatan PKL/);
+  const matching = extractFunction('getMatchingPklPlacementsForMonitoring_');
+  assert.match(matching, /isPklPlacementWithinDateRange_\(item, monitoringDate\)/);
 });
