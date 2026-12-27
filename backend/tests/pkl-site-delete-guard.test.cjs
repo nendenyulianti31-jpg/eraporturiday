@@ -287,3 +287,27 @@ test('mentor assignment history referenced by monitoring cannot be reassigned or
   assert.match(deletion, /access\.key === 'hubin\.mentorAssignments' && isHubinMentorAssignmentReferencedByMonitoring_\\(record\\)/);
   assert.match(deletion, /Ubah status menjadi Dicabut/);
 });
+
+
+test('former mentor retains read access to owned monitoring history without retaining edit rights', () => {
+  const helperStart = source.indexOf('function isHubinMonitoringOwnedByTeacher_(');
+  const helperEnd = source.indexOf('\\nfunction ', helperStart + 10);
+  const helper = source.slice(helperStart, helperEnd === -1 ? source.length : helperEnd);
+  const owns = new Function(helper + '; return isHubinMonitoringOwnedByTeacher_;')();
+  const oldRecord = { teacherUserId: 'teacher-old', teacherUsername: 'old.mentor' };
+  assert.equal(owns(oldRecord, 'old.mentor', 'teacher-old'), true);
+  assert.equal(owns(oldRecord, 'new.mentor', 'teacher-new'), false);
+  assert.equal(owns({ teacherUsername: 'old.mentor' }, 'old.mentor', ''), true);
+  assert.equal(owns({ teacherUsername: '' }, 'new.mentor', 'teacher-new'), false);
+
+  const listStart = source.indexOf('function getSIAKADRecords_(');
+  const listEnd = source.indexOf('\\nfunction ', listStart + 10);
+  const list = source.slice(listStart, listEnd === -1 ? source.length : listEnd);
+  assert.match(list, /isHubinTeacherScopeMatch_\\(record, teacherScopes\\) \\|\\|\\s*isHubinMonitoringOwnedByTeacher_\\(record, teacherUsername, user\.userId\\)/);
+
+  const saveStart = source.indexOf('function saveSIAKADRecord_(');
+  const saveEnd = source.indexOf('\\nfunction ', saveStart + 10);
+  const save = source.slice(saveStart, saveEnd === -1 ? source.length : saveStart + 100000);
+  assert.match(save, /Boolean\\(previousTeacherUsername\\) && previousTeacherUsername === teacherUsername/);
+  assert.match(save, /Guru hanya dapat memperbarui monitoring yang dibuat atau menjadi tanggung jawab akunnya sendiri/);
+});
