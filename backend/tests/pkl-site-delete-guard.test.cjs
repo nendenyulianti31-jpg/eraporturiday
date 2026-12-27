@@ -418,23 +418,26 @@ test('PKL placement monitoring reference matches identity and inclusive placemen
   assert.equal(isReferenced(Object.assign({}, placement, { student: '' })), true);
 });
 
-test('student placement reference is resolved by unique student ID and NIS', () => {
+test('student placement reference fails closed for incomplete student identity', () => {
   const studentRows = [
-    { studentId: 'student-1', nis: 'NIS-001' }
+    { studentId: 'student-1', nis: 'NIS-001' },
+    { studentId: 'student-no-nis', nis: '' }
   ];
   const placements = [
     { nis: 'nis-001', status: 'Selesai' },
     { nis: 'NIS-002', status: 'Berjalan' }
   ];
+  const apiError_ = (code, message) => Object.assign(new Error(message), { code });
   const isReferenced = new Function(
-    'findUniqueEntityById_', 'getPresensiModuleRows_',
+    'findUniqueEntityById_', 'getPresensiModuleRows_', 'apiError_',
     extractFunction('isPklStudentReferencedByPlacement_') + '; return isPklStudentReferencedByPlacement_;'
   )((entity, id) => entity === 'Siswa' ? studentRows.find((row) => row.studentId === id) || null : null,
-    (key) => key === 'hubin.placements' ? placements : []);
+    (key) => key === 'hubin.placements' ? placements : [], apiError_);
 
   assert.equal(isReferenced('student-1'), true);
-  assert.equal(isReferenced('student-unknown'), false);
-  assert.equal(isReferenced(''), false);
+  assert.throws(() => isReferenced('student-unknown'), (error) => error.code === 'DATA_INCONSISTENT');
+  assert.throws(() => isReferenced('student-no-nis'), (error) => error.code === 'DATA_INCONSISTENT');
+  assert.throws(() => isReferenced(''), (error) => error.code === 'DATA_INCONSISTENT');
 });
 
 test('student master cannot change NIS or be deleted while linked to PKL placement', () => {
