@@ -906,3 +906,13 @@ table tbody td {
 }
 .confirm-action-button-neutral { background: var(--rz-brand); }
 .confirm-action-button-neutral:hover:not(:disabled) { background: var(--rz-brand-dark); }
+
+/* Feedback state accents follow the active Reatoz/Bootstrap semantic palette. */
+.rz-feedback-spinner { color: var(--rz-brand) !important; }
+.rz-feedback-error-icon {
+  background: var(--bs-danger-bg-subtle);
+  color: var(--bs-danger-text-emphasis);
+}
+.rz-feedback-error-message { color: var(--bs-danger-text-emphasis); }
+.rz-feedback-success-dismiss { color: var(--bs-success-text-emphasis); }
+.rz-feedback-success-dismiss:hover { background: var(--bs-success-bg-subtle); }
