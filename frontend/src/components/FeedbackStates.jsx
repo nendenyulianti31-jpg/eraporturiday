@@ -8,7 +8,7 @@ export function LoadingState({
   compact = false
 }) {
   return (
-    <section className={`flex flex-col items-center justify-center rounded-2xl border border-line bg-white px-5 text-center ${compact ? 'min-h-36 py-7' : 'min-h-56 py-10'}`} role="status" aria-live="polite">
+    <section className={`flex flex-col items-center justify-center rz-well px-5 text-center ${compact ? 'min-h-36 py-7' : 'min-h-56 py-10'}`} role="status" aria-live="polite">
       <LoaderCircle size={compact ? 22 : 28} className="animate-spin text-brand-600" aria-hidden="true"/>
       <p className="mt-3 text-sm font-semibold text-ink">{title}</p>
       {description && <p className="mt-1 max-w-md text-xs leading-5 text-muted">{description}</p>}
@@ -24,8 +24,8 @@ export function EmptyState({
   onAction
 }) {
   return (
-    <section className="rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-10 text-center">
-      <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-50 text-slate-500"><Icon size={22}/></div>
+    <section className="rz-empty px-5 py-10">
+      <div className="rz-avatar mx-auto flex h-11 w-11 items-center justify-center"><Icon size={22}/></div>
       <h2 className="mt-3 text-sm font-semibold text-ink">{title}</h2>
       <p className="mx-auto mt-1 max-w-md text-xs leading-5 text-muted">{description}</p>
       {actionLabel && onAction && <button type="button" onClick={onAction} className="button-secondary mt-4 min-h-10 gap-2"><RefreshCw size={14}/>{actionLabel}</button>}
@@ -41,7 +41,7 @@ export function ErrorState({
   retryLabel = 'Coba lagi'
 }) {
   return (
-    <section className="rounded-2xl border border-red-100 bg-white p-5 shadow-sm" role="alert">
+    <section className="rz-well p-5" role="alert">
       <div className="flex items-start gap-3">
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-red-50 text-red-600"><AlertCircle size={19}/></span>
         <div className="min-w-0 flex-1">
@@ -58,7 +58,7 @@ export function ErrorState({
 export function SuccessMessage({ message, onDismiss }) {
   if (!message) return null;
   return (
-    <div role="status" aria-live="polite" className="save-confirmation flex items-start gap-2 rounded-xl border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+    <div role="status" aria-live="polite" className="alert alert--success save-confirmation flex items-start gap-2 px-4 py-3 text-sm">
       <CheckCircle2 size={17} className="mt-0.5 shrink-0"/>
       <span className="min-w-0 flex-1">{message}</span>
       {onDismiss && <button type="button" onClick={onDismiss} className="ml-2 shrink-0 rounded-md p-1 text-emerald-700 hover:bg-emerald-100" aria-label="Tutup pemberitahuan">×</button>}
