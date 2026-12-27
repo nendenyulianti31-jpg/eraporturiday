@@ -419,7 +419,7 @@ export default function EmployeeAttendancePage() {
 
     {activeTab === 'PRESENSI' && (
       <div id="presensi-panel" role="tabpanel" aria-labelledby="tab-presensi" className="space-y-5">
-    {hasDualAttendanceIdentity && <label className="block max-w-xs"><span className="form-label">Tampilkan status sebagai</span><select value={attendanceIdentityTarget} onChange={(event) => setAttendanceIdentityTarget(event.target.value)} className="field-control"><option value="SISWA">Siswa</option><option value="GURU">Pegawai</option></select></label>}
+    {hasDualAttendanceIdentity && <label className="block max-w-xs"><span className="form-label">Tampilkan status sebagai</span><select value={attendanceIdentityTarget} onChange={(event) => setAttendanceIdentityTarget(event.target.value)} className="field-control form-select"><option value="SISWA">Siswa</option><option value="GURU">Pegawai</option></select></label>}
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
       <StatusCard title="Status hari ini" value={status} helper={schoolRecord ? (schoolRecord.status === 'TERLAMBAT' ? 'Melewati batas toleransi' : 'Kehadiran akun ini') : 'Belum presensi masuk'} icon={CheckCircle2} tone={leaveRecord ? 'green' : schoolRecord?.status === 'TERLAMBAT' ? 'amber' : schoolRecord ? 'green' : 'blue'}/>
       <StatusCard title="Jam masuk" value={schoolRecord ? fmtTime(new Date(schoolRecord.at)) : '—'} helper={schoolRecord ? statusLabel(schoolRecord.status) : 'Belum memindai QR masuk'} icon={LogIn} tone="green"/>
@@ -501,7 +501,7 @@ export default function EmployeeAttendancePage() {
       <p className="mt-1 text-xs leading-5 text-muted">Ajukan izin, sakit, atau dispensasi sesuai tanggal.</p>
       <form onSubmit={submitLeaveRequest} className="mt-4 grid gap-3 sm:grid-cols-2">
         {isStudent && canAttendAsEmployee && <label className="block"><span className="form-label">Ajukan sebagai</span><select value={requestPersonType} onChange={(event) => setRequestPersonType(event.target.value)} className="field-control"><option value="SISWA">Siswa</option><option value="PEGAWAI">Pegawai</option></select></label>}
-        <label className="block"><span className="form-label">Jenis pengajuan</span><select value={requestType} onChange={(event)=>setRequestType(event.target.value)} className="field-control"><option>Izin</option><option>Sakit</option><option>Dispensasi</option></select></label>
+        <label className="block"><span className="form-label">Jenis pengajuan</span><select value={requestType} onChange={(event)=>setRequestType(event.target.value)} className="field-control form-select"><option>Izin</option><option>Sakit</option><option>Dispensasi</option></select></label>
         <label className="block"><span className="form-label">Tanggal mulai</span><input type="date" required min={dateKey} value={requestDateFrom} onChange={(event)=>{setRequestDateFrom(event.target.value);if(requestDateTo<event.target.value)setRequestDateTo(event.target.value);}} className="field-control"/></label>
         <label className="block"><span className="form-label">Tanggal selesai</span><input type="date" required min={requestDateFrom} value={requestDateTo} onChange={(event)=>setRequestDateTo(event.target.value)} className="field-control"/></label>
         <label className="block"><span className="form-label">Bukti pendukung (opsional)</span><input type="file" accept="image/*" onChange={handleRequestAttachment} className="field-control min-h-10 text-xs"/></label>
