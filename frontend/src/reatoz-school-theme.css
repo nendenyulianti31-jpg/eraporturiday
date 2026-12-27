@@ -1153,3 +1153,24 @@ table button:disabled {
   background: var(--rz-surface-muted);
   border-color: var(--bs-border-color);
 }
+
+/* Shared SIAKAD form controls: Reatoz palette in both themes.
+ * Keep existing field dimensions, spacing, and mobile sizing unchanged.
+ */
+.field-control {
+  border-color: var(--bs-border-color);
+  background-color: var(--rz-input);
+  color: var(--bs-body-color);
+}
+.field-control::placeholder { color: var(--bs-secondary-color); }
+.field-control:focus {
+  border-color: var(--rz-brand);
+  background-color: var(--rz-surface);
+  box-shadow: 0 0 0 .2rem var(--bs-focus-ring-color);
+}
+.field-control:disabled {
+  border-color: var(--bs-border-color);
+  background-color: var(--rz-surface-muted);
+  color: var(--bs-secondary-color);
+}
+.form-label { color: var(--bs-secondary-color); }
