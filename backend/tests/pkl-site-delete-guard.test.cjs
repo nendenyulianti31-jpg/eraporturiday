@@ -300,7 +300,7 @@ test('former mentor retains read access to owned monitoring history without reta
   assert.equal(owns({ teacherUsername: 'old.mentor' }, 'old.mentor', ''), true);
   assert.equal(owns({ teacherUsername: '' }, 'new.mentor', 'teacher-new'), false);
 
-  const listStart = source.indexOf('function getSIAKADRecords_(');
+  const listStart = source.indexOf('function listSIAKADRecords_(');
   const listEnd = source.indexOf('\\nfunction ', listStart + 10);
   const list = source.slice(listStart, listEnd === -1 ? source.length : listEnd);
   assert.match(list, /isHubinTeacherScopeMatch_\\(record, teacherScopes\\) \\|\\|\\s*isHubinMonitoringOwnedByTeacher_\\(record, teacherUsername, user\.userId\\)/);
