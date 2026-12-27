@@ -5061,7 +5061,9 @@ function saveSIAKADRecord_(data, user) {
       }
       if (existing) {
         const previousSession = parseSIAKADPayload_(existing);
-        const immutableFields = ['id', 'sessionId', 'nonce', 'target', 'action', 'createdAt', 'expiresAt', 'createdBy'];
+        const immutableFields = Object.keys(previousSession).concat(Object.keys(record)).filter(function (field, index, all) {
+          return all.indexOf(field) === index && field !== 'status' && field !== 'closedAt';
+        });
         const changedSessionFields = immutableFields.some(function (field) {
           return JSON.stringify(record[field]) !== JSON.stringify(previousSession[field]);
         });
