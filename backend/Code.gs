@@ -4778,6 +4778,17 @@ function saveSIAKADRecord_(data, user) {
     if (Boolean(existing) !== isExistingAtStart) {
       throw apiError_('CONFLICT', 'Data berubah saat disimpan. Muat ulang data sebelum mencoba kembali.');
     }
+    if (existing && access.key === 'hubin.mentorAssignments') {
+      const previousAssignment = parseSIAKADPayload_(existing);
+      const assignmentIdentityChanged =
+        String(previousAssignment.teacherUserId || '').trim() !== String(record.teacherUserId || '').trim() ||
+        String(previousAssignment.username || '').trim().toLowerCase() !== String(record.username || '').trim().toLowerCase() ||
+        String(previousAssignment.className || '').trim().toLowerCase() !== String(record.className || '').trim().toLowerCase() ||
+        String(previousAssignment.program || '').trim().toUpperCase() !== String(record.program || '').trim().toUpperCase();
+      if (assignmentIdentityChanged && isHubinMentorAssignmentReferencedByMonitoring_(previousAssignment)) {
+        throw apiError_('CONFLICT', 'Identitas guru, kelas, dan program penugasan sudah digunakan dalam riwayat monitoring. Pertahankan penugasan lama dan buat penugasan baru untuk perubahan berikutnya.');
+      }
+    }
     if (existing && ['presensi.pklSites', 'hubin.partners', 'hubin.placements'].indexOf(access.key) !== -1) {
       const previousRecord = parseSIAKADPayload_(existing);
       if (access.key === 'presensi.pklSites' &&
@@ -5768,6 +5779,26 @@ function isPklPlacementReferencedByAttendance_(placement) {
   });
 }
 
+function isHubinMentorAssignmentReferencedByMonitoring_(assignment) {
+  if (!assignment) return false;
+  const teacherUserId = String(assignment.teacherUserId || '').trim();
+  const teacherUsername = String(assignment.username || '').trim().toLowerCase();
+  const className = String(assignment.className || '').trim().toLowerCase();
+  const program = String(assignment.program || '').trim().toUpperCase();
+  if ((!teacherUserId && !teacherUsername) || !className || !program) return false;
+  return getPresensiModuleRows_('hubin.monitorings').some(function (monitoring) {
+    const monitoringTeacherId = String(monitoring.teacherUserId || '').trim();
+    const monitoringTeacherUsername = String(monitoring.teacherUsername || '').trim().toLowerCase();
+    const sameTeacher = teacherUserId
+      ? monitoringTeacherId === teacherUserId ||
+        (!monitoringTeacherId && teacherUsername && monitoringTeacherUsername === teacherUsername)
+      : monitoringTeacherUsername === teacherUsername;
+    return sameTeacher &&
+      String(monitoring.className || '').trim().toLowerCase() === className &&
+      String(monitoring.program || '').trim().toUpperCase() === program;
+  });
+}
+
 function isPklPlacementReferencedByMonitoring_(placement) {
   if (!placement) return false;
   const student = String(placement.student || '').trim().toLowerCase();
@@ -5844,6 +5875,9 @@ function deleteSIAKADRecord_(data, user) {
     if (rows.length > 1) throw apiError_('DATA_INCONSISTENT', 'ID data modul terduplikasi.');
     if (!rows.length) throw apiError_('NOT_FOUND', 'Data modul tidak ditemukan.');
     const record = parseSIAKADPayload_(rows[0]);
+    if (access.key === 'hubin.mentorAssignments' && isHubinMentorAssignmentReferencedByMonitoring_(record)) {
+      throw apiError_('CONFLICT', 'Penugasan guru sudah digunakan dalam riwayat monitoring. Ubah status menjadi Dicabut; jangan hapus riwayat penugasannya.');
+    }
     if (access.key === 'presensi.pklSites' && isPklSiteReferencedByAttendance_(id)) {
       throw apiError_('CONFLICT', 'Lokasi PKL sudah tercatat dalam riwayat presensi. Nonaktifkan lokasi ini; jangan hapus agar bukti dan riwayat tetap utuh.');
     }
