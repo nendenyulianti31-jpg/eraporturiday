@@ -154,23 +154,45 @@ export default function EmployeeAttendancePage() {
   };
   const currentDate = fmtDate(now);
   const dateKey = localDateValue(now);
-  const accountEventsForUser = accountEvents.filter((item) =>
-    (user?.username && String(item.username || '').toLowerCase() === String(user.username).toLowerCase()) ||
-    (user?.userId && String(item.personId || '') === String(user.userId)) ||
-    (studentProfile?.studentId && String(item.personId || '') === String(studentProfile.studentId)) ||
-    (studentProfile?.nis && String(item.nis || '') === String(studentProfile.nis))
-  );
-  const todayRecords = accountEventsForUser.filter((item) => String(item.date || '').slice(0, 10) === dateKey);
   const schoolTarget = hasDualAttendanceIdentity ? attendanceIdentityTarget : (isStudent ? 'SISWA' : 'GURU');
-  const schoolTargets = schoolTarget === 'GURU' ? ['GURU', 'DINAS'] : [schoolTarget];
+  const schoolTargets = schoolTarget === 'GURU' ? ['GURU', 'DINAS'] : ['SISWA', 'MAPEL', 'PKL'];
+  const accountEventsForUser = accountEvents.filter((item) => {
+    const target = String(item.target || '').toUpperCase();
+    if (!schoolTargets.includes(target)) return false;
+    const personType = String(item.personType || '').toUpperCase();
+    if (schoolTarget === 'GURU') {
+      if (personType && !['GURU', 'PEGAWAI', 'DINAS'].includes(personType)) return false;
+      if (user?.userId && String(item.personId || '') === String(user.userId)) return true;
+      // Fallback hanya untuk catatan pegawai lama yang belum menyimpan personId.
+      return !item.personId && Boolean(user?.username) &&
+        String(item.username || '').trim().toLowerCase() === String(user.username).trim().toLowerCase();
+    }
+    if (personType && personType !== 'SISWA') return false;
+    if (studentProfile?.studentId && String(item.personId || '') === String(studentProfile.studentId)) return true;
+    // NIS/username hanya menjadi fallback untuk data lama tanpa personId.
+    return !item.personId && (
+      (studentProfile?.nis && String(item.nis || '').trim().toLowerCase() === String(studentProfile.nis).trim().toLowerCase()) ||
+      (user?.username && String(item.username || '').trim().toLowerCase() === String(user.username).trim().toLowerCase())
+    );
+  });
+  const todayRecords = accountEventsForUser.filter((item) => String(item.date || '').slice(0, 10) === dateKey);
   const schoolRecord = todayRecords.find((item) => schoolTargets.includes(String(item.target || '').toUpperCase()) && ['MASUK', 'HARIAN'].includes(String(item.action || '').toUpperCase()) && !['PULANG', 'PULANG_AWAL'].includes(String(item.status || '').toUpperCase()));
   const leaveRecord = todayRecords.find((item) => schoolTargets.includes(String(item.target || '').toUpperCase()) && ['PULANG', 'PULANG_AWAL'].includes(String(item.action || '').toUpperCase()));
   const pklRecord = todayRecords.find((item) => item.target === 'PKL');
   const status = leaveRecord ? 'Sudah pulang' : schoolRecord ? (schoolRecord.status === 'TERLAMBAT' ? 'Terlambat' : 'Sudah masuk') : 'Belum presensi';
-  const myRequestsForUser = requestRecords.filter((item) =>
-    (user?.username && String(item.username || '').toLowerCase() === String(user.username).toLowerCase()) ||
-    (user?.userId && String(item.personId || '') === String(user.userId))
-  );
+  const myRequestsForUser = requestRecords.filter((item) => {
+    const requestPersonType = String(item.personType || '').toUpperCase();
+    const expectedType = schoolTarget === 'GURU' ? 'PEGAWAI' : 'SISWA';
+    if (requestPersonType && requestPersonType !== expectedType) return false;
+    if (schoolTarget === 'GURU') {
+      if (user?.userId && String(item.personId || '') === String(user.userId)) return true;
+    } else if (studentProfile?.studentId && String(item.personId || '') === String(studentProfile.studentId)) {
+      return true;
+    }
+    // Kompatibilitas untuk pengajuan lama yang belum menyimpan personId/personType.
+    return !item.personId && !requestPersonType && Boolean(user?.username) &&
+      String(item.username || '').trim().toLowerCase() === String(user.username).trim().toLowerCase();
+  });
   const myRequests = myRequestsForUser;
   const pklAttendanceDone = Boolean(pklRecord);
   const fmtRecent = accountEventsForUser
