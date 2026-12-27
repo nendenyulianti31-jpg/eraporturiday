@@ -38,10 +38,10 @@ function Status({ value }) {
 function StatCard({ label, value, helper, icon: Icon, tone = 'blue', trend }) {
   const tones = { blue: 'bg-blue-50 text-blue-700', violet: 'bg-violet-50 text-violet-700', emerald: 'bg-emerald-50 text-emerald-700', amber: 'bg-amber-50 text-amber-700' };
   return (
-    <div className="rounded-2xl border border-line bg-white p-4 shadow-sm">
-      <div className="flex items-start justify-between gap-3"><p className="text-xs font-medium text-muted">{label}</p><span className={'rounded-xl p-2 ' + tones[tone]}><Icon size={17}/></span></div>
-      <p className="mt-3 text-2xl font-bold tracking-tight text-ink tabular-nums">{value}</p>
-      <div className="mt-1 flex items-center gap-1 text-xs text-muted">{trend && <span className="inline-flex items-center gap-0.5 font-semibold text-emerald-700"><ArrowUpRight size={13}/>{trend}</span>}{helper}</div>
+    <div className="rz-kpi-card rounded-2xl border border-line bg-white p-4 shadow-sm">
+      <div className="flex items-start justify-between gap-3"><p className="rz-kpi-label text-xs font-medium text-muted">{label}</p><span className={'rz-kpi-icon rounded-xl p-2 ' + tones[tone]}><Icon size={17}/></span></div>
+      <p className="rz-kpi-num mt-3 text-2xl font-bold tracking-tight text-ink tabular-nums">{value}</p>
+      <div className="rz-card-sub mt-1 flex items-center gap-1 text-xs text-muted">{trend && <span className="inline-flex items-center gap-0.5 font-semibold text-emerald-700"><ArrowUpRight size={13}/>{trend}</span>}{helper}</div>
     </div>
   );
 }
