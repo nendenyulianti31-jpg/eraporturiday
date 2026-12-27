@@ -115,7 +115,7 @@ function createScopedHelpers(rows) {
   const getRows = (sheet) => sheet === 'DataSIAKAD' ? rows : [];
   const parsePayload = (row) => row.payload || {};
   return {
-    getTeacherScopes: new Function('getRows_', 'parseSIAKADPayload_', extractFunction('getActiveHubinTeacherScopes_'))(getRows, parsePayload),
+    getTeacherScopes: new Function('getRows_', 'parseSIAKADPayload_', extractFunction('getActiveHubinTeacherScopes_') + '; return getActiveHubinTeacherScopes_;')(getRows, parsePayload),
     matchesTeacherScope: new Function(extractFunction('isHubinTeacherScopeMatch_') + '; return isHubinTeacherScopeMatch_;')(),
     ownsAttendance: new Function(extractFunction('isAttendanceRecordOwnedByUser_') + '; return isAttendanceRecordOwnedByUser_;')()
   };
