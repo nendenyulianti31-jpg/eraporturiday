@@ -1060,25 +1060,6 @@ export default function TeacherPage() {
     }
   }
 
-  async function finalizeExisting() {
-    if (finalizeLock.current || !selectedRow?.grade?.gradeId) return;
-    if (!window.confirm(`Finalisasi nilai ${selectedRow.student.fullName}? Nilai final tidak bisa diubah.`)) return;
-    finalizeLock.current = true;
-    setSaving(true);
-    setError('');
-    setNotice('');
-    try {
-      await api.finalizeTeacherGrade(selectedRow.grade.gradeId, token);
-      setNotice('Nilai berhasil difinalisasi.');
-      await loadGrades(activeAssignment);
-    } catch (finalizeError) {
-      setError(finalizeError.message || 'Finalisasi belum berhasil.');
-    } finally {
-      setSaving(false);
-      finalizeLock.current = false;
-    }
-  }
-
   const loadFullStudentReport = useCallback(async (studentId) => {
     if (!activeAssignment?.class?.classId || !activeAssignment?.subject?.subjectId || !studentId || !term) {
       setPreviewReports([]);
@@ -1335,10 +1316,10 @@ export default function TeacherPage() {
           </div>
           <Pagination page={studentPage} pageSize={studentPageSize} total={filteredStudentRows.length} onPageChange={setStudentPage} onPageSizeChange={(size)=>{setStudentPageSize(size);setStudentPage(1);}}/>
           {bulkFinalizeTarget&&<div className="fixed inset-0 z-[96] flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-sm" onMouseDown={(event)=>{if(event.target===event.currentTarget&&!bulkFinalizing)setBulkFinalizeTarget(null);}}>
-            <section role="alertdialog" aria-modal="true" aria-labelledby="teacher-bulk-finalize-title" tabIndex={-1} className="w-full max-w-md rounded-2xl border border-line bg-white p-5 shadow-2xl animate-[modal-enter_180ms_ease-out]">
+            <section role="alertdialog" aria-modal="true" aria-labelledby="teacher-bulk-finalize-title" aria-describedby="teacher-bulk-finalize-description" tabIndex={-1} className="w-full max-w-md rounded-2xl border border-line bg-white p-5 shadow-2xl animate-[modal-enter_180ms_ease-out]">
               <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-50 text-amber-700"><ShieldCheck size={21}/></div>
               <h2 id="teacher-bulk-finalize-title" className="mt-4 text-base font-bold text-ink">Simpan dan finalisasi penilaian?</h2>
-              <p className="mt-2 text-xs leading-5 text-muted">Draft yang belum disimpan akan disimpan terlebih dahulu. Setelah itu, <strong className="text-ink">{bulkFinalizeTarget.readyCount} siswa</strong> dengan seluruh komponen nilai lengkap akan difinalisasi dan dikunci. <strong className="text-ink">{bulkFinalizeTarget.incompleteCount} siswa</strong> yang belum lengkap tetap dapat dilanjutkan nanti.</p>
+              <p id="teacher-bulk-finalize-description" className="mt-2 text-xs leading-5 text-muted">Draft yang belum disimpan akan disimpan terlebih dahulu. Setelah itu, <strong className="text-ink">{bulkFinalizeTarget.readyCount} siswa</strong> dengan seluruh komponen nilai lengkap akan difinalisasi dan dikunci. <strong className="text-ink">{bulkFinalizeTarget.incompleteCount} siswa</strong> yang belum lengkap tetap dapat dilanjutkan nanti.</p>
               <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                 <button type="button" className="button-secondary" disabled={bulkFinalizing} onClick={()=>setBulkFinalizeTarget(null)}>Batal</button>
                 <button type="button" className="button-primary gap-2" disabled={bulkFinalizing} onClick={confirmBulkFinalize}><ShieldCheck size={15}/>{bulkFinalizing ? (gradeTableSaveProgress || 'Memproses…') : 'Ya, simpan penilaian'}</button>
@@ -1346,10 +1327,10 @@ export default function TeacherPage() {
             </section>
           </div>}
           {finalizeTarget&&<div className="fixed inset-0 z-[95] flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-sm" onMouseDown={(event)=>{if(event.target===event.currentTarget&&!finalizingStudentId)setFinalizeTarget(null);}}>
-            <section role="alertdialog" aria-modal="true" aria-labelledby="teacher-finalize-title" tabIndex={-1} className="w-full max-w-sm rounded-2xl border border-line bg-white p-5 shadow-2xl animate-[modal-enter_180ms_ease-out]">
+            <section role="alertdialog" aria-modal="true" aria-labelledby="teacher-finalize-title" aria-describedby="teacher-finalize-description" tabIndex={-1} className="w-full max-w-sm rounded-2xl border border-line bg-white p-5 shadow-2xl animate-[modal-enter_180ms_ease-out]">
               <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700"><ShieldCheck size={21}/></div>
               <h2 id="teacher-finalize-title" className="mt-4 text-base font-bold text-ink">Finalisasi nilai siswa?</h2>
-              <p className="mt-2 text-xs leading-5 text-muted">Nilai <strong className="text-ink">{finalizeTarget.studentName}</strong> akan dikunci dan tidak dapat diubah lagi setelah finalisasi berhasil.</p>
+              <p id="teacher-finalize-description" className="mt-2 text-xs leading-5 text-muted">Nilai <strong className="text-ink">{finalizeTarget.studentName}</strong> akan dikunci dan tidak dapat diubah lagi setelah finalisasi berhasil.</p>
               <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                 <button type="button" className="button-secondary" disabled={Boolean(finalizingStudentId)} onClick={()=>setFinalizeTarget(null)}>Batal</button>
                 <button type="button" className="button-primary gap-2" disabled={Boolean(finalizingStudentId)} onClick={finalizeGradeRow}><ShieldCheck size={15}/>{finalizingStudentId?'Memproses…':'Ya, finalisasi'}</button>
