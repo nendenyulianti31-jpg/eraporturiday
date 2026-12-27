@@ -6201,6 +6201,8 @@ function assertCanDeleteEntity_(entity, id) {
     Siswa: [['Nilai', 'studentId'], ['NilaiAsesmen', 'studentId'], ['CapaianTP', 'studentId'], ['Absensi', 'studentId'], ['Ekskul', 'studentId'], ['P5', 'studentId'], ['CatatanWali', 'studentId'], ['PesertaMapelPilihan', 'studentId']],
     Mapel: [['Pengampu', 'subjectId'], ['Nilai', 'subjectId'], ['NilaiAsesmen', 'subjectId'], ['TujuanPembelajaran', 'subjectId'], ['CapaianTP', 'subjectId'], ['TemplateCP', 'subjectId'], ['KelompokMapelPilihan', 'subjectId']]
   }[entity] || [];
+  references.forEach(function (reference) {
+    const inUse = getRows_(reference[0]).some(function (row) { return String(row[reference[1]]) === String(id); });
     if (inUse) throw apiError_('CONFLICT', 'Data masih digunakan pada sheet ' + reference[0] + '.');
   });
   if (entity === 'Siswa' && isPklStudentReferencedByAttendance_(id)) {
