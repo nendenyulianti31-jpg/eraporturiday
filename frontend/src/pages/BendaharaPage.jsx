@@ -855,7 +855,11 @@ export default function BendaharaPage() {
     notify('CSV berhasil dibuat dari data preview.');
   }
 
-  function printReceipt(receipt) {
+  async function printReceipt(receipt) {
+    let printableReceipt;
+    try { printableReceipt = await api.bendaharaReceiptPrint(receipt.id, token); }
+    catch (error) { notify(error.message || 'Kuitansi tidak dapat dicetak.'); return; }
+    receipt = printableReceipt;
     const popup = window.open('', '_blank', 'width=720,height=820');
     if (!popup) { notify('Izinkan pop-up browser untuk mencetak kuitansi.'); return; }
     const fields = [
