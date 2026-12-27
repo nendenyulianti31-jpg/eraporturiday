@@ -260,7 +260,7 @@ export default function GuruBKPage() {
             ['Konseling terjadwal', stats.scheduledCounseling, 'Tindak lanjut yang dijadwalkan', ClipboardList],
             ['Poin tercatat', stats.pointsRecorded, 'Pelanggaran dan prestasi', Award],
             ['Surat menunggu', stats.waitingWarnings, 'Menunggu persetujuan Waka Kesiswaan', FilePenLine]
-          ].map(([label,value,hint,Icon]) => <div key={label} className="rounded-xl border border-line bg-white p-4"><div className="flex items-start justify-between gap-2"><span className="text-xs text-muted">{label}</span><span className="rounded-lg bg-slate-50 p-2 text-brand-700"><Icon size={17}/></span></div><div className="mt-2 text-2xl font-bold tabular-nums text-ink">{value}</div><p className="mt-1 text-[10px] text-muted">{hint}</p></div>)}
+          ].map(([label,value,hint,Icon]) => <div key={label} className="rz-kpi-card rounded-xl border border-line bg-white p-4"><div className="flex items-start justify-between gap-2"><span className="rz-kpi-label text-xs text-muted">{label}</span><span className="rz-kpi-icon rounded-lg bg-slate-50 p-2 text-brand-700"><Icon size={17}/></span></div><div className="rz-kpi-num mt-2 text-2xl font-bold tabular-nums text-ink">{value}</div><p className="rz-card-sub mt-1 text-[10px] text-muted">{hint}</p></div>)}
         </section>
         <section className="rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-xs leading-5 text-amber-950">
           <strong>Privasi peserta didik:</strong> Riwayat konseling bersifat rahasia dan hanya untuk Guru BK yang berwenang. Ringkasan dashboard tidak menampilkan isi catatan konseling.
