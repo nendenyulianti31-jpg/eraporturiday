@@ -179,18 +179,20 @@ test('presensi hanya terlihat oleh pemilik identitas siswa atau pegawai', () => 
 });
 
 
-test('Admin ditolak untuk seluruh modul Presensi Online termasuk akun multi-role', () => {
-  for (const moduleKey of ['presensi.config', 'presensi.sessions', 'presensi.piketAssignments', 'presensi.pklSites', 'presensi.requests', 'presensi.audit', 'presensi.records']) {
-    assert.throws(
-      () => check(moduleKey, { roles: ['ADMIN'] }, 'read'),
-      (error) => error && error.code === 'FORBIDDEN',
-      moduleKey + ' harus menolak Admin'
-    );
-    assert.throws(
-      () => check(moduleKey, { roles: ['ADMIN', 'WAKA_KURIKULUM'] }, 'read'),
-      (error) => error && error.code === 'FORBIDDEN',
-      moduleKey + ' harus menolak akun yang juga memiliki role Admin'
-    );
+test('Admin hanya dapat mengelola konfigurasi dan sesi QR, bukan data operasional Presensi Online', () => {
+  for (const user of [{ roles: ['ADMIN'] }, { roles: ['ADMIN', 'WAKA_KURIKULUM'] }]) {
+    for (const moduleKey of ['presensi.config', 'presensi.sessions']) {
+      assert.doesNotThrow(() => check(moduleKey, user, 'read'), moduleKey + ' boleh dibaca untuk pengelolaan QR');
+    }
+    assert.doesNotThrow(() => check('presensi.config', user, 'update'));
+    assert.doesNotThrow(() => check('presensi.sessions', user, 'create'));
+    for (const moduleKey of ['presensi.piketAssignments', 'presensi.pklSites', 'presensi.requests', 'presensi.audit', 'presensi.records']) {
+      assert.throws(
+        () => check(moduleKey, user, 'read'),
+        (error) => error && error.code === 'FORBIDDEN',
+        moduleKey + ' harus tetap menolak Admin'
+      );
+    }
   }
 });
 
