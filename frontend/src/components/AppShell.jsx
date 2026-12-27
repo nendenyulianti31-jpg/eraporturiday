@@ -1023,7 +1023,7 @@ export default function AppShell() {
             <WifiOff size={16} className="mt-0.5 shrink-0"/>
             <div className="min-w-0">
               <p className="font-semibold">Koneksi ke server e-Rapor terputus</p>
-              <p className="mt-0.5 leading-5">Data yang sudah tampil tetap tersedia. Data yang sudah tampil tetap tersedia. Periksa koneksi internet atau layanan server, lalu sambungkan kembali sebelum menyimpan perubahan.</p>
+              <p className="mt-0.5 leading-5">Data yang sudah tampil tetap tersedia. Periksa koneksi internet atau layanan server, lalu sambungkan kembali sebelum menyimpan perubahan.</p>
             </div>
           </div>
         )}
