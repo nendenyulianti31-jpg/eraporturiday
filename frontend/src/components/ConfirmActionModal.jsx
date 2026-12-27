@@ -136,7 +136,7 @@ export default function ConfirmActionModal({
         aria-modal="true"
         tabIndex="-1"
         aria-labelledby={titleId}
-        aria-describedby={description ? descriptionId : undefined}
+        aria-describedby={[description && descriptionId, note && noteId].filter(Boolean).join(" ") || undefined}
         inert={closing}
         className={'confirm-action-panel' + (closing ? ' is-closing' : '')}
         onMouseDown={(event) => event.stopPropagation()}
