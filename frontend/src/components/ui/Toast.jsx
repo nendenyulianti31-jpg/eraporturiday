@@ -56,7 +56,7 @@ export function ToastProvider({ children }) {
             return <div key={item.id} role={item.type === 'error' ? 'alert' : 'status'} aria-atomic="true" className="rz-toast-item pointer-events-auto flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-3.5 py-3 shadow-[0_12px_36px_rgba(15,23,42,.14)] animate-[delete-toast-in_180ms_ease-out]">
               <span aria-hidden="true" className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${tone}`}><Icon size={18} className={item.type === 'loading' ? 'animate-spin' : ''}/></span>
               <div className="min-w-0 flex-1"><p className="rz-toast-title text-xs font-semibold text-ink">{item.title || (item.type === 'success' ? 'Berhasil' : item.type === 'error' ? 'Terjadi kesalahan' : item.type === 'loading' ? 'Sedang diproses' : 'Informasi')}</p><p className="rz-toast-message mt-0.5 text-xs leading-5 text-muted">{item.message}</p></div>
-              {item.type !== 'loading' && <button type="button" onClick={() => dismiss(item.id)} aria-label="Tutup notifikasi" className="rz-toast-close flex h-8 w-8 items-center justify-center rounded-lg text-muted hover:bg-canvas"><X size={15}/></button>}
+              {item.type !== 'loading' && <button type="button" onClick={() => dismiss(item.id)} aria-label="Tutup notifikasi" className="rz-toast-close flex h-8 w-8 items-center justify-center rounded-lg text-muted hover:bg-canvas"><X size={15} aria-hidden="true"/></button>}
             </div>;
           })}
         </div>
