@@ -110,6 +110,7 @@ export default function PortalLandingPage() {
   const [activeProgram, setActiveProgram] = useState(null);
   const [countdown, setCountdown] = useState(() => formatCountdown(DEFAULT_PORTAL_CONTENT.countdown.dateTime));
   const [scrolled, setScrolled] = useState(false);
+  const [activeSection, setActiveSection] = useState('beranda');
   const [expandedFaq, setExpandedFaq] = useState(-1);
   const [publicCheckResult, setPublicCheckResult] = useState('');
   const [publicCheckValue, setPublicCheckValue] = useState('');
@@ -127,6 +128,46 @@ export default function PortalLandingPage() {
     window.addEventListener('scroll', updateScroll, { passive: true });
     return () => window.removeEventListener('scroll', updateScroll);
   }, []);
+
+  useEffect(() => {
+    const logo = publicInfo?.schoolLogoDataUrl;
+    if (!logo) return undefined;
+    const favicon = document.querySelector('link[rel="icon"]');
+    if (!favicon) return undefined;
+    favicon.href = logo;
+    favicon.type = logo.startsWith('data:image/webp') ? 'image/webp'
+      : logo.startsWith('data:image/png') ? 'image/png' : 'image/jpeg';
+    const appleIcon = document.querySelector('link[rel="apple-touch-icon"]');
+    if (appleIcon) appleIcon.href = logo;
+    return undefined;
+  }, [publicInfo?.schoolLogoDataUrl]);
+
+  useEffect(() => {
+    const sectionTargets = [
+      ['beranda', '#beranda .portal-hero'],
+      ['pengumuman', '#pengumuman'],
+      ['jurusan', '#jurusan'],
+      ['layanan', '#layanan'],
+      ['panduan', '#panduan'],
+      ['kontak', '#kontak']
+    ].map(([id, selector]) => ({ id, element: document.querySelector(selector) }))
+      .filter((item) => item.element);
+    const updateActiveSection = () => {
+      const marker = window.scrollY + (document.querySelector('.portal-header')?.offsetHeight || 80) + 48;
+      let current = sectionTargets[0]?.id || 'beranda';
+      sectionTargets.forEach(({ id, element }) => {
+        if (element.getBoundingClientRect().top + window.scrollY <= marker) current = id;
+      });
+      setActiveSection(current);
+    };
+    updateActiveSection();
+    window.addEventListener('scroll', updateActiveSection, { passive: true });
+    window.addEventListener('resize', updateActiveSection);
+    return () => {
+      window.removeEventListener('scroll', updateActiveSection);
+      window.removeEventListener('resize', updateActiveSection);
+    };
+  }, [publicInfo]);
 
   useEffect(() => {
     let active = true;
@@ -253,6 +294,7 @@ export default function PortalLandingPage() {
   function scrollToSection(event, id) {
     event.preventDefault();
     setMobileMenuOpen(false);
+    setActiveSection(id);
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
@@ -291,12 +333,12 @@ export default function PortalLandingPage() {
             </span>
           </a>
           <nav className="portal-nav" aria-label="Navigasi utama">
-            <a className="is-active" href="#beranda" onClick={(event) => scrollToSection(event, 'beranda')}>Beranda</a>
-            <a href="#pengumuman" onClick={(event) => scrollToSection(event, 'pengumuman')}>Pengumuman</a>
-            <a href="#jurusan" onClick={(event) => scrollToSection(event, 'jurusan')}>Jurusan</a>
-            <a href="#layanan" onClick={(event) => scrollToSection(event, 'layanan')}>Layanan</a>
-            <a href="#panduan" onClick={(event) => scrollToSection(event, 'panduan')}>Panduan</a>
-            <a href="#kontak" onClick={(event) => scrollToSection(event, 'kontak')}>Kontak</a>
+            <a className={activeSection === 'beranda' ? 'is-active' : ''} href="#beranda" onClick={(event) => scrollToSection(event, 'beranda')}>Beranda</a>
+            <a className={activeSection === 'pengumuman' ? 'is-active' : ''} href="#pengumuman" onClick={(event) => scrollToSection(event, 'pengumuman')}>Pengumuman</a>
+            <a className={activeSection === 'jurusan' ? 'is-active' : ''} href="#jurusan" onClick={(event) => scrollToSection(event, 'jurusan')}>Jurusan</a>
+            <a className={activeSection === 'layanan' ? 'is-active' : ''} href="#layanan" onClick={(event) => scrollToSection(event, 'layanan')}>Layanan</a>
+            <a className={activeSection === 'panduan' ? 'is-active' : ''} href="#panduan" onClick={(event) => scrollToSection(event, 'panduan')}>Panduan</a>
+            <a className={activeSection === 'kontak' ? 'is-active' : ''} href="#kontak" onClick={(event) => scrollToSection(event, 'kontak')}>Kontak</a>
             <button type="button" className="portal-button portal-button-forest portal-nav-login" onClick={focusLogin}>Masuk Portal</button>
           </nav>
           <button
