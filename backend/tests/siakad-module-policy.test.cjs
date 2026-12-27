@@ -69,9 +69,13 @@ test('Kepala TU may read GTK profiles but cannot write them', () => {
   );
 });
 
-test('Kepala Sekolah may read finance but cannot write payroll', () => {
+test('Kepala Sekolah may read finance summary but cannot read individual payroll records', () => {
   const user = { roles: ['KEPALA_SEKOLAH'] };
-  assert.doesNotThrow(() => check('bendahara.payroll', user, 'read'));
+  assert.doesNotThrow(() => check('bendahara.finance', user, 'read'));
+  assert.throws(
+    () => check('bendahara.payroll', user, 'read'),
+    (error) => error && error.code === 'FORBIDDEN'
+  );
   assert.throws(
     () => check('bendahara.payroll', user, 'write'),
     (error) => error && error.code === 'FORBIDDEN'
