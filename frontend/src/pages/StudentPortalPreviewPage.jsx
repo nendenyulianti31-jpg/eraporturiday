@@ -619,7 +619,7 @@ export default function StudentPortalPreviewPage() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-ink">Portal Siswa</h1>
           <p className="mt-1 text-sm text-muted">Informasi akademik dan layanan siswa.</p>
-          {isAdminPreview && <select value={previewStudentId} onChange={(event) => setPreviewStudentId(event.target.value)} className="field-control mt-2 min-h-10 min-w-[260px] text-xs" aria-label="Pilih siswa untuk pratinjau">
+          {isAdminPreview && <select value={previewStudentId} onChange={(event) => setPreviewStudentId(event.target.value)} className="field-control form-select mt-2 min-h-10 min-w-[260px] text-xs" aria-label="Pilih siswa untuk pratinjau">
             <option value="" disabled>Pilih siswa</option>
             {previewStudents.map((item) => <option key={item.studentId} value={item.studentId}>{item.fullName} · {item.nis} · {item.className}</option>)}
           </select>}
