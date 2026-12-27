@@ -110,3 +110,46 @@ test('unknown action does not inherit read or write permission', () => {
     (error) => error && error.code === 'FORBIDDEN'
   );
 });
+
+function createScopedHelpers(rows) {
+  const getRows = (sheet) => sheet === 'DataSIAKAD' ? rows : [];
+  const parsePayload = (row) => row.payload || {};
+  return {
+    getTeacherScopes: new Function('getRows_', 'parseSIAKADPayload_', extractFunction('getActiveHubinTeacherScopes_'))(getRows, parsePayload),
+    matchesTeacherScope: new Function(extractFunction('isHubinTeacherScopeMatch_') + '; return isHubinTeacherScopeMatch_;')(),
+    ownsAttendance: new Function(extractFunction('isAttendanceRecordOwnedByUser_') + '; return isAttendanceRecordOwnedByUser_;')()
+  };
+}
+
+test('Guru Mapel hanya mendapat penugasan Hubin aktif miliknya', () => {
+  const rows = [
+    { moduleKey: 'hubin.mentorAssignments', payload: { teacherUserId: 'T-1', username: 'guru.a', status: 'Aktif', className: 'XI-RPL', program: 'RPL' } },
+    { moduleKey: 'hubin.mentorAssignments', payload: { teacherUserId: 'T-2', username: 'guru.b', status: 'Aktif', className: 'XI-TKR', program: 'TKR' } },
+    { moduleKey: 'hubin.mentorAssignments', payload: { username: 'guru.a', status: 'Aktif', className: 'X-RPL', program: 'RPL' } },
+    { moduleKey: 'hubin.mentorAssignments', payload: { teacherUserId: 'T-1', username: 'guru.a', status: 'Selesai', className: 'X-TPM', program: 'TPM' } },
+    { moduleKey: 'hubin.placements', payload: { teacherUserId: 'T-1', status: 'Aktif', className: 'XI-RPL', program: 'RPL' } }
+  ];
+  const helpers = createScopedHelpers(rows);
+  assert.deepEqual(helpers.getTeacherScopes('GURU.A', 'T-1'), [
+    { className: 'xi-rpl', program: 'RPL' }
+  ]);
+});
+
+test('cakupan monitoring guru harus cocok kelas dan Program Keahlian', () => {
+  const helpers = createScopedHelpers([]);
+  const scope = [{ className: 'xi-rpl', program: 'RPL' }];
+  assert.equal(helpers.matchesTeacherScope({ className: 'XI-RPL', program: 'rpl' }, scope), true);
+  assert.equal(helpers.matchesTeacherScope({ className: 'X-RPL', program: 'RPL' }, scope), false);
+  assert.equal(helpers.matchesTeacherScope({ className: 'XI-RPL', program: 'TKR' }, scope), false);
+});
+
+test('presensi hanya terlihat oleh pemilik identitas siswa atau pegawai', () => {
+  const helpers = createScopedHelpers([]);
+  const owner = { username: 'siswa01', userId: 'U-1', studentId: 'S-1', nis: '1001' };
+  assert.equal(helpers.ownsAttendance({ personId: 'S-1', personType: 'SISWA' }, owner), true);
+  assert.equal(helpers.ownsAttendance({ personId: 'S-2', personType: 'SISWA' }, owner), false);
+  assert.equal(helpers.ownsAttendance({ personId: 'U-1', personType: 'PEGAWAI' }, owner), true);
+  assert.equal(helpers.ownsAttendance({ personId: 'U-2', personType: 'PEGAWAI' }, owner), false);
+  assert.equal(helpers.ownsAttendance({ nis: '1001' }, owner), true);
+  assert.equal(helpers.ownsAttendance({ username: 'other' }, owner), false);
+});
