@@ -3240,10 +3240,15 @@ function getPresensiDuplicateActionKey_(record) {
 }
 
 function isDuplicatePresensiRecord_(existing, incoming) {
-  const samePersonDateTarget =
-    String(existing && existing.personId || '') === String(incoming && incoming.personId || '') &&
-    String(existing && existing.date || '') === String(incoming && incoming.date || '') &&
-    String(existing && existing.target || '').toUpperCase() === String(incoming && incoming.target || '').toUpperCase();
+  const existingTarget = String(existing && existing.target || '').trim().toUpperCase();
+  const incomingTarget = String(incoming && incoming.target || '').trim().toUpperCase();
+  const isPklRecord = existingTarget === 'PKL' && incomingTarget === 'PKL';
+  const samePersonDateTarget = isPklRecord
+    ? String(existing && existing.personId || '').trim() === String(incoming && incoming.personId || '').trim() &&
+      String(existing && existing.date || '').trim() === String(incoming && incoming.date || '').trim()
+    : String(existing && existing.personId || '') === String(incoming && incoming.personId || '') &&
+      String(existing && existing.date || '') === String(incoming && incoming.date || '') &&
+      String(existing && existing.target || '').toUpperCase() === String(incoming && incoming.target || '').toUpperCase();
   if (!samePersonDateTarget ||
       getPresensiDuplicateActionKey_(existing) !== getPresensiDuplicateActionKey_(incoming)) {
     return false;
