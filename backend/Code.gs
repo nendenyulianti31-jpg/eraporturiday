@@ -4838,7 +4838,7 @@ function saveSIAKADRecord_(data, user) {
         throw apiError_('CONFLICT', 'Periode tanggal penempatan sudah memiliki riwayat presensi PKL. Jangan ubah tanggal mulai atau selesai; gunakan status penempatan untuk menutup atau menyelesaikan penugasan.');
       }
       if (access.key === 'hubin.placements' &&
-          ['student', 'className', 'program', 'company', 'startDate', 'endDate'].some(function (field) {
+          ['student', 'nis', 'className', 'program', 'company', 'startDate', 'endDate'].some(function (field) {
             return String(previousRecord[field] || '').trim().toLowerCase() !== String(record[field] || '').trim().toLowerCase();
           }) &&
           isPklPlacementReferencedByMonitoring_(previousRecord)) {
