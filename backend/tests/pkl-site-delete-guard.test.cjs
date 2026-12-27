@@ -451,5 +451,8 @@ test('PKL placement with incomplete identity still protects matching monitoring 
 
   assert.equal(isReferenced(incompletePlacement), true);
   assert.equal(isReferenced(Object.assign({}, incompletePlacement, { student: 'Siswa C' })), false);
-  assert.equal(isReferenced({ student: 'Siswa A', startDate: '2026-08-01', endDate: '2026-08-31' }), false);
+  assert.throws(
+    () => isReferenced({ student: 'Siswa A', startDate: '2026-08-01', endDate: '2026-08-31' }),
+    /Identitas penempatan PKL terlalu tidak lengkap/
+  );
 });
