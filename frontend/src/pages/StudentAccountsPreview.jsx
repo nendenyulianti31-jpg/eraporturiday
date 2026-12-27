@@ -168,7 +168,7 @@ export default function StudentAccountsPreview({ students = [], classes = [], us
           <div className="flex flex-wrap gap-2">
             <label className="relative block w-full sm:w-64">
               <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/>
-              <input value={query} onChange={(event) => setQuery(event.target.value)} className="field-control min-h-10 !pl-9" placeholder="Cari nama, NIS, kelas…"/>
+              <input value={query} onChange={(event) => setQuery(event.target.value)} className="field-control form-control min-h-10 !pl-9" placeholder="Cari nama, NIS, kelas…"/>
             </label>
             <button type="button" onClick={() => { setError(''); setNotice(''); setCreateModal(true); }} disabled={!readyRows.length || saving} className="button-primary min-h-10 gap-2 disabled:opacity-50">
               <UserPlus size={16}/>Buat {readyRows.length.toLocaleString('id-ID')} akun
