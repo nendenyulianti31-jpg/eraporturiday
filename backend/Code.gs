@@ -5703,6 +5703,20 @@ function isPklSiteReferencedByAttendance_(siteId) {
   });
 }
 
+function isPklStudentReferencedByPlacement_(studentId) {
+  const id = String(studentId || '');
+  if (!id) return false;
+  const students = getRows_('Siswa').filter(function (student) {
+    return String(student.studentId || '') === id;
+  });
+  if (students.length !== 1) return false;
+  const nis = String(students[0].nis || '').trim().toLowerCase();
+  if (!nis) return false;
+  return getPresensiModuleRows_('hubin.placements').some(function (placement) {
+    return String(placement.nis || '').trim().toLowerCase() === nis;
+  });
+}
+
 function isPklStudentReferencedByAttendance_(studentId) {
   const id = String(studentId || '');
   if (!id) return false;
@@ -5884,8 +5898,8 @@ function adminUpdateEntity_(data, user) {
     const next = Object.assign({}, current, changes);
     if (entity === 'Siswa' &&
         String(current.nis || '').trim().toLowerCase() !== String(next.nis || '').trim().toLowerCase() &&
-        isPklStudentReferencedByAttendance_(current.studentId)) {
-      throw apiError_('CONFLICT', 'NIS siswa sudah terikat dengan riwayat presensi PKL. Jangan ubah NIS; perbarui data identitas lainnya tanpa memutus riwayat presensi.');
+        (isPklStudentReferencedByAttendance_(current.studentId) || isPklStudentReferencedByPlacement_(current.studentId))) {
+      throw apiError_('CONFLICT', 'NIS siswa sudah terikat dengan data penempatan atau riwayat presensi PKL. Jangan ubah NIS; perbarui data identitas lainnya tanpa memutus keterkaitan PKL.');
     }
     if (entity === 'Mapel') {
       const references = [
@@ -6205,8 +6219,8 @@ function assertCanDeleteEntity_(entity, id) {
     const inUse = getRows_(reference[0]).some(function (row) { return String(row[reference[1]]) === String(id); });
     if (inUse) throw apiError_('CONFLICT', 'Data masih digunakan pada sheet ' + reference[0] + '.');
   });
-  if (entity === 'Siswa' && isPklStudentReferencedByAttendance_(id)) {
-    throw apiError_('CONFLICT', 'Siswa masih memiliki riwayat presensi PKL. Nonaktifkan atau mutasikan data siswa; jangan hapus data induk agar riwayat presensi tetap utuh.');
+  if (entity === 'Siswa' && (isPklStudentReferencedByAttendance_(id) || isPklStudentReferencedByPlacement_(id))) {
+    throw apiError_('CONFLICT', 'Siswa masih memiliki data penempatan atau riwayat presensi PKL. Nonaktifkan atau mutasikan data siswa; jangan hapus data induk agar keterkaitan PKL tetap utuh.');
   }
 }
 
