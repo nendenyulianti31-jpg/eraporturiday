@@ -468,7 +468,7 @@ export default function OperatorDapodikPage() {
             <div className="grid gap-4 p-4 sm:grid-cols-2 sm:p-5">
               <div>
                 <label className="form-label" htmlFor="dapodik-sync-mode">Jadwal pemeriksaan</label>
-                <select id="dapodik-sync-mode" value={syncMode} onChange={(event) => setSyncMode(event.target.value)} className="field-control">
+                <select id="dapodik-sync-mode" value={syncMode} onChange={(event) => setSyncMode(event.target.value)} className="field-control form-select">
                   <option value="manual">Manual oleh Operator</option>
                   <option value="daily">Otomatis setiap hari (setelah bridge aktif)</option>
                   <option value="weekly">Otomatis setiap minggu (setelah bridge aktif)</option>
@@ -519,7 +519,7 @@ export default function OperatorDapodikPage() {
             <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/>
             <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={'Cari pada ' + title.toLocaleLowerCase('id-ID') + '...'} className="field-control min-h-10 w-full pl-9 text-xs"/>
           </label>
-          {activeModule !== 'mutasi' && <select aria-label="Filter status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="field-control min-h-10 sm:w-60">
+          {activeModule !== 'mutasi' && <select aria-label="Filter status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="field-control form-select min-h-10 sm:w-60">
             {statusOptions.map((status) => <option key={status}>{status}</option>)}
           </select>}
         </div>
