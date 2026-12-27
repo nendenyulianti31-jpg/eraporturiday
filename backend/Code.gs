@@ -4893,8 +4893,9 @@ function saveSIAKADRecord_(data, user) {
       }
       record.status = partnerStatus;
       record.mouUntil = requiredString_(record.mouUntil, 'Masa berlaku kerja sama', 10);
+      const mouDate = new Date(record.mouUntil + 'T00:00:00Z');
       if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(record.mouUntil) ||
-          new Date(record.mouUntil + 'T00:00:00Z').toISOString().slice(0, 10) !== record.mouUntil) {
+          isNaN(mouDate.getTime()) || mouDate.toISOString().slice(0, 10) !== record.mouUntil) {
         throw apiError_('VALIDATION_ERROR', 'Tanggal masa berlaku kerja sama tidak valid.');
       }
     }
