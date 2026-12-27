@@ -5636,6 +5636,15 @@ function saveSIAKADRecord_(data, user) {
   });
 }
 
+function isPklSiteReferencedByAttendance_(siteId) {
+  const id = String(siteId || '').trim();
+  if (!id) return false;
+  return getPresensiModuleRows_('presensi.records').some(function (record) {
+    return String(record.target || '').trim().toUpperCase() === 'PKL' &&
+      String(record.siteId || '').trim() === id;
+  });
+}
+
 function deleteSIAKADRecord_(data, user) {
   const access = getSIAKADModulePolicy_(data.moduleKey, user, 'delete');
   const id = requiredString_(data.id, 'ID data', 160);
@@ -5685,6 +5694,9 @@ function deleteSIAKADRecord_(data, user) {
     if (rows.length > 1) throw apiError_('DATA_INCONSISTENT', 'ID data modul terduplikasi.');
     if (!rows.length) throw apiError_('NOT_FOUND', 'Data modul tidak ditemukan.');
     const record = parseSIAKADPayload_(rows[0]);
+    if (access.key === 'presensi.pklSites' && isPklSiteReferencedByAttendance_(id)) {
+      throw apiError_('CONFLICT', 'Lokasi PKL sudah tercatat dalam riwayat presensi. Nonaktifkan lokasi ini; jangan hapus agar bukti dan riwayat tetap utuh.');
+    }
     const roles = access.roles;
     const kaprogDeleteModules = ['hubin.placements', 'hubin.proposals'];
     const hubinDeleteOverridesKaprogScope = hasUnscopedKaprogModuleAccess_(access.key, roles, 'write');
