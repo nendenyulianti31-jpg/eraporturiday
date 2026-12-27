@@ -131,7 +131,7 @@ export function DeleteManagerProvider({ children }) {
       <div className="pointer-events-none fixed inset-x-0 bottom-[76px] z-[110] flex flex-col items-center gap-2 px-3 sm:bottom-6">
         <div className="flex w-full max-w-md flex-col gap-2" aria-live="polite" aria-atomic="false">
           {notifications.map((item) => (
-            <div key={item.id} className="pointer-events-auto overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-[0_14px_45px_rgba(15,23,42,.16)] animate-[delete-toast-in_220ms_cubic-bezier(.2,.8,.2,1)]">
+            <div key={item.id} className="rz-delete-toast pointer-events-auto overflow-hidden rounded-xl border shadow-[0_14px_45px_rgba(15,23,42,.16)] animate-[delete-toast-in_220ms_cubic-bezier(.2,.8,.2,1)]">
               <div className="flex items-center gap-3 px-3.5 py-3">
                 <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
                   item.status === 'success' ? 'bg-emerald-50 text-emerald-600' :
@@ -144,12 +144,12 @@ export function DeleteManagerProvider({ children }) {
                    <Clock3 size={18} className="animate-pulse" />}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-xs font-bold text-ink">
+                  <p className="rz-delete-toast-title truncate text-xs font-bold text-ink">
                     {item.status === 'undoable' ? 'Penghapusan dijadwalkan' :
                      item.status === 'deleting' ? 'Sedang menghapus…' :
                      item.status === 'success' ? 'Berhasil dihapus' : item.status === 'error' ? 'Penghapusan gagal' : 'Penghapusan dibatalkan'}
                   </p>
-                  <p className="mt-0.5 truncate text-[10px] text-muted">
+                  <p className="rz-delete-toast-message mt-0.5 truncate text-[10px] text-muted">
                     {item.status === 'undoable' ? item.label + ' · Masih bisa dikembalikan' :
                      item.status === 'deleting' ? item.label + ' · Menyelesaikan proses di server' :
                      item.message || item.label}
@@ -157,11 +157,11 @@ export function DeleteManagerProvider({ children }) {
                 </div>
                 {item.status === 'undoable' && (
                   <button type="button" onClick={() => undoDelete(item.id)}
-                    className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg bg-brand-50 px-3 text-[11px] font-bold text-brand-700 transition hover:bg-brand-100 active:scale-95">
+                    className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg rz-delete-undo bg-brand-50 px-3 text-[11px] font-bold text-brand-700 transition hover:bg-brand-100 active:scale-95">
                     <RotateCcw size={13} />Undo
                   </button>
                 )}
-                {item.status === 'success' && <span className="text-[10px] font-semibold text-emerald-700">Selesai</span>}
+                {item.status === 'success' && <span className="rz-delete-success text-[10px] font-semibold text-emerald-700">Selesai</span>}
               </div>
               {item.status === 'undoable' && <div className="h-[3px] bg-slate-100"><div className="h-full origin-left bg-amber-400 animate-[delete-countdown_6.5s_linear_forwards]" /></div>}
               {item.status === 'deleting' && <div className="h-[3px] overflow-hidden bg-brand-50"><div className="h-full w-1/3 rounded-full bg-brand-600 animate-[delete-indeterminate_1.1s_ease-in-out_infinite]" /></div>}
