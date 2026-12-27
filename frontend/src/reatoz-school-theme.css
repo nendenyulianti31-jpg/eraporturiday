@@ -691,7 +691,7 @@ table tbody td {
 .academic-calendar-mini .text-slate-400 { color: var(--bs-secondary-color); }
 .academic-calendar-mini .border-line { border-color: var(--bs-border-color); }
 .academic-calendar-mini .bg-slate-50 { background: var(--rz-surface-muted); }
-.academic-calendar-mini .hover\\:bg-slate-100:hover { background: var(--rz-row-hover); }
+.academic-calendar-mini .hover\:bg-slate-100:hover { background: var(--rz-row-hover); }
 .academic-calendar-mini button[aria-pressed="true"] {
   background: var(--rz-brand);
   color: var(--rz-brand-fg);
@@ -707,7 +707,7 @@ table tbody td {
 /* Main academic calendar: Reatoz surfaces and school palette, without layout changes. */
 .academic-calendar-page .bg-white { background: var(--rz-surface); }
 .academic-calendar-page .bg-slate-50,
-.academic-calendar-page .bg-slate-50\\/90 { background: var(--rz-surface-muted); }
+.academic-calendar-page .bg-slate-50\/90 { background: var(--rz-surface-muted); }
 .academic-calendar-page .border-slate-100,
 .academic-calendar-page .border-slate-200 { border-color: var(--bs-border-color); }
 .academic-calendar-page .text-slate-900,
@@ -718,8 +718,8 @@ table tbody td {
 .academic-calendar-page .text-slate-400 { color: var(--bs-secondary-color); }
 .academic-calendar-page .text-blue-700 { color: var(--rz-brand); }
 .academic-calendar-page .bg-slate-900 { background: var(--rz-brand); }
-.academic-calendar-page .hover\\:bg-slate-50:hover,
-.academic-calendar-page .hover\\:bg-slate-100:hover { background: var(--rz-row-hover); }
+.academic-calendar-page .hover\:bg-slate-50:hover,
+.academic-calendar-page .hover\:bg-slate-100:hover { background: var(--rz-row-hover); }
 .academic-calendar-page .ring-blue-200 { --tw-ring-color: color-mix(in srgb, var(--rz-brand) 28%, transparent); }
 .academic-calendar-page .bg-blue-50 { background: var(--rz-soft); }
 .academic-calendar-page .text-blue-700 { color: var(--rz-soft-fg); }
