@@ -531,6 +531,41 @@ test('manual attendance rejects unsupported session actions', () => {
 });
 
 
+test('owner resubmission resets only requests returned for completion', () => {
+  const getUpdateState = new Function(
+    extractFunction('getPresensiRequestOwnerUpdateState_') +
+      '; return getPresensiRequestOwnerUpdateState_;'
+  )();
+
+  assert.deepEqual(getUpdateState({
+    status: 'Perlu Dilengkapi',
+    reviewNote: 'Lampirkan bukti pendukung',
+    reviewedAt: '2026-12-27T08:00:00.000Z',
+    reviewedBy: 'Waka Kurikulum',
+    createdAt: '2026-12-26T08:00:00.000Z'
+  }), {
+    status: 'Menunggu Verifikasi',
+    reviewNote: '',
+    reviewedAt: '',
+    reviewedBy: '',
+    createdAt: '2026-12-26T08:00:00.000Z'
+  });
+
+  assert.deepEqual(getUpdateState({
+    status: 'Menunggu Verifikasi',
+    reviewNote: '',
+    reviewedAt: '',
+    reviewedBy: '',
+    createdAt: '2026-12-26T08:00:00.000Z'
+  }), {
+    status: 'Menunggu Verifikasi',
+    reviewNote: '',
+    reviewedAt: '',
+    reviewedBy: '',
+    createdAt: '2026-12-26T08:00:00.000Z'
+  });
+});
+
 test('leave request reviewer scope accepts only canonical person types and assigned roles', () => {
   const canReview = new Function(
     extractFunction('isPresensiRequestReviewAllowed_') + '; return isPresensiRequestReviewAllowed_;'
