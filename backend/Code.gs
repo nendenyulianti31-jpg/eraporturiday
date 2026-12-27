@@ -3699,7 +3699,19 @@ function getSIAKADModulePolicy_(moduleKey, user, action) {
   const policy = SIAKAD_MODULE_ACCESS[key];
   if (!policy) throw apiError_('BAD_REQUEST', 'Modul data SIAKAD tidak terdaftar.');
   const roles = normalizeRoleList_(user && user.roles);
-  const allowed = policy[action] || [];
+  let allowed;
+  if (action === 'save') {
+    // Izin simpan adalah gabungan Tambah/Edit agar role lama tetap kompatibel.
+    // Pemeriksaan spesifik dilakukan lagi setelah diketahui record baru atau lama.
+    allowed = Array.isArray(policy.create) || Array.isArray(policy.update)
+      ? (policy.create || []).concat(policy.update || [])
+      : (policy.write || []);
+  } else if (action === 'create' || action === 'update' || action === 'delete') {
+    // Jika izin granular belum didefinisikan, pertahankan perilaku policy.write saat ini.
+    allowed = Array.isArray(policy[action]) ? policy[action] : (policy.write || []);
+  } else {
+    allowed = policy[action] || [];
+  }
   if (!allowed.some(function (role) { return roles.indexOf(role) !== -1; })) {
     throw apiError_('FORBIDDEN', 'Akun tidak memiliki akses ke data modul ini.');
   }
@@ -4195,7 +4207,7 @@ function listSIAKADRecords_(data, user) {
 }
 
 function saveSIAKADRecord_(data, user) {
-  const access = getSIAKADModulePolicy_(data.moduleKey, user, 'write');
+  const access = getSIAKADModulePolicy_(data.moduleKey, user, 'save');
   const input = data.record;
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw apiError_('VALIDATION_ERROR', 'Data yang disimpan tidak valid.');
   const record = Object.assign({}, input);
@@ -4386,6 +4398,9 @@ function saveSIAKADRecord_(data, user) {
     }
     if (rows.length > 1) throw apiError_('DATA_INCONSISTENT', 'Arsip dokumen siswa terduplikasi. Periksa DataSIAKAD sebelum melanjutkan.');
     const existing = rows[0] || null;
+    // Pisahkan izin Tambah dan Edit berdasarkan keberadaan record, tanpa mengubah
+    // hak role lama selama policy.create/policy.update belum didefinisikan.
+    getSIAKADModulePolicy_(access.key, user, existing ? 'update' : 'create');
     if (access.key === 'siswa.learningMaterials' && !isAdmin) {
       const previousMaterial = existing ? parseSIAKADPayload_(existing) : null;
       const incomingAttachment = record.attachment;
@@ -5263,7 +5278,7 @@ function saveSIAKADRecord_(data, user) {
 }
 
 function deleteSIAKADRecord_(data, user) {
-  const access = getSIAKADModulePolicy_(data.moduleKey, user, 'write');
+  const access = getSIAKADModulePolicy_(data.moduleKey, user, 'delete');
   const id = requiredString_(data.id, 'ID data', 160);
   const roles = access.roles;
   if (access.key === 'hubin.monitorings' && roles.indexOf('GURU_MAPEL') !== -1 && roles.indexOf('ADMIN') === -1 && roles.indexOf('WAKASEK_HUBIN') === -1) {
