@@ -162,3 +162,13 @@ test('student NIS and master record cannot be changed or deleted after PKL atten
   assert.match(deletion, /entity === 'Siswa'[\\s\\S]*?isPklStudentReferencedByAttendance_\\(id\\)/);
   assert.match(deletion, /Siswa masih memiliki data penempatan atau riwayat presensi PKL/);
 });
+
+test('PKL monitoring updates are restricted to the existing record owner', () => {
+  const start = source.indexOf('function saveSIAKADRecord_(');
+  const end = source.indexOf('\\nfunction ', start + 10);
+  const save = source.slice(start, end === -1 ? source.length : end);
+  assert.match(save, /previousTeacherUserId/);
+  assert.match(save, /previousTeacherUsername/);
+  assert.match(save, /belongsToCurrentTeacher/);
+  assert.match(save, /Guru hanya dapat memperbarui monitoring yang dibuat atau menjadi tanggung jawab akunnya sendiri/);
+});
