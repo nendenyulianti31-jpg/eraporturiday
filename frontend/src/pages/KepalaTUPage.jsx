@@ -492,7 +492,7 @@ export default function KepalaTUPage() {
       </form>
     </div></ModalPortal>}
     {taskModal&&<ModalPortal><div className="modal-overlay z-[86]" onMouseDown={(event)=>{if(event.target===event.currentTarget)setTaskModal(false);}}>
-      <form onSubmit={saveTask} className="modal-panel modal-panel-enter kepalatu-modal-large">
+      <form onSubmit={saveTask} tabIndex="-1" role="dialog" aria-modal="true" className="modal-panel modal-panel-enter kepalatu-modal-large">
         <div className="modal-header flex items-center justify-between gap-3 border-b border-line"><div className="min-w-0"><p className="text-xs font-semibold text-brand-700">MONITORING TATA USAHA</p><h2 className="mt-1 text-lg font-bold">Tugaskan Pekerjaan</h2></div><button type="button" onClick={()=>setTaskModal(false)} className="icon-button" aria-label="Tutup"><X size={18}/></button></div>
         <div className="modal-content grid gap-3 sm:grid-cols-2">
           <label className="block sm:col-span-2"><span className="form-label">Nama pekerjaan *</span><input required value={taskForm.title} onChange={(event)=>setTaskForm((old)=>({...old,title:event.target.value}))} className="field-control min-h-10" placeholder="Contoh: Pembaruan data GTK"/></label>
@@ -506,7 +506,7 @@ export default function KepalaTUPage() {
       </form>
     </div></ModalPortal>}
     {letterModal&&<ModalPortal><div className="modal-overlay z-[85]" onMouseDown={(event)=>{if(event.target===event.currentTarget)setLetterModal(false);}}>
-      <form onSubmit={saveLetter} className="modal-panel modal-panel-enter kepalatu-modal-large">
+      <form onSubmit={saveLetter} tabIndex="-1" role="dialog" aria-modal="true" className="modal-panel modal-panel-enter kepalatu-modal-large">
         <div className="modal-header flex items-center justify-between gap-3 border-b border-line"><div className="min-w-0"><p className="text-xs font-semibold text-brand-700">PERSURATAN KEPALA TU</p><h2 className="mt-1 text-lg font-bold">Buat Surat dari Template</h2></div><button type="button" onClick={()=>setLetterModal(false)} className="icon-button" aria-label="Tutup"><X size={18}/></button></div>
         <div className="modal-content grid gap-3 sm:grid-cols-2">
           <label className="block"><span className="form-label">Kategori Surat</span><select value={letterCategory} onChange={(event)=>{const next=event.target.value;setLetterCategory(next);const group=LETTER_CATEGORIES.find((item)=>item.label===next);const first=group?.items[0];setLetterType(first?.[0]||'');setLetterRequiresSignature(Boolean(first?.[1]));}} className="field-control min-h-10">{LETTER_CATEGORIES.map((item)=><option key={item.label}>{item.label}</option>)}</select></label>
@@ -543,7 +543,7 @@ export default function KepalaTUPage() {
       </section>
     </div></ModalPortal>}
     {decisionPrompt&&<ModalPortal><div className="modal-overlay z-[95]" onMouseDown={(event)=>{if(event.target===event.currentTarget)setDecisionPrompt(null);}}>
-      <form onSubmit={saveApplicantDecision} className="modal-panel modal-panel-enter kepalatu-modal-large">
+      <form onSubmit={saveApplicantDecision} tabIndex="-1" role="dialog" aria-modal="true" className="modal-panel modal-panel-enter kepalatu-modal-large">
         <div className="modal-header flex items-start justify-between gap-3 border-b border-line">
           <div className="min-w-0"><p className="text-xs font-semibold text-brand-700">VERIFIKASI SPMB</p><h2 className="mt-1 text-lg font-bold text-ink">{decisionPrompt.next==='Ditolak'?'Alasan Penolakan Pendaftar':'Berkas / Perbaikan yang Harus Dilengkapi'}</h2><p className="mt-1 text-xs leading-5 text-muted">Catatan ini akan disimpan bersama keputusan verifikasi.</p></div>
           <button type="button" onClick={()=>setDecisionPrompt(null)} className="icon-button shrink-0" aria-label="Tutup"><X size={18}/></button>
