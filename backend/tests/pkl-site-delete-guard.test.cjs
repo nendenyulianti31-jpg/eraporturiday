@@ -307,7 +307,11 @@ test('former mentor retains read access to owned monitoring history without reta
 
   const saveStart = source.indexOf('function saveSIAKADRecord_(');
   const saveEnd = source.indexOf('\\nfunction ', saveStart + 10);
-  const save = source.slice(saveStart, saveEnd === -1 ? source.length : saveStart + 100000);
+  const save = source.slice(saveStart, saveEnd === -1 ? source.length : saveEnd);
   assert.match(save, /Boolean\\(previousTeacherUsername\\) && previousTeacherUsername === teacherUsername/);
   assert.match(save, /Guru hanya dapat memperbarui monitoring yang dibuat atau menjadi tanggung jawab akunnya sendiri/);
+
+  // Combined Guru Mapel + Kaprog accounts must use the same historical-owner
+  // read rule; an earlier narrower filter must not discard former-mentor rows.
+  assert.doesNotMatch(list, /roles\\.indexOf\\('GURU_MAPEL'\\) !== -1 && roles\\.indexOf\\('KAPROG'\\) !== -1[\\s\\S]*?access\\.key === 'hubin\\.monitorings'/);
 });
