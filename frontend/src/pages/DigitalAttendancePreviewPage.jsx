@@ -833,7 +833,7 @@ export default function DigitalAttendancePreviewPage() {
         <label className="attendance-date-control">
           <CalendarDays size={15}/>
           <span className="sr-only">Tanggal presensi</span>
-          <input type="date" value={date} onChange={(event) => setDate(event.target.value)}/>
+          <input type="date" value={date} onChange={(event) => setDate(event.target.value)} className="field-control min-h-10"/>
         </label>
         <button type="button" onClick={reloadMaster} disabled={masterLoading} className="button-secondary attendance-refresh inline-flex items-center gap-2"><RefreshCw size={15} className={masterLoading ? 'animate-spin' : ''}/>Muat master</button>
       </div>
@@ -856,8 +856,8 @@ export default function DigitalAttendancePreviewPage() {
         </div>
       )}
 
-      {error && <div role="alert" className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs leading-5 text-rose-700"><AlertCircle size={16} className="mt-0.5 shrink-0"/>{error}<button type="button" className="ml-auto" onClick={() => setError('')} aria-label="Tutup pesan"><XCircle size={15}/></button></div>}
-      {notice && <div role="status" className="flex items-start gap-2 rounded-xl border border-emerald-100 bg-emerald-50 px-3 py-2.5 text-xs leading-5 text-emerald-800"><CheckCircle2 size={16} className="mt-0.5 shrink-0"/>{notice}<button type="button" className="ml-auto" onClick={() => setNotice('')} aria-label="Tutup pemberitahuan"><XCircle size={15}/></button></div>}
+      {error && <div role="alert" className="alert alert--danger flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs leading-5 text-rose-700"><AlertCircle size={16} className="mt-0.5 shrink-0"/>{error}<button type="button" className="ml-auto" onClick={() => setError('')} aria-label="Tutup pesan"><XCircle size={15}/></button></div>}
+      {notice && <div role="status" className="alert alert--success flex items-start gap-2 rounded-xl border border-emerald-100 bg-emerald-50 px-3 py-2.5 text-xs leading-5 text-emerald-800"><CheckCircle2 size={16} className="mt-0.5 shrink-0"/>{notice}<button type="button" className="ml-auto" onClick={() => setNotice('')} aria-label="Tutup pemberitahuan"><XCircle size={15}/></button></div>}
 
       <div className="attendance-tabs flex gap-1 overflow-x-auto rounded-xl border border-line bg-slate-100 p-1" role="tablist" aria-label="Modul Presensi Digital">
         {(isAdminPreview ? adminNavItems : NAV_ITEMS).map((item) => {
