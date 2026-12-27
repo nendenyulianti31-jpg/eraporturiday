@@ -18,6 +18,7 @@ on:
     paths:
       - 'frontend/**'
       - 'backend/Code.gs'
+      - 'backend/tests/**'
       - '.github/workflows/preview-dependency-audit.yml'
   workflow_dispatch:
 
