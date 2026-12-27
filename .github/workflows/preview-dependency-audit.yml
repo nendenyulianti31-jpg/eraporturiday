@@ -45,6 +45,7 @@ jobs:
       # Keep this policy test in the audit preview branch to guard role regressions.
       - name: Test SIAKAD role policy authorization
         run: node --test ../backend/tests/siakad-module-policy.test.cjs
+      # Includes placement identity, monitoring history, and master-student safeguards.
       - name: Test PKL placement and history safeguards
         run: node --test ../backend/tests/pkl-site-delete-guard.test.cjs
       - name: Check duplicate Google Apps Script function declarations
