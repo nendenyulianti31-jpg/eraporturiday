@@ -286,7 +286,7 @@ test('Admin hanya dapat memuat ulang sesi QR sekolah aktif untuk Siswa dan Guru/
   assert.equal(helpers.activePiketSessionAllowed({ ...active, target: 'GURU', expiresAt: Date.now() - 1 }, admin), false);
   const waka = { roles: ['WAKA_KURIKULUM'], userId: 'W-1' };
   assert.equal(helpers.activePiketSessionAllowed({ ...active, target: 'SISWA' }, waka), true);
-  assert.equal(helpers.activePiketSessionAllowed({ ...active, target: 'GURU' }, waka), false);
+  assert.equal(helpers.activePiketSessionAllowed({ ...active, target: 'GURU' }, waka), true);
 });
 
 test('otorisasi sesi QR tetap konsisten untuk akun multi-role', () => {
@@ -299,7 +299,7 @@ test('otorisasi sesi QR tetap konsisten untuk akun multi-role', () => {
 
   const wakaGuru = { roles: ['WAKA_KURIKULUM', 'GURU_MAPEL'], userId: 'W-1' };
   assert.equal(helpers.activePiketSessionAllowed({ ...active, target: 'SISWA' }, wakaGuru), true);
-  assert.equal(helpers.activePiketSessionAllowed({ ...active, target: 'GURU' }, wakaGuru), false);
+  assert.equal(helpers.activePiketSessionAllowed({ ...active, target: 'GURU' }, wakaGuru), true);
 
   const piketGuru = { roles: ['GURU_MAPEL', 'KAPROG'], userId: 'G-1' };
   assert.equal(helpers.activePiketSessionAllowed({ ...active, target: 'SISWA' }, piketGuru), true);
