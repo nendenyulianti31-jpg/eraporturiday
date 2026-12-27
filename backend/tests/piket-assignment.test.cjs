@@ -556,3 +556,18 @@ test('PKL leave verification is restricted to Hubin and student-owned requests',
   assert.equal(canReview(pklRequest, ['WAKA_KESISWAAN', 'WAKA_KURIKULUM'], [], []), false);
   assert.equal(canReview({ ...pklRequest, personType: 'PEGAWAI' }, ['WAKASEK_HUBIN'], [], []), false);
 });
+
+
+test('PKL GPS coordinates reject missing values instead of coercing them to zero', () => {
+  const parseCoordinate = new Function(
+    'apiError_', extractFunction('requiredPresensiCoordinate_') + '; return requiredPresensiCoordinate_;'
+  )((code, message) => Object.assign(new Error(message), { code }));
+
+  assert.equal(parseCoordinate('0', -90, 90), 0);
+  assert.equal(parseCoordinate('0', -180, 180), 0);
+  for (const missing of [null, undefined, '']) {
+    assert.throws(() => parseCoordinate(missing, -90, 90), (error) => error.code === 'LOCATION_REQUIRED');
+  }
+  assert.throws(() => parseCoordinate('91', -90, 90), (error) => error.code === 'LOCATION_REQUIRED');
+  assert.throws(() => parseCoordinate('181', -180, 180), (error) => error.code === 'LOCATION_REQUIRED');
+});
