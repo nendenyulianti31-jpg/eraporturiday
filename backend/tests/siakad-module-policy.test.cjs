@@ -31,6 +31,20 @@ function createPolicyChecker() {
 
 const check = createPolicyChecker();
 
+function createAdminQrSessionValidator() {
+  const apiError = (code, message) => Object.assign(new Error(message), { code });
+  const requiredString = (value, label) => {
+    const result = String(value || '').trim();
+    if (!result) throw apiError('VALIDATION_ERROR', label + ' wajib diisi.');
+    return result;
+  };
+  const parsePayload = (row) => JSON.parse(row.payloadJson || '{}');
+  const nowIso = () => '2026-12-27T00:00:00.000Z';
+  return new Function('apiError_', 'requiredString_', 'parseSIAKADPayload_', 'nowIso_',
+    extractFunction('validateAdminPresensiQrSession_') + '; return validateAdminPresensiQrSession_;'
+  )(apiError, requiredString, parsePayload, nowIso);
+}
+
 function createPrintActions(rows, user) {
   const apiError = (code, message) => Object.assign(new Error(message), { code });
   const requireRole = (actor, allowed) => {
@@ -175,6 +189,52 @@ test('list presensi.sessions selalu membatasi Admin ke sesi QR sekolah yang masi
   assert.match(listing, /records = records\.filter\(function \(record\) \{\s*return isActiveStudentPiketSessionAllowed_\(record, user\);/);
 });
 
+test('Admin hanya dapat membuat QR sekolah Siswa/Guru dan hanya menutup sesi tanpa mengubah payload', () => {
+  const validate = createAdminQrSessionValidator();
+  for (const target of ['SISWA', 'GURU']) {
+    const record = {
+      id: 'SES-' + target, sessionId: 'SES-' + target, target, nonce: 'a'.repeat(32),
+      action: 'MASUK', status: 'AKTIF', classId: 'SHOULD-STRIP', subjectId: 'SHOULD-STRIP',
+      partnerName: 'SHOULD-STRIP', createdBy: 'spoofed', createdAt: 'spoofed', expiresAt: 1
+    };
+    validate(record, null, { userId: 'ADMIN-1' });
+    assert.equal(record.target, target);
+    assert.equal(record.createdBy, 'ADMIN-1');
+    assert.equal(record.status, 'AKTIF');
+    assert.equal(record.classId, undefined);
+    assert.equal(record.subjectId, undefined);
+    assert.equal(record.partnerName, undefined);
+    assert.ok(record.expiresAt > Date.now());
+  }
+
+  for (const target of ['MAPEL', 'PKL', 'DINAS', 'UNKNOWN']) {
+    assert.throws(() => validate({
+      id: 'SES-X', sessionId: 'SES-X', target, nonce: 'b'.repeat(32),
+      action: 'MASUK', status: 'AKTIF'
+    }, null, { userId: 'ADMIN-1' }), (error) => error.code === 'FORBIDDEN');
+  }
+
+  const previous = {
+    id: 'SES-CLOSE', sessionId: 'SES-CLOSE', target: 'SISWA', nonce: 'c'.repeat(32),
+    action: 'MASUK', status: 'AKTIF', createdBy: 'TEACHER-1',
+    createdAt: '2026-12-27T00:00:00.000Z', expiresAt: Date.now() + 60000
+  };
+  const closing = { ...previous, status: 'DITUTUP', closedAt: 'client-value' };
+  validate(closing, { payloadJson: JSON.stringify(previous) }, { userId: 'ADMIN-1' });
+  assert.equal(closing.status, 'DITUTUP');
+  assert.equal(closing.closedAt, '2026-12-27T00:00:00.000Z');
+
+  assert.throws(() => validate({ ...previous, target: 'MAPEL', status: 'DITUTUP' },
+    { payloadJson: JSON.stringify({ ...previous, target: 'MAPEL' }) }, { userId: 'ADMIN-1' }),
+    (error) => error.code === 'FORBIDDEN');
+  assert.throws(() => validate({ ...previous, nonce: 'd'.repeat(32), status: 'DITUTUP' },
+    { payloadJson: JSON.stringify(previous) }, { userId: 'ADMIN-1' }),
+    (error) => error.code === 'FORBIDDEN');
+  assert.throws(() => validate({ ...previous, status: 'AKTIF' },
+    { payloadJson: JSON.stringify(previous) }, { userId: 'ADMIN-1' }),
+    (error) => error.code === 'FORBIDDEN');
+});
+
 test('Admin hanya dapat memuat ulang sesi QR sekolah aktif untuk Siswa dan Guru/Pegawai', () => {
   const helpers = createScopedHelpers([]);
   const admin = { roles: ['ADMIN'], userId: 'A-1' };
@@ -207,6 +267,7 @@ test('Admin hanya dapat mengelola konfigurasi dan sesi QR, bukan data operasiona
     }
     assert.doesNotThrow(() => check('presensi.config', user, 'update'));
     assert.doesNotThrow(() => check('presensi.sessions', user, 'create'));
+    assert.throws(() => check('presensi.sessions', user, 'delete'), (error) => error && error.code === 'FORBIDDEN');
     for (const moduleKey of ['presensi.piketAssignments', 'presensi.pklSites', 'presensi.requests', 'presensi.audit', 'presensi.records']) {
       assert.throws(
         () => check(moduleKey, user, 'read'),
@@ -215,6 +276,14 @@ test('Admin hanya dapat mengelola konfigurasi dan sesi QR, bukan data operasiona
       );
     }
   }
+});
+
+test('Admin QR session validation is enforced on save and delete is deny-by-default', () => {
+  const save = extractFunction('saveSIAKADRecord_');
+  const remove = extractFunction('deleteSIAKADRecord_');
+  assert.match(save, /access\.key === 'presensi\.sessions' && isAdmin\)\s*\{\s*validateAdminPresensiQrSession_\(record, existing, user\);/);
+  assert.match(remove, /if \(access\.key === 'presensi\.sessions'\)\s*\{\s*throw apiError_\('FORBIDDEN'/);
+  assert.match(source, /'presensi\.sessions': \{[^\n]*delete: \[\] \}/);
 });
 
 test('izin create dan update dievaluasi terpisah dengan fallback kompatibilitas write', () => {
