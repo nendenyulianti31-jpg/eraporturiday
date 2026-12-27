@@ -57,6 +57,25 @@ export default function ConfirmActionModal({
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
 
+    function getFocusableItems() {
+      const panel = panelRef.current;
+      if (!panel) return [];
+      return [...panel.querySelectorAll(
+        'a[href], area[href], button:not(:disabled), input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])'
+      )].filter((item) =>
+        item.getAttribute('aria-hidden') !== 'true' &&
+        !item.closest('[aria-hidden="true"], [inert]') &&
+        item.getAttribute('tabindex') !== '-1' &&
+        !item.hasAttribute('disabled') &&
+        item.getClientRects().length > 0
+      );
+    }
+
+    const focusFrame = window.requestAnimationFrame(() => {
+      const target = cancelRef.current || getFocusableItems()[0] || panelRef.current;
+      target?.focus();
+    });
+
     const handleKeyDown = (event) => {
       if (event.key === 'Escape' && !busyRef.current) {
         event.preventDefault();
@@ -64,12 +83,22 @@ export default function ConfirmActionModal({
         return;
       }
       if (event.key !== 'Tab' || !panelRef.current) return;
-      const items = [...panelRef.current.querySelectorAll('button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])')]
-        .filter((item) => item.getAttribute('aria-hidden') !== 'true');
-      if (!items.length) return;
+
+      const items = getFocusableItems();
+      if (!items.length) {
+        event.preventDefault();
+        panelRef.current.focus();
+        return;
+      }
+
       const first = items[0];
       const last = items[items.length - 1];
-      if (event.shiftKey && document.activeElement === first) {
+      const activeIsInside = panelRef.current.contains(document.activeElement);
+
+      if (!activeIsInside) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      } else if (event.shiftKey && document.activeElement === first) {
         event.preventDefault();
         last.focus();
       } else if (!event.shiftKey && document.activeElement === last) {
@@ -80,9 +109,10 @@ export default function ConfirmActionModal({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => {
+      window.cancelAnimationFrame(focusFrame);
       document.body.style.overflow = previousOverflow;
       window.removeEventListener('keydown', handleKeyDown);
-      previous?.focus?.();
+      if (previous instanceof HTMLElement && previous.isConnected) previous.focus();
     };
   }, [open]);
 
@@ -104,6 +134,7 @@ export default function ConfirmActionModal({
         ref={panelRef}
         role="alertdialog"
         aria-modal="true"
+        tabIndex="-1"
         aria-labelledby={titleId}
         aria-describedby={description ? descriptionId : undefined}
         inert={closing}
