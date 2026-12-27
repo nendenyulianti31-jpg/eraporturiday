@@ -34,7 +34,7 @@ function FieldControl({ field, value, onChange, choices = [] }) {
             }));
             onChange(field.multiple ? files : (files[0] || null));
           }}
-          className="field-control file:mr-3 file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-brand-700"
+          className="field-control form-control file:mr-3 file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-brand-700"
           aria-label={field.label}
         />
         {value && (Array.isArray(value) ? value.length > 0 : value.name) && (
@@ -89,7 +89,7 @@ function FieldControl({ field, value, onChange, choices = [] }) {
   }
   if (field.type === 'select') {
     return (
-      <select value={value ?? ''} onChange={(event) => onChange(event.target.value)} required={field.required} className="field-control form-control">
+      <select value={value ?? ''} onChange={(event) => onChange(event.target.value)} required={field.required} className="field-control form-select">
         {field.allowEmpty && <option value="">Tidak ditentukan</option>}
         {!field.allowEmpty && <option value="">Pilih {field.label.toLowerCase()}</option>}
         {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
