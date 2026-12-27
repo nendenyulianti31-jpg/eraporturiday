@@ -289,35 +289,56 @@ function FieldInput({ label, value, onChange, type = 'text', options, placeholde
 
 function DetailModal({ title, subtitle, children, onClose, footer }) {
   const panelRef = useRef(null);
+  const onCloseRef = useRef(onClose);
   const titleId = useId();
+
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
     const previousFocus = document.activeElement;
     document.body.style.overflow = 'hidden';
     const panel = panelRef.current;
-    const firstFocusable = panel?.querySelector('button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [href], [tabindex]:not([tabindex="-1"])');
-    firstFocusable?.focus();
+
+    function getFocusableItems() {
+      if (!panel) return [];
+      return [...panel.querySelectorAll(
+        'a[href], area[href], button:not(:disabled), input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])'
+      )].filter((item) =>
+        item.getAttribute('aria-hidden') !== 'true' &&
+        !item.closest('[aria-hidden="true"], [inert]') &&
+        item.getAttribute('tabindex') !== '-1' &&
+        !item.hasAttribute('disabled') &&
+        item.getClientRects().length > 0
+      );
+    }
+
+    (getFocusableItems()[0] || panel)?.focus();
 
     function handleKeyDown(event) {
       if (event.key === 'Escape') {
         event.preventDefault();
-        onClose();
+        onCloseRef.current?.();
         return;
       }
       if (event.key !== 'Tab' || !panel) return;
-      const items = [...panel.querySelectorAll('button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [href], [tabindex]:not([tabindex="-1"])')]
-        .filter((item) => item.getAttribute('aria-hidden') !== 'true');
+      const items = getFocusableItems();
       if (!items.length) {
         event.preventDefault();
+        panel.focus();
         return;
       }
+
       const first = items[0];
       const last = items[items.length - 1];
-      if (event.shiftKey && (document.activeElement === first || !panel.contains(document.activeElement))) {
+      const activeIsInside = panel.contains(document.activeElement);
+      if (!activeIsInside) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      } else if (event.shiftKey && document.activeElement === first) {
         event.preventDefault();
         last.focus();
-      } else if (!event.shiftKey && (document.activeElement === last || !panel.contains(document.activeElement))) {
+      } else if (!event.shiftKey && document.activeElement === last) {
         event.preventDefault();
         first.focus();
       }
@@ -327,13 +348,13 @@ function DetailModal({ title, subtitle, children, onClose, footer }) {
     return () => {
       document.body.style.overflow = previousOverflow;
       window.removeEventListener('keydown', handleKeyDown);
-      if (previousFocus && typeof previousFocus.focus === 'function') previousFocus.focus();
+      if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus();
     };
-  }, [onClose]);
+  }, []);
 
   return (
     <div className="modal-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <section ref={panelRef} role="dialog" aria-modal="true" aria-labelledby={titleId} className="modal-panel modal-panel-enter">
+      <section ref={panelRef} role="dialog" aria-modal="true" tabIndex="-1" aria-labelledby={titleId} className="modal-panel modal-panel-enter">
         <header className="modal-header">
           <div className="min-w-0"><h2 id={titleId} className="text-lg font-bold text-ink">{title}</h2>{subtitle && <p className="mt-1 text-sm text-muted">{subtitle}</p>}</div>
           <button type="button" onClick={onClose} className="icon-button" aria-label="Tutup"><X size={18}/></button>
