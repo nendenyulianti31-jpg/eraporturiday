@@ -189,3 +189,35 @@ Matriks berikut mengubah inventaris UI menjadi batas kewenangan awal. Isinya han
 6. **Belum ada izin cetak/ekspor generik di `SIAKAD_MODULE_ACCESS`.** Sebelum mengubah backend, setiap handler perlu dikaitkan ke dataset/aksi spesifik dan pengujian akses negatif.
 
 **Status:** matriks Cetak/Ekspor ini bersifat sementara dan berbasis inventaris komponen UI yang tercatat di audit. Aksi yang tidak teridentifikasi ditulis “tidak ada yang teridentifikasi”, bukan berarti telah dibuktikan tidak ada di seluruh aplikasi. Belum ada perubahan backend atau deployment.
+
+## Audit lanjutan: jalur data Cetak/Ekspor dan otorisasi server
+
+Pemeriksaan dilakukan pada backend/Code.gs serta halaman frontend di branch Preview. Temuan berikut membedakan kontrol yang sudah terbukti dari ketidaksesuaian yang perlu diputuskan sebelum perbaikan kode.
+
+### Jalur data yang sudah terverifikasi
+
+| Fitur / halaman | Jalur data / endpoint | Pemeriksaan server yang ditemukan | Catatan |
+|---|---|---|---|
+| Cetak rapor Wali Kelas | homeroom.report.get → getStudentReport_ → requireHomeroomStudent_ | Wali Kelas wajib memiliki kelas dan siswa yang diminta harus berada pada kelas binaannya | Cakupan record diperiksa ulang di server sebelum data rapor dibentuk. |
+| Pratinjau rapor Guru Mapel | teacher.report.preview → getTeacherStudentReport_ → requireTeacherAssignment_ | Memeriksa penugasan guru, siswa aktif, kelas aktif, serta keanggotaan kelas/kelompok mapel pilihan | Pembatasan dilakukan di backend; bukan hanya filter UI. |
+| Ekspor/cetak data modul SIAKAD | siakad.records.list → listSIAKADRecords_ | getSIAKADModulePolicy_(..., 'read') memeriksa hak baca; fungsi juga menerapkan scope khusus Kaprog, Guru Mapel, Siswa, presensi, dan penugasan tertentu | CSV pada halaman role dibuat di browser dari data yang sudah dimuat. Keamanan bergantung pada endpoint baca dan filter server tersebut. |
+| Ekspor Dapodik | operator.dapodik.snapshot → getOperatorDapodikSnapshot_ | Dispatcher mewajibkan role ADMIN sebelum membuat snapshot | Kode backend saat ini tidak memiliki role ID OPERATOR_DAPODIK terpisah. Halaman Operator Dapodik beroperasi dengan otorisasi ADMIN. |
+| Data siswa/GTK Bendahara | bendahara.students.list dan bendahara.gtk.list | Dispatcher hanya mengizinkan ADMIN dan BENDAHARA | Ada ketidaksesuaian dengan matriks bendahara.finance / bendahara.payroll yang juga mencantumkan KEPALA_SEKOLAH sebagai pembaca. Perlu dipastikan apakah Kepala Sekolah memang harus melihat daftar siswa/GTK pada halaman Bendahara, atau hanya ringkasan/rekap keuangan. Jangan longgarkan endpoint sebelum keputusan ini jelas. |
+| Ekspor data Staf TU | stafftu.students.list, stafftu.gtk.list, dan daftar modul siakad.records.list | Endpoint siswa/GTK membatasi role ke Admin, Staf TU, dan Kepala TU; daftar record mengikuti kebijakan baca modul | staffTuListStudents_ mengembalikan profil siswa yang cukup lengkap. Ekspor harus tetap berada pada konteks tugas administrasi TU; jangan gunakan endpoint ini sebagai sumber ekspor lintas role. |
+| Cetak surat Kepala TU | Data surat dibaca dari modul kepalatu.workspace / stafftu.letters dan dicetak dari halaman | Hak baca modul diperiksa melalui endpoint daftar record; atribut kop surat memakai endpoint unggah khusus dengan role Admin/Kepala TU | Audit lanjutan masih perlu memastikan field sensitif yang dibawa ke halaman surat dan apakah dokumen final punya pemeriksaan status/tanda tangan sebelum dicetak. |
+| Slip gaji/kuitansi Bendahara | Data payroll/receipt dimuat di halaman Bendahara; dokumen dicetak melalui popup browser | Akses halaman dan data dasarnya bergantung pada endpoint Bendahara dan record finance/payroll | Fungsi cetak di browser bukan lapisan otorisasi. Validasi status pembayaran dan kelayakan dokumen perlu dipastikan pada sumber record sebelum tombol cetak diaktifkan. |
+
+### Temuan dan risiko yang harus ditindaklanjuti
+
+1. **Pemetaan Operator Dapodik perlu diluruskan.** APP.ROLES hanya memuat ADMIN, bukan OPERATOR_DAPODIK. operator.dapodik.snapshot juga hanya menerima ADMIN. Jika Operator Dapodik memang akun terpisah secara kebijakan sekolah, diperlukan keputusan eksplisit apakah ia menjadi role baru atau tetap akun Admin yang menggunakan halaman Operator. Audit ini tidak mengubah model role.
+2. **Hak baca Kepala Sekolah pada modul Bendahara belum konsisten di semua endpoint.** Matriks SIAKAD_MODULE_ACCESS memberi KEPALA_SEKOLAH hak baca bendahara.finance dan bendahara.payroll, tetapi endpoint daftar siswa dan GTK khusus Bendahara menolak role tersebut. Tentukan kebutuhan data minimum Kepala Sekolah sebelum memperbaiki izin; jangan memberinya seluruh daftar pegawai/siswa secara otomatis.
+3. **Ekspor CSV umumnya berjalan di browser.** Ini dapat diterima hanya jika data yang dikirim oleh endpoint sudah dibatasi sesuai role, scope, dan kebutuhan kolom. Tombol ekspor, filter tabel, dan array yang sedang tampil bukan kontrol keamanan.
+4. **Cetak rapor memiliki pemeriksaan kepemilikan server yang jelas.** Rute Wali Kelas dan Guru Mapel memvalidasi kelas binaan atau penugasan sebelum membentuk payload laporan.
+5. **Cetak payroll, kuitansi, dan surat tetap memerlukan audit status per record.** Fungsi window.open, window.print, atau pembuatan dokumen lokal tidak dapat menggantikan pemeriksaan status, pemilik, dan hak akses pada saat data diambil.
+6. **Ekspor Guru BK perlu dipisahkan per jenis data.** UI menyediakan ekspor pembinaan, poin, dan rekomendasi peringatan; catatan konseling ditandai rahasia dan tidak boleh masuk ekspor umum. Perlu uji negatif untuk memastikan bk.counseling tidak dapat diminta melalui role lain atau disisipkan ke dataset ekspor.
+
+### Status tahap ini
+
+- Audit kode dilakukan pada branch Preview; belum ada perubahan pada backend/Code.gs.
+- Belum ada perubahan perilaku aplikasi, belum ada deployment Vercel/GAS, dan Production tidak disentuh.
+- Ketidaksesuaian hak baca Bendahara/Kepala Sekolah dan pemetaan Operator Dapodik dicatat sebagai keputusan kebijakan, bukan diperbaiki dengan asumsi.
