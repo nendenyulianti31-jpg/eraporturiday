@@ -201,7 +201,7 @@ export default function StudentAccountsPreview({ students = [], classes = [], us
         <form onSubmit={provisionAccounts} className="w-full max-w-md overflow-hidden rounded-2xl border border-line bg-white shadow-2xl">
           <header className="flex items-center justify-between border-b border-line px-5 py-4"><div><h3 className="text-base font-bold text-ink">Buat akun siswa</h3><p className="mt-1 text-xs text-muted">{readyRows.length} siswa siap diproses.</p></div><button type="button" className="icon-button" onClick={() => setCreateModal(false)} disabled={saving} aria-label="Tutup"><X size={18}/></button></header>
           <div className="space-y-3 p-5">
-            <label className="block"><span className="form-label">Password awal bersama *</span><input type="password" autoComplete="new-password" minLength={8} required value={initialPassword} onChange={(event) => setInitialPassword(event.target.value)} className="field-control min-h-11" placeholder="Minimal 8 karakter"/></label>
+            <label className="block"><span className="form-label">Password awal bersama *</span><input type="password" autoComplete="new-password" minLength={8} required value={initialPassword} onChange={(event) => setInitialPassword(event.target.value)} className="field-control min-h-11 form-control" placeholder="Minimal 8 karakter"/></label>
             <p className="rounded-xl bg-canvas p-3 text-xs leading-5 text-muted">Username setiap siswa adalah NIS. Password di-hash sebelum berhasil disimpan; nilai teks password tidak disimpan sebagai data akun. Semua siswa wajib mengganti password saat login pertama.</p>
             {error && <p role="alert" className="text-xs text-rose-700">{error}</p>}
           </div>
