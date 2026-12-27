@@ -835,36 +835,37 @@ export default function BendaharaPage() {
     if (!payment || payment.status !== 'Menunggu Verifikasi') {
       notify('Transaksi ini sudah pernah diproses.');
       setDetail(null);
-      return;
+      return false;
     }
     const bill = bills.find((item) => item.id === payment.billId);
     if (approved && (!bill || Number(payment.amount) > remainingAmount(bill))) {
       notify('Pembayaran tidak dapat disetujui karena sisa tagihan sudah berubah.');
       setDetail(null);
-      return;
+      return false;
     }
     const reason = approved ? '' : (rejectionReason.trim() || 'Bukti atau referensi belum sesuai');
     const paymentResult = await setPayments((current) => current.map((item) => item.id === payment.id
       ? { ...item, status: approved ? 'Terverifikasi' : 'Ditolak', decisionNote: reason, verifiedAt: approved ? todayISO() : '' }
       : item));
-    if (!paymentResult?.ok) return;
+    if (!paymentResult?.ok) return false;
     if (approved) {
       const billResult = await setBills((current) => current.map((item) => item.id === payment.billId
         ? { ...item, paidAmount: Math.min(Number(item.amount || 0), Number(item.paidAmount || 0) + Number(payment.amount || 0)) }
         : item));
-      if (!billResult?.ok) return;
+      if (!billResult?.ok) return false;
       const receiptResult = await setReceipts((current) => current.some((item) => item.paymentId === payment.id) ? current : [{
         id: 'KWT-' + String(payment.date || todayISO()).slice(0, 4) + '-' + String(Date.now()).slice(-6),
         paymentId: payment.id, billId: payment.billId, student: payment.student, nis: payment.nis,
         className: payment.className, item: payment.item, amount: Number(payment.amount || 0),
         date: payment.date, method: payment.method
       }, ...current]);
-      if (!receiptResult?.ok) return;
+      if (!receiptResult?.ok) return false;
       notify('Pembayaran disetujui. Saldo tagihan diperbarui dan kuitansi diterbitkan.');
     } else {
       notify('Pembayaran ditolak. Tagihan tetap memiliki sisa yang harus dibayar.');
     }
     setDetail(null);
+    return true;
   }
 
   async function submitActionDialog() {
@@ -875,7 +876,7 @@ export default function BendaharaPage() {
     if (action === 'attendance') saved = await decideAttendance(payload.row, payload.decision, actionForm.note);
     if (action === 'payroll') saved = await markPayrollPaid(payload, actionForm.method, actionForm.date);
     if (action === 'receipt') saved = await markReceiptSigned(payload);
-    if (action === 'reject-payment') { await decidePayment(payload, false, actionForm.note); saved = true; }
+    if (action === 'reject-payment') saved = await decidePayment(payload, false, actionForm.note);
     setActionBusy(false);
     if (saved) setActionDialog(null);
   }
