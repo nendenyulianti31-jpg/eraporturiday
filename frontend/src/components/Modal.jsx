@@ -56,14 +56,14 @@ function FieldControl({ field, value, onChange, choices = [] }) {
   if (field.type === 'multicheck') {
     const selected = Array.isArray(value) ? value : [];
     return (
-      <div className="rounded-xl border border-line p-3">
+      <div className="rz-well p-3">
         <p className="mb-2 text-xs font-semibold text-muted">{field.label}</p>
         <div className="grid gap-2 sm:grid-cols-2">
           {options.map((option) => (
             <label key={option.value} className="rz-check-card flex items-center text-sm text-ink">
               <input type="checkbox" checked={selected.includes(option.value)} onChange={(event) => {
                 onChange(event.target.checked ? [...selected, option.value] : selected.filter((item) => item !== option.value));
-              }} className="h-4 w-4 rounded border-line text-brand-600 focus:ring-brand-500" />
+              }} className="form-check-input h-4 w-4 rounded border-line text-brand-600 focus:ring-brand-500" />
               {option.label}
             </label>
           ))}
@@ -82,14 +82,14 @@ function FieldControl({ field, value, onChange, choices = [] }) {
         onChange={(event) => onChange(event.target.value.replace(/[^0-9]/g, ''))}
         required={field.required}
         placeholder={field.placeholder || '0'}
-        className="field-control"
+        className="field-control form-control"
         aria-label={field.label}
       />
     );
   }
   if (field.type === 'select') {
     return (
-      <select value={value ?? ''} onChange={(event) => onChange(event.target.value)} required={field.required} className="field-control">
+      <select value={value ?? ''} onChange={(event) => onChange(event.target.value)} required={field.required} className="field-control form-control">
         {field.allowEmpty && <option value="">Tidak ditentukan</option>}
         {!field.allowEmpty && <option value="">Pilih {field.label.toLowerCase()}</option>}
         {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
@@ -97,7 +97,7 @@ function FieldControl({ field, value, onChange, choices = [] }) {
     );
   }
   if (field.type === 'textarea') {
-    return <textarea value={value ?? ''} onChange={(event) => onChange(event.target.value)} required={field.required} rows={3} className="field-control min-h-24 resize-y" />;
+    return <textarea value={value ?? ''} onChange={(event) => onChange(event.target.value)} required={field.required} rows={3} className="field-control form-control min-h-24 resize-y" />;
   }
   return (
     <input
@@ -107,7 +107,7 @@ function FieldControl({ field, value, onChange, choices = [] }) {
       required={field.required}
       min={field.min}
       max={field.max}
-      className="field-control"
+      className="field-control form-control"
     />
   );
 }
@@ -210,7 +210,7 @@ export default function Modal({ title, description, fields, record, choices = {}
                 ].filter(Boolean).join(' ')}
               >
                 {field.type !== 'checkbox' && field.type !== 'multicheck' && (
-                  <label className="modal-field-label">{field.label}{field.required ? ' *' : ''}</label>
+                  <label className="modal-field-label form-label">{field.label}{field.required ? ' *' : ''}</label>
                 )}
                 <FieldControl
                   field={field}
@@ -252,11 +252,11 @@ export default function Modal({ title, description, fields, record, choices = {}
             ))}
             {extra}
           </div>
-          {formError && <p role="alert" className="mt-4 rounded-lg border border-red-100 bg-red-50 px-3 py-2.5 text-sm text-red-700">{formError}</p>}
+          {formError && <p role="alert" className="alert alert--danger mt-4 px-3 py-2.5 text-sm">{formError}</p>}
         </div>
         <div className="modal-footer">
-          <button type="button" onClick={onClose} disabled={busy || submitting} className="button-secondary">Batal</button>
-          <button type="submit" disabled={busy || submitting} className="button-primary">{busy || submitting ? 'Menyimpan…' : submitLabel}</button>
+          <button type="button" onClick={onClose} disabled={busy || submitting} className="button-secondary btn btn-outline-secondary">Batal</button>
+          <button type="submit" disabled={busy || submitting} className="button-primary btn btn-primary">{busy || submitting ? 'Menyimpan…' : submitLabel}</button>
         </div>
       </form>
     </div>,
