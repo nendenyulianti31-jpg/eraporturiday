@@ -241,7 +241,7 @@ function formatDate(value) {
 }
 
 function StatusPill({ value }) {
-  return <span className={'inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold ' + (STATUS_TONES[value] || 'bg-slate-100 text-slate-600')}>{value || '—'}</span>;
+  return <span className={'badge rz-badge-soft inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold ' + (STATUS_TONES[value] || 'bg-slate-100 text-slate-600')}>{value || '—'}</span>;
 }
 
 function StatCard({ label, value, helper, icon: Icon, tone = 'blue' }) {
