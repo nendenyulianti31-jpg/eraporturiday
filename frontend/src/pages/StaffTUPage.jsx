@@ -277,7 +277,7 @@ function FieldInput({ label, value, onChange, type = 'text', options, placeholde
     <label className="block min-w-0">
       <span className="mb-1.5 block text-xs font-semibold text-slate-600">{label}</span>
       {options ? (
-        <select value={value} onChange={(event) => onChange(event.target.value)} className="field-control min-h-10">
+        <select value={value} onChange={(event) => onChange(event.target.value)} className="field-control form-select min-h-10">
           {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
         </select>
       ) : (
@@ -963,7 +963,7 @@ export default function StaffTUPage() {
         <div className="rounded-2xl border border-line bg-white p-4 shadow-sm">
           <div className="mb-3 grid gap-2 sm:grid-cols-[180px_180px_1fr]">
             <label className="block"><span className="form-label">Bulan rekap</span><input type="month" value={attendanceMonth} onChange={(event) => setAttendanceMonth(event.target.value)} className="field-control min-h-10"/></label>
-            <label className="block"><span className="form-label">Kategori</span><select value={attendanceCategory} onChange={(event) => setAttendanceCategory(event.target.value)} className="field-control min-h-10"><option>Semua</option><option>Siswa</option><option>Guru</option><option>Staf</option></select></label>
+            <label className="block"><span className="form-label">Kategori</span><select value={attendanceCategory} onChange={(event) => setAttendanceCategory(event.target.value)} className="field-control form-select min-h-10"><option>Semua</option><option>Siswa</option><option>Guru</option><option>Staf</option></select></label>
             {searchBar('Cari nama, kelas, status, atau sumber...')}
           </div>
           <TableWrap><thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr>{['Tanggal','Nama','Kategori','Kelas / Unit','Keterangan','Jam','Sumber'].map((x) => <th key={x} className="px-4 py-3">{x}</th>)}</tr></thead>
