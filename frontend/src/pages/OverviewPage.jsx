@@ -51,12 +51,12 @@ function MetricCard({ icon: Icon, label, value, hint, tone = 'blue' }) {
           <p className="rz-kpi-num">
             <AnimatedNumber value={value} fallback={value === null || value === undefined ? '—' : String(value)} />
           </p>
+          <p className="rz-card-sub whitespace-normal break-words">{hint}</p>
         </div>
       </div>
       <span className={`rz-kpi-circle ${iconTone}`}>
         <Icon size={19} strokeWidth={1.9} />
       </span>
-      <p className="rz-card-sub min-w-0 whitespace-normal break-words">{hint}</p>
     </section>
   );
 }
