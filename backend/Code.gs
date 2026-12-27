@@ -2453,6 +2453,33 @@ function updateUser_(data, actor) {
     const disablingAccount = toBoolean_(current.isActive) && !toBoolean_(next.isActive);
     const removingTeacherRole = currentRoles.indexOf('GURU_MAPEL') !== -1 && nextRoles.indexOf('GURU_MAPEL') === -1;
     const removingHomeroomRole = currentRoles.indexOf('WALI_KELAS') !== -1 && nextRoles.indexOf('WALI_KELAS') === -1;
+    const changingUsername = String(current.username || '').trim().toLowerCase() !==
+      String(next.username || '').trim().toLowerCase();
+    const activeHubinMentorAssignments = getRows_('DataSIAKAD').filter(function (row) {
+      if (String(row.moduleKey || '') !== 'hubin.mentorAssignments') return false;
+      const assignment = parseSIAKADPayload_(row);
+      return String(assignment.teacherUserId || '').trim() === userId &&
+        String(assignment.status || '') === 'Aktif';
+    });
+    const legacyHubinIdentityReferences = changingUsername && getRows_('DataSIAKAD').some(function (row) {
+      const moduleKey = String(row.moduleKey || '');
+      if (['hubin.mentorAssignments', 'hubin.monitorings', 'presensi.piketAssignments'].indexOf(moduleKey) === -1) return false;
+      const record = parseSIAKADPayload_(row);
+      const recordUserId = String(
+        moduleKey === 'hubin.monitorings' ? record.teacherUserId : record.teacherUserId
+      ).trim();
+      const recordUsername = String(
+        moduleKey === 'hubin.monitorings' ? record.teacherUsername : record.username
+      ).trim().toLowerCase();
+      return !recordUserId && recordUsername &&
+        recordUsername === String(current.username || '').trim().toLowerCase();
+    });
+    if (legacyHubinIdentityReferences) {
+      throw apiError_('CONFLICT', 'Username tidak dapat diubah karena masih menjadi identitas pada penugasan atau riwayat PKL lama. Migrasikan referensi akun lama terlebih dahulu agar riwayat tetap terhubung.');
+    }
+    if ((disablingAccount || removingTeacherRole) && activeHubinMentorAssignments.length) {
+      throw apiError_('CONFLICT', 'Akun masih memiliki ' + activeHubinMentorAssignments.length + ' penugasan guru pembimbing PKL aktif. Cabut penugasan Hubin terlebih dahulu sebelum menonaktifkan akun atau menghapus role Guru Mapel.');
+    }
     if (disablingAccount || removingTeacherRole || removingHomeroomRole) {
       const activeTerm = getActiveTerm_({});
       const activeTeacherAssignments = getRows_('Pengampu').filter(function (assignment) {
