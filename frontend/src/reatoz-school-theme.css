@@ -592,6 +592,13 @@ table tbody td {
   border-color: var(--rz-brand);
   box-shadow: 0 0 0 .2rem var(--bs-focus-ring-color);
 }
+.rz-form-checkbox {
+  accent-color: var(--rz-brand);
+}
+.rz-form-checkbox:focus-visible {
+  outline: 2px solid var(--rz-brand-light);
+  outline-offset: 2px;
+}
 .modal-content .alert--danger,
 .modal-content .alert[role="alert"] {
   border-color: color-mix(in srgb, var(--bs-danger) 28%, var(--bs-border-color));
