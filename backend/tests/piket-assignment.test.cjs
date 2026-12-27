@@ -113,6 +113,24 @@ function createSessionLookup(fixture) {
   };
 }
 
+test('PKL placement NIS lookup rejects duplicate master student identities', () => {
+  const findUniqueStudentByNis = new Function(
+    'getRows_', 'apiError_', extractFunction('findUniqueStudentByNis_') +
+      '; return findUniqueStudentByNis_;'
+  )(
+    () => [
+      { nis: 'NIS-001', fullName: 'Siswa Satu' },
+      { nis: ' nis-001 ', fullName: 'Siswa Duplikat' }
+    ],
+    (code, message) => Object.assign(new Error(message), { code })
+  );
+
+  assert.throws(
+    () => findUniqueStudentByNis('NIS-001'),
+    (error) => error && error.code === 'DATA_INCONSISTENT'
+  );
+});
+
 test('PKL placement duplicate guard recognizes legacy active statuses and excludes the current record', () => {
   const placements = [
     { id: 'legacy-active', nis: 'NIS-001', status: 'Aktif' },
