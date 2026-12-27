@@ -118,7 +118,12 @@ export default function Modal({ title, description, fields, record, choices = {}
   const [submitting, setSubmitting] = useState(false);
   const panelRef = useRef(null);
   const submittingRef = useRef(false);
+  const onCloseRef = useRef(onClose);
+  const busyRef = useRef(busy);
   const titleId = useId();
+
+  onCloseRef.current = onClose;
+  busyRef.current = busy;
   const descriptionId = useId();
   const fieldsKey = fields.map((field) => field.name + ':' + (field.type || 'text')).join('|');
   const recordKey = JSON.stringify(record || {});
@@ -130,29 +135,54 @@ export default function Modal({ title, description, fields, record, choices = {}
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
+    const previouslyFocused = document.activeElement;
     document.body.style.overflow = 'hidden';
     const panel = panelRef.current;
-    const focusable = panel?.querySelector('input:not([type="hidden"]), select, textarea, button');
-    focusable?.focus();
+
+    function getFocusableItems() {
+      if (!panel) return [];
+      return [...panel.querySelectorAll(
+        'a[href], area[href], button:not(:disabled), input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])'
+      )].filter((item) =>
+        item.getAttribute('aria-hidden') !== 'true' &&
+        !item.closest('[aria-hidden="true"], [inert]') &&
+        item.getAttribute('tabindex') !== '-1' &&
+        !item.hasAttribute('disabled') &&
+        item.getClientRects().length > 0
+      );
+    }
+
+    const firstFocusable = getFocusableItems()[0];
+    (firstFocusable || panel)?.focus();
 
     function onKeyDown(event) {
-      if (event.key === 'Escape' && !busy && !submittingRef.current) {
+      if (event.key === 'Escape' && !busyRef.current && !submittingRef.current) {
         event.preventDefault();
-        onClose();
+        onCloseRef.current?.();
+        return;
       }
-      if (event.key === 'Tab' && panel) {
-        const items = [...panel.querySelectorAll('button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [href], [tabindex]:not([tabindex="-1"])')]
-          .filter((item) => item.getAttribute('aria-hidden') !== 'true');
-        if (!items.length) return;
-        const first = items[0];
-        const last = items[items.length - 1];
-        if (event.shiftKey && document.activeElement === first) {
-          event.preventDefault();
-          last.focus();
-        } else if (!event.shiftKey && document.activeElement === last) {
-          event.preventDefault();
-          first.focus();
-        }
+
+      if (event.key !== 'Tab' || !panel) return;
+      const items = getFocusableItems();
+      if (!items.length) {
+        event.preventDefault();
+        panel.focus();
+        return;
+      }
+
+      const first = items[0];
+      const last = items[items.length - 1];
+      const activeIsInside = panel.contains(document.activeElement);
+
+      if (!activeIsInside) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      } else if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
       }
     }
 
@@ -160,8 +190,11 @@ export default function Modal({ title, description, fields, record, choices = {}
     return () => {
       document.body.style.overflow = previousOverflow;
       window.removeEventListener('keydown', onKeyDown);
+      if (previouslyFocused instanceof HTMLElement && previouslyFocused.isConnected) {
+        previouslyFocused.focus();
+      }
     };
-  }, [onClose, busy]);
+  }, []);
 
   async function handleSubmit(event) {
     event.preventDefault();
