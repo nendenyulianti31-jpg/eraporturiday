@@ -153,3 +153,27 @@ test('presensi hanya terlihat oleh pemilik identitas siswa atau pegawai', () => 
   assert.equal(helpers.ownsAttendance({ nis: '1001' }, owner), true);
   assert.equal(helpers.ownsAttendance({ username: 'other' }, owner), false);
 });
+
+
+test('Admin ditolak untuk seluruh modul Presensi Online termasuk akun multi-role', () => {
+  for (const moduleKey of ['presensi.config', 'presensi.sessions', 'presensi.piketAssignments', 'presensi.pklSites', 'presensi.requests', 'presensi.audit', 'presensi.records']) {
+    assert.throws(
+      () => check(moduleKey, { roles: ['ADMIN'] }, 'read'),
+      (error) => error && error.code === 'FORBIDDEN',
+      moduleKey + ' harus menolak Admin'
+    );
+    assert.throws(
+      () => check(moduleKey, { roles: ['ADMIN', 'WAKA_KURIKULUM'] }, 'read'),
+      (error) => error && error.code === 'FORBIDDEN',
+      moduleKey + ' harus menolak akun yang juga memiliki role Admin'
+    );
+  }
+});
+
+test('izin create dan update dievaluasi terpisah dengan fallback kompatibilitas write', () => {
+  const user = { roles: ['STAF_TU'] };
+  assert.doesNotThrow(() => check('stafftu.gtkProfiles', user, 'create'));
+  assert.doesNotThrow(() => check('stafftu.gtkProfiles', user, 'update'));
+  assert.throws(() => check('stafftu.gtkProfiles', { roles: ['KEPALA_TU'] }, 'create'), (error) => error && error.code === 'FORBIDDEN');
+  assert.throws(() => check('stafftu.gtkProfiles', { roles: ['KEPALA_TU'] }, 'update'), (error) => error && error.code === 'FORBIDDEN');
+});
