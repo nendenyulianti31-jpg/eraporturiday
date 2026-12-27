@@ -359,16 +359,33 @@ export default function KepalaTUPage() {
   useEffect(() => {
     if (!hasOpenModal) return undefined;
     const previousFocus = document.activeElement;
-    const focusTopModal = () => {
+
+    const getTopModal = () => {
       const panels = [...document.querySelectorAll('.modal-panel.modal-panel-enter')];
-      const panel = panels[panels.length - 1];
-      const target = panel?.querySelector('[autofocus], input:not([type="hidden"]), select, textarea, button');
+      return panels[panels.length - 1] || null;
+    };
+    const getFocusableItems = (panel) => {
+      if (!panel) return [];
+      return [...panel.querySelectorAll(
+        'a[href], area[href], button:not(:disabled), input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])'
+      )].filter((item) =>
+        item.getAttribute('aria-hidden') !== 'true' &&
+        !item.closest('[aria-hidden="true"], [inert]') &&
+        item.getAttribute('tabindex') !== '-1' &&
+        !item.hasAttribute('disabled') &&
+        item.getClientRects().length > 0
+      );
+    };
+
+    const focusTopModal = () => {
+      const panel = getTopModal();
+      const target = panel?.querySelector('[autofocus]') || getFocusableItems(panel)[0] || panel;
       target?.focus();
     };
     const frame = window.requestAnimationFrame(focusTopModal);
+
     const onKeyDown = (event) => {
-      const panels = [...document.querySelectorAll('.modal-panel.modal-panel-enter')];
-      const panel = panels[panels.length - 1];
+      const panel = getTopModal();
       if (event.key === 'Escape') {
         event.preventDefault();
         if (decisionPrompt) setDecisionPrompt(null);
@@ -379,18 +396,34 @@ export default function KepalaTUPage() {
         return;
       }
       if (event.key !== 'Tab' || !panel) return;
-      const items = [...panel.querySelectorAll('button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [href], [tabindex]:not([tabindex="-1"])')];
-      if (!items.length) return;
+
+      const items = getFocusableItems(panel);
+      if (!items.length) {
+        event.preventDefault();
+        panel.focus();
+        return;
+      }
       const first = items[0];
       const last = items[items.length - 1];
-      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
-      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+      const activeIsInside = panel.contains(document.activeElement);
+
+      if (!activeIsInside) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      } else if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
     };
+
     window.addEventListener('keydown', onKeyDown);
     return () => {
       window.cancelAnimationFrame(frame);
       window.removeEventListener('keydown', onKeyDown);
-      previousFocus?.focus?.();
+      if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus();
     };
   }, [hasOpenModal, taskModal, roomBookingModal, letterModal, selected?.id, decisionPrompt?.id]);
 
@@ -443,7 +476,7 @@ export default function KepalaTUPage() {
       {module==='master'&&masterStatus==='loading'&&<div className="py-8 text-center text-sm text-muted">Memuat data siswa dan GTK…</div>}{module==='master'&&masterStatus==='error'&&<div role="alert" className="py-8 text-center text-sm text-red-700">{masterError}</div>}{!visible.length&&!(module==='master'&&masterStatus==='loading')&&<div className="py-12 text-center text-sm text-muted">Tidak ada data yang cocok.</div>}
     </section>}
     {roomBookingModal&&<ModalPortal><div className="modal-overlay z-[87]" onMouseDown={(event)=>{if(event.target===event.currentTarget)setRoomBookingModal(false);}}>
-      <form onSubmit={saveRoomBooking} className="modal-panel modal-panel-enter kepalatu-modal-large">
+      <form onSubmit={saveRoomBooking} tabIndex="-1" role="dialog" aria-modal="true" className="modal-panel modal-panel-enter kepalatu-modal-large">
         <div className="modal-header flex items-center justify-between gap-3 border-b border-line"><div className="min-w-0"><p className="text-xs font-semibold text-brand-700">PENGELOLAAN SARANA PRASARANA</p><h2 className="mt-1 text-lg font-bold">{roomBookingForm.id?'Ubah Jadwal Ruangan':'Atur Jadwal Peminjaman Ruangan'}</h2></div><button type="button" onClick={()=>setRoomBookingModal(false)} className="icon-button" aria-label="Tutup"><X size={18}/></button></div>
         <div className="modal-content grid gap-3 sm:grid-cols-2">
           <label className="block"><span className="form-label">Tanggal *</span><input required type="date" value={roomBookingForm.date} onChange={(event)=>setRoomBookingForm((old)=>({...old,date:event.target.value}))} className="field-control min-h-10"/></label>
@@ -491,7 +524,7 @@ export default function KepalaTUPage() {
       </form>
     </div></ModalPortal>}
     {selected&&<ModalPortal><div className="modal-overlay z-[80]" onMouseDown={e=>{if(e.target===e.currentTarget)setSelected(null);}}>
-      <section role="dialog" aria-modal="true" className="modal-panel modal-panel-enter kepalatu-modal-large">
+      <section role="dialog" aria-modal="true" tabIndex="-1" className="modal-panel modal-panel-enter kepalatu-modal-large">
         <div className="modal-header flex items-start justify-between gap-3 border-b border-line"><div className="min-w-0"><p className="text-xs font-semibold text-brand-700">{selected.id}</p><h2 className="mt-1 text-lg font-bold">{selected.title}</h2></div><button onClick={()=>setSelected(null)} className="icon-button" aria-label="Tutup"><X size={18}/></button></div>
         <div className="modal-content space-y-3 text-sm"><p><span className="text-muted">Penanggung jawab: </span><strong>{selected.assignee || selected.owner}</strong></p><p><span className="text-muted">Unit: </span><strong>{selected.unit}</strong></p><p><span className="text-muted">Tanggal: </span><strong>{selected.date}</strong></p><p><span className="text-muted">Tenggat: </span><strong>{selected.due}</strong></p>{selected.module==='monitoring'&&<><p><span className="text-muted">Prioritas: </span><strong>{selected.priority}</strong></p><p><span className="text-muted">Ditugaskan oleh: </span><strong>{selected.assignedBy || 'Kepala TU'}</strong></p></>}<p><span className="text-muted">Detail: </span>{selected.detail}</p>{selected.source==='operator-dapodik'&&<><p><span className="text-muted">NIS: </span><strong>{selected.nis||'—'}</strong></p><p><span className="text-muted">Nama orang tua / wali: </span><strong>{selected.parentName||'—'}</strong></p><p><span className="text-muted">Sekolah asal / tujuan: </span><strong>{selected.destination||'—'}</strong></p><p><span className="text-muted">Surat permohonan: </span><strong className="break-all">{selected.attachmentName||'Nama berkas tidak tercatat'}</strong></p></>}
           {selected.module==='mutasi'&&<><p><span className="text-muted">Tanggal: </span><strong>{selected.date||'—'}</strong></p><p><span className="text-muted">Nama siswa: </span><strong>{selected.student||selected.studentName||'—'}</strong></p><p><span className="text-muted">Jenis: </span><strong>{normalizeMutationType(selected.type)||'—'}</strong></p><p><span className="text-muted">NIS / Kelas: </span><strong>{(selected.nis||'—')+' · '+(selected.className||'—')}</strong></p><p><span className="text-muted">Sekolah asal / tujuan: </span><strong>{selected.destination||'—'}</strong></p><p><span className="text-muted">Keterangan: </span><strong>{selected.reason||'—'}</strong></p></>}
