@@ -108,3 +108,45 @@ Permintaan matriks operasional sekolah memerlukan enam tindakan: **Lihat, Tambah
 - Audit regresi e-Rapor sebelum Preview disetujui.
 
 **Status:** dokumen audit baseline. Ini belum mengubah perilaku aplikasi, belum mengklaim matriks enam tindakan selesai, dan belum menyentuh Production.
+
+
+## Audit aksi khusus yang sudah teridentifikasi
+
+Pemeriksaan lanjutan pada router API dan fungsi backend menunjukkan bahwa beberapa aksi penting sudah memiliki endpoint/alur tersendiri. Ini harus dipertahankan saat matriks enam tindakan diterapkan.
+
+| Aksi / alur | Endpoint atau fungsi | Aturan yang ditemukan |
+|---|---|---|
+| Daftar data modul | `siakad.records.list` → `listSIAKADRecords_` | Memeriksa izin `read`, lalu menerapkan cakupan data siswa, guru, wali kelas, Hubin, dan Kaprog. |
+| Simpan data modul | `siakad.records.save` → `saveSIAKADRecord_` | Memeriksa `write`; membedakan create/update berdasarkan keberadaan record. Sejumlah modul memiliki aturan field dan transisi status khusus. |
+| Hapus data modul | `siakad.records.delete` → `deleteSIAKADRecord_` | Memeriksa `write` lalu menerapkan larangan hapus untuk banyak modul demi menjaga arsip. Pada beberapa modul, penghapusan hanya untuk Admin. |
+| Review pengajuan presensi | `presensi.request.review` → `reviewPresensiRequest_` | Admin; Waka Kesiswaan untuk pengajuan siswa non-PKL; Waka Kurikulum untuk pengajuan pegawai; Waka Hubin untuk verifikasi PKL; Wali Kelas untuk siswa pada kelas binaannya. Pemeriksa tidak boleh memutus pengajuan miliknya sendiri. |
+| Koreksi presensi | Simpan `presensi.records` + jejak `presensi.audit` | Admin atau Waka Kurikulum dengan batas field koreksi; Waka Kurikulum tidak dapat membuat riwayat presensi baru melalui CRUD generik. Jejak audit tidak dapat diedit/dihapus. |
+| Sesi QR | Simpan/tutup sesi `presensi.sessions` | Sesi QR non-Admin tidak dapat dihapus langsung; riwayat harus dipertahankan dan sesi ditutup melalui status. |
+| Pengelolaan jadwal | `schedule.save` / `schedule.delete` | Admin dan Waka Kurikulum. Ini endpoint tersendiri, bukan CRUD `DataSIAKAD`. |
+| Tugas Kepala TU | `stafftu.tasks` melalui simpan record | Kepala TU membuat tugas dan memutus pemeriksaan; Staf TU hanya memperbarui progres sesuai transisi yang ditentukan. |
+| SPMB | `stafftu.applicants` melalui simpan record | Staf TU menyiapkan/mengajukan; keputusan Disetujui/Ditolak hanya Kepala TU. Status Diterima harus melalui proses penerimaan agar master siswa dibuat konsisten. |
+
+## Status enam tindakan berdasarkan bukti kode
+
+| Tindakan | Status audit | Catatan |
+|---|---|---|
+| Lihat | **Ada** | Sudah dipisah melalui `read` dan filter cakupan data. |
+| Tambah | **Sebagian** | Memakai `write`; create terdeteksi saat record belum ada, tetapi daftar role create belum berdiri sendiri. |
+| Edit | **Sebagian** | Memakai `write`; update terdeteksi saat record sudah ada. Aturan field/transisi berbeda per modul. |
+| Hapus | **Ada, dengan guard khusus** | Tidak setara dengan izin tulis. Banyak modul menjaga arsip; pengecualian perlu diuji satu per satu. |
+| Cetak | **Belum terpetakan** | Belum ditemukan izin cetak generik di kebijakan modul. Perlu inventaris tombol/handler print dan export di frontend per modul sebelum memberi hak. |
+| Persetujuan | **Ada pada alur tertentu** | Review presensi, tugas Kepala TU, dan SPMB memiliki aturan berbeda. Tidak boleh digeneralisasi sebagai hak tulis. |
+
+## Keputusan implementasi aman
+
+Jangan mengganti `read/write` menjadi enam izin secara massal sebelum seluruh pemanggil dan alur khusus dipetakan. Perubahan massal berisiko memutus modul yang saat ini memakai endpoint generik untuk transisi status atau koreksi terbatas.
+
+Urutan implementasi yang disarankan:
+1. Petakan seluruh tombol/handler cetak dan export di frontend, lalu putuskan role yang memang perlu.
+2. Buat daftar eksplisit endpoint persetujuan per modul dan role pemutusnya.
+3. Pisahkan izin `create` dan `update` di backend dengan mempertahankan semua validasi field, kepemilikan, dan cakupan data yang sekarang.
+4. Pertahankan `delete` sebagai izin terpisah dan jangan pernah menyimpulkan dari `write`.
+5. Buat test matriks allow/deny untuk semua 13 role, termasuk akun multi-role.
+6. Uji di Preview dan lakukan regresi e-Rapor sebelum persetujuan Production.
+
+**Catatan:** audit ini membaca kode pada branch Preview hasil salinan commit dasar. Tidak ada perubahan pada `backend/Code.gs`; tidak ada perubahan Production atau deployment GAS.
