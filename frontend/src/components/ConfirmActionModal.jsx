@@ -117,11 +117,11 @@ export default function ConfirmActionModal({
           aria-label="Tutup dialog"
           className="confirm-action-close"
         >
-          <X size={18}/>
+          <X size={18} aria-hidden="true"/>
         </button>
 
         <div className="confirm-action-main">
-          <div className={'confirm-action-icon ' + accent.icon}>
+          <div aria-hidden="true" className={'confirm-action-icon ' + accent.icon}>
             {Icon && <Icon size={23} strokeWidth={2.1}/>}
             <span className={'confirm-action-icon-mark ' + accent.mark}/>
           </div>
@@ -131,7 +131,7 @@ export default function ConfirmActionModal({
 
           {contextLabel && (
             <div className="confirm-action-context">
-              <span className="confirm-action-context-dot"/>
+              <span aria-hidden="true" className="confirm-action-context-dot"/>
               <div className="min-w-0 flex-1">
                 {contextCaption && <p className="confirm-action-context-caption">{contextCaption}</p>}
                 <p className="confirm-action-context-label">{contextLabel}</p>
