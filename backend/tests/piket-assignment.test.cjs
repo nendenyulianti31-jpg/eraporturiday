@@ -663,3 +663,21 @@ test('school geofence validation rejects empty coordinates instead of treating t
   assert.throws(() => validate({ latitude: '', longitude: '0', accuracy: 5 }, config), (error) => error.code === 'LOCATION_REQUIRED');
   assert.throws(() => validate({ latitude: '0', longitude: null, accuracy: 5 }, config), (error) => error.code === 'LOCATION_REQUIRED');
 });
+
+
+test('PKL selfie upload validates actual JPEG, PNG, and WebP signatures', () => {
+  const validate = new Function(
+    'return ' + extractFunction('isValidPresensiImageSignature_').replace(/^function isValidPresensiImageSignature_/, 'function')
+  )();
+  const jpeg = [-1, -40, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+  const png = [-119, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 0];
+  const webp = [82, 73, 70, 70, 0, 0, 0, 0, 87, 69, 66, 80];
+  assert.equal(validate(jpeg, 'image/jpeg'), true);
+  assert.equal(validate(png, 'image/png'), true);
+  assert.equal(validate(webp, 'image/webp'), true);
+  assert.equal(validate(jpeg, 'image/png'), false);
+  assert.equal(validate(png, 'image/webp'), false);
+  assert.equal(validate(webp, 'image/jpeg'), false);
+  assert.equal(validate([1, 2, 3], 'image/jpeg'), false);
+  assert.equal(validate(jpeg, 'text/plain'), false);
+});
