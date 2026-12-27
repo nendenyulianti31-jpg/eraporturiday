@@ -737,3 +737,37 @@ Bagian ini mengurai baseline per modul menjadi pasangan role-modul agar setiap r
 7. **Presensi:** persetujuan berbeda menurut tipe pengajuan dan cakupan pemohon; Wali Kelas terbatas pada kelas binaan, Waka Hubin pada PKL, Waka Kurikulum pada pegawai, Waka Kesiswaan pada siswa non-PKL.
 
 **Catatan status:** pasangan role-modul di atas dibentuk dari baseline `SIAKAD_MODULE_ACCESS` dan pemeriksaan delete/approval yang sudah didokumentasikan. Belum ada uji API dengan token akun nyata. Jangan terapkan perubahan permission backend sebelum keputusan bisnis di atas disetujui dan tes negatif ditambahkan.
+
+## Keputusan kebijakan sekolah — disetujui 27 Desember 2026
+
+Bagian ini adalah **target kebijakan yang disetujui**, dan harus dibedakan dari baseline kode saat ini pada tabel sebelumnya. Kode belum otomatis berubah hanya karena keputusan ini dicatat.
+
+| Area | Keputusan final sekolah | Konsekuensi implementasi |
+|---|---|---|
+| Presensi Online — Admin | Admin tidak menggunakan modul Presensi Online dan tidak menjadi pemeriksa pengajuan presensi. | Cabut akses operasional Admin pada modul/aksi presensi, termasuk jalur review. Hak Admin di luar modul presensi tidak berubah. |
+| Payroll — Kepala Sekolah | Kepala Sekolah hanya boleh melihat ringkasan payroll. Tidak boleh melihat rincian/slip individual atau mencetak slip. | Pisahkan endpoint/payload ringkasan dari rincian payroll; tolak akses detail dan cetak untuk Kepala Sekolah. |
+| Cetak surat | Hanya Kepala TU. | Endpoint payload cetak surat wajib memeriksa role Kepala TU dan status surat Terbit. |
+| Cetak kuitansi | Hanya Bendahara. | Endpoint cetak kuitansi wajib memeriksa role Bendahara, pembayaran terverifikasi/lunas, relasi tagihan, nominal, dan identitas siswa. |
+| Cetak rapor | Wali Kelas, hanya siswa dalam kelas binaannya. | Pertahankan pemeriksaan kelas wali; role lain tidak mendapat hak cetak rapor melalui kebijakan ini. |
+| Ekspor data | Semua role boleh mengekspor data yang memang dapat mereka lihat/akses. | Ekspor mengikuti filter server, batas kelas/penugasan/Program Keahlian, dan pembatasan field sensitif. Tidak ada ekspor lintas-role atau bypass hak baca. |
+| Tambah dan Edit | Harus menjadi dua izin terpisah. | Gunakan create untuk record baru dan update untuk record lama; daftar role ditetapkan per modul dari kewenangan kerja sekolah. |
+
+### Status terhadap implementasi saat ini
+
+- **Belum diterapkan:** Admin masih tercantum pada beberapa kebijakan dan jalur review Presensi; perlu dicabut konsisten di backend, bukan hanya menyembunyikan menu.
+- **Belum diterapkan:** Kepala Sekolah masih tercantum pada hak baca bendahara.payroll; payload harus dipisah agar hanya ringkasan yang dikembalikan.
+- **Belum diterapkan sebagai izin server khusus:** cetak surat dan kuitansi masih mengandalkan data di browser; perlu endpoint validasi server. Cetak rapor Wali Kelas sudah memiliki pemeriksaan kelas binaan.
+- **Belum diterapkan sebagai izin universal terpisah:** ekspor umumnya berupa CSV browser dari data yang dimuat. Kebijakan yang disetujui adalah semua role dapat mengekspor hanya dataset yang lolos hak baca dan pembatasan scope.
+- **Belum diterapkan:** create dan update belum menjadi permission terpisah; simpan generik masih menggunakan write.
+
+### Daftar tes wajib
+
+1. Admin ditolak saat membaca, mengubah, mengoreksi, atau mereview data Presensi Online.
+2. Kepala Sekolah berhasil membaca ringkasan payroll, tetapi ditolak untuk rincian pegawai, slip individual, dan cetak slip.
+3. Role selain Kepala TU ditolak pada endpoint cetak surat; Kepala TU ditolak untuk surat yang belum Terbit.
+4. Role selain Bendahara ditolak pada endpoint cetak kuitansi; Bendahara ditolak jika pembayaran belum terverifikasi/lunas atau nominal/tagihan tidak cocok.
+5. Wali Kelas dapat mengambil rapor siswa kelas binaan; ditolak untuk siswa di luar kelas binaannya.
+6. Semua 13 role dapat mengekspor dataset yang boleh mereka baca; ekspor tetap menolak baris/kolom di luar scope dan data rahasia BK/payroll.
+7. Uji create/update terpisah: role yang hanya memiliki create tidak boleh mengubah record lama, dan role yang hanya memiliki update tidak boleh membuat record baru.
+
+**Penting:** keputusan ini menjadi acuan implementasi. Belum ada perubahan backend, frontend, Production, atau deployment GAS pada commit dokumentasi ini.
