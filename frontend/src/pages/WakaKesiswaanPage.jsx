@@ -208,9 +208,12 @@ export default function WakaKesiswaanPage() {
   async function reviewBkRecommendation() {
     if (!reviewTarget || reviewBusy) return;
     setReviewBusy(true);
-    const saved = await applyBkReview(reviewTarget.record, reviewTarget.decision, reviewNote);
-    setReviewBusy(false);
-    if (saved) setReviewTarget(null);
+    try {
+      const saved = await applyBkReview(reviewTarget.record, reviewTarget.decision, reviewNote);
+      if (saved) setReviewTarget(null);
+    } finally {
+      setReviewBusy(false);
+    }
   }
 
   useEffect(() => { reviewBusyRef.current = reviewBusy; }, [reviewBusy]);
