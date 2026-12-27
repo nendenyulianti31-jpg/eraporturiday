@@ -218,18 +218,35 @@ export default function HomeroomPKLPage() {
 
   useEffect(() => {
     if (!activeStudentId) return undefined;
+    const dialog = document.querySelector('.pkl-modal-backdrop [role="dialog"]');
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const getFocusable = () => dialog ? [...dialog.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')]
+      .filter((element) => element instanceof HTMLElement && !element.hidden && !element.closest('[hidden], [inert], [aria-hidden="true"]') && element.getAttribute('aria-disabled') !== 'true') : [];
+    if (dialog) {
+      const focusable = getFocusable();
+      (dialog.querySelector('[autofocus]') || focusable[0] || dialog).focus();
+    }
     const handleDialogKeyDown = (event) => {
       if (event.key === 'Escape') {
         event.preventDefault();
         setActiveStudentId('');
+        return;
       }
+      if (event.key !== 'Tab' || !dialog) return;
+      const items = getFocusable();
+      if (!items.length) { event.preventDefault(); dialog.focus(); return; }
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && (document.activeElement === first || !dialog.contains(document.activeElement))) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && (document.activeElement === last || !dialog.contains(document.activeElement))) { event.preventDefault(); first.focus(); }
     };
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
     window.addEventListener('keydown', handleDialogKeyDown);
     return () => {
       document.body.style.overflow = previousOverflow;
       window.removeEventListener('keydown', handleDialogKeyDown);
+      if (previousFocus?.isConnected) previousFocus.focus();
     };
   }, [activeStudentId]);
 
@@ -468,6 +485,7 @@ export default function HomeroomPKLPage() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="pkl-modal-title"
+            tabIndex={-1}
           >
             <header className="flex flex-col gap-3 border-b border-line bg-white px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
               <div className="min-w-0">
