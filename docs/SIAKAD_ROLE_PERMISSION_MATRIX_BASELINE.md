@@ -249,3 +249,41 @@ Pemeriksaan lanjutan mencocokkan kondisi tombol frontend dengan jalur penyimpana
 - Tidak ada perubahan pada frontend atau backend/Code.gs; tidak ada perubahan pada Production.
 - Belum ada deployment Vercel maupun GAS.
 - Temuan ini belum menjadi izin baru atau perubahan perilaku sampai aturan sekolah dipastikan dan seluruh jalur API diuji.
+
+## Audit enam jenis izin: hasil pencocokan policy dan endpoint backend
+
+Pemeriksaan ini membaca policy modul, dispatcher API, endpoint generik baca/simpan/hapus, serta endpoint persetujuan khusus pada backend/Code.gs di Preview.
+
+### Temuan inti
+
+| Izin | Implementasi backend yang ditemukan | Penilaian |
+|---|---|---|
+| Lihat | siakad.records.list memanggil getSIAKADModulePolicy_(moduleKey, user, 'read'), lalu menerapkan scope tambahan untuk Kaprog, Guru Mapel, Siswa, presensi, dan penugasan tertentu. | Sudah memiliki pemeriksaan role dan scope server pada jalur generik yang diperiksa. Tetap perlu uji negatif per modul dan akun multi-role. |
+| Tambah | siakad.records.save memeriksa policy write. Di dalam lock, ID record dicari; jika belum ada, record baru dibuat. | Belum ada izin create terpisah dari write. |
+| Edit | siakad.records.save memakai policy write yang sama dengan Tambah. Jika ID sudah ada, record diperbarui setelah validasi khusus modul. | Belum ada izin update terpisah dari write. Sejumlah modul memiliki aturan status/field/ownership tambahan; jangan menyamakan seluruh write dengan edit bebas. |
+| Hapus | siakad.records.delete juga menggunakan policy write, lalu menerapkan larangan hapus arsip, data keuangan, presensi, BK, dan modul yang harus mempertahankan histori; ada pembatasan scope Kaprog dan kepemilikan siswa/guru. | Tidak ada izin delete umum yang berdiri sendiri; banyak modul secara efektif tidak dapat dihapus oleh role non-Admin. Pengujian harus mencakup aturan per modul. |
+| Cetak | Mayoritas cetak dan ekspor dilakukan di browser dari data yang telah dimuat. Tidak ditemukan izin cetak umum terpisah dalam SIAKAD_MODULE_ACCESS. | Cetak belum menjadi kapabilitas backend generik. Setiap dokumen resmi perlu aturan data/status pada endpoint pembacanya; tombol UI bukan otorisasi. |
+| Persetujuan | Tidak memakai permission generik. Presensi menggunakan reviewPresensiRequest_; SPMB memakai aturan status khusus di saveSIAKADRecord_ dan acceptStaffTuApplicant_; tugas Kepala TU menggunakan transisi status khusus. | Sudah ada jalur khusus pada beberapa alur, tetapi belum ada satu permission approval generik. Persetujuan harus tetap dibatasi per jenis objek, role, status awal, larangan menyetujui pengajuan sendiri, dan catatan keputusan. |
+
+### Risiko dan batas implementasi
+
+1. **Create/Edit belum dipisah.** Role yang memiliki write pada modul pada prinsipnya bisa melewati pemeriksaan policy generik untuk membuat atau memperbarui. Validasi spesifik di dalam save melindungi beberapa modul, tetapi bukan pengganti pemeriksaan create/update yang konsisten untuk semua modul. Rencana perbaikan perlu menentukan create dan update berdasarkan keberadaan record di dalam lock, bukan dari klaim frontend.
+2. **Delete mengikuti write, bukan delete.** Ini membuat policy role/module belum menyatakan hak Hapus secara eksplisit. Larangan hapus yang tersebar pada fungsi delete adalah pengaman tambahan yang penting, namun sulit diaudit sebagai matriks izin mandiri.
+3. **Persetujuan tidak boleh lewat CRUD umum.** Presensi sudah memakai endpoint review tersendiri dan memblokir self-approval. SPMB memiliki pembatasan Kepala TU untuk hanya memutus pengajuan yang masuk antrean, larangan memutus pengajuan sendiri, pembatasan field keputusan, dan catatan wajib untuk Ditolak/Perlu Dilengkapi. Proses penerimaan akhir memakai endpoint khusus agar master siswa dan arsip dokumen dibuat bersama.
+4. **Akun multi-role memerlukan pengujian gabungan.** getSIAKADModulePolicy_ mengizinkan akses jika salah satu role pada akun cocok dengan policy. Filter lanjutan punya pengecualian khusus agar role SISWA tidak otomatis memperluas akses ke modul milik siswa, tetapi kombinasi role lain tetap perlu diuji satu per satu.
+5. **Cetak dan ekspor masih bergantung pada read scope.** Untuk dokumen sensitif, izin baca modul belum tentu cukup sebagai izin cetak. Harus ditentukan apakah dokumen boleh dicetak, status minimum, kolom yang boleh ditampilkan, dan apakah data harus diambil ulang dari server saat cetak.
+6. **Persetujuan bukan status generik.** Tidak boleh menambahkan status Menunggu Persetujuan/Disetujui/Ditolak pada modul yang hanya membutuhkan pencatatan atau penjadwalan. Status transisi harus sesuai alur masing-masing modul.
+
+### Urutan perbaikan yang disarankan
+
+- Tahap 1: pisahkan policy create, update, dan delete dari write generik setelah baseline hak setiap role disepakati.
+- Tahap 2: pertahankan seluruh validasi ownership, scope, status, dan proteksi histori yang sudah ada; tambahkan pemeriksaan aksi baru tanpa menghapus aturan lama.
+- Tahap 3: buat endpoint khusus untuk dokumen resmi dan tindakan persetujuan yang saat ini hanya bergantung pada status UI/CRUD umum.
+- Tahap 4: uji role tunggal, multi-role, pemanggilan API langsung, record lintas kelas/program, record milik sendiri, status tidak sah, dan penghapusan data histori.
+
+### Status audit
+
+- Tidak ada perubahan kode aplikasi atau backend/Code.gs dalam tahap ini.
+- Hasil pencocokan policy dan endpoint dicatat pada branch Preview.
+- Tidak ada perubahan Production dan tidak ada deployment.
+- Audit ini statis; belum dapat menyatakan semua skenario runtime telah lulus tanpa pengujian dengan akun dan data uji tiap role.
