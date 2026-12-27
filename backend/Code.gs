@@ -3825,9 +3825,9 @@ function isPklPlacementWithinDateRange_(placement, date) {
   const targetDate = String(date || '').trim();
   const startDate = String(placement && placement.startDate || '').trim();
   const endDate = String(placement && placement.endDate || '').trim();
-  return /^\\d{4}-\\d{2}-\\d{2}$/.test(targetDate) &&
-    /^\\d{4}-\\d{2}-\\d{2}$/.test(startDate) &&
-    /^\\d{4}-\\d{2}-\\d{2}$/.test(endDate) &&
+  return /^\d{4}-\d{2}-\d{2}$/.test(targetDate) &&
+    /^\d{4}-\d{2}-\d{2}$/.test(startDate) &&
+    /^\d{4}-\d{2}-\d{2}$/.test(endDate) &&
     startDate <= targetDate && targetDate <= endDate;
 }
 
