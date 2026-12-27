@@ -45,7 +45,7 @@ function Metric({ label, value, detail, icon: Icon, tone = 'blue' }) {
 }
 
 function StatusPill({ value }) {
-  return <span className={'inline-flex whitespace-nowrap ' + statusTone(value)}>{STATUS_LABELS[value] || value}</span>;
+  return <span className={'badge rz-badge-soft inline-flex whitespace-nowrap ' + statusTone(value)}>{STATUS_LABELS[value] || value}</span>;
 }
 
 export default function AttendanceMonitoringPage() {
