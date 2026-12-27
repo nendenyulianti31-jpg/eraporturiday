@@ -3234,11 +3234,16 @@ function savePresensiRecord_(record, user) {
           String(site.status || 'Aktif').trim() === 'Aktif';
       });
       const currentPlacement = getActivePklPlacementsForNis_(record.nis);
-      if (!currentSite || currentPlacement.length !== 1 ||
+      const currentRadius = currentSite ? getPresensiPklGeofenceRadius_(currentSite) : NaN;
+      const siteSnapshotMatches = currentSite &&
+        Number(currentSite.latitude) === Number(record.siteLatitude) &&
+        Number(currentSite.longitude) === Number(record.siteLongitude) &&
+        currentRadius === Number(record.siteGeofenceRadius);
+      if (!currentSite || !siteSnapshotMatches || currentPlacement.length !== 1 ||
           String(currentPlacement[0].company || '').trim().toLowerCase() !== String(currentSite.name || '').trim().toLowerCase() ||
           String(record.partnerName || '').trim().toLowerCase() !== String(currentSite.name || '').trim().toLowerCase() ||
           !isActivePklPartnerCompany_(currentSite.name)) {
-        throw apiError_('CONFLICT', 'Penempatan, mitra, atau lokasi PKL berubah saat presensi diproses. Muat ulang dan periksa penempatan kepada Hubin.');
+        throw apiError_('CONFLICT', 'Penempatan, mitra, atau konfigurasi lokasi PKL berubah saat presensi diproses. Muat ulang dan periksa penempatan kepada Hubin.');
       }
     }
     const attendanceRows = getRows_('DataSIAKAD').filter(function (row) {
@@ -3874,6 +3879,7 @@ function submitPklPresensi_(data, user) {
   const record = Object.assign({}, person, {
     id: makeId_(), date: date, timestamp: now, at: now, target: 'PKL', action: action, status: 'HADIR',
     channel: 'GPS + SELFIE PKL', siteId: siteId, partnerName: site.name || '',
+    siteLatitude: siteLat, siteLongitude: siteLng, siteGeofenceRadius: radius,
     latitude: lat, longitude: lng, locationAccuracy: Number.isFinite(accuracy) ? accuracy : null,
     distanceMeters: Math.round(distance), selfieFileId: selfieFileId,
     selfieUrl: 'https://drive.google.com/uc?export=view&id=' + encodeURIComponent(selfieFileId),
