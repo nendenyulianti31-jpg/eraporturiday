@@ -19,7 +19,7 @@ export default function StudentAttendanceQrPage() {
   const { user, token } = useAuth();
   const roles = Array.isArray(user?.roles) ? user.roles : [];
   const canManage = roles.includes('WAKA_KURIKULUM');
-  const canAlwaysDisplay = canManage || roles.includes('ADMIN');
+  const canAlwaysDisplay = canManage;
   const username = String(user?.username || '').trim().toLowerCase();
   const today = localDateValue();
   const [teacherName, setTeacherName] = useState('');
