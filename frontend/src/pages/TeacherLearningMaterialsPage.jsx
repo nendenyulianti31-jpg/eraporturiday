@@ -7,6 +7,7 @@ import {
 import { useAuth } from '../AuthContext.jsx';
 import { api } from '../api.js';
 import { useSheetCollection } from '../utils/useSheetCollection.js';
+import ConfirmActionModal from '../components/ConfirmActionModal.jsx';
 
 const EMPTY_FORM = {
   type: 'MATERI',
@@ -71,6 +72,8 @@ export default function TeacherLearningMaterialsPage() {
   const [error, setError] = useState('');
   const [formError, setFormError] = useState('');
   const [notice, setNotice] = useState('');
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
   const modalPanelRef = useRef(null);
   const createButtonRef = useRef(null);
   const savingRef = useRef(false);
@@ -262,10 +265,13 @@ export default function TeacherLearningMaterialsPage() {
     }
   }
 
-  async function handleDelete(item) {
-    if (!window.confirm('Hapus materi/tugas "' + item.title + '"?')) return;
-    const result = await setMaterials((items) => items.filter((entry) => entry.id !== item.id));
-    if (!result?.ok) return;
+  async function handleDelete() {
+    if (!deleteTarget || deleteBusy) return;
+    setDeleteBusy(true);
+    const result = await setMaterials((items) => items.filter((entry) => entry.id !== deleteTarget.id));
+    setDeleteBusy(false);
+    if (!result?.ok) { setError(result?.error || 'Materi/tugas gagal dihapus.'); return; }
+    setDeleteTarget(null);
     setNotice('Materi/tugas berhasil dihapus.');
     setError('');
   }
@@ -471,7 +477,7 @@ export default function TeacherLearningMaterialsPage() {
                 <div className="flex shrink-0 items-center gap-2">
                   {item.type === 'TUGAS' && <span className="rounded-lg bg-canvas px-2.5 py-1.5 text-[11px] text-muted">{countSubmissions(item.id)} jawaban</span>}
                   <button type="button" onClick={() => beginEdit(item)} className="rounded-lg border border-line p-2 text-slate-600 hover:bg-canvas" title="Edit"><Pencil size={15}/></button>
-                  <button type="button" onClick={() => handleDelete(item)} className="rounded-lg border border-line p-2 text-red-600 hover:bg-red-50" title="Hapus"><Trash2 size={15}/></button>
+                  <button type="button" onClick={() => setDeleteTarget(item)} className="rounded-lg border border-line p-2 text-red-600 hover:bg-red-50" title="Hapus"><Trash2 size={15}/></button>
                 </div>
               </div>
               {item.type === 'TUGAS' && countSubmissions(item.id) > 0 && (
@@ -494,6 +500,18 @@ export default function TeacherLearningMaterialsPage() {
           ))}
         </div>
       )}
+      <ConfirmActionModal
+        open={Boolean(deleteTarget)}
+        onClose={() => { if (!deleteBusy) setDeleteTarget(null); }}
+        onConfirm={handleDelete}
+        title="Hapus materi atau tugas?"
+        description="Konten pembelajaran ini akan dihapus dari daftar kelas dan mata pelajaran terkait."
+        contextCaption="Konten yang akan dihapus"
+        contextLabel={deleteTarget?.title || ''}
+        confirmLabel="Hapus konten"
+        busyLabel="Menghapus…"
+        busy={deleteBusy}
+      />
     </div>
   );
 }
