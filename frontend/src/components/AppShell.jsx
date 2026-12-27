@@ -265,6 +265,16 @@ export default function AppShell() {
     return () => window.removeEventListener('themechange', syncTheme);
   }, []);
 
+  // Keep the closed mobile drawer out of keyboard and assistive-technology navigation.
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const closeOnEscape = (event) => {
+      if (event.key === 'Escape') setMobileOpen(false);
+    };
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [mobileOpen]);
+
   // Clear any stale page-level scroll lock when navigating between workspaces.
   useEffect(() => {
     document.body.style.removeProperty('overflow');
@@ -949,7 +959,7 @@ export default function AppShell() {
         {renderSidebar(desktopSidebarCollapsed, false)}
       </aside>
       <div aria-hidden="true" className={"fixed inset-0 z-40 bg-slate-950/30 transition-opacity duration-200 lg:hidden " + (mobileOpen ? "opacity-100" : "pointer-events-none opacity-0")} onClick={() => setMobileOpen(false)} />
-      <aside id="mobile-navigation-drawer" aria-label="Menu navigasi seluler" className={`siakad-reference-mobile-drawer fixed inset-y-0 left-0 z-50 flex w-[min(86vw,300px)] flex-col border-r border-line bg-white shadow-menu panel-spring transition-transform lg:hidden ${mobileOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+      <aside id="mobile-navigation-drawer" aria-label="Menu navigasi seluler" aria-hidden={!mobileOpen} inert={!mobileOpen} className={`siakad-reference-mobile-drawer fixed inset-y-0 left-0 z-50 flex w-[min(86vw,300px)] flex-col border-r border-line bg-white shadow-menu panel-spring transition-transform lg:hidden ${mobileOpen ? 'translate-x-0' : '-translate-x-full'}`}>
         <div className="absolute right-3 top-4"><button type="button" onClick={() => setMobileOpen(false)} aria-label="Tutup menu navigasi" className="rounded-full p-2 text-muted hover:bg-canvas"><X size={18} aria-hidden="true" /></button></div>
         {renderSidebar(false, true)}
       </aside>
