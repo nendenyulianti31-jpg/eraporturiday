@@ -825,3 +825,18 @@ table tbody td {
 @media (prefers-reduced-motion: reduce) {
   .login-submit, .login-input { transition: none; }
 }
+
+/* Principal dashboard KPI cards use the original Reatoz KPI primitives. */
+.rz-kpi-card {
+  background: var(--rz-surface);
+  border-color: var(--bs-border-color);
+  color: var(--bs-body-color);
+  box-shadow: var(--rz-shadow-card);
+}
+.rz-kpi-label { color: var(--bs-secondary-color); }
+.rz-kpi-num { color: var(--bs-heading-color); }
+.rz-card-sub { color: var(--bs-secondary-color); }
+.rz-kpi-icon {
+  background: var(--rz-soft);
+  color: var(--rz-brand);
+}
