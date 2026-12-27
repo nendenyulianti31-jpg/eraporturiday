@@ -5772,14 +5772,20 @@ function isPklSiteReferencedByAttendance_(siteId) {
 }
 
 function isPklStudentReferencedByPlacement_(studentId) {
-  const id = String(studentId || '');
-  if (!id) return false;
-  // Lookup memakai helper unik agar ID siswa ganda memunculkan DATA_INCONSISTENT,
-  // bukan dianggap tidak memiliki penempatan PKL (fail-open).
+  const id = String(studentId || '').trim();
+  if (!id) {
+    throw apiError_('DATA_INCONSISTENT', 'ID siswa kosong saat memeriksa keterkaitan penempatan PKL. Lengkapi identitas siswa sebelum mengubah atau menghapus data.');
+  }
+  // Identitas siswa yang tidak ditemukan/tanpa NIS tidak boleh dianggap bebas
+  // dari riwayat penempatan karena pemeriksaan berbasis NIS akan gagal terbukti.
   const student = findUniqueEntityById_('Siswa', id);
-  if (!student) return false;
+  if (!student) {
+    throw apiError_('DATA_INCONSISTENT', 'Siswa yang dirujuk tidak ditemukan pada Master Siswa. Pulihkan data induk sebelum mengubah atau menghapus keterkaitan PKL.');
+  }
   const nis = String(student.nis || '').trim().toLowerCase();
-  if (!nis) return false;
+  if (!nis) {
+    throw apiError_('DATA_INCONSISTENT', 'Siswa tidak memiliki NIS sehingga keterkaitan penempatan PKL tidak dapat diperiksa. Lengkapi NIS sebelum mengubah atau menghapus data.');
+  }
   return getPresensiModuleRows_('hubin.placements').some(function (placement) {
     return String(placement.nis || '').trim().toLowerCase() === nis;
   });
