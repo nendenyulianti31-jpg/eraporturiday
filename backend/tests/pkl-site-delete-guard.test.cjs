@@ -134,3 +134,24 @@ test('PKL placement dates cannot be changed after attendance history exists', ()
   assert.match(guard, /isPklPlacementReferencedByAttendance_\\(previousRecord\\)/);
   assert.match(guard, /Periode tanggal penempatan sudah memiliki riwayat presensi PKL/);
 });
+
+
+test('student NIS and master record cannot be changed or deleted after PKL attendance history exists', () => {
+  const helperStart = source.indexOf('function isPklStudentReferencedByAttendance_(');
+  const helperEnd = source.indexOf('\\nfunction ', helperStart + 10);
+  const helper = source.slice(helperStart, helperEnd === -1 ? source.length : helperEnd);
+  assert.match(helper, /record\\.target \\|\\| ''\\)\\.trim\\(\\)\\.toUpperCase\\(\\) === 'PKL'/);
+  assert.match(helper, /record\\.personId \\|\\| ''\\) === id/);
+
+  const updateStart = source.indexOf('function adminUpdateEntity_(');
+  const updateEnd = source.indexOf('\\nfunction ', updateStart + 10);
+  const update = source.slice(updateStart, updateEnd === -1 ? source.length : updateEnd);
+  assert.match(update, /entity === 'Siswa'[\\s\\S]*?isPklStudentReferencedByAttendance_\\(current\\.studentId\\)/);
+  assert.match(update, /NIS siswa sudah terikat dengan riwayat presensi PKL/);
+
+  const deleteStart = source.indexOf('function assertCanDeleteEntity_(');
+  const deleteEnd = source.indexOf('\\nfunction ', deleteStart + 10);
+  const deletion = source.slice(deleteStart, deleteEnd === -1 ? source.length : deleteEnd);
+  assert.match(deletion, /entity === 'Siswa'[\\s\\S]*?isPklStudentReferencedByAttendance_\\(id\\)/);
+  assert.match(deletion, /Siswa masih memiliki riwayat presensi PKL/);
+});
