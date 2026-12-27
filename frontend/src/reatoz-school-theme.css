@@ -239,3 +239,122 @@ table tbody td {
 .spmb-form-content label[for] {
   border-color: var(--bs-border-color);
 }
+
+
+/* App navigation and action controls: preserve the established shell geometry. */
+.siakad-reference-sidebar,
+.siakad-reference-mobile-drawer {
+  background: var(--rz-surface);
+  color: var(--bs-body-color);
+  border-color: var(--bs-border-color);
+}
+.siakad-reference-sidebar .siakad-reference-sidebar-brand,
+.siakad-reference-mobile-drawer .siakad-reference-sidebar-brand {
+  border-color: var(--bs-border-color);
+  color: var(--bs-body-color);
+}
+.siakad-reference-sidebar .sidebar-section-label,
+.siakad-reference-mobile-drawer .sidebar-section-label,
+.siakad-reference-sidebar .sidebar-scroll-area section > button,
+.siakad-reference-mobile-drawer .sidebar-scroll-area section > button {
+  color: var(--bs-secondary-color) !important;
+}
+.siakad-reference-sidebar .sidebar-scroll-area nav a,
+.siakad-reference-mobile-drawer .sidebar-scroll-area nav a {
+  color: var(--rz-sidebar-text, var(--bs-secondary-color));
+}
+.siakad-reference-sidebar .sidebar-scroll-area nav a[aria-current="page"],
+.siakad-reference-mobile-drawer .sidebar-scroll-area nav a[aria-current="page"] {
+  border-color: color-mix(in srgb, var(--rz-brand) 18%, var(--bs-border-color)) !important;
+  background: var(--rz-soft) !important;
+  color: var(--rz-soft-fg) !important;
+  box-shadow: inset 3px 0 0 var(--rz-highlight) !important;
+}
+.siakad-reference-sidebar .sidebar-scroll-area nav a:hover:not([aria-current="page"]),
+.siakad-reference-mobile-drawer .sidebar-scroll-area nav a:hover:not([aria-current="page"]) {
+  border-color: var(--bs-border-color) !important;
+  background: var(--rz-row-hover) !important;
+  color: var(--bs-body-color) !important;
+}
+.siakad-reference-sidebar .sidebar-scroll-area,
+.siakad-reference-mobile-drawer .sidebar-scroll-area,
+.siakad-reference-sidebar .border-t,
+.siakad-reference-mobile-drawer .border-t,
+.siakad-reference-sidebar .border-b,
+.siakad-reference-mobile-drawer .border-b {
+  border-color: var(--bs-border-color);
+}
+.siakad-reference-topbar {
+  background: color-mix(in srgb, var(--rz-surface) 94%, transparent);
+  border-color: var(--bs-border-color);
+  color: var(--bs-body-color);
+}
+.siakad-reference-topbar .mobile-term-pill,
+.siakad-reference-topbar .mobile-network-indicator {
+  background: var(--rz-surface);
+  border-color: var(--bs-border-color);
+  color: var(--bs-secondary-color);
+}
+.siakad-reference-topbar .rz-icon-btn,
+.siakad-reference-topbar .rz-theme-toggle {
+  background: var(--rz-surface);
+  border-color: var(--bs-border-color);
+  color: var(--bs-body-color);
+}
+.siakad-reference-topbar .rz-icon-btn:hover,
+.siakad-reference-topbar .rz-theme-toggle:hover {
+  background: var(--rz-row-hover);
+  color: var(--rz-brand);
+}
+.siakad-reference-shell .mobile-bottom-nav {
+  background: var(--rz-surface);
+  border-color: var(--bs-border-color);
+}
+.siakad-reference-shell .mobile-bottom-link,
+.siakad-reference-shell .mobile-bottom-menu {
+  color: var(--bs-secondary-color);
+}
+.siakad-reference-shell .mobile-bottom-link[aria-current="page"] {
+  color: var(--rz-soft-fg);
+}
+.siakad-reference-shell .mobile-bottom-link:hover,
+.siakad-reference-shell .mobile-bottom-menu:hover {
+  background: var(--rz-row-hover);
+}
+.siakad-reference-shell .mobile-bottom-link .nav-bottom-shared-pill {
+  background: var(--rz-soft);
+  border-color: color-mix(in srgb, var(--rz-brand) 18%, transparent);
+}
+
+/* Shared button variants keep their existing dimensions and loading states. */
+.button-primary {
+  background: var(--rz-brand);
+  border-color: var(--rz-brand);
+  color: var(--rz-brand-fg);
+}
+.button-primary:hover:not(:disabled) {
+  background: var(--rz-brand-dark);
+  border-color: var(--rz-brand-dark);
+  color: var(--rz-brand-fg);
+}
+.button-secondary {
+  background: var(--rz-surface);
+  border-color: var(--bs-border-color);
+  color: var(--bs-body-color);
+}
+.button-secondary:hover:not(:disabled) {
+  background: var(--rz-surface-muted);
+  border-color: var(--rz-brand-light);
+  color: var(--bs-body-color);
+}
+.icon-button {
+  color: var(--bs-secondary-color);
+}
+.icon-button:hover:not(:disabled) {
+  background: var(--rz-row-hover);
+  color: var(--bs-body-color);
+}
+.siakad-reference-shell button:focus-visible,
+.siakad-reference-shell a:focus-visible {
+  outline-color: var(--bs-focus-ring-color);
+}
