@@ -272,6 +272,20 @@ Sekolah menyetujui kebijakan berikut sebagai target implementasi:
 - Ekspor data tersedia bagi semua role, tetapi hanya pada dataset dan field yang sudah boleh mereka lihat sesuai scope server. Ekspor tidak membuka data rahasia atau data role lain.
 - Tambah dan Edit wajib menjadi izin terpisah (create dan update), bukan satu hak write.
 
-### Implikasi terhadap temuan audit
+### Status implementasi lanjutan di Preview — 27 Desember 2026
 
-Kebijakan tersebut belum seluruhnya sesuai dengan backend saat ini. Admin masih muncul pada kebijakan/aksi Presensi; Kepala Sekolah masih ada di hak baca modul payroll; surat dan kuitansi belum memiliki endpoint cetak khusus dengan validasi server; dan simpan generik masih menggunakan write. Cetak rapor Wali Kelas telah memiliki pemeriksaan kelas binaan. Implementasi harus dilakukan di Preview, disertai tes negatif, sebelum ada persetujuan Production.
+Pekerjaan lanjutan telah diterapkan pada branch `preview/role-access-audit`; bagian matriks di atas adalah snapshot audit awal, sedangkan keputusan dan status terbaru ada di bagian ini.
+
+- **Admin dan Presensi:** role `ADMIN` sudah dikeluarkan dari daftar baca/tulis seluruh modul `presensi.*`. Penolakan tambahan di dispatcher dan helper kebijakan tetap menjadi lapisan pertahanan. Admin tidak dapat membuka modul, mengirim presensi, mengelola sesi, atau memeriksa pengajuan.
+- **Payroll Kepala Sekolah:** `KEPALA_SEKOLAH` dikeluarkan dari baca `bendahara.payroll`. Dashboard Kepala Sekolah hanya menerima agregat periode berjalan (jumlah record, pembayaran selesai, total bersih), tanpa data pegawai atau rincian komponen. Bendahara tetap memiliki akses payroll lengkap.
+- **Surat:** aksi `kepalatu.letter.print` memeriksa role Kepala TU, keberadaan record, jenis surat, dan status `Terbit` sebelum mengirim payload cetak.
+- **Kuitansi:** aksi `bendahara.receipt.print` memeriksa role Bendahara, kuitansi, pembayaran berstatus `Terverifikasi`, relasi tagihan, identitas siswa, dan nominal sebelum mengirim payload cetak.
+- **Rapor:** endpoint data rapor resmi tetap mensyaratkan role Wali Kelas dan `requireHomeroomStudent_` membatasi siswa pada kelas binaan. Pratinjau mapel Guru Mapel tetap tersedia, tetapi kontrol Unduh Word dan Cetak/Simpan PDF disembunyikan untuk mode pratinjau guru.
+- **Ekspor:** CSV di halaman modul dibuat di browser dari koleksi yang sudah dimuat melalui endpoint yang memeriksa role dan cakupan data. Tidak ditemukan endpoint ekspor universal yang mengambil data lintas modul. Karena itu ekspor tidak boleh mengambil data dari sumber lain atau mengabaikan filter server; daftar/kolom ekspor mengikuti dataset yang sudah tersedia pada halaman. Ekspor BK hanya tersedia untuk daftar pembinaan/poin/peringatan; catatan konseling rahasia tidak dimasukkan ke ekspor.
+- **Tambah/Edit:** `saveSIAKADRecord_` menentukan izin `create` atau `update` berdasarkan keberadaan ID. Bila kebijakan modul belum memiliki daftar khusus `create`/`update`, daftar lama `write` menjadi fallback agar kewenangan existing tidak berubah. Operasi hapus dan persetujuan tetap memakai pemeriksaan khusus masing-masing.
+
+### Hasil verifikasi
+
+CI terbaru pada branch Preview menjalankan pemeriksaan sintaks Code.gs, tes assignment QR, tes kebijakan role (termasuk payroll, penolakan Admin Presensi, surat/kuitansi, dan pembatasan ekspor rapor Guru Mapel), pemeriksaan fungsi ganda, build frontend, serta npm audit.
+
+Batas bukti tetap berlaku: ini audit source + tes otomatis, bukan uji penetrasi dengan token akun sekolah pada runtime GAS. Tidak ada perubahan Production dan belum ada deployment GAS. `Code.gs` Preview perlu disalin/deploy ulang ke Web App GAS hanya setelah persetujuan eksplisit pengguna.
