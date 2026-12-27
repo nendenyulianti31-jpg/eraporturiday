@@ -3,12 +3,12 @@
    route structure, forms, tables, and responsive behavior. */
 @media screen {
   .siakad-reference-shell {
-    background: #f7f9ff;
+    background: #F7F7F5;
   }
 
   .siakad-reference-sidebar {
     background: rgba(255,255,255,.98);
-    border-right-color: #e5eaf1;
+    border-right-color: #DCE3EB;
     box-shadow: 2px 0 18px rgba(28, 31, 36, .025);
   }
 
@@ -18,12 +18,12 @@
 
   .siakad-reference-sidebar .sidebar-section-label {
     letter-spacing: .095em;
-    color: #7b8492;
+    color: #64748B;
     transition: color .18s ease;
   }
 
   .siakad-reference-sidebar .sidebar-section-label:hover {
-    color: #214bc4;
+    color: #14325C;
   }
 
   .siakad-reference-sidebar .sidebar-scroll-area nav a {
@@ -38,22 +38,22 @@
   }
 
   .siakad-reference-sidebar .sidebar-scroll-area nav a:hover:not([aria-current="page"]) {
-    background: #f7f9fd;
-    border-color: #e8edf6;
-    color: #263244;
+    background: #F2F5F9;
+    border-color: #E5EBF2;
+    color: #1C1F24;
     transform: translateX(2px);
   }
 
   .siakad-reference-sidebar .sidebar-scroll-area nav a[aria-current="page"] {
-    background: #eff4ff;
-    border-color: #d8e4ff;
-    color: #214bc4;
-    box-shadow: 0 2px 8px rgba(42, 92, 230, .07);
+    background: #E5EBF2;
+    border-color: #C8D5E3;
+    color: #14325C;
+    box-shadow: 0 2px 8px rgba(20, 50, 92, .07);
     font-weight: 650;
   }
 
   .siakad-reference-sidebar .sidebar-scroll-area nav a[aria-current="page"] svg {
-    filter: drop-shadow(0 1px 1px rgba(33, 75, 196, .08));
+    filter: drop-shadow(0 1px 1px rgba(20, 50, 92, .08));
   }
 
   .siakad-reference-sidebar .sidebar-scroll-area section > button {
@@ -62,12 +62,12 @@
   }
 
   .siakad-reference-sidebar .sidebar-scroll-area section > button:hover {
-    background: #f7f9fd;
+    background: #F2F5F9;
   }
 
   .siakad-reference-topbar {
     background: rgba(255,255,255,.94);
-    border-bottom-color: #e5eaf1;
+    border-bottom-color: #DCE3EB;
     box-shadow: 0 2px 16px rgba(28, 31, 36, .035);
   }
 
@@ -100,8 +100,8 @@
   .siakad-reference-main a[class*="rounded-2xl"][class*="bg-white"]:hover,
   .siakad-reference-main [role="button"][class*="rounded-2xl"][class*="bg-white"]:hover {
     transform: translateY(-2px);
-    border-color: #d8e4ff;
-    box-shadow: 0 9px 22px rgba(28, 48, 93, .085);
+    border-color: #C8D5E3;
+    box-shadow: 0 9px 22px rgba(20, 50, 92, .085);
   }
 
   .siakad-reference-main [class*="shadow-card"] {
@@ -109,7 +109,7 @@
   }
 
   .siakad-reference-main table thead th {
-    background: #f7f9fd;
+    background: #F2F5F9;
   }
 
   .siakad-reference-main table tbody tr {
@@ -117,7 +117,7 @@
   }
 
   .siakad-reference-main table tbody tr:hover {
-    background-color: #f8faff;
+    background-color: #F7F8FA;
   }
 
   .siakad-reference-main :is(.button-primary, .button-secondary, .icon-button) {
@@ -130,16 +130,16 @@
   }
 
   .siakad-reference-main .button-primary:hover:not(:disabled) {
-    box-shadow: 0 5px 14px rgba(42, 92, 230, .18);
+    box-shadow: 0 5px 14px rgba(232, 163, 23, .18);
   }
 
   .siakad-reference-main .button-secondary:hover:not(:disabled) {
-    border-color: #cbd7ed;
+    border-color: #C8D5E3;
     box-shadow: 0 3px 10px rgba(28, 31, 36, .045);
   }
 
   .siakad-reference-mobile-drawer {
-    border-right-color: #e5eaf1;
+    border-right-color: #DCE3EB;
     box-shadow: 12px 0 36px rgba(15, 23, 42, .13);
   }
 
