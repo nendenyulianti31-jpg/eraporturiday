@@ -118,3 +118,19 @@ html[data-bs-theme="dark"][data-palette] {
 }
 .modal-header, .modal-footer { border-color: var(--bs-border-color); }
 .modal-footer { background: var(--rz-surface); }
+
+/* Reatoz table surfaces for existing SIAKAD tables.
+ * Color-only overrides: preserve table structure, sizing, overflow and responsive rules.
+ */
+table thead th {
+  background: var(--rz-table-head-bg, var(--rz-surface-muted));
+  color: var(--bs-secondary-color);
+  border-color: var(--bs-border-color);
+}
+table tbody tr:hover {
+  background-color: var(--rz-row-hover);
+}
+table tbody td {
+  border-color: var(--bs-border-color);
+  color: var(--bs-body-color);
+}
