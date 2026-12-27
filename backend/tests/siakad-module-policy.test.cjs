@@ -309,6 +309,14 @@ test('explicit delete permissions preserve only scoped workflows', () => {
   assert.throws(() => check('siswa.pklJournal', { roles: ['WALI_KELAS'] }, 'delete'), (error) => error && error.code === 'FORBIDDEN');
 });
 
+test('endpoint hapus jadwal KBM hanya dapat dipanggil Admin dan Waka Kurikulum', () => {
+  const dispatcher = extractFunction('dispatchAuthenticated_');
+  assert.match(dispatcher, /case 'schedule\.delete':\s*requireRole_\(user, \['ADMIN', 'WAKA_KURIKULUM'\]\);\s*return deleteTeachingSchedule_\(data, user\);/);
+  const remove = extractFunction('deleteTeachingSchedule_');
+  assert.match(remove, /findById_\('JadwalKBM', scheduleId\)/);
+  assert.match(remove, /deleteRecord_\('JadwalKBM', existing\._rowNumber\)/);
+});
+
 test('delete endpoint evaluates delete policy before entering record deletion flow', () => {
   const fn = extractFunction('deleteSIAKADRecord_');
   assert.match(fn, /getSIAKADModulePolicy_\(data\.moduleKey, user, 'delete'\)/);
