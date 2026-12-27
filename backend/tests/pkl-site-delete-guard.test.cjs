@@ -126,3 +126,11 @@ test('PKL attendance requires an active placement within its start and end dates
   const save = source.slice(saveStart, saveEnd === -1 ? source.length : saveEnd);
   assert.match(save, /isPklPlacementWithinDateRange_\\(currentPlacement\\[0\\], record\\.date\\)/);
 });
+
+test('PKL placement dates cannot be changed after attendance history exists', () => {
+  const guard = source.slice(source.indexOf('function saveSIAKADRecord_('), source.indexOf('function ', source.indexOf('function saveSIAKADRecord_(') + 10));
+  assert.match(guard, /String\\(previousRecord\\.startDate \\|\\| ''\\) !== String\\(record\\.startDate \\|\\| ''\\)/);
+  assert.match(guard, /String\\(previousRecord\\.endDate \\|\\| ''\\) !== String\\(record\\.endDate \\|\\| ''\\)/);
+  assert.match(guard, /isPklPlacementReferencedByAttendance_\\(previousRecord\\)/);
+  assert.match(guard, /Periode tanggal penempatan sudah memiliki riwayat presensi PKL/);
+});
