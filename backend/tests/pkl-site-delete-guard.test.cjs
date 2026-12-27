@@ -146,7 +146,7 @@ test('student NIS and master record cannot be changed or deleted after PKL atten
   const placementStart = source.indexOf('function isPklStudentReferencedByPlacement_(');
   const placementEnd = source.indexOf('\\nfunction ', placementStart + 10);
   const placement = source.slice(placementStart, placementEnd === -1 ? source.length : placementEnd);
-  assert.match(placement, /getRows_\\('Siswa'\\)/);
+  assert.match(placement, /findUniqueEntityById_\\('Siswa', id\\)/);
   assert.match(placement, /getPresensiModuleRows_\\('hubin\\.placements'\\)/);
   assert.match(placement, /placement\\.nis/);
 
