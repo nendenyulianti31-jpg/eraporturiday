@@ -120,3 +120,31 @@ Pemeriksaan komponen halaman pada branch kode `production/ui-copy-cleanup` menem
 ## Batas inventaris ini
 
 Pemeriksaan ini mencakup halaman utama Admin, TU, Kepala TU, Bendahara, Kepala Sekolah, Waka Kurikulum, Waka Kesiswaan, Hubin, Guru, BK, Operator Dapodik, dan Wali Kelas. Belum merupakan audit lengkap seluruh komponen bersama, modal, portal siswa, dan endpoint GAS. Karena itu, jangan menyatakan audit cetak/ekspor final sampai semua jalur data dan file generation diuji.
+
+
+## Audit alur persetujuan tambahan di backend
+
+Pemeriksaan lanjutan pada `backend/Code.gs` branch `production/ui-copy-cleanup` menemukan alur yang lebih rinci daripada daftar endpoint review khusus. Berikut peta implementasi yang benar-benar terlihat di backend:
+
+| Modul / proses | Alur yang ditemukan | Kontrol backend yang sudah ada | Catatan audit |
+|---|---|---|---|
+| `stafftu.applicants` (SPMB) | Staf TU menyiapkan dan mengajukan; Kepala TU memutuskan Disetujui / Ditolak / Perlu Dilengkapi; Staf TU/ADMIN menjalankan penerimaan final setelah status Disetujui | Perubahan keputusan Kepala TU dibatasi pada field keputusan; alasan wajib untuk Ditolak/Perlu Dilengkapi; perubahan isi pendaftar dibatasi saat menunggu/selesai diputuskan; status Diterima hanya melalui endpoint penerimaan yang membuat master siswa dan arsip dokumen secara bersamaan | Ini adalah dua kewenangan berbeda: keputusan administratif Kepala TU dan eksekusi penerimaan oleh Staf TU/ADMIN. Jangan digabung menjadi satu izin Persetujuan. |
+| `stafftu.tasks` | Staf TU mengerjakan tugas dan mengirim Menunggu Pemeriksaan; Kepala TU memberi Revisi atau Selesai | Staf TU hanya dapat mengubah field progres/penyelesaian yang diizinkan dan mengikuti transisi status; Kepala TU hanya dapat mengubah status, tidak dapat mengubah isi atau penugasan; tugas baru dari Kepala TU dimulai sebagai Ditugaskan | Ini adalah alur pemeriksaan pekerjaan, bukan persetujuan umum semua data TU. |
+| `presensi.requests` | Pemilik mengajukan; petugas terkait memberi Disetujui / Ditolak / Perlu Dilengkapi | Pemeriksa dibatasi berdasarkan jenis pemohon, tipe pengajuan, kelas wali, dan PKL; pemeriksa tidak boleh memutus pengajuan miliknya sendiri; pengajuan Disetujui/Ditolak tidak dapat diputus ulang | Sudah memiliki endpoint keputusan khusus. Catatan: status Perlu Dilengkapi masih dapat menjadi status antara. |
+| `stafftu.roomBookings` | Status record mengenal Menunggu Persetujuan, Disetujui, Ditolak | Validasi nilai status dan bentrok peminjaman ada pada penyimpanan record | Belum ditemukan endpoint keputusan terpisah yang mengunci siapa yang boleh mengubah status berdasarkan peran pemeriksa. Perlu audit lebih dalam sebelum dianggap sebagai approval yang aman. |
+| `wakasis.applicants` (PPDB/SPMB Kesiswaan) | Modul memiliki data pendaftar dan hak tulis Waka Kesiswaan | Akses modul mengikuti daftar read/write | Belum ditemukan transisi keputusan khusus yang terpisah dari penyimpanan record umum. Jangan menganggap tombol/status sebagai approval aman tanpa pemeriksaan tambahan. |
+
+### Temuan penting: pemisahan keputusan dan perubahan record
+
+- Endpoint `siakad.records.save` masih menjadi jalur simpan generik untuk banyak modul. Beberapa modul menerapkan penguncian field/status khusus di dalam fungsi penyimpanan, tetapi tidak semua modul memiliki endpoint persetujuan terpisah.
+- Untuk SPMB Staf TU, keputusan Kepala TU dan proses membuat siswa baru telah dipisahkan. Validasi kelengkapan berkas, kelas X aktif, kecocokan jurusan, NIS unik, arsip dokumen, dan rollback ketika penyimpanan gagal juga terlihat di alur penerimaan.
+- Untuk tugas Kepala TU, pemeriksaan status dilakukan melalui transisi yang diizinkan. Kepala TU tidak boleh mengubah isi tugas atau penanggung jawab.
+- Untuk peminjaman ruangan dan pendaftar Waka Kesiswaan, label status saja belum cukup membuktikan kontrol persetujuan berbasis peran. Keduanya masuk daftar prioritas audit endpoint dan UI.
+
+## Prioritas sebelum implementasi matriks final
+
+1. Audit semua penggunaan `siakad.records.save` untuk modul dengan status keputusan, terutama `stafftu.roomBookings` dan `wakasis.applicants`.
+2. Audit seluruh endpoint dan UI SPMB agar keputusan Kepala TU tidak tertukar dengan penerimaan final oleh Staf TU.
+3. Buat izin Cetak/Ekspor per dataset, termasuk validasi data yang dikirim ke browser.
+4. Setelah kebijakan sekolah disepakati, pecah izin Tambah dan Edit jika memang berbeda; jangan mengubah semantik saat ini tanpa daftar role yang disetujui.
+5. Baru setelah itu ubah backend dan uji role yang berhak maupun yang ditolak. Audit ini belum mengubah `Code.gs`.
