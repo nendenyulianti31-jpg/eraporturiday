@@ -599,3 +599,19 @@ test('presensi request validation enforces known types and meaningful reasons', 
   assert.throws(() => validate({ ...valid, type: 'Cuti Tahunan' }), (error) => error.code === 'VALIDATION_ERROR');
   assert.throws(() => validate({ ...valid, reason: 'No' }), (error) => error.code === 'VALIDATION_ERROR');
 });
+
+
+test('school geofence validation rejects empty coordinates instead of treating them as zero', () => {
+  const apiError = (code, message) => Object.assign(new Error(message), { code });
+  const validate = new Function(
+    'apiError_', 'requiredPresensiCoordinate_', 'haversineMeters_',
+    extractFunction('assertInsideSchoolFence_') + '; return assertInsideSchoolFence_;'
+  )(apiError,
+    new Function('apiError_', extractFunction('requiredPresensiCoordinate_') + '; return requiredPresensiCoordinate_;')(apiError),
+    () => 0
+  );
+  const config = { schoolFence: { latitude: 0, longitude: 0, radius: 120 }, rules: { pklGpsMaxAccuracy: 100 } };
+  assert.doesNotThrow(() => validate({ latitude: '0', longitude: '0', accuracy: 5 }, config));
+  assert.throws(() => validate({ latitude: '', longitude: '0', accuracy: 5 }, config), (error) => error.code === 'LOCATION_REQUIRED');
+  assert.throws(() => validate({ latitude: '0', longitude: null, accuracy: 5 }, config), (error) => error.code === 'LOCATION_REQUIRED');
+});
