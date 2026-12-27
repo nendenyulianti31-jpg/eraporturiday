@@ -77,7 +77,7 @@ export function DisabledHint({ disabled, message, children }) {
 
 export function TableSkeleton({ rows = 6, columns = 5 }) {
   return (
-    <section className="overflow-hidden rounded-2xl border border-line rz-skeleton-panel" role="status" aria-label="Memuat susunan tabel">
+    <section className="overflow-hidden rounded-2xl border border-line rz-skeleton-panel" role="status" aria-busy="true" aria-label="Memuat susunan tabel">
       <div className="border-b border-line rz-skeleton-header px-4 py-3">
         <div className="skeleton-shimmer h-3 w-40 rounded"/>
       </div>
@@ -97,7 +97,7 @@ export function TableSkeleton({ rows = 6, columns = 5 }) {
 
 export function DashboardSkeleton() {
   return (
-    <div className="space-y-5" role="status" aria-label="Memuat ringkasan">
+    <div className="space-y-5" role="status" aria-busy="true" aria-label="Memuat ringkasan">
       <div className="rounded-2xl border border-line rz-skeleton-panel p-5">
         <div className="skeleton-shimmer h-3 w-32 rounded"/>
         <div className="skeleton-shimmer mt-3 h-7 w-52 rounded"/>
