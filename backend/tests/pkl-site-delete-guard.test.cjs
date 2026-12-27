@@ -162,7 +162,8 @@ test('student NIS and master record cannot be changed or deleted after PKL atten
   const updateEnd = source.indexOf('\nfunction ', updateStart + 10);
   const update = source.slice(updateStart, updateEnd === -1 ? source.length : updateEnd);
   assert.match(update, /entity === 'Siswa'[\s\S]*?isPklStudentReferencedByAttendance_\(current\.studentId\)/);
-  assert.match(update, /isPklStudentReferencedByPlacement_\(current\.studentId\)/);\n  assert.match(update, /NIS siswa sudah terikat dengan data penempatan atau riwayat presensi PKL/);
+  assert.match(update, /isPklStudentReferencedByPlacement_\(current\.studentId\)/);
+  assert.match(update, /NIS siswa sudah terikat dengan data penempatan atau riwayat presensi PKL/);
 
   const deleteStart = source.indexOf('function assertCanDeleteEntity_(');
   const deleteEnd = source.indexOf('\nfunction ', deleteStart + 10);
