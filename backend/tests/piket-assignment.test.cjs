@@ -701,11 +701,17 @@ test('active PKL placements are matched by normalized NIS and status', () => {
 
 test('PKL attendance requires one uniquely registered active DUDI partner', () => {
   let partners = [{ id: 'partner-1', name: 'PT Contoh Industri', status: 'Aktif' }];
-  const getRows = (key) => key === 'hubin.partners' ? partners : [];
+  const getRows = (sheet) => sheet === 'DataSIAKAD'
+    ? partners.map((partner) => ({
+        moduleKey: 'hubin.partners',
+        recordId: 'hubin.partners::' + partner.id,
+        payloadJson: JSON.stringify(partner)
+      }))
+    : [];
   const getPresensiModuleRows = new Function(
     'getRows_', 'parseSIAKADPayload_',
     extractFunction('getPresensiModuleRows_') + '; return getPresensiModuleRows_;'
-  )(getRows, (row) => row);
+  )(getRows, (row) => JSON.parse(row.payloadJson));
   const isActivePartner = new Function(
     'getPresensiModuleRows_',
     extractFunction('isActivePklPartnerCompany_') + '; return isActivePklPartnerCompany_;'
