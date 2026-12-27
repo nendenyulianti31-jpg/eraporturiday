@@ -3,7 +3,7 @@
 @tailwind utilities;
 :root {
   font-family: "Plus Jakarta Sans", sans-serif;
-  color: #1c1f24; background: #F7F7F5;
+  color: var(--bs-body-color, #1c1f24); background: var(--bs-body-bg, #F7F7F5);
   font-synthesis: none; text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
   font-optical-sizing: auto; font-weight: 400;
@@ -11,8 +11,8 @@
   --app-navy: #14325C; --app-sky: #14325C; --app-sky-mid: #24466D; --app-sky-light: #9FB4CB; --app-yellow: #E8A317; --app-canvas: #F7F7F5;
 }
 * { box-sizing: border-box; }
-html { min-width: 320px; min-height: 100%; background: #F7F7F5; scroll-behavior: smooth; }
-body { margin: 0; min-width: 320px; min-height: 100vh; background: #f7f7f5; }
+html { min-width: 320px; min-height: 100%; background: var(--bs-body-bg, #F7F7F5); scroll-behavior: smooth; }
+body { margin: 0; min-width: 320px; min-height: 100vh; background: var(--bs-body-bg, #f7f7f5); color: var(--bs-body-color, #1c1f24); }
 button, input, select, textarea { font: inherit; }
 button, a { -webkit-tap-highlight-color: transparent; }
 button:focus-visible, a:focus-visible { outline: 3px solid rgba(20,50,92,.35); outline-offset: 2px; }
