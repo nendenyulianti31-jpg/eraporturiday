@@ -177,7 +177,7 @@ export function DeleteManagerProvider({ children }) {
         @keyframes delete-toast-in { from { opacity: 0; transform: translateY(12px) scale(.985) } to { opacity: 1; transform: translateY(0) scale(1) } }
         @keyframes delete-countdown { from { transform: scaleX(1) } to { transform: scaleX(0) } }
         @keyframes delete-indeterminate { 0% { transform: translateX(-120%) } 100% { transform: translateX(360%) } }
-        @media (prefers-reduced-motion: reduce) { .animate-\\[delete-fade-in_160ms_ease-out\\], .animate-\\[delete-dialog-in_220ms_cubic-bezier\\(\.2\\,\.8\\,\.2\\,1\\)\\], .animate-\\[delete-toast-in_220ms_cubic-bezier\\(\.2\\,\.8\\,\.2\\,1\\)\\] { animation: none !important } }
+        @media (prefers-reduced-motion: reduce) { .rz-delete-toast, .rz-delete-toast * { animation: none !important; transition: none !important; } }
       `}</style>
     </DeleteManagerContext.Provider>
   );
