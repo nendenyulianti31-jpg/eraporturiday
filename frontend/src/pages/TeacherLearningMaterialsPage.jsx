@@ -293,7 +293,7 @@ export default function TeacherLearningMaterialsPage() {
         <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_220px]">
           <label className="block">
             <span className="mb-1.5 block text-xs font-semibold text-slate-600">Penugasan kelas dan mapel</span>
-            <select className="form-input w-full" value={selectedAssignmentId} onChange={(event) => setSelectedAssignmentId(event.target.value)} disabled={loading || !assignments.length}>
+            <select className="form-input form-select w-full" value={selectedAssignmentId} onChange={(event) => setSelectedAssignmentId(event.target.value)} disabled={loading || !assignments.length}>
               {assignments.map((item) => (
                 <option key={item.assignmentId} value={item.assignmentId}>
                   {(item.class.className || item.class.name || 'Kelas') + ' · ' + (item.subject.subjectName || item.subject.name || 'Mapel')}
@@ -304,7 +304,7 @@ export default function TeacherLearningMaterialsPage() {
           </label>
           <label className="block">
             <span className="mb-1.5 block text-xs font-semibold text-slate-600">Jenis konten</span>
-            <select className="form-input w-full" value={filter} onChange={(event) => setFilter(event.target.value)}>
+            <select className="form-input form-select w-full" value={filter} onChange={(event) => setFilter(event.target.value)}>
               <option value="SEMUA">Semua</option>
               <option value="MATERI">Materi</option>
               <option value="TUGAS">Tugas</option>
@@ -435,7 +435,7 @@ export default function TeacherLearningMaterialsPage() {
         </div>
         <label className="relative block w-full sm:max-w-xs">
           <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/>
-          <input className="form-input w-full pl-9" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Cari judul atau deskripsi…"/>
+          <input className="form-input form-control w-full pl-9" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Cari judul atau deskripsi…"/>
         </label>
       </div>
 
