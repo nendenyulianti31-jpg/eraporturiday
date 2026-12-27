@@ -196,12 +196,12 @@ export default function StudentAttendanceQrPage() {
         <div className="flex items-center gap-2"><UserPlus size={18} className="text-brand-700"/><h2 className="text-sm font-bold text-ink">Jadwal Guru Piket</h2></div>
         <p className="mt-1 text-xs leading-5 text-muted">Waka Kurikulum menentukan petugas berdasarkan tanggal. Beberapa guru dapat ditugaskan pada hari yang sama.</p>
         <form onSubmit={addPiketTeacher} className="mt-4 grid gap-3 sm:grid-cols-2">
-          <label className="block"><span className="form-label">Nama Guru Piket</span><input required value={teacherName} onChange={(event) => setTeacherName(event.target.value)} className="field-control" placeholder="Nama lengkap guru"/></label>
-          <label className="block"><span className="form-label">Username akun</span><input required value={teacherUsername} onChange={(event) => setTeacherUsername(event.target.value)} className="field-control" placeholder="Contoh: ratna.sari" autoComplete="off"/></label>
-          <label className="block"><span className="form-label">Tanggal bertugas</span><input required type="date" value={dutyDate} min={today} onChange={(event) => setDutyDate(event.target.value)} className="field-control"/></label>
+          <label className="block"><span className="form-label">Nama Guru Piket</span><input required value={teacherName} onChange={(event) => setTeacherName(event.target.value)} className="field-control form-control" placeholder="Nama lengkap guru"/></label>
+          <label className="block"><span className="form-label">Username akun</span><input required value={teacherUsername} onChange={(event) => setTeacherUsername(event.target.value)} className="field-control form-control" placeholder="Contoh: ratna.sari" autoComplete="off"/></label>
+          <label className="block"><span className="form-label">Tanggal bertugas</span><input required type="date" value={dutyDate} min={today} onChange={(event) => setDutyDate(event.target.value)} className="field-control form-control"/></label>
           <div className="grid grid-cols-2 gap-2">
-            <label className="block"><span className="form-label">Mulai</span><input type="time" required value={dutyStart} onChange={(event) => setDutyStart(event.target.value)} className="field-control"/></label>
-            <label className="block"><span className="form-label">Selesai</span><input type="time" required value={dutyEnd} onChange={(event) => setDutyEnd(event.target.value)} className="field-control"/></label>
+            <label className="block"><span className="form-label">Mulai</span><input type="time" required value={dutyStart} onChange={(event) => setDutyStart(event.target.value)} className="field-control form-control"/></label>
+            <label className="block"><span className="form-label">Selesai</span><input type="time" required value={dutyEnd} onChange={(event) => setDutyEnd(event.target.value)} className="field-control form-control"/></label>
           </div>
           <div className="sm:col-span-2"><button type="submit" className="button-primary inline-flex min-h-10 items-center gap-2"><UserPlus size={15}/>Tetapkan Guru Piket</button></div>
         </form>
