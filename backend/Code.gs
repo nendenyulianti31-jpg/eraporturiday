@@ -5800,7 +5800,7 @@ function isPklStudentReferencedByAttendance_(studentId) {
   }
   return getPresensiModuleRows_('presensi.records').some(function (record) {
     return String(record.target || '').trim().toUpperCase() === 'PKL' &&
-      String(record.personId || '') === id;
+      String(record.personId || '').trim() === id;
   });
 }
 
