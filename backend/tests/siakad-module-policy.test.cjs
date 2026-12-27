@@ -289,6 +289,24 @@ test('Admin hanya dapat memuat ulang sesi QR sekolah aktif untuk Siswa dan Guru/
   assert.equal(helpers.activePiketSessionAllowed({ ...active, target: 'GURU' }, waka), false);
 });
 
+test('otorisasi sesi QR tetap konsisten untuk akun multi-role', () => {
+  const helpers = createScopedHelpers([]);
+  const active = { status: 'AKTIF', expiresAt: Date.now() + 60000, createdBy: 'G-1' };
+  const adminWaka = { roles: ['ADMIN', 'WAKA_KURIKULUM'], userId: 'A-1' };
+  assert.equal(helpers.activePiketSessionAllowed({ ...active, target: 'SISWA' }, adminWaka), true);
+  assert.equal(helpers.activePiketSessionAllowed({ ...active, target: 'GURU' }, adminWaka), true);
+  assert.equal(helpers.activePiketSessionAllowed({ ...active, target: 'PKL' }, adminWaka), false);
+
+  const wakaGuru = { roles: ['WAKA_KURIKULUM', 'GURU_MAPEL'], userId: 'W-1' };
+  assert.equal(helpers.activePiketSessionAllowed({ ...active, target: 'SISWA' }, wakaGuru), true);
+  assert.equal(helpers.activePiketSessionAllowed({ ...active, target: 'GURU' }, wakaGuru), false);
+
+  const piketGuru = { roles: ['GURU_MAPEL', 'KAPROG'], userId: 'G-1' };
+  assert.equal(helpers.activePiketSessionAllowed({ ...active, target: 'SISWA' }, piketGuru), true);
+  assert.equal(helpers.activePiketSessionAllowed({ ...active, target: 'SISWA', createdBy: 'OTHER' }, piketGuru), false);
+  assert.equal(helpers.activePiketSessionAllowed({ ...active, target: 'GURU' }, piketGuru), false);
+});
+
 test('presensi hanya terlihat oleh pemilik identitas siswa atau pegawai', () => {
   const helpers = createScopedHelpers([]);
   const owner = { username: 'siswa01', userId: 'U-1', studentId: 'S-1', nis: '1001' };
