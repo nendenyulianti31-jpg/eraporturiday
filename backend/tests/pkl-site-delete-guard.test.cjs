@@ -178,3 +178,39 @@ test('PKL monitoring updates are restricted to the existing record owner', () =>
   assert.match(save, /belongsToCurrentTeacher/);
   assert.match(save, /Guru hanya dapat memperbarui monitoring yang dibuat atau menjadi tanggung jawab akunnya sendiri/);
 });
+
+
+test('PKL placement history referenced by monitoring cannot be edited or deleted', () => {
+  const placement = {
+    student: 'Siswa A', className: 'XII RPL 1', program: 'RPL',
+    company: 'PT Industri Jaya', startDate: '2026-01-01', endDate: '2026-06-30'
+  };
+  const monitoring = [{
+    student: 'siswa a', className: 'xii rpl 1', program: 'rpl',
+    company: 'pt industri jaya', date: '2026-03-15'
+  }];
+  const rangeStart = source.indexOf('function isPklPlacementWithinDateRange_(');
+  const rangeEnd = source.indexOf('\\nfunction ', rangeStart + 10);
+  const rangeFn = source.slice(rangeStart, rangeEnd === -1 ? source.length : rangeEnd);
+  const helperStart = source.indexOf('function isPklPlacementReferencedByMonitoring_(');
+  const helperEnd = source.indexOf('\\nfunction ', helperStart + 10);
+  const helperFn = source.slice(helperStart, helperEnd === -1 ? source.length : helperEnd);
+  const isReferenced = new Function('getPresensiModuleRows_', rangeFn + ';' + helperFn + '; return isPklPlacementReferencedByMonitoring_;')(
+    (key) => key === 'hubin.monitorings' ? monitoring : []
+  );
+  assert.equal(isReferenced(placement), true);
+  assert.equal(isReferenced(Object.assign({}, placement, { company: 'Mitra Lain' })), false);
+  assert.equal(isReferenced(Object.assign({}, placement, { endDate: '2026-03-01' })), false);
+
+  const saveStart = source.indexOf('function saveSIAKADRecord_(');
+  const saveEnd = source.indexOf('\\nfunction ', saveStart + 10);
+  const save = source.slice(saveStart, saveEnd === -1 ? source.length : saveEnd);
+  assert.match(save, /isPklPlacementReferencedByMonitoring_\\(previousRecord\\)/);
+  assert.match(save, /Identitas atau periode penempatan sudah digunakan dalam riwayat monitoring PKL/);
+
+  const deleteStart = source.indexOf('function deleteSIAKADRecord_(');
+  const deleteEnd = source.indexOf('\\nfunction ', deleteStart + 10);
+  const deletion = source.slice(deleteStart, deleteEnd === -1 ? source.length : deleteEnd);
+  assert.match(deletion, /isPklPlacementReferencedByMonitoring_\\(record\\)/);
+  assert.match(deletion, /Penempatan PKL sudah digunakan dalam riwayat monitoring/);
+});
