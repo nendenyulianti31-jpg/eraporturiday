@@ -460,7 +460,7 @@ export default function TeacherLearningMaterialsPage() {
               <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className={'rounded-full px-2.5 py-1 text-[10px] font-bold ' + (item.type === 'TUGAS' ? 'bg-amber-50 text-amber-800' : 'bg-blue-50 text-blue-800')}>{item.type === 'TUGAS' ? 'TUGAS' : 'MATERI'}</span>
+                    <span className={'badge ' + (item.type === 'TUGAS' ? 'rz-badge-highlight' : 'rz-badge-outline')}>{item.type === 'TUGAS' ? 'TUGAS' : 'MATERI'}</span>
                     <span className="text-[11px] text-muted">{item.className} · {item.subjectName}</span>
                   </div>
                   <h3 className="mt-2 text-sm font-bold text-ink">{item.title}</h3>
