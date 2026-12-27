@@ -42,27 +42,21 @@ function AnimatedNumber({ value, fallback = '—' }) {
 }
 
 function MetricCard({ icon: Icon, label, value, hint, tone = 'blue' }) {
-  const tones = {
-    blue: 'bg-brand-50 text-brand-700',
-    green: 'bg-emerald-50 text-emerald-700',
-    amber: 'bg-amber-50 text-amber-800',
-    red: 'bg-red-50 text-red-700',
-    violet: 'bg-violet-50 text-violet-700'
-  };
+  const iconTone = tone === 'amber' || tone === 'red' ? 'rz-kpi-circle--sand' : 'rz-kpi-circle--sage';
   return (
-    <section data-kpi className="min-w-0 rounded-xl border border-line bg-white p-3.5 shadow-card sm:p-4">
-      <div className="flex items-start justify-between gap-2">
+    <section data-kpi className="rz-kpi-card min-w-0">
+      <div className="rz-kpi-card-left">
         <div className="min-w-0">
-          <p className="text-xs font-medium text-muted">{label}</p>
-          <p className="mt-1.5 text-2xl font-bold tabular-nums tracking-tight text-ink sm:text-[26px]">
+          <p className="rz-kpi-label">{label}</p>
+          <p className="rz-kpi-num">
             <AnimatedNumber value={value} fallback={value === null || value === undefined ? '—' : String(value)} />
           </p>
         </div>
-        <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${tones[tone] || tones.blue}`}>
-          <Icon size={19} strokeWidth={1.9} />
-        </span>
       </div>
-      <p className="mt-2 whitespace-normal break-words text-[11px] leading-4 text-muted">{hint}</p>
+      <span className={`rz-kpi-circle ${iconTone}`}>
+        <Icon size={19} strokeWidth={1.9} />
+      </span>
+      <p className="rz-card-sub min-w-0 whitespace-normal break-words">{hint}</p>
     </section>
   );
 }
@@ -560,7 +554,7 @@ export default function OverviewPage() {
       ) : (
         <>
           {overviewMetrics.length > 0 && (
-            <section data-dashboard-enter className="grid min-w-0 grid-cols-2 gap-3 xl:grid-cols-4">
+            <section data-dashboard-enter className="rz-bento-kpis min-w-0">
               {overviewMetrics.map((item) => (
                 <MetricCard key={item.key || item.label} icon={item.icon} label={item.label} value={item.value} hint={item.hint} tone={item.tone}/>
               ))}
