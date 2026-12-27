@@ -20,7 +20,7 @@ export default function Pagination({ page, pageSize, total, onPageChange, onPage
         <span>Menampilkan <strong>{start}–{end}</strong> dari <strong>{total}</strong> data</span>
         <label className="pagination-size">
           <span>Baris</span>
-          <select value={pageSize} onChange={(event) => onPageSizeChange(Number(event.target.value))} aria-label="Jumlah data per halaman">
+          <select className="form-select form-select-sm" value={pageSize} onChange={(event) => onPageSizeChange(Number(event.target.value))} aria-label="Jumlah data per halaman">
             {[10, 25, 50, 100].map((size) => <option key={size} value={size}>{size}</option>)}
           </select>
         </label>
