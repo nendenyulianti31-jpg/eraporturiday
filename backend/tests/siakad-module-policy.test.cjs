@@ -554,3 +554,11 @@ test('PKL selfie upload and submission dispatcher require SISWA role only', () =
   assert.match(source, /function uploadPresensiSelfie_\(data, user\) \{\s*const student = getSelfPklStudent_\(data, user\);/);
   assert.match(source, /function submitPklPresensi_\(data, user\) \{\s*const student = getSelfPklStudent_\(data, user\);/);
 });
+
+test('Guru tidak dapat mencatat monitoring PKL di luar periode penempatan siswa', () => {
+  const save = extractFunction('saveSIAKADRecord_');
+  const monitoringStart = save.indexOf("if (access.key === 'hubin.monitorings' &&");
+  const monitoring = save.slice(monitoringStart);
+  assert.match(monitoring, /isPklPlacementWithinDateRange_\(item, monitoringDate\)/);
+  assert.match(monitoring, /tanggal monitoring harus sesuai periode penempatan PKL/);
+});
