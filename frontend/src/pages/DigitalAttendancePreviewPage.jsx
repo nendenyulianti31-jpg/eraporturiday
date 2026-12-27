@@ -175,16 +175,18 @@ function StatusPill({ status }) {
 
 export default function DigitalAttendancePreviewPage() {
   const { token, user } = useAuth();
-  const { items: records, error: recordsError, refresh: refreshRecords } = useSheetCollection('presensi.records', token);
+  const isAdminPreview = (Array.isArray(user?.roles) ? user.roles : []).includes('ADMIN');
+  const adminNavItems = NAV_ITEMS.filter((item) => ['school', 'settings'].includes(item.id));
+  const { items: records, error: recordsError, refresh: refreshRecords } = useSheetCollection('presensi.records', token, !isAdminPreview);
   const { items: journalEntries, setItems: setJournalEntries, error: journalError } = useSheetCollection('siswa.pklJournal', token);
-  const { items: pklSites, setItems: setPklSites, error: sitesError } = useSheetCollection('presensi.pklSites', token);
+  const { items: pklSites, setItems: setPklSites, error: sitesError } = useSheetCollection('presensi.pklSites', token, !isAdminPreview);
   const { items: attendanceConfig, setItems: setAttendanceConfig, error: configError } = useSheetCollection('presensi.config', token);
   const { items: sessions, error: sessionsError } = useSheetCollection('presensi.sessions', token);
   const rules = attendanceConfig[0]?.rules || DEFAULT_ATTENDANCE_RULES;
   const [master, setMaster] = useState({ students: [], teachers: [], classes: [], subjects: [], assignments: [] });
   const [masterLoading, setMasterLoading] = useState(true);
   const [masterError, setMasterError] = useState('');
-  const [module, setModule] = useState('overview');
+  const [module, setModule] = useState(isAdminPreview ? 'school' : 'overview');
   const [date, setDate] = useState(todayValue());
   const [clock, setClock] = useState(Date.now());
   const [notice, setNotice] = useState('');
@@ -858,7 +860,7 @@ export default function DigitalAttendancePreviewPage() {
       {notice && <div role="status" className="flex items-start gap-2 rounded-xl border border-emerald-100 bg-emerald-50 px-3 py-2.5 text-xs leading-5 text-emerald-800"><CheckCircle2 size={16} className="mt-0.5 shrink-0"/>{notice}<button type="button" className="ml-auto" onClick={() => setNotice('')} aria-label="Tutup pemberitahuan"><XCircle size={15}/></button></div>}
 
       <div className="attendance-tabs flex gap-1 overflow-x-auto rounded-xl border border-line bg-slate-100 p-1" role="tablist" aria-label="Modul Presensi Digital">
-        {NAV_ITEMS.map((item) => {
+        {(isAdminPreview ? adminNavItems : NAV_ITEMS).map((item) => {
           const Icon = item.icon;
           return (
             <button key={item.id} type="button" role="tab" aria-selected={module === item.id} onClick={() => setModule(item.id)}
