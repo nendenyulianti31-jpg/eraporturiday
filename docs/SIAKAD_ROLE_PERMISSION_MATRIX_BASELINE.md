@@ -415,3 +415,65 @@ Pada pemeriksaan dispatcher dan fungsi generik yang ditelusuri, belum ditemukan 
 ### Batas kesimpulan
 
 Ini audit statis kode Preview, bukan bukti uji runtime dengan token/akun tiap role. Tidak ada perubahan `Code.gs`, UI, atau Production pada tahap ini. Belum ada deployment.
+
+## Audit lanjutan hak Lihat dan pembatasan data sensitif
+
+Penelusuran statis terhadap `getSIAKADModulePolicy_`, `listSIAKADRecords_`, dan endpoint daftar khusus menghasilkan temuan berikut.
+
+### 1. Data BK dan kerahasiaan konseling
+
+- `bk.counseling` dan `bk.guidance` hanya dapat dibaca Admin dan Guru BK menurut policy backend.
+- `bk.points` dan `bk.warnings` dapat dibaca Admin, Guru BK, dan Waka Kesiswaan.
+- `bk.counseling` tidak memiliki jalur export/print yang teridentifikasi pada audit UI sebelumnya; tetapi hak baca API tetap memberi akses ke seluruh payload modul, termasuk field catatan privat yang dikirim oleh API.
+- Penghapusan riwayat BK diblokir untuk non-Admin.
+
+**Risiko/kebijakan yang perlu diputuskan:** Admin masih dapat membaca dan mengubah catatan konseling. Bila Admin adalah superuser teknis, pertimbangkan agar akses darurat dicatat dengan audit log/alasan, bukan akses rutin. Waka Kesiswaan tidak diberi akses ke catatan konseling privat melalui policy saat ini. Pertahankan pemisahan ini.
+
+### 2. Keuangan dan data GTK
+
+- `bendahara.students.list` hanya mengembalikan NIS, nama, kelas, ID siswa, dan status aktif; tidak mengembalikan alamat, tanggal lahir, NISN, atau data keluarga.
+- `bendahara.gtk.list` hanya mengembalikan identitas kerja minimum: nama, ID, NIK/NIP/NUPTK, role, dan status.
+- Kedua endpoint khusus tersebut membatasi dispatcher ke Admin dan Bendahara. Ini lebih sempit daripada hak baca ringkasan modul keuangan yang juga mengizinkan Kepala Sekolah.
+- Policy `bendahara.finance` dan `bendahara.payroll` memberi Kepala Sekolah hak baca modul, tetapi endpoint daftar siswa/GTK tetap menolak Kepala Sekolah. Jangan menyamakan hak melihat ringkasan keuangan dengan hak melihat daftar identitas lengkap.
+- `stafftu.students.list` dan `stafftu.gtk.list` memberi data lebih lengkap kepada Admin/Staf TU/Kepala TU. Akses ini perlu tetap dibatasi sesuai kebutuhan administrasi sekolah dan tidak dijadikan endpoint umum untuk role lain.
+
+### 3. Siswa, guru, kelas, dan cakupan penugasan
+
+- `siswa.pklJournal`: siswa dibatasi ke catatan sendiri; Wali Kelas dibatasi ke kelas binaannya; Waka Hubin memiliki cakupan modul Hubin yang lebih luas sesuai policy.
+- `siswa.learningMaterials`: siswa hanya melihat materi berstatus PUBLISHED untuk kelasnya; Guru Mapel melihat materi miliknya sendiri.
+- `siswa.learningSubmissions`: siswa melihat pengumpulan miliknya; Guru Mapel dibatasi pada pengumpulan yang terhubung dengan penugasannya/identitas guru.
+- `hubin.mentorAssignments`: Guru Mapel dibatasi pada penugasan mentor miliknya.
+- `hubin.monitorings`: guru pembimbing dibatasi pada kelas/program yang memiliki penugasan mentor aktif.
+- `hubin.placements` dan `hubin.proposals`: Kaprog dibatasi pada Program Keahlian yang terpasang di akun; role Hubin yang memang memiliki hak luas dapat menjadi override sesuai policy.
+- Pratinjau rapor Guru Mapel memanggil `requireTeacherAssignment_` dan memvalidasi siswa benar-benar anggota kelas/kelompok penugasan, bukan hanya mengandalkan filter UI.
+- Rapor Wali Kelas menggunakan pemeriksaan kelas binaan di endpoint khusus yang telah diaudit pada tahap sebelumnya.
+
+### 4. Presensi dan data lintas role
+
+`presensi.records` dan `presensi.requests` memang dapat dibaca banyak role, tetapi daftar API menerapkan cakupan tambahan:
+- Siswa dibatasi ke identitas sendiri.
+- Wali Kelas dibatasi ke siswa kelas binaannya.
+- Waka Kesiswaan mendapat cakupan pengajuan siswa dan catatan presensi siswa sesuai aturan modul.
+- Waka Hubin dibatasi ke data PKL yang relevan.
+- Bendahara dapat melihat presensi pegawai yang diperlukan untuk verifikasi honor, bukan seluruh catatan siswa.
+- Kepala TU/Bendahara yang tidak memiliki role pengelola presensi lain dibatasi ke data milik sendiri atau cakupan khusus yang dijelaskan pada filter backend.
+
+`presensi.audit` dapat dibaca Admin, Staf TU, Kepala TU, Waka Kurikulum, Waka Kesiswaan, Waka Hubin, dan Kepala Sekolah. Data audit tidak dapat dihapus melalui API. Akses baca audit ini bersifat luas dan perlu dianggap sebagai akses data operasional sensitif.
+
+### 5. Risiko dan pemeriksaan lanjutan
+
+- Policy modul mengotorisasi akses awal, lalu `listSIAKADRecords_` menambahkan filter berdasarkan role, kelas, kepemilikan, dan penugasan. Pengujian harus menguji hasil API langsung, bukan hanya tampilan tabel.
+- Akun multi-role dapat memperoleh cakupan gabungan dari role yang dimilikinya. Ini perilaku yang disengaja pada beberapa modul, tetapi wajib diuji agar kombinasi role tidak memperluas akses ke data privat tanpa sengaja.
+- Perlu uji khusus akun SISWA + WALI_KELAS, GURU_MAPEL + KAPROG, GURU_MAPEL + WAKASEK_HUBIN, serta role Bendahara + role pengelola presensi.
+- Perlu uji akses record tunggal dan endpoint khusus, bukan hanya `siakad.records.list`, terutama endpoint rapor, daftar GTK/siswa, dan modul BK.
+- Audit ini statis; belum dilakukan pengujian API memakai token akun nyata untuk setiap role. Jangan menyatakan seluruh isolasi data sudah terbukti aman sebelum uji negatif tersebut dijalankan.
+
+### Ringkasan keputusan yang direkomendasikan
+
+1. Pertahankan catatan konseling privat hanya untuk Guru BK; akses Admin diperlakukan sebagai superuser terbatas dan sebaiknya diaudit.
+2. Pertahankan daftar identitas minimum untuk Bendahara; Kepala Sekolah cukup melihat ringkasan keuangan kecuali ada kebutuhan operasional yang disetujui.
+3. Pertahankan pembatasan siswa, Guru Mapel, Wali Kelas, Kaprog, dan guru pembimbing berdasarkan kepemilikan/kelas/penugasan.
+4. Pertahankan akses presensi berdasarkan fungsi kerja dan cakupan data; jangan memberikan seluruh riwayat presensi ke semua role yang dapat membuka menu.
+5. Jadikan uji negatif per role dan kombinasi multi-role sebagai gerbang sebelum perubahan kode atau deployment.
+
+Tidak ada perubahan `Code.gs`, UI, maupun Production dalam audit ini. Perubahan hanya dokumentasi pada branch Preview.
