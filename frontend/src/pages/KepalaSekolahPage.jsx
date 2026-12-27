@@ -47,12 +47,13 @@ function StatCard({ label, value, helper, icon: Icon, tone = 'blue', trend }) {
 }
 
 export default function KepalaSekolahPage() {
-  const { token } = useAuth();
+  const { token, user } = useAuth();
+  const isAdminPreview = (Array.isArray(user?.roles) ? user.roles : []).includes('ADMIN');
   const [searchParams, setSearchParams] = useSearchParams();
   const activeModule = searchParams.get('module') || '';
   const selected = useMemo(() => MODULES.find((item) => item.id === activeModule), [activeModule]);
   const { items: documents, setItems: setDocuments, error: documentsError } = useSheetCollection('kepalasekolah.documents', token);
-  const { items: attendanceEvents, error: attendanceError } = useSheetCollection('presensi.records', token);
+  const { items: attendanceEvents, error: attendanceError } = useSheetCollection('presensi.records', token, !isAdminPreview);
   const { items: tasks, error: tasksError } = useSheetCollection('stafftu.tasks', token);
   const { items: agendas, error: agendasError } = useSheetCollection('wakakur.agenda', token);
   const [summary, setSummary] = useState(null);
