@@ -3496,6 +3496,18 @@ function isPresensiRequestReviewAllowed_(request, roles, homeroomClassIds, homer
   return roles.indexOf('WAKA_KURIKULUM') !== -1;
 }
 
+function getPresensiRequestOwnerUpdateState_(previousRequest) {
+  const previous = previousRequest || {};
+  const wasReturnedForCompletion = String(previous.status || '').trim() === 'Perlu Dilengkapi';
+  return {
+    status: wasReturnedForCompletion ? 'Menunggu Verifikasi' : String(previous.status || 'Menunggu Verifikasi'),
+    reviewNote: wasReturnedForCompletion ? '' : String(previous.reviewNote || ''),
+    reviewedAt: wasReturnedForCompletion ? '' : String(previous.reviewedAt || ''),
+    reviewedBy: wasReturnedForCompletion ? '' : String(previous.reviewedBy || ''),
+    createdAt: String(previous.createdAt || '')
+  };
+}
+
 function reviewPresensiRequest_(data, user) {
   if (normalizeRoleList_(user && user.roles).indexOf('ADMIN') !== -1) {
     throw apiError_('FORBIDDEN', 'Admin tidak menjadi pemeriksa pengajuan Presensi Online.');
@@ -4727,11 +4739,15 @@ function saveSIAKADRecord_(data, user) {
         if (['Disetujui', 'Ditolak'].indexOf(String(previousRequest.status || '').trim()) !== -1) {
           throw apiError_('FORBIDDEN', 'Pengajuan yang sudah diputuskan tidak dapat diubah lagi.');
         }
-        // Status keputusan dan jejak pemeriksa hanya boleh diubah oleh endpoint verifikasi.
-        ['status', 'reviewNote', 'reviewedAt', 'reviewedBy', 'createdAt'].forEach(function (field) {
-          if (previousRequest[field] === undefined) delete record[field];
-          else record[field] = previousRequest[field];
-        });
+        // Pemilik boleh mengirim ulang pengajuan setelah melengkapi kekurangan.
+        // Keputusan dan jejak pemeriksa selain status "Perlu Dilengkapi"
+        // tetap sepenuhnya dikuasai endpoint verifikasi.
+        const resubmission = getPresensiRequestOwnerUpdateState_(previousRequest);
+        record.status = resubmission.status;
+        record.reviewNote = resubmission.reviewNote;
+        record.reviewedAt = resubmission.reviewedAt;
+        record.reviewedBy = resubmission.reviewedBy;
+        record.createdAt = resubmission.createdAt;
       } else {
         record.status = 'Menunggu Verifikasi';
         record.reviewNote = '';
