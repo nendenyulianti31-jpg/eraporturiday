@@ -209,6 +209,7 @@ test('PKL placement history referenced by monitoring cannot be edited or deleted
   const saveEnd = source.indexOf('\nfunction ', saveStart + 10);
   const save = source.slice(saveStart, saveEnd === -1 ? source.length : saveEnd);
   assert.match(save, /isPklPlacementReferencedByMonitoring_\(previousRecord\)/);
+  assert.match(save, /\['student', 'nis', 'className', 'program', 'company', 'startDate', 'endDate'\]\.some/);
   assert.match(save, /Identitas atau periode penempatan sudah digunakan dalam riwayat monitoring PKL/);
 
   const deleteStart = source.indexOf('function deleteSIAKADRecord_(');
