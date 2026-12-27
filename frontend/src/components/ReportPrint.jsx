@@ -227,7 +227,7 @@ function ReportSignatures({ report }) {
   </>;
 }
 
-export default function ReportPrint({ reports = [], onPrint }) {
+export default function ReportPrint({ reports = [], onPrint, allowExport = true }) {
   if (!reports.length) return null;
   const isTeacherPreview = reports.some((report) => report.teacherPreview);
   const hasUnfinalizedTeacherGrade = isTeacherPreview && reports.some((report) =>
@@ -237,7 +237,7 @@ export default function ReportPrint({ reports = [], onPrint }) {
     <section className="rounded-2xl border border-line bg-white p-3 shadow-card sm:p-5">
       <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-3">
         <div><h2 className="text-sm font-semibold text-ink">Pratinjau rapor</h2><p className="mt-1 text-xs text-muted">{reports.length} siswa · F4 potret · {isTeacherPreview ? 'sesuai mapel penugasan' : 'seluruh mapel'}</p></div>
-        <div className="flex flex-wrap gap-2"><button type="button" disabled={hasUnfinalizedTeacherGrade} onClick={() => downloadReportDocx(reports)} className="button-primary gap-2 disabled:cursor-not-allowed disabled:opacity-50"><Download size={16} />Unduh Word (.docx)</button><button type="button" disabled={hasUnfinalizedTeacherGrade} onClick={onPrint || (() => window.print())} className="button-secondary gap-2 disabled:cursor-not-allowed disabled:opacity-50"><Printer size={16} />Cetak / Simpan PDF</button></div>
+        {allowExport && !isTeacherPreview && <div className="flex flex-wrap gap-2"><button type="button" disabled={hasUnfinalizedTeacherGrade} onClick={() => downloadReportDocx(reports)} className="button-primary gap-2 disabled:cursor-not-allowed disabled:opacity-50"><Download size={16} />Unduh Word (.docx)</button><button type="button" disabled={hasUnfinalizedTeacherGrade} onClick={onPrint || (() => window.print())} className="button-secondary gap-2 disabled:cursor-not-allowed disabled:opacity-50"><Printer size={16} />Cetak / Simpan PDF</button></div>}
         {hasUnfinalizedTeacherGrade && <p className="w-full text-xs leading-5 text-amber-800">Nilai DRAFT tetap terlihat di pratinjau. Unduh Word dan cetak PDF aktif setelah seluruh nilai pada pratinjau berstatus FINAL.</p>}
       </div>
       <div className="print-area space-y-5">
