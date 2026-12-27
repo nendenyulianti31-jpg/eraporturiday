@@ -111,8 +111,8 @@ const SIAKAD_MODULE_ACCESS = Object.freeze({
   'siswa.pklJournal': { read: ['ADMIN', 'SISWA', 'WALI_KELAS', 'WAKASEK_HUBIN'], write: ['ADMIN', 'SISWA'], delete: ['ADMIN'] },
   'siswa.learningMaterials': { read: ['ADMIN', 'SISWA', 'GURU_MAPEL'], write: ['ADMIN', 'GURU_MAPEL'], delete: ['ADMIN', 'GURU_MAPEL'] },
   'siswa.learningSubmissions': { read: ['ADMIN', 'SISWA', 'GURU_MAPEL'], write: ['ADMIN', 'SISWA'], delete: ['ADMIN'] },
-  'presensi.config': { read: ['WAKA_KURIKULUM', 'KEPALA_SEKOLAH'], write: ['WAKA_KURIKULUM'] },
-  'presensi.sessions': { read: ['WAKA_KURIKULUM', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'KAPROG', 'WAKASEK_HUBIN', 'WAKA_KESISWAAN'], write: ['WAKA_KURIKULUM', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'KAPROG', 'WAKASEK_HUBIN', 'WAKA_KESISWAAN'] },
+  'presensi.config': { read: ['ADMIN', 'WAKA_KURIKULUM', 'KEPALA_SEKOLAH'], write: ['ADMIN', 'WAKA_KURIKULUM'] },
+  'presensi.sessions': { read: ['ADMIN', 'WAKA_KURIKULUM', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'KAPROG', 'WAKASEK_HUBIN', 'WAKA_KESISWAAN'], write: ['ADMIN', 'WAKA_KURIKULUM', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'KAPROG', 'WAKASEK_HUBIN', 'WAKA_KESISWAAN'] },
   'presensi.piketAssignments': { read: ['WAKA_KURIKULUM', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'KAPROG', 'WAKASEK_HUBIN', 'WAKA_KESISWAAN'], write: ['WAKA_KURIKULUM'] },
   'presensi.pklSites': { read: ['SISWA', 'WAKA_KURIKULUM', 'WAKASEK_HUBIN', 'KAPROG'], write: ['WAKA_KURIKULUM', 'WAKASEK_HUBIN'], delete: ['WAKA_KURIKULUM', 'WAKASEK_HUBIN'] },
   'presensi.requests': { read: ['STAF_TU', 'KEPALA_TU', 'BENDAHARA', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'KAPROG', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'SISWA'], write: ['STAF_TU', 'KEPALA_TU', 'BENDAHARA', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'KAPROG', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'SISWA'], delete: [] },
@@ -3724,8 +3724,9 @@ function getSIAKADModulePolicy_(moduleKey, user, action) {
   const policy = SIAKAD_MODULE_ACCESS[key];
   if (!policy) throw apiError_('BAD_REQUEST', 'Modul data SIAKAD tidak terdaftar.');
   const roles = normalizeRoleList_(user && user.roles);
-  if (key.indexOf('presensi.') === 0 && roles.indexOf('ADMIN') !== -1) {
-    throw apiError_('FORBIDDEN', 'Admin tidak menggunakan modul Presensi Online.');
+  const adminQrModules = ['presensi.config', 'presensi.sessions'];
+  if (key.indexOf('presensi.') === 0 && roles.indexOf('ADMIN') !== -1 && adminQrModules.indexOf(key) === -1) {
+    throw apiError_('FORBIDDEN', 'Admin tidak memiliki akses ke catatan dan operasional Presensi Online.');
   }
   const permissionKey = action === 'create' || action === 'update' || action === 'delete' ? action : action;
   // Delete is deny-by-default: write permission alone never grants deletion.
