@@ -1090,6 +1090,9 @@ export default function AppShell() {
             <input
               ref={commandInputRef}
               type="search"
+              role="combobox"
+              aria-expanded="true"
+              aria-autocomplete="list"
               value={commandQuery}
               onChange={(event) => setCommandQuery(event.target.value)}
               onKeyDown={(event) => {
@@ -1119,7 +1122,7 @@ export default function AppShell() {
             <h2 id="command-palette-title">{commandQuery ? 'Hasil pencarian' : 'Menu dan Aksi Cepat'}</h2>
             <span>{filteredCommandItems.length} menu</span>
           </div>
-          <div id="command-palette-results" className="command-palette-results">
+          <div id="command-palette-results" role="listbox" aria-label="Hasil menu dan fitur" className="command-palette-results">
             {filteredCommandItems.length ? filteredCommandItems.map((item, index) => {
               const Icon = item.icon;
               return (
