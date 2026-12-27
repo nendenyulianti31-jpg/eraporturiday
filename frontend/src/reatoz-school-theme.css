@@ -1417,3 +1417,54 @@ table button:disabled {
   border-top-color: var(--bs-border-color);
   box-shadow: var(--rz-shadow-raised);
 }
+
+/* Final shared action controls: semantic danger stays red; neutral controls use school brand. */
+.delete-dialog {
+  border-color: var(--bs-border-color);
+  background: var(--rz-surface);
+  color: var(--bs-body-color);
+  box-shadow: var(--rz-shadow-raised);
+}
+.delete-dialog-close { color: var(--bs-secondary-color); }
+.delete-dialog-close:hover:not(:disabled) {
+  background: var(--rz-row-hover);
+  color: var(--bs-body-color);
+}
+.delete-confirm-button:focus-visible,
+.delete-dialog-close:focus-visible {
+  outline: 0;
+  box-shadow: 0 0 0 .2rem var(--bs-focus-ring-color);
+}
+.confirm-action-button-neutral {
+  border-color: var(--rz-brand);
+  color: var(--rz-brand-fg);
+}
+.confirm-action-button-neutral:hover:not(:disabled) {
+  background: var(--rz-brand-dark);
+  border-color: var(--rz-brand-dark);
+}
+.confirm-action-icon-neutral {
+  border-color: color-mix(in srgb, var(--rz-brand) 18%, var(--bs-border-color));
+  background: var(--rz-soft);
+  color: var(--rz-soft-fg);
+}
+.confirm-action-icon-mark { border-color: var(--rz-surface); }
+.pagination-control,
+.pagination-page {
+  border-color: var(--bs-border-color);
+  background: var(--rz-surface);
+  color: var(--bs-secondary-color);
+}
+.pagination-control:hover:not(:disabled),
+.pagination-page:hover:not(.is-active) {
+  border-color: color-mix(in srgb, var(--rz-brand) 24%, var(--bs-border-color));
+  background: var(--rz-row-hover);
+  color: var(--rz-brand);
+}
+.pagination-page.is-active {
+  border-color: var(--rz-brand);
+  background: var(--rz-brand);
+  color: var(--rz-brand-fg);
+  box-shadow: var(--rz-shadow-control);
+}
+.tab-morph-pill { background: var(--rz-brand); }
