@@ -182,6 +182,9 @@ export default function AdminPage() {
   const [sortKey, setSortKey] = useState('');
   const [sortDirection, setSortDirection] = useState('asc');
   const [resetSecret, setResetSecret] = useState(null);
+  const [adminAction, setAdminAction] = useState(null);
+  const [adminActionForm, setAdminActionForm] = useState({ password: '' });
+  const [adminActionBusy, setAdminActionBusy] = useState(false);
   const [csvClassId, setCsvClassId] = useState('');
   const [csvBusy, setCsvBusy] = useState(false);
   const [csvResult, setCsvResult] = useState('');
@@ -726,6 +729,11 @@ export default function AdminPage() {
     }
   }
 
+  function openAdminAction(action, payload = null) {
+    setAdminActionForm({ password: '' });
+    setAdminAction({ action, payload });
+  }
+
   async function handleProvisionStudentAccounts() {
     const candidates = records.Siswa.filter((student) =>
       isActive(student.isActive) && String(student.nis || '').trim() && String(student.studentId || '').trim()
@@ -736,27 +744,14 @@ export default function AdminPage() {
       showNotice('Semua siswa aktif yang memiliki NIS sudah mempunyai akun.', 'success');
       return;
     }
-    if (!window.confirm(`Buat akun untuk ${pending.length} siswa aktif yang memiliki NIS? Username menggunakan NIS dan semua akun wajib mengganti password saat login pertama.`)) return;
-    const password = window.prompt('Masukkan password awal akun siswa (minimal 10 karakter):');
-    if (password === null) return;
-    if (String(password).length < 10 || String(password).length > 128) {
-      showNotice('Password awal harus 10–128 karakter.', 'error');
-      return;
-    }
-    setStudentAccountsBusy(true);
-    try {
-      const result = await api.provisionStudentAccounts(pending, password, token);
-      await refreshAll(false);
-      showNotice(`Berhasil membuat ${result.createdCount} akun siswa. ${result.skippedCount} akun dilewati karena sudah ada.`);
-    } catch (error) {
-      showNotice(error.message || 'Akun siswa belum berhasil dibuat.', 'error');
-    } finally {
-      setStudentAccountsBusy(false);
-    }
+    openAdminAction('provision-students', { pending });
   }
 
   async function handleResetPassword(targetUser) {
-    if (!window.confirm(`Reset password untuk ${targetUser.fullName}? Password sementara akan langsung ditampilkan. Password lama tidak berlaku lagi.`)) return;
+    openAdminAction('reset-password', targetUser);
+  }
+
+  async function performResetPassword(targetUser) {
     try {
       const result = await api.resetPassword(targetUser.userId, token);
       const temporaryPassword = String(result?.temporaryPassword || '');
@@ -764,11 +759,6 @@ export default function AdminPage() {
         throw new Error('Reset berhasil diproses, tetapi password sementara tidak diterima dari Apps Script. Jangan tutup halaman; coba muat ulang daftar pengguna.');
       }
 
-      // Dialog browser menjadi jalur utama agar password pasti terlihat meskipun modal React tertutup/tertutup lapisan lain.
-      window.prompt(
-        `PASSWORD SEMENTARA UNTUK ${targetUser.fullName}\nSalin teks pada kotak ini (Ctrl+A lalu Ctrl+C). Password lama sudah tidak berlaku.`,
-        temporaryPassword
-      );
       setResetSecret({ fullName: targetUser.fullName, password: temporaryPassword });
       showNotice('Password sementara ditampilkan. Simpan sebelum menutup dialog.');
     } catch (error) {
@@ -927,7 +917,11 @@ export default function AdminPage() {
   }
 
   async function removeLoginImage() {
-    if (!loginImageUrl || !window.confirm('Hapus gambar sisi kanan halaman login? Area kanan akan kembali menggunakan latar biru.')) return;
+    if (!loginImageUrl) return;
+    openAdminAction('remove-login-image');
+  }
+
+  async function performRemoveLoginImage() {
     setLoginImageBusy(true);
     try {
       await api.deleteLoginImage(token);
@@ -980,7 +974,7 @@ export default function AdminPage() {
     }
   }
 
-  async function toggleSemesterLock() {
+  function toggleSemesterLock() {
     const currentlyLocked = Boolean(completeness?.locked);
     const nextLocked = !currentlyLocked;
     const classes = Array.isArray(completeness?.classes) ? completeness.classes : [];
@@ -995,21 +989,43 @@ export default function AdminPage() {
       'FINAL: ' + totals.finalized + ' dari ' + totals.expected + '\\n' +
       'DRAFT: ' + totals.drafts + '\\n' +
       'Belum diinput: ' + totals.missing;
-    const message = nextLocked
-      ? summary + (incomplete
-        ? '\\n\\nPERINGATAN: Data belum lengkap. Jika tetap mengunci, input nilai akan ditutup untuk semua guru. Lanjutkan?'
-        : '\\n\\nSemua nilai sudah FINAL. Kunci input nilai sekarang?')
-      : 'Buka kembali input nilai pada semester aktif?';
-    if (!window.confirm(message)) return;
-    setBusy(true);
+    openAdminAction('semester-lock', { nextLocked, incomplete, totals, summary });
+  }
+
+  async function submitAdminAction() {
+    if (!adminAction || adminActionBusy) return;
+    const { action, payload } = adminAction;
+    if (action === 'provision-students' && (adminActionForm.password.length < 10 || adminActionForm.password.length > 128)) {
+      showNotice('Password awal harus 10–128 karakter.', 'error');
+      return;
+    }
+    setAdminActionBusy(true);
     try {
-      await api.setSemesterLock(activeYear, activeSemester, nextLocked, token, incomplete);
-      await refreshCompleteness();
-      showNotice(nextLocked ? 'Input nilai berhasil dikunci.' : 'Input nilai berhasil dibuka.');
+      if (action === 'provision-students') {
+        setStudentAccountsBusy(true);
+        const result = await api.provisionStudentAccounts(payload.pending, adminActionForm.password, token);
+        await refreshAll(false);
+        showNotice(`Berhasil membuat ${result.createdCount} akun siswa. ${result.skippedCount} akun dilewati karena sudah ada.`);
+        setStudentAccountsBusy(false);
+      } else if (action === 'reset-password') {
+        await performResetPassword(payload);
+      } else if (action === 'remove-login-image') {
+        await performRemoveLoginImage();
+      } else if (action === 'semester-lock') {
+        setBusy(true);
+        await api.setSemesterLock(activeYear, activeSemester, payload.nextLocked, token, payload.incomplete);
+        await refreshCompleteness();
+        showNotice(payload.nextLocked ? 'Input nilai berhasil dikunci.' : 'Input nilai berhasil dibuka.');
+        setBusy(false);
+      }
+      setAdminAction(null);
     } catch (error) {
-      showNotice(error.message || 'Status semester belum dapat diubah.', 'error');
-    } finally {
+      showNotice(error.message || 'Tindakan belum dapat diselesaikan.', 'error');
+      setStudentAccountsBusy(false);
+      setLoginImageBusy(false);
       setBusy(false);
+    } finally {
+      setAdminActionBusy(false);
     }
   }
 
@@ -1807,6 +1823,18 @@ export default function AdminPage() {
       {modal?.kind === 'entity' && <Modal title={`${modal.mode === 'create' ? 'Tambah' : 'Edit'} ${ENTITY_CONFIG[modal.entity].title.toLowerCase()}`} description="Isi data sesuai ketentuan sekolah." fields={modal.fields} record={modal.record} choices={choices} onClose={() => setModal(null)} onSubmit={submitEntity} busy={busy} />}
       {modal?.kind === 'user' && <Modal title={modal.mode === 'create' ? 'Tambah akun pengguna' : 'Edit akun pengguna'} description="Akun dapat memiliki beberapa role. Jika memilih Kaprog, tetapkan satu atau lebih Program Keahlian yang menjadi cakupan datanya." fields={modal.fields} record={modal.record} choices={choices} onClose={() => setModal(null)} onSubmit={submitUser} busy={busy} />}
       {modal?.kind === 'csv' && <div className="modal-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget && !csvBusy) { setModal(null); setCsvResult(''); } }}><section role="dialog" aria-modal="true" aria-labelledby="csv-modal-title" tabIndex={-1} className="modal-panel modal-panel-enter !max-w-sm"><div className="modal-header"><div><h2 id="csv-modal-title" className="font-bold text-ink">Impor siswa dari Excel</h2><p className="mt-1 text-xs text-muted">Pilih file berisi data siswa.</p></div><button type="button" onClick={() => { setModal(null); setCsvResult(''); }} disabled={csvBusy} aria-label="Tutup" className="icon-button"><X size={17} /></button></div><div className="modal-content !py-3"><label className="flex min-h-28 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-slate-300 bg-canvas px-3 py-4 text-center transition hover:border-brand-400 hover:bg-brand-50/40"><Upload className="text-brand-600" size={21} /><span className="text-sm font-semibold text-ink">Pilih file Excel / CSV</span><span className="text-xs text-muted">Maksimal 1.000 siswa · Kolom kelas wajib diisi</span><input type="file" accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" onChange={handleCsv} disabled={csvBusy} className="sr-only" /></label>{csvBusy && <p role="status" className="mt-2 text-center text-sm text-muted">Mengimpor data siswa…</p>}{csvResult && <p role="status" className="mt-2 rounded-lg bg-brand-50 px-3 py-2 text-sm text-brand-700">{csvResult}</p>}</div><div className="modal-footer !py-2"><button type="button" onClick={() => { setModal(null); setCsvResult(''); }} disabled={csvBusy} className="button-secondary">Tutup</button></div></section></div>}
+            {adminAction && <div className="modal-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget && !adminActionBusy) setAdminAction(null); }}>
+        <section role="dialog" aria-modal="true" aria-labelledby="admin-action-title" tabIndex={-1} className="modal-panel modal-panel-enter !max-w-lg">
+          <div className="modal-header"><div><h2 id="admin-action-title" className="text-lg font-bold text-ink">{adminAction.action === 'provision-students' ? 'Buat akun siswa' : adminAction.action === 'reset-password' ? 'Reset password pengguna' : adminAction.action === 'remove-login-image' ? 'Hapus gambar login?' : adminAction.payload.nextLocked ? 'Kunci input nilai semester?' : 'Buka kunci input nilai?'}</h2><p className="mt-1 text-xs text-muted">{adminAction.action === 'provision-students' ? adminAction.payload.pending.length + ' siswa aktif akan dibuatkan akun menggunakan NIS.' : adminAction.action === 'reset-password' ? adminAction.payload.fullName + ' · Password lama tidak berlaku setelah reset.' : adminAction.action === 'remove-login-image' ? 'Area kanan halaman login akan kembali menggunakan latar biru.' : activeSemester + ' · ' + activeYear}</p></div><button type="button" disabled={adminActionBusy} onClick={() => setAdminAction(null)} className="icon-button" aria-label="Tutup"><X size={17}/></button></div>
+          <div className="modal-content space-y-3">
+            {adminAction.action === 'provision-students' && <><p className="text-xs leading-5 text-muted">Semua akun wajib mengganti password saat login pertama.</p><label className="block"><span className="form-label">Password awal (10–128 karakter)</span><input type="password" autoComplete="new-password" minLength={10} maxLength={128} value={adminActionForm.password} onChange={(event) => setAdminActionForm({ password: event.target.value })} className="field-control min-h-10 w-full" placeholder="Masukkan password awal"/></label></>}
+            {adminAction.action === 'reset-password' && <p className="rounded-xl border border-amber-100 bg-amber-50 p-3 text-xs leading-5 text-amber-800">Password lama akan langsung tidak berlaku. Password sementara akan ditampilkan setelah proses berhasil; pastikan dapat disalin dan disimpan.</p>}
+            {adminAction.action === 'semester-lock' && <><pre className="whitespace-pre-wrap rounded-xl bg-canvas p-3 text-xs leading-5 text-ink">{adminAction.payload.summary}</pre>{adminAction.payload.nextLocked && adminAction.payload.incomplete && <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">PERINGATAN: Data belum lengkap. Jika tetap mengunci, input nilai akan ditutup untuk semua guru.</p>}{adminAction.payload.nextLocked && !adminAction.payload.incomplete && <p className="text-xs text-muted">Semua nilai sudah FINAL. Input nilai akan dikunci untuk semester aktif.</p>}</>}
+            {adminAction.action === 'remove-login-image' && <p className="text-xs leading-5 text-muted">Gambar sisi kanan halaman login akan dihapus dari pengaturan sekolah.</p>}
+          </div>
+          <div className="modal-footer"><button type="button" disabled={adminActionBusy} onClick={() => setAdminAction(null)} className="button-secondary">Batal</button><button type="button" disabled={adminActionBusy || (adminAction.action === 'provision-students' && (adminActionForm.password.length < 10 || adminActionForm.password.length > 128))} onClick={submitAdminAction} className="button-primary">{adminActionBusy ? 'Memproses…' : adminAction.action === 'provision-students' ? 'Buat akun' : adminAction.action === 'reset-password' ? 'Reset password' : adminAction.action === 'remove-login-image' ? 'Hapus gambar' : adminAction.payload.nextLocked ? 'Kunci semester' : 'Buka kunci semester'}</button></div>
+        </section>
+      </div>}
       {resetSecret && <div className="modal-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) setResetSecret(null); }}><section role="dialog" aria-modal="true" aria-labelledby="reset-secret-title" tabIndex={-1} className="modal-panel modal-panel-enter !max-w-md"><div className="modal-header"><div className="rounded-xl bg-emerald-50 p-2.5 text-emerald-700"><KeyRound size={19} /></div><button type="button" onClick={() => setResetSecret(null)} aria-label="Tutup" className="icon-button"><X size={17} /></button></div><div className="modal-content"><h2 id="reset-secret-title" className="text-lg font-bold text-ink">Password sementara dibuat</h2><p className="mt-1 text-sm leading-6 text-muted">Untuk {resetSecret.fullName}. Bagikan dengan aman. Password ini hanya ditampilkan sekarang.</p><div className="mt-4 flex items-center gap-2 rounded-xl border border-line bg-canvas p-3"><code className="min-w-0 flex-1 break-all text-sm font-semibold text-ink">{resetSecret.password}</code><button type="button" onClick={async () => { try { await navigator.clipboard.writeText(resetSecret.password); showNotice('Password disalin.'); } catch { showNotice('Clipboard tidak tersedia di browser ini.', 'error'); } }} className="icon-button shrink-0" title="Salin password"><Copy size={16} /></button></div></div><div className="modal-footer"><button type="button" onClick={() => setResetSecret(null)} className="button-primary w-full">Saya sudah menyimpan password</button></div></section></div>}
     </div>
   );
