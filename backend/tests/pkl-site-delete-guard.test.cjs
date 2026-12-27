@@ -62,13 +62,16 @@ test('DUDI partner deletion guard detects historical placement and site referenc
   const placements = [{ company: 'PT Industri Jaya' }];
   const sites = [{ name: 'CV Mitra Teknik' }];
   const isReferenced = new Function(
-    'getPresensiModuleRows_',
+    'getPresensiModuleRows_', 'apiError_',
     extractFunction('isPklPartnerReferenced_') + '; return isPklPartnerReferenced_;'
-  )((key) => key === 'hubin.placements' ? placements : key === 'presensi.pklSites' ? sites : []);
+  )(
+    (key) => key === 'hubin.placements' ? placements : key === 'presensi.pklSites' ? sites : [],
+    (code, message) => { const error = new Error(message); error.code = code; throw error; }
+  );
   assert.equal(isReferenced('pt industri jaya'), true);
   assert.equal(isReferenced('CV Mitra Teknik'), true);
   assert.equal(isReferenced('Mitra Baru'), false);
-  assert.equal(isReferenced(''), false);
+  assert.throws(() => isReferenced(''), /Nama mitra DUDI kosong/);
 });
 
 test('delete API protects PKL placements and DUDI partners with linked records', () => {
