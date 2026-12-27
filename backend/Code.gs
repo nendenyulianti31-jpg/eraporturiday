@@ -3667,6 +3667,17 @@ function isGradeTwelveStudent_(person) {
   return /(^|[^A-Z])XII([^A-Z]|$)/.test(level) || String(classRecord.tingkat || '') === '12';
 }
 
+function requiredPresensiCoordinate_(value, minimum, maximum) {
+  if (value === null || value === undefined || String(value).trim() === '') {
+    throw apiError_('LOCATION_REQUIRED', 'Koordinat GPS wajib valid untuk presensi PKL.');
+  }
+  const coordinate = Number(value);
+  if (!Number.isFinite(coordinate) || coordinate < minimum || coordinate > maximum) {
+    throw apiError_('LOCATION_REQUIRED', 'Koordinat GPS wajib valid untuk presensi PKL.');
+  }
+  return coordinate;
+}
+
 function submitPklPresensi_(data, user) {
   const student = getSelfPklStudent_(data, user);
   const person = getAttendancePerson_({ personId: student.studentId }, user, 'PKL');
@@ -3689,10 +3700,9 @@ function submitPklPresensi_(data, user) {
   if (!assignedCompany || assignedCompany !== String(site.name || '').trim().toLowerCase()) {
     throw apiError_('FORBIDDEN', 'Lokasi mitra tidak sesuai dengan penempatan PKL siswa ini.');
   }
-  const lat = Number(data.latitude), lng = Number(data.longitude), accuracy = Number(data.accuracy);
-  if (!Number.isFinite(lat) || lat < -90 || lat > 90 || !Number.isFinite(lng) || lng < -180 || lng > 180) {
-    throw apiError_('LOCATION_REQUIRED', 'Koordinat GPS wajib valid untuk presensi PKL.');
-  }
+  const lat = requiredPresensiCoordinate_(data.latitude, -90, 90);
+  const lng = requiredPresensiCoordinate_(data.longitude, -180, 180);
+  const accuracy = Number(data.accuracy);
   const maxAccuracy = Number((getPresensiConfig_().rules || {}).pklGpsMaxAccuracy || 100);
   if (!Number.isFinite(accuracy) || accuracy <= 0 || accuracy > maxAccuracy) {
     throw apiError_('LOCATION_ACCURACY', 'Akurasi GPS belum mencukupi. Coba lagi di area terbuka.');
