@@ -1227,3 +1227,20 @@ table button:disabled {
     transition: none !important;
   }
 }
+
+/* Session loading screen follows the active Reatoz theme without changing its layout. */
+.session-loading-screen {
+  background: var(--rz-page);
+  color: var(--bs-body-color);
+}
+.session-spinner-core {
+  background: var(--rz-brand);
+  box-shadow: 0 0 0 7px color-mix(in srgb, var(--rz-brand) 10%, transparent);
+}
+.session-spinner-orbit {
+  border-color: color-mix(in srgb, var(--rz-brand) 13%, transparent);
+  border-top-color: var(--rz-brand);
+  border-right-color: var(--rz-brand-light);
+}
+.session-loading-title { color: var(--bs-heading-color); }
+.session-loading-caption { color: var(--bs-secondary-color); }
