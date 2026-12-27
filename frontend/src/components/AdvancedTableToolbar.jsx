@@ -2,7 +2,7 @@ import { Search } from 'lucide-react';
 
 export default function AdvancedTableToolbar({ search, onSearch }) {
   return (
-    <div className="d-flex w-100 align-items-center">
+    <div className="d-flex w-100 align-items-center" role="search" aria-label="Pencarian data tabel">
       <div className="input-group input-group-sm" style={{ maxWidth: '24rem' }}>
         <span className="input-group-text bg-body">
           <Search size={15} aria-hidden="true" />
