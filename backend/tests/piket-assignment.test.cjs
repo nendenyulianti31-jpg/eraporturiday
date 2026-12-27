@@ -571,3 +571,31 @@ test('PKL GPS coordinates reject missing values instead of coercing them to zero
   assert.throws(() => parseCoordinate('91', -90, 90), (error) => error.code === 'LOCATION_REQUIRED');
   assert.throws(() => parseCoordinate('181', -180, 180), (error) => error.code === 'LOCATION_REQUIRED');
 });
+
+
+test('presensi request validation rejects impossible and reversed date ranges', () => {
+  const validate = new Function(
+    'apiError_', extractFunction('validatePresensiRequestFields_') + '; return validatePresensiRequestFields_;'
+  )((code, message) => Object.assign(new Error(message), { code }));
+
+  const valid = { type: 'Izin', dateFrom: '2026-12-27', dateTo: '2026-12-28', reason: 'Ada keperluan keluarga' };
+  assert.equal(validate({ ...valid }).dateFrom, '2026-12-27');
+  for (const dates of [
+    { dateFrom: '2026-02-30', dateTo: '2026-03-01' },
+    { dateFrom: '2026-12-29', dateTo: '2026-12-28' },
+    { dateFrom: '', dateTo: '2026-12-28' }
+  ]) {
+    assert.throws(() => validate({ ...valid, ...dates }), (error) => error.code === 'VALIDATION_ERROR');
+  }
+});
+
+test('presensi request validation enforces known types and meaningful reasons', () => {
+  const validate = new Function(
+    'apiError_', extractFunction('validatePresensiRequestFields_') + '; return validatePresensiRequestFields_;'
+  )((code, message) => Object.assign(new Error(message), { code }));
+
+  const valid = { type: 'Sakit', dateFrom: '2026-12-27', dateTo: '2026-12-27', reason: 'Sedang sakit' };
+  assert.equal(validate({ ...valid }).type, 'Sakit');
+  assert.throws(() => validate({ ...valid, type: 'Cuti Tahunan' }), (error) => error.code === 'VALIDATION_ERROR');
+  assert.throws(() => validate({ ...valid, reason: 'No' }), (error) => error.code === 'VALIDATION_ERROR');
+});
