@@ -148,3 +148,19 @@ Uji akun terpisah untuk setiap kombinasi berikut. Catat hak yang memang diperole
 - [ ] Persetujuan hasil Preview.
 
 **Penting:** tidak ada request uji yang dikirim ke API sekolah pada tahap dokumentasi ini. Tidak ada perubahan `backend/Code.gs`, frontend, Production, atau deployment GAS.
+
+## Paket F — Tes berdasarkan keputusan kebijakan sekolah (27 Desember 2026)
+
+| ID | Role / aksi | Hasil wajib |
+|---|---|---|
+| F01 | ADMIN — seluruh aksi Presensi Online | Ditolak; Admin bukan pengguna operasional maupun pemeriksa presensi. |
+| F02 | KEPALA_SEKOLAH — ringkasan payroll | Diizinkan hanya untuk agregat/ringkasan yang ditetapkan. |
+| F03 | KEPALA_SEKOLAH — rincian pegawai, slip individual, cetak payroll | Ditolak. |
+| F04 | KEPALA_TU — cetak surat Terbit | Diizinkan; role lain ditolak. Surat Draft/Menunggu TTD ditolak. |
+| F05 | BENDAHARA — cetak kuitansi pembayaran valid | Diizinkan setelah validasi status, tagihan, nominal, dan identitas. Role lain ditolak. |
+| F06 | BENDAHARA — cetak kuitansi belum lunas/tidak cocok | Ditolak. |
+| F07 | WALI_KELAS — cetak rapor kelas binaan | Diizinkan; siswa di luar kelas binaan ditolak. |
+| F08 | Role selain WALI_KELAS — jalur cetak rapor Wali Kelas | Ditolak kecuali ada endpoint/role khusus lain yang disetujui terpisah. |
+| F09 | Semua 13 role — ekspor dataset dalam hak baca masing-masing | Diizinkan; baris/kolom di luar scope dan field sensitif tetap ditolak/dikeluarkan. |
+| F10 | Role tanpa create — membuat record baru | Ditolak meskipun memiliki update. |
+| F11 | Role tanpa update — mengubah record lama | Ditolak meskipun memiliki create. |
