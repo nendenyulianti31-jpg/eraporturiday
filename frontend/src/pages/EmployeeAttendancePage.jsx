@@ -100,7 +100,7 @@ export default function EmployeeAttendancePage() {
   const { items: accountEvents, error: eventsError, refresh: refreshEvents } = useSheetCollection('presensi.records', token);
   const { items: requestRecords, setItems: setMyRequests, error: requestsError } = useSheetCollection('presensi.requests', token);
   const { items: pklSites, error: sitesError } = useSheetCollection('presensi.pklSites', token, isStudent);
-  const canReadAttendanceConfig = roles.some((role) => ['ADMIN', 'WAKA_KURIKULUM', 'KEPALA_SEKOLAH'].includes(role));
+  const canReadAttendanceConfig = roles.some((role) => ['WAKA_KURIKULUM', 'KEPALA_SEKOLAH'].includes(role));
   const { items: attendanceConfig, error: configError } = useSheetCollection('presensi.config', token, canReadAttendanceConfig);
 
   useEffect(() => {
