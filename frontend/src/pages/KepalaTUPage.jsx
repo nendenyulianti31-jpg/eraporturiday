@@ -6,7 +6,7 @@ import { api } from '../api.js';
 import { useSheetCollection } from '../utils/useSheetCollection.js';
 import {
   Search, ClipboardList, CheckCircle2, Clock3, FileText, Users, ArrowLeftRight,
-  Package, GraduationCap, Archive, Eye, Check, X, Download, Filter, ChevronRight, Plus
+  Package, GraduationCap, Archive, Eye, Check, X, Download, Filter, ChevronRight, Plus, Pencil
 } from 'lucide-react';
 
 function ModalPortal({ children }) {
@@ -148,13 +148,15 @@ export default function KepalaTUPage() {
   const { items: staffAssets, error: staffAssetsError } = useSheetCollection('stafftu.assets', token);
   const { items: staffDocuments, error: staffDocumentsError } = useSheetCollection('stafftu.documents', token);
   const { items: staffAttendance, error: staffAttendanceError } = useSheetCollection('stafftu.attendance', token);
-  const { items: roomBookings, error: roomBookingsError } = useSheetCollection('stafftu.roomBookings', token);
+  const { items: roomBookings, setItems: setRoomBookings, error: roomBookingsError } = useSheetCollection('stafftu.roomBookings', token);
   const { items: brandingRows, error: brandingError } = useSheetCollection('kepalatu.letterBranding', token);
   const [query,setQuery]=useState('');
   const [status,setStatus]=useState('Semua');
   const [selected,setSelected]=useState(null);
   const [decisionPrompt,setDecisionPrompt]=useState(null);
   const [taskModal,setTaskModal]=useState(false);
+  const [roomBookingModal,setRoomBookingModal]=useState(false);
+  const [roomBookingForm,setRoomBookingForm]=useState({ id:'', date:todayDateInput(), room:'Aula', requester:'', activity:'', startTime:'', endTime:'', notes:'' });
   const [taskForm,setTaskForm]=useState({ title:'', assignee:'Staf TU', unit:'Data Master', due:'', priority:'Normal', detail:'' });
   const [letterModal,setLetterModal]=useState(false);
   const [letterCategory,setLetterCategory]=useState(LETTER_CATEGORIES[0].label);
@@ -176,7 +178,7 @@ export default function KepalaTUPage() {
   const staffAssetRows = staffAssets.map((item) => ({ ...item, source:'staff-tu', module:'inventaris', title:item.title || item.name || item.itemName || 'Aset', owner:item.owner || item.pic || item.createdByName || 'Staf TU', unit:item.location || item.workshop || item.room || item.category || 'Sarpras', date:item.date || item.updatedAt || item.createdAt || '', status:item.status || item.condition || 'Tercatat' }));
   const staffDocumentRows = staffDocuments.map((item) => ({ ...item, source:'staff-tu', module:'arsip', title:item.title || item.documentName || item.name || item.fileName || 'Dokumen', owner:item.owner || item.createdByName || 'Staf TU', unit:item.unit || item.category || item.documentType || 'Arsip', date:item.date || item.updatedAt || item.createdAt || '', status:item.status || (item.url || item.fileUrl ? 'Tersimpan' : 'Perlu Dilengkapi') }));
   const staffAttendanceRows = staffAttendance.map((item) => ({ ...item, source:'staff-tu', module:'laporan', title:item.title || item.activity || item.type || 'Administrasi Kehadiran', owner:item.owner || item.employeeName || item.teacherName || item.createdByName || 'Staf TU', unit:item.unit || item.category || 'Kehadiran', date:item.date || item.attendanceDate || item.createdAt || '', status:item.status || 'Tercatat' }));
-  const roomBookingRows = roomBookings.map((item) => ({ ...item, source:'staff-tu', module:'inventaris', title:item.title || item.activity || item.purpose || 'Peminjaman Ruangan', owner:item.owner || item.requester || item.createdByName || 'Pemohon', unit:item.room || item.location || 'Peminjaman Ruangan', date:item.date || item.startDate || item.createdAt || '', status:item.status || 'Menunggu' }));
+  const roomBookingRows = roomBookings.map((item) => ({ ...item, source:'room-booking', module:'inventaris', title:item.title || item.activity || item.purpose || 'Peminjaman Ruangan', owner:item.owner || item.requester || item.createdByName || 'Pemohon', unit:item.room || item.location || 'Peminjaman Ruangan', date:item.date || item.startDate || item.createdAt || '', status:'Tercatat' }));
   const suratRows = [...rows.filter((item)=>item.module==='surat'), ...staffLetterRows];
   const arsipRows = [...rows.filter((item)=>item.module==='arsip'), ...staffDocumentRows];
   const inventarisRows = [...rows.filter((item)=>item.module==='inventaris'), ...staffAssetRows, ...roomBookingRows];
@@ -235,6 +237,36 @@ export default function KepalaTUPage() {
     if (!result?.ok) return;
     setDecisionPrompt(null);
     setSelected(null);
+  };
+
+  const openRoomBookingForm = (record = null) => {
+    setRoomBookingForm(record ? {
+      id: String(record.id || ''),
+      date: String(record.date || todayDateInput()),
+      room: String(record.room || 'Aula'),
+      requester: String(record.requester || ''),
+      activity: String(record.activity || record.title || ''),
+      startTime: String(record.startTime || ''),
+      endTime: String(record.endTime || ''),
+      notes: String(record.notes || '')
+    } : { id:'', date:todayDateInput(), room:'Aula', requester:'', activity:'', startTime:'', endTime:'', notes:'' });
+    setRoomBookingModal(true);
+  };
+
+  const saveRoomBooking = async (event) => {
+    event.preventDefault();
+    const record = {
+      ...roomBookingForm,
+      id: roomBookingForm.id || 'RU-' + String(Date.now()).slice(-8),
+      status: 'Tercatat',
+      createdByName: user?.fullName || user?.username || 'Kepala TU'
+    };
+    const result = await setRoomBookings((items) => roomBookingForm.id
+      ? items.map((item) => String(item.id) === String(roomBookingForm.id) ? { ...item, ...record } : item)
+      : [record, ...items]);
+    if (!result?.ok) return;
+    setRoomBookingModal(false);
+    setSelected({ ...record, source:'room-booking', module:'inventaris', title:record.activity, owner:record.requester, unit:record.room, date:record.date });
   };
 
   const openTaskComposer = () => {
@@ -323,7 +355,7 @@ export default function KepalaTUPage() {
     setLetterModal(false);
     setSelected(record);
   };
-  const hasOpenModal = Boolean(taskModal || letterModal || selected || decisionPrompt);
+  const hasOpenModal = Boolean(taskModal || roomBookingModal || letterModal || selected || decisionPrompt);
   useEffect(() => {
     if (!hasOpenModal) return undefined;
     const previousFocus = document.activeElement;
@@ -403,11 +435,28 @@ export default function KepalaTUPage() {
       <div className="mb-3 flex flex-col gap-2 lg:flex-row">
         <label className="relative min-w-0 flex-1"><Search size={16} className="absolute left-3 top-3 text-muted"/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Cari nomor, pekerjaan, petugas, atau unit..." className="field-control min-h-10 pl-9"/></label>
         <select value={status} onChange={e=>setStatus(e.target.value)} className="field-control min-h-10 lg:w-56"><option>Semua</option>{[...new Set(activeRows.filter(r=>r.module===module).map(r=>r.status))].map(v=><option key={v}>{v}</option>)}</select>
+        {module==='inventaris'&&<button type="button" onClick={()=>openRoomBookingForm()} className="button-primary min-h-10 gap-2"><Plus size={15}/>Atur Jadwal Ruangan</button>}
         <button onClick={()=>exportCsv(visible)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button>
       </div>
-      <div className="overflow-x-auto"><table className="w-full min-w-[760px] text-left text-sm"><thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-muted"><tr>{(current.columns||[]).map(x=><th key={x} className="px-3 py-3">{x}</th>)}<th className="px-3 py-3 text-right">Aksi</th></tr></thead><tbody className="divide-y divide-line">{visible.map(r=><tr key={r.id} className="hover:bg-slate-50/70">{rowCells(r,module).map((cell,i)=><td key={i} className="px-3 py-3">{i===rowCells(r,module).length-1?<Pill value={cell}/>:cell}</td>)}<td className="px-3 py-3 text-right"><button onClick={()=>setSelected(r)} className="icon-button" title="Tinjau detail"><Eye size={16}/></button></td></tr>)}</tbody></table></div>
+      <div className="overflow-x-auto"><table className="w-full min-w-[760px] text-left text-sm"><thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-muted"><tr>{(current.columns||[]).map(x=><th key={x} className="px-3 py-3">{x}</th>)}<th className="px-3 py-3 text-right">Aksi</th></tr></thead><tbody className="divide-y divide-line">{visible.map(r=><tr key={r.id} className="hover:bg-slate-50/70">{rowCells(r,module).map((cell,i)=><td key={i} className="px-3 py-3">{i===rowCells(r,module).length-1?<Pill value={cell}/>:cell}</td>)}<td className="px-3 py-3 text-right"><div className="inline-flex items-center gap-1">{r.source==='room-booking'&&<button type="button" onClick={()=>openRoomBookingForm(r)} className="icon-button" title="Atur jadwal"><Pencil size={16}/></button>}<button onClick={()=>setSelected(r)} className="icon-button" title="Tinjau detail"><Eye size={16}/></button></div></td></tr>)}</tbody></table></div>
       {module==='master'&&masterStatus==='loading'&&<div className="py-8 text-center text-sm text-muted">Memuat data siswa dan GTK…</div>}{module==='master'&&masterStatus==='error'&&<div role="alert" className="py-8 text-center text-sm text-red-700">{masterError}</div>}{!visible.length&&!(module==='master'&&masterStatus==='loading')&&<div className="py-12 text-center text-sm text-muted">Tidak ada data yang cocok.</div>}
     </section>}
+    {roomBookingModal&&<ModalPortal><div className="modal-overlay z-[87]" onMouseDown={(event)=>{if(event.target===event.currentTarget)setRoomBookingModal(false);}}>
+      <form onSubmit={saveRoomBooking} className="modal-panel modal-panel-enter kepalatu-modal-large">
+        <div className="modal-header flex items-center justify-between gap-3 border-b border-line"><div className="min-w-0"><p className="text-xs font-semibold text-brand-700">PENGELOLAAN SARANA PRASARANA</p><h2 className="mt-1 text-lg font-bold">{roomBookingForm.id?'Ubah Jadwal Ruangan':'Atur Jadwal Peminjaman Ruangan'}</h2></div><button type="button" onClick={()=>setRoomBookingModal(false)} className="icon-button" aria-label="Tutup"><X size={18}/></button></div>
+        <div className="modal-content grid gap-3 sm:grid-cols-2">
+          <label className="block"><span className="form-label">Tanggal *</span><input required type="date" value={roomBookingForm.date} onChange={(event)=>setRoomBookingForm((old)=>({...old,date:event.target.value}))} className="field-control min-h-10"/></label>
+          <label className="block"><span className="form-label">Ruangan *</span><select required value={roomBookingForm.room} onChange={(event)=>setRoomBookingForm((old)=>({...old,room:event.target.value}))} className="field-control min-h-10">{['Aula','Lab RPL','Lab TKR','Lab TPM','Ruang Rapat'].map((item)=><option key={item}>{item}</option>)}</select></label>
+          <label className="block"><span className="form-label">Peminjam / Penanggung Jawab *</span><input required value={roomBookingForm.requester} onChange={(event)=>setRoomBookingForm((old)=>({...old,requester:event.target.value}))} className="field-control min-h-10"/></label>
+          <label className="block"><span className="form-label">Kegiatan *</span><input required value={roomBookingForm.activity} onChange={(event)=>setRoomBookingForm((old)=>({...old,activity:event.target.value}))} className="field-control min-h-10"/></label>
+          <label className="block"><span className="form-label">Jam Mulai *</span><input required type="time" value={roomBookingForm.startTime} onChange={(event)=>setRoomBookingForm((old)=>({...old,startTime:event.target.value}))} className="field-control min-h-10"/></label>
+          <label className="block"><span className="form-label">Jam Selesai *</span><input required type="time" value={roomBookingForm.endTime} onChange={(event)=>setRoomBookingForm((old)=>({...old,endTime:event.target.value}))} className="field-control min-h-10"/></label>
+          <label className="block sm:col-span-2"><span className="form-label">Keterangan Tambahan</span><textarea rows={3} value={roomBookingForm.notes} onChange={(event)=>setRoomBookingForm((old)=>({...old,notes:event.target.value}))} className="field-control min-h-24 resize-y"/></label>
+          <p className="rounded-xl bg-slate-50 p-3 text-xs text-muted sm:col-span-2">Jadwal dicatat langsung tanpa proses persetujuan. Sistem tetap memeriksa bentrok ruangan, tanggal, dan jam.</p>
+        </div>
+        <div className="modal-footer flex justify-end gap-2 border-t border-line bg-slate-50"><button type="button" onClick={()=>setRoomBookingModal(false)} className="button-secondary min-h-10">Batal</button><button type="submit" className="button-primary min-h-10">Simpan Jadwal</button></div>
+      </form>
+    </div></ModalPortal>}
     {taskModal&&<ModalPortal><div className="modal-overlay z-[86]" onMouseDown={(event)=>{if(event.target===event.currentTarget)setTaskModal(false);}}>
       <form onSubmit={saveTask} className="modal-panel modal-panel-enter kepalatu-modal-large">
         <div className="modal-header flex items-center justify-between gap-3 border-b border-line"><div className="min-w-0"><p className="text-xs font-semibold text-brand-700">MONITORING TATA USAHA</p><h2 className="mt-1 text-lg font-bold">Tugaskan Pekerjaan</h2></div><button type="button" onClick={()=>setTaskModal(false)} className="icon-button" aria-label="Tutup"><X size={18}/></button></div>
