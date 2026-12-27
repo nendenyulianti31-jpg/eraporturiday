@@ -673,3 +673,32 @@ table tbody td {
   border: 1px solid color-mix(in srgb, var(--rz-brand) 22%, var(--bs-border-color));
 }
 .rz-delete-success { color: var(--bs-success-text-emphasis); }
+
+
+/* Mini academic calendar: keep its compact geometry, use school theme tokens. */
+.academic-calendar-mini {
+  border-color: var(--bs-border-color);
+  background: var(--rz-surface);
+  color: var(--bs-body-color);
+  box-shadow: var(--rz-shadow-card);
+}
+.academic-calendar-mini .text-ink,
+.academic-calendar-mini .text-slate-800,
+.academic-calendar-mini .text-slate-700,
+.academic-calendar-mini .text-slate-600 { color: var(--bs-body-color); }
+.academic-calendar-mini .text-muted,
+.academic-calendar-mini .text-slate-500,
+.academic-calendar-mini .text-slate-400 { color: var(--bs-secondary-color); }
+.academic-calendar-mini .border-line { border-color: var(--bs-border-color); }
+.academic-calendar-mini .bg-slate-50 { background: var(--rz-surface-muted); }
+.academic-calendar-mini .hover\\:bg-slate-100:hover { background: var(--rz-row-hover); }
+.academic-calendar-mini button[aria-pressed="true"] {
+  background: var(--rz-brand);
+  color: var(--rz-brand-fg);
+}
+.academic-calendar-mini button:focus-visible {
+  outline: 2px solid var(--rz-brand-light);
+  outline-offset: 2px;
+}
+.academic-calendar-mini .text-brand-700,
+.academic-calendar-mini .text-brand-600 { color: var(--rz-brand); }
