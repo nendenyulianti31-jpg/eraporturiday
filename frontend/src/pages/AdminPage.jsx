@@ -65,7 +65,7 @@ function StatCard({ label, value, helper, icon: Icon, tone = 'blue' }) {
     return () => tween.kill();
   }, [value]);
   return (
-    <div className="min-w-0 rounded-xl border border-line bg-white p-3.5 shadow-sm sm:p-4">
+    <div data-kpi className="min-w-0 rounded-xl border border-line bg-white p-3.5 shadow-sm sm:p-4">
       <div className="flex min-w-0 items-start justify-between gap-2"><p className="min-w-0 text-[11px] font-semibold leading-4 text-muted sm:text-xs">{label}</p><span className={`shrink-0 rounded-lg p-2 ${tones[tone]}`}><Icon size={16} /></span></div>
       <p className="mt-2 text-2xl font-bold tabular-nums tracking-tight text-ink"><span ref={numberRef}>{value}</span></p>
       <p className="mt-1 whitespace-normal break-words text-[10px] leading-4 text-muted">{helper}</p>
