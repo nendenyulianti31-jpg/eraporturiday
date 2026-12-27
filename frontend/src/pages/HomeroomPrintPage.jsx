@@ -222,7 +222,7 @@ export default function HomeroomPrintPage() {
             <span className="rounded-full bg-brand-50 px-3 py-1.5 text-[11px] font-semibold text-brand-700">F4 · Potret</span>
           </div>
           <div className="grid gap-3 md:grid-cols-3">
-            <label className="block"><span className="form-label">Kelas</span><select className="field-control" value={classId} onChange={(event) => setClassId(event.target.value)}>{classes.map((item) => <option key={item.classId} value={item.classId}>{item.className} · {item.jurusan || 'Program keahlian'}</option>)}</select></label>
+            <label className="block"><span className="form-label">Kelas</span><select className="field-control form-select" value={classId} onChange={(event) => setClassId(event.target.value)}>{classes.map((item) => <option key={item.classId} value={item.classId}>{item.className} · {item.jurusan || 'Program keahlian'}</option>)}</select></label>
             <label className="block"><span className="form-label">Semester</span><input className="field-control" value={term ? `${term.semester === 'GENAP' ? 'Genap' : 'Ganjil'} · ${term.academicYear}` : '—'} readOnly/></label>
             <label className="block"><span className="form-label">Ukuran kertas</span><input className="field-control" value="F4 / Folio · Potret" readOnly/></label>
           </div>
