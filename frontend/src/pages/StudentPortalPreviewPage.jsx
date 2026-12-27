@@ -3,8 +3,8 @@ import { useAuth } from '../AuthContext.jsx';
 import { api } from '../api.js';
 import { useSheetCollection } from '../utils/useSheetCollection.js';
 import {
-  Bell, BookOpen, CalendarDays, CheckCircle2, ChevronRight, Clock3,
-  CreditCard, FileText, GraduationCap, MapPin, ShieldCheck, TrendingUp,
+  Bell, BookOpen, CalendarDays, Camera, CheckCircle2, ChevronRight, Clock3,
+  CreditCard, FileText, GraduationCap, LocateFixed, MapPin, ShieldCheck, TrendingUp,
   UserRound, Wallet, ClipboardList, Download, Send
 } from 'lucide-react';
 import AcademicCalendarMini from '../components/AcademicCalendarMini.jsx';
@@ -79,7 +79,8 @@ export default function StudentPortalPreviewPage() {
   const { items: learningMaterials, error: learningMaterialsError } = useSheetCollection('siswa.learningMaterials', token);
   const { items: learningSubmissions, setItems: setLearningSubmissions, error: learningSubmissionsError } = useSheetCollection('siswa.learningSubmissions', token);
   const { items: pklJournalEntries, setItems: setPklJournalEntries, error: pklJournalErrorFromServer } = useSheetCollection('siswa.pklJournal', token);
-  const { items: attendanceRecords, error: attendanceError } = useSheetCollection('presensi.records', token, !isAdminPreview);
+  const { items: attendanceRecords, error: attendanceError, refresh: refreshAttendanceRecords } = useSheetCollection('presensi.records', token, !isAdminPreview);
+  const { items: pklSites, error: pklSitesError } = useSheetCollection('presensi.pklSites', token);
 
   useEffect(() => {
     if (!isAdminPreview) return undefined;
@@ -142,7 +143,7 @@ export default function StudentPortalPreviewPage() {
   const activeStatus = studentProfile.isActive === false || user?.isActive === false ? 'Tidak aktif' : 'Aktif';
   const classLevel = String(studentClass).toUpperCase().match(/(^|[^A-Z])(XII|XI|X)([^A-Z]|$)/)?.[2] || '';
   const visibleNavItems = classLevel === 'XII'
-    ? [...navItems, { id: 'jurnal-pkl', label: 'Jurnal Harian PKL', icon: ClipboardList }]
+    ? [...navItems, { id: 'jurnal-pkl', label: 'Presensi & Jurnal PKL', icon: ClipboardList }]
     : navItems;
   const phaseLabel = studentProfile.fase || user?.fase || (classLevel === 'X' ? 'E' : classLevel ? 'F' : 'Belum ditetapkan');
   const [activeSection, setActiveSection] = useState('ringkasan');
@@ -152,6 +153,11 @@ export default function StudentPortalPreviewPage() {
   const [pklJournalForm, setPklJournalForm] = useState({ date: new Date().toLocaleDateString('en-CA'), activity: '', competency: '', hours: '8', reflection: '' });
   const [pklJournalNotice, setPklJournalNotice] = useState('');
   const [pklJournalError, setPklJournalError] = useState('');
+  const [pklSelfie, setPklSelfie] = useState('');
+  const [pklSiteId, setPklSiteId] = useState('');
+  const [pklAttendanceBusy, setPklAttendanceBusy] = useState(false);
+  const [pklAttendanceNotice, setPklAttendanceNotice] = useState('');
+  const [pklAttendanceError, setPklAttendanceError] = useState('');
   const [learningAnswers, setLearningAnswers] = useState({});
   const [learningMessage, setLearningMessage] = useState('');
   const [learningError, setLearningError] = useState('');
@@ -176,6 +182,12 @@ export default function StudentPortalPreviewPage() {
   });
   const studentIdentity = String(isAdminPreview ? (studentProfile.nis || '') : (user?.username || '')).trim().toLowerCase();
   const selectedStudentId = String(studentProfile.studentId || '').trim();
+  const activePklSites = useMemo(() => pklSites.filter((site) => String(site.status || 'Aktif').toLowerCase() === 'aktif'), [pklSites]);
+  useEffect(() => {
+    if (!activePklSites.some((site) => String(site.id) === String(pklSiteId))) {
+      setPklSiteId(String(activePklSites[0]?.id || ''));
+    }
+  }, [activePklSites, pklSiteId]);
   const studentPklJournal = useMemo(() => pklJournalEntries
     .filter((item) => {
       const recordStudentId = String(item.studentId || '').trim();
@@ -328,8 +340,99 @@ export default function StudentPortalPreviewPage() {
   }
 
 
+  async function submitPklAttendance(event) {
+    event.preventDefault();
+    setPklAttendanceError('');
+    setPklAttendanceNotice('');
+    if (isAdminPreview) {
+      setPklAttendanceError('Mode pratinjau Admin hanya untuk melihat tampilan. Uji presensi melalui akun siswa kelas XII.');
+      return;
+    }
+    if (classLevel !== 'XII') {
+      setPklAttendanceError('Presensi PKL hanya tersedia untuk siswa kelas XII.');
+      return;
+    }
+    if (!selectedStudentId || !pklSiteId || !pklSelfie) {
+      setPklAttendanceError('Pilih lokasi mitra dan lampirkan selfie terlebih dahulu.');
+      return;
+    }
+    setPklAttendanceBusy(true);
+    try {
+      if (!navigator.geolocation) throw new Error('Perangkat tidak menyediakan layanan GPS.');
+      const position = await new Promise((resolve, reject) => navigator.geolocation.getCurrentPosition(
+        (value) => resolve(value),
+        (failure) => reject(new Error(failure.code === 1 ? 'Izin lokasi ditolak. Aktifkan GPS untuk presensi PKL.' : 'Lokasi GPS belum dapat dibaca. Aktifkan GPS lalu coba lagi.')),
+        { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+      ));
+      const location = {
+        latitude: position.coords.latitude,
+        longitude: position.coords.longitude,
+        accuracy: position.coords.accuracy
+      };
+      const uploaded = await api.presensiSelfieUpload(pklSelfie, selectedStudentId, token);
+      await api.presensiPklSubmit({
+        personId: selectedStudentId,
+        siteId: pklSiteId,
+        ...location,
+        selfieFileId: uploaded.fileId,
+        action: 'HARIAN',
+        workHours: Number(pklJournalForm.hours || 8),
+        note: pklJournalForm.activity.trim()
+      }, token);
+      await refreshAttendanceRecords();
+      setPklAttendanceNotice('Presensi PKL hari ini berhasil divalidasi dan disimpan.');
+      setPklSelfie('');
+    } catch (failure) {
+      setPklAttendanceError(failure.message || 'Presensi PKL belum berhasil dicatat.');
+    } finally {
+      setPklAttendanceBusy(false);
+    }
+  }
+
+  function handlePklSelfie(event) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      setPklAttendanceError('Gunakan foto JPG, PNG, atau WebP.');
+      return;
+    }
+    if (file.size > 1200 * 1024) {
+      setPklAttendanceError('Ukuran selfie maksimal 1,2 MB.');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      setPklSelfie(String(reader.result || ''));
+      setPklAttendanceError('');
+    };
+    reader.onerror = () => setPklAttendanceError('Foto selfie tidak dapat dibaca.');
+    reader.readAsDataURL(file);
+  }
+
   const renderPklJournal = () => (
     <div className="space-y-4">
+      <section className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
+        <SectionTitle title="Presensi PKL" description="Satu kali setiap hari kerja dari lokasi mitra. Validasi menggunakan GPS, geofence, dan selfie." />
+        {(pklAttendanceError || pklSitesError) && <p role="alert" className="mb-3 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-800">{pklAttendanceError || pklSitesError}</p>}
+        {pklAttendanceNotice && <p role="status" className="mb-3 rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-800">{pklAttendanceNotice}</p>}
+        {isAdminPreview && <p className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">Mode pratinjau. Presensi hanya dapat dikirim oleh akun siswa kelas XII yang bersangkutan.</p>}
+        <form onSubmit={submitPklAttendance} className="grid gap-3 sm:grid-cols-2">
+          <label className="block sm:col-span-2"><span className="form-label">Lokasi mitra PKL</span><select required value={pklSiteId} onChange={(event) => setPklSiteId(event.target.value)} className="field-control form-select" disabled={!activePklSites.length || isAdminPreview}><option value="">Pilih lokasi mitra</option>{activePklSites.map((site) => <option key={site.id} value={site.id}>{site.name}</option>)}</select>{!activePklSites.length && <span className="mt-1 block text-[10px] text-muted">Lokasi mitra aktif belum tersedia. Hubungi pembimbing PKL/Hubin.</span>}</label>
+          <div className="sm:col-span-2">
+            <label className="flex min-h-28 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 bg-canvas p-3 text-center hover:border-brand-300">
+              {pklSelfie ? <img src={pklSelfie} alt="Pratinjau selfie PKL" className="max-h-36 rounded-lg object-cover"/> : <Camera size={22} className="text-brand-700"/>}
+              <span className="text-xs font-semibold text-ink">{pklSelfie ? 'Ganti selfie' : 'Ambil selfie di lokasi mitra'}</span>
+              <span className="text-[10px] text-muted">JPG / PNG / WebP · maksimal 1,2 MB</span>
+              <input type="file" accept="image/jpeg,image/png,image/webp" capture="user" onChange={handlePklSelfie} className="sr-only" disabled={isAdminPreview}/>
+            </label>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2 sm:col-span-2">
+            <p className="flex items-center gap-1.5 text-[10px] leading-5 text-muted"><LocateFixed size={13}/> GPS harus berada dalam radius lokasi mitra.</p>
+            <button type="submit" disabled={pklAttendanceBusy || !pklSiteId || !pklSelfie || isAdminPreview} className="button-primary inline-flex min-h-10 items-center gap-2 disabled:opacity-50">{pklAttendanceBusy ? 'Memverifikasi…' : 'Kirim Presensi PKL'}</button>
+          </div>
+        </form>
+      </section>
       <section className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
         <SectionTitle title="Jurnal Harian PKL" description="Catat kegiatan, kompetensi yang dipelajari, dan durasi kegiatan di tempat PKL." />
         {(pklJournalError || pklJournalErrorFromServer) && <p role="alert" className="mb-3 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-800">{pklJournalError || pklJournalErrorFromServer}</p>}
