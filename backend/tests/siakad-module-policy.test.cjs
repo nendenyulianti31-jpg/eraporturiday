@@ -545,7 +545,7 @@ test('PKL selfie upload and submission dispatcher require SISWA role only', () =
   for (const action of ['presensi.selfie.upload', 'presensi.pkl.submit']) {
     const start = dispatcher.indexOf("case '" + action + "':");
     assert.notEqual(start, -1);
-    const nextCase = dispatcher.indexOf("\\n    case '", start + 10);
+    const nextCase = dispatcher.indexOf("\n    case '", start + 10);
     const block = dispatcher.slice(start, nextCase === -1 ? dispatcher.length : nextCase);
     assert.match(block, /requireRole_\(user, \['SISWA'\]\)/);
     assert.doesNotMatch(block, /requireRole_\(user, \[[^\]]*(?:WAKA_KURIKULUM|ADMIN)/);
