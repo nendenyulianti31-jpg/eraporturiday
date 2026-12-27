@@ -246,8 +246,8 @@ test('kuitansi hanya dapat dicetak Bendahara setelah pembayaran terverifikasi da
 });
 
 test('pratinjau Guru Mapel tidak menampilkan kontrol unduh Word atau cetak rapor resmi', () => {
-  const reportPrintSource = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'frontend', 'src', 'components', 'ReportPrint.jsx'), 'utf8');
-  const teacherPageSource = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'frontend', 'src', 'pages', 'TeacherPage.jsx'), 'utf8');
+  const reportPrintSource = fs.readFileSync(path.join(__dirname, '..', '..', 'frontend', 'src', 'components', 'ReportPrint.jsx'), 'utf8');
+  const teacherPageSource = fs.readFileSync(path.join(__dirname, '..', '..', 'frontend', 'src', 'pages', 'TeacherPage.jsx'), 'utf8');
   assert.match(reportPrintSource, /allowExport\s*=\s*true/);
   assert.match(reportPrintSource, /allowExport\s*&&\s*!isTeacherPreview/);
   assert.match(teacherPageSource, /<ReportPrint reports=\{previewReports\} allowExport=\{false\} \/>/);
