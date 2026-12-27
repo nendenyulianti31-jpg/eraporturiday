@@ -90,3 +90,33 @@ Matriks ini adalah **baseline efektif yang terbukti dari kode saat ini**, bukan 
 - buat test allow/deny untuk 13 role, multi-role, pemilik data, wali kelas, dan cakupan jurusan Kaprog.
 
 Tidak ada perubahan pada `backend/Code.gs` dalam commit dokumen ini. Production dan deployment GAS tidak disentuh.
+
+
+## Inventaris cetak dan ekspor yang terdeteksi di frontend
+
+Pemeriksaan komponen halaman pada branch kode `production/ui-copy-cleanup` menemukan aksi nyata berikut. Ini adalah inventaris kontrol UI, **bukan bukti bahwa semua hasil sudah dibatasi di server**.
+
+| Halaman / role utama | Aksi terdeteksi | Catatan izin yang perlu diterapkan |
+|---|---|---|
+| Admin | Unduh template impor siswa Excel; impor Excel/CSV | Template dan impor adalah alat administrasi data, bukan cetak laporan umum. Haknya mengikuti kewenangan master siswa. |
+| Staf TU | Ekspor CSV data siswa/guru, GTK, rekap presensi, buku, tugas Kepala TU, dokumen siswa; Cetak Bulanan presensi | Pisahkan ekspor per dataset. Jangan menyamakan ekspor dokumen siswa dengan ekspor rekap presensi. |
+| Kepala TU | Ekspor CSV laporan administrasi; cetak surat melalui `window.print()` | Cetak surat harus mengikuti hak pengelolaan surat dan status surat, termasuk kebutuhan tanda tangan Kepala Sekolah. |
+| Bendahara | Cetak slip gaji, dokumen penggajian, kuitansi; ekspor CSV gaji, verifikasi honor, honor pokja, tunggakan, kuitansi | Data penggajian dan transaksi keuangan bersifat terbatas; ekspor/cetak hanya role keuangan yang berwenang. Kuitansi mengikuti status transaksi. |
+| Waka Kurikulum | Ekspor CSV jadwal KBM dan pembagian jam mengajar | Ekspor jadwal dan beban mengajar mengikuti kewenangan kurikulum. |
+| Waka Kesiswaan | Ekspor CSV kedisiplinan, ekstrakurikuler, rekomendasi BK, PPDB/SPMB | Rekomendasi BK perlu batas data dan tujuan penggunaan; tidak otomatis membuka catatan konseling rahasia. |
+| Waka Hubin | Ekspor CSV MoU/PKS, administrasi PKL, sinkronisasi, usulan mitra, TeFa, penempatan PKL, job fair, BKK/tracer | Dataset mengikuti kewenangan Hubin dan cakupan Program Keahlian jika relevan. |
+| Guru BK | Ekspor CSV catatan pembinaan, poin, rekomendasi peringatan | Catatan konseling rahasia tidak boleh ikut diekspor dari halaman umum; perlu izin eksplisit terpisah jika kelak dibutuhkan. |
+| Operator Dapodik | Ekspor CSV data modul Dapodik | Hak ekspor mengikuti dataset yang sedang diotorisasi, bukan hak universal seluruh data. |
+| Wali Kelas | Cetak rapor melalui `ReportPrint` dan `window.print()` | Tetap dibatasi pada kelas binaan dan status kelengkapan/semester yang berlaku. |
+
+### Catatan penting hasil inventaris
+
+- Pada halaman yang diperiksa, ekspor umumnya dibuat langsung di browser dari data yang sudah dimuat. Menyembunyikan tombol saja tidak cukup: endpoint pembacaan data harus memastikan pengguna memang boleh menerima seluruh kolom/baris yang akan diekspor.
+- Cetak slip gaji dan kuitansi membuat dokumen pada jendela popup. Otorisasi harus memeriksa akses record dan status dokumen sebelum data diberikan ke fungsi cetak.
+- Cetak rapor perlu memeriksa cakupan kelas wali kelas, bukan sekadar role `WALI_KELAS`.
+- `window.print()` pada Staf TU dan Kepala TU mencetak tampilan halaman saat itu; perlu memastikan CSS cetak tidak ikut mencetak panel navigasi atau data di luar filter aktif.
+- Tidak ditemukan satu endpoint/permission `print` universal. Hak cetak harus diturunkan menjadi izin per jenis dokumen/dataset.
+
+## Batas inventaris ini
+
+Pemeriksaan ini mencakup halaman utama Admin, TU, Kepala TU, Bendahara, Kepala Sekolah, Waka Kurikulum, Waka Kesiswaan, Hubin, Guru, BK, Operator Dapodik, dan Wali Kelas. Belum merupakan audit lengkap seluruh komponen bersama, modal, portal siswa, dan endpoint GAS. Karena itu, jangan menyatakan audit cetak/ekspor final sampai semua jalur data dan file generation diuji.
