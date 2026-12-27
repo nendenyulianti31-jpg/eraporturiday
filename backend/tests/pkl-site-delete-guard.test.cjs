@@ -54,7 +54,8 @@ test('PKL placement deletion guard preserves placements linked to attendance by 
     extractFunction('isPklPlacementReferencedByAttendance_') + '; return isPklPlacementReferencedByAttendance_;'
   )(findUniqueStudentByNis, (key) => key === 'presensi.records' ? attendance : []);
   assert.equal(isReferenced({ nis: 'NIS-009' }), true);
-  assert.equal(isReferenced({ nis: 'NIS-010' }), false);
+  assert.throws(() => isReferenced({ nis: 'NIS-010' }), /Penempatan PKL merujuk NIS yang tidak ditemukan/);
+  assert.throws(() => isReferenced({ nis: '' }), /Penempatan PKL tidak memiliki NIS siswa/);
 });
 
 test('DUDI partner deletion guard detects historical placement and site references', () => {
