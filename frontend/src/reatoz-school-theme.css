@@ -740,3 +740,27 @@ table tbody td {
 .academic-calendar-page .text-slate-700,
 .academic-calendar-page .text-slate-600 { color: var(--bs-body-color); }
 .academic-calendar-page .text-slate-500 { color: var(--bs-secondary-color); }
+
+
+/* Required password-change dialog uses the same Reatoz form language. */
+.rz-password-change-panel {
+  border: 1px solid var(--bs-border-color);
+  background: var(--rz-surface);
+  color: var(--bs-body-color);
+  box-shadow: var(--rz-shadow-raised);
+}
+.rz-password-change-panel h2 { color: var(--bs-body-color); }
+.rz-password-change-panel .text-muted { color: var(--bs-secondary-color); }
+.rz-password-change-panel .bg-brand-50 {
+  background: var(--rz-soft);
+  color: var(--rz-soft-fg);
+}
+.rz-password-change-panel .field-control {
+  border-color: var(--bs-border-color);
+  background: var(--rz-surface);
+  color: var(--bs-body-color);
+}
+.rz-password-change-panel .field-control:focus {
+  border-color: var(--rz-brand);
+  box-shadow: 0 0 0 .2rem color-mix(in srgb, var(--rz-brand) 16%, transparent);
+}
