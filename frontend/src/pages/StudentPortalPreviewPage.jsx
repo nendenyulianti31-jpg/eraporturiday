@@ -275,7 +275,7 @@ export default function StudentPortalPreviewPage() {
                   <form onSubmit={(event) => submitLearningAnswer(event, item)} className="mt-4 border-t border-line pt-3">
                     <label className="block">
                       <span className="mb-1.5 block text-xs font-semibold text-slate-600">Jawaban / hasil pengerjaan</span>
-                      <textarea className="form-input min-h-24 w-full resize-y text-sm" rows={3} value={learningAnswers[item.id] ?? submission?.answer ?? ''} onChange={(event) => setLearningAnswers((current) => ({ ...current, [item.id]: event.target.value }))} placeholder="Tulis jawaban atau keterangan pengumpulan tugas…" />
+                      <textarea className="form-input form-control min-h-24 w-full resize-y text-sm" rows={3} value={learningAnswers[item.id] ?? submission?.answer ?? ''} onChange={(event) => setLearningAnswers((current) => ({ ...current, [item.id]: event.target.value }))} placeholder="Tulis jawaban atau keterangan pengumpulan tugas…" />
                     </label>
                     <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
                       <p className="text-[10px] text-muted">{submission ? 'Terakhir dikirim: ' + new Date(submission.submittedAt).toLocaleString('id-ID') : 'Belum mengirim jawaban'}</p>
