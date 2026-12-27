@@ -712,7 +712,7 @@ function getKepalaSekolahDashboardSummary_() {
   const payrollSummary = {
     period: month,
     records: payrollCurrentPeriod.length,
-    paid: payrollCurrentPeriod.filter(function (row) { return ['Dibayar', 'Lunas', 'Paid'].indexOf(String(row.status || '').trim()) !== -1; }).length,
+    paid: payrollCurrentPeriod.filter(function (row) { return ['Dibayar', 'Lunas', 'Paid', 'Sudah Dibayar'].indexOf(String(row.status || '').trim()) !== -1; }).length,
     totalNet: payrollCurrentPeriod.reduce(function (sum, row) {
       const amount = Number(row.net);
       return sum + (Number.isFinite(amount) ? amount : 0);
