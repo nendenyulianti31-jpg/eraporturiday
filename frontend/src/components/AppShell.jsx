@@ -360,7 +360,7 @@ export default function AppShell() {
   const { items: piketDutyAssignments } = useSheetCollection(
     'presensi.piketAssignments',
     token,
-    roles.some((role) => ['WAKA_KURIKULUM', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'KAPROG', 'WAKASEK_HUBIN', 'WAKA_KESISWAAN'].includes(role))
+    !roles.includes('ADMIN') && roles.some((role) => ['WAKA_KURIKULUM', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'KAPROG', 'WAKASEK_HUBIN', 'WAKA_KESISWAAN'].includes(role))
   );
   useEffect(() => {
     const timer = window.setInterval(() => setPiketAccessClock(Date.now()), 30000);
