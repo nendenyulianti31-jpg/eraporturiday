@@ -70,6 +70,8 @@ export default function KepalaSekolahPage() {
   const [detail, setDetail] = useState(null);
   const [notice, setNotice] = useState('');
   const [decisionNote, setDecisionNote] = useState('');
+  const [decisionBusy, setDecisionBusy] = useState(false);
+  const decisionBusyRef = useRef(false);
 
   useEffect(() => {
     if (!detail) return undefined;
@@ -81,7 +83,7 @@ export default function KepalaSekolahPage() {
     const focusable = getFocusable();
     (dialog.querySelector('[autofocus]') || focusable[0] || dialog).focus();
     const onKeyDown = (event) => {
-      if (event.key === 'Escape') { event.preventDefault(); setDetail(null); return; }
+      if (event.key === 'Escape') { if (!decisionBusyRef.current) { event.preventDefault(); setDetail(null); } return; }
       if (event.key !== 'Tab') return;
       const items = getFocusable();
       if (!items.length) { event.preventDefault(); dialog.focus(); return; }
@@ -117,11 +119,20 @@ export default function KepalaSekolahPage() {
     window.setTimeout(() => setNotice(''), 3000);
   }
 
-  function decideDocument(id, status) {
-    setDocuments((current) => current.map((item) => item.id === id ? { ...item, status, decisionNote: decisionNote.trim(), decidedAt: new Date().toISOString(), decidedBy: 'Kepala Sekolah' } : item));
-    setDetail(null);
-    setDecisionNote('');
-    notify(status === 'Disetujui' ? 'Dokumen disetujui dan berhasil disimpan.' : status === 'Ditolak' ? 'Dokumen ditolak dan berhasil disimpan.' : 'Dokumen dikembalikan untuk revisi di sistem.');
+  async function decideDocument(id, status) {
+    if (decisionBusyRef.current) return;
+    decisionBusyRef.current = true;
+    setDecisionBusy(true);
+    try {
+      const result = await setDocuments((current) => current.map((item) => item.id === id ? { ...item, status, decisionNote: decisionNote.trim(), decidedAt: new Date().toISOString(), decidedBy: 'Kepala Sekolah' } : item));
+      if (!result?.ok) return;
+      setDetail(null);
+      setDecisionNote('');
+      notify(status === 'Disetujui' ? 'Dokumen disetujui dan berhasil disimpan.' : status === 'Ditolak' ? 'Dokumen ditolak dan berhasil disimpan.' : 'Dokumen dikembalikan untuk revisi di sistem.');
+    } finally {
+      decisionBusyRef.current = false;
+      setDecisionBusy(false);
+    }
   }
 
   const filteredDocuments = useMemo(() => documents.filter((item) =>
@@ -216,9 +227,9 @@ export default function KepalaSekolahPage() {
   function renderDetail() {
     if (!detail) return null;
     return (
-      <div className="modal-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) setDetail(null); }}>
+      <div className="modal-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget && !decisionBusy) setDetail(null); }}>
         <section role="dialog" aria-modal="true" aria-labelledby="principal-document-title" tabIndex={-1} className="modal-panel modal-panel-enter">
-          <header className="modal-header"><div className="min-w-0"><h2 id="principal-document-title" className="text-lg font-bold text-ink">{detail.title}</h2><p className="mt-1 text-xs text-muted">{detail.number}</p></div><button type="button" onClick={() => setDetail(null)} className="icon-button" aria-label="Tutup"><X size={18}/></button></header>
+          <header className="modal-header"><div className="min-w-0"><h2 id="principal-document-title" className="text-lg font-bold text-ink">{detail.title}</h2><p className="mt-1 text-xs text-muted">{detail.number}</p></div><button type="button" onClick={() => { if (!decisionBusy) setDetail(null); }} disabled={decisionBusy} className="icon-button" aria-label="Tutup"><X size={18}/></button></header>
           <div className="modal-content space-y-3">
             <div className="grid gap-3 sm:grid-cols-2"><div><p className="text-xs text-muted">Jenis dokumen</p><p className="mt-1 text-sm font-semibold text-ink">{detail.category}</p></div><div><p className="text-xs text-muted">Pengaju</p><p className="mt-1 text-sm font-semibold text-ink">{detail.submittedBy}</p></div><div><p className="text-xs text-muted">Tanggal pengajuan</p><p className="mt-1 text-sm font-semibold text-ink">{dateLabel(detail.date)}</p></div><div><p className="text-xs text-muted">Prioritas</p><p className="mt-1 text-sm font-semibold text-ink">{detail.priority}</p></div></div>
             <div className="rounded-xl border border-line bg-slate-50 p-3"><p className="text-xs font-semibold text-ink">Ringkasan / catatan pengajuan</p><p className="mt-1 text-sm leading-6 text-slate-700">{detail.summary}</p></div>
@@ -226,7 +237,7 @@ export default function KepalaSekolahPage() {
             <div className="flex items-center justify-between gap-2"><span className="text-xs text-muted">Status saat ini</span><Status value={detail.status}/></div>
             <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">Keputusan berhasil disimpan. Pengesahan akhir tetap mengikuti proses administrasi sekolah.</div>
           </div>
-          {detail.status === 'Menunggu Persetujuan' && <footer className="flex flex-wrap justify-end gap-2 border-t border-line px-5 py-4"><button type="button" onClick={() => decideDocument(detail.id, 'Perlu Revisi')} className="button-secondary min-h-10">Minta Revisi</button><button type="button" onClick={() => decideDocument(detail.id, 'Ditolak')} className="button-secondary min-h-10 text-rose-700">Tolak</button><button type="button" onClick={() => decideDocument(detail.id, 'Disetujui')} className="button-primary min-h-10 gap-2"><Check size={15}/>Setujui</button></footer>}
+          {detail.status === 'Menunggu Persetujuan' && <footer className="flex flex-wrap justify-end gap-2 border-t border-line px-5 py-4"><button type="button" disabled={decisionBusy} onClick={() => decideDocument(detail.id, 'Perlu Revisi')} className="button-secondary min-h-10">Minta Revisi</button><button type="button" disabled={decisionBusy} onClick={() => decideDocument(detail.id, 'Ditolak')} className="button-secondary min-h-10 text-rose-700">Tolak</button><button type="button" disabled={decisionBusy} onClick={() => decideDocument(detail.id, 'Disetujui')} className="button-primary min-h-10 gap-2"><Check size={15}/>{decisionBusy ? 'Menyimpan…' : 'Setujui'}</button></footer>}
         </section>
       </div>
     );
