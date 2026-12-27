@@ -134,3 +134,29 @@ table tbody td {
   border-color: var(--bs-border-color);
   color: var(--bs-body-color);
 }
+
+
+/* Shared dialog surfaces: Reatoz tokens only; retain existing geometry and behavior. */
+.rz-shared-modal-backdrop {
+  background: color-mix(in srgb, var(--rz-rail, #14325C) 58%, transparent);
+}
+.rz-shared-modal-panel {
+  background: var(--rz-surface);
+  border-color: var(--bs-border-color);
+  color: var(--bs-body-color);
+  box-shadow: var(--rz-shadow-raised);
+}
+.rz-shared-modal-header,
+.rz-shared-modal-footer {
+  border-color: var(--bs-border-color);
+}
+.rz-shared-modal-header { background: var(--rz-surface); }
+.rz-shared-modal-footer { background: var(--rz-surface-muted); }
+.rz-shared-modal-title { color: var(--bs-heading-color); }
+.rz-shared-modal-description { color: var(--bs-secondary-color); }
+.rz-shared-modal-body { color: var(--bs-body-color); }
+.rz-shared-modal-close { color: var(--bs-secondary-color); }
+.rz-shared-modal-close:hover:not(:disabled) {
+  background: var(--rz-row-hover);
+  color: var(--bs-body-color);
+}
