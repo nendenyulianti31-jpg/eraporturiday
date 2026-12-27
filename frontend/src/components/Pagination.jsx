@@ -26,7 +26,7 @@ export default function Pagination({ page, pageSize, total, onPageChange, onPage
         </label>
       </div>
       <div className="pagination pagination-controls">
-        <button type="button" className="page-link pagination-icon" onClick={() => onPageChange(1)} disabled={current === 1} aria-label="Halaman pertama"><ChevronsLeft size={16} aria-hidden="true" /></button>
+        <button type="button" className="pagination-icon" onClick={() => onPageChange(1)} disabled={current === 1} aria-label="Halaman pertama"><ChevronsLeft size={16} aria-hidden="true" /></button>
         <button type="button" className="pagination-icon" onClick={() => onPageChange(current - 1)} disabled={current === 1} aria-label="Halaman sebelumnya"><ChevronLeft size={16} aria-hidden="true" /></button>
         {visible.map((value) => typeof value === 'string'
           ? <span key={value} className="page-link pagination-ellipsis" aria-hidden="true">…</span>
