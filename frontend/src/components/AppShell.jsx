@@ -949,14 +949,14 @@ export default function AppShell() {
         {renderSidebar(desktopSidebarCollapsed, false)}
       </aside>
       <div aria-hidden="true" className={"fixed inset-0 z-40 bg-slate-950/30 transition-opacity duration-200 lg:hidden " + (mobileOpen ? "opacity-100" : "pointer-events-none opacity-0")} onClick={() => setMobileOpen(false)} />
-      <aside className={`siakad-reference-mobile-drawer fixed inset-y-0 left-0 z-50 flex w-[min(86vw,300px)] flex-col border-r border-line bg-white shadow-menu panel-spring transition-transform lg:hidden ${mobileOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+      <aside id="mobile-navigation-drawer" aria-label="Menu navigasi seluler" className={`siakad-reference-mobile-drawer fixed inset-y-0 left-0 z-50 flex w-[min(86vw,300px)] flex-col border-r border-line bg-white shadow-menu panel-spring transition-transform lg:hidden ${mobileOpen ? 'translate-x-0' : '-translate-x-full'}`}>
         <div className="absolute right-3 top-4"><button type="button" onClick={() => setMobileOpen(false)} aria-label="Tutup menu navigasi" className="rounded-full p-2 text-muted hover:bg-canvas"><X size={18} aria-hidden="true" /></button></div>
         {renderSidebar(false, true)}
       </aside>
       <div className={`rz-main transition-[padding] duration-200 ease-out ${desktopSidebarCollapsed ? 'lg:pl-[76px]' : 'lg:pl-[252px]'}`}>
         <header className="rz-topbar siakad-reference-topbar sticky top-0 z-20 flex h-[68px] items-center justify-between border-b border-line bg-white/90 px-4 backdrop-blur-xl sm:px-7">
           <div className="mobile-header-left flex items-center gap-3">
-            <button type="button" onClick={() => setMobileOpen((open) => !open)} className="rounded-xl p-2 text-muted hover:bg-canvas lg:hidden" aria-label={mobileOpen ? "Tutup menu" : "Buka menu"} aria-expanded={mobileOpen}><span aria-hidden="true" className={"menu-morph " + (mobileOpen ? "is-open" : "")}><i /><i /><i /></span></button>
+            <button type="button" onClick={() => setMobileOpen((open) => !open)} className="rounded-xl p-2 text-muted hover:bg-canvas lg:hidden" aria-label={mobileOpen ? "Tutup menu" : "Buka menu"} aria-expanded={mobileOpen} aria-controls="mobile-navigation-drawer"><span aria-hidden="true" className={"menu-morph " + (mobileOpen ? "is-open" : "")}><i /><i /><i /></span></button>
             
             <button type="button" className="rz-icon-btn rz-theme-toggle" aria-label={themeMode === 'dark' ? 'Aktifkan tema terang' : 'Aktifkan tema gelap'} title={themeMode === 'dark' ? 'Tema terang' : 'Tema gelap'} onClick={() => { const next = themeMode === 'dark' ? 'light' : 'dark'; window.reatozTheme?.set(next); setThemeMode(next); }}>
               <Sun className="icon-sun" size={18} aria-hidden="true" />
@@ -1024,9 +1024,9 @@ export default function AppShell() {
               </button>
             );
           })}
-          <button type="button" onClick={() => setMobileOpen(true)} aria-expanded={mobileOpen}
+          <button type="button" onClick={() => setMobileOpen(true)} aria-label="Buka semua menu" aria-expanded={mobileOpen} aria-controls="mobile-navigation-drawer"
             className="mobile-bottom-menu flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-lg px-1 py-1.5 text-[10px] font-semibold text-slate-500 transition-colors hover:bg-canvas">
-            <Menu size={19} /><span>Menu</span>
+            <Menu size={19} aria-hidden="true" /><span>Menu</span>
           </button>
         </div>
       </nav>
