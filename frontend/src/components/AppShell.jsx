@@ -950,7 +950,7 @@ export default function AppShell() {
       </aside>
       <div aria-hidden="true" className={"fixed inset-0 z-40 bg-slate-950/30 transition-opacity duration-200 lg:hidden " + (mobileOpen ? "opacity-100" : "pointer-events-none opacity-0")} onClick={() => setMobileOpen(false)} />
       <aside className={`siakad-reference-mobile-drawer fixed inset-y-0 left-0 z-50 flex w-[min(86vw,300px)] flex-col border-r border-line bg-white shadow-menu panel-spring transition-transform lg:hidden ${mobileOpen ? 'translate-x-0' : '-translate-x-full'}`}>
-        <div className="absolute right-3 top-4"><button type="button" onClick={() => setMobileOpen(false)} className="rounded-full p-2 text-muted hover:bg-canvas"><X size={18} /></button></div>
+        <div className="absolute right-3 top-4"><button type="button" onClick={() => setMobileOpen(false)} aria-label="Tutup menu navigasi" className="rounded-full p-2 text-muted hover:bg-canvas"><X size={18} aria-hidden="true" /></button></div>
         {renderSidebar(false, true)}
       </aside>
       <div className={`rz-main transition-[padding] duration-200 ease-out ${desktopSidebarCollapsed ? 'lg:pl-[76px]' : 'lg:pl-[252px]'}`}>
