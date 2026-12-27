@@ -485,7 +485,7 @@ export default function OperatorDapodikPage() {
               <div className="mt-3 grid gap-2 sm:grid-cols-2">
                 {[['sekolah','Identitas Sekolah'],['siswa','Peserta Didik'],['ptk','PTK'],['rombel','Rombongan Belajar'],['pembelajaran','Pembelajaran']].map(([id,label]) => (
                   <label key={id} className="flex min-h-11 items-center gap-3 rounded-lg border border-line px-3 py-2 text-sm text-ink">
-                    <input type="checkbox" checked={syncScope.includes(id)} onChange={() => toggleSyncScope(id)} className="h-4 w-4 accent-brand-600"/>
+                    <input type="checkbox" checked={syncScope.includes(id)} onChange={() => toggleSyncScope(id)} className="form-check-input h-4 w-4 accent-brand-600"/>
                     {label}
                   </label>
                 ))}
