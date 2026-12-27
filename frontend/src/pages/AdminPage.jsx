@@ -1287,7 +1287,7 @@ export default function AdminPage() {
                 </div>
                 <div className="min-w-0">
                   <label className="form-label">Jenis identitas kepala sekolah</label>
-                  <select name="principalIdType" defaultValue={settings?.principalIdType || 'NIP'} className="field-control">
+                  <select name="principalIdType" defaultValue={settings?.principalIdType || 'NIP'} className="field-control form-select">
                     <option value="NIP">NIP</option>
                     <option value="NUPTK">NUPTK</option>
                   </select>
@@ -1362,7 +1362,7 @@ export default function AdminPage() {
                 </div>
                 <div className="min-w-0">
                   <label className="form-label">Semester aktif</label>
-                  <select name="activeSemester" defaultValue={activeSemester} className="field-control">
+                  <select name="activeSemester" defaultValue={activeSemester} className="field-control form-select">
                     <option value="GANJIL">Ganjil</option>
                     <option value="GENAP">Genap</option>
                   </select>
@@ -1406,7 +1406,7 @@ export default function AdminPage() {
             <form onSubmit={handleSwitchAccess} className="space-y-5 p-5 sm:p-6">
               <div>
                 <label className="form-label" htmlFor="switch-target">Pilih akun tujuan</label>
-                <select id="switch-target" required value={switchTargetId} onChange={(event) => { setSwitchTargetId(event.target.value); setSwitchTokenError(''); }} className="field-control">
+                <select id="switch-target" required value={switchTargetId} onChange={(event) => { setSwitchTargetId(event.target.value); setSwitchTokenError(''); }} className="field-control form-select">
                   <option value="">Pilih pengguna</option>
                   {users.filter((item) => isActive(item.isActive) && !item.roles?.includes('ADMIN') && item.roles?.some((role) => ['GURU_MAPEL', 'WALI_KELAS', 'STAF_TU', 'BENDAHARA'].includes(role))).map((item) => (
                     <option key={item.userId} value={item.userId}>{item.fullName} · @{item.username} · {item.roles.map((role) => ({ GURU_MAPEL: 'Guru Mapel', WALI_KELAS: 'Wali Kelas', STAF_TU: 'Staf TU', BENDAHARA: 'Bendahara' }[role] || role)).join(' + ')}</option>
@@ -1745,7 +1745,7 @@ export default function AdminPage() {
                   <>
                     <label className="block">
                       <span className="form-label">Jenis identitas</span>
-                      <select className="field-control" value={modal.idType || 'NIP'} disabled={busy} onChange={(event) => setModal((current) => ({ ...current, idType: event.target.value }))}>
+                      <select className="field-control form-select" value={modal.idType || 'NIP'} disabled={busy} onChange={(event) => setModal((current) => ({ ...current, idType: event.target.value }))}>
                         <option value="NIP">NIP</option>
                         <option value="NUPTK">NUPTK</option>
                       </select>
