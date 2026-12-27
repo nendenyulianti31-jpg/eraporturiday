@@ -5841,9 +5841,11 @@ function isPklPlacementReferencedByMonitoring_(placement) {
     { field: 'company', value: String(placement.company || '').trim().toLowerCase(),
       normalize: function (record) { return String(record.company || '').trim().toLowerCase(); } }
   ].filter(function (item) { return Boolean(item.value); });
-  // Data lama yang identitasnya tidak lengkap tetap dilindungi jika setidaknya
-  // dua identitas yang tersedia cocok dan tanggal monitoring berada dalam periode.
-  if (identity.length < 2) return false;
+  // Identitas terlalu minim untuk memastikan keterkaitan monitoring secara aman.
+  // Tolak perubahan/penghapusan sampai data penempatan diperbaiki.
+  if (identity.length < 2) {
+    throw apiError_('DATA_INCONSISTENT', 'Identitas penempatan PKL terlalu tidak lengkap untuk memeriksa riwayat monitoring. Lengkapi nama siswa, kelas, program, dan mitra sebelum mengubah atau menghapus data.');
+  }
   return getPresensiModuleRows_('hubin.monitorings').some(function (monitoring) {
     const matchingIdentityCount = identity.filter(function (item) {
       return item.normalize(monitoring) === item.value;
