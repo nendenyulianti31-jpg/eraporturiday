@@ -30,6 +30,7 @@ html[data-bs-theme="light"][data-palette] {
   --rz-toast-primary: #14325C;
   --rz-chart-total: #14325C;
   --rz-row-hover: #F4F6F9;
+  --rz-hover: #F2F4F7;
   --bs-body-bg: #F7F7F5;
   --bs-body-color: #1C1F24;
   --bs-primary: #14325C;
@@ -66,6 +67,7 @@ html[data-bs-theme="dark"][data-palette] {
   --rz-toast-primary: #E8B94F;
   --rz-chart-total: #E8B94F;
   --rz-row-hover: #203047;
+  --rz-hover: #203047;
   --bs-body-bg: #101827;
   --bs-body-color: #F2F5F9;
   --bs-primary: #E8B94F;
@@ -73,6 +75,21 @@ html[data-bs-theme="dark"][data-palette] {
   --bs-link-color: #BFD2EA;
   --bs-link-hover-color: #FFFFFF;
   --bs-focus-ring-color: rgba(232, 185, 79, .28);
+}
+
+
+/* Native controls and base text follow the selected Reatoz color mode. */
+html[data-bs-theme="light"][data-palette] body {
+  color: var(--bs-body-color);
+}
+html[data-bs-theme="dark"][data-palette] body {
+  color: var(--bs-body-color);
+}
+html[data-bs-theme="dark"][data-palette] :is(input, select, textarea) {
+  color-scheme: dark;
+}
+html[data-bs-theme="light"][data-palette] :is(input, select, textarea) {
+  color-scheme: light;
 }
 
 /* Existing SIAKAD primitives consume Reatoz surface and state tokens.
