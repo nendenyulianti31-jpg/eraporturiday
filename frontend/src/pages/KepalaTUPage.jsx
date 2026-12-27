@@ -169,6 +169,7 @@ export default function KepalaTUPage() {
   const [brandingBusyField,setBrandingBusyField]=useState('');
   const [brandingDeleteTarget,setBrandingDeleteTarget]=useState(null);
   const [brandingDeleteBusy,setBrandingDeleteBusy]=useState(false);
+  const [modalSaving,setModalSaving]=useState('');
   useEffect(() => {
     setLetterBranding(Object.fromEntries(brandingRows.map((item) => [item.field || item.id, item])));
   }, [brandingRows]);
@@ -228,17 +229,23 @@ export default function KepalaTUPage() {
     setSelected(null);
   };
 
+  const withModalSaving = async (key, action) => {
+    if (modalSaving) return null;
+    setModalSaving(key);
+    try { return await action(); } finally { setModalSaving(''); }
+  };
+
   const saveApplicantDecision = async (event) => {
     event.preventDefault();
-    if (!decisionPrompt || !String(decisionPrompt.note || '').trim()) return;
+    if (!decisionPrompt || !String(decisionPrompt.note || '').trim() || modalSaving) return;
     const approvalNote = String(decisionPrompt.note).trim();
-    const result = await setApplicants((items) => items.map((item) => item.id === decisionPrompt.id ? {
+    const result = await withModalSaving('decision', () => setApplicants((items) => items.map((item) => item.id === decisionPrompt.id ? {
       ...item,
       status: decisionPrompt.next,
       approvalNote,
       decidedAt: new Date().toISOString(),
       decidedBy: user?.fullName || user?.username || 'Kepala TU'
-    } : item));
+    } : item)));
     if (!result?.ok) return;
     setDecisionPrompt(null);
     setSelected(null);
@@ -266,9 +273,10 @@ export default function KepalaTUPage() {
       status: 'Tercatat',
       createdByName: user?.fullName || user?.username || 'Kepala TU'
     };
-    const result = await setRoomBookings((items) => roomBookingForm.id
+    if (modalSaving) return;
+    const result = await withModalSaving('room', () => setRoomBookings((items) => roomBookingForm.id
       ? items.map((item) => String(item.id) === String(roomBookingForm.id) ? { ...item, ...record } : item)
-      : [record, ...items]);
+      : [record, ...items]));
     if (!result?.ok) return;
     setRoomBookingModal(false);
     setSelected({ ...record, source:'room-booking', module:'inventaris', title:record.activity, owner:record.requester, unit:record.room, date:record.date });
@@ -292,7 +300,8 @@ export default function KepalaTUPage() {
       assignedBy: 'Kepala TU',
       createdAt: new Date().toISOString()
     };
-    const result = await setTasks([record, ...tasks]);
+    if (modalSaving) return;
+    const result = await withModalSaving('task', () => setTasks([record, ...tasks]));
     if (!result?.ok) return;
     setTaskModal(false);
     setSelected(record);
@@ -374,7 +383,8 @@ export default function KepalaTUPage() {
       stampEnabled: Boolean(includeStamp && letterBranding.schoolStamp?.url),
       detail: [letterFields.recipient,letterFields.identity,letterFields.className,letterFields.purpose,letterFields.notes].filter(Boolean).join(' · ')
     };
-    const result = await setRows((currentRows) => [record, ...currentRows]);
+    if (modalSaving) return;
+    const result = await withModalSaving('letter', () => setRows((currentRows) => [record, ...currentRows]));
     if (!result?.ok) return;
     setLetterModal(false);
     setSelected(record);
@@ -412,6 +422,7 @@ export default function KepalaTUPage() {
       const panel = getTopModal();
       if (event.key === 'Escape') {
         event.preventDefault();
+        if (modalSaving) return;
         if (decisionPrompt) setDecisionPrompt(null);
         else if (taskModal) setTaskModal(false);
         else if (roomBookingModal) setRoomBookingModal(false);
@@ -449,7 +460,7 @@ export default function KepalaTUPage() {
       window.removeEventListener('keydown', onKeyDown);
       if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus();
     };
-  }, [hasOpenModal, taskModal, roomBookingModal, letterModal, selected?.id, decisionPrompt?.id]);
+  }, [hasOpenModal, taskModal, roomBookingModal, letterModal, selected?.id, decisionPrompt?.id, modalSaving]);
 
   const title=current?.title||'Ringkasan Kepala TU';
 
@@ -500,9 +511,9 @@ export default function KepalaTUPage() {
       <div className="overflow-x-auto"><table className="w-full min-w-[760px] text-left text-sm"><thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-muted"><tr>{(current.columns||[]).map(x=><th key={x} className="px-3 py-3">{x}</th>)}<th className="px-3 py-3 text-right">Aksi</th></tr></thead><tbody className="divide-y divide-line">{visible.map(r=><tr key={r.id} className="hover:bg-slate-50/70">{rowCells(r,module).map((cell,i)=><td key={i} className="px-3 py-3">{i===rowCells(r,module).length-1?<Pill value={cell}/>:cell}</td>)}<td className="px-3 py-3 text-right"><div className="inline-flex items-center gap-1">{r.source==='room-booking'&&<button type="button" onClick={()=>openRoomBookingForm(r)} className="icon-button" title="Atur jadwal"><Pencil size={16}/></button>}<button onClick={()=>setSelected(r)} className="icon-button" title="Tinjau detail"><Eye size={16}/></button></div></td></tr>)}</tbody></table></div>
       {module==='master'&&masterStatus==='loading'&&<div className="py-8 text-center text-sm text-muted">Memuat data siswa dan GTK…</div>}{module==='master'&&masterStatus==='error'&&<div role="alert" className="py-8 text-center text-sm text-red-700">{masterError}</div>}{!visible.length&&!(module==='master'&&masterStatus==='loading')&&<div className="py-12 text-center text-sm text-muted">Tidak ada data yang cocok.</div>}
     </section>}
-    {roomBookingModal&&<ModalPortal><div className="modal-overlay z-[87]" onMouseDown={(event)=>{if(event.target===event.currentTarget)setRoomBookingModal(false);}}>
+    {roomBookingModal&&<ModalPortal><div className="modal-overlay z-[87]" onMouseDown={(event)=>{if(event.target===event.currentTarget&&!modalSaving)setRoomBookingModal(false);}}>
       <form onSubmit={saveRoomBooking} tabIndex="-1" role="dialog" aria-modal="true" aria-labelledby="room-booking-modal-title" className="modal-panel modal-panel-enter kepalatu-modal-large">
-        <div className="modal-header flex items-center justify-between gap-3 border-b border-line"><div className="min-w-0"><p className="text-xs font-semibold text-brand-700">PENGELOLAAN SARANA PRASARANA</p><h2 id="room-booking-modal-title" className="mt-1 text-lg font-bold">{roomBookingForm.id?'Ubah Jadwal Ruangan':'Atur Jadwal Peminjaman Ruangan'}</h2></div><button type="button" onClick={()=>setRoomBookingModal(false)} className="icon-button" aria-label="Tutup"><X size={18}/></button></div>
+        <div className="modal-header flex items-center justify-between gap-3 border-b border-line"><div className="min-w-0"><p className="text-xs font-semibold text-brand-700">PENGELOLAAN SARANA PRASARANA</p><h2 id="room-booking-modal-title" className="mt-1 text-lg font-bold">{roomBookingForm.id?'Ubah Jadwal Ruangan':'Atur Jadwal Peminjaman Ruangan'}</h2></div><button type="button" onClick={()=>{if(!modalSaving)setRoomBookingModal(false);}} disabled={Boolean(modalSaving)} className="icon-button" aria-label="Tutup"><X size={18}/></button></div>
         <div className="modal-content grid gap-3 sm:grid-cols-2">
           <label className="block"><span className="form-label">Tanggal *</span><input required type="date" value={roomBookingForm.date} onChange={(event)=>setRoomBookingForm((old)=>({...old,date:event.target.value}))} className="field-control min-h-10"/></label>
           <label className="block"><span className="form-label">Ruangan *</span><select required value={roomBookingForm.room} onChange={(event)=>setRoomBookingForm((old)=>({...old,room:event.target.value}))} className="field-control min-h-10">{['Aula','Lab RPL','Lab TKR','Lab TPM','Ruang Rapat'].map((item)=><option key={item}>{item}</option>)}</select></label>
@@ -513,12 +524,12 @@ export default function KepalaTUPage() {
           <label className="block sm:col-span-2"><span className="form-label">Keterangan Tambahan</span><textarea rows={3} value={roomBookingForm.notes} onChange={(event)=>setRoomBookingForm((old)=>({...old,notes:event.target.value}))} className="field-control min-h-24 resize-y"/></label>
           <p className="rounded-xl bg-slate-50 p-3 text-xs text-muted sm:col-span-2">Jadwal dicatat langsung tanpa proses persetujuan. Sistem tetap memeriksa bentrok ruangan, tanggal, dan jam.</p>
         </div>
-        <div className="modal-footer flex justify-end gap-2 border-t border-line bg-slate-50"><button type="button" onClick={()=>setRoomBookingModal(false)} className="button-secondary min-h-10">Batal</button><button type="submit" className="button-primary min-h-10">Simpan Jadwal</button></div>
+        <div className="modal-footer flex justify-end gap-2 border-t border-line bg-slate-50"><button type="button" onClick={()=>{if(!modalSaving)setRoomBookingModal(false);}} disabled={Boolean(modalSaving)} className="button-secondary min-h-10">Batal</button><button type="submit" disabled={Boolean(modalSaving)} className="button-primary min-h-10">{modalSaving==='room'?'Menyimpan…':'Simpan Jadwal'}</button></div>
       </form>
     </div></ModalPortal>}
-    {taskModal&&<ModalPortal><div className="modal-overlay z-[86]" onMouseDown={(event)=>{if(event.target===event.currentTarget)setTaskModal(false);}}>
+    {taskModal&&<ModalPortal><div className="modal-overlay z-[86]" onMouseDown={(event)=>{if(event.target===event.currentTarget&&!modalSaving)setTaskModal(false);}}>
       <form onSubmit={saveTask} tabIndex="-1" role="dialog" aria-modal="true" aria-labelledby="task-modal-title" className="modal-panel modal-panel-enter kepalatu-modal-large">
-        <div className="modal-header flex items-center justify-between gap-3 border-b border-line"><div className="min-w-0"><p className="text-xs font-semibold text-brand-700">MONITORING TATA USAHA</p><h2 id="task-modal-title" className="mt-1 text-lg font-bold">Tugaskan Pekerjaan</h2></div><button type="button" onClick={()=>setTaskModal(false)} className="icon-button" aria-label="Tutup"><X size={18}/></button></div>
+        <div className="modal-header flex items-center justify-between gap-3 border-b border-line"><div className="min-w-0"><p className="text-xs font-semibold text-brand-700">MONITORING TATA USAHA</p><h2 id="task-modal-title" className="mt-1 text-lg font-bold">Tugaskan Pekerjaan</h2></div><button type="button" onClick={()=>{if(!modalSaving)setTaskModal(false);}} disabled={Boolean(modalSaving)} className="icon-button" aria-label="Tutup"><X size={18}/></button></div>
         <div className="modal-content grid gap-3 sm:grid-cols-2">
           <label className="block sm:col-span-2"><span className="form-label">Nama pekerjaan *</span><input required value={taskForm.title} onChange={(event)=>setTaskForm((old)=>({...old,title:event.target.value}))} className="field-control min-h-10" placeholder="Contoh: Pembaruan data GTK"/></label>
           <label className="block"><span className="form-label">Penanggung jawab *</span><select value={taskForm.assignee} onChange={(event)=>setTaskForm((old)=>({...old,assignee:event.target.value}))} className="field-control min-h-10"><option>Staf TU</option><option>Operator Dapodik</option><option>Petugas Persuratan</option><option>Petugas Inventaris</option><option>Petugas SPMB</option></select></label>
@@ -527,12 +538,12 @@ export default function KepalaTUPage() {
           <label className="block"><span className="form-label">Prioritas</span><select value={taskForm.priority} onChange={(event)=>setTaskForm((old)=>({...old,priority:event.target.value}))} className="field-control min-h-10"><option>Normal</option><option>Tinggi</option><option>Mendesak</option></select></label>
           <label className="block sm:col-span-2"><span className="form-label">Instruksi pekerjaan</span><textarea rows={3} value={taskForm.detail} onChange={(event)=>setTaskForm((old)=>({...old,detail:event.target.value}))} className="field-control min-h-24 resize-y" placeholder="Tuliskan instruksi, berkas yang harus diperiksa, atau hasil yang diharapkan."/></label>
         </div>
-        <div className="modal-footer flex justify-end gap-2 border-t border-line bg-slate-50"><button type="button" onClick={()=>setTaskModal(false)} className="button-secondary min-h-10">Batal</button><button type="submit" className="button-primary min-h-10">Simpan & Tugaskan</button></div>
+        <div className="modal-footer flex justify-end gap-2 border-t border-line bg-slate-50"><button type="button" onClick={()=>{if(!modalSaving)setTaskModal(false);}} disabled={Boolean(modalSaving)} className="button-secondary min-h-10">Batal</button><button type="submit" disabled={Boolean(modalSaving)} className="button-primary min-h-10">{modalSaving==='task'?'Menyimpan…':'Simpan & Tugaskan'}</button></div>
       </form>
     </div></ModalPortal>}
-    {letterModal&&<ModalPortal><div className="modal-overlay z-[85]" onMouseDown={(event)=>{if(event.target===event.currentTarget)setLetterModal(false);}}>
+    {letterModal&&<ModalPortal><div className="modal-overlay z-[85]" onMouseDown={(event)=>{if(event.target===event.currentTarget&&!modalSaving)setLetterModal(false);}}>
       <form onSubmit={saveLetter} tabIndex="-1" role="dialog" aria-modal="true" aria-labelledby="letter-modal-title" className="modal-panel modal-panel-enter kepalatu-modal-large">
-        <div className="modal-header flex items-center justify-between gap-3 border-b border-line"><div className="min-w-0"><p className="text-xs font-semibold text-brand-700">PERSURATAN KEPALA TU</p><h2 id="letter-modal-title" className="mt-1 text-lg font-bold">Buat Surat dari Template</h2></div><button type="button" onClick={()=>setLetterModal(false)} className="icon-button" aria-label="Tutup"><X size={18}/></button></div>
+        <div className="modal-header flex items-center justify-between gap-3 border-b border-line"><div className="min-w-0"><p className="text-xs font-semibold text-brand-700">PERSURATAN KEPALA TU</p><h2 id="letter-modal-title" className="mt-1 text-lg font-bold">Buat Surat dari Template</h2></div><button type="button" onClick={()=>{if(!modalSaving)setLetterModal(false);}} disabled={Boolean(modalSaving)} className="icon-button" aria-label="Tutup"><X size={18}/></button></div>
         <div className="modal-content grid gap-3 sm:grid-cols-2">
           <label className="block"><span className="form-label">Kategori Surat</span><select value={letterCategory} onChange={(event)=>{const next=event.target.value;setLetterCategory(next);const group=LETTER_CATEGORIES.find((item)=>item.label===next);const first=group?.items[0];setLetterType(first?.[0]||'');setLetterRequiresSignature(Boolean(first?.[1]));}} className="field-control min-h-10">{LETTER_CATEGORIES.map((item)=><option key={item.label}>{item.label}</option>)}</select></label>
           <label className="block"><span className="form-label">Jenis Surat</span><select value={letterType} onChange={(event)=>{setLetterType(event.target.value);const group=LETTER_CATEGORIES.find((item)=>item.label===letterCategory);setLetterRequiresSignature(Boolean(group?.items.find((item)=>item[0]===event.target.value)?.[1]));}} className="field-control min-h-10">{(LETTER_CATEGORIES.find((item)=>item.label===letterCategory)?.items||[]).map(([label])=><option key={label}>{label}</option>)}</select></label>
@@ -545,10 +556,10 @@ export default function KepalaTUPage() {
           {letterBranding.schoolStamp?.url&&<label className="flex items-center gap-3 rounded-xl border border-line px-3 py-3 text-sm sm:col-span-2"><input type="checkbox" checked={includeStamp} onChange={(event)=>setIncludeStamp(event.target.checked)} className="h-4 w-4 rounded border-line text-brand-600"/><span><strong>Sertakan cap sekolah</strong><span className="mt-0.5 block text-xs text-muted">Opsional untuk surat ini saja.</span></span></label>}
           <div className="rounded-xl bg-slate-50 p-3 text-xs text-muted sm:col-span-2">Nomor surat dibuat otomatis sebagai nomor draft preview. Perlu tanda tangan Kepala Sekolah: {letterRequiresSignature?'Ya':'Tidak'}. Kop surat dan tanda tangan akan digunakan pada hasil cetak; cap mengikuti pilihan di atas.</div>
         </div>
-        <div className="modal-footer flex justify-end gap-2 border-t border-line bg-slate-50"><button type="button" onClick={()=>setLetterModal(false)} className="button-secondary min-h-10">Batal</button><button type="submit" className="button-primary min-h-10">Simpan Draft Surat</button></div>
+        <div className="modal-footer flex justify-end gap-2 border-t border-line bg-slate-50"><button type="button" onClick={()=>{if(!modalSaving)setLetterModal(false);}} disabled={Boolean(modalSaving)} className="button-secondary min-h-10">Batal</button><button type="submit" disabled={Boolean(modalSaving)} className="button-primary min-h-10">{modalSaving==='letter'?'Menyimpan…':'Simpan Draft Surat'}</button></div>
       </form>
     </div></ModalPortal>}
-    {selected&&<ModalPortal><div className="modal-overlay z-[80]" onMouseDown={e=>{if(e.target===e.currentTarget)setSelected(null);}}>
+    {selected&&<ModalPortal><div className="modal-overlay z-[80]" onMouseDown={e=>{if(e.target===e.currentTarget&&!modalSaving)setSelected(null);}}>
       <section role="dialog" aria-modal="true" aria-labelledby="record-detail-modal-title" tabIndex="-1" className="modal-panel modal-panel-enter kepalatu-modal-large">
         <div className="modal-header flex items-start justify-between gap-3 border-b border-line"><div className="min-w-0"><p className="text-xs font-semibold text-brand-700">{selected.id}</p><h2 id="record-detail-modal-title" className="mt-1 text-lg font-bold">{selected.title}</h2></div><button onClick={()=>setSelected(null)} className="icon-button" aria-label="Tutup"><X size={18}/></button></div>
         <div className="modal-content space-y-3 text-sm"><p><span className="text-muted">Penanggung jawab: </span><strong>{selected.assignee || selected.owner}</strong></p><p><span className="text-muted">Unit: </span><strong>{selected.unit}</strong></p><p><span className="text-muted">Tanggal: </span><strong>{selected.date}</strong></p><p><span className="text-muted">Tenggat: </span><strong>{selected.due}</strong></p>{selected.module==='monitoring'&&<><p><span className="text-muted">Prioritas: </span><strong>{selected.priority}</strong></p><p><span className="text-muted">Ditugaskan oleh: </span><strong>{selected.assignedBy || 'Kepala TU'}</strong></p></>}<p><span className="text-muted">Detail: </span>{selected.detail}</p>{selected.source==='operator-dapodik'&&<><p><span className="text-muted">NIS: </span><strong>{selected.nis||'—'}</strong></p><p><span className="text-muted">Nama orang tua / wali: </span><strong>{selected.parentName||'—'}</strong></p><p><span className="text-muted">Sekolah asal / tujuan: </span><strong>{selected.destination||'—'}</strong></p><p><span className="text-muted">Surat permohonan: </span><strong className="break-all">{selected.attachmentName||'Nama berkas tidak tercatat'}</strong></p></>}
@@ -567,7 +578,7 @@ export default function KepalaTUPage() {
         </div>
       </section>
     </div></ModalPortal>}
-    {decisionPrompt&&<ModalPortal><div className="modal-overlay z-[95]" onMouseDown={(event)=>{if(event.target===event.currentTarget)setDecisionPrompt(null);}}>
+    {decisionPrompt&&<ModalPortal><div className="modal-overlay z-[95]" onMouseDown={(event)=>{if(event.target===event.currentTarget&&!modalSaving)setDecisionPrompt(null);}}>
       <form onSubmit={saveApplicantDecision} tabIndex="-1" role="dialog" aria-modal="true" aria-labelledby="applicant-decision-modal-title" className="modal-panel modal-panel-enter kepalatu-modal-large">
         <div className="modal-header flex items-start justify-between gap-3 border-b border-line">
           <div className="min-w-0"><p className="text-xs font-semibold text-brand-700">VERIFIKASI SPMB</p><h2 id="applicant-decision-modal-title" className="mt-1 text-lg font-bold text-ink">{decisionPrompt.next==='Ditolak'?'Alasan Penolakan Pendaftar':'Berkas / Perbaikan yang Harus Dilengkapi'}</h2><p className="mt-1 text-xs leading-5 text-muted">Catatan ini akan disimpan bersama keputusan verifikasi.</p></div>
@@ -578,7 +589,7 @@ export default function KepalaTUPage() {
         </div>
         <div className="modal-footer flex justify-end gap-2 border-t border-line bg-slate-50">
           <button type="button" onClick={()=>setDecisionPrompt(null)} className="button-secondary min-h-10">Batal</button>
-          <button type="submit" className="button-primary min-h-10">Simpan Keputusan</button>
+          <button type="submit" disabled={Boolean(modalSaving)} className="button-primary min-h-10">{modalSaving==='decision'?'Menyimpan…':'Simpan Keputusan'}</button>
         </div>
       </form>
     </div></ModalPortal>}
