@@ -166,3 +166,38 @@ Pemeriksaan silang halaman frontend memperjelas dua modul yang sebelumnya masih 
 - **Peminjaman ruangan (`stafftu.roomBookings`) adalah pencatatan dan pengelolaan jadwal, bukan proses persetujuan.** Implementasi lama masih mengenal status Menunggu Persetujuan / Disetujui / Ditolak melalui penyimpanan generik; status tersebut perlu diselaraskan dengan kebijakan baru agar tidak menimbulkan kesan ada pejabat yang harus menyetujui. Validasi bentrok jadwal tetap wajib dipertahankan.
 
 **Kebijakan peminjaman ruangan sudah diterapkan pada branch ini:** tidak ada persetujuan. Kepala TU mengisi/mengatur jadwal, tanggal, waktu, dan keterangan; Staf TU hanya dapat melihat dan mengekspor. Backend mengubah status aktif menjadi `Tercatat` dan tetap memeriksa bentrok jadwal.
+
+
+## Audit lanjutan jalur data cetak/ekspor dan endpoint pembacaan
+
+Pemeriksaan ini menelusuri komponen UI yang membuat file/dokumen dan endpoint GAS yang menyediakan datanya. Temuan berikut bersifat audit kode; belum ada perubahan izin atau perilaku aplikasi.
+
+### Temuan yang sudah dapat dibuktikan
+
+| Area | Jalur data / cetak | Temuan backend | Risiko / tindak lanjut |
+|---|---|---|---|
+| Data siswa & GTK untuk TU | `api.staffTuStudents` → `stafftu.students.list`; `api.staffTuGtk` → `stafftu.gtk.list` | Kedua endpoint membatasi pemanggil ke ADMIN, STAF_TU, KEPALA_TU. | Staf TU dan Kepala TU sama-sama menerima dataset endpoint penuh; perlu audit fungsi `staffTuListStudents_` / `staffTuListGtk_` untuk memastikan kolom sensitif tidak ikut terkirim tanpa kebutuhan. |
+| Data siswa Bendahara | `bendahara.students.list`; `bendahara.gtk.list` | Endpoint membatasi pemanggil ke ADMIN dan BENDAHARA. | Jalur ini terpisah dari modul cetak/ekspor. Pastikan field identitas yang dibutuhkan penggajian saja yang dikirim. |
+| Data modul SIAKAD | `siakad.records.list` → `listSIAKADRecords_` | Selalu memeriksa policy `read`; menerapkan filter tambahan untuk Kaprog berdasarkan Program Keahlian, siswa berdasarkan kepemilikan/kelas pada modul tertentu, Guru Mapel berdasarkan penugasan, dan presensi berdasarkan cakupan role. | Ekspor CSV dari browser hanya seaman hasil list endpoint. Periksa tiap modul dan multi-role agar tidak ada cabang scope yang melebar. |
+| Bendahara — slip gaji & tanda terima honor | `BendaharaPage.jsx` → `printPayrollDocument(payroll, kind)` membuka popup dan menulis dokumen dari record payroll yang sudah dimuat. | Data payroll berasal dari `bendahara.payroll`; policy read saat ini mencakup ADMIN, BENDAHARA, KEPALA_SEKOLAH, sedangkan write hanya ADMIN/BENDAHARA. Penghapusan non-Admin ditolak untuk menjaga riwayat. | Tombol cetak tidak memiliki pemeriksaan izin tersendiri. Kepala Sekolah dapat membaca record payroll lewat endpoint, meskipun UI cetak ada di halaman Bendahara. Perlu keputusan eksplisit apakah Kepala Sekolah boleh melihat seluruh rincian gaji atau hanya rekap. |
+| Bendahara — CSV gaji | `exportCsv('gaji-bulanan-preview.csv', filteredPayrolls)` | File dibuat di browser dari `filteredPayrolls`. | Nama file masih mengandung kata `preview`; bukan berarti data dummy. Perlu pastikan tombol hanya tampil pada role Bendahara/Admin dan dataset tidak ikut terpapar role lain. |
+| Bendahara — kuitansi | `printReceipt(receipt)` membangun dokumen popup dari data kuitansi; ekspor CSV juga dibuat di browser. | Kuitansi tersimpan pada `bendahara.finance`, yang policy read-nya juga perlu diperiksa terhadap kebutuhan Kepala Sekolah. | Cetak harus dibatasi pada kuitansi yang benar-benar sudah tercatat/terverifikasi sesuai status transaksi; jangan menganggap semua record otomatis layak dicetak. |
+| Wali Kelas — rapor | `HomeroomPrintPage.jsx` memakai `ReportPrint` dan `window.print()`; data rapor diminta melalui `homeroom.report.get`. | Endpoint mewajibkan role WALI_KELAS dan memanggil `getStudentReport_(data, user)`. | Perlu verifikasi implementasi `getStudentReport_` menguji bahwa siswa berada pada kelas binaan sebelum data rapor dikembalikan. Pemeriksaan role saja belum cukup. |
+| Guru BK — CSV | `GuruBKPage.jsx` mengekspor catatan pembinaan, poin, dan rekomendasi peringatan dari array browser. | Data dibaca dari modul `bk.guidance`, `bk.points`, `bk.warnings` melalui list generik. | Jangan mencampurkan `bk.counseling` atau isi konseling rahasia ke CSV umum. Saat ini inventaris tombol yang terlihat hanya untuk tiga dataset tersebut; perlu cek payload dan kolom sebelum memberi izin ekspor final. |
+| Operator Dapodik — CSV | `OperatorDapodikPage.jsx` mengekspor `filteredRows` dari snapshot yang dimuat. | `operator.dapodik.snapshot` mewajibkan ADMIN. | Pembatasan endpoint sesuai untuk akses operator; tetap perlu audit struktur snapshot dan kolom sebelum memastikan ekspor tidak membawa field yang tidak diperlukan. |
+
+### Gap yang masih terbuka (belum boleh dianggap selesai)
+
+1. Audit isi fungsi `staffTuListStudents_`, `staffTuListGtk_`, `bendaharaListStudents_`, dan `bendaharaListGtk_` sampai level kolom/payload.
+2. Verifikasi `getStudentReport_` melakukan validasi kelas binaan, semester/tahun ajaran, dan identitas siswa sebelum data rapor dikembalikan.
+3. Telusuri endpoint dan field snapshot Dapodik, serta sumber data dan kolom CSV Guru BK.
+4. Tetapkan apakah Kepala Sekolah berhak membaca rincian payroll dan transaksi kuitansi, atau hanya ringkasan. Jangan mengubah daftar role read sebelum keputusan ini diberikan.
+5. Telusuri seluruh tombol ekspor pada halaman lain dan komponen bersama; inventaris awal bukan bukti cakupan penuh.
+6. Buat pengujian allow/deny untuk endpoint list dan hasil payload per role, termasuk akun multi-role dan scope Kaprog/Wali Kelas/Guru Mapel.
+
+### Status audit
+
+- Jalur utama cetak/ekspor Bendahara, Wali Kelas, Guru BK, Operator Dapodik, serta endpoint list TU/Bendahara sudah ditautkan ke sumber data backend.
+- Belum ada permission `print/export` generik yang aman untuk diterapkan hanya dengan menyembunyikan tombol.
+- Belum ada perubahan kode aplikasi dalam lanjutan audit ini; hanya dokumen matriks yang diperbarui.
+- Belum ada build, test runtime, deploy Preview, perubahan Production, atau redeploy GAS.
