@@ -71,6 +71,32 @@ export default function KepalaSekolahPage() {
   const [notice, setNotice] = useState('');
   const [decisionNote, setDecisionNote] = useState('');
 
+  useEffect(() => {
+    if (!detail) return undefined;
+    const dialog = document.querySelector('.modal-overlay [role="dialog"]');
+    if (!dialog) return undefined;
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const getFocusable = () => [...dialog.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')]
+      .filter((element) => element instanceof HTMLElement && !element.hidden && !element.closest('[hidden], [inert], [aria-hidden="true"]') && element.getAttribute('aria-disabled') !== 'true');
+    const focusable = getFocusable();
+    (dialog.querySelector('[autofocus]') || focusable[0] || dialog).focus();
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') { event.preventDefault(); setDetail(null); return; }
+      if (event.key !== 'Tab') return;
+      const items = getFocusable();
+      if (!items.length) { event.preventDefault(); dialog.focus(); return; }
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && (document.activeElement === first || !dialog.contains(document.activeElement))) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && (document.activeElement === last || !dialog.contains(document.activeElement))) { event.preventDefault(); first.focus(); }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      if (previousFocus?.isConnected) previousFocus.focus();
+    };
+  }, [detail]);
+
   const pending = documents.filter((item) => item.status === 'Menunggu Persetujuan');
   const approved = documents.filter((item) => item.status === 'Disetujui').length;
   const reviewed = documents.filter((item) => ['Disetujui', 'Ditolak', 'Perlu Revisi'].includes(item.status)).length;
@@ -191,8 +217,8 @@ export default function KepalaSekolahPage() {
     if (!detail) return null;
     return (
       <div className="modal-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) setDetail(null); }}>
-        <section role="dialog" aria-modal="true" className="modal-panel modal-panel-enter">
-          <header className="modal-header"><div className="min-w-0"><h2 className="text-lg font-bold text-ink">{detail.title}</h2><p className="mt-1 text-xs text-muted">{detail.number}</p></div><button type="button" onClick={() => setDetail(null)} className="icon-button" aria-label="Tutup"><X size={18}/></button></header>
+        <section role="dialog" aria-modal="true" aria-labelledby="principal-document-title" tabIndex={-1} className="modal-panel modal-panel-enter">
+          <header className="modal-header"><div className="min-w-0"><h2 id="principal-document-title" className="text-lg font-bold text-ink">{detail.title}</h2><p className="mt-1 text-xs text-muted">{detail.number}</p></div><button type="button" onClick={() => setDetail(null)} className="icon-button" aria-label="Tutup"><X size={18}/></button></header>
           <div className="modal-content space-y-3">
             <div className="grid gap-3 sm:grid-cols-2"><div><p className="text-xs text-muted">Jenis dokumen</p><p className="mt-1 text-sm font-semibold text-ink">{detail.category}</p></div><div><p className="text-xs text-muted">Pengaju</p><p className="mt-1 text-sm font-semibold text-ink">{detail.submittedBy}</p></div><div><p className="text-xs text-muted">Tanggal pengajuan</p><p className="mt-1 text-sm font-semibold text-ink">{dateLabel(detail.date)}</p></div><div><p className="text-xs text-muted">Prioritas</p><p className="mt-1 text-sm font-semibold text-ink">{detail.priority}</p></div></div>
             <div className="rounded-xl border border-line bg-slate-50 p-3"><p className="text-xs font-semibold text-ink">Ringkasan / catatan pengajuan</p><p className="mt-1 text-sm leading-6 text-slate-700">{detail.summary}</p></div>
