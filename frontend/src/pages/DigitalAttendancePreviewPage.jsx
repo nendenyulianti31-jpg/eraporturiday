@@ -121,21 +121,6 @@ function downloadCsv(filename, rows) {
   return true;
 }
 
-function isGradeTwelve(student, classNames) {
-  const classLabel = [
-    student.className,
-    student.class,
-    student.kelas,
-    student.tingkat,
-    student.grade,
-    student.gradeLevel,
-    student.level,
-    classNames[String(student.classId)]
-  ].filter((value) => value !== undefined && value !== null).join(' ').toUpperCase();
-  return /(^|[^A-Z0-9])XII([^A-Z0-9]|$)/.test(classLabel) ||
-    /(^|[^A-Z0-9])12([^A-Z0-9]|$)/.test(classLabel);
-}
-
 function Metric({ label, value, helper, icon: Icon, tone = 'blue' }) {
   const tones = {
     blue: 'bg-brand-50 text-brand-700',
@@ -178,7 +163,7 @@ export default function DigitalAttendancePreviewPage() {
   const isAdminPreview = (Array.isArray(user?.roles) ? user.roles : []).includes('ADMIN');
   const adminNavItems = NAV_ITEMS.filter((item) => ['school', 'settings'].includes(item.id));
   const { items: records, error: recordsError, refresh: refreshRecords } = useSheetCollection('presensi.records', token, !isAdminPreview);
-  const { items: journalEntries, setItems: setJournalEntries, error: journalError } = useSheetCollection('siswa.pklJournal', token);
+  const { items: journalEntries } = useSheetCollection('siswa.pklJournal', token);
   const { items: pklSites, setItems: setPklSites, error: sitesError } = useSheetCollection('presensi.pklSites', token, !isAdminPreview);
   const { items: attendanceConfig, setItems: setAttendanceConfig, error: configError } = useSheetCollection('presensi.config', token);
   const { items: sessions, error: sessionsError } = useSheetCollection('presensi.sessions', token);
@@ -201,7 +186,6 @@ export default function DigitalAttendancePreviewPage() {
   const [schoolQrAction, setSchoolQrAction] = useState('MASUK');
   const [selectedAssignment, setSelectedAssignment] = useState('');
   const [selectedStudent, setSelectedStudent] = useState('');
-  const [selectedPklStudent, setSelectedPklStudent] = useState('');
   const [selectedTeacher, setSelectedTeacher] = useState('');
   const [scanValue, setScanValue] = useState('');
   const [qrSession, setQrSession] = useState(null);
@@ -371,8 +355,6 @@ export default function DigitalAttendancePreviewPage() {
   const assignments = master.assignments;
   const classNames = useMemo(() => Object.fromEntries(classes.map((item) => [String(item.classId), item.className || item.classId])), [classes]);
   const selectedStudentRecord = students.find((item) => String(item.studentId) === String(selectedStudent)) || students[0] || null;
-  const pklStudents = useMemo(() => students.filter((item) => isGradeTwelve(item, classNames)), [students, classNames]);
-  const pklStudentRecord = pklStudents.find((item) => String(item.studentId) === String(selectedPklStudent)) || pklStudents[0] || null;
   const selectedTeacherRecord = teachers.find((item) => String(item.userId) === String(selectedTeacher)) || teachers[0] || null;
   const selectedPicketRecord = teachers.find((item) => String(item.userId) === String(manualPicket)) || selectedTeacherRecord;
   const subjectNames = useMemo(() => Object.fromEntries(subjects.map((item) => [String(item.subjectId), item.subjectName || item.code || item.subjectId])), [subjects]);
@@ -401,14 +383,11 @@ export default function DigitalAttendancePreviewPage() {
 
   useEffect(() => {
     if (!selectedStudent && students[0]) setSelectedStudent(String(students[0].studentId));
-    if (pklStudents.length && !pklStudents.some((item) => String(item.studentId) === String(selectedPklStudent))) {
-      setSelectedPklStudent(String(pklStudents[0].studentId));
-    }
     if (!manualStudent && students[0]) setManualStudent(String(students[0].studentId));
     if (!selectedTeacher && teachers[0]) setSelectedTeacher(String(teachers[0].userId));
     if (!manualPicket && teachers[0]) setManualPicket(String(teachers[0].userId));
     if (!selectedAssignment && assignmentChoices[0]) setSelectedAssignment(String(assignmentChoices[0].assignmentId));
-  }, [students, pklStudents, selectedPklStudent, teachers, assignmentChoices, selectedStudent, manualStudent, selectedTeacher, manualPicket, selectedAssignment]);
+  }, [students, teachers, assignmentChoices, selectedStudent, manualStudent, selectedTeacher, manualPicket, selectedAssignment]);
 
   const captureLocation = useCallback(async (purpose = 'lokasi') => {
     setLocationBusy(true);
