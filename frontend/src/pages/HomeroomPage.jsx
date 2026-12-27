@@ -60,7 +60,7 @@ function generateHomeroomNote(studentName, average, alphaDays) {
 }
 
 function StatCard({ label, value, helper, icon: Icon }) {
-  return <div className="rounded-2xl border border-line bg-white p-4 shadow-card"><div className="flex items-center justify-between"><span className="text-xs font-medium text-muted">{label}</span><span className="flex h-8 w-8 items-center justify-center rounded-xl bg-brand-50 text-brand-700"><Icon size={16} /></span></div><p className="mt-3 text-2xl font-semibold tabular-nums tracking-tight text-ink">{value}</p><p className="mt-1 text-[11px] text-muted">{helper}</p></div>;
+  return <div className="rz-kpi-card rounded-2xl border border-line bg-white p-4 shadow-card"><div className="flex items-center justify-between"><span className="rz-kpi-label text-xs font-medium text-muted">{label}</span><span className="rz-kpi-icon flex h-8 w-8 items-center justify-center rounded-xl bg-brand-50 text-brand-700"><Icon size={16} /></span></div><p className="rz-kpi-num mt-3 text-2xl font-semibold tabular-nums tracking-tight text-ink">{value}</p><p className="rz-card-sub mt-1 text-[11px] text-muted">{helper}</p></div>;
 }
 
 function Field({ label, children }) {
