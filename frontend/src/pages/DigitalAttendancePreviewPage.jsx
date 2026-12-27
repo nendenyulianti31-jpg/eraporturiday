@@ -212,13 +212,6 @@ export default function DigitalAttendancePreviewPage() {
   const [scanError, setScanError] = useState('');
   const [locationBusy, setLocationBusy] = useState(false);
   const [lastPosition, setLastPosition] = useState(null);
-  const [pklNote, setPklNote] = useState('');
-  const [pklHours, setPklHours] = useState('8');
-  const [pklPhoto, setPklPhoto] = useState('');
-  const [pklAction, setPklAction] = useState('MASUK');
-  const [journalActivity, setJournalActivity] = useState('');
-  const [journalLearning, setJournalLearning] = useState('');
-  const [journalPhotoName, setJournalPhotoName] = useState('');
   const [tripDestination, setTripDestination] = useState('');
   const [tripPurpose, setTripPurpose] = useState('');
   const [manualStudent, setManualStudent] = useState('');
@@ -620,99 +613,8 @@ export default function DigitalAttendancePreviewPage() {
     }
   }
 
-  async function recordPklAttendance() {
-    setError('');
-    if (!pklStudentRecord) {
-      setError('Pilih siswa peserta PKL.');
-      return;
-    }
-    if (!partnerFence?.id) {
-      setError('Titik mitra PKL belum diatur. Atur melalui bagian Lokasi Mitra PKL.');
-      return;
-    }
-    if (!pklPhoto) {
-      setError('Selfie wajib dilampirkan untuk presensi PKL.');
-      return;
-    }
-    try {
-      const position = await captureLocation('presensi PKL');
-      const uploaded = await api.presensiSelfieUpload(pklPhoto, pklStudentRecord.studentId, token);
-      await api.presensiPklSubmit({
-        personId: pklStudentRecord.studentId,
-        siteId: partnerFence.id,
-        latitude: position.latitude,
-        longitude: position.longitude,
-        accuracy: position.accuracy,
-        selfieFileId: uploaded.fileId,
-        action: pklAction,
-        workHours: Number(pklHours || 8),
-        note: pklNote
-      }, token);
-      await refreshRecords();
-      setNotice('Presensi PKL ' + pklAction.toLowerCase() + ' divalidasi server dan berhasil disimpan.');
-      setPklNote('');
-      setPklPhoto('');
-    } catch (pklFailure) {
-      setError(pklFailure.message || 'Presensi PKL belum dapat dicatat.');
-    }
-  }
 
-  function handlePhoto(event, target) {
-    const file = event.target.files?.[0];
-    event.target.value = '';
-    if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      setError('Lampiran harus berupa foto atau gambar.');
-      return;
-    }
-    if (file.size > 1200 * 1024) {
-      setError('Ukuran foto maksimal 1,2 MB. Pilih foto yang sudah dikompres.');
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (target === 'pkl') setPklPhoto(String(reader.result || ''));
-      if (target === 'journal') setJournalPhotoName(file.name);
-      setError('');
-      setNotice('Foto berhasil dibaca. Foto akan diunggah ke penyimpanan saat presensi disimpan.');
-    };
-    reader.onerror = () => setError('Foto tidak dapat dibaca oleh browser.');
-    reader.readAsDataURL(file);
-  }
 
-  async function savePklJournal() {
-    if (!pklStudentRecord) {
-      setError('Pilih siswa peserta PKL terlebih dahulu.');
-      return;
-    }
-    if (!journalActivity.trim() || !journalLearning.trim()) {
-      setError('Kegiatan dan hasil pembelajaran jurnal PKL wajib diisi.');
-      return;
-    }
-    const entry = {
-      id: idValue('JRN'),
-      username: pklStudentRecord.nis || '',
-      studentIdentity: pklStudentRecord.nis || '',
-      studentId: pklStudentRecord.studentId,
-      studentName: pklStudentRecord.fullName,
-      nis: pklStudentRecord.nis || '',
-      className: classNames[String(pklStudentRecord.classId)] || '—',
-      date,
-      activity: journalActivity.trim(),
-      competency: journalLearning.trim(),
-      hours: Number(pklHours || 8),
-      reflection: '',
-      photoName: journalPhotoName,
-      createdAt: new Date().toISOString()
-    };
-    const result = await setJournalEntries((current) => [entry, ...current]);
-    if (!result?.ok) return;
-    setJournalActivity('');
-    setJournalLearning('');
-    setJournalPhotoName('');
-    setNotice('Jurnal harian PKL berhasil disimpan.');
-    setError('');
-  }
 
   async function recordTeacherTrip() {
     setError('');
@@ -1038,33 +940,21 @@ export default function DigitalAttendancePreviewPage() {
             </div>
           </SectionCard>
 
-          <SectionCard title="Presensi siswa PKL" description="Masuk/pulang di lokasi mitra wajib melewati geofence dan melampirkan selfie.">
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="block sm:col-span-2"><span className="form-label">Siswa peserta PKL · kelas XII</span><select value={pklStudentRecord?.studentId || ''} onChange={(event) => setSelectedPklStudent(event.target.value)} className="field-control form-select" disabled={!pklStudents.length}><option value="" disabled>{pklStudents.length ? 'Pilih siswa kelas XII' : 'Belum ada data siswa kelas XII'}</option>{pklStudents.map((item) => <option key={item.studentId} value={item.studentId}>{item.fullName} · {item.nis || 'Tanpa NIS'} · {classNames[String(item.classId)] || item.className || 'Kelas XII'}</option>)}</select><span className="mt-1 block text-[10px] text-muted">{pklStudents.length ? pklStudents.length + ' siswa kelas XII tersedia untuk PKL.' : 'Daftar PKL hanya menampilkan kelas XII. Periksa master kelas/siswa jika data belum tersedia.'}</span></label>
-              <label className="block"><span className="form-label">Jenis presensi</span><select value={pklAction} onChange={(event) => setPklAction(event.target.value)} className="field-control form-select"><option value="MASUK">Masuk</option><option value="PULANG">Pulang</option></select></label>
-              <label className="block"><span className="form-label">Durasi kerja (jam)</span><input type="number" min="1" max="16" value={pklHours} onChange={(event) => setPklHours(event.target.value)} className="field-control form-control"/></label>
-              <label className="block sm:col-span-2"><span className="form-label">Catatan kegiatan singkat</span><textarea rows={2} value={pklNote} onChange={(event) => setPklNote(event.target.value)} className="field-control form-control" placeholder="Contoh: pemeriksaan sistem rem dan servis berkala"/></label>
+          <SectionCard title="Presensi mandiri siswa" description="Pencatatan presensi dilakukan langsung oleh siswa kelas XII melalui Portal Siswa.">
+            <div className="rounded-xl border border-brand-100 bg-brand-50 p-4">
+              <div className="flex items-start gap-3">
+                <ShieldCheck size={19} className="mt-0.5 shrink-0 text-brand-700"/>
+                <div>
+                  <p className="text-xs font-semibold text-brand-900">GPS mitra + selfie · satu kali per hari</p>
+                  <p className="mt-1 text-xs leading-5 text-brand-800">Siswa kelas XII membuka menu Presensi & Jurnal PKL pada akun masing-masing. Sistem memverifikasi lokasi terhadap penempatan mitra aktif dan menolak presensi ganda.</p>
+                </div>
+              </div>
             </div>
-            <label className="mt-3 flex min-h-24 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 bg-canvas p-3 text-center hover:border-brand-300">
-              {pklPhoto ? <img src={pklPhoto} alt="Selfie bukti presensi PKL" className="max-h-36 rounded-lg object-cover"/> : <Camera size={22} className="text-brand-700"/>}
-              <span className="text-xs font-semibold text-ink">{pklPhoto ? 'Ganti selfie' : 'Ambil selfie / pilih dari galeri'}</span>
-              <span className="text-[10px] text-muted">JPG/PNG/WebP · maksimal 1,2 MB</span>
-              <input type="file" accept="image/*" capture="user" onChange={(event) => handlePhoto(event, 'pkl')} className="sr-only"/>
-            </label>
-            <button type="button" onClick={recordPklAttendance} disabled={!partnerFence || !pklPhoto || !pklStudentRecord} className="button-primary mt-3 inline-flex min-h-10 items-center gap-2 disabled:opacity-50"><CheckCircle2 size={15}/>Validasi GPS + selfie & catat</button>
-            {!partnerFence && <p className="mt-2 text-[10px] text-amber-700">Tentukan titik mitra lebih dahulu.</p>}
           </SectionCard>
 
-          <SectionCard title="Jurnal kegiatan harian PKL" description="Siswa menulis pekerjaan, pembelajaran, dan dokumentasi yang dapat dipantau guru pembimbing.">
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="block sm:col-span-2"><span className="form-label">Kegiatan / pekerjaan yang dilakukan</span><textarea rows={3} value={journalActivity} onChange={(event) => setJournalActivity(event.target.value)} className="field-control form-control" placeholder="Uraikan pekerjaan hari ini"/></label>
-              <label className="block sm:col-span-2"><span className="form-label">Hasil / kompetensi yang dipelajari</span><textarea rows={3} value={journalLearning} onChange={(event) => setJournalLearning(event.target.value)} className="field-control form-control" placeholder="Tuliskan hasil pembelajaran atau kendala"/></label>
-            </div>
-            <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-line px-3 text-xs font-semibold text-ink"><Camera size={15} className="text-brand-700"/>Tambah foto dokumentasi (opsional)<input type="file" accept="image/*" capture="environment" onChange={(event) => handlePhoto(event, 'journal')} className="sr-only"/></label>
-            {journalPhotoName && <p className="mt-2 text-[10px] text-muted">Foto dipilih: {journalPhotoName}</p>}
-            <button type="button" onClick={savePklJournal} className="button-primary mt-3 inline-flex min-h-10 items-center gap-2"><FileCheck2 size={15}/>Simpan jurnal</button>
-            <div className="mt-4 space-y-2">
-              {journalEntries.filter((item) => item.date === date).map((item) => <div key={item.id} className="rounded-lg bg-canvas p-3"><p className="text-xs font-semibold text-ink">{item.studentName} · {item.className}</p><p className="mt-1 text-xs text-slate-700">{item.activity}</p><p className="mt-1 text-[10px] text-muted">Hasil: {item.learning || item.competency}</p></div>)}
+          <SectionCard title="Jurnal kegiatan harian PKL" description="Jurnal diisi oleh siswa melalui Portal Siswa dan dipantau oleh sekolah.">
+            <div className="space-y-2">
+              {journalEntries.filter((item) => item.date === date).map((item) => <div key={item.id} className="rounded-lg border border-line p-3"><p className="text-xs font-semibold text-ink">{item.studentName} · {item.className}</p><p className="mt-1 text-xs text-slate-700">{item.activity}</p><p className="mt-1 text-[10px] text-muted">Hasil: {item.learning || item.competency}</p></div>)}
               {!journalEntries.some((item) => item.date === date) && <p className="py-4 text-center text-xs text-muted">Belum ada jurnal PKL pada tanggal ini.</p>}
             </div>
           </SectionCard>
