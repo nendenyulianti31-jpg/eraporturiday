@@ -336,7 +336,7 @@ export default function HomeroomCompletenessPage() {
         <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(240px,320px)]">
           <label className="block min-w-0">
             <span className="form-label">Kelas</span>
-            <select className="field-control" value={classId} onChange={(event) => setClassId(event.target.value)}>
+            <select className="field-control form-select" value={classId} onChange={(event) => setClassId(event.target.value)}>
               {classes.map((item) => <option key={item.classId} value={item.classId}>{item.className} · {item.jurusan || 'Program keahlian'}</option>)}
             </select>
           </label>
