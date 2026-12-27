@@ -377,9 +377,9 @@ export default function HomeroomPKLPage() {
                             <div className="mt-1 flex flex-wrap items-center gap-2 text-[10px] text-muted">
                               <span className="tabular-nums">NIS {row.student.nis || '—'}</span>
                               {row.pkl?.nilaiAkhir !== undefined && row.pkl?.nilaiAkhir !== null && (
-                                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-700"><CheckCircle2 size={10}/>Tersimpan</span>
+                                <span className="badge rz-badge-soft inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-700"><CheckCircle2 size={10}/>Tersimpan</span>
                               )}
-                              {isDirty && <span className="rounded-full bg-amber-50 px-2 py-0.5 font-semibold text-amber-800">Draft berubah</span>}
+                              {isDirty && <span className="badge rz-badge-soft rounded-full bg-amber-50 px-2 py-0.5 font-semibold text-amber-800">Draft berubah</span>}
                             </div>
                           </td>
                           <td data-label="Rerata industri" className="px-3 py-3 text-center">
@@ -394,7 +394,7 @@ export default function HomeroomPKLPage() {
                             <span className="font-bold tabular-nums text-ink">{calculated ? formatScore(calculated.nilaiAkhir) : '—'}</span>
                           </td>
                           <td data-label="Predikat" className="px-3 py-3">
-                            <span className={`inline-flex max-w-full rounded-full px-2.5 py-1 text-[10px] font-semibold leading-4 ${calculated ? calculated.nilaiAkhir >= 78 ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-900' : 'bg-slate-100 text-slate-500'}`}>
+                            <span className={`badge rz-badge-soft inline-flex max-w-full rounded-full px-2.5 py-1 text-[10px] font-semibold leading-4 ${calculated ? calculated.nilaiAkhir >= 78 ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-900' : 'bg-slate-100 text-slate-500'}`}>
                               {getShortPredicate(calculated)}
                             </span>
                           </td>
@@ -597,7 +597,7 @@ export default function HomeroomPKLPage() {
                     <h3 className="text-xs font-semibold text-ink">Predikat otomatis</h3>
                     <p className="mt-1 text-[11px] leading-5 text-muted">Batas ketuntasan 78. Predikat baru ditetapkan setelah seluruh 12 aspek terisi.</p>
                   </div>
-                  <span className={`inline-flex w-fit rounded-full px-3 py-1.5 text-[11px] font-semibold ${activeStudentCalculation ? activeStudentCalculation.nilaiAkhir >= 78 ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-900' : 'bg-slate-200 text-slate-600'}`}>
+                  <span className={`badge rz-badge-soft inline-flex w-fit rounded-full px-3 py-1.5 text-[11px] font-semibold ${activeStudentCalculation ? activeStudentCalculation.nilaiAkhir >= 78 ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-900' : 'bg-slate-200 text-slate-600'}`}>
                     {getShortPredicate(activeStudentCalculation)}
                   </span>
                 </div>
