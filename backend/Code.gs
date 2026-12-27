@@ -90,7 +90,7 @@ const SIAKAD_MODULE_ACCESS = Object.freeze({
   'hubin.placements': { read: ['ADMIN', 'WAKASEK_HUBIN', 'KAPROG', 'GURU_MAPEL'], write: ['ADMIN', 'WAKASEK_HUBIN', 'KAPROG'] },
   'hubin.alumni': { read: ['ADMIN', 'WAKASEK_HUBIN'], write: ['ADMIN', 'WAKASEK_HUBIN'] },
   'hubin.partners': { read: ['ADMIN', 'WAKASEK_HUBIN'], write: ['ADMIN', 'WAKASEK_HUBIN'] },
-  'hubin.monitorings': { read: ['ADMIN', 'WAKASEK_HUBIN', 'GURU_MAPEL'], write: ['ADMIN', 'WAKASEK_HUBIN', 'GURU_MAPEL'] },
+  'hubin.monitorings': { read: ['ADMIN', 'WAKASEK_HUBIN', 'GURU_MAPEL'], write: ['ADMIN', 'WAKASEK_HUBIN', 'GURU_MAPEL'], delete: ['WAKASEK_HUBIN'] },
   'hubin.jobs': { read: ['ADMIN', 'WAKASEK_HUBIN'], write: ['ADMIN', 'WAKASEK_HUBIN'] },
   'hubin.jobFairs': { read: ['ADMIN', 'WAKASEK_HUBIN'], write: ['ADMIN', 'WAKASEK_HUBIN'] },
   'hubin.agreements': { read: ['ADMIN', 'WAKASEK_HUBIN'], write: ['ADMIN', 'WAKASEK_HUBIN'] },
@@ -108,14 +108,14 @@ const SIAKAD_MODULE_ACCESS = Object.freeze({
   'bk.counseling': { read: ['ADMIN', 'GURU_BK'], write: ['ADMIN', 'GURU_BK'] },
   'bk.points': { read: ['ADMIN', 'GURU_BK', 'WAKA_KESISWAAN'], write: ['ADMIN', 'GURU_BK', 'WAKA_KESISWAAN'] },
   'bk.warnings': { read: ['ADMIN', 'GURU_BK', 'WAKA_KESISWAAN'], write: ['ADMIN', 'GURU_BK', 'WAKA_KESISWAAN'] },
-  'siswa.pklJournal': { read: ['ADMIN', 'SISWA', 'WALI_KELAS', 'WAKASEK_HUBIN'], write: ['ADMIN', 'SISWA'] },
-  'siswa.learningMaterials': { read: ['ADMIN', 'SISWA', 'GURU_MAPEL'], write: ['ADMIN', 'GURU_MAPEL'] },
-  'siswa.learningSubmissions': { read: ['ADMIN', 'SISWA', 'GURU_MAPEL'], write: ['ADMIN', 'SISWA'] },
+  'siswa.pklJournal': { read: ['ADMIN', 'SISWA', 'WALI_KELAS', 'WAKASEK_HUBIN'], write: ['ADMIN', 'SISWA'], delete: ['SISWA'] },
+  'siswa.learningMaterials': { read: ['ADMIN', 'SISWA', 'GURU_MAPEL'], write: ['ADMIN', 'GURU_MAPEL'], delete: ['GURU_MAPEL'] },
+  'siswa.learningSubmissions': { read: ['ADMIN', 'SISWA', 'GURU_MAPEL'], write: ['ADMIN', 'SISWA'], delete: ['SISWA'] },
   'presensi.config': { read: ['WAKA_KURIKULUM', 'KEPALA_SEKOLAH'], write: ['WAKA_KURIKULUM'] },
   'presensi.sessions': { read: ['WAKA_KURIKULUM', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'KAPROG', 'WAKASEK_HUBIN', 'WAKA_KESISWAAN'], write: ['WAKA_KURIKULUM', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'KAPROG', 'WAKASEK_HUBIN', 'WAKA_KESISWAAN'] },
   'presensi.piketAssignments': { read: ['WAKA_KURIKULUM', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'KAPROG', 'WAKASEK_HUBIN', 'WAKA_KESISWAAN'], write: ['WAKA_KURIKULUM'] },
   'presensi.pklSites': { read: ['SISWA', 'WAKA_KURIKULUM', 'WAKASEK_HUBIN', 'KAPROG'], write: ['WAKA_KURIKULUM', 'WAKASEK_HUBIN'] },
-  'presensi.requests': { read: ['STAF_TU', 'KEPALA_TU', 'BENDAHARA', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'KAPROG', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'SISWA'], write: ['STAF_TU', 'KEPALA_TU', 'BENDAHARA', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'KAPROG', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'SISWA'] },
+  'presensi.requests': { read: ['STAF_TU', 'KEPALA_TU', 'BENDAHARA', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'KAPROG', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'SISWA'], write: ['STAF_TU', 'KEPALA_TU', 'BENDAHARA', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'KAPROG', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'SISWA'], delete: ['STAF_TU', 'KEPALA_TU', 'BENDAHARA', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'KAPROG', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'SISWA'] },
   'presensi.audit': { read: ['STAF_TU', 'KEPALA_TU', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'KEPALA_SEKOLAH'], write: ['WAKA_KURIKULUM'] },
   'presensi.records': { read: ['SISWA', 'WAKA_KURIKULUM', 'KEPALA_TU', 'STAF_TU', 'BENDAHARA', 'WALI_KELAS', 'GURU_MAPEL', 'GURU_BK', 'KEPALA_SEKOLAH', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'KAPROG'], write: ['WAKA_KURIKULUM', 'STAF_TU'] }
 });
@@ -3727,8 +3727,11 @@ function getSIAKADModulePolicy_(moduleKey, user, action) {
   if (key.indexOf('presensi.') === 0 && roles.indexOf('ADMIN') !== -1) {
     throw apiError_('FORBIDDEN', 'Admin tidak menggunakan modul Presensi Online.');
   }
-  const permissionKey = action === 'create' || action === 'update' ? action : action;
-  const allowed = policy[permissionKey] || (permissionKey === 'create' || permissionKey === 'update' ? policy.write : [] ) || [];
+  const permissionKey = action === 'create' || action === 'update' || action === 'delete' ? action : action;
+  // Delete is deny-by-default: write permission alone never grants deletion.
+  const allowed = permissionKey === 'delete'
+    ? (policy.delete || ['ADMIN'])
+    : (policy[permissionKey] || (permissionKey === 'create' || permissionKey === 'update' ? policy.write : []) || []);
   if (!allowed.some(function (role) { return roles.indexOf(role) !== -1; })) {
     throw apiError_('FORBIDDEN', 'Akun tidak memiliki akses ke data modul ini.');
   }
@@ -5349,7 +5352,7 @@ function saveSIAKADRecord_(data, user) {
 }
 
 function deleteSIAKADRecord_(data, user) {
-  const access = getSIAKADModulePolicy_(data.moduleKey, user, 'write');
+  const access = getSIAKADModulePolicy_(data.moduleKey, user, 'delete');
   const id = requiredString_(data.id, 'ID data', 160);
   const roles = access.roles;
   if (access.key === 'hubin.monitorings' && roles.indexOf('GURU_MAPEL') !== -1 && roles.indexOf('ADMIN') === -1 && roles.indexOf('WAKASEK_HUBIN') === -1) {
