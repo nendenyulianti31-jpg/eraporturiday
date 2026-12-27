@@ -143,7 +143,7 @@ export default function PortalContentAdminPage() {
             </div>
           </div>
           <label className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-line px-3 text-xs font-semibold text-ink">
-            <input type="checkbox" checked={content.published !== false} onChange={(event) => setRoot('published', event.target.checked)} className="h-4 w-4 accent-brand-700" />
+            <input type="checkbox" checked={content.published !== false} onChange={(event) => setRoot('published', event.target.checked)} className="form-check-input h-4 w-4 accent-brand-700" />
             Portal dipublikasikan
           </label>
         </div>
