@@ -1182,7 +1182,7 @@ export default function TeacherPage() {
             {label:'SUDAH DIISI',value:activeComponentFilledCount},
             {label:'BELUM LENGKAP',value:Math.max(0,rows.length-activeComponentFilledCount)},
             {label:'STATUS PENILAIAN',value:gradeTableDirtyCount || gradeTableRows.some(row=>row.grade?.status==='DRAFT')?'DRAFT':'SIAP DIPERIKSA'}
-          ].map((item)=><div key={item.label} className="rounded-xl border border-line bg-white px-4 py-3 shadow-card"><p className="text-[10px] font-semibold tracking-wide text-muted">{item.label}</p><p className="mt-1 text-xl font-bold tabular-nums text-ink">{item.value}</p></div>)}
+          ].map((item)=><div key={item.label} className="rz-kpi-card rounded-xl border border-line bg-white px-4 py-3 shadow-card"><p className="rz-kpi-label text-[10px] font-semibold tracking-wide text-muted">{item.label}</p><p className="rz-kpi-num mt-1 text-xl font-bold tabular-nums text-ink">{item.value}</p></div>)}
         </div>
 
         {locked && <div role="status" className="flex items-start gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-amber-950">
