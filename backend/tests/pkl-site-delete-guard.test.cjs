@@ -40,3 +40,40 @@ test('delete API blocks removal of PKL sites referenced by attendance history', 
   assert.match(deletion, /access\.key === 'presensi\.pklSites' && isPklSiteReferencedByAttendance_\(id\)/);
   assert.match(deletion, /Nonaktifkan lokasi ini; jangan hapus/);
 });
+
+test('PKL placement deletion guard preserves placements linked to attendance by student identity', () => {
+  const student = { studentId: 'student-9', nis: 'NIS-009' };
+  const attendance = [
+    { target: 'PKL', personId: 'student-9' },
+    { target: 'SISWA', personId: 'student-9' },
+    { target: 'PKL', personId: 'student-10' }
+  ];
+  const findUniqueStudentByNis = (nis) => String(nis).trim() === 'NIS-009' ? student : null;
+  const isReferenced = new Function(
+    'findUniqueStudentByNis_', 'getPresensiModuleRows_',
+    extractFunction('isPklPlacementReferencedByAttendance_') + '; return isPklPlacementReferencedByAttendance_;'
+  )(findUniqueStudentByNis, (key) => key === 'presensi.records' ? attendance : []);
+  assert.equal(isReferenced({ nis: 'NIS-009' }), true);
+  assert.equal(isReferenced({ nis: 'NIS-010' }), false);
+});
+
+test('DUDI partner deletion guard detects historical placement and site references', () => {
+  const placements = [{ company: 'PT Industri Jaya' }];
+  const sites = [{ name: 'CV Mitra Teknik' }];
+  const isReferenced = new Function(
+    'getPresensiModuleRows_',
+    extractFunction('isPklPartnerReferenced_') + '; return isPklPartnerReferenced_;'
+  )((key) => key === 'hubin.placements' ? placements : key === 'presensi.pklSites' ? sites : []);
+  assert.equal(isReferenced('pt industri jaya'), true);
+  assert.equal(isReferenced('CV Mitra Teknik'), true);
+  assert.equal(isReferenced('Mitra Baru'), false);
+  assert.equal(isReferenced(''), false);
+});
+
+test('delete API protects PKL placements and DUDI partners with linked records', () => {
+  const start = source.indexOf('function deleteSIAKADRecord_(');
+  const end = source.indexOf('\\nfunction ', start + 10);
+  const deletion = source.slice(start, end === -1 ? source.length : end);
+  assert.match(deletion, /access\\.key === 'hubin\\.placements' && isPklPlacementReferencedByAttendance_\\(record\\)/);
+  assert.match(deletion, /access\\.key === 'hubin\\.partners' && isPklPartnerReferenced_\\(record\\.name\\)/);
+});
