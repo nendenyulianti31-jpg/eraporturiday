@@ -223,7 +223,7 @@ export default function Modal({ title, description, fields, record, choices = {}
 
   return createPortal(
     <div className="modal-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy && !submitting) onClose(); }}>
-      <form ref={panelRef} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={description ? descriptionId : undefined} onSubmit={handleSubmit} className="modal-panel modal-panel-enter">
+      <form ref={panelRef} role="dialog" aria-modal="true" tabIndex="-1" aria-labelledby={titleId} aria-describedby={description ? descriptionId : undefined} onSubmit={handleSubmit} className="modal-panel modal-panel-enter">
         <div className="modal-header">
           <div className="min-w-0">
             <h2 id={titleId} className="text-lg font-bold tracking-tight text-ink">{title}</h2>
