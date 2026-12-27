@@ -110,7 +110,7 @@ function getFormativeScoreSlots(savedScores, tpList, tpAchievements, studentId) 
 
 function ScorePill({ score }) {
   if (score === null || score === undefined || score === '') return <span className="text-xs text-slate-400">Belum ada nilai</span>;
-  return <span className="inline-flex rounded-lg bg-brand-50 px-2.5 py-1 text-xs font-semibold tabular-nums text-brand-700">{Number(score).toLocaleString('id-ID')}</span>;
+  return <span className="badge rz-badge-highlight inline-flex rounded-lg px-2.5 py-1 text-xs font-semibold tabular-nums">{Number(score).toLocaleString('id-ID')}</span>;
 }
 
 export default function TeacherPage() {
