@@ -148,3 +148,13 @@ Pemeriksaan lanjutan pada `backend/Code.gs` branch `production/ui-copy-cleanup` 
 3. Buat izin Cetak/Ekspor per dataset, termasuk validasi data yang dikirim ke browser.
 4. Setelah kebijakan sekolah disepakati, pecah izin Tambah dan Edit jika memang berbeda; jangan mengubah semantik saat ini tanpa daftar role yang disetujui.
 5. Baru setelah itu ubah backend dan uji role yang berhak maupun yang ditolak. Audit ini belum mengubah `Code.gs`.
+
+
+### Klarifikasi dari UI dan aturan penyimpanan
+
+Pemeriksaan silang halaman frontend memperjelas dua modul yang sebelumnya masih perlu ditelusuri:
+
+- **PPDB/pendaftar Waka Kesiswaan (`wakasis.applicants`) bukan antrean persetujuan Waka Kesiswaan.** Halaman hanya menyediakan aksi Perbarui dan secara eksplisit menyatakan verifikasi kelengkapan berkas dilakukan TU, sedangkan Waka Kesiswaan memantau tahapan seleksi dan hasil penerimaan. Maka jangan masukkan Waka Kesiswaan sebagai pejabat persetujuan final dari modul ini tanpa kebijakan baru.
+- **Peminjaman ruangan (`stafftu.roomBookings`) saat ini belum memiliki alur persetujuan berbasis role yang terpisah.** UI Staf TU menyediakan Edit jadwal; backend menerima status Menunggu Persetujuan / Disetujui / Ditolak melalui penyimpanan generik, sambil memeriksa bentrok jadwal. Belum terlihat pemeriksaan bahwa hanya pejabat tertentu yang boleh mengganti status keputusan. Ini merupakan celah pemisahan kewenangan yang perlu ditutup setelah sekolah menetapkan siapa pemberi persetujuan. Validasi bentrok jadwal bukan pengganti otorisasi persetujuan.
+
+**Keputusan kebijakan yang masih dibutuhkan sebelum mengubah kode:** siapa yang berwenang menyetujui/menolak peminjaman ruangan. Jangan mengasumsikan Kepala TU, Kepala Sekolah, atau role lain tanpa persetujuan pengguna.
