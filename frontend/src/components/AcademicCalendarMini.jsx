@@ -110,13 +110,13 @@ export default function AcademicCalendarMini() {
       <div className="lg:hidden">
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
-            <span className="flex items-center gap-1.5 text-xs font-semibold text-ink"><CalendarDays size={14} className="shrink-0 text-brand-700"/>Kalender Akademik</span>
+            <span className="flex items-center gap-1.5 text-xs font-semibold text-ink"><CalendarDays size={14} className="shrink-0 text-brand-700" aria-hidden="true"/>Kalender Akademik</span>
             <p className="mt-1 text-[10px] text-muted">{weekLabel}</p>
           </div>
           <div className="flex shrink-0 items-center gap-1">
-            <button type="button" onClick={() => changeWeek(-1)} className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100" aria-label="Minggu sebelumnya"><ChevronLeft size={16}/></button>
+            <button type="button" onClick={() => changeWeek(-1)} className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100" aria-label="Minggu sebelumnya"><ChevronLeft size={16} aria-hidden="true"/></button>
             <button type="button" onClick={goToday} className="rounded-md px-2 py-1.5 text-[10px] font-semibold text-brand-700 hover:bg-brand-50">Hari ini</button>
-            <button type="button" onClick={() => changeWeek(1)} className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100" aria-label="Minggu berikutnya"><ChevronRight size={16}/></button>
+            <button type="button" onClick={() => changeWeek(1)} className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100" aria-label="Minggu berikutnya"><ChevronRight size={16} aria-hidden="true"/></button>
           </div>
         </div>
 
@@ -167,14 +167,14 @@ export default function AcademicCalendarMini() {
 
       <div className="hidden lg:block">
         <div className="mb-2 flex items-center justify-between gap-2">
-          <span className="flex min-w-0 items-center gap-2 text-xs font-semibold text-ink"><CalendarDays size={15} className="shrink-0 text-brand-700"/>Kalender Akademik</span>
+          <span className="flex min-w-0 items-center gap-2 text-xs font-semibold text-ink"><CalendarDays size={15} className="shrink-0 text-brand-700" aria-hidden="true"/>Kalender Akademik</span>
           <button type="button" onClick={goToday} className="rounded-md px-2 py-1 text-[10px] font-semibold text-brand-700 hover:bg-brand-50">Hari ini</button>
         </div>
 
         <div className="mb-2 flex items-center justify-between">
-          <button type="button" onClick={() => changeMonth(-1)} className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100" aria-label="Bulan sebelumnya"><ChevronLeft size={16}/></button>
+          <button type="button" onClick={() => changeMonth(-1)} className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100" aria-label="Bulan sebelumnya"><ChevronLeft size={16} aria-hidden="true"/></button>
           <h2 className="text-xs font-semibold capitalize text-slate-800">{monthLabel}</h2>
-          <button type="button" onClick={() => changeMonth(1)} className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100" aria-label="Bulan berikutnya"><ChevronRight size={16}/></button>
+          <button type="button" onClick={() => changeMonth(1)} className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100" aria-label="Bulan berikutnya"><ChevronRight size={16} aria-hidden="true"/></button>
         </div>
 
         <div className="grid grid-cols-7 gap-y-0.5 text-center">
