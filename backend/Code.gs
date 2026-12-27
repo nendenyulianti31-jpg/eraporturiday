@@ -5111,6 +5111,16 @@ function saveSIAKADRecord_(data, user) {
         };
       }).filter(function (item) { return item.className && item.program; });
       const previous = existing ? parseSIAKADPayload_(existing) : null;
+      if (previous) {
+        const previousTeacherUserId = String(previous.teacherUserId || '').trim();
+        const previousTeacherUsername = String(previous.teacherUsername || '').trim().toLowerCase();
+        const belongsToCurrentTeacher = previousTeacherUserId
+          ? Boolean(teacherUserId) && previousTeacherUserId === teacherUserId
+          : !previousTeacherUsername || previousTeacherUsername === teacherUsername;
+        if (!belongsToCurrentTeacher) {
+          throw apiError_('FORBIDDEN', 'Guru hanya dapat memperbarui monitoring yang dibuat atau menjadi tanggung jawab akunnya sendiri.');
+        }
+      }
       if (previous && !assignedScopes.some(function (scope) {
         return scope.className === String(previous.className || '').trim().toLowerCase() &&
           scope.program === String(previous.program || '').trim().toUpperCase();
