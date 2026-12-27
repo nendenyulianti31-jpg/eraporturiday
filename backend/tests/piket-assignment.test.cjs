@@ -741,3 +741,33 @@ test('PKL site listing filters inactive sites and requires an active DUDI partne
     /isActivePklPartnerCompany_\(assignedCompany\)/
   );
 });
+
+
+test('PKL site validation enforces real coordinates, bounded radius and known status', () => {
+  const validateSite = new Function(
+    'requiredString_', 'requiredPresensiCoordinate_', 'apiError_',
+    extractFunction('validatePklSiteRecord_') + '; return validatePklSiteRecord_;'
+  )(
+    (value, label, max) => {
+      const text = String(value || '').trim();
+      if (!text || text.length > max) throw new Error(label + ' invalid');
+      return text;
+    },
+    (value, min, max) => {
+      if (value === null || value === undefined || String(value).trim() === '') throw new Error('coordinate required');
+      const number = Number(value);
+      if (!Number.isFinite(number) || number < min || number > max) throw new Error('coordinate invalid');
+      return number;
+    },
+    (code, message) => { throw new Error(code + ': ' + message); }
+  );
+
+  assert.deepEqual(
+    validateSite({ name: 'PT Contoh', latitude: '-6.9', longitude: '107.6', radius: 120, status: 'Aktif' }),
+    { name: 'PT Contoh', address: '', latitude: -6.9, longitude: 107.6, radius: 120, status: 'Aktif' }
+  );
+  assert.throws(() => validateSite({ name: 'PT Contoh', latitude: '', longitude: 107.6, radius: 120 }), /coordinate required/);
+  assert.throws(() => validateSite({ name: 'PT Contoh', latitude: -6.9, longitude: 107.6, radius: 19 }), /Radius geofence/);
+  assert.throws(() => validateSite({ name: 'PT Contoh', latitude: -6.9, longitude: 107.6, radius: 1001 }), /Radius geofence/);
+  assert.throws(() => validateSite({ name: 'PT Contoh', latitude: -6.9, longitude: 107.6, radius: 120, status: 'Terbuka' }), /Status lokasi/);
+});
