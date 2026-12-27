@@ -274,6 +274,8 @@ export const api = {
   listTeachingSchedules: (term, token) => apiCall('schedule.list', term || {}, token),
   wakaKurReportProgress: (token) => apiCall('wakakur.reportProgress.list', {}, token),
   kepalaSekolahSummary: (token) => apiCall('kepalasekolah.dashboard.summary', {}, token),
+  kepalaTULetterPrint: (id, token) => apiCall('kepalatu.letter.print', { id }, token),
+  bendaharaReceiptPrint: (id, token) => apiCall('bendahara.receipt.print', { id }, token),
   saveTeachingSchedule: (record, scheduleId, token) => apiCall('schedule.save', { record, scheduleId: scheduleId || '' }, token),
   deleteTeachingSchedule: (scheduleId, token) => apiCall('schedule.delete', { scheduleId }, token)
 };
