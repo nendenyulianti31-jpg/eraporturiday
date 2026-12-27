@@ -477,3 +477,263 @@ Penelusuran statis terhadap `getSIAKADModulePolicy_`, `listSIAKADRecords_`, dan 
 5. Jadikan uji negatif per role dan kombinasi multi-role sebagai gerbang sebelum perubahan kode atau deployment.
 
 Tidak ada perubahan `Code.gs`, UI, maupun Production dalam audit ini. Perubahan hanya dokumentasi pada branch Preview.
+
+
+## Matriks eksplisit per role × modul (13 role)
+Bagian ini mengurai baseline per modul menjadi pasangan role-modul agar setiap role dapat ditinjau sendiri. Ini **bukan ACL enam tindakan final**: Tambah/Edit masih memakai baseline `write`; Cetak belum memiliki pemeriksaan server generik. Role yang tidak muncul pada suatu modul tidak memiliki izin CRUD generik pada baseline modul tersebut. Pemeriksaan kepemilikan, kelas, penugasan, status, dan Program Keahlian tetap berlaku.
+**Kode:** `Ya*` = role tercantum pada baseline backend; `Tidak` = tidak tercantum/ditolak oleh baseline generik; `Khusus` = hanya alur khusus, bukan CRUD; `Belum dipetakan` = bukti belum cukup. Tanda `*` pada Tambah/Edit berarti belum ada ACL terpisah.
+
+### ADMIN
+| Modul | Lihat | Tambah | Edit | Hapus | Cetak | Persetujuan |
+|---|---|---|---|---|---|---|
+| `stafftu.gtkProfiles` | Ya | Ya* | Ya* | Ya | Belum dipetakan | Belum dipetakan |
+| `stafftu.mutations` | Ya | Ya* | Ya* | Ya | Belum dipetakan | Belum dipetakan |
+| `stafftu.letters` | Ya | Ya* | Ya* | Ya | Belum dipetakan | Belum dipetakan |
+| `stafftu.applicants` | Ya | Ya* | Ya* | Ya | Belum dipetakan | Khusus (alur tertera di baseline) |
+| `stafftu.documents` | Ya | Ya* | Ya* | Ya | Belum dipetakan | Belum dipetakan |
+| `stafftu.books` | Ya | Ya* | Ya* | Ya | Belum dipetakan | Belum dipetakan |
+| `stafftu.attendance` | Ya | Ya* | Ya* | Ya | Belum dipetakan | Belum dipetakan |
+| `stafftu.assets` | Ya | Ya* | Ya* | Ya | Belum dipetakan | Belum dipetakan |
+| `stafftu.roomBookings` | Ya | Ya* | Ya* | Ya | Belum dipetakan | Tidak ada endpoint persetujuan khusus terpetakan |
+| `stafftu.tasks` | Ya | Ya* | Ya* | Ya | Belum dipetakan | Khusus (alur tertera di baseline) |
+| `kepalatu.workspace` | Ya | Ya* | Ya* | Ya | Belum dipetakan | Belum dipetakan |
+| `kepalatu.letterBranding` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Belum dipetakan |
+| `kepalasekolah.documents` | Ya | Ya* | Ya* | Ya | Belum dipetakan | Belum dipetakan |
+| `operator.dapodik.history` | Ya | Ya* | Ya* | Ya | Belum dipetakan | Belum dipetakan |
+| `bendahara.finance` | Ya | Ya* | Ya* | Ya | Belum dipetakan | Belum dipetakan |
+| `bendahara.payroll` | Ya | Ya* | Ya* | Ya | Belum dipetakan | Belum dipetakan |
+| `wakakur.agenda` | Ya | Ya* | Ya* | Ya | Belum dipetakan | Belum dipetakan |
+| `wakakur.attendanceRules` | Ya | Ya* | Ya* | Ya | Belum dipetakan | Belum dipetakan |
+| `wakasis.discipline` | Ya | Ya* | Ya* | Ya | Belum dipetakan | Belum dipetakan |
+| `wakasis.extracurricular` | Ya | Ya* | Ya* | Ya | Belum dipetakan | Belum dipetakan |
+| `wakasis.applicants` | Ya | Ya* | Ya* | Ya | Belum dipetakan | Belum dipetakan |
+| `hubin.mentorAssignments` | Ya | Ya* | Ya* | Ya | Belum dipetakan | Belum dipetakan |
+| `hubin.placements` | Ya | Ya* | Ya* | Ya | Belum dipetakan | Belum dipetakan |
+| `hubin.alumni` | Ya | Ya* | Ya* | Ya | Belum dipetakan | Belum dipetakan |
+| `hubin.partners` | Ya | Ya* | Ya* | Ya | Belum dipetakan | Belum dipetakan |
+| `hubin.monitorings` | Ya | Ya* | Ya* | Ya | Belum dipetakan | Belum dipetakan |
+| `hubin.jobs` | Ya | Ya* | Ya* | Ya | Belum dipetakan | Belum dipetakan |
+| `hubin.jobFairs` | Ya | Ya* | Ya* | Ya | Belum dipetakan | Belum dipetakan |
+| `hubin.agreements` | Ya | Ya* | Ya* | Ya | Belum dipetakan | Belum dipetakan |
+| `hubin.pklAdmin` | Ya | Ya* | Ya* | Ya | Belum dipetakan | Belum dipetakan |
+| `hubin.synchronizations` | Ya | Ya* | Ya* | Ya | Belum dipetakan | Belum dipetakan |
+| `hubin.proposals` | Ya | Ya* | Ya* | Ya | Belum dipetakan | Belum dipetakan |
+| `hubin.tefa` | Ya | Ya* | Ya* | Ya | Belum dipetakan | Belum dipetakan |
+| `hubin.programs` | Ya | Ya* | Ya* | Ya | Belum dipetakan | Belum dipetakan |
+| `kaprog.workshopAssets` | Ya | Ya* | Ya* | Ya | Belum dipetakan | Belum dipetakan |
+| `kaprog.procurements` | Ya | Ya* | Ya* | Ya | Belum dipetakan | Belum dipetakan |
+| `kaprog.sops` | Ya | Ya* | Ya* | Ya | Belum dipetakan | Belum dipetakan |
+| `kaprog.maintenance` | Ya | Ya* | Ya* | Ya | Belum dipetakan | Belum dipetakan |
+| `kaprog.orders` | Ya | Ya* | Ya* | Ya | Belum dipetakan | Belum dipetakan |
+| `bk.guidance` | Ya | Ya* | Ya* | Ya | Belum dipetakan | Belum dipetakan |
+| `bk.counseling` | Ya | Ya* | Ya* | Ya | Belum dipetakan | Belum dipetakan |
+| `bk.points` | Ya | Ya* | Ya* | Ya | Belum dipetakan | Belum dipetakan |
+| `bk.warnings` | Ya | Ya* | Ya* | Ya | Belum dipetakan | Belum dipetakan |
+| `siswa.pklJournal` | Ya | Ya* | Ya* | Ya | Belum dipetakan | Belum dipetakan |
+| `siswa.learningMaterials` | Ya | Ya* | Ya* | Ya | Belum dipetakan | Belum dipetakan |
+| `siswa.learningSubmissions` | Ya | Ya* | Ya* | Ya | Belum dipetakan | Belum dipetakan |
+| `presensi.config` | Ya | Ya* | Ya* | Ya | Belum dipetakan | Belum dipetakan |
+| `presensi.sessions` | Ya | Ya* | Ya* | Ya | Belum dipetakan | Belum dipetakan |
+| `presensi.piketAssignments` | Ya | Ya* | Ya* | Ya | Belum dipetakan | Belum dipetakan |
+| `presensi.pklSites` | Ya | Ya* | Ya* | Ya | Belum dipetakan | Belum dipetakan |
+| `presensi.requests` | Ya | Ya* | Ya* | Ya | Belum dipetakan | Khusus (alur tertera di baseline) |
+| `presensi.audit` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Belum dipetakan |
+| `presensi.records` | Ya | Ya* | Ya* | Ya | Belum dipetakan | Belum dipetakan |
+
+### STAF_TU
+| Modul | Lihat | Tambah | Edit | Hapus | Cetak | Persetujuan |
+|---|---|---|---|---|---|---|
+| `stafftu.gtkProfiles` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Belum dipetakan |
+| `stafftu.mutations` | Ya | Ya* | Ya* | Ya | Belum dipetakan | Belum dipetakan |
+| `stafftu.letters` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Belum dipetakan |
+| `stafftu.applicants` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Tidak ada endpoint persetujuan khusus terpetakan |
+| `stafftu.documents` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Belum dipetakan |
+| `stafftu.books` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Belum dipetakan |
+| `stafftu.attendance` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Belum dipetakan |
+| `stafftu.assets` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Belum dipetakan |
+| `stafftu.roomBookings` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Tidak ada endpoint persetujuan khusus terpetakan |
+| `stafftu.tasks` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Tidak ada endpoint persetujuan khusus terpetakan |
+| `wakakur.agenda` | Ya | Tidak | Tidak | Tidak | Belum dipetakan | Belum dipetakan |
+| `wakasis.applicants` | Ya | Tidak | Tidak | Tidak | Belum dipetakan | Belum dipetakan |
+| `presensi.requests` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Tidak ada endpoint persetujuan khusus terpetakan |
+| `presensi.audit` | Ya | Tidak | Tidak | Tidak | Belum dipetakan | Belum dipetakan |
+| `presensi.records` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Belum dipetakan |
+
+### KEPALA_TU
+| Modul | Lihat | Tambah | Edit | Hapus | Cetak | Persetujuan |
+|---|---|---|---|---|---|---|
+| `stafftu.gtkProfiles` | Ya | Tidak | Tidak | Tidak | Belum dipetakan | Belum dipetakan |
+| `stafftu.mutations` | Ya | Tidak | Tidak | Tidak | Belum dipetakan | Belum dipetakan |
+| `stafftu.letters` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Belum dipetakan |
+| `stafftu.applicants` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Khusus (alur tertera di baseline) |
+| `stafftu.documents` | Ya | Tidak | Tidak | Tidak | Belum dipetakan | Belum dipetakan |
+| `stafftu.books` | Ya | Tidak | Tidak | Tidak | Belum dipetakan | Belum dipetakan |
+| `stafftu.attendance` | Ya | Tidak | Tidak | Tidak | Belum dipetakan | Belum dipetakan |
+| `stafftu.assets` | Ya | Tidak | Tidak | Tidak | Belum dipetakan | Belum dipetakan |
+| `stafftu.roomBookings` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Tidak ada endpoint persetujuan khusus terpetakan |
+| `stafftu.tasks` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Khusus (alur tertera di baseline) |
+| `kepalatu.workspace` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Belum dipetakan |
+| `kepalatu.letterBranding` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Belum dipetakan |
+| `wakakur.agenda` | Ya | Tidak | Tidak | Tidak | Belum dipetakan | Belum dipetakan |
+| `presensi.requests` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Tidak ada endpoint persetujuan khusus terpetakan |
+| `presensi.audit` | Ya | Tidak | Tidak | Tidak | Belum dipetakan | Belum dipetakan |
+| `presensi.records` | Ya | Tidak | Tidak | Tidak | Belum dipetakan | Belum dipetakan |
+
+### KEPALA_SEKOLAH
+| Modul | Lihat | Tambah | Edit | Hapus | Cetak | Persetujuan |
+|---|---|---|---|---|---|---|
+| `stafftu.tasks` | Ya | Tidak | Tidak | Tidak | Belum dipetakan | Tidak ada endpoint persetujuan khusus terpetakan |
+| `kepalasekolah.documents` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Belum dipetakan |
+| `bendahara.finance` | Ya | Tidak | Tidak | Tidak | Belum dipetakan | Belum dipetakan |
+| `bendahara.payroll` | Ya | Tidak | Tidak | Tidak | Belum dipetakan | Belum dipetakan |
+| `wakakur.agenda` | Ya | Tidak | Tidak | Tidak | Belum dipetakan | Belum dipetakan |
+| `wakasis.discipline` | Ya | Tidak | Tidak | Tidak | Belum dipetakan | Belum dipetakan |
+| `kaprog.procurements` | Ya | Tidak | Tidak | Tidak | Belum dipetakan | Belum dipetakan |
+| `kaprog.sops` | Ya | Tidak | Tidak | Tidak | Belum dipetakan | Belum dipetakan |
+| `kaprog.maintenance` | Ya | Tidak | Tidak | Tidak | Belum dipetakan | Belum dipetakan |
+| `kaprog.orders` | Ya | Tidak | Tidak | Tidak | Belum dipetakan | Belum dipetakan |
+| `presensi.config` | Ya | Tidak | Tidak | Tidak | Belum dipetakan | Belum dipetakan |
+| `presensi.requests` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Tidak ada endpoint persetujuan khusus terpetakan |
+| `presensi.audit` | Ya | Tidak | Tidak | Tidak | Belum dipetakan | Belum dipetakan |
+| `presensi.records` | Ya | Tidak | Tidak | Tidak | Belum dipetakan | Belum dipetakan |
+
+### BENDAHARA
+| Modul | Lihat | Tambah | Edit | Hapus | Cetak | Persetujuan |
+|---|---|---|---|---|---|---|
+| `bendahara.finance` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Belum dipetakan |
+| `bendahara.payroll` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Belum dipetakan |
+| `wakakur.agenda` | Ya | Tidak | Tidak | Tidak | Belum dipetakan | Belum dipetakan |
+| `kaprog.procurements` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Belum dipetakan |
+| `presensi.requests` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Tidak ada endpoint persetujuan khusus terpetakan |
+| `presensi.records` | Ya | Tidak | Tidak | Tidak | Belum dipetakan | Belum dipetakan |
+
+### WAKA_KURIKULUM
+| Modul | Lihat | Tambah | Edit | Hapus | Cetak | Persetujuan |
+|---|---|---|---|---|---|---|
+| `wakakur.agenda` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Belum dipetakan |
+| `wakakur.attendanceRules` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Belum dipetakan |
+| `presensi.config` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Belum dipetakan |
+| `presensi.sessions` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Belum dipetakan |
+| `presensi.piketAssignments` | Ya | Ya* | Ya* | Ya | Belum dipetakan | Belum dipetakan |
+| `presensi.pklSites` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Belum dipetakan |
+| `presensi.requests` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Khusus (alur tertera di baseline) |
+| `presensi.audit` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Belum dipetakan |
+| `presensi.records` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Belum dipetakan |
+
+### WAKA_KESISWAAN
+| Modul | Lihat | Tambah | Edit | Hapus | Cetak | Persetujuan |
+|---|---|---|---|---|---|---|
+| `stafftu.applicants` | Ya | Tidak | Tidak | Tidak | Belum dipetakan | Tidak ada endpoint persetujuan khusus terpetakan |
+| `wakakur.agenda` | Ya | Tidak | Tidak | Tidak | Belum dipetakan | Belum dipetakan |
+| `wakasis.discipline` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Belum dipetakan |
+| `wakasis.extracurricular` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Belum dipetakan |
+| `wakasis.applicants` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Belum dipetakan |
+| `bk.points` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Belum dipetakan |
+| `bk.warnings` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Belum dipetakan |
+| `presensi.sessions` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Belum dipetakan |
+| `presensi.piketAssignments` | Ya | Tidak | Tidak | Tidak | Belum dipetakan | Belum dipetakan |
+| `presensi.requests` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Khusus (alur tertera di baseline) |
+| `presensi.audit` | Ya | Tidak | Tidak | Tidak | Belum dipetakan | Belum dipetakan |
+| `presensi.records` | Ya | Tidak | Tidak | Tidak | Belum dipetakan | Belum dipetakan |
+
+### WAKASEK_HUBIN
+| Modul | Lihat | Tambah | Edit | Hapus | Cetak | Persetujuan |
+|---|---|---|---|---|---|---|
+| `wakakur.agenda` | Ya | Tidak | Tidak | Tidak | Belum dipetakan | Belum dipetakan |
+| `hubin.mentorAssignments` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Belum dipetakan |
+| `hubin.placements` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Belum dipetakan |
+| `hubin.alumni` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Belum dipetakan |
+| `hubin.partners` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Belum dipetakan |
+| `hubin.monitorings` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Belum dipetakan |
+| `hubin.jobs` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Belum dipetakan |
+| `hubin.jobFairs` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Belum dipetakan |
+| `hubin.agreements` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Belum dipetakan |
+| `hubin.pklAdmin` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Belum dipetakan |
+| `hubin.synchronizations` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Belum dipetakan |
+| `hubin.proposals` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Belum dipetakan |
+| `hubin.tefa` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Belum dipetakan |
+| `hubin.programs` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Belum dipetakan |
+| `kaprog.orders` | Ya | Tidak | Tidak | Tidak | Belum dipetakan | Belum dipetakan |
+| `siswa.pklJournal` | Ya | Tidak | Tidak | Tidak | Belum dipetakan | Belum dipetakan |
+| `presensi.sessions` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Belum dipetakan |
+| `presensi.piketAssignments` | Ya | Tidak | Tidak | Tidak | Belum dipetakan | Belum dipetakan |
+| `presensi.pklSites` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Belum dipetakan |
+| `presensi.requests` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Khusus (alur tertera di baseline) |
+| `presensi.audit` | Ya | Tidak | Tidak | Tidak | Belum dipetakan | Belum dipetakan |
+| `presensi.records` | Ya | Tidak | Tidak | Tidak | Belum dipetakan | Belum dipetakan |
+
+### KAPROG
+| Modul | Lihat | Tambah | Edit | Hapus | Cetak | Persetujuan |
+|---|---|---|---|---|---|---|
+| `wakakur.agenda` | Ya | Tidak | Tidak | Tidak | Belum dipetakan | Belum dipetakan |
+| `hubin.placements` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Belum dipetakan |
+| `hubin.proposals` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Belum dipetakan |
+| `kaprog.workshopAssets` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Belum dipetakan |
+| `kaprog.procurements` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Belum dipetakan |
+| `kaprog.sops` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Belum dipetakan |
+| `kaprog.maintenance` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Belum dipetakan |
+| `kaprog.orders` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Belum dipetakan |
+| `presensi.sessions` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Belum dipetakan |
+| `presensi.piketAssignments` | Ya | Tidak | Tidak | Tidak | Belum dipetakan | Belum dipetakan |
+| `presensi.pklSites` | Ya | Tidak | Tidak | Tidak | Belum dipetakan | Belum dipetakan |
+| `presensi.requests` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Tidak ada endpoint persetujuan khusus terpetakan |
+| `presensi.records` | Ya | Tidak | Tidak | Tidak | Belum dipetakan | Belum dipetakan |
+
+### GURU_MAPEL
+| Modul | Lihat | Tambah | Edit | Hapus | Cetak | Persetujuan |
+|---|---|---|---|---|---|---|
+| `wakakur.agenda` | Ya | Tidak | Tidak | Tidak | Belum dipetakan | Belum dipetakan |
+| `hubin.mentorAssignments` | Ya | Tidak | Tidak | Tidak | Belum dipetakan | Belum dipetakan |
+| `hubin.placements` | Ya | Tidak | Tidak | Tidak | Belum dipetakan | Belum dipetakan |
+| `hubin.monitorings` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Belum dipetakan |
+| `siswa.learningMaterials` | Ya | Ya* | Ya* | Ya | Belum dipetakan | Belum dipetakan |
+| `siswa.learningSubmissions` | Ya | Tidak | Tidak | Tidak | Belum dipetakan | Belum dipetakan |
+| `presensi.sessions` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Belum dipetakan |
+| `presensi.piketAssignments` | Ya | Tidak | Tidak | Tidak | Belum dipetakan | Belum dipetakan |
+| `presensi.requests` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Tidak ada endpoint persetujuan khusus terpetakan |
+| `presensi.records` | Ya | Tidak | Tidak | Tidak | Belum dipetakan | Belum dipetakan |
+
+### WALI_KELAS
+| Modul | Lihat | Tambah | Edit | Hapus | Cetak | Persetujuan |
+|---|---|---|---|---|---|---|
+| `wakakur.agenda` | Ya | Tidak | Tidak | Tidak | Belum dipetakan | Belum dipetakan |
+| `siswa.pklJournal` | Ya | Tidak | Tidak | Tidak | Belum dipetakan | Belum dipetakan |
+| `presensi.sessions` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Belum dipetakan |
+| `presensi.piketAssignments` | Ya | Tidak | Tidak | Tidak | Belum dipetakan | Belum dipetakan |
+| `presensi.requests` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Khusus (alur tertera di baseline) |
+| `presensi.records` | Ya | Tidak | Tidak | Tidak | Belum dipetakan | Belum dipetakan |
+
+### GURU_BK
+| Modul | Lihat | Tambah | Edit | Hapus | Cetak | Persetujuan |
+|---|---|---|---|---|---|---|
+| `wakakur.agenda` | Ya | Tidak | Tidak | Tidak | Belum dipetakan | Belum dipetakan |
+| `bk.guidance` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Belum dipetakan |
+| `bk.counseling` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Belum dipetakan |
+| `bk.points` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Belum dipetakan |
+| `bk.warnings` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Belum dipetakan |
+| `presensi.sessions` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Belum dipetakan |
+| `presensi.piketAssignments` | Ya | Tidak | Tidak | Tidak | Belum dipetakan | Belum dipetakan |
+| `presensi.requests` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Tidak ada endpoint persetujuan khusus terpetakan |
+| `presensi.records` | Ya | Tidak | Tidak | Tidak | Belum dipetakan | Belum dipetakan |
+
+### SISWA
+| Modul | Lihat | Tambah | Edit | Hapus | Cetak | Persetujuan |
+|---|---|---|---|---|---|---|
+| `wakakur.agenda` | Ya | Tidak | Tidak | Tidak | Belum dipetakan | Belum dipetakan |
+| `siswa.pklJournal` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Belum dipetakan |
+| `siswa.learningMaterials` | Ya | Tidak | Tidak | Tidak | Belum dipetakan | Belum dipetakan |
+| `siswa.learningSubmissions` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Belum dipetakan |
+| `presensi.pklSites` | Ya | Tidak | Tidak | Tidak | Belum dipetakan | Belum dipetakan |
+| `presensi.requests` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Khusus (alur tertera di baseline) |
+| `presensi.records` | Ya | Tidak | Tidak | Tidak | Belum dipetakan | Belum dipetakan |
+
+### Keputusan yang masih harus ditetapkan sebelum ACL final
+1. **Tambah vs Edit:** daftar role masih sama-sama mengambil `write`; sekolah perlu menyetujui apakah role tertentu boleh membuat data tetapi tidak mengubah data lama, atau sebaliknya.
+2. **Cetak/Ekspor:** belum boleh diberi `Ya` hanya karena role boleh melihat modul. Tetapkan daftar role dan jenis dokumen/dataset, terutama surat, kuitansi, payroll, rapor, presensi, dan ekspor data siswa/GTK.
+3. **Persetujuan Admin presensi:** source saat ini memberi Admin jalur review; ada pengecualian self-approval untuk Admin. Perlu keputusan apakah Admin juga wajib dilarang menyetujui pengajuannya sendiri.
+4. **Payroll Kepala Sekolah:** hak baca modul tercantum, tetapi hak cetak rincian slip payroll belum ditetapkan. Putuskan apakah hanya ringkasan atau detail payroll.
+5. **SPMB:** Kepala TU memutus status pengajuan; Staf TU/Admin menjalankan penerimaan final. Kedua kewenangan ini jangan digabung.
+6. **Tugas Kepala TU:** persetujuan/pemeriksaan hanya untuk transisi Revisi/Selesai pada status Menunggu Pemeriksaan, bukan persetujuan umum seluruh data TU.
+7. **Presensi:** persetujuan berbeda menurut tipe pengajuan dan cakupan pemohon; Wali Kelas terbatas pada kelas binaan, Waka Hubin pada PKL, Waka Kurikulum pada pegawai, Waka Kesiswaan pada siswa non-PKL.
+
+**Catatan status:** pasangan role-modul di atas dibentuk dari baseline `SIAKAD_MODULE_ACCESS` dan pemeriksaan delete/approval yang sudah didokumentasikan. Belum ada uji API dengan token akun nyata. Jangan terapkan perubahan permission backend sebelum keputusan bisnis di atas disetujui dan tes negatif ditambahkan.
