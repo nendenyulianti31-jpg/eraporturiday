@@ -260,3 +260,23 @@ test('pratinjau Guru Mapel tidak menampilkan kontrol unduh Word atau cetak rapor
   assert.match(reportPrintSource, /Unduh Word \(\.docx\)/);
   assert.match(reportPrintSource, /Cetak \/ Simpan PDF/);
 });
+
+
+test('semua endpoint Presensi langsung berada di bawah guard Admin pada dispatcher terautentikasi', () => {
+  const dispatcher = extractFunction('dispatchAuthenticated_');
+  const guard = dispatcher.indexOf("String(action || '').indexOf('presensi.') === 0");
+  const switchIndex = dispatcher.indexOf('switch (action)');
+  assert.ok(guard >= 0 && switchIndex > guard, 'Guard prefix presensi harus dijalankan sebelum switch endpoint');
+  for (const action of [
+    'presensi.qr.submit',
+    'presensi.manual.submit',
+    'presensi.request.review',
+    'presensi.selfie.upload',
+    'presensi.pkl.submit'
+  ]) {
+    assert.ok(dispatcher.includes("case '" + action + "'"), 'Endpoint ' + action + ' harus melewati dispatcher yang sama');
+  }
+  const doPost = extractFunction('doPost');
+  assert.match(doPost, /const user = authenticate_\(request\.token\)/);
+  assert.match(doPost, /dispatchAuthenticated_\(action, request\.data \|\| \{\}, user\)/);
+});
