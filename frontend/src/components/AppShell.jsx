@@ -27,15 +27,16 @@ const iconMap = {
   ],
   GURU_MAPEL: [
     { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
+    { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint }
     { to: '/teacher?tab=nilai', label: 'Input Penilaian', icon: Users },
     { to: '/teacher?tab=capaian', label: 'Capaian Kompetensi', icon: FilePenLine },
     { to: '/teacher/learning', label: 'Materi & Tugas', icon: ClipboardList },
     { to: '/teacher/schedule', label: 'Jadwal KBM', icon: CalendarDays },
     { to: '/teacher/attendance-journal', label: 'Administrasi Guru Harian', icon: CalendarDays },
-    { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint }
   ],
   KEPALA_TU: [
     { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
+    { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint },
     { to: '/kepala-tu?module=monitoring', label: 'Monitoring Pekerjaan TU', icon: ClipboardList },
     { to: '/kepala-tu?module=persetujuan', label: 'Persetujuan Administrasi', icon: ShieldCheck },
     { to: '/kepala-tu?module=master', label: 'Data Master Siswa & PTK', icon: Users },
@@ -46,11 +47,11 @@ const iconMap = {
     { to: '/kepala-tu?module=ruangan', label: 'Peminjaman Ruangan', icon: Building2 },
     { to: '/kepala-tu?module=ppdb', label: 'PPDB / SPMB', icon: GraduationCap },
     { to: '/kepala-tu?module=laporan', label: 'Laporan Administrasi', icon: FileText },
-    { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint },
     { to: '/presensi-monitoring', label: 'Riwayat Audit Presensi', icon: ClipboardCheck }
   ],
   STAF_TU: [
     { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
+    { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint },
     { to: '/tu?module=master', label: 'Data Master', icon: Users },
     { to: '/tu?module=mutasi', label: 'Mutasi Siswa', icon: ArrowLeftRight },
     { to: '/tu?module=gtk', label: 'Data GTK', icon: Users },
@@ -60,11 +61,11 @@ const iconMap = {
     { to: '/tu?module=arsip-dokumen', label: 'Arsip Dokumen Siswa', icon: Archive },
     { to: '/tu?module=presensi', label: 'Rekap Presensi', icon: CalendarDays },
     { to: '/tu?module=buku', label: 'Rekap Buku', icon: Archive },
-    { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint },
     { to: '/presensi-monitoring', label: 'Riwayat Audit Presensi', icon: ClipboardCheck }
   ],
   BENDAHARA: [
     { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
+    { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint }
     { to: '/bendahara?module=tarif', label: 'Tarif Pembayaran', icon: Wallet },
     { to: '/bendahara?module=tagihan', label: 'Tagihan Siswa', icon: CreditCard },
     { to: '/bendahara?module=tunggakan', label: 'Tunggakan', icon: AlertTriangle },
@@ -76,10 +77,10 @@ const iconMap = {
     { to: '/bendahara?module=slip-gaji', label: 'Slip Gaji', icon: FileText },
     { to: '/bendahara?module=tanda-terima', label: 'Tanda Terima Honor', icon: ClipboardCheck },
     { to: '/bendahara?module=laporan-penggajian', label: 'Laporan Penggajian', icon: BarChart3 },
-    { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint }
   ],
   WAKA_KURIKULUM: [
     { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
+    { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint }
     { to: '/waka-kurikulum?module=jadwal', label: 'Jadwal KBM & Bengkel', icon: CalendarDays },
     { to: '/waka-kurikulum?module=beban', label: 'Pembagian Jam Mengajar', icon: Users },
     { to: '/waka-kurikulum?module=erapor', label: 'Monitoring e-Rapor', icon: BookOpen },
@@ -88,26 +89,26 @@ const iconMap = {
     { to: '/waka-kurikulum?module=aturan', label: 'Aturan Presensi', icon: CalendarDays },
     { to: '/presensi-monitoring', label: 'Monitoring Presensi Pegawai', icon: ClipboardCheck },
     { to: '/presensi-siswa-piket', label: 'QR Presensi Siswa & Guru Piket', icon: QrCode },
-    { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint }
   ],
   WAKA_KESISWAAN: [
     { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
+    { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint },
     { to: '/waka-kesiswaan?module=kedisiplinan', label: 'Kedisiplinan & Poin', icon: ShieldCheck },
     { to: '/waka-kesiswaan?module=ekstrakurikuler', label: 'Ekstrakurikuler', icon: Award },
     { to: '/waka-kesiswaan?module=ppdb', label: 'PPDB / SPMB', icon: ClipboardList },
     { to: '/waka-kesiswaan?module=rekomendasi-bk', label: 'Rekomendasi Peringatan BK', icon: FileText },
-    { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint },
     { to: '/presensi-monitoring', label: 'Monitoring Presensi Siswa', icon: ClipboardCheck }
   ],
   KEPALA_SEKOLAH: [
     { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
+    { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint },
     { to: '/kepala-sekolah?module=persetujuan', label: 'Persetujuan Dokumen', icon: FileCheck2 },
     { to: '/kepala-sekolah?module=monitoring', label: 'Monitoring Sekolah', icon: BarChart3 },
-    { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint },
     { to: '/presensi-monitoring', label: 'Ringkasan Presensi', icon: ClipboardCheck }
   ],
   WAKASEK_HUBIN: [
     { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
+    { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint },
     { to: '/waka-humastri?module=kerjasama', label: 'Kerja Sama Induk (MoU / PKS)', icon: Handshake },
     { to: '/waka-humastri?module=administrasi-pkl', label: 'Pedoman, Kalender & Surat PKL', icon: CalendarDays },
     { to: '/waka-humastri?module=sinkronisasi', label: 'Sinkronisasi & Guru Tamu', icon: Users },
@@ -117,23 +118,22 @@ const iconMap = {
     { to: '/waka-humastri?module=pembimbing-hubin', label: 'Penugasan Guru Pembimbing PKL', icon: ClipboardCheck },
     { to: '/waka-humastri?module=tefa', label: 'Monitoring Operasional TeFa & Unit Produksi', icon: BriefcaseBusiness },
     { to: '/waka-humastri?module=program', label: 'Monitoring Program Keahlian', icon: GraduationCap },
-    { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint },
     { to: '/presensi-monitoring', label: 'Verifikasi Presensi PKL', icon: ClipboardCheck }
   ],
   KAPROG: [
     { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
+    { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint }
     { to: '/waka-humastri?module=usulan-mitra', label: 'Usulan Mitra & PKS Jurusan', icon: Handshake },
     { to: '/waka-humastri?module=pkl', label: 'Penempatan PKL Jurusan', icon: BriefcaseBusiness },
     { to: '/kaprog/bengkel-lab', label: 'Pengelolaan Bengkel / Lab', icon: Building2 },
-    { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint }
   ],
   GURU_BK: [
     { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
+    { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint }
     { to: '/guru-bk?module=pembinaan', label: 'Catatan Pembinaan', icon: UserRoundCheck },
     { to: '/guru-bk?module=konseling', label: 'Riwayat Konseling (Rahasia)', icon: ClipboardList },
     { to: '/guru-bk?module=poin', label: 'Poin Pelanggaran & Prestasi', icon: Award },
     { to: '/guru-bk?module=peringatan', label: 'Surat Peringatan', icon: FilePenLine },
-    { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint }
   ],
   SISWA: [
     { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
@@ -142,6 +142,7 @@ const iconMap = {
   ],
   WALI_KELAS: [
     { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
+    { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint },
     { to: '/homeroom/completeness', label: 'Monitoring Kelengkapan Rapor', icon: ClipboardCheck },
     { to: '/homeroom/schedule', label: 'Jadwal KBM', icon: CalendarDays },
     { to: '/homeroom/attendance', label: 'Rekap Absensi Rapor', icon: CalendarDays },
@@ -150,7 +151,6 @@ const iconMap = {
     { to: '/homeroom/notes', label: 'Catatan Wali Kelas', icon: ClipboardList },
     { to: '/homeroom/pkl', label: 'Penilaian PKL', icon: BriefcaseBusiness },
     { to: '/homeroom/print', label: 'Cetak Rapor', icon: Printer },
-    { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint },
     { to: '/presensi-monitoring', label: 'Rekap Presensi Kelas', icon: ClipboardCheck }
   ]
 };
