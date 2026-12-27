@@ -76,7 +76,7 @@ const SIAKAD_MODULE_ACCESS = Object.freeze({
   'stafftu.roomBookings': { read: ['ADMIN', 'STAF_TU', 'KEPALA_TU'], write: ['ADMIN', 'STAF_TU'] },
   'stafftu.tasks': { read: ['ADMIN', 'STAF_TU', 'KEPALA_TU', 'KEPALA_SEKOLAH'], write: ['ADMIN', 'STAF_TU', 'KEPALA_TU'] },
   'kepalatu.workspace': { read: ['ADMIN', 'KEPALA_TU'], write: ['ADMIN', 'KEPALA_TU'] },
-  'kepalatu.letterBranding': { read: ['ADMIN', 'KEPALA_TU'], write: ['ADMIN', 'KEPALA_TU'] },
+  'kepalatu.letterBranding': { read: ['ADMIN', 'KEPALA_TU'], write: ['ADMIN', 'KEPALA_TU'], delete: ['ADMIN', 'KEPALA_TU'] },
   'kepalasekolah.documents': { read: ['ADMIN', 'KEPALA_SEKOLAH'], write: ['ADMIN', 'KEPALA_SEKOLAH'] },
   'operator.dapodik.history': { read: ['ADMIN'], write: ['ADMIN'] },
   'bendahara.finance': { read: ['ADMIN', 'BENDAHARA', 'KEPALA_SEKOLAH'], write: ['ADMIN', 'BENDAHARA'] },
