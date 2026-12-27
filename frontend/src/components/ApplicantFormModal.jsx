@@ -51,19 +51,42 @@ export default function ApplicantFormModal({ title, fields, record, onClose, onS
   useEffect(() => { setValues(emptyValues(fields, record)); setError(''); }, [fields, record]);
   useEffect(() => {
     const previous = document.body.style.overflow;
+    const previousFocus = document.activeElement;
     document.body.style.overflow = 'hidden';
-    panelRef.current?.querySelector('input:not([type="hidden"]), select, textarea, button')?.focus();
+    const panel = panelRef.current;
+    const focusable = () => [...(panel?.querySelectorAll('button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [href], [tabindex]:not([tabindex="-1"])') || [])]
+      .filter(node => node.getAttribute('aria-hidden') !== 'true');
+    focusable()[0]?.focus();
+
     const keydown = event => {
-      if (event.key === 'Escape' && !savingRef.current) { event.preventDefault(); onClose(); }
-      if (event.key === 'Tab' && panelRef.current) {
-        const nodes = [...panelRef.current.querySelectorAll('button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled)')];
-        if (!nodes.length) return;
-        if (event.shiftKey && document.activeElement === nodes[0]) { event.preventDefault(); nodes[nodes.length - 1].focus(); }
-        else if (!event.shiftKey && document.activeElement === nodes[nodes.length - 1]) { event.preventDefault(); nodes[0].focus(); }
+      if (event.key === 'Escape' && !savingRef.current) {
+        event.preventDefault();
+        onClose();
+        return;
+      }
+      if (event.key !== 'Tab' || !panel) return;
+      const nodes = focusable();
+      if (!nodes.length) {
+        event.preventDefault();
+        return;
+      }
+      const first = nodes[0];
+      const last = nodes[nodes.length - 1];
+      if (event.shiftKey && (document.activeElement === first || !panel.contains(document.activeElement))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (document.activeElement === last || !panel.contains(document.activeElement))) {
+        event.preventDefault();
+        first.focus();
       }
     };
+
     window.addEventListener('keydown', keydown);
-    return () => { document.body.style.overflow = previous; window.removeEventListener('keydown', keydown); };
+    return () => {
+      document.body.style.overflow = previous;
+      window.removeEventListener('keydown', keydown);
+      if (previousFocus && typeof previousFocus.focus === 'function') previousFocus.focus();
+    };
   }, [onClose]);
 
   const update = (key, value) => setValues(current => ({ ...current, [key]: value }));
