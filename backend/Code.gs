@@ -4395,7 +4395,7 @@ function validatePresensiRequestFields_(record) {
   }
   function validDate(value) {
     const date = String(value || '').trim();
-    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) return false;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
     const parts = date.split('-').map(Number);
     const parsed = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
     return parsed.getUTCFullYear() === parts[0] &&
