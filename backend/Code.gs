@@ -2458,8 +2458,12 @@ function updateUser_(data, actor) {
     const activeHubinMentorAssignments = getRows_('DataSIAKAD').filter(function (row) {
       if (String(row.moduleKey || '') !== 'hubin.mentorAssignments') return false;
       const assignment = parseSIAKADPayload_(row);
-      return String(assignment.teacherUserId || '').trim() === userId &&
-        String(assignment.status || '') === 'Aktif';
+      const assignmentUserId = String(assignment.teacherUserId || '').trim();
+      const belongsToAccount = assignmentUserId
+        ? assignmentUserId === userId
+        : String(assignment.username || '').trim().toLowerCase() ===
+          String(current.username || '').trim().toLowerCase();
+      return belongsToAccount && String(assignment.status || '') === 'Aktif';
     });
     const legacyHubinIdentityReferences = changingUsername && getRows_('DataSIAKAD').some(function (row) {
       const moduleKey = String(row.moduleKey || '');
