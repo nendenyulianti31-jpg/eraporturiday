@@ -1,0 +1,110 @@
+# Audit Dasar Hak Akses SIAKAD — 13 Role
+
+Tanggal audit: 27 Desember 2026  
+Basis kode: `production/ui-copy-cleanup` @ `5c983436eb2a88242ac22267b4aad67f65fe5c65`  
+Sumber kebijakan: `backend/Code.gs`, konstanta `SIAKAD_MODULE_ACCESS`.
+
+## Daftar role aktif
+
+1. `ADMIN`
+2. `STAF_TU`
+3. `KEPALA_TU`
+4. `BENDAHARA`
+5. `KEPALA_SEKOLAH`
+6. `WAKASEK_HUBIN`
+7. `WAKA_KURIKULUM`
+8. `WAKA_KESISWAAN`
+9. `KAPROG`
+10. `GURU_MAPEL`
+11. `WALI_KELAS`
+12. `GURU_BK`
+13. `SISWA`
+
+## Matriks kebijakan server saat ini
+
+Kolom **Baca** berasal dari daftar `read`; kolom **Tulis** berasal dari daftar `write` pada backend. Tulis berarti lolos pemeriksaan izin dasar untuk operasi simpan/perbarui; itu **bukan** izin otomatis untuk menghapus atau menyetujui.
+
+| Modul | Baca | Tulis |
+|---|---|---|
+| `stafftu.gtkProfiles` |  `ADMIN`, `STAF_TU`, `KEPALA_TU` |  `ADMIN`, `STAF_TU` |
+| `stafftu.mutations` |  `ADMIN`, `STAF_TU`, `KEPALA_TU` |  `ADMIN`, `STAF_TU` |
+| `stafftu.letters` |  `ADMIN`, `STAF_TU`, `KEPALA_TU` |  `ADMIN`, `STAF_TU`, `KEPALA_TU` |
+| `stafftu.applicants` |  `ADMIN`, `STAF_TU`, `KEPALA_TU`, `WAKA_KESISWAAN` |  `ADMIN`, `STAF_TU`, `KEPALA_TU` |
+| `stafftu.documents` |  `ADMIN`, `STAF_TU`, `KEPALA_TU` |  `ADMIN`, `STAF_TU` |
+| `stafftu.books` |  `ADMIN`, `STAF_TU`, `KEPALA_TU` |  `ADMIN`, `STAF_TU` |
+| `stafftu.attendance` |  `ADMIN`, `STAF_TU`, `KEPALA_TU` |  `ADMIN`, `STAF_TU` |
+| `stafftu.assets` |  `ADMIN`, `STAF_TU`, `KEPALA_TU` |  `ADMIN`, `STAF_TU` |
+| `stafftu.roomBookings` |  `ADMIN`, `STAF_TU`, `KEPALA_TU` |  `ADMIN`, `STAF_TU` |
+| `stafftu.tasks` |  `ADMIN`, `STAF_TU`, `KEPALA_TU`, `KEPALA_SEKOLAH` |  `ADMIN`, `STAF_TU`, `KEPALA_TU` |
+| `kepalatu.workspace` |  `ADMIN`, `KEPALA_TU` |  `ADMIN`, `KEPALA_TU` |
+| `kepalatu.letterBranding` |  `ADMIN`, `KEPALA_TU` |  `ADMIN`, `KEPALA_TU` |
+| `kepalasekolah.documents` |  `ADMIN`, `KEPALA_SEKOLAH` |  `ADMIN`, `KEPALA_SEKOLAH` |
+| `operator.dapodik.history` |  `ADMIN` |  `ADMIN` |
+| `bendahara.finance` |  `ADMIN`, `BENDAHARA`, `KEPALA_SEKOLAH` |  `ADMIN`, `BENDAHARA` |
+| `bendahara.payroll` |  `ADMIN`, `BENDAHARA`, `KEPALA_SEKOLAH` |  `ADMIN`, `BENDAHARA` |
+| `wakakur.agenda` |  `ADMIN`, `WAKA_KURIKULUM`, `KEPALA_SEKOLAH`, `BENDAHARA`, `STAF_TU`, `KEPALA_TU`, `WAKA_KESISWAAN`, `WAKASEK_HUBIN`, `KAPROG`, `GURU_MAPEL`, `WALI_KELAS`, `GURU_BK`, `SISWA` |  `ADMIN`, `WAKA_KURIKULUM` |
+| `wakakur.attendanceRules` |  `ADMIN`, `WAKA_KURIKULUM` |  `ADMIN`, `WAKA_KURIKULUM` |
+| `wakasis.discipline` |  `ADMIN`, `WAKA_KESISWAAN`, `KEPALA_SEKOLAH` |  `ADMIN`, `WAKA_KESISWAAN` |
+| `wakasis.extracurricular` |  `ADMIN`, `WAKA_KESISWAAN` |  `ADMIN`, `WAKA_KESISWAAN` |
+| `wakasis.applicants` |  `ADMIN`, `WAKA_KESISWAAN`, `STAF_TU` |  `ADMIN`, `WAKA_KESISWAAN` |
+| `hubin.mentorAssignments` |  `ADMIN`, `WAKASEK_HUBIN`, `GURU_MAPEL` |  `ADMIN`, `WAKASEK_HUBIN` |
+| `hubin.placements` |  `ADMIN`, `WAKASEK_HUBIN`, `KAPROG`, `GURU_MAPEL` |  `ADMIN`, `WAKASEK_HUBIN`, `KAPROG` |
+| `hubin.alumni` |  `ADMIN`, `WAKASEK_HUBIN` |  `ADMIN`, `WAKASEK_HUBIN` |
+| `hubin.partners` |  `ADMIN`, `WAKASEK_HUBIN` |  `ADMIN`, `WAKASEK_HUBIN` |
+| `hubin.monitorings` |  `ADMIN`, `WAKASEK_HUBIN`, `GURU_MAPEL` |  `ADMIN`, `WAKASEK_HUBIN`, `GURU_MAPEL` |
+| `hubin.jobs` |  `ADMIN`, `WAKASEK_HUBIN` |  `ADMIN`, `WAKASEK_HUBIN` |
+| `hubin.jobFairs` |  `ADMIN`, `WAKASEK_HUBIN` |  `ADMIN`, `WAKASEK_HUBIN` |
+| `hubin.agreements` |  `ADMIN`, `WAKASEK_HUBIN` |  `ADMIN`, `WAKASEK_HUBIN` |
+| `hubin.pklAdmin` |  `ADMIN`, `WAKASEK_HUBIN` |  `ADMIN`, `WAKASEK_HUBIN` |
+| `hubin.synchronizations` |  `ADMIN`, `WAKASEK_HUBIN` |  `ADMIN`, `WAKASEK_HUBIN` |
+| `hubin.proposals` |  `ADMIN`, `WAKASEK_HUBIN`, `KAPROG` |  `ADMIN`, `WAKASEK_HUBIN`, `KAPROG` |
+| `hubin.tefa` |  `ADMIN`, `WAKASEK_HUBIN` |  `ADMIN`, `WAKASEK_HUBIN` |
+| `hubin.programs` |  `ADMIN`, `WAKASEK_HUBIN` |  `ADMIN`, `WAKASEK_HUBIN` |
+| `kaprog.workshopAssets` |  `ADMIN`, `KAPROG` |  `ADMIN`, `KAPROG` |
+| `kaprog.procurements` |  `ADMIN`, `KAPROG`, `BENDAHARA`, `KEPALA_SEKOLAH` |  `ADMIN`, `KAPROG`, `BENDAHARA` |
+| `kaprog.sops` |  `ADMIN`, `KAPROG`, `KEPALA_SEKOLAH` |  `ADMIN`, `KAPROG` |
+| `kaprog.maintenance` |  `ADMIN`, `KAPROG`, `KEPALA_SEKOLAH` |  `ADMIN`, `KAPROG` |
+| `kaprog.orders` |  `ADMIN`, `KAPROG`, `WAKASEK_HUBIN`, `KEPALA_SEKOLAH` |  `ADMIN`, `KAPROG` |
+| `bk.guidance` |  `ADMIN`, `GURU_BK` |  `ADMIN`, `GURU_BK` |
+| `bk.counseling` |  `ADMIN`, `GURU_BK` |  `ADMIN`, `GURU_BK` |
+| `bk.points` |  `ADMIN`, `GURU_BK`, `WAKA_KESISWAAN` |  `ADMIN`, `GURU_BK`, `WAKA_KESISWAAN` |
+| `bk.warnings` |  `ADMIN`, `GURU_BK`, `WAKA_KESISWAAN` |  `ADMIN`, `GURU_BK`, `WAKA_KESISWAAN` |
+| `siswa.pklJournal` |  `ADMIN`, `SISWA`, `WALI_KELAS`, `WAKASEK_HUBIN` |  `ADMIN`, `SISWA` |
+| `siswa.learningMaterials` |  `ADMIN`, `SISWA`, `GURU_MAPEL` |  `ADMIN`, `GURU_MAPEL` |
+| `siswa.learningSubmissions` |  `ADMIN`, `SISWA`, `GURU_MAPEL` |  `ADMIN`, `SISWA` |
+| `presensi.config` |  `ADMIN`, `WAKA_KURIKULUM`, `KEPALA_SEKOLAH` |  `ADMIN`, `WAKA_KURIKULUM` |
+| `presensi.sessions` |  `ADMIN`, `WAKA_KURIKULUM`, `GURU_MAPEL`, `WALI_KELAS`, `GURU_BK`, `KAPROG`, `WAKASEK_HUBIN`, `WAKA_KESISWAAN` |  `ADMIN`, `WAKA_KURIKULUM`, `GURU_MAPEL`, `WALI_KELAS`, `GURU_BK`, `KAPROG`, `WAKASEK_HUBIN`, `WAKA_KESISWAAN` |
+| `presensi.piketAssignments` |  `ADMIN`, `WAKA_KURIKULUM`, `GURU_MAPEL`, `WALI_KELAS`, `GURU_BK`, `KAPROG`, `WAKASEK_HUBIN`, `WAKA_KESISWAAN` |  `ADMIN`, `WAKA_KURIKULUM` |
+| `presensi.pklSites` |  `ADMIN`, `SISWA`, `WAKA_KURIKULUM`, `WAKASEK_HUBIN`, `KAPROG` |  `ADMIN`, `WAKA_KURIKULUM`, `WAKASEK_HUBIN` |
+| `presensi.requests` |  `ADMIN`, `STAF_TU`, `KEPALA_TU`, `BENDAHARA`, `KEPALA_SEKOLAH`, `WAKA_KURIKULUM`, `WAKA_KESISWAAN`, `WAKASEK_HUBIN`, `KAPROG`, `GURU_MAPEL`, `WALI_KELAS`, `GURU_BK`, `SISWA` |  `ADMIN`, `STAF_TU`, `KEPALA_TU`, `BENDAHARA`, `KEPALA_SEKOLAH`, `WAKA_KURIKULUM`, `WAKA_KESISWAAN`, `WAKASEK_HUBIN`, `KAPROG`, `GURU_MAPEL`, `WALI_KELAS`, `GURU_BK`, `SISWA` |
+| `presensi.audit` |  `ADMIN`, `STAF_TU`, `KEPALA_TU`, `WAKA_KURIKULUM`, `WAKA_KESISWAAN`, `WAKASEK_HUBIN`, `KEPALA_SEKOLAH` |  `ADMIN`, `WAKA_KURIKULUM` |
+| `presensi.records` |  `ADMIN`, `SISWA`, `WAKA_KURIKULUM`, `KEPALA_TU`, `STAF_TU`, `BENDAHARA`, `WALI_KELAS`, `GURU_MAPEL`, `GURU_BK`, `KEPALA_SEKOLAH`, `WAKA_KESISWAAN`, `WAKASEK_HUBIN`, `KAPROG` |  `ADMIN`, `WAKA_KURIKULUM`, `STAF_TU` |
+
+## Temuan penting untuk matriks enam tindakan
+
+Permintaan matriks operasional sekolah memerlukan enam tindakan: **Lihat, Tambah, Edit, Hapus, Cetak, Persetujuan**. Implementasi backend saat ini masih memakai dua tingkat umum, `read` dan `write`, sehingga belum dapat dianggap sebagai matriks enam tindakan yang selesai.
+
+1. **Lihat** — tercermin pada `read` dan diperiksa oleh `getSIAKADModulePolicy_`.
+2. **Tambah/Edit** — keduanya saat ini berbagi izin `write` pada `saveSIAKADRecord_`; pembedaan berdasarkan apakah ID sudah ada belum dinyatakan sebagai izin terpisah.
+3. **Hapus** — tidak boleh disimpulkan dari `write`. `deleteSIAKADRecord_` mempunyai larangan tambahan untuk riwayat/audit, data induk TU, sesi QR, permintaan presensi yang sudah diputuskan, serta sejumlah modul lain. Ada juga batas kepemilikan data dan cakupan Program Keahlian Kaprog.
+4. **Cetak** — bukan aksi generik dalam `SIAKAD_MODULE_ACCESS`; perlu inventaris endpoint/fitur cetak per modul sebelum memberi izin.
+5. **Persetujuan** — tidak diwakili sebagai aksi generik; harus dipetakan dari alur keputusan spesifik (contohnya verifikasi pengajuan presensi dan proses keuangan) agar tidak memberi hak persetujuan hanya karena role bisa menulis data.
+6. **Cakupan data** — pemeriksaan role saja tidak cukup. Backend juga menerapkan filter pemilik akun untuk data siswa/pegawai, kelas/penugasan guru, dan Program Keahlian Kaprog.
+
+## Pengaman yang sudah terlihat di backend
+
+- `siakad.records.list/save/delete` diarahkan ke helper kebijakan server; klien tidak menjadi satu-satunya pengaman.
+- Penghapusan sejumlah data dilarang untuk role non-Admin agar riwayat tetap utuh.
+- Kaprog dibatasi pada `jurusanIds` yang ditetapkan Admin, kecuali role lain yang memang memiliki kewenangan eksplisit pada modul terkait.
+- Data presensi dan pengajuan memiliki pemeriksaan kepemilikan serta alur koreksi khusus.
+
+## Pekerjaan lanjutan sebelum menerapkan enam izin
+
+- Inventarisasi seluruh endpoint aksi spesifik (terutama persetujuan, cetak/export, dan tindakan status).
+- Turunkan matriks enam tindakan per modul dan role dari kebutuhan kerja sekolah, bukan menebak dari izin `write`.
+- Pisahkan helper backend menjadi pemeriksaan tindakan eksplisit; pertahankan pemeriksaan kepemilikan/cakupan data dan aturan penghapusan riwayat.
+- Sinkronkan visibilitas tombol/menu frontend dengan izin server, tanpa menganggap UI sebagai otorisasi.
+- Tambahkan pengujian positif dan negatif untuk setiap role multi-role dan batas cakupan Kaprog/siswa/guru.
+- Audit regresi e-Rapor sebelum Preview disetujui.
+
+**Status:** dokumen audit baseline. Ini belum mengubah perilaku aplikasi, belum mengklaim matriks enam tindakan selesai, dan belum menyentuh Production.
