@@ -312,6 +312,6 @@ test('delete endpoint evaluates delete policy before entering record deletion fl
   assert.match(fn, /hanya dapat menghapus pengajuan miliknya sendiri/);
   assert.match(fn, /Akun hanya dapat menghapus catatannya sendiri/);
   assert.match(fn, /Guru hanya dapat menghapus materi miliknya sendiri/);
-  assert.match(fn, /'siswa\\.pklJournal', 'siswa\\.learningSubmissions'/);
-  assert.match(fn, /'hubin\\.monitorings'/);
+  assert.ok(fn.includes("'siswa.pklJournal', 'siswa.learningSubmissions'"));
+  assert.ok(fn.includes("'hubin.monitorings'"));
 });
