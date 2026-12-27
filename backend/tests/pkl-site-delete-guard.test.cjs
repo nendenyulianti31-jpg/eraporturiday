@@ -94,7 +94,7 @@ test('PKL attendance write lock revalidates active placement, site and partner',
   const start = source.indexOf('function savePresensiRecord_(');
   const end = source.indexOf('\\nfunction ', start + 10);
   const save = source.slice(start, end === -1 ? source.length : end);
-  assert.match(save, /withWriteLock_\\(function \\(\\) \\{/);
+  assert.match(save, /withWriteLock_\(function \(\) \{/);
   assert.match(save, /getActivePklPlacementsForNis_\\(record\\.nis\\)/);
   assert.match(save, /String\\(site\\.id \\|\\| ''\\) === String\\(record\\.siteId \\|\\| ''\\)/);
   assert.match(save, /isActivePklPartnerCompany_\\(currentSite\\.name\\)/);
