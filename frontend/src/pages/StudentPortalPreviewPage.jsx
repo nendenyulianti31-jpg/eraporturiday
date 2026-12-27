@@ -79,7 +79,7 @@ export default function StudentPortalPreviewPage() {
   const { items: learningMaterials, error: learningMaterialsError } = useSheetCollection('siswa.learningMaterials', token);
   const { items: learningSubmissions, setItems: setLearningSubmissions, error: learningSubmissionsError } = useSheetCollection('siswa.learningSubmissions', token);
   const { items: pklJournalEntries, setItems: setPklJournalEntries, error: pklJournalErrorFromServer } = useSheetCollection('siswa.pklJournal', token);
-  const { items: attendanceRecords, error: attendanceError } = useSheetCollection('presensi.records', token);
+  const { items: attendanceRecords, error: attendanceError } = useSheetCollection('presensi.records', token, !isAdminPreview);
 
   useEffect(() => {
     if (!isAdminPreview) return undefined;
