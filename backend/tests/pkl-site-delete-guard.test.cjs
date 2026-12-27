@@ -325,6 +325,7 @@ test('account changes cannot orphan active Hubin assignments or legacy username 
   assert.match(update, /disablingAccount \|\| removingTeacherRole/);
   assert.match(update, /Cabut penugasan Hubin terlebih dahulu/);
   assert.match(update, /legacyHubinIdentityReferences/);
+  assert.match(update, /String\(record\.teacherUserId \|\| ''\)\.trim\(\)/);
   assert.match(update, /hubin\\.mentorAssignments/);
   assert.match(update, /hubin\\.monitorings/);
   assert.match(update, /presensi\\.piketAssignments/);
