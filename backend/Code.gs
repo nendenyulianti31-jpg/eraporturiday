@@ -3737,6 +3737,18 @@ function validatePklSiteRecord_(record) {
   return site;
 }
 
+function findUniqueStudentByNis_(nis) {
+  const normalizedNis = String(nis || '').trim().toLowerCase();
+  if (!normalizedNis) return null;
+  const matches = getRows_('Siswa').filter(function (item) {
+    return String(item.nis || '').trim().toLowerCase() === normalizedNis;
+  });
+  if (matches.length > 1) {
+    throw apiError_('DATA_INCONSISTENT', 'NIS siswa terduplikasi pada Master Siswa. Perbaiki data induk sebelum membuat penempatan PKL.');
+  }
+  return matches[0] || null;
+}
+
 function hasOtherActivePklPlacement_(nis, currentPlacementId) {
   const normalizedNis = String(nis || '').trim().toLowerCase();
   if (!normalizedNis) return false;
@@ -4911,9 +4923,7 @@ function saveSIAKADRecord_(data, user) {
     }
     if (access.key === 'hubin.placements') {
       const nis = requiredString_(record.nis, 'NIS siswa', 40).trim();
-      const student = getRows_('Siswa').find(function (item) {
-        return String(item.nis || '').trim().toLowerCase() === nis.toLowerCase();
-      });
+      const student = findUniqueStudentByNis_(nis);
       if (!student) throw apiError_('NOT_FOUND', 'Siswa dengan NIS tersebut tidak ditemukan pada Master Siswa.');
       const classRecord = getRows_('Kelas').find(function (item) {
         return String(item.classId || '') === String(student.classId || '');
