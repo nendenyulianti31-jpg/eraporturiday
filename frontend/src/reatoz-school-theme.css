@@ -1,0 +1,76 @@
+/* Reatoz UI v0.2.0 — SMK Tutwuri Handayani brand bridge.
+ * Original Reatoz component styles stay intact; only design tokens are mapped
+ * to the school's established navy / gold identity in both color modes.
+ */
+html[data-bs-theme="light"][data-palette] {
+  --rz-page: #F7F7F5;
+  --rz-panel: #F7F7F5;
+  --rz-rail: #14325C;
+  --rz-rail-brand-bg: #E8A317;
+  --rz-rail-brand-fg: #14325C;
+  --rz-rail-icon-active: #FFFFFF;
+  --rz-rail-accent: #E8A317;
+  --rz-rail-marker: #E8A317;
+  --rz-ink: #1C1F24;
+  --rz-surface: #FFFFFF;
+  --rz-surface-muted: #F2F4F7;
+  --rz-input: #EEF0F3;
+  --rz-accent: #EAF0F8;
+  --rz-brand: #14325C;
+  --rz-brand-light: #315681;
+  --rz-brand-dark: #0E2443;
+  --rz-brand-fg: #FFFFFF;
+  --rz-primary-fg: #FFFFFF;
+  --rz-sage-grad: linear-gradient(135deg, #315681 0%, #14325C 100%);
+  --rz-highlight: #E8A317;
+  --rz-highlight-rgb: 232, 163, 23;
+  --rz-highlight-fg: #1C1F24;
+  --rz-soft: #EAF0F8;
+  --rz-soft-fg: #14325C;
+  --rz-toast-primary: #14325C;
+  --rz-chart-total: #14325C;
+  --rz-row-hover: #F4F6F9;
+  --bs-body-bg: #F7F7F5;
+  --bs-body-color: #1C1F24;
+  --bs-primary: #14325C;
+  --bs-primary-rgb: 20, 50, 92;
+  --bs-link-color: #14325C;
+  --bs-link-hover-color: #0E2443;
+  --bs-focus-ring-color: rgba(20, 50, 92, .24);
+}
+html[data-bs-theme="dark"][data-palette] {
+  --rz-page: #101827;
+  --rz-panel: #101827;
+  --rz-rail: #0B1728;
+  --rz-rail-brand-bg: #E8A317;
+  --rz-rail-brand-fg: #1C1F24;
+  --rz-rail-icon-active: #FFFFFF;
+  --rz-rail-accent: #E8A317;
+  --rz-rail-marker: #E8A317;
+  --rz-ink: #F2F5F9;
+  --rz-surface: #172338;
+  --rz-surface-muted: #1D2B40;
+  --rz-input: #26364D;
+  --rz-accent: #21334D;
+  --rz-brand: #E8B94F;
+  --rz-brand-light: #F0CC78;
+  --rz-brand-dark: #14325C;
+  --rz-brand-fg: #101827;
+  --rz-primary-fg: #101827;
+  --rz-sage-grad: linear-gradient(135deg, #315681 0%, #14325C 100%);
+  --rz-highlight: #E8B94F;
+  --rz-highlight-rgb: 232, 185, 79;
+  --rz-highlight-fg: #101827;
+  --rz-soft: #20334E;
+  --rz-soft-fg: #D8E5F5;
+  --rz-toast-primary: #E8B94F;
+  --rz-chart-total: #E8B94F;
+  --rz-row-hover: #203047;
+  --bs-body-bg: #101827;
+  --bs-body-color: #F2F5F9;
+  --bs-primary: #E8B94F;
+  --bs-primary-rgb: 232, 185, 79;
+  --bs-link-color: #BFD2EA;
+  --bs-link-hover-color: #FFFFFF;
+  --bs-focus-ring-color: rgba(232, 185, 79, .28);
+}
