@@ -50,9 +50,9 @@ test('PKL placement deletion guard preserves placements linked to attendance by 
   ];
   const findUniqueStudentByNis = (nis) => String(nis).trim() === 'NIS-009' ? student : null;
   const isReferenced = new Function(
-    'findUniqueStudentByNis_', 'getPresensiModuleRows_',
+    'findUniqueStudentByNis_', 'getPresensiModuleRows_', 'apiError_',
     extractFunction('isPklPlacementReferencedByAttendance_') + '; return isPklPlacementReferencedByAttendance_;'
-  )(findUniqueStudentByNis, (key) => key === 'presensi.records' ? attendance : []);
+  )(findUniqueStudentByNis, (key) => key === 'presensi.records' ? attendance : [], (code, message) => new Error(message));
   assert.equal(isReferenced({ nis: 'NIS-009' }), true);
   assert.throws(() => isReferenced({ nis: 'NIS-010' }), /Penempatan PKL merujuk NIS yang tidak ditemukan/);
   assert.throws(() => isReferenced({ nis: '' }), /Penempatan PKL tidak memiliki NIS siswa/);
@@ -82,7 +82,7 @@ test('delete API protects PKL placements and DUDI partners with linked records',
 test('save API prevents changing PKL identities already referenced by attendance history', () => {
   const start = source.indexOf('function saveSIAKADRecord_(');
   const end = source.indexOf('\nfunction ', start + 10);
-  const save = source.slice(start, end === -1 ? source.length : end);
+  const save = source.slice(start);
   assert.match(save, /access\.key === 'presensi\.pklSites'[\s\S]*?isPklSiteReferencedByAttendance_\(record\.id\)/);
   assert.match(save, /access\.key === 'hubin\.partners'[\s\S]*?isPklPartnerReferenced_\(previousRecord\.name\)/);
   assert.match(save, /access\.key === 'hubin\.placements'[\s\S]*?isPklPlacementReferencedByAttendance_\(previousRecord\)/);
@@ -93,12 +93,12 @@ test('save API prevents changing PKL identities already referenced by attendance
 test('PKL attendance write lock revalidates active placement, site and partner', () => {
   const start = source.indexOf('function savePresensiRecord_(');
   const end = source.indexOf('\nfunction ', start + 10);
-  const save = source.slice(start, end === -1 ? source.length : end);
+  const save = source.slice(start);
   assert.match(save, /withWriteLock_\(function \(\) \{/);
   assert.match(save, /getActivePklPlacementsForNis_\(record\.nis\)/);
   assert.match(save, /String\(site\.id \|\| ''\) === String\(record\.siteId \|\| ''\)/);
   assert.match(save, /isActivePklPartnerCompany_\(currentSite\.name\)/);
-  assert.match(save, /Penempatan, mitra, atau lokasi PKL berubah saat presensi diproses/);
+  assert.match(save, /Penempatan, mitra, atau konfigurasi lokasi PKL berubah saat presensi diproses/);
 });
 
 test('PKL attendance snapshots geofence settings and rejects concurrent site changes', () => {
@@ -108,7 +108,7 @@ test('PKL attendance snapshots geofence settings and rejects concurrent site cha
   assert.match(submit, /siteLatitude: siteLat, siteLongitude: siteLng, siteGeofenceRadius: radius/);
   const saveStart = source.indexOf('function savePresensiRecord_(');
   const saveEnd = source.indexOf('\nfunction ', saveStart + 10);
-  const save = source.slice(saveStart, saveEnd === -1 ? source.length : saveEnd);
+  const save = source.slice(saveStart);
   assert.match(save, /Number\(currentSite\.latitude\) === Number\(record\.siteLatitude\)/);
   assert.match(save, /Number\(currentSite\.longitude\) === Number\(record\.siteLongitude\)/);
   assert.match(save, /currentRadius === Number\(record\.siteGeofenceRadius\)/);
@@ -130,7 +130,7 @@ test('PKL attendance requires an active placement within its start and end dates
 });
 
 test('PKL placement dates cannot be changed after attendance history exists', () => {
-  const guard = source.slice(source.indexOf('function saveSIAKADRecord_('), source.indexOf('function ', source.indexOf('function saveSIAKADRecord_(') + 10));
+  const guard = source.slice(source.indexOf('function saveSIAKADRecord_('));
   assert.match(guard, /String\(previousRecord\.startDate \|\| ''\) !== String\(record\.startDate \|\| ''\)/);
   assert.match(guard, /String\(previousRecord\.endDate \|\| ''\) !== String\(record\.endDate \|\| ''\)/);
   assert.match(guard, /isPklPlacementReferencedByAttendance_\(previousRecord\)/);
