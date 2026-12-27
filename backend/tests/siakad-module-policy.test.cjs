@@ -280,3 +280,32 @@ test('semua endpoint Presensi langsung berada di bawah guard Admin pada dispatch
   assert.match(doPost, /const user = authenticate_\(request\.token\)/);
   assert.match(doPost, /dispatchAuthenticated_\(action, request\.data \|\| \{\}, user\)/);
 });
+
+
+test('delete is deny-by-default and write permission does not grant deletion', () => {
+  const user = { roles: ['STAF_TU'] };
+  assert.doesNotThrow(() => check('stafftu.gtkProfiles', user, 'write'));
+  assert.throws(
+    () => check('stafftu.gtkProfiles', user, 'delete'),
+    (error) => error && error.code === 'FORBIDDEN'
+  );
+  assert.doesNotThrow(() => check('stafftu.gtkProfiles', { roles: ['ADMIN'] }, 'delete'));
+});
+
+test('explicit delete permissions preserve only scoped workflows', () => {
+  assert.doesNotThrow(() => check('presensi.requests', { roles: ['SISWA'] }, 'delete'));
+  assert.doesNotThrow(() => check('siswa.pklJournal', { roles: ['SISWA'] }, 'delete'));
+  assert.doesNotThrow(() => check('siswa.learningSubmissions', { roles: ['SISWA'] }, 'delete'));
+  assert.doesNotThrow(() => check('siswa.learningMaterials', { roles: ['GURU_MAPEL'] }, 'delete'));
+  assert.doesNotThrow(() => check('hubin.monitorings', { roles: ['WAKASEK_HUBIN'] }, 'delete'));
+  assert.throws(() => check('hubin.monitorings', { roles: ['GURU_MAPEL'] }, 'delete'), (error) => error && error.code === 'FORBIDDEN');
+  assert.throws(() => check('siswa.pklJournal', { roles: ['WALI_KELAS'] }, 'delete'), (error) => error && error.code === 'FORBIDDEN');
+});
+
+test('delete endpoint evaluates delete policy before entering record deletion flow', () => {
+  const fn = extractFunction('deleteSIAKADRecord_');
+  assert.match(fn, /getSIAKADModulePolicy_\(data\.moduleKey, user, 'delete'\)/);
+  assert.match(fn, /hanya dapat menghapus pengajuan miliknya sendiri/);
+  assert.match(fn, /Akun hanya dapat menghapus catatannya sendiri/);
+  assert.match(fn, /Guru hanya dapat menghapus materi miliknya sendiri/);
+});
