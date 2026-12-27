@@ -3,12 +3,12 @@
    route structure, forms, tables, and responsive behavior. */
 @media screen {
   .siakad-reference-shell {
-    background: #F7F7F5;
+    background: var(--rz-page);
   }
 
   .siakad-reference-sidebar {
-    background: rgba(255,255,255,.98);
-    border-right-color: #E5E7EB;
+    background: color-mix(in srgb, var(--rz-surface) 98%, transparent);
+    border-right-color: var(--bs-border-color);
     box-shadow: 2px 0 18px rgba(28, 31, 36, .025);
   }
 
@@ -18,12 +18,12 @@
 
   .siakad-reference-sidebar .sidebar-section-label {
     letter-spacing: .095em;
-    color: #64748B;
+    color: var(--bs-secondary-color);
     transition: color .18s ease;
   }
 
   .siakad-reference-sidebar .sidebar-section-label:hover {
-    color: #14325C;
+    color: var(--rz-brand);
   }
 
   .siakad-reference-sidebar .sidebar-scroll-area nav a {
@@ -38,22 +38,22 @@
   }
 
   .siakad-reference-sidebar .sidebar-scroll-area nav a:hover:not([aria-current="page"]) {
-    background: #F2F4F7;
-    border-color: #E5E7EB;
-    color: #1C1F24;
+    background: var(--rz-surface-muted);
+    border-color: var(--bs-border-color);
+    color: var(--bs-body-color);
     transform: translateX(2px);
   }
 
   .siakad-reference-sidebar .sidebar-scroll-area nav a[aria-current="page"] {
-    background: #EAF0F8;
-    border-color: #C8D5E3;
+    background: var(--rz-soft);
+    border-color: color-mix(in srgb, var(--rz-brand) 25%, var(--bs-border-color));
     color: #14325C;
-    box-shadow: 0 2px 8px rgba(20, 50, 92, .07);
+    box-shadow: var(--rz-shadow-control);
     font-weight: 650;
   }
 
   .siakad-reference-sidebar .sidebar-scroll-area nav a[aria-current="page"] svg {
-    filter: drop-shadow(0 1px 1px rgba(20, 50, 92, .08));
+    filter: drop-shadow(0 1px 1px color-mix(in srgb, var(--rz-brand) 12%, transparent));
   }
 
   .siakad-reference-sidebar .sidebar-scroll-area section > button {
@@ -62,12 +62,12 @@
   }
 
   .siakad-reference-sidebar .sidebar-scroll-area section > button:hover {
-    background: #F2F4F7;
+    background: var(--rz-surface-muted);
   }
 
   .siakad-reference-topbar {
-    background: rgba(255,255,255,.94);
-    border-bottom-color: #E5E7EB;
+    background: color-mix(in srgb, var(--rz-surface) 94%, transparent);
+    border-bottom-color: var(--bs-border-color);
     box-shadow: 0 2px 16px rgba(28, 31, 36, .035);
   }
 
@@ -100,8 +100,8 @@
   .siakad-reference-main a[class*="rounded-2xl"][class*="bg-white"]:hover,
   .siakad-reference-main [role="button"][class*="rounded-2xl"][class*="bg-white"]:hover {
     transform: translateY(-2px);
-    border-color: #C8D5E3;
-    box-shadow: 0 9px 22px rgba(20, 50, 92, .085);
+    border-color: color-mix(in srgb, var(--rz-brand) 25%, var(--bs-border-color));
+    box-shadow: var(--rz-shadow-raised);
   }
 
   .siakad-reference-main [class*="shadow-card"] {
@@ -117,7 +117,7 @@
   }
 
   .siakad-reference-main table tbody tr:hover {
-    background-color: #f8faff;
+    background-color: var(--rz-row-hover);
   }
 
   .siakad-reference-main :is(.button-primary, .button-secondary, .icon-button) {
@@ -130,7 +130,7 @@
   }
 
   .siakad-reference-main .button-primary:hover:not(:disabled) {
-    box-shadow: 0 5px 14px rgba(42, 92, 230, .18);
+    box-shadow: 0 5px 14px color-mix(in srgb, var(--rz-brand) 18%, transparent);
   }
 
   .siakad-reference-main .button-secondary:hover:not(:disabled) {
@@ -139,7 +139,7 @@
   }
 
   .siakad-reference-mobile-drawer {
-    border-right-color: #E5E7EB;
+    border-right-color: var(--bs-border-color);
     box-shadow: 12px 0 36px rgba(15, 23, 42, .13);
   }
 
