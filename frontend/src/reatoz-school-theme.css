@@ -866,3 +866,43 @@ table tbody td {
   outline: 0;
   box-shadow: 0 0 0 .2rem var(--bs-focus-ring-color);
 }
+
+/* Confirmation dialog palette bridge — colors only; dimensions and responsive rules remain unchanged. */
+.confirm-action-panel {
+  border-color: var(--bs-border-color);
+  background: var(--rz-surface);
+  color: var(--bs-body-color);
+}
+.confirm-action-title { color: var(--bs-heading-color); }
+.confirm-action-description { color: var(--bs-secondary-color); }
+.confirm-action-close {
+  border-color: var(--bs-border-color);
+  background: var(--rz-surface);
+  color: var(--bs-secondary-color);
+}
+.confirm-action-close:hover:not(:disabled) {
+  border-color: var(--bs-border-color);
+  background: var(--rz-row-hover);
+  color: var(--bs-body-color);
+}
+.confirm-action-context {
+  border-color: var(--bs-border-color);
+  background: var(--rz-surface-muted);
+}
+.confirm-action-context-caption { color: var(--bs-secondary-color); }
+.confirm-action-context-label { color: var(--bs-body-color); }
+.confirm-action-footer {
+  border-top-color: var(--bs-border-color);
+  background: var(--rz-surface);
+}
+.confirm-action-cancel {
+  border-color: var(--bs-border-color);
+  background: var(--rz-surface);
+  color: var(--bs-body-color);
+}
+.confirm-action-cancel:hover:not(:disabled) {
+  border-color: var(--bs-border-color);
+  background: var(--rz-row-hover);
+}
+.confirm-action-button-neutral { background: var(--rz-brand); }
+.confirm-action-button-neutral:hover:not(:disabled) { background: var(--rz-brand-dark); }
