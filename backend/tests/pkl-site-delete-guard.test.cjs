@@ -524,3 +524,23 @@ test('PKL placement with incomplete identity still protects matching monitoring 
     /Identitas penempatan PKL terlalu tidak lengkap/
   );
 });
+
+test('PKL duplicate guard normalizes identity, date and target inside the write lock', () => {
+  const duplicateCheck = new Function(
+    'existing', 'incoming',
+    extractFunction('getPresensiDuplicateActionKey_') + '\n' +
+    extractFunction('isDuplicatePresensiRecord_') + '; return isDuplicatePresensiRecord_;'
+  )();
+  assert.equal(duplicateCheck(
+    { target: ' pkl ', personId: ' student-9 ', date: ' 2026-12-27 ', action: 'HARIAN' },
+    { target: 'PKL', personId: 'student-9', date: '2026-12-27', action: 'HARIAN' }
+  ), true);
+  assert.equal(duplicateCheck(
+    { target: 'PKL', personId: 'student-9', date: '2026-12-27', action: 'HARIAN' },
+    { target: 'PKL', personId: 'student-9', date: '2026-12-28', action: 'HARIAN' }
+  ), false);
+  assert.equal(duplicateCheck(
+    { target: 'PKL', personId: 'student-9', date: '2026-12-27', action: 'HARIAN' },
+    { target: 'SISWA', personId: 'student-9', date: '2026-12-27', action: 'HARIAN' }
+  ), false);
+});
