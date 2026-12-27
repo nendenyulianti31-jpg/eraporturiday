@@ -223,8 +223,8 @@ export default function HomeroomPrintPage() {
           </div>
           <div className="grid gap-3 md:grid-cols-3">
             <label className="block"><span className="form-label">Kelas</span><select className="field-control form-select" value={classId} onChange={(event) => setClassId(event.target.value)}>{classes.map((item) => <option key={item.classId} value={item.classId}>{item.className} · {item.jurusan || 'Program keahlian'}</option>)}</select></label>
-            <label className="block"><span className="form-label">Semester</span><input className="field-control" value={term ? `${term.semester === 'GENAP' ? 'Genap' : 'Ganjil'} · ${term.academicYear}` : '—'} readOnly/></label>
-            <label className="block"><span className="form-label">Ukuran kertas</span><input className="field-control" value="F4 / Folio · Potret" readOnly/></label>
+            <label className="block"><span className="form-label">Semester</span><input className="field-control form-control" value={term ? `${term.semester === 'GENAP' ? 'Genap' : 'Ganjil'} · ${term.academicYear}` : '—'} readOnly/></label>
+            <label className="block"><span className="form-label">Ukuran kertas</span><input className="field-control form-control" value="F4 / Folio · Potret" readOnly/></label>
           </div>
         </section>
 
@@ -238,7 +238,7 @@ export default function HomeroomPrintPage() {
         <div className="grid gap-5 xl:grid-cols-[minmax(280px,.72fr)_minmax(0,1.28fr)]">
           <section className="min-w-0 rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
             <div className="flex items-center justify-between gap-2"><h2 className="text-sm font-semibold text-ink">Daftar siswa</h2><span className="rounded-full bg-canvas px-2.5 py-1 text-[10px] font-semibold text-muted">{students.length} siswa</span></div>
-            <div className="relative mt-3"><Search size={15} className="pointer-events-none absolute left-3 top-3.5 text-slate-400"/><input type="search" className="field-control pl-9" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Cari nama siswa atau NIS…" aria-label="Cari nama siswa atau NIS"/></div>
+            <div className="relative mt-3"><Search size={15} className="pointer-events-none absolute left-3 top-3.5 text-slate-400"/><input type="search" className="field-control pl-9 form-control" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Cari nama siswa atau NIS…" aria-label="Cari nama siswa atau NIS"/></div>
             {loadingStudents ? <TableSkeleton rows={7} columns={3}/>
               : students.length === 0 ? <EmptyState icon={Users} title="Belum ada siswa aktif" description="Periksa data siswa pada kelas ini di menu Admin → Siswa."/>
               : filteredStudents.length === 0 ? <EmptyState icon={Search} title="Siswa tidak ditemukan" description="Ubah kata kunci pencarian nama atau NIS."/>
