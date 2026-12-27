@@ -170,7 +170,7 @@ function SectionCard({ title, description, children, action }) {
 
 function StatusPill({ status }) {
   const found = STATUS_OPTIONS.find((item) => item.value === status) || STATUS_OPTIONS[0];
-  return <span className={'inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-[10px] font-semibold ' + found.className}>{found.label}</span>;
+  return <span className={'badge rz-badge-soft inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-[10px] font-semibold ' + found.className}>{found.label}</span>;
 }
 
 export default function DigitalAttendancePreviewPage() {
