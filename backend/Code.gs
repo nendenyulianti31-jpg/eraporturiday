@@ -4777,6 +4777,12 @@ function saveSIAKADRecord_(data, user) {
           isPklPlacementReferencedByAttendance_(previousRecord)) {
         throw apiError_('CONFLICT', 'Identitas siswa dan mitra pada penempatan ini sudah terikat dengan riwayat presensi PKL. Jangan ubah NIS atau mitra; perbarui status penempatan saja.');
       }
+      if (access.key === 'hubin.placements' &&
+          (String(previousRecord.startDate || '') !== String(record.startDate || '') ||
+           String(previousRecord.endDate || '') !== String(record.endDate || '')) &&
+          isPklPlacementReferencedByAttendance_(previousRecord)) {
+        throw apiError_('CONFLICT', 'Periode tanggal penempatan sudah memiliki riwayat presensi PKL. Jangan ubah tanggal mulai atau selesai; gunakan status penempatan untuk menutup atau menyelesaikan penugasan.');
+      }
     }
     if (access.key === 'siswa.learningMaterials' && !isAdmin) {
       const previousMaterial = existing ? parseSIAKADPayload_(existing) : null;
