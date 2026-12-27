@@ -681,3 +681,19 @@ test('PKL selfie upload validates actual JPEG, PNG, and WebP signatures', () => 
   assert.equal(validate([1, 2, 3], 'image/jpeg'), false);
   assert.equal(validate(jpeg, 'text/plain'), false);
 });
+
+
+test('active PKL placements are matched by normalized NIS and status', () => {
+  const rows = [
+    { nis: ' 00123 ', status: 'Berjalan', company: 'Mitra A' },
+    { nis: '00123', status: 'Selesai', company: 'Mitra Lama' },
+    { nis: '00999', status: 'Aktif', company: 'Mitra Lain' },
+    { nis: '00123', status: 'Penempatan', company: 'Mitra B' }
+  ];
+  const getActive = new Function('getPresensiModuleRows_', 
+    extractFunction('getActivePklPlacementsForNis_') + '; return getActivePklPlacementsForNis_;'
+  )((key) => key === 'hubin.placements' ? rows : []);
+  assert.deepEqual(getActive('00123').map((item) => item.company), ['Mitra A', 'Mitra B']);
+  assert.deepEqual(getActive('  '), []);
+  assert.deepEqual(getActive('00999').map((item) => item.company), ['Mitra Lain']);
+});
