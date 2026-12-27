@@ -3682,6 +3682,16 @@ function requiredPresensiCoordinate_(value, minimum, maximum) {
   return coordinate;
 }
 
+function getPresensiPklGeofenceRadius_(site) {
+  const rawRadius = site && site.radius;
+  if (rawRadius === null || rawRadius === undefined || String(rawRadius).trim() === '') return 120;
+  const radius = Number(rawRadius);
+  if (!Number.isFinite(radius) || radius <= 0 || radius > 5000) {
+    throw apiError_('DATA_INCONSISTENT', 'Radius geofence lokasi mitra PKL tidak valid. Hubungi administrator.');
+  }
+  return radius;
+}
+
 function submitPklPresensi_(data, user) {
   const student = getSelfPklStudent_(data, user);
   const person = getAttendancePerson_({ personId: student.studentId }, user, 'PKL');
@@ -3716,7 +3726,7 @@ function submitPklPresensi_(data, user) {
     throw apiError_('DATA_INCONSISTENT', 'Koordinat lokasi mitra PKL belum valid. Hubungi administrator.');
   }
   const distance = haversineMeters_(siteLat, siteLng, lat, lng);
-  const radius = Number(site.radius || 120);
+  const radius = getPresensiPklGeofenceRadius_(site);
   if (distance > radius) throw apiError_('OUTSIDE_GEOFENCE', 'Lokasi berada di luar geofence mitra PKL (' + Math.round(distance) + ' m).');
   const selfieFileId = requiredString_(data.selfieFileId, 'Selfie PKL', 160);
   let selfie;
