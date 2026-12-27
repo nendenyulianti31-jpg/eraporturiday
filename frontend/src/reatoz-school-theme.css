@@ -1174,3 +1174,9 @@ table button:disabled {
   color: var(--bs-secondary-color);
 }
 .form-label { color: var(--bs-secondary-color); }
+
+/* Toast icon tones use semantic theme tokens rather than fixed light-mode colors. */
+.rz-toast-icon-success { background: var(--bs-success-bg-subtle); color: var(--bs-success-text-emphasis); }
+.rz-toast-icon-error { background: var(--bs-danger-bg-subtle); color: var(--bs-danger-text-emphasis); }
+.rz-toast-icon-info { background: var(--bs-info-bg-subtle); color: var(--bs-info-text-emphasis); }
+.rz-toast-icon-loading { background: var(--rz-soft); color: var(--rz-brand); }
