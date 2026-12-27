@@ -592,10 +592,10 @@ export default function OperatorDapodikPage() {
       )}
       {bridgeHelpOpen && (
         <div className="modal-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) setBridgeHelpOpen(false); }}>
-          <section role="dialog" aria-modal="true" aria-labelledby="bridge-help-title" tabIndex={-1} className="modal-panel modal-panel-enter !max-w-xl">
+          <section role="dialog" aria-modal="true" aria-labelledby="bridge-help-title" aria-describedby="bridge-help-description" tabIndex={-1} className="modal-panel modal-panel-enter !max-w-xl">
             <div className="modal-header"><h2 id="bridge-help-title" className="font-bold text-ink">Persiapan Bridge Lokal</h2><button type="button" onClick={() => setBridgeHelpOpen(false)} aria-label="Tutup" className="icon-button"><X size={17}/></button></div>
             <div className="modal-content space-y-3 text-sm leading-6 text-muted">
-              <p className="font-semibold text-ink">Yang perlu disiapkan di komputer sekolah:</p>
+              <p id="bridge-help-description" className="font-semibold text-ink">Yang perlu disiapkan di komputer sekolah:</p>
               <ul className="list-disc space-y-1 pl-5"><li>Aplikasi Dapodik terpasang dan dapat dibuka secara lokal.</li><li>Web Service Dapodik diaktifkan oleh Operator sesuai petunjuk versi Dapodik yang digunakan.</li><li>Token Web Service disimpan hanya pada agen lokal atau secret store backend, bukan browser.</li><li>Komputer bridge memiliki koneksi internet keluar HTTPS ke SIAKAD.</li></ul>
               <p className="rounded-lg border border-line bg-slate-50 p-3 text-xs">Alamat, port, autentikasi, serta struktur endpoint akan ditentukan setelah versi Dapodik dan dokumentasi Web Service yang aktif diverifikasi. Preview ini belum mencoba koneksi apa pun.</p>
             </div>
