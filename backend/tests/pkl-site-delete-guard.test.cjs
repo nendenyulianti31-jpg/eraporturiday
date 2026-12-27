@@ -431,3 +431,25 @@ test('student master cannot change NIS or be deleted while linked to PKL placeme
   assert.match(deletion, /entity === 'Siswa'[\s\S]*?isPklStudentReferencedByAttendance_\(id\) \|\| isPklStudentReferencedByPlacement_\(id\)/);
   assert.match(deletion, /Siswa masih memiliki data penempatan atau riwayat presensi PKL/);
 });
+
+test('PKL placement with incomplete identity still protects matching monitoring history', () => {
+  const monitoring = [
+    { student: 'Siswa A', className: 'X-RPL.1', program: 'RPL', company: 'PT Maju', date: '2026-08-10' },
+    { student: 'Siswa B', className: 'X-RPL.1', program: 'RPL', company: 'PT Maju', date: '2026-08-10' }
+  ];
+  const withinRange = new Function(
+    extractFunction('isPklPlacementWithinDateRange_') + '; return isPklPlacementWithinDateRange_;'
+  )();
+  const isReferenced = new Function(
+    'getPresensiModuleRows_', 'isPklPlacementWithinDateRange_',
+    extractFunction('isPklPlacementReferencedByMonitoring_') + '; return isPklPlacementReferencedByMonitoring_;'
+  )((key) => key === 'hubin.monitorings' ? monitoring : [], withinRange);
+  const incompletePlacement = {
+    student: 'Siswa A', className: 'X-RPL.1', program: 'RPL',
+    startDate: '2026-08-01', endDate: '2026-08-31'
+  };
+
+  assert.equal(isReferenced(incompletePlacement), true);
+  assert.equal(isReferenced(Object.assign({}, incompletePlacement, { student: 'Siswa C' })), false);
+  assert.equal(isReferenced({ student: 'Siswa A', startDate: '2026-08-01', endDate: '2026-08-31' }), false);
+});
