@@ -226,7 +226,7 @@ export default function AcademicCalendar() {
             {searchOpen && (
               <label className="relative min-w-[150px] flex-1 sm:flex-none">
                 <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/>
-                <input autoFocus value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Cari agenda..." className="field-control min-h-9 w-full pl-9 text-xs sm:w-44"/>
+                <input autoFocus type="search" aria-label="Cari agenda kalender" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Cari agenda..." className="field-control min-h-9 w-full pl-9 text-xs sm:w-44"/>
               </label>
             )}
             <button type="button" onClick={() => { setSearchOpen((value) => !value); if (searchOpen) setQuery(''); }} className="icon-button h-9 w-9" aria-label="Cari agenda"><Search size={16}/></button>
@@ -244,7 +244,7 @@ export default function AcademicCalendar() {
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
           <div className="flex flex-wrap items-center gap-1.5">
             {FILTERS.map((item) => (
-              <button key={item.value} type="button" onClick={() => setFilter(item.value)} className={'rounded-full border px-3 py-1.5 text-[11px] font-semibold transition ' + (filter === item.value ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50')}>
+              <button key={item.value} type="button" onClick={() => setFilter(item.value)} aria-pressed={filter === item.value} className={'rounded-full border px-3 py-1.5 text-[11px] font-semibold transition ' + (filter === item.value ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50')}>
                 {item.label}
               </button>
             ))}
@@ -270,7 +270,7 @@ export default function AcademicCalendar() {
             const dayEvents = visibleEvents.filter((event) => event.startDate <= key && event.endDate >= key);
             return (
               <div key={key} className={'min-w-0 min-h-[84px] border-b border-r border-slate-100 p-1.5 transition-colors sm:min-h-[112px] sm:p-2 ' + (!inMonth ? 'bg-slate-50/90' : 'bg-white') + (isSelected ? ' ring-1 ring-inset ring-blue-200' : '')}>
-                <button type="button" onClick={() => setSelectedDate(date)} className={'mb-1 flex h-6 w-6 items-center justify-center rounded-full text-[10px] font-medium transition sm:h-7 sm:w-7 sm:text-xs ' + (isToday ? 'bg-slate-900 font-bold text-white' : isSelected ? 'bg-blue-50 font-bold text-blue-700' : inMonth ? 'text-slate-700 hover:bg-slate-100' : 'text-slate-400 hover:bg-slate-100')}>
+                <button type="button" onClick={() => setSelectedDate(date)} aria-label={new Intl.DateTimeFormat('id-ID', { dateStyle: 'full' }).format(date)} aria-pressed={isSelected} className={'mb-1 flex h-6 w-6 items-center justify-center rounded-full text-[10px] font-medium transition sm:h-7 sm:w-7 sm:text-xs ' + (isToday ? 'bg-slate-900 font-bold text-white' : isSelected ? 'bg-blue-50 font-bold text-blue-700' : inMonth ? 'text-slate-700 hover:bg-slate-100' : 'text-slate-400 hover:bg-slate-100')}>
                   {date.getDate()}
                 </button>
                 <div className="space-y-1">
