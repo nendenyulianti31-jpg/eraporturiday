@@ -158,3 +158,34 @@ Pemeriksaan silang halaman frontend memperjelas dua modul yang sebelumnya masih 
 - **Peminjaman ruangan (`stafftu.roomBookings`) adalah pencatatan dan pengelolaan jadwal, bukan proses persetujuan.** Implementasi lama masih mengenal status Menunggu Persetujuan / Disetujui / Ditolak melalui penyimpanan generik; status tersebut perlu diselaraskan dengan kebijakan baru agar tidak menimbulkan kesan ada pejabat yang harus menyetujui. Validasi bentrok jadwal tetap wajib dipertahankan.
 
 **Kebijakan peminjaman ruangan sudah ditetapkan pengguna:** tidak ada persetujuan. Kepala TU mengisi/mengatur jadwal, tanggal, waktu, dan keterangan; Staf TU dapat membantu pencatatan serta pengelolaan sesuai kewenangan. Sistem tetap memeriksa bentrok jadwal. Status yang bermakna Menunggu Persetujuan, Disetujui, atau Ditolak tidak boleh dipakai sebagai alur keputusan aktif.
+
+## Matriks sementara Cetak dan Ekspor per role
+
+Matriks berikut mengubah inventaris UI menjadi batas kewenangan awal. Isinya hanya aksi yang sudah terdeteksi pada halaman role; bukan izin universal dan belum menggantikan validasi backend. Kata **terbatas** berarti hanya dataset yang disebutkan, dengan filter/cakupan data yang berlaku.
+
+| Role | Cetak | Ekspor / unduh |
+|---|---|---|
+| Admin / Operator Dapodik | Tidak ada cetak umum yang teridentifikasi | Admin: template impor siswa. Operator Dapodik: CSV dataset Dapodik yang sedang diotorisasi. |
+| Staf TU | Cetak rekap presensi bulanan | CSV siswa/guru, GTK, rekap presensi, buku, tugas Kepala TU, dan dokumen siswa sesuai hak akses masing-masing modul. |
+| Kepala TU | Cetak surat dari halaman surat | CSV laporan administrasi yang memang tersedia pada halaman Kepala TU. |
+| Bendahara | Slip gaji, dokumen penggajian, kuitansi; hanya record yang boleh diakses dan status dokumennya valid | CSV gaji, verifikasi honor, honor pokja, tunggakan, dan kuitansi. Data keuangan tidak boleh ikut ekspor role lain hanya karena dapat melihat ringkasan. |
+| Kepala Sekolah | Tidak ada aksi cetak/ekspor umum yang teridentifikasi pada inventaris halaman | Tidak ada ekspor umum yang teridentifikasi. |
+| Waka Kurikulum | Tidak ada cetak umum yang teridentifikasi | CSV jadwal KBM dan pembagian jam mengajar. |
+| Waka Kesiswaan | Tidak ada cetak umum yang teridentifikasi | CSV kedisiplinan, ekstrakurikuler, rekomendasi BK yang memang disediakan, dan PPDB/SPMB. Catatan konseling rahasia tidak termasuk. |
+| Waka Hubin | Tidak ada cetak umum yang teridentifikasi | CSV MoU/PKS, administrasi PKL, sinkronisasi, usulan mitra, TeFa, penempatan PKL, job fair, BKK/tracer. Terapkan cakupan Program Keahlian jika dataset terkait jurusan. |
+| Kaprog | Tidak ada aksi cetak/ekspor umum yang teridentifikasi | Tidak ada ekspor umum yang teridentifikasi pada inventaris ini. Jangan mewarisi ekspor Hubin hanya karena Kaprog dapat melihat sebagian data penempatan/usulan. |
+| Guru Mapel | Tidak ada aksi cetak/ekspor umum yang teridentifikasi | Tidak ada ekspor umum yang teridentifikasi. Materi dan penugasan tetap mengikuti kelas/mapel yang diampu. |
+| Wali Kelas | Cetak rapor siswa pada kelas binaan, sesuai status semester/kelengkapan yang berlaku | Tidak ada ekspor umum yang teridentifikasi. |
+| Guru BK | Tidak ada cetak umum yang teridentifikasi | CSV catatan pembinaan, poin, dan rekomendasi peringatan sesuai cakupan kewenangan. Catatan konseling rahasia tidak ikut ekspor umum. |
+| Siswa | Tidak ada aksi cetak/ekspor umum yang teridentifikasi | Tidak ada ekspor umum yang teridentifikasi. |
+
+### Aturan pengaman yang wajib menyertai matriks sementara
+
+1. **Cetak dan ekspor adalah izin berbeda.** Hak mencetak surat tidak otomatis memberi hak ekspor CSV; hak cetak rapor tidak memberi akses ekspor seluruh siswa.
+2. **Otorisasi dilakukan sebelum data dikirim ke browser atau popup cetak.** Menyembunyikan tombol tidak cukup. Endpoint baca harus membatasi baris dan kolom yang diterima; fungsi pembuat dokumen harus memeriksa ulang akses record dan statusnya.
+3. **Filter yang sedang tampil bukan batas keamanan.** Server harus membatasi dataset berdasarkan role, kepemilikan, kelas binaan, penugasan, dan `jurusanIds` Kaprog. Jangan mengandalkan filter UI atau parameter URL.
+4. **Data sensitif dikecualikan secara eksplisit.** Ekspor rekomendasi BK tidak mencakup catatan konseling rahasia. Ekspor Bendahara tidak tersedia untuk role lain. Rapor Wali Kelas hanya untuk kelas binaannya.
+5. **Unduh template impor bukan ekspor data.** Template Excel siswa pada Admin dicatat sebagai alat impor; jangan dihitung sebagai hak ekspor master siswa.
+6. **Belum ada izin cetak/ekspor generik di `SIAKAD_MODULE_ACCESS`.** Sebelum mengubah backend, setiap handler perlu dikaitkan ke dataset/aksi spesifik dan pengujian akses negatif.
+
+**Status:** matriks Cetak/Ekspor ini bersifat sementara dan berbasis inventaris komponen UI yang tercatat di audit. Aksi yang tidak teridentifikasi ditulis “tidak ada yang teridentifikasi”, bukan berarti telah dibuktikan tidak ada di seluruh aplikasi. Belum ada perubahan backend atau deployment.
