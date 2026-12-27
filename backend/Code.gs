@@ -3258,6 +3258,11 @@ function isDuplicatePresensiRecord_(existing, incoming) {
 function savePresensiRecord_(record, user) {
   return withWriteLock_(function () {
     if (String(record.target || '').trim().toUpperCase() === 'PKL') {
+      const pklStudent = findUniqueEntityById_('Siswa', record.personId);
+      if (!pklStudent ||
+          String(pklStudent.nis || '').trim().toLowerCase() !== String(record.nis || '').trim().toLowerCase()) {
+        throw apiError_('DATA_INCONSISTENT', 'Identitas siswa dan NIS pada catatan presensi PKL tidak cocok dengan Master Siswa.');
+      }
       const currentSite = getPresensiModuleRows_('presensi.pklSites').find(function (site) {
         return String(site.id || '') === String(record.siteId || '') &&
           String(site.status || 'Aktif').trim() === 'Aktif';
