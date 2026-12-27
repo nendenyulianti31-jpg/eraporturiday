@@ -30,6 +30,26 @@ function createPolicyChecker() {
 }
 
 const check = createPolicyChecker();
+
+function createPrintActions(rows, user) {
+  const apiError = (code, message) => Object.assign(new Error(message), { code });
+  const requireRole = (actor, allowed) => {
+    if (!(actor.roles || []).some((role) => allowed.includes(role))) throw apiError('FORBIDDEN', 'Role tidak diizinkan.');
+  };
+  const requiredString = (value, label) => {
+    const result = String(value || '').trim();
+    if (!result) throw apiError('VALIDATION_ERROR', label + ' wajib diisi.');
+    return result;
+  };
+  const getRows = (name) => name === 'DataSIAKAD' ? rows : [];
+  const parsePayload = (row) => JSON.parse(row.payloadJson || '{}');
+  return new Function('requireRole_', 'requiredString_', 'getRows_', 'parseSIAKADPayload_', 'apiError_',
+    extractFunction('getKepalaTULetterForPrint_') +
+    extractFunction('getBendaharaReceiptForPrint_') +
+    '; return { letter: getKepalaTULetterForPrint_, receipt: getBendaharaReceiptForPrint_ };'
+  )(requireRole, requiredString, getRows, parsePayload, apiError);
+}
+
 const roles = [
   'ADMIN', 'STAF_TU', 'KEPALA_TU', 'BENDAHARA', 'KEPALA_SEKOLAH',
   'WAKASEK_HUBIN', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'KAPROG',
@@ -194,4 +214,33 @@ test('Kepala Sekolah hanya boleh melihat ringkasan payroll, bukan record payroll
     (error) => error && error.code === 'FORBIDDEN'
   );
   assert.doesNotThrow(() => check('bendahara.payroll', { roles: ['BENDAHARA'] }, 'read'));
+});
+
+test('surat hanya dapat dicetak Kepala TU dan hanya setelah status Terbit', () => {
+  const rows = [{ moduleKey: 'kepalatu.workspace', recordId: 'kepalatu.workspace::SUR-1', payloadJson: JSON.stringify({ id: 'SUR-1', module: 'surat', status: 'Terbit', title: 'Surat Aktif' }) }];
+  const actions = createPrintActions(rows, { roles: ['KEPALA_TU'] });
+  assert.equal(actions.letter({ id: 'SUR-1' }, { roles: ['KEPALA_TU'] }).status, 'Terbit');
+  assert.throws(() => actions.letter({ id: 'SUR-1' }, { roles: ['ADMIN'] }), (error) => error.code === 'FORBIDDEN');
+  const draftRows = [{ ...rows[0], payloadJson: JSON.stringify({ id: 'SUR-1', module: 'surat', status: 'Draft' }) }];
+  const draftActions = createPrintActions(draftRows, { roles: ['KEPALA_TU'] });
+  assert.throws(() => draftActions.letter({ id: 'SUR-1' }, { roles: ['KEPALA_TU'] }), (error) => error.code === 'FORBIDDEN');
+});
+
+test('kuitansi hanya dapat dicetak Bendahara setelah pembayaran terverifikasi dan cocok dengan tagihan', () => {
+  const payloads = [
+    { recordType: 'receipt', id: 'KWT-1', paymentId: 'PAY-1', billId: 'BILL-1', student: 'Siswa A', nis: '1001', amount: 50000 },
+    { recordType: 'payment', id: 'PAY-1', billId: 'BILL-1', student: 'Siswa A', nis: '1001', className: 'X-RPL', item: 'SPP', amount: 50000, status: 'Terverifikasi', date: '2026-12-01', method: 'Transfer' },
+    { recordType: 'bill', id: 'BILL-1', amount: 100000, paidAmount: 50000 }
+  ];
+  const rows = payloads.map((item) => ({ moduleKey: 'bendahara.finance', payloadJson: JSON.stringify(item) }));
+  const actions = createPrintActions(rows, { roles: ['BENDAHARA'] });
+  const printable = actions.receipt({ id: 'KWT-1' }, { roles: ['BENDAHARA'] });
+  assert.equal(printable.paymentId, 'PAY-1');
+  assert.equal(printable.amount, 50000);
+  assert.throws(() => actions.receipt({ id: 'KWT-1' }, { roles: ['ADMIN'] }), (error) => error.code === 'FORBIDDEN');
+  const unverifiedRows = rows.map((row, index) => index === 1
+    ? { ...row, payloadJson: JSON.stringify({ ...payloads[1], status: 'Menunggu Verifikasi' }) }
+    : row);
+  const unverifiedActions = createPrintActions(unverifiedRows, { roles: ['BENDAHARA'] });
+  assert.throws(() => unverifiedActions.receipt({ id: 'KWT-1' }, { roles: ['BENDAHARA'] }), (error) => error.code === 'FORBIDDEN');
 });
