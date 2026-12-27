@@ -342,3 +342,31 @@ test('PKL attendance write guard binds the attendance person ID to the matching 
   assert.match(save, /pklStudent\\.nis \\|\\| ''\\)\\.trim\\(\\)\\.toLowerCase\\(\\) !== String\\(record\\.nis \\|\\| ''\\)/);
   assert.match(save, /Identitas siswa dan NIS pada catatan presensi PKL tidak cocok dengan Master Siswa/);
 });
+
+
+test('PKL placement guard prevents a student from holding two active placements', () => {
+  const placements = [
+    { id: 'placement-1', nis: 'NIS-009', status: 'Berjalan' },
+    { id: 'placement-2', nis: 'NIS-010', status: 'Selesai' },
+    { id: 'placement-3', nis: 'NIS-011', status: 'Menunggu Penempatan' }
+  ];
+  const hasOther = new Function(
+    'getPresensiModuleRows_',
+    extractFunction('hasOtherActivePklPlacement_') + '; return hasOtherActivePklPlacement_;'
+  )((key) => key === 'hubin.placements' ? placements : []);
+
+  assert.equal(hasOther('NIS-009', 'placement-2'), true);
+  assert.equal(hasOther('NIS-009', 'placement-1'), false);
+  assert.equal(hasOther('NIS-010', 'placement-1'), false);
+  assert.equal(hasOther('NIS-011', 'placement-1'), false);
+  assert.equal(hasOther('', 'placement-1'), false);
+});
+
+test('PKL placement save enforces a single active placement per student', () => {
+  const start = source.indexOf("if (access.key === 'hubin.placements') {", source.indexOf('function saveSIAKADRecord_('));
+  assert.notEqual(start, -1);
+  const end = source.indexOf("\\n    if (access.key === 'hubin.mentorAssignments')", start);
+  const placementValidation = source.slice(start, end);
+  assert.match(placementValidation, /placementStatus === 'Berjalan' && hasOtherActivePklPlacement_\\(nis, record\\.id\\)/);
+  assert.match(placementValidation, /Siswa sudah memiliki penempatan PKL yang sedang berjalan/);
+});
