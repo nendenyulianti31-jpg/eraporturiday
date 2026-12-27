@@ -409,6 +409,57 @@ table tbody td {
   border-color: color-mix(in srgb, var(--rz-brand) 18%, transparent);
 }
 
+/* Sidebar identity, group controls and footer follow the same Reatoz surfaces. */
+.siakad-reference-sidebar .sidebar-collapsed-logo-toggle,
+.siakad-reference-mobile-drawer .sidebar-collapsed-logo-toggle {
+  color: var(--rz-brand);
+}
+.siakad-reference-sidebar .sidebar-collapsed-logo-toggle:hover,
+.siakad-reference-sidebar .sidebar-collapsed-logo-toggle:focus-visible {
+  background: var(--rz-row-hover);
+  border-color: var(--bs-border-color);
+}
+.siakad-reference-sidebar .sidebar-section-label button,
+.siakad-reference-mobile-drawer .sidebar-section-label button {
+  color: var(--bs-secondary-color);
+}
+.siakad-reference-sidebar .sidebar-scroll-area button[aria-controls^="admin-menu-"],
+.siakad-reference-sidebar .sidebar-scroll-area button[aria-controls^="staff-menu-"],
+.siakad-reference-mobile-drawer .sidebar-scroll-area button[aria-controls^="admin-menu-"],
+.siakad-reference-mobile-drawer .sidebar-scroll-area button[aria-controls^="staff-menu-"] {
+  color: var(--bs-secondary-color);
+}
+.siakad-reference-sidebar .sidebar-scroll-area button[aria-controls^="admin-menu-"]:hover,
+.siakad-reference-sidebar .sidebar-scroll-area button[aria-controls^="staff-menu-"]:hover,
+.siakad-reference-mobile-drawer .sidebar-scroll-area button[aria-controls^="admin-menu-"]:hover,
+.siakad-reference-mobile-drawer .sidebar-scroll-area button[aria-controls^="staff-menu-"]:hover {
+  background: var(--rz-row-hover);
+  color: var(--rz-brand);
+}
+.siakad-reference-sidebar > .mt-auto,
+.siakad-reference-mobile-drawer > .mt-auto {
+  border-color: var(--bs-border-color);
+  background: var(--rz-surface);
+}
+.siakad-reference-sidebar .mt-auto .bg-canvas,
+.siakad-reference-mobile-drawer .mt-auto .bg-canvas {
+  background: var(--rz-surface-muted);
+  color: var(--bs-body-color);
+}
+.siakad-reference-sidebar .mt-auto .bg-white,
+.siakad-reference-mobile-drawer .mt-auto .bg-white {
+  background: var(--rz-surface) !important;
+}
+.siakad-reference-sidebar .mt-auto button,
+.siakad-reference-mobile-drawer .mt-auto button {
+  color: var(--bs-secondary-color);
+}
+.siakad-reference-sidebar .mt-auto button:hover,
+.siakad-reference-mobile-drawer .mt-auto button:hover {
+  background: color-mix(in srgb, var(--rz-danger, #B42318) 9%, var(--rz-surface));
+  color: var(--rz-danger, #B42318);
+}
+
 /* Shared button variants keep their existing dimensions and loading states. */
 .button-primary {
   background: var(--rz-brand);
