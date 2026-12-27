@@ -12,6 +12,7 @@ import { useSheetCollection } from '../utils/useSheetCollection.js';
 import { normalizePklMentorUsername } from '../utils/pklMentorAccess.js';
 
 import { DeleteManagerProvider } from './DeleteManager.jsx';
+import { syncSchoolFavicon } from '../utils/schoolBranding.js';
 import { ToastProvider } from './ui/Toast.jsx';
 import ConfirmActionModal from './ConfirmActionModal.jsx';
 import AcademicCalendarMini from './AcademicCalendarMini.jsx';
@@ -317,13 +318,7 @@ export default function AppShell() {
       setSchoolBranding(branding);
       setActiveTerm({ academicYear: settings.activeAcademicYear || '', semester: settings.activeSemester || '' });
       document.title = `${branding.systemName} | ${branding.schoolName}`;
-      let favicon = document.querySelector('link[rel="icon"]');
-      if (!favicon) {
-        favicon = document.createElement('link');
-        favicon.rel = 'icon';
-        document.head.appendChild(favicon);
-      }
-      favicon.href = branding.logo || '/favicon.ico';
+      syncSchoolFavicon(branding.logo);
     };
     const handleBrandingUpdate = (event) => applyBranding(event.detail || {});
     window.addEventListener('school-branding-updated', handleBrandingUpdate);
@@ -676,9 +671,9 @@ export default function AppShell() {
             aria-pressed="true"
             className="sidebar-collapsed-logo-toggle group relative flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-transparent bg-transparent p-1 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2"
           >
-            <span className="relative flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl bg-brand-600 text-white shadow-sm transition-all duration-200 group-hover:scale-[0.96] group-hover:rounded-lg">
+            <span className="relative flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl bg-transparent text-brand-700 transition-all duration-200 group-hover:scale-[0.96] group-hover:rounded-lg">
               {schoolBranding.logo ? (
-                <img src={schoolBranding.logo} alt="Logo sekolah" className="h-full w-full bg-white object-contain p-1 transition-opacity duration-150 group-hover:opacity-35" />
+                <img src={schoolBranding.logo} alt="Logo sekolah" className="h-full w-full object-contain transition-opacity duration-150 group-hover:opacity-35" />
               ) : (
                 <GraduationCap size={22}/>
               )}
@@ -689,8 +684,8 @@ export default function AppShell() {
           </button>
         ) : (
           <>
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-brand-600 text-white shadow-sm">
-              {schoolBranding.logo ? <img src={schoolBranding.logo} alt="Logo sekolah" className="h-full w-full bg-white object-contain p-1" /> : <GraduationCap size={22} />}
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-transparent text-brand-700">
+              {schoolBranding.logo ? <img src={schoolBranding.logo} alt="Logo sekolah" className="h-full w-full object-contain" /> : <GraduationCap size={22} />}
             </div>
             <div className="min-w-0 flex-1">
               <p className="whitespace-normal break-words text-sm font-semibold leading-4 tracking-tight text-ink">{schoolBranding.systemName}</p>
