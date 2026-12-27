@@ -393,7 +393,7 @@ test('PKL placement monitoring reference matches identity and inclusive placemen
 
   assert.equal(isReferenced(placement), true);
   assert.equal(isReferenced(Object.assign({}, placement, { student: 'Siswa C' })), false);
-  assert.equal(isReferenced(Object.assign({}, placement, { company: 'PT Lain' })), false);
+  assert.equal(isReferenced(Object.assign({}, placement, { company: 'PT Tidak Cocok' })), false);
   assert.equal(isReferenced(Object.assign({}, placement, { startDate: '2026-08-02' })), false);
   assert.equal(isReferenced(Object.assign({}, placement, { endDate: '2026-07-31' })), false);
   assert.equal(isReferenced(Object.assign({}, placement, { student: '' })), false);
