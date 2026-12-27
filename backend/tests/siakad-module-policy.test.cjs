@@ -125,7 +125,7 @@ test('Guru Mapel hanya mendapat penugasan Hubin aktif miliknya', () => {
   const rows = [
     { moduleKey: 'hubin.mentorAssignments', payload: { teacherUserId: 'T-1', username: 'guru.a', status: 'Aktif', className: 'XI-RPL', program: 'RPL' } },
     { moduleKey: 'hubin.mentorAssignments', payload: { teacherUserId: 'T-2', username: 'guru.b', status: 'Aktif', className: 'XI-TKR', program: 'TKR' } },
-    { moduleKey: 'hubin.mentorAssignments', payload: { username: 'guru.a', status: 'Aktif', className: 'X-RPL', program: 'RPL' } },
+    { moduleKey: 'hubin.mentorAssignments', payload: { teacherUserId: 'T-2', username: 'guru.a', status: 'Aktif', className: 'X-RPL', program: 'RPL' } },
     { moduleKey: 'hubin.mentorAssignments', payload: { teacherUserId: 'T-1', username: 'guru.a', status: 'Selesai', className: 'X-TPM', program: 'TPM' } },
     { moduleKey: 'hubin.placements', payload: { teacherUserId: 'T-1', status: 'Aktif', className: 'XI-RPL', program: 'RPL' } }
   ];
