@@ -48,7 +48,7 @@ export function ToastProvider({ children }) {
   return (
     <ToastContext.Provider value={{ success, error, info, loading, dismiss }}>
       {children}
-      <div className="pointer-events-none fixed inset-x-0 bottom-[76px] z-[120] flex flex-col items-center gap-2 px-3 sm:bottom-6" aria-live="polite" aria-atomic="false">
+      <div className="pointer-events-none fixed inset-x-0 bottom-[76px] z-[120] flex flex-col items-center gap-2 px-3 sm:bottom-6">
         <div className="flex w-full max-w-md flex-col gap-2">
           {items.map((item) => {
             const Icon = item.type === 'success' ? CheckCircle2 : item.type === 'error' ? AlertCircle : item.type === 'loading' ? LoaderCircle : Info;
