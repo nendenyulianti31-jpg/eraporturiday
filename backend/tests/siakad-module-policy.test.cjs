@@ -524,7 +524,7 @@ test('presensi PKL dan selfie hanya dapat dilakukan sendiri oleh akun siswa kela
   );
   assert.throws(
     () => resolve({ personId: 'student-12' }, { userId: 'waka-1', roles: ['WAKA_KURIKULUM'] }),
-    (error) => error && error.code === 'NOT_FOUND'
+    (error) => error && error.code === 'FORBIDDEN'
   );
   assert.throws(
     () => resolve({}, { userId: 'waka-1', roles: ['WAKA_KURIKULUM'] }),
