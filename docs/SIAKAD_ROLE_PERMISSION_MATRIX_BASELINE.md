@@ -352,3 +352,66 @@ Pemisahan create/update/delete nantinya harus:
 ### Status pemetaan
 
 Temuan ini merupakan audit statis backend Preview. Belum ada perubahan `Code.gs`, belum ada perubahan UI, dan belum dilakukan deployment. Hasil ini belum menggantikan pengujian runtime dengan akun tiap role.
+
+## Audit mendalam hak Persetujuan dan transisi status
+
+Audit statis dispatcher API dan fungsi backend di Preview menemukan alur berikut.
+
+### 1. Pengajuan presensi
+
+Endpoint `presensi.request.review` hanya dapat dipanggil melalui dispatcher oleh ADMIN, WAKA_KURIKULUM, WAKA_KESISWAAN, WAKASEK_HUBIN, atau WALI_KELAS. Fungsi review memeriksa lagi jenis pengajuan dan cakupan:
+- WAKA_KESISWAAN: pengajuan Siswa non-PKL.
+- WAKA_KURIKULUM: pengajuan Pegawai.
+- WAKASEK_HUBIN: pengajuan Verifikasi PKL.
+- WALI_KELAS: pengajuan Siswa di kelas yang menjadi tanggung jawabnya.
+- ADMIN: bypass cakupan jenis/kelas tersebut.
+
+Non-Admin tidak boleh memverifikasi pengajuan miliknya sendiri; pemeriksaan memakai username, pencipta record, dan identitas person. Status Disetujui/Ditolak tidak dapat diputuskan ulang. Status Perlu Dilengkapi masih dapat diproses kembali. Setiap keputusan mencatat pemeriksa/waktu dan menulis audit presensi.
+
+**Catatan risiko:** Admin dikecualikan dari larangan self-approval. Ini adalah pengecualian superuser yang ada di kode; perlu diputuskan apakah memang dikehendaki atau larangan menyetujui pengajuan sendiri harus berlaku mutlak termasuk Admin. Pengujian runtime tetap diperlukan untuk kombinasi multi-role.
+
+### 2. Penerimaan SPMB
+
+- `stafftu.applicants` dapat dibaca Admin, Staf TU, Kepala TU, dan Waka Kesiswaan; write policy generik untuk Admin, Staf TU, dan Kepala TU.
+- Staf TU menyiapkan data dan mengirim status ke antrean Kepala TU. Saat status Menunggu Persetujuan Kepala TU, Staf TU tidak dapat mengubah data pendaftar.
+- Kepala TU dapat memutus pengajuan akun lain yang berada pada status Menunggu Persetujuan Kepala TU atau Siap Diajukan. Kepala TU tidak boleh memutus pengajuan yang dibuat oleh akun sendiri, termasuk akun multi-role Staf TU + Kepala TU.
+- Keputusan Kepala TU terbatas pada status, catatan keputusan, waktu, dan nama pemutus. Identitas/berkas pendaftar tidak boleh ikut diubah. Catatan wajib untuk Ditolak dan Perlu Dilengkapi.
+- Status Diterima dilarang melalui CRUD generik.
+- Endpoint `stafftu.applicants.accept` dibatasi dispatcher untuk Admin dan Staf TU. Endpoint hanya melanjutkan jika status pendaftar sudah Disetujui, dokumen lengkap, kelas aktif tingkat X, dan jurusan kelas cocok. Proses membuat master Siswa, arsip dokumen, dan memperbarui pendaftar sebagai satu rangkaian dengan rollback bila terjadi kegagalan.
+
+**Catatan kebijakan:** pembuat keputusan adalah Kepala TU; eksekusi penerimaan final adalah Admin/Staf TU. Pisahkan dua tindakan ini pada matriks Persetujuan dan Tambah master siswa, jangan memberi Staf TU hak menyetujui keputusan SPMB.
+
+### 3. Tugas Kepala TU
+
+- Staf TU tidak dapat membuat tugas baru. Hanya dapat memperbarui tugas yang sudah ditugaskan, mengubah progres/catatan pada field yang diizinkan, dan mengikuti transisi Ditugaskan → Berjalan → Menunggu Pemeriksaan; dari Revisi dapat dikirim kembali ke Menunggu Pemeriksaan.
+- Kepala TU dapat membuat tugas baru dengan status awal Ditugaskan.
+- Kepala TU tidak dapat mengubah isi/penanggung jawab tugas ketika memeriksa tugas yang sudah ada. Dari Menunggu Pemeriksaan hanya dapat memilih Revisi atau Selesai; dari Ditugaskan/Berjalan/Revisi dapat membatalkan.
+- Endpoint generik simpan menerapkan pembatasan field dan transisi ini di backend. Ini merupakan pemeriksaan status khusus, bukan permission approval generik.
+
+### 4. Modul lain dan batas audit
+
+Pada pemeriksaan dispatcher dan fungsi generik yang ditelusuri, belum ditemukan satu endpoint persetujuan generik untuk seluruh modul. Modul seperti agenda, peminjaman ruangan, dan pencatatan administrasi tidak boleh dianggap memerlukan persetujuan hanya karena memiliki status. Alur persetujuan harus dibuktikan per modul dan tidak boleh menambah status Menunggu Persetujuan/Disetujui/Ditolak jika kebutuhan prosesnya hanya pencatatan atau penjadwalan.
+
+### Matriks ringkas Persetujuan efektif yang teridentifikasi
+
+| Alur | Pengaju/penyiap | Pemutus | Pelaksana akhir |
+|---|---|---|---|
+| Presensi Siswa non-PKL | Pemilik pengajuan | Waka Kesiswaan; Wali Kelas untuk siswa di kelasnya; Admin bypass | Perubahan status oleh endpoint review |
+| Presensi Pegawai | Pemilik pengajuan | Waka Kurikulum; Admin bypass | Perubahan status oleh endpoint review |
+| Verifikasi PKL | Siswa | Waka Hubin; Admin bypass | Perubahan status oleh endpoint review |
+| SPMB | Staf TU | Kepala TU (bukan pengaju yang sama) | Admin/Staf TU membuat master siswa setelah Disetujui |
+| Tugas Kepala TU | Kepala TU menugaskan; Staf TU melaporkan progres | Kepala TU memeriksa dan memilih Revisi/Selesai | Status tugas berubah melalui CRUD dengan validasi backend |
+
+### Rekomendasi uji negatif sebelum perubahan kode
+
+1. Coba panggil endpoint review presensi dengan role yang tidak berwenang untuk tipe pengajuan/kelas tersebut.
+2. Coba non-Admin menyetujui pengajuan presensi miliknya sendiri; pastikan ditolak. Uji juga apakah Admin self-approval memang harus dibolehkan sesuai keputusan kebijakan.
+3. Coba Wali Kelas memutus pengajuan siswa kelas lain dan Waka Hubin memutus pengajuan non-PKL.
+4. Coba Kepala TU memutus SPMB yang dibuat akun sendiri atau mengubah identitas/berkas saat memberi keputusan.
+5. Coba Staf TU mengubah pendaftar yang sedang menunggu keputusan, menyetel status Disetujui/Diterima melalui CRUD generik, atau memanggil endpoint penerimaan sebelum persetujuan.
+6. Coba Staf TU mengubah isi/penanggung jawab tugas Kepala TU; coba Kepala TU mengubah isi tugas ketika memutus pemeriksaan.
+7. Uji akun multi-role, terutama Staf TU + Kepala TU, Guru + Wali Kelas, dan Admin dengan role lain.
+
+### Batas kesimpulan
+
+Ini audit statis kode Preview, bukan bukti uji runtime dengan token/akun tiap role. Tidak ada perubahan `Code.gs`, UI, atau Production pada tahap ini. Belum ada deployment.
