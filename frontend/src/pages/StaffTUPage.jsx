@@ -1221,7 +1221,7 @@ export default function StaffTUPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-5">
+    <div className="rz-staff-tu-page mx-auto w-full max-w-7xl space-y-5">
       <header><h1 className="text-2xl font-bold tracking-tight text-ink">{selected?.title || 'Administrasi TU'}</h1></header>
 
       <div className="rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-xs leading-5 text-blue-800">
