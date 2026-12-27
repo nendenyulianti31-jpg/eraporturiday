@@ -764,3 +764,64 @@ table tbody td {
   border-color: var(--rz-brand);
   box-shadow: 0 0 0 .2rem color-mix(in srgb, var(--rz-brand) 16%, transparent);
 }
+
+/* Login page — Reatoz school palette bridge.
+ * Color and surface treatment only; preserve existing composition and breakpoints.
+ */
+.login-page { background: var(--rz-page); }
+.login-reference-card {
+  background: var(--rz-surface);
+  border-color: var(--bs-border-color);
+  box-shadow: var(--rz-shadow-raised);
+}
+.login-form-panel { background: var(--rz-surface); }
+.login-form-brand,
+.login-brand-name,
+.login-form-brand > svg { color: var(--rz-brand); }
+.login-brand-school,
+.login-welcome p,
+.login-help-text { color: var(--bs-secondary-color); }
+.login-welcome h1 { color: var(--bs-heading-color); }
+.login-brand-logo {
+  color: var(--rz-brand);
+  background: var(--rz-soft);
+  border-color: var(--bs-border-color);
+}
+.login-input {
+  border-color: var(--bs-border-color);
+  background: var(--rz-input);
+  color: var(--bs-body-color);
+}
+.login-input::placeholder { color: var(--bs-secondary-color); }
+.login-input:focus {
+  border-color: var(--rz-brand);
+  background: var(--rz-surface);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--rz-brand) 14%, transparent);
+}
+.login-input-icon { color: var(--bs-secondary-color); }
+.login-password-toggle { color: var(--bs-secondary-color); }
+.login-password-toggle:hover { color: var(--rz-brand); }
+.login-remember { color: var(--bs-body-color); }
+.login-remember input { accent-color: var(--rz-brand); }
+.login-submit {
+  background: var(--rz-brand);
+  color: var(--rz-brand-fg);
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--rz-brand) 20%, transparent);
+}
+.login-submit:hover:not(:disabled) {
+  background: var(--rz-brand-dark);
+  box-shadow: 0 10px 24px color-mix(in srgb, var(--rz-brand) 26%, transparent);
+}
+.login-submit:focus-visible {
+  outline-color: color-mix(in srgb, var(--rz-brand) 35%, transparent);
+}
+.login-error {
+  border-color: var(--bs-danger-border-subtle);
+  background: var(--bs-danger-bg-subtle);
+  color: var(--bs-danger-text-emphasis);
+}
+.login-illustration-panel { background: var(--rz-rail); }
+.login-wave-edge path { fill: var(--rz-surface); }
+@media (prefers-reduced-motion: reduce) {
+  .login-submit, .login-input { transition: none; }
+}
