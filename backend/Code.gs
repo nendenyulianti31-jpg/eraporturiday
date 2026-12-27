@@ -5139,6 +5139,12 @@ function saveSIAKADRecord_(data, user) {
       })) {
         throw apiError_('FORBIDDEN', 'Identitas siswa, kelas, program, dan mitra pada monitoring tidak dapat dialihkan oleh guru.');
       }
+      const monitoringDate = requiredString_(record.date, 'Tanggal monitoring', 10);
+      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(monitoringDate) ||
+          isNaN(new Date(monitoringDate + 'T00:00:00Z').getTime()) ||
+          new Date(monitoringDate + 'T00:00:00Z').toISOString().slice(0, 10) !== monitoringDate) {
+        throw apiError_('VALIDATION_ERROR', 'Tanggal monitoring PKL tidak valid.');
+      }
       const matchingPlacement = getRows_('DataSIAKAD').filter(function (row) {
         return String(row.moduleKey || '') === 'hubin.placements';
       }).map(parseSIAKADPayload_).some(function (item) {
@@ -5146,15 +5152,10 @@ function saveSIAKADRecord_(data, user) {
           String(item.student || '').trim().toLowerCase() === String(record.student || '').trim().toLowerCase() &&
           String(item.className || '').trim().toLowerCase() === String(record.className || '').trim().toLowerCase() &&
           String(item.program || '').trim().toUpperCase() === String(record.program || '').trim().toUpperCase() &&
-          String(item.company || '').trim().toLowerCase() === String(record.company || '').trim().toLowerCase();
+          String(item.company || '').trim().toLowerCase() === String(record.company || '').trim().toLowerCase() &&
+          isPklPlacementWithinDateRange_(item, monitoringDate);
       });
-      if (!matchingPlacement) throw apiError_('FORBIDDEN', 'Siswa dan mitra monitoring harus sesuai data penempatan PKL yang tercatat.');
-      const monitoringDate = requiredString_(record.date, 'Tanggal monitoring', 10);
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(monitoringDate) ||
-          isNaN(new Date(monitoringDate + 'T00:00:00Z').getTime()) ||
-          new Date(monitoringDate + 'T00:00:00Z').toISOString().slice(0, 10) !== monitoringDate) {
-        throw apiError_('VALIDATION_ERROR', 'Tanggal monitoring PKL tidak valid.');
-      }
+      if (!matchingPlacement) throw apiError_('FORBIDDEN', 'Siswa, mitra, dan tanggal monitoring harus sesuai periode penempatan PKL yang tercatat.');
       record.date = monitoringDate;
       record.technicalCompetency = requiredString_(record.technicalCompetency, 'Kompetensi teknis', 2000);
       if (['Belum Diisi', 'Menunggu Validasi', 'Tervalidasi'].indexOf(String(record.logbook || '')) === -1 ||
