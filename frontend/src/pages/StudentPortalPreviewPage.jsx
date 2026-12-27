@@ -261,10 +261,10 @@ export default function StudentPortalPreviewPage() {
             return (
               <section key={item.id} className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className={'rounded-full px-2.5 py-1 text-[10px] font-bold ' + (item.type === 'TUGAS' ? 'bg-amber-50 text-amber-800' : 'bg-blue-50 text-blue-800')}>{item.type === 'TUGAS' ? 'TUGAS' : 'MATERI'}</span>
+                  <span className={'badge rz-badge-soft rounded-full px-2.5 py-1 text-[10px] font-bold ' + (item.type === 'TUGAS' ? 'bg-amber-50 text-amber-800' : 'bg-blue-50 text-blue-800')}>{item.type === 'TUGAS' ? 'TUGAS' : 'MATERI'}</span>
                   <span className="text-[11px] text-muted">{item.subjectName} · {item.teacherName}</span>
-                  {submission && <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold text-emerald-700">Sudah dikumpulkan</span>}
-                  {overdue && !submission && <span className="rounded-full bg-red-50 px-2.5 py-1 text-[10px] font-semibold text-red-700">Melewati tenggat</span>}
+                  {submission && <span className="badge rz-badge-soft rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold text-emerald-700">Sudah dikumpulkan</span>}
+                  {overdue && !submission && <span className="badge rz-badge-soft rounded-full bg-red-50 px-2.5 py-1 text-[10px] font-semibold text-red-700">Melewati tenggat</span>}
                 </div>
                 <h3 className="mt-2 text-sm font-bold text-ink">{item.title}</h3>
                 {item.description && <p className="mt-1 whitespace-pre-wrap text-xs leading-5 text-slate-600">{item.description}</p>}
@@ -500,7 +500,7 @@ export default function StudentPortalPreviewPage() {
                 const dateLabel = new Date(String(row.date).slice(0,10) + 'T00:00:00').toLocaleDateString('id-ID', { day:'2-digit', month:'long', year:'numeric' });
                 return <tr key={row.id} className="border-b border-line last:border-0">
                   <td className="py-3 pr-4 text-ink">{dateLabel}</td><td className="py-3 pr-4 text-muted">{row.detail || row.channel || 'Kegiatan belajar'}</td>
-                  <td className="py-3"><span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${['HADIR','TERLAMBAT'].includes(status) ? 'bg-emerald-50 text-emerald-700' : status === 'SAKIT' ? 'bg-blue-50 text-blue-700' : 'bg-amber-50 text-amber-700'}`}>{label}</span></td>
+                  <td className="py-3"><span className={`badge rz-badge-soft rounded-full px-2.5 py-1 text-xs font-semibold ${['HADIR','TERLAMBAT'].includes(status) ? 'bg-emerald-50 text-emerald-700' : status === 'SAKIT' ? 'bg-blue-50 text-blue-700' : 'bg-amber-50 text-amber-700'}`}>{label}</span></td>
                 </tr>;
               })}
               {!currentAttendance.length && <tr><td colSpan={3} className="py-8 text-center text-xs text-muted">Belum ada rekaman presensi pada sistem.</td></tr>}
@@ -522,7 +522,7 @@ export default function StudentPortalPreviewPage() {
               <tr key={item.subject} className="border-b border-line last:border-0">
                 <td className="py-3 pr-4 font-medium text-ink">{item.subject}</td>
                 <td className="py-3 pr-4 text-center font-bold tabular-nums text-ink">{item.score}</td>
-                <td className="py-3 text-right"><span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">{item.status}</span></td>
+                <td className="py-3 text-right"><span className="badge rz-badge-soft rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">{item.status}</span></td>
               </tr>
             ))}
               {!grades.length && <tr><td colSpan={3} className="py-8 text-center text-xs text-muted">Belum ada nilai yang disimpan untuk semester aktif.</td></tr>}
@@ -547,7 +547,7 @@ export default function StudentPortalPreviewPage() {
               <div><p className="text-sm font-semibold text-ink">{item.name} · {item.period}</p><p className="mt-1 text-xs text-muted">Jatuh tempo {item.dueDate ? new Date(item.dueDate + 'T00:00:00').toLocaleDateString('id-ID') : '—'}</p></div>
               <div className="flex items-center justify-between gap-3 sm:justify-end">
                 <p className="text-sm font-bold tabular-nums text-ink">{new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(item.amount || 0)}</p>
-                <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${item.status === 'Lunas' ? 'bg-emerald-50 text-emerald-700' : item.status === 'Belum Dibayar' ? 'bg-amber-50 text-amber-700' : 'bg-blue-50 text-blue-700'}`}>{item.status}</span>
+                <span className={`badge rz-badge-soft rounded-full px-2.5 py-1 text-[11px] font-semibold ${item.status === 'Lunas' ? 'bg-emerald-50 text-emerald-700' : item.status === 'Belum Dibayar' ? 'bg-amber-50 text-amber-700' : 'bg-blue-50 text-blue-700'}`}>{item.status}</span>
               </div>
             </div>
           ))}
