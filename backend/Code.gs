@@ -4270,6 +4270,13 @@ function listSIAKADRecords_(data, user) {
       });
     }
   }
+  // Admin may inspect only currently active school QR sessions, never historical
+  // sessions or lesson-level QR sessions.
+  if (roles.indexOf('ADMIN') !== -1 && access.key === 'presensi.sessions') {
+    records = records.filter(function (record) {
+      return isActiveStudentPiketSessionAllowed_(record, user);
+    });
+  }
   return { moduleKey: access.key, records: records };
 }
 
