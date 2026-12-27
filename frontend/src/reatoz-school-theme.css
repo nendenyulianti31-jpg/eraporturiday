@@ -858,3 +858,11 @@ table tbody td {
   background-color: var(--rz-surface-muted);
   color: var(--bs-secondary-color);
 }
+
+/* Reatoz keyboard focus treatment for confirmation actions; no layout changes. */
+.confirm-action-cancel:focus-visible,
+.confirm-action-submit:focus-visible,
+.confirm-action-close:focus-visible {
+  outline: 0;
+  box-shadow: 0 0 0 .2rem var(--bs-focus-ring-color);
+}
