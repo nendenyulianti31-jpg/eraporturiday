@@ -1,8 +1,8 @@
-/* Reatoz UI Solar — Botanical Sage & Warm Stone Design System (Bootstrap 5 layer).
+/* Reatoz UI components adapted to the SMK Tutwuri Handayani design system.
  *
- * Self-hosted Figtree + JetBrains Mono typography, warm alabaster-stone canvas,
- * pure crisp white rounded bento cards, floating white vertical pill rail with
- * deep charcoal active indicators, and botanical sage-pine accents.
+ * The component patterns are retained while the default palette uses the
+ * school's navy, gold, and neutral surfaces. Semantic success/warning/error
+ * colors remain distinct for clear status communication.
  */
 
 /* ---- Self-hosted fonts (CSP font-src 'self') ---- */
@@ -47,7 +47,7 @@
     U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 
-/* ---- Palette: Solar Sage (default / solar-sage) ---- */
+/* ---- Palette: SMK Tutwuri Handayani (default) ---- */
 :root,
 [data-bs-theme="light"] {
   --rz-font-sans: "Figtree", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
