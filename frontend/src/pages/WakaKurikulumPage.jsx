@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import Modal from '../components/Modal.jsx';
+import ConfirmActionModal from '../components/ConfirmActionModal.jsx';
 import AcademicCalendar from '../components/AcademicCalendar.jsx';
 import { QRCodeSVG } from 'qrcode.react';
 import { DEFAULT_ATTENDANCE_RULES } from '../utils/attendancePreviewStore.js';
@@ -110,6 +111,8 @@ export default function WakaKurikulumPage() {
   const [scheduleFormOpen, setScheduleFormOpen] = useState(false);
   const [scheduleEditModal, setScheduleEditModal] = useState(null);
   const [scheduleEditingId, setScheduleEditingId] = useState(null);
+  const [scheduleDeleteTarget, setScheduleDeleteTarget] = useState(null);
+  const [scheduleDeleteBusy, setScheduleDeleteBusy] = useState(false);
   const [scheduleForm, setScheduleForm] = useState({ day: 'Senin', start: '07:00', end: '08:30', assignmentId: '', room: '', type: 'Teori' });
 
   const [classFilter, setClassFilter] = useState('Semua Kelas');
@@ -334,14 +337,18 @@ export default function WakaKurikulumPage() {
     if (error) throw new Error(error);
   }
 
-  async function deleteSchedule(item) {
-    if (!window.confirm('Hapus jadwal ' + item.className + ' · ' + item.subject + '?')) return;
+  async function deleteSchedule() {
+    if (!scheduleDeleteTarget || scheduleDeleteBusy) return;
+    setScheduleDeleteBusy(true);
     try {
-      await api.deleteTeachingSchedule(item.id, token);
-      setSchedules((current) => current.filter((entry) => entry.id !== item.id));
-      notify('Jadwal berhasil berhasil dihapus.');
+      await api.deleteTeachingSchedule(scheduleDeleteTarget.id, token);
+      setSchedules((current) => current.filter((entry) => entry.id !== scheduleDeleteTarget.id));
+      setScheduleDeleteTarget(null);
+      notify('Jadwal berhasil dihapus.');
     } catch (error) {
       notify(error.message || 'Jadwal gagal dihapus.');
+    } finally {
+      setScheduleDeleteBusy(false);
     }
   }
 
@@ -418,7 +425,7 @@ export default function WakaKurikulumPage() {
           </div>
           <div className="mt-3 flex flex-wrap justify-end gap-2"><button type="button" onClick={() => setScheduleFormOpen(false)} className="button-secondary min-h-10">Batal</button><button type="submit" className="button-primary min-h-10 gap-2" disabled={scheduleSaving}><CheckCircle2 size={15}/>{scheduleSaving ? 'Menyimpan…' : 'Simpan Jadwal'}</button></div>
         </form>}
-        {scheduleLoading ? <div className="py-10 text-center text-sm text-muted">Memuat jadwal dari sistem…</div> : !scheduleAssignments.length ? <Empty text="Belum ada penugasan guru aktif pada tahun ajaran dan semester ini. Lengkapi Penugasan Guru terlebih dahulu."/> : <div className="overflow-x-auto"><table className="w-full min-w-[790px] text-left text-sm"><thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr>{['Hari / Waktu', 'Kelas', 'Mata Pelajaran', 'Guru', 'Lokasi', 'Jenis', 'Aksi'].map((x) => <th key={x} className="px-4 py-3">{x}</th>)}</tr></thead><tbody className="divide-y divide-line">{filteredSchedule.map((rawItem) => { const item = scheduleView(rawItem); return <tr key={item.id}><td className="px-4 py-3 whitespace-nowrap"><strong className="block text-xs text-ink">{item.day}</strong><span className="text-[11px] text-muted">{timeLabel(item.start)}–{timeLabel(item.end)}</span></td><td className="px-4 py-3 font-semibold text-ink">{item.className}</td><td className="px-4 py-3">{item.subject}</td><td className="px-4 py-3">{item.teacher}</td><td className="px-4 py-3">{item.room}</td><td className="px-4 py-3"><span className="rounded-full bg-slate-100 px-2 py-1 text-[11px]">{item.type}</span></td><td className="px-4 py-3"><div className="flex gap-1"><button type="button" onClick={() => openScheduleForm(item)} className="icon-button" aria-label="Edit jadwal"><Pencil size={15}/></button><button type="button" onClick={() => deleteSchedule(item)} className="icon-button text-rose-700" aria-label="Hapus jadwal"><Trash2 size={15}/></button></div></td></tr>; })}</tbody></table>{!filteredSchedule.length && <Empty/>}</div>}
+        {scheduleLoading ? <div className="py-10 text-center text-sm text-muted">Memuat jadwal dari sistem…</div> : !scheduleAssignments.length ? <Empty text="Belum ada penugasan guru aktif pada tahun ajaran dan semester ini. Lengkapi Penugasan Guru terlebih dahulu."/> : <div className="overflow-x-auto"><table className="w-full min-w-[790px] text-left text-sm"><thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr>{['Hari / Waktu', 'Kelas', 'Mata Pelajaran', 'Guru', 'Lokasi', 'Jenis', 'Aksi'].map((x) => <th key={x} className="px-4 py-3">{x}</th>)}</tr></thead><tbody className="divide-y divide-line">{filteredSchedule.map((rawItem) => { const item = scheduleView(rawItem); return <tr key={item.id}><td className="px-4 py-3 whitespace-nowrap"><strong className="block text-xs text-ink">{item.day}</strong><span className="text-[11px] text-muted">{timeLabel(item.start)}–{timeLabel(item.end)}</span></td><td className="px-4 py-3 font-semibold text-ink">{item.className}</td><td className="px-4 py-3">{item.subject}</td><td className="px-4 py-3">{item.teacher}</td><td className="px-4 py-3">{item.room}</td><td className="px-4 py-3"><span className="rounded-full bg-slate-100 px-2 py-1 text-[11px]">{item.type}</span></td><td className="px-4 py-3"><div className="flex gap-1"><button type="button" onClick={() => openScheduleForm(item)} className="icon-button" aria-label="Edit jadwal"><Pencil size={15}/></button><button type="button" onClick={() => setScheduleDeleteTarget(item)} className="icon-button text-rose-700" aria-label="Hapus jadwal"><Trash2 size={15}/></button></div></td></tr>; })}</tbody></table>{!filteredSchedule.length && <Empty/>}</div>}
       </div>
     </div>;
   }
@@ -529,7 +536,19 @@ export default function WakaKurikulumPage() {
     {notice && <div role="status" className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"><CheckCircle2 size={16}/>{notice}</div>}
     {[agendaError,attendanceConfigError,reportError].filter(Boolean).length>0&&<div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800">{[agendaError,attendanceConfigError,reportError].filter(Boolean).join(' · ')}</div>}
     {!selected ? renderDashboard() : <section>{activeModule === 'jadwal' && renderSchedule()}{activeModule === 'beban' && renderTeacherLoad()}{activeModule === 'erapor' && renderRapor()}{activeModule === 'kalender' && renderCalendar()}{activeModule === 'presensi' && renderStaffQr()}{activeModule === 'aturan' && renderAttendanceRules()}</section>}
-    {scheduleEditModal && <Modal
+    <ConfirmActionModal
+       open={Boolean(scheduleDeleteTarget)}
+       onClose={() => { if (!scheduleDeleteBusy) setScheduleDeleteTarget(null); }}
+       onConfirm={deleteSchedule}
+       title="Hapus jadwal KBM?"
+       description="Jadwal yang dihapus tidak lagi muncul pada daftar jadwal aktif."
+       contextCaption="Jadwal yang akan dihapus"
+       contextLabel={scheduleDeleteTarget ? scheduleDeleteTarget.className + ' · ' + scheduleDeleteTarget.subject : ''}
+       confirmLabel="Hapus jadwal"
+       busyLabel="Menghapus…"
+       busy={scheduleDeleteBusy}
+     />
+     {scheduleEditModal && <Modal
       key={'schedule-edit-' + scheduleEditingId}
       title={scheduleEditModal.title}
       description="Perbarui jadwal berdasarkan penugasan aktif. Bentrok guru, kelas, dan ruang diperiksa server."
