@@ -98,3 +98,16 @@ test('PKL attendance write lock revalidates active placement, site and partner',
   assert.match(save, /isActivePklPartnerCompany_\\(currentSite\\.name\\)/);
   assert.match(save, /Penempatan, mitra, atau lokasi PKL berubah saat presensi diproses/);
 });
+
+test('PKL attendance snapshots geofence settings and rejects concurrent site changes', () => {
+  const submitStart = source.indexOf('function submitPklPresensi_(');
+  const submitEnd = source.indexOf('\\nfunction ', submitStart + 10);
+  const submit = source.slice(submitStart, submitEnd === -1 ? source.length : submitEnd);
+  assert.match(submit, /siteLatitude: siteLat, siteLongitude: siteLng, siteGeofenceRadius: radius/);
+  const saveStart = source.indexOf('function savePresensiRecord_(');
+  const saveEnd = source.indexOf('\\nfunction ', saveStart + 10);
+  const save = source.slice(saveStart, saveEnd === -1 ? source.length : saveEnd);
+  assert.match(save, /Number\\(currentSite\\.latitude\\) === Number\\(record\\.siteLatitude\\)/);
+  assert.match(save, /Number\\(currentSite\\.longitude\\) === Number\\(record\\.siteLongitude\\)/);
+  assert.match(save, /currentRadius === Number\\(record\\.siteGeofenceRadius\\)/);
+});
