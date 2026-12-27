@@ -1060,3 +1060,13 @@ table button:disabled {
   outline: 2px solid var(--rz-brand-light);
   outline-offset: 2px;
 }
+
+/* Loading skeleton containers follow the active Reatoz color mode. */
+.rz-skeleton-panel {
+  background: var(--rz-surface);
+  border-color: var(--bs-border-color);
+}
+.rz-skeleton-header {
+  background: var(--rz-surface-muted);
+  border-color: var(--bs-border-color);
+}
