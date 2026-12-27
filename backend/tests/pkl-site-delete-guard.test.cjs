@@ -150,12 +150,29 @@ test('PKL student attendance reference rejects an empty student identity', () =>
   assert.throws(() => isReferenced(''), (error) => error.code === 'DATA_INCONSISTENT');
 });
 
+test('PKL student attendance reference lookup trims historical person IDs', () => {
+  const attendance = [
+    { target: 'PKL', personId: ' student-9 ' },
+    { target: 'SISWA', personId: 'student-9' },
+    { target: 'PKL', personId: 'student-10' }
+  ];
+  const isReferenced = new Function(
+    'getPresensiModuleRows_', 'apiError_',
+    extractFunction('isPklStudentReferencedByAttendance_') + '; return isPklStudentReferencedByAttendance_;'
+  )((key) => key === 'presensi.records' ? attendance : [],
+    (code, message) => Object.assign(new Error(message), { code }));
+
+  assert.equal(isReferenced('student-9'), true);
+  assert.equal(isReferenced('student-10'), true);
+  assert.equal(isReferenced('student-11'), false);
+});
+
 test('student NIS and master record cannot be changed or deleted after PKL attendance history exists', () => {
   const helperStart = source.indexOf('function isPklStudentReferencedByAttendance_(');
   const helperEnd = source.indexOf('\nfunction ', helperStart + 10);
   const helper = source.slice(helperStart, helperEnd === -1 ? source.length : helperEnd);
   assert.match(helper, /record\.target \|\| ''\)\.trim\(\)\.toUpperCase\(\) === 'PKL'/);
-  assert.match(helper, /record\.personId \|\| ''\) === id/);
+  assert.match(helper, /record\.personId \|\| ''\)\.trim\(\) === id/);
 
   const placementStart = source.indexOf('function isPklStudentReferencedByPlacement_(');
   const placementEnd = source.indexOf('\nfunction ', placementStart + 10);
