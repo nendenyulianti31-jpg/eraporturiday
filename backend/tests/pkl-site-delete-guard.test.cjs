@@ -45,7 +45,7 @@ test('delete API blocks removal of PKL sites referenced by attendance history', 
 test('PKL placement deletion guard preserves placements linked to attendance by student identity', () => {
   const student = { studentId: 'student-9', nis: 'NIS-009' };
   const attendance = [
-    { target: 'PKL', personId: 'student-9' },
+    { target: 'PKL', personId: ' student-9 ' },
     { target: 'SISWA', personId: 'student-9' },
     { target: 'PKL', personId: 'student-10' }
   ];
