@@ -173,7 +173,7 @@ export default function AcademicCalendarMini() {
 
         <div className="mb-2 flex items-center justify-between">
           <button type="button" onClick={() => changeMonth(-1)} className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100" aria-label="Bulan sebelumnya"><ChevronLeft size={16} aria-hidden="true"/></button>
-          <h2 className="text-xs font-semibold capitalize text-slate-800">{monthLabel}</h2>
+          <h2 aria-live="polite" aria-atomic="true" className="text-xs font-semibold capitalize text-slate-800">{monthLabel}</h2>
           <button type="button" onClick={() => changeMonth(1)} className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100" aria-label="Bulan berikutnya"><ChevronRight size={16} aria-hidden="true"/></button>
         </div>
 
