@@ -293,6 +293,9 @@ test('delete is deny-by-default and write permission does not grant deletion', (
 });
 
 test('explicit delete permissions preserve only scoped workflows', () => {
+  assert.doesNotThrow(() => check('stafftu.mutations', { roles: ['STAF_TU'] }, 'delete'));
+  assert.doesNotThrow(() => check('stafftu.mutations', { roles: ['ADMIN'] }, 'delete'));
+  assert.throws(() => check('stafftu.mutations', { roles: ['KEPALA_TU'] }, 'delete'), (error) => error && error.code === 'FORBIDDEN');
   assert.throws(() => check('presensi.requests', { roles: ['SISWA'] }, 'delete'), (error) => error && error.code === 'FORBIDDEN');
   assert.throws(() => check('siswa.pklJournal', { roles: ['SISWA'] }, 'delete'), (error) => error && error.code === 'FORBIDDEN');
   assert.throws(() => check('siswa.learningSubmissions', { roles: ['SISWA'] }, 'delete'), (error) => error && error.code === 'FORBIDDEN');
