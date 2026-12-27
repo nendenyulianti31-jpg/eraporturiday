@@ -4783,6 +4783,13 @@ function saveSIAKADRecord_(data, user) {
           isPklPlacementReferencedByAttendance_(previousRecord)) {
         throw apiError_('CONFLICT', 'Periode tanggal penempatan sudah memiliki riwayat presensi PKL. Jangan ubah tanggal mulai atau selesai; gunakan status penempatan untuk menutup atau menyelesaikan penugasan.');
       }
+      if (access.key === 'hubin.placements' &&
+          ['student', 'className', 'program', 'company', 'startDate', 'endDate'].some(function (field) {
+            return String(previousRecord[field] || '').trim().toLowerCase() !== String(record[field] || '').trim().toLowerCase();
+          }) &&
+          isPklPlacementReferencedByMonitoring_(previousRecord)) {
+        throw apiError_('CONFLICT', 'Identitas atau periode penempatan sudah digunakan dalam riwayat monitoring PKL. Pertahankan data tersebut dan gunakan status penempatan untuk menutup penugasan.');
+      }
     }
     if (access.key === 'siswa.learningMaterials' && !isAdmin) {
       const previousMaterial = existing ? parseSIAKADPayload_(existing) : null;
@@ -5746,6 +5753,22 @@ function isPklPlacementReferencedByAttendance_(placement) {
   });
 }
 
+function isPklPlacementReferencedByMonitoring_(placement) {
+  if (!placement) return false;
+  const student = String(placement.student || '').trim().toLowerCase();
+  const className = String(placement.className || '').trim().toLowerCase();
+  const program = String(placement.program || '').trim().toUpperCase();
+  const company = String(placement.company || '').trim().toLowerCase();
+  if (!student || !className || !program || !company) return false;
+  return getPresensiModuleRows_('hubin.monitorings').some(function (monitoring) {
+    return String(monitoring.student || '').trim().toLowerCase() === student &&
+      String(monitoring.className || '').trim().toLowerCase() === className &&
+      String(monitoring.program || '').trim().toUpperCase() === program &&
+      String(monitoring.company || '').trim().toLowerCase() === company &&
+      isPklPlacementWithinDateRange_(placement, String(monitoring.date || '').trim());
+  });
+}
+
 function isPklPartnerReferenced_(partnerName) {
   const name = String(partnerName || '').trim().toLowerCase();
   if (!name) return false;
@@ -5811,6 +5834,9 @@ function deleteSIAKADRecord_(data, user) {
     }
     if (access.key === 'hubin.placements' && isPklPlacementReferencedByAttendance_(record)) {
       throw apiError_('CONFLICT', 'Penempatan PKL sudah memiliki riwayat presensi siswa. Ubah status penempatan; jangan hapus riwayat penugasannya.');
+    }
+    if (access.key === 'hubin.placements' && isPklPlacementReferencedByMonitoring_(record)) {
+      throw apiError_('CONFLICT', 'Penempatan PKL sudah digunakan dalam riwayat monitoring. Ubah status penempatan; jangan hapus riwayat penugasannya.');
     }
     if (access.key === 'hubin.partners' && isPklPartnerReferenced_(record.name)) {
       throw apiError_('CONFLICT', 'Mitra DUDI masih dirujuk oleh penempatan atau lokasi PKL. Ubah status mitra menjadi Tidak Aktif; jangan hapus data induknya.');
