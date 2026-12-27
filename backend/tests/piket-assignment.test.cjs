@@ -514,3 +514,18 @@ test('manual attendance keeps valid zero coordinates but still marks them unveri
   assert.equal(record.locationAccuracy, 25);
   assert.equal(record.locationVerified, false);
 });
+
+
+test('manual attendance rejects impossible calendar dates', () => {
+  const fixture = createManualAttendanceSubmitter();
+  assert.throws(() => fixture.submit({
+    target: 'DINAS', date: '2026-02-30', status: 'HADIR', reason: 'Koreksi'
+  }, { userId: 'operator-1', username: 'operator' }), (error) => error.code === 'VALIDATION_ERROR');
+});
+
+test('manual attendance rejects unsupported session actions', () => {
+  const fixture = createManualAttendanceSubmitter();
+  assert.throws(() => fixture.submit({
+    target: 'DINAS', date: '2026-12-27', action: 'HAPUS', status: 'HADIR', reason: 'Koreksi'
+  }, { userId: 'operator-1', username: 'operator' }), (error) => error.code === 'VALIDATION_ERROR');
+});
