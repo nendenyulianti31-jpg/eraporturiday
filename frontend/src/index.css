@@ -454,10 +454,10 @@ button:disabled { cursor: not-allowed; opacity: .58; }
   --app-navy: #14325C;
   --app-canvas: #F7F7F5;
 }
-html, body { background: #F7F7F5; }
-::selection { background: #DCE7FF; color: #0F284A; }
-button:focus-visible, a:focus-visible { outline-color: rgba(20,50,92,.42); }
-.field-control:focus { border-color: #14325C; box-shadow: 0 0 0 3px rgba(20,50,92,.13); }
+html, body { background: var(--rz-page, #F7F7F5); }
+::selection { background: var(--rz-soft, #E8EDF3); color: var(--rz-soft-fg, #0F284A); }
+button:focus-visible, a:focus-visible { outline-color: var(--rz-brand-light, #6B8DBB); }
+.field-control:focus { border-color: var(--rz-brand, #14325C); box-shadow: 0 0 0 3px var(--bs-focus-ring-color, rgba(20,50,92,.13)); }
 .button-primary {
   background-image: linear-gradient(110deg,var(--rz-brand-dark,#0E2443) 0%,var(--rz-brand,#14325C) 100%);
   box-shadow: var(--rz-shadow-control,0 3px 10px rgba(20,50,92,.12));
@@ -466,7 +466,7 @@ button:focus-visible, a:focus-visible { outline-color: rgba(20,50,92,.42); }
   background-image: linear-gradient(110deg,var(--rz-brand-dark,#0E2443) 0%,var(--rz-brand,#14325C) 100%);
   box-shadow: var(--rz-shadow-raised,0 5px 14px rgba(20,50,92,.18));
 }
-.icon-button:hover { background: #EFF4FF; color: #0F284A; }
+.icon-button:hover { background: var(--rz-row-hover, #EFF4FF); color: var(--rz-brand, #0F284A); }
 .mobile-bottom-nav [aria-current="page"] { color: var(--rz-brand); }
 .mobile-bottom-nav [aria-current="page"] > span:last-child { color: var(--rz-brand); }
 .sidebar-scroll-area a[aria-current="page"] { background: var(--rz-soft); color: var(--rz-soft-fg); }
