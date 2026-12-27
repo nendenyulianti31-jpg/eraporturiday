@@ -183,7 +183,7 @@ export default function TeacherAttendanceJournalPage() {
               <div className="flex items-center gap-2">
                 <Users size={17} className="text-brand-700"/>
                 <h2 className="text-sm font-semibold text-ink">Kehadiran Siswa</h2>
-                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">{students.length}</span>
+                <span className="badge rz-badge-soft rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">{students.length}</span>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <label className="relative min-w-0 flex-1 sm:flex-none">
