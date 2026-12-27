@@ -445,9 +445,13 @@ test('PKL placement with incomplete identity still protects matching monitoring 
     extractFunction('isPklPlacementWithinDateRange_') + '; return isPklPlacementWithinDateRange_;'
   )();
   const isReferenced = new Function(
-    'getPresensiModuleRows_', 'isPklPlacementWithinDateRange_',
+    'getPresensiModuleRows_', 'isPklPlacementWithinDateRange_', 'apiError_',
     extractFunction('isPklPlacementReferencedByMonitoring_') + '; return isPklPlacementReferencedByMonitoring_;'
-  )((key) => key === 'hubin.monitorings' ? monitoring : [], withinRange);
+  )(
+    (key) => key === 'hubin.monitorings' ? monitoring : [],
+    withinRange,
+    (code, message) => { const error = new Error(message); error.code = code; throw error; }
+  );
   const incompletePlacement = {
     student: 'Siswa A', className: 'X-RPL.1', program: 'RPL',
     startDate: '2026-08-01', endDate: '2026-08-31'
