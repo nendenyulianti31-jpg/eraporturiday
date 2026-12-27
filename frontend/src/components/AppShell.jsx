@@ -27,7 +27,7 @@ const iconMap = {
   ],
   GURU_MAPEL: [
     { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
-    { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint }
+    { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint },
     { to: '/teacher?tab=nilai', label: 'Input Penilaian', icon: Users },
     { to: '/teacher?tab=capaian', label: 'Capaian Kompetensi', icon: FilePenLine },
     { to: '/teacher/learning', label: 'Materi & Tugas', icon: ClipboardList },
@@ -65,7 +65,7 @@ const iconMap = {
   ],
   BENDAHARA: [
     { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
-    { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint }
+    { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint },
     { to: '/bendahara?module=tarif', label: 'Tarif Pembayaran', icon: Wallet },
     { to: '/bendahara?module=tagihan', label: 'Tagihan Siswa', icon: CreditCard },
     { to: '/bendahara?module=tunggakan', label: 'Tunggakan', icon: AlertTriangle },
@@ -80,7 +80,7 @@ const iconMap = {
   ],
   WAKA_KURIKULUM: [
     { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
-    { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint }
+    { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint },
     { to: '/waka-kurikulum?module=jadwal', label: 'Jadwal KBM & Bengkel', icon: CalendarDays },
     { to: '/waka-kurikulum?module=beban', label: 'Pembagian Jam Mengajar', icon: Users },
     { to: '/waka-kurikulum?module=erapor', label: 'Monitoring e-Rapor', icon: BookOpen },
@@ -122,14 +122,14 @@ const iconMap = {
   ],
   KAPROG: [
     { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
-    { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint }
+    { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint },
     { to: '/waka-humastri?module=usulan-mitra', label: 'Usulan Mitra & PKS Jurusan', icon: Handshake },
     { to: '/waka-humastri?module=pkl', label: 'Penempatan PKL Jurusan', icon: BriefcaseBusiness },
     { to: '/kaprog/bengkel-lab', label: 'Pengelolaan Bengkel / Lab', icon: Building2 },
   ],
   GURU_BK: [
     { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
-    { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint }
+    { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint },
     { to: '/guru-bk?module=pembinaan', label: 'Catatan Pembinaan', icon: UserRoundCheck },
     { to: '/guru-bk?module=konseling', label: 'Riwayat Konseling (Rahasia)', icon: ClipboardList },
     { to: '/guru-bk?module=poin', label: 'Poin Pelanggaran & Prestasi', icon: Award },
