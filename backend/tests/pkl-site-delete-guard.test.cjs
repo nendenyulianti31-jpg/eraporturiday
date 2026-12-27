@@ -21,15 +21,16 @@ test('PKL site deletion guard detects historical PKL attendance references', () 
     { target: 'PKL', siteId: 'site-3' }
   ];
   const isReferenced = new Function(
-    'getPresensiModuleRows_',
+    'getPresensiModuleRows_', 'apiError_',
     extractFunction('isPklSiteReferencedByAttendance_') + '; return isPklSiteReferencedByAttendance_;'
-  )((key) => key === 'presensi.records' ? attendance : []);
+  )((key) => key === 'presensi.records' ? attendance : [],
+    (code, message) => { const error = new Error(message); error.code = code; throw error; });
 
   assert.equal(isReferenced('site-1'), true);
   assert.equal(isReferenced('site-2'), false);
   assert.equal(isReferenced('site-3'), true);
   assert.equal(isReferenced('unknown-site'), false);
-  assert.equal(isReferenced(''), false);
+  assert.throws(() => isReferenced(''), (error) => error.code === 'DATA_INCONSISTENT');
 });
 
 test('delete API blocks removal of PKL sites referenced by attendance history', () => {
@@ -140,6 +141,14 @@ test('PKL placement dates cannot be changed after attendance history exists', ()
   assert.match(guard, /Periode tanggal penempatan sudah memiliki riwayat presensi PKL/);
 });
 
+
+test('PKL student attendance reference rejects an empty student identity', () => {
+  const isReferenced = new Function(
+    'getPresensiModuleRows_', 'apiError_',
+    extractFunction('isPklStudentReferencedByAttendance_') + '; return isPklStudentReferencedByAttendance_;'
+  )(() => [], (code, message) => { const error = new Error(message); error.code = code; throw error; });
+  assert.throws(() => isReferenced(''), (error) => error.code === 'DATA_INCONSISTENT');
+});
 
 test('student NIS and master record cannot be changed or deleted after PKL attendance history exists', () => {
   const helperStart = source.indexOf('function isPklStudentReferencedByAttendance_(');
