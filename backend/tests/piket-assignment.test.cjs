@@ -463,3 +463,54 @@ test('savePresensiRecord allows a different MAPEL subject but blocks repeat for 
   assert.equal(result.saved, true);
   assert.equal(appended.length, 1);
 });
+
+
+function createManualAttendanceSubmitter() {
+  let savedRecord = null;
+  const apiError = (code, message) => Object.assign(new Error(message), { code });
+  const requiredString = (value, label, maxLength) => {
+    const result = String(value || '').trim();
+    if (!result) throw apiError('VALIDATION_ERROR', label + ' wajib diisi.');
+    if (result.length > maxLength) throw apiError('VALIDATION_ERROR', label + ' terlalu panjang.');
+    return result;
+  };
+  const getAttendancePerson = () => ({
+    personType: 'GURU', personId: 'staff-1', personName: 'Guru Tes', target: 'DINAS'
+  });
+  const getRows = () => [{ userId: 'operator-1', fullName: 'Operator' }];
+  const nowIso = () => '2026-12-27T10:00:00.000Z';
+  const makeId = () => 'manual-1';
+  const save = (record) => { savedRecord = record; return { saved: true, record }; };
+  const submit = new Function(
+    'apiError_', 'requiredString_', 'getAttendancePerson_', 'getRows_', 'nowIso_',
+    'makeId_', 'savePresensiRecord_',
+    extractFunction('submitManualPresensi_') + '; return submitManualPresensi_;'
+  )(apiError, requiredString, getAttendancePerson, getRows, nowIso, makeId, save);
+  return { submit, getSaved: () => savedRecord };
+}
+
+test('manual attendance never claims GPS verification when coordinates are empty', () => {
+  const fixture = createManualAttendanceSubmitter();
+  fixture.submit({
+    target: 'DINAS', date: '2026-12-27', status: 'HADIR',
+    reason: 'Koreksi petugas', latitude: null, longitude: null, accuracy: null
+  }, { userId: 'operator-1', username: 'operator', fullName: 'Operator' });
+  const record = fixture.getSaved();
+  assert.equal(record.latitude, null);
+  assert.equal(record.longitude, null);
+  assert.equal(record.locationAccuracy, null);
+  assert.equal(record.locationVerified, false);
+});
+
+test('manual attendance keeps valid zero coordinates but still marks them unverified', () => {
+  const fixture = createManualAttendanceSubmitter();
+  fixture.submit({
+    target: 'DINAS', date: '2026-12-27', status: 'HADIR',
+    reason: 'Koreksi petugas', latitude: 0, longitude: 0, accuracy: 25
+  }, { userId: 'operator-1', username: 'operator', fullName: 'Operator' });
+  const record = fixture.getSaved();
+  assert.equal(record.latitude, 0);
+  assert.equal(record.longitude, 0);
+  assert.equal(record.locationAccuracy, 25);
+  assert.equal(record.locationVerified, false);
+});
