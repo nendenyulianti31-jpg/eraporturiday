@@ -40,23 +40,23 @@ export default function Modal({
   if (!open) return null;
   const alert = variant === 'alert';
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-slate-950/45 p-3 backdrop-blur-[3px] sm:p-5"
+    <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto rz-shared-modal-backdrop p-3 backdrop-blur-[3px] sm:p-5"
       onMouseDown={(event) => { if (closeOnOverlay && event.target === event.currentTarget && !busy) onClose?.(); }}>
       <section ref={panelRef} role={alert ? 'alertdialog' : 'dialog'} aria-modal="true"
         aria-labelledby="shared-modal-title" aria-describedby={description ? 'shared-modal-description' : undefined}
-        className={`my-auto flex max-h-[min(90dvh,900px)] w-full ${sizes[size] || sizes.md} flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_24px_72px_rgba(15,23,42,.2)] animate-[modal-in_180ms_ease-out] ${className}`}>
-        <header className="flex shrink-0 items-start justify-between gap-4 border-b border-line px-5 py-4 sm:px-6">
+        className={`my-auto flex max-h-[min(90dvh,900px)] w-full ${sizes[size] || sizes.md} flex-col overflow-hidden rz-shared-modal-panel rounded-2xl border shadow-[0_24px_72px_rgba(15,23,42,.2)] animate-[modal-in_180ms_ease-out] ${className}`}>
+        <header className="rz-shared-modal-header flex shrink-0 items-start justify-between gap-4 border-b px-5 py-4 sm:px-6">
           <div className="min-w-0">
-            <h2 id="shared-modal-title" className="text-base font-semibold tracking-tight text-ink">{title}</h2>
-            {description && <p id="shared-modal-description" className="mt-1 text-sm leading-5 text-muted">{description}</p>}
+            <h2 id="shared-modal-title" className="text-base font-semibold tracking-tight rz-shared-modal-title">{title}</h2>
+            {description && <p id="shared-modal-description" className="mt-1 text-sm leading-5 rz-shared-modal-description">{description}</p>}
           </div>
           <button type="button" onClick={onClose} disabled={busy} aria-label="Tutup dialog"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted transition hover:bg-canvas hover:text-ink disabled:opacity-50">
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg rz-shared-modal-close transition disabled:opacity-50">
             <X size={18}/>
           </button>
         </header>
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6">{children}</div>
-        {footer && <footer className="flex shrink-0 flex-col-reverse gap-2 border-t border-line bg-slate-50/70 px-5 py-4 sm:flex-row sm:justify-end sm:px-6">{footer}</footer>}
+        <div className="rz-shared-modal-body min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6">{children}</div>
+        {footer && <footer className="rz-shared-modal-footer flex shrink-0 flex-col-reverse gap-2 border-t px-5 py-4 sm:flex-row sm:justify-end sm:px-6">{footer}</footer>}
       </section>
     </div>
   );
