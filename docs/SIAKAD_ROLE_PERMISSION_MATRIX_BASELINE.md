@@ -221,3 +221,31 @@ Pemeriksaan dilakukan pada backend/Code.gs serta halaman frontend di branch Prev
 - Audit kode dilakukan pada branch Preview; belum ada perubahan pada backend/Code.gs.
 - Belum ada perubahan perilaku aplikasi, belum ada deployment Vercel/GAS, dan Production tidak disentuh.
 - Ketidaksesuaian hak baca Bendahara/Kepala Sekolah dan pemetaan Operator Dapodik dicatat sebagai keputusan kebijakan, bukan diperbaiki dengan asumsi.
+
+## Audit status dokumen: payroll, tanda terima, surat, dan konseling BK
+
+Pemeriksaan lanjutan mencocokkan kondisi tombol frontend dengan jalur penyimpanan dan pembacaan server. Ini adalah audit statis kode pada Preview, bukan uji runtime dengan akun tiap role.
+
+### Temuan terverifikasi
+
+| Dokumen / data | Kondisi UI saat ini | Pemeriksaan backend yang ditemukan | Kesimpulan audit |
+|---|---|---|---|
+| Slip gaji / honor | Tombol cetak tersedia pada daftar penggajian dan menu Slip Gaji tanpa syarat status pembayaran. | Data berasal dari bendahara.payroll yang dilindungi kebijakan read; tidak ditemukan endpoint cetak khusus atau pemeriksaan status pada saat dokumen dibentuk. | Slip adalah rincian penggajian, bukan bukti pembayaran. Cetak sebelum dibayar mungkin memang dibutuhkan, tetapi label dan isi dokumen harus jelas agar tidak disalahartikan sebagai bukti pembayaran. |
+| Tanda terima honor | Tombol UI dinonaktifkan sebelum status Sudah Dibayar. Tombol penandatanganan muncul setelah pembayaran dan sebelum receiptStatus menjadi Sudah Ditandatangani. | printPayrollDocument() menerima objek payroll dari browser dan tidak memvalidasi ulang status. Penyimpanan payroll memakai siakad.records.save generik; tidak ditemukan endpoint tanda tangan khusus untuk receiptStatus. | Kondisi UI sudah memberi batas alur, tetapi bukan batas keamanan server. Status tanda tangan juga merupakan klaim administratif yang saat ini dicatat melalui simpan record biasa. |
+| Surat Kepala TU | Tombol Pratinjau & Cetak hanya ditampilkan ketika status surat Terbit. Tombol penerbitan/konfirmasi TTD mengubah status pada UI melalui penyimpanan record. | Data surat yang dibentuk pada halaman berasal dari kepalatu.workspace. Kebijakan read/write membatasi modul ke ADMIN dan KEPALA_TU, tetapi jalur cetak adalah browser dan tidak ditemukan pemeriksaan status Terbit khusus di endpoint pembuat dokumen. | Status Terbit saat ini menjadi pagar UI. Server belum terbukti menegakkan larangan mengambil/mencetak surat Draft atau Menunggu TTD melalui pemanggilan langsung. Perlu pemeriksaan status dan bukti tanda tangan sebelum dokumen resmi diambil/dicetak. |
+| Riwayat konseling rahasia BK | Tidak ada tombol ekspor atau cetak pada menu konseling. Menu menampilkan data layanan dan tindak lanjut; kolom privateNote dibuka melalui form edit. | bk.counseling read/write mengizinkan ADMIN dan GURU_BK; akses melalui siakad.records.list/save mengikuti kebijakan modul generik. | Tidak ada ekspor/cetak konseling yang teridentifikasi di UI, tetapi ADMIN juga dapat membaca dan mengubah record. Perlu keputusan apakah ADMIN merupakan akses darurat/superuser yang sah atau kerahasiaan harus dibatasi ketat hanya kepada Guru BK. |
+
+### Batasan penting dan tindakan yang direkomendasikan
+
+1. **Slip gaji tidak sama dengan tanda terima pembayaran.** Jangan melarang seluruh slip sebelum dibayar tanpa keputusan bisnis; lebih tepat pastikan slip selalu menyebut status pembayaran yang benar dan tidak menggunakan frasa yang menyatakan uang telah diterima.
+2. **Tanda terima harus divalidasi di server.** Jika sekolah mempertahankan status Sudah Ditandatangani, perubahan status sebaiknya lewat aksi khusus yang memeriksa pembayaran Sudah Dibayar, role Bendahara/Admin yang diizinkan, serta menyimpan waktu dan pelaku. Record tidak boleh mengubah status tanda tangan hanya dengan update payload umum.
+3. **Surat resmi harus memiliki pemeriksaan server.** Untuk dokumen yang memerlukan tanda tangan Kepala Sekolah, status Terbit harus mensyaratkan tanda tangan/konfirmasi yang sah. Endpoint pembaca/pembentuk dokumen harus menolak status Draft dan Menunggu TTD. Tombol UI saja tidak cukup.
+4. **Rahasia BK harus punya keputusan eksplisit tentang Admin.** Hak Admin pada data rahasia dapat dipertahankan sebagai akses superuser terbatas/audit, atau dicabut dari bk.counseling; jangan menganggap kalimat “khusus Guru BK” sudah benar-benar berarti hanya Guru BK selama policy masih memberi ADMIN hak baca/tulis. Jika akses Admin dipertahankan, sebaiknya ada audit log dan alasan akses.
+5. **Uji negatif wajib**: akun tanpa hak tidak dapat membaca record melalui API langsung; role berhak tidak dapat memaksa cetak surat yang belum terbit; record payroll yang belum dibayar tidak dapat menghasilkan tanda terima; dan status tanda tangan tidak dapat diubah tanpa pemeriksaan pembayaran.
+
+### Status implementasi
+
+- Temuan ditambahkan ke dokumen audit pada branch Preview.
+- Tidak ada perubahan pada frontend atau backend/Code.gs; tidak ada perubahan pada Production.
+- Belum ada deployment Vercel maupun GAS.
+- Temuan ini belum menjadi izin baru atau perubahan perilaku sampai aturan sekolah dipastikan dan seluruh jalur API diuji.
