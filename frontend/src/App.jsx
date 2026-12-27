@@ -173,16 +173,16 @@ export default function App() {
       <Route element={<ProtectedLayout roles={['SISWA', 'ADMIN']} />}>
         <Route path="/siswa" element={<StudentPortalPreviewPage />} />
       </Route>
-      <Route element={<ProtectedLayout roles={['STAF_TU', 'KEPALA_TU', 'BENDAHARA', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'KAPROG', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'SISWA']} denyAdmin />}}>
+      <Route element={<ProtectedLayout roles={['STAF_TU', 'KEPALA_TU', 'BENDAHARA', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'KAPROG', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'SISWA']} denyAdmin />}>
         <Route path="/presensi-online" element={<EmployeeAttendancePage />} />
       </Route>
-      <Route element={<ProtectedLayout roles={['WAKA_KURIKULUM', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'KAPROG', 'WAKASEK_HUBIN', 'WAKA_KESISWAAN']} denyAdmin />}}>
+      <Route element={<ProtectedLayout roles={['WAKA_KURIKULUM', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'KAPROG', 'WAKASEK_HUBIN', 'WAKA_KESISWAAN']} denyAdmin />}>
         <Route path="/presensi-siswa-piket" element={<StudentAttendanceQrPage />} />
       </Route>
       <Route element={<ProtectedLayout roles={['ADMIN']} />}>
         <Route path="/preview-presensi" element={<DigitalAttendancePreviewPage />} />
       </Route>
-      <Route element={<ProtectedLayout roles={['STAF_TU', 'KEPALA_TU', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'WALI_KELAS']} denyAdmin />}}>
+      <Route element={<ProtectedLayout roles={['STAF_TU', 'KEPALA_TU', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'WALI_KELAS']} denyAdmin />}>
         <Route path="/presensi-monitoring" element={<AttendanceMonitoringPage />} />
       </Route>
       <Route element={<ProtectedLayout roles={['ADMIN']} />}>
