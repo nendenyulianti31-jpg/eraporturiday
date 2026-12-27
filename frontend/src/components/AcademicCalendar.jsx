@@ -6,6 +6,7 @@ import {
   Pencil, Trash2, ExternalLink, BookOpen, Landmark
 } from 'lucide-react';
 import { OFFICIAL_EVENTS } from './academicCalendarData.js';
+import ConfirmActionModal from './ConfirmActionModal.jsx';
 
 const SOURCE_LINKS = {
   jabar: 'https://disdikkbb.org/jawa-barat-tetapkan-pedoman-dan-kalender-pendidikan-tahun-ajaran-2026-2027/',
@@ -93,6 +94,9 @@ export default function AcademicCalendar() {
   const [activeEvent, setActiveEvent] = useState(null);
   const [editingId, setEditingId] = useState(null);
   const [draft, setDraft] = useState(() => newDraft(new Date()));
+  const [formError, setFormError] = useState('');
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
 
   const monthName = new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric' }).format(month);
   const monthStart = dateKey(new Date(month.getFullYear(), month.getMonth(), 1));
@@ -131,6 +135,7 @@ export default function AcademicCalendar() {
   }
 
   function openCreate(date = selectedDate) {
+    setFormError('');
     setEditingId(null);
     setDraft(newDraft(date));
     setDialog('form');
@@ -142,6 +147,7 @@ export default function AcademicCalendar() {
   }
 
   function openEdit(event) {
+    setFormError('');
     setActiveEvent(event);
     setEditingId(event.id);
     setDraft({
@@ -158,9 +164,10 @@ export default function AcademicCalendar() {
     event.preventDefault();
     if (!draft.title.trim() || !draft.startDate || !draft.endDate) return;
     if (draft.endDate < draft.startDate) {
-      window.alert('Tanggal selesai tidak boleh lebih awal dari tanggal mulai.');
+      setFormError('Tanggal selesai tidak boleh lebih awal dari tanggal mulai.');
       return;
     }
+    setFormError('');
     const next = {
       id: editingId || 'SCH-' + String(Date.now()),
       title: draft.title.trim(),
@@ -189,10 +196,12 @@ export default function AcademicCalendar() {
   }
 
   async function deleteAgenda() {
-    if (!activeEvent || activeEvent.source !== 'school') return;
-    if (!window.confirm('Hapus agenda sekolah ini dari Google Sheets?')) return;
-    const result = await setSchoolAgenda((current) => current.filter((item) => item.id !== activeEvent.id));
+    if (!deleteTarget || deleteBusy) return;
+    setDeleteBusy(true);
+    const result = await setSchoolAgenda((current) => current.filter((item) => item.id !== deleteTarget.id));
+    setDeleteBusy(false);
     if (!result?.ok) return;
+    setDeleteTarget(null);
     setDialog(null);
     setActiveEvent(null);
   }
@@ -337,7 +346,7 @@ export default function AcademicCalendar() {
               <div><h3 className="text-base font-bold text-slate-900">{editingId ? 'Edit agenda sekolah' : 'Tambah agenda sekolah'}</h3><p className="mt-1 text-xs text-slate-500">Agenda disimpan ke Google Sheets dan dapat dilihat oleh semua role.</p></div>
               <button type="button" onClick={closeDialog} className="icon-button h-8 w-8" aria-label="Tutup"><X size={16}/></button>
             </div>
-            <div className="space-y-3">
+            {formError && <p role="alert" className="mb-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">{formError}</p>}<div className="space-y-3">
               <label className="block"><span className="mb-1 block text-xs font-semibold text-slate-600">Nama agenda</span><input required autoFocus value={draft.title} onChange={(event) => setDraft((current) => ({ ...current, title: event.target.value }))} className="field-control min-h-10" placeholder="Contoh: Rapat koordinasi kurikulum"/></label>
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="block"><span className="mb-1 block text-xs font-semibold text-slate-600">Tanggal mulai</span><input type="date" required value={draft.startDate} onChange={(event) => setDraft((current) => ({ ...current, startDate: event.target.value, endDate: current.endDate < event.target.value ? event.target.value : current.endDate }))} className="field-control min-h-10"/></label>
@@ -369,7 +378,7 @@ export default function AcademicCalendar() {
             <p className="mt-3 whitespace-pre-line text-sm leading-6 text-slate-700">{activeEvent.description}</p>
             {activeEvent.source === 'school' ? (
               <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-between">
-                <button type="button" onClick={deleteAgenda} className="button-secondary min-h-10 gap-1.5 text-rose-700"><Trash2 size={14}/>Hapus</button>
+                <button type="button" onClick={() => setDeleteTarget(activeEvent)} className="button-secondary min-h-10 gap-1.5 text-rose-700"><Trash2 size={14}/>Hapus</button>
                 <div className="flex gap-2"><button type="button" onClick={closeDialog} className="button-secondary min-h-10">Tutup</button><button type="button" onClick={() => openEdit(activeEvent)} className="button-primary min-h-10 gap-1.5"><Pencil size={14}/>Edit agenda</button></div>
               </div>
             ) : (
@@ -378,6 +387,18 @@ export default function AcademicCalendar() {
           </div>
         </div>
       )}
+      <ConfirmActionModal
+        open={Boolean(deleteTarget)}
+        onClose={() => { if (!deleteBusy) setDeleteTarget(null); }}
+        onConfirm={deleteAgenda}
+        title="Hapus agenda sekolah?"
+        description="Agenda ini akan dihapus dari Google Sheets dan tidak lagi tampil di kalender semua role."
+        contextCaption="Agenda yang akan dihapus"
+        contextLabel={deleteTarget?.title || ''}
+        confirmLabel="Hapus agenda"
+        busyLabel="Menghapus…"
+        busy={deleteBusy}
+      />
     </div>
   );
 }
