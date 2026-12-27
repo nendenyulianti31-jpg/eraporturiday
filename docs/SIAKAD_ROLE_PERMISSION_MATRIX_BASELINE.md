@@ -727,14 +727,10 @@ Bagian ini mengurai baseline per modul menjadi pasangan role-modul agar setiap r
 | `presensi.requests` | Ya | Ya* | Ya* | Tidak | Belum dipetakan | Khusus (alur tertera di baseline) |
 | `presensi.records` | Ya | Tidak | Tidak | Tidak | Belum dipetakan | Belum dipetakan |
 
-### Keputusan yang masih harus ditetapkan sebelum ACL final
-1. **Tambah vs Edit:** daftar role masih sama-sama mengambil `write`; sekolah perlu menyetujui apakah role tertentu boleh membuat data tetapi tidak mengubah data lama, atau sebaliknya.
-2. **Cetak/Ekspor:** belum boleh diberi `Ya` hanya karena role boleh melihat modul. Tetapkan daftar role dan jenis dokumen/dataset, terutama surat, kuitansi, payroll, rapor, presensi, dan ekspor data siswa/GTK.
-3. **Persetujuan Admin presensi:** source saat ini memberi Admin jalur review; ada pengecualian self-approval untuk Admin. Perlu keputusan apakah Admin juga wajib dilarang menyetujui pengajuannya sendiri.
-4. **Payroll Kepala Sekolah:** hak baca modul tercantum, tetapi hak cetak rincian slip payroll belum ditetapkan. Putuskan apakah hanya ringkasan atau detail payroll.
-5. **SPMB:** Kepala TU memutus status pengajuan; Staf TU/Admin menjalankan penerimaan final. Kedua kewenangan ini jangan digabung.
-6. **Tugas Kepala TU:** persetujuan/pemeriksaan hanya untuk transisi Revisi/Selesai pada status Menunggu Pemeriksaan, bukan persetujuan umum seluruh data TU.
-7. **Presensi:** persetujuan berbeda menurut tipe pengajuan dan cakupan pemohon; Wali Kelas terbatas pada kelas binaan, Waka Hubin pada PKL, Waka Kurikulum pada pegawai, Waka Kesiswaan pada siswa non-PKL.
+### Keputusan kebijakan yang sudah disetujui
+
+Keputusan sekolah per 27 Desember 2026 sudah dicatat pada bagian **Keputusan kebijakan sekolah — disetujui 27 Desember 2026** di akhir dokumen. Dengan demikian, pertanyaan kebijakan terkait Admin-Presensi, payroll Kepala Sekolah, tiga jenis cetak, ekspor semua role, serta pemisahan Tambah/Edit tidak lagi berstatus menunggu keputusan. Yang masih terbuka adalah pekerjaan teknis untuk menerapkannya dan menguji seluruh endpoint.
+
 
 **Catatan status:** pasangan role-modul di atas dibentuk dari baseline `SIAKAD_MODULE_ACCESS` dan pemeriksaan delete/approval yang sudah didokumentasikan. Belum ada uji API dengan token akun nyata. Jangan terapkan perubahan permission backend sebelum keputusan bisnis di atas disetujui dan tes negatif ditambahkan.
 
