@@ -3860,6 +3860,17 @@ function isActivePklPartnerCompany_(company) {
   return matches.length === 1 && String(matches[0].status || '').trim() === 'Aktif';
 }
 
+function hasPklAttendanceForDate_(personId, date, records) {
+  const id = String(personId || '').trim();
+  const attendanceDate = String(date || '').trim();
+  if (!id || !attendanceDate) return false;
+  return (records || []).some(function (row) {
+    return String(row.target || '').trim().toUpperCase() === 'PKL' &&
+      String(row.personId || '').trim() === id &&
+      String(row.date || '').trim() === attendanceDate;
+  });
+}
+
 function submitPklPresensi_(data, user) {
   const student = getSelfPklStudent_(data, user);
   const person = getAttendancePerson_({ personId: student.studentId }, user, 'PKL');
@@ -3931,11 +3942,10 @@ function submitPklPresensi_(data, user) {
   if (action !== 'HARIAN') {
     throw apiError_('VALIDATION_ERROR', 'Presensi PKL dicatat satu kali setiap hari.');
   }
-  const todayRecords = getPresensiModuleRows_('presensi.records').filter(function (row) {
-    return String(row.personId || '') === String(person.personId) &&
-      String(row.date || '') === date && String(row.target || '') === 'PKL';
-  });
-  if (todayRecords.length) {
+  const hasTodayAttendance = hasPklAttendanceForDate_(
+    person.personId, date, getPresensiModuleRows_('presensi.records')
+  );
+  if (hasTodayAttendance) {
     throw apiError_('DUPLICATE_ATTENDANCE', 'Presensi PKL hari ini sudah tercatat.');
   }
   const workHours = Number(data.workHours || 8);
