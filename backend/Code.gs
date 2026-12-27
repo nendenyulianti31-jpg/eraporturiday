@@ -3990,6 +3990,17 @@ function getActiveHubinTeacherScopes_(username, userId) {
   }).filter(function (item) { return item.className && item.program; });
 }
 
+function isHubinMonitoringOwnedByTeacher_(record, username, userId) {
+  if (!record) return false;
+  const recordTeacherUserId = String(record.teacherUserId || '').trim();
+  const recordTeacherUsername = String(record.teacherUsername || '').trim().toLowerCase();
+  const currentUserId = String(userId || '').trim();
+  const currentUsername = String(username || '').trim().toLowerCase();
+  if (recordTeacherUserId) return Boolean(currentUserId) && recordTeacherUserId === currentUserId;
+  return Boolean(recordTeacherUsername && currentUsername) &&
+    recordTeacherUsername === currentUsername;
+}
+
 function isHubinTeacherScopeMatch_(record, scopes) {
   return (scopes || []).some(function (scope) {
     return scope.className === String(record.className || '').trim().toLowerCase() &&
@@ -4514,7 +4525,10 @@ function listSIAKADRecords_(data, user) {
     if (access.key === 'hubin.monitorings' && roles.indexOf('WAKASEK_HUBIN') === -1) {
       const teacherScopes = getActiveHubinTeacherScopes_(teacherUsername, user.userId);
       records = records.filter(function (record) {
-        return isHubinTeacherScopeMatch_(record, teacherScopes);
+        // Keep a former mentor's own monitoring visible as historical read-only
+        // data after the active assignment is revoked or replaced.
+        return isHubinTeacherScopeMatch_(record, teacherScopes) ||
+          isHubinMonitoringOwnedByTeacher_(record, teacherUsername, user.userId);
       });
     }
     if (roles.indexOf('SISWA') === -1 &&
@@ -5153,7 +5167,7 @@ function saveSIAKADRecord_(data, user) {
         const previousTeacherUsername = String(previous.teacherUsername || '').trim().toLowerCase();
         const belongsToCurrentTeacher = previousTeacherUserId
           ? Boolean(teacherUserId) && previousTeacherUserId === teacherUserId
-          : !previousTeacherUsername || previousTeacherUsername === teacherUsername;
+          : Boolean(previousTeacherUsername) && previousTeacherUsername === teacherUsername;
         if (!belongsToCurrentTeacher) {
           throw apiError_('FORBIDDEN', 'Guru hanya dapat memperbarui monitoring yang dibuat atau menjadi tanggung jawab akunnya sendiri.');
         }
