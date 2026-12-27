@@ -3829,11 +3829,12 @@ function hasActivePiketAssignment_(username, userId, at) {
   });
 }
 
-function validateAdminPresensiQrSession_(record, existing, user) {
+function validateAdminPresensiQrSession_(record, existing, user, roleLabel) {
+  const actorLabel = roleLabel || 'Admin';
   const allowedTargets = ['SISWA', 'GURU'];
   const target = String(record.target || '').trim().toUpperCase();
   if (allowedTargets.indexOf(target) === -1) {
-    throw apiError_('FORBIDDEN', 'Admin hanya dapat mengelola QR sekolah untuk Siswa dan Guru/Pegawai.');
+    throw apiError_('FORBIDDEN', actorLabel + ' hanya dapat mengelola QR sekolah untuk Siswa dan Guru/Pegawai.');
   }
   if (existing) {
     const previous = parseSIAKADPayload_(existing);
@@ -3841,7 +3842,7 @@ function validateAdminPresensiQrSession_(record, existing, user) {
     if (allowedTargets.indexOf(previousTarget) === -1 ||
         String(previous.status || '').toUpperCase() !== 'AKTIF' ||
         String(record.status || '').toUpperCase() !== 'DITUTUP') {
-      throw apiError_('FORBIDDEN', 'Admin hanya dapat menutup sesi QR sekolah yang masih aktif.');
+      throw apiError_('FORBIDDEN', actorLabel + ' hanya dapat menutup sesi QR sekolah yang masih aktif.');
     }
     const immutableKeys = Object.keys(previous).concat(Object.keys(record)).filter(function (key, index, all) {
       return all.indexOf(key) === index && key !== 'status' && key !== 'closedAt';
@@ -3850,7 +3851,7 @@ function validateAdminPresensiQrSession_(record, existing, user) {
       return JSON.stringify(previous[key]) !== JSON.stringify(record[key]);
     });
     if (changed) {
-      throw apiError_('FORBIDDEN', 'Admin tidak dapat mengubah isi sesi QR; hanya status penutupan yang boleh diubah.');
+      throw apiError_('FORBIDDEN', actorLabel + ' tidak dapat mengubah isi sesi QR; hanya status penutupan yang boleh diubah.');
     }
     record.target = previousTarget;
     record.closedAt = nowIso_();
@@ -4324,6 +4325,11 @@ function listSIAKADRecords_(data, user) {
   if (roles.indexOf('ADMIN') !== -1 && access.key === 'presensi.sessions') {
     records = records.filter(function (record) {
       return isActiveStudentPiketSessionAllowed_(record, user);
+    });
+  }
+  if (roles.indexOf('WAKA_KURIKULUM') !== -1 && roles.indexOf('ADMIN') === -1 && access.key === 'presensi.sessions') {
+    records = records.filter(function (record) {
+      return isActiveStudentPiketSessionAllowed_(record, { roles: ['ADMIN'] });
     });
   }
   return { moduleKey: access.key, records: records };
@@ -5044,6 +5050,9 @@ function saveSIAKADRecord_(data, user) {
     }
     if (access.key === 'presensi.sessions' && isAdmin) {
       validateAdminPresensiQrSession_(record, existing, user);
+    }
+    if (access.key === 'presensi.sessions' && !isAdmin && roles.indexOf('WAKA_KURIKULUM') !== -1) {
+      validateAdminPresensiQrSession_(record, existing, user, 'Waka Kurikulum');
     }
     if (access.key === 'presensi.sessions' && !isAdmin && roles.indexOf('WAKA_KURIKULUM') === -1) {
       const assignedUsername = String(user.username || '').trim().toLowerCase();
