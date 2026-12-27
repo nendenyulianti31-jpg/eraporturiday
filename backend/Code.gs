@@ -3725,6 +3725,16 @@ function getActivePklPlacementsForNis_(nis) {
   });
 }
 
+function isActivePklPartnerCompany_(company) {
+  const normalizedCompany = String(company || '').trim().toLowerCase();
+  if (!normalizedCompany) return false;
+  const matches = getPresensiModuleRows_('hubin.partners').filter(function (partner) {
+    return String(partner.name || '').trim().toLowerCase() === normalizedCompany;
+  });
+  // Nama mitra harus unik dan statusnya Aktif; data ganda dianggap tidak konsisten.
+  return matches.length === 1 && String(matches[0].status || '').trim() === 'Aktif';
+}
+
 function submitPklPresensi_(data, user) {
   const student = getSelfPklStudent_(data, user);
   const person = getAttendancePerson_({ personId: student.studentId }, user, 'PKL');
@@ -3743,6 +3753,9 @@ function submitPklPresensi_(data, user) {
   const assignedCompany = String(activePlacements[0].company || '').trim().toLowerCase();
   if (!assignedCompany || assignedCompany !== String(site.name || '').trim().toLowerCase()) {
     throw apiError_('FORBIDDEN', 'Lokasi mitra tidak sesuai dengan penempatan PKL siswa ini.');
+  }
+  if (!isActivePklPartnerCompany_(assignedCompany)) {
+    throw apiError_('FORBIDDEN', 'Mitra PKL pada penempatan siswa tidak aktif atau datanya ganda. Hubungi Hubin.');
   }
   const lat = requiredPresensiCoordinate_(data.latitude, -90, 90);
   const lng = requiredPresensiCoordinate_(data.longitude, -180, 180);
@@ -4195,9 +4208,12 @@ function listSIAKADRecords_(data, user) {
       const assignedCompany = activePlacements.length === 1
         ? String(activePlacements[0].company || '').trim().toLowerCase()
         : '';
-      records = assignedCompany ? records.filter(function (site) {
-        return String(site.name || '').trim().toLowerCase() === assignedCompany;
-      }) : [];
+      records = assignedCompany && isActivePklPartnerCompany_(assignedCompany)
+        ? records.filter(function (site) {
+            return String(site.name || '').trim().toLowerCase() === assignedCompany &&
+              String(site.status || 'Aktif').trim() === 'Aktif';
+          })
+        : [];
     } else if (access.key === 'siswa.learningMaterials') {
       records = records.filter(function (record) {
         const studentCanRead = String(record.status || '').toUpperCase() === 'PUBLISHED' &&
@@ -4893,6 +4909,9 @@ function saveSIAKADRecord_(data, user) {
       record.endDate = endDate;
       record.status = placementStatus;
       record.company = requiredString_(record.company, 'Mitra / tempat PKL', 200).trim();
+      if (placementStatus === 'Berjalan' && !isActivePklPartnerCompany_(record.company)) {
+        throw apiError_('VALIDATION_ERROR', 'Penempatan PKL berjalan hanya dapat menggunakan mitra DUDI yang terdaftar satu kali dan berstatus Aktif.');
+      }
       record.schoolMentor = requiredString_(record.schoolMentor, 'Pembimbing sekolah', 160).trim();
       record.industryMentor = String(record.industryMentor || '').trim().slice(0, 160);
     }
