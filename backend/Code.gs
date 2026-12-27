@@ -277,6 +277,10 @@ function dispatchAuthenticated_(action, data, user) {
     case 'learning.attachment.upload':
       requireRole_(user, ['ADMIN', 'GURU_MAPEL']);
       return uploadLearningAttachment_(data, user);
+    case 'kepalatu.letter.print':
+      return getKepalaTULetterForPrint_(data, user);
+    case 'bendahara.receipt.print':
+      return getBendaharaReceiptForPrint_(data, user);
     case 'siakad.records.list':
       return listSIAKADRecords_(data, user);
     case 'siakad.records.save':
@@ -3859,6 +3863,51 @@ function isAttendanceRecordOwnedByUser_(record, owner) {
   const recordNis = String(record && record.nis || '').trim().toLowerCase();
   return (Boolean(owner.username) && recordUsername === owner.username) ||
     (Boolean(owner.nis) && recordNis === owner.nis);
+}
+
+function getKepalaTULetterForPrint_(data, user) {
+  requireRole_(user, ['KEPALA_TU']);
+  const id = requiredString_(data && data.id, 'ID surat', 160);
+  const row = getRows_('DataSIAKAD').find(function (item) {
+    return String(item.moduleKey || '') === 'kepalatu.workspace' && String(item.recordId || '') === 'kepalatu.workspace::' + id;
+  });
+  if (!row) throw apiError_('NOT_FOUND', 'Surat tidak ditemukan.');
+  const record = parseSIAKADPayload_(row);
+  if (String(record.module || '') !== 'surat' || String(record.status || '') !== 'Terbit') {
+    throw apiError_('FORBIDDEN', 'Surat hanya dapat dicetak setelah berstatus Terbit.');
+  }
+  return record;
+}
+
+function getBendaharaReceiptForPrint_(data, user) {
+  requireRole_(user, ['BENDAHARA']);
+  const id = requiredString_(data && data.id, 'ID kuitansi', 160);
+  const rows = getRows_('DataSIAKAD').filter(function (item) {
+    return String(item.moduleKey || '') === 'bendahara.finance';
+  }).map(parseSIAKADPayload_);
+  const receipt = rows.find(function (item) {
+    return String(item.recordType || '') === 'receipt' && String(item.id || '') === id;
+  });
+  if (!receipt) throw apiError_('NOT_FOUND', 'Kuitansi tidak ditemukan.');
+  const payment = rows.find(function (item) {
+    return String(item.recordType || '') === 'payment' && String(item.id || '') === String(receipt.paymentId || '');
+  });
+  const bill = rows.find(function (item) {
+    return String(item.recordType || '') === 'bill' && String(item.id || '') === String(receipt.billId || '');
+  });
+  if (!payment || !bill || String(payment.status || '') !== 'Terverifikasi' ||
+      String(payment.billId || '') !== String(receipt.billId || '') ||
+      Number(payment.amount || 0) <= 0 ||
+      Number(payment.amount || 0) !== Number(receipt.amount || 0) ||
+      String(payment.student || '') !== String(receipt.student || '') ||
+      String(payment.nis || '') !== String(receipt.nis || '')) {
+    throw apiError_('FORBIDDEN', 'Kuitansi tidak memenuhi validasi pembayaran terverifikasi dan keterkaitan tagihan.');
+  }
+  return {
+    id: receipt.id, paymentId: payment.id, billId: bill.id,
+    student: payment.student, nis: payment.nis, className: payment.className,
+    item: payment.item, amount: Number(payment.amount), date: payment.date, method: payment.method
+  };
 }
 
 function listSIAKADRecords_(data, user) {
