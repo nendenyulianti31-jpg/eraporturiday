@@ -916,3 +916,19 @@ table tbody td {
 .rz-feedback-error-message { color: var(--bs-danger-text-emphasis); }
 .rz-feedback-success-dismiss { color: var(--bs-success-text-emphasis); }
 .rz-feedback-success-dismiss:hover { background: var(--bs-success-bg-subtle); }
+
+/* Shared Reatoz dialogs respect the user's reduced-motion preference. */
+@media (prefers-reduced-motion: reduce) {
+  .rz-shared-modal-backdrop,
+  .rz-shared-modal-panel,
+  .rz-shared-modal-panel *,
+  .rz-shared-modal-close {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+  .rz-shared-modal-backdrop {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
