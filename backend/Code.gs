@@ -5831,16 +5831,24 @@ function isHubinMentorAssignmentReferencedByMonitoring_(assignment) {
 
 function isPklPlacementReferencedByMonitoring_(placement) {
   if (!placement) return false;
-  const student = String(placement.student || '').trim().toLowerCase();
-  const className = String(placement.className || '').trim().toLowerCase();
-  const program = String(placement.program || '').trim().toUpperCase();
-  const company = String(placement.company || '').trim().toLowerCase();
-  if (!student || !className || !program || !company) return false;
+  const identity = [
+    { field: 'student', value: String(placement.student || '').trim().toLowerCase(),
+      normalize: function (record) { return String(record.student || '').trim().toLowerCase(); } },
+    { field: 'className', value: String(placement.className || '').trim().toLowerCase(),
+      normalize: function (record) { return String(record.className || '').trim().toLowerCase(); } },
+    { field: 'program', value: String(placement.program || '').trim().toUpperCase(),
+      normalize: function (record) { return String(record.program || '').trim().toUpperCase(); } },
+    { field: 'company', value: String(placement.company || '').trim().toLowerCase(),
+      normalize: function (record) { return String(record.company || '').trim().toLowerCase(); } }
+  ].filter(function (item) { return Boolean(item.value); });
+  // Data lama yang identitasnya tidak lengkap tetap dilindungi jika setidaknya
+  // dua identitas yang tersedia cocok dan tanggal monitoring berada dalam periode.
+  if (identity.length < 2) return false;
   return getPresensiModuleRows_('hubin.monitorings').some(function (monitoring) {
-    return String(monitoring.student || '').trim().toLowerCase() === student &&
-      String(monitoring.className || '').trim().toLowerCase() === className &&
-      String(monitoring.program || '').trim().toUpperCase() === program &&
-      String(monitoring.company || '').trim().toLowerCase() === company &&
+    const matchingIdentityCount = identity.filter(function (item) {
+      return item.normalize(monitoring) === item.value;
+    }).length;
+    return matchingIdentityCount === identity.length &&
       isPklPlacementWithinDateRange_(placement, String(monitoring.date || '').trim());
   });
 }
