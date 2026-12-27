@@ -298,6 +298,9 @@ test('explicit delete permissions preserve only scoped workflows', () => {
   assert.doesNotThrow(() => check('siswa.learningSubmissions', { roles: ['SISWA'] }, 'delete'));
   assert.doesNotThrow(() => check('siswa.learningMaterials', { roles: ['GURU_MAPEL'] }, 'delete'));
   assert.doesNotThrow(() => check('hubin.monitorings', { roles: ['WAKASEK_HUBIN'] }, 'delete'));
+  assert.doesNotThrow(() => check('hubin.monitorings', { roles: ['ADMIN'] }, 'delete'));
+  assert.doesNotThrow(() => check('siswa.pklJournal', { roles: ['ADMIN'] }, 'delete'));
+  assert.doesNotThrow(() => check('siswa.learningMaterials', { roles: ['ADMIN'] }, 'delete'));
   assert.throws(() => check('hubin.monitorings', { roles: ['GURU_MAPEL'] }, 'delete'), (error) => error && error.code === 'FORBIDDEN');
   assert.throws(() => check('siswa.pklJournal', { roles: ['WALI_KELAS'] }, 'delete'), (error) => error && error.code === 'FORBIDDEN');
 });
