@@ -370,3 +370,30 @@ test('PKL placement save enforces a single active placement per student', () => 
   assert.match(placementValidation, /placementStatus === 'Berjalan' && hasOtherActivePklPlacement_\\(nis, record\\.id\\)/);
   assert.match(placementValidation, /Siswa sudah memiliki penempatan PKL yang sedang berjalan/);
 });
+
+test('PKL placement monitoring reference matches identity and inclusive placement dates', () => {
+  const monitoring = [
+    { student: 'Siswa A', className: 'X-RPL.1', program: 'RPL', company: 'PT Maju', date: '2026-08-01' },
+    { student: 'Siswa B', className: 'X-RPL.1', program: 'RPL', company: 'PT Maju', date: '2026-08-01' },
+    { student: 'Siswa A', className: 'X-RPL.1', program: 'RPL', company: 'PT Lain', date: '2026-08-01' },
+    { student: 'Siswa A', className: 'X-RPL.1', program: 'RPL', company: 'PT Maju', date: '2026-09-01' }
+  ];
+  const withinRange = new Function(
+    extractFunction('isPklPlacementWithinDateRange_') + '; return isPklPlacementWithinDateRange_;'
+  )();
+  const isReferenced = new Function(
+    'getPresensiModuleRows_', 'isPklPlacementWithinDateRange_',
+    extractFunction('isPklPlacementReferencedByMonitoring_') + '; return isPklPlacementReferencedByMonitoring_;'
+  )((key) => key === 'hubin.monitorings' ? monitoring : [], withinRange);
+  const placement = {
+    student: 'Siswa A', className: 'X-RPL.1', program: 'RPL',
+    company: 'PT Maju', startDate: '2026-08-01', endDate: '2026-08-31'
+  };
+
+  assert.equal(isReferenced(placement), true);
+  assert.equal(isReferenced(Object.assign({}, placement, { student: 'Siswa C' })), false);
+  assert.equal(isReferenced(Object.assign({}, placement, { company: 'PT Lain' })), false);
+  assert.equal(isReferenced(Object.assign({}, placement, { startDate: '2026-08-02' })), false);
+  assert.equal(isReferenced(Object.assign({}, placement, { endDate: '2026-07-31' })), false);
+  assert.equal(isReferenced(Object.assign({}, placement, { student: '' })), false);
+});
