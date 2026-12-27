@@ -152,20 +152,20 @@ function billStatus(bill, payments) {
 }
 
 const TONES = {
-  'Aktif': 'bg-emerald-50 text-emerald-700',
-  'Lunas': 'bg-emerald-50 text-emerald-700',
-  'Terverifikasi': 'bg-emerald-50 text-emerald-700',
-  'Belum Dibayar': 'bg-amber-50 text-amber-700',
-  'Sebagian Dibayar': 'bg-blue-50 text-blue-700',
-  'Sebagian Dibayar · Terlambat': 'bg-rose-50 text-rose-700',
-  'Terlambat': 'bg-rose-50 text-rose-700',
-  'Menunggu Verifikasi': 'bg-amber-50 text-amber-700',
-  'Nonaktif': 'bg-slate-100 text-slate-600',
-  'Ditolak': 'bg-rose-50 text-rose-700'
+  'Aktif': 'badge rz-badge-soft',
+  'Lunas': 'badge rz-badge-soft',
+  'Terverifikasi': 'badge rz-badge-soft',
+  'Belum Dibayar': 'badge rz-badge-highlight',
+  'Sebagian Dibayar': 'badge rz-badge-outline',
+  'Sebagian Dibayar · Terlambat': 'badge rz-badge-coral',
+  'Terlambat': 'badge rz-badge-coral',
+  'Menunggu Verifikasi': 'badge rz-badge-highlight',
+  'Nonaktif': 'badge rz-badge-outline',
+  'Ditolak': 'badge rz-badge-coral'
 };
 
 function Status({ value }) {
-  return <span className={'inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold ' + (TONES[value] || 'bg-slate-100 text-slate-600')}>{value || '—'}</span>;
+  return <span className={'inline-flex whitespace-nowrap ' + (TONES[value] || 'badge rz-badge-outline')}>{value || '—'}</span>;
 }
 
 function StatCard({ label, value, helper, icon: Icon, tone = 'blue' }) {
