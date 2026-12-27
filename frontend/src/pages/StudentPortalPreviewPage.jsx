@@ -374,7 +374,7 @@ export default function StudentPortalPreviewPage() {
             <div className="mt-4 flex flex-wrap gap-2 text-xs">
               <span className="rounded-full bg-white/10 px-3 py-1.5">{studentClass}</span>
               <span className="rounded-full bg-white/10 px-3 py-1.5">NIS {studentNis}</span>
-              <span className="rounded-full bg-emerald-400/20 px-3 py-1.5 text-emerald-100">Status {activeStatus}</span>
+              <span className="badge rz-badge-soft rounded-full bg-emerald-400/20 px-3 py-1.5 text-emerald-100">Status {activeStatus}</span>
             </div>
           </div>
           <div className="flex h-20 w-20 shrink-0 items-center justify-center self-start rounded-3xl border border-white/15 bg-white/10 sm:h-24 sm:w-24">
@@ -567,7 +567,7 @@ export default function StudentPortalPreviewPage() {
           <div className="space-y-3">
             {announcements.map((item) => (
               <button type="button" key={item.id} onClick={() => setSelectedAnnouncement(item.id)} className={`block w-full rounded-xl border p-4 text-left transition ${selectedAnnouncement === item.id ? 'border-brand-300 bg-blue-50/60' : 'border-line hover:border-brand-200 hover:bg-canvas'}`}>
-                <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold"><span className="rounded-full bg-blue-100 px-2.5 py-1 text-brand-700">{item.category}</span><span className="text-muted">{item.date}</span></div>
+                <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold"><span className="badge rz-badge-soft rounded-full bg-blue-100 px-2.5 py-1 text-brand-700">{item.category}</span><span className="text-muted">{item.date}</span></div>
                 <p className="mt-2 text-sm font-semibold text-ink">{item.title}</p>
                 <p className="mt-1 text-xs leading-5 text-muted">{item.summary}</p>
               </button>
