@@ -3346,13 +3346,9 @@ function haversineMeters_(leftLat, leftLng, rightLat, rightLng) {
 
 function assertInsideSchoolFence_(data, config) {
   const fence = config.schoolFence || {};
-  const lat = Number(data.latitude);
-  const lng = Number(data.longitude);
+  const lat = requiredPresensiCoordinate_(data.latitude, -90, 90);
+  const lng = requiredPresensiCoordinate_(data.longitude, -180, 180);
   const accuracy = Number(data.accuracy);
-  if (!Number.isFinite(lat) || lat < -90 || lat > 90 ||
-      !Number.isFinite(lng) || lng < -180 || lng > 180) {
-    throw apiError_('LOCATION_REQUIRED', 'Koordinat GPS wajib valid untuk presensi.');
-  }
   const maxAccuracy = Number((config.rules || {}).pklGpsMaxAccuracy || 100);
   if (!Number.isFinite(accuracy) || accuracy <= 0 || accuracy > maxAccuracy) {
     throw apiError_('LOCATION_ACCURACY', 'Akurasi GPS belum mencukupi. Coba ambil lokasi di area terbuka.');
@@ -3429,14 +3425,10 @@ function submitPresensiQr_(data, user) {
   if (target === 'SISWA' || target === 'MAPEL' || target === 'GURU') {
     assertInsideSchoolFence_(data, attendanceConfig);
   } else if (target === 'DINAS') {
-    const latitude = Number(data.latitude);
-    const longitude = Number(data.longitude);
+    const latitude = requiredPresensiCoordinate_(data.latitude, -90, 90);
+    const longitude = requiredPresensiCoordinate_(data.longitude, -180, 180);
     const accuracy = Number(data.accuracy);
     const maxAccuracy = Number((attendanceConfig.rules || {}).pklGpsMaxAccuracy || 100);
-    if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90 ||
-        !Number.isFinite(longitude) || longitude < -180 || longitude > 180) {
-      throw apiError_('LOCATION_REQUIRED', 'Koordinat GPS untuk presensi dinas luar tidak valid.');
-    }
     if (!Number.isFinite(accuracy) || accuracy <= 0 || accuracy > maxAccuracy) {
       throw apiError_('LOCATION_ACCURACY', 'Akurasi GPS belum mencukupi untuk mencatat dinas luar.');
     }
