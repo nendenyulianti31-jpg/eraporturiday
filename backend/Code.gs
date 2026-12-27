@@ -4820,10 +4820,11 @@ function saveSIAKADRecord_(data, user) {
         throw apiError_('CONFLICT', 'Nama mitra DUDI masih digunakan penempatan atau lokasi PKL. Pertahankan nama mitra dan ubah status atau rincian lainnya.');
       }
       if (access.key === 'hubin.placements' &&
-          (String(previousRecord.nis || '').trim().toLowerCase() !== String(record.nis || '').trim().toLowerCase() ||
-           String(previousRecord.company || '').trim().toLowerCase() !== String(record.company || '').trim().toLowerCase()) &&
+          ['student', 'nis', 'className', 'program', 'company'].some(function (field) {
+            return String(previousRecord[field] || '').trim().toLowerCase() !== String(record[field] || '').trim().toLowerCase();
+          }) &&
           isPklPlacementReferencedByAttendance_(previousRecord)) {
-        throw apiError_('CONFLICT', 'Identitas siswa dan mitra pada penempatan ini sudah terikat dengan riwayat presensi PKL. Jangan ubah NIS atau mitra; perbarui status penempatan saja.');
+        throw apiError_('CONFLICT', 'Identitas siswa, kelas, program, NIS, dan mitra pada penempatan ini sudah terikat dengan riwayat presensi PKL. Pertahankan identitas tersebut; perbarui status penempatan saja.');
       }
       if (access.key === 'hubin.placements' &&
           (String(previousRecord.startDate || '') !== String(record.startDate || '') ||
