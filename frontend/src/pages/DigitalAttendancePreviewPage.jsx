@@ -145,12 +145,12 @@ function Metric({ label, value, helper, icon: Icon, tone = 'blue' }) {
     violet: 'bg-violet-50 text-violet-700'
   };
   return (
-    <div data-premium-reveal className="attendance-metric">
+    <div data-premium-reveal className="attendance-metric rz-kpi-card">
       <div className="flex items-start justify-between gap-3">
-        <p className="text-xs font-medium text-muted">{label}</p>
-        <span className={'attendance-metric-icon rounded-xl p-2 ' + tones[tone]}><Icon size={17}/></span>
+        <p className="rz-kpi-label text-xs font-medium text-muted">{label}</p>
+        <span className={'attendance-metric-icon rz-kpi-icon rounded-xl p-2 ' + tones[tone]}><Icon size={17}/></span>
       </div>
-      <p className="attendance-metric-value mt-3 text-2xl font-bold tabular-nums tracking-tight text-ink">{Number(value || 0).toLocaleString('id-ID')}</p>
+      <p className="attendance-metric-value rz-kpi-num mt-3 text-2xl font-bold tabular-nums tracking-tight text-ink">{Number(value || 0).toLocaleString('id-ID')}</p>
       <p className="mt-1 text-xs text-muted">{helper}</p>
     </div>
   );
