@@ -104,6 +104,7 @@ export default function WakaKurikulumPage() {
   const [scheduleAssignments, setScheduleAssignments] = useState([]);
   const [scheduleLoading, setScheduleLoading] = useState(false);
   const [scheduleSaving, setScheduleSaving] = useState(false);
+  const [attendanceRulesSaving, setAttendanceRulesSaving] = useState(false);
   const [reportProgress, setReportProgress] = useState([]);
   const [reportLoading, setReportLoading] = useState(false);
   const [reportError, setReportError] = useState('');
@@ -473,9 +474,15 @@ export default function WakaKurikulumPage() {
       notify('Periksa kembali angka toleransi, akurasi GPS, dan radius lokasi.');
       return;
     }
-    const result = await setAttendanceRules({ ...clean, qrRotationSeconds: 15 });
-    if (!result?.ok) return;
-    notify('Aturan presensi berhasil disimpan.');
+    if (attendanceRulesSaving) return;
+    setAttendanceRulesSaving(true);
+    try {
+      const result = await setAttendanceRules({ ...clean, qrRotationSeconds: 15 });
+      if (!result?.ok) return;
+      notify('Aturan presensi berhasil disimpan.');
+    } finally {
+      setAttendanceRulesSaving(false);
+    }
   }
 
   function renderAttendanceRules() {
@@ -492,7 +499,7 @@ export default function WakaKurikulumPage() {
         </div>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
           <p className="max-w-xl text-[10px] leading-5 text-muted">Penentuan terlambat: waktu scan melewati jam masuk ditambah toleransi. Contoh 07.00 + toleransi 10 menit, status terlambat mulai 07.11.</p>
-          <button type="submit" className="button-primary min-h-10">Simpan Aturan</button>
+          <button type="submit" disabled={attendanceRulesSaving} className="button-primary min-h-10">{attendanceRulesSaving ? 'Menyimpan…' : 'Simpan Aturan'}</button>
         </div>
         <p className="mt-3 rounded-lg bg-amber-50 p-3 text-[10px] leading-5 text-amber-800">Aturan presensi disimpan pada sistem dan digunakan lintas perangkat.</p>
       </form>
