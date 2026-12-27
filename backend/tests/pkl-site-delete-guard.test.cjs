@@ -24,7 +24,7 @@ test('PKL site deletion guard detects historical PKL attendance references', () 
     'getPresensiModuleRows_', 'apiError_',
     extractFunction('isPklSiteReferencedByAttendance_') + '; return isPklSiteReferencedByAttendance_;'
   )((key) => key === 'presensi.records' ? attendance : [],
-    (code, message) => { const error = new Error(message); error.code = code; throw error; });
+    (code, message) => Object.assign(new Error(message), { code }));
 
   assert.equal(isReferenced('site-1'), true);
   assert.equal(isReferenced('site-2'), false);
@@ -67,7 +67,7 @@ test('DUDI partner deletion guard detects historical placement and site referenc
     extractFunction('isPklPartnerReferenced_') + '; return isPklPartnerReferenced_;'
   )(
     (key) => key === 'hubin.placements' ? placements : key === 'presensi.pklSites' ? sites : [],
-    (code, message) => { const error = new Error(message); error.code = code; throw error; }
+    (code, message) => Object.assign(new Error(message), { code })
   );
   assert.equal(isReferenced('pt industri jaya'), true);
   assert.equal(isReferenced('CV Mitra Teknik'), true);
@@ -146,7 +146,7 @@ test('PKL student attendance reference rejects an empty student identity', () =>
   const isReferenced = new Function(
     'getPresensiModuleRows_', 'apiError_',
     extractFunction('isPklStudentReferencedByAttendance_') + '; return isPklStudentReferencedByAttendance_;'
-  )(() => [], (code, message) => { const error = new Error(message); error.code = code; throw error; });
+  )(() => [], (code, message) => Object.assign(new Error(message), { code }));
   assert.throws(() => isReferenced(''), (error) => error.code === 'DATA_INCONSISTENT');
 });
 
@@ -288,7 +288,7 @@ test('mentor assignment history referenced by monitoring cannot be reassigned or
     'getPresensiModuleRows_', 'apiError_', helper + '; return isHubinMentorAssignmentReferencedByMonitoring_;'
   )(
     (key) => key === 'hubin.monitorings' ? monitoring : [],
-    (code, message) => { const error = new Error(message); error.code = code; throw error; }
+    (code, message) => Object.assign(new Error(message), { code })
   );
   assert.equal(isReferenced(assignment), true);
   assert.equal(isReferenced(Object.assign({}, assignment, { className: 'XII TKR 1' })), false);
@@ -412,7 +412,7 @@ test('PKL placement monitoring reference matches identity and inclusive placemen
   )(
     (key) => key === 'hubin.monitorings' ? monitoring : [],
     withinRange,
-    (code, message) => { const error = new Error(message); error.code = code; throw error; }
+    (code, message) => Object.assign(new Error(message), { code })
   );
   const placement = {
     student: 'Siswa A', className: 'X-RPL.1', program: 'RPL',
@@ -477,7 +477,7 @@ test('PKL placement with incomplete identity still protects matching monitoring 
   )(
     (key) => key === 'hubin.monitorings' ? monitoring : [],
     withinRange,
-    (code, message) => { const error = new Error(message); error.code = code; throw error; }
+    (code, message) => Object.assign(new Error(message), { code })
   );
   const incompletePlacement = {
     student: 'Siswa A', className: 'X-RPL.1', program: 'RPL',
