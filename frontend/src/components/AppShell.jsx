@@ -159,9 +159,6 @@ const adminMenuGroups = [
   { label: 'Ringkasan', items: [
     { id: 'overview', label: 'Ringkasan', icon: LayoutDashboard }
   ] },
-  { label: 'Presensi Online', items: [
-    { id: 'previewPresensiPegawai', label: 'Presensi Online', icon: Fingerprint }
-  ] },
   { label: 'Administrasi', items: [
     { id: 'Jurusan', label: 'Jurusan', icon: GraduationCap },
     { id: 'Kelas', label: 'Kelas & Wali', icon: School },
@@ -192,7 +189,6 @@ const adminPreviewPaths = {
   previewGuruBK: '/guru-bk?module=pembinaan',
   previewSiswa: '/preview-siswa',
   previewPresensi: '/preview-presensi',
-  previewPresensiPegawai: '/presensi-online',
   previewPresensiMonitoring: '/presensi-monitoring',
   previewQrSiswa: '/presensi-siswa-piket'
 };
