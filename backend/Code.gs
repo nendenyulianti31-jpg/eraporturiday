@@ -6169,6 +6169,9 @@ function assertStudentClassChangeSafe_(studentId) {
     return String(payload.studentId || '') === String(studentId);
   });
   if (hasSiakadHistory) usedIn.push('DataSIAKAD (riwayat akademik SIAKAD)');
+  // Penempatan PKL mengikat NIS siswa ke program/kelas saat penugasan dibuat,
+  // meskipun siswa belum mengirim presensi pertama.
+  if (isPklStudentReferencedByPlacement_(studentId)) usedIn.push('Penempatan PKL');
   if (usedIn.length) {
     throw apiError_(
       'STUDENT_TRANSFER_REQUIRES_HISTORY',
