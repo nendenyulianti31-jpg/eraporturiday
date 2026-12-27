@@ -4387,6 +4387,37 @@ function listSIAKADRecords_(data, user) {
   return { moduleKey: access.key, records: records };
 }
 
+function validatePresensiRequestFields_(record) {
+  const allowedTypes = ['Izin', 'Sakit', 'Dispensasi', 'Verifikasi PKL'];
+  const type = String(record && record.type || '').trim();
+  if (allowedTypes.indexOf(type) === -1) {
+    throw apiError_('VALIDATION_ERROR', 'Jenis pengajuan presensi tidak valid.');
+  }
+  function validDate(value) {
+    const date = String(value || '').trim();
+    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) return false;
+    const parts = date.split('-').map(Number);
+    const parsed = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+    return parsed.getUTCFullYear() === parts[0] &&
+      parsed.getUTCMonth() === parts[1] - 1 && parsed.getUTCDate() === parts[2];
+  }
+  const dateFrom = String(record.dateFrom || '').trim();
+  const dateTo = String(record.dateTo || '').trim();
+  if (!validDate(dateFrom) || !validDate(dateTo) || dateTo < dateFrom) {
+    throw apiError_('VALIDATION_ERROR', 'Rentang tanggal pengajuan tidak valid.');
+  }
+  const reason = String(record.reason || '').trim();
+  if (reason.length < 5 || reason.length > 2000) {
+    throw apiError_('VALIDATION_ERROR', 'Alasan pengajuan harus berisi 5 sampai 2.000 karakter.');
+  }
+  record.type = type;
+  record.dateFrom = dateFrom;
+  record.dateTo = dateTo;
+  record.reason = reason;
+  record.attachmentName = String(record.attachmentName || '').trim().slice(0, 180);
+  return record;
+}
+
 function saveSIAKADRecord_(data, user) {
   const input = data.record;
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw apiError_('VALIDATION_ERROR', 'Data yang disimpan tidak valid.');
@@ -4453,6 +4484,10 @@ function saveSIAKADRecord_(data, user) {
       delete record.className;
     } else {
       throw apiError_('VALIDATION_ERROR', 'Identitas pengajuan harus Siswa atau Pegawai.');
+    }
+    validatePresensiRequestFields_(record);
+    if (String(record.type) === 'Verifikasi PKL' && !isGradeTwelveStudent_({ classId: record.classId })) {
+      throw apiError_('FORBIDDEN', 'Verifikasi PKL hanya tersedia untuk siswa kelas XII.');
     }
   }
   if (access.key === 'siswa.pklJournal' && roles.indexOf('SISWA') !== -1 && !isAdmin) {
@@ -5229,7 +5264,7 @@ function saveSIAKADRecord_(data, user) {
         });
         // Username mengikuti akun yang terautentikasi. Identitas subjek dan
         // cakupan pengajuan tetap immutable; perubahan username tidak memindahkan pemilik.
-        const immutableRequestFields = ['personType', 'personId', 'personName', 'nis', 'classId', 'className', 'type', 'date', 'createdAt', 'submittedAt', 'createdBy'];
+        const immutableRequestFields = ['personType', 'personId', 'personName', 'nis', 'classId', 'className', 'type', 'date', 'dateFrom', 'dateTo', 'createdAt', 'submittedAt', 'createdBy'];
         const changedIdentityOrScope = immutableRequestFields.some(function (field) {
           return Object.prototype.hasOwnProperty.call(record, field) &&
             JSON.stringify(record[field]) !== JSON.stringify(previousRequest[field]);
