@@ -1468,3 +1468,11 @@ table button:disabled {
   box-shadow: var(--rz-shadow-control);
 }
 .tab-morph-pill { background: var(--rz-brand); }
+
+
+/* Destructive confirmation icon keeps its semantic danger tone in dark mode. */
+.delete-dialog-icon {
+  border-color: color-mix(in srgb, var(--bs-danger) 22%, var(--bs-border-color));
+  background: var(--bs-danger-bg-subtle);
+  color: var(--bs-danger-text-emphasis);
+}
