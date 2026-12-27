@@ -287,3 +287,68 @@ Pemeriksaan ini membaca policy modul, dispatcher API, endpoint generik baca/simp
 - Hasil pencocokan policy dan endpoint dicatat pada branch Preview.
 - Tidak ada perubahan Production dan tidak ada deployment.
 - Audit ini statis; belum dapat menyatakan semua skenario runtime telah lulus tanpa pengujian dengan akun dan data uji tiap role.
+
+## Pemetaan rinci Tambah, Edit, dan Hapus efektif per kelompok modul
+
+Audit ini menelusuri urutan eksekusi `saveSIAKADRecord_` dan `deleteSIAKADRecord_`, bukan hanya daftar role pada policy. Policy generik memakai `write` untuk simpan dan hapus; maka tabel Tambah/Edit di atas tetap berarti role yang memiliki write, bukan ACL terpisah.
+
+### Hak Tambah dan Edit saat ini
+
+Untuk seluruh modul dalam tabel matriks, daftar role Tambah dan Edit **sama persis dengan daftar `write`**. Tidak ditemukan field ACL `create`, `update`, atau `delete` terpisah pada `SIAKAD_MODULE_ACCESS`.
+
+Perbedaan operasi baru diketahui setelah record ID dibentuk dan pencarian record dilakukan di dalam `withWriteLock_`:
+- ID yang belum ditemukan menghasilkan operasi CREATE/append.
+- ID yang sudah ditemukan menghasilkan operasi UPDATE/writeRecord.
+- Keduanya sudah dicatat berbeda pada audit log, tetapi pemeriksaan izin sebelumnya sama-sama `write`.
+
+Dengan demikian, role yang tercantum di kolom Tambah dan Edit pada matriks modul saat ini berhak mencoba kedua operasi tersebut, kecuali ada validasi khusus modul di dalam fungsi simpan. Validasi khusus itu membatasi isi/identitas/status, bukan menggantikan ACL create/update universal.
+
+### Hapus efektif: pengelompokan hasil pemeriksaan
+
+| Kategori | Modul | Hapus efektif saat ini |
+|---|---|---|
+| Hanya Admin | `stafftu.gtkProfiles`, `stafftu.applicants`, `stafftu.documents`, `stafftu.attendance`, `stafftu.assets`, `stafftu.roomBookings`, `stafftu.books`, `stafftu.letters`, `stafftu.tasks` | ADMIN |
+| Hanya Admin | `bendahara.finance`, `bendahara.payroll`, `kepalatu.workspace`, `kepalasekolah.documents`, `wakakur.agenda`, `wakakur.attendanceRules`, `wakasis.discipline`, `wakasis.extracurricular`, `wakasis.applicants` | ADMIN |
+| Hanya Admin | Semua modul `hubin.*`, semua modul `kaprog.*`, semua modul `bk.*` | ADMIN |
+| Hanya Admin | `presensi.records`, `presensi.sessions`, `presensi.config`, `presensi.pklSites`, `presensi.requests` | ADMIN |
+| Tidak dapat dihapus | `presensi.audit` | Semua role ditolak, termasuk ADMIN |
+| Admin atau role yang memiliki write | `stafftu.mutations` | ADMIN, STAF_TU |
+| Admin atau role yang memiliki write, dengan batas kepemilikan | `siswa.learningMaterials` | ADMIN; GURU_MAPEL hanya untuk materi miliknya sendiri |
+| Mengikuti policy write | Modul lain yang tidak masuk daftar proteksi histori di atas | Perlu pemeriksaan per modul dan scope record; tidak otomatis berarti bebas hapus |
+
+Catatan: kelompok "mengikuti policy write" harus dibaca bersama pengecekan scope Program Keahlian Kaprog dan pengecualian modul khusus. Daftar ini bukan izin baru; ini rangkuman perilaku fungsi hapus yang saat ini terpasang.
+
+### Temuan urutan validasi yang perlu diperhatikan
+
+1. `deleteSIAKADRecord_` memeriksa policy `write`, lalu menjalankan larangan permanen berdasarkan modul sebelum mengambil record di dalam lock.
+2. `presensi.requests`, `siswa.pklJournal`, dan `siswa.learningSubmissions` masuk `preserveHistoryModules`. Karena itu, role non-Admin ditolak sebelum kode yang tampak mengizinkan pemilik menghapus pengajuan/catatan sendiri dijalankan. Efektifnya: hanya ADMIN yang dapat menghapus record tersebut melalui endpoint generik.
+3. `siswa.learningMaterials` tidak masuk daftar proteksi permanen. Guru Mapel dapat menghapus hanya jika record dimiliki akun guru tersebut; scope penugasan dan Program Keahlian tetap harus dipertahankan.
+4. `hubin.monitorings` secara eksplisit menolak Guru Mapel menghapus riwayat monitoring, walaupun role Guru Mapel memiliki write untuk memperbarui monitoring.
+5. `presensi.audit` ditolak sebelum pencarian record, sehingga tidak dapat dihapus melalui endpoint ini oleh role mana pun.
+6. `presensi.records` dan `presensi.sessions` hanya dapat dihapus Admin. Petugas harus menggunakan alur koreksi atau penutupan sesi agar riwayat tetap tersimpan.
+7. Penghapusan modul `kaprog.*`, `hubin.placements`, dan `hubin.proposals` memeriksa `jurusanIds` Kaprog bila tidak ada role lain yang secara eksplisit memberikan akses lebih luas.
+
+### Validasi tambahan saat simpan
+
+- `presensi.requests`: pemilik hanya boleh membuat/memperbarui pengajuan miliknya; status keputusan dan metadata pemeriksa tidak dapat diubah oleh pemilik. Keputusan dilakukan melalui endpoint review khusus.
+- `stafftu.tasks`: Staf TU tidak dapat membuat tugas baru; hanya memperbarui progres dan catatan pada tugas yang telah diberikan. Kepala TU dapat membuat tugas berstatus Ditugaskan dan saat memeriksa hanya dapat mengubah status, bukan isi atau penanggung jawab.
+- `stafftu.applicants`: status Diterima tidak dapat ditetapkan melalui CRUD generik; harus melalui endpoint penerimaan final.
+- `siswa.learningMaterials`: Guru Mapel hanya dapat mengelola materi/tugas pada penugasan dan kelasnya sendiri.
+- `siswa.learningSubmissions`: Siswa hanya dapat mengirim untuk tugas yang dipublikasikan dan ditujukan ke kelasnya; identitas siswa ditentukan server.
+- `siswa.pklJournal`: identitas siswa ditentukan dari akun terautentikasi untuk role Siswa.
+- Modul `kaprog.*` dan modul Hubin tertentu memeriksa Program Keahlian dari data akun Kaprog.
+
+### Rekomendasi kebijakan sebelum perubahan ACL
+
+Jangan mengubah hak hapus pemilik pada `presensi.requests`, `siswa.pklJournal`, atau `siswa.learningSubmissions` hanya dengan memindahkan pemeriksaan kode. Perlu keputusan apakah sekolah memang menghendaki histori tersebut tidak dapat dihapus oleh pengguna, atau menghendaki mekanisme pembatalan/arsip oleh pemilik. Default aman saat ini adalah mempertahankan proteksi histori.
+
+Pemisahan create/update/delete nantinya harus:
+- menentukan keberadaan record di dalam lock;
+- memeriksa ACL aksi yang sesuai pada server;
+- mempertahankan validasi field, owner, scope jurusan/kelas/penugasan, status, dan proteksi histori;
+- menjaga log CREATE/UPDATE/DELETE;
+- menyediakan uji allow/deny langsung terhadap endpoint untuk seluruh 13 role dan akun multi-role.
+
+### Status pemetaan
+
+Temuan ini merupakan audit statis backend Preview. Belum ada perubahan `Code.gs`, belum ada perubahan UI, dan belum dilakukan deployment. Hasil ini belum menggantikan pengujian runtime dengan akun tiap role.
