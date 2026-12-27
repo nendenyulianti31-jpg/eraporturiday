@@ -77,7 +77,7 @@ function Status({ value }) {
       : ['Dibatalkan'].includes(value)
         ? 'bg-rose-50 text-rose-700'
         : 'bg-blue-50 text-blue-700';
-  return <span className={'inline-flex max-w-full rounded-full px-2.5 py-1 text-[10px] font-semibold ' + tone}>{value || '—'}</span>;
+  return <span className={'badge rz-badge-soft inline-flex max-w-full rounded-full px-2.5 py-1 text-[10px] font-semibold ' + tone}>{value || '—'}</span>;
 }
 
 function SortButton({ label, column, sort, onSort }) {
