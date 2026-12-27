@@ -218,6 +218,9 @@ export default function BendaharaPage() {
   const [payrollForm, setPayrollForm] = useState({ employeeId: '', employeeName: '', identity: '', identityType: '', position: '', period: currentMonth(), notes: '', jp: '0', allowances: [], arisan: false, jajan: '0' });
   const [pokjaComposerOpen, setPokjaComposerOpen] = useState(false);
   const [pokjaForm, setPokjaForm] = useState({ typeId: 'pokja-asts-asas', eventName: '', date: todayISO(), employeeName: '', duty: '', quantity: '1', rate: '0' });
+  const [actionDialog, setActionDialog] = useState(null);
+  const [actionForm, setActionForm] = useState({ note: '', method: 'Transfer bank', date: todayISO() });
+  const [actionBusy, setActionBusy] = useState(false);
 
   useEffect(() => {
     const dialogs = [...document.querySelectorAll('.modal-overlay [role="dialog"]')];
@@ -231,7 +234,8 @@ export default function BendaharaPage() {
     const onKeyDown = (event) => {
       if (event.key === 'Escape') {
         event.preventDefault();
-        if (payrollComposerOpen) setPayrollComposerOpen(false);
+        if (actionDialog && !actionBusy) setActionDialog(null);
+        else if (payrollComposerOpen) setPayrollComposerOpen(false);
         else if (pokjaComposerOpen) setPokjaComposerOpen(false);
         else if (detail) setDetail(null);
         return;
@@ -252,7 +256,7 @@ export default function BendaharaPage() {
       document.removeEventListener('keydown', onKeyDown);
       if (previousFocus?.isConnected) previousFocus.focus();
     };
-  }, [detail, payrollComposerOpen, pokjaComposerOpen]);
+  }, [detail, payrollComposerOpen, pokjaComposerOpen, actionDialog, actionBusy]);
 
   const calendarEvents = academicAgenda.map((item) => ({
     ...item,
@@ -652,16 +656,20 @@ export default function BendaharaPage() {
     notify('Gaji bulanan berhasil disimpan.');
   }
 
-  async function decideAttendance(row, decision) {
+  function openActionDialog(action, payload) {
+    setActionForm({ note: '', method: 'Transfer bank', date: todayISO() });
+    setActionDialog({ action, payload });
+  }
+
+  async function decideAttendance(row, decision, note = '') {
     const label = decision === 'LAYAK' ? 'Layak Dibayar' : 'Tidak Layak';
-    const note = window.prompt('Catatan verifikasi ' + row.employeeName + ' · ' + dateLabel(row.date) + ' (opsional):', '');
-    if (note === null) return;
     const result = await setAttendanceDecisions((current) => ({
       ...current,
       [row.key]: { decision, note: note.trim(), reviewedBy: 'Bendahara', reviewedAt: new Date().toISOString() }
     }));
-    if (!result?.ok) return;
+    if (!result?.ok) return false;
     notify('Status honor kehadiran berhasil disimpan: ' + label + '.');
+    return true;
   }
 
   function startPokjaComposer() {
@@ -694,28 +702,25 @@ export default function BendaharaPage() {
     notify('Pembayaran honor Pokja ditandai selesai.');
   }
 
-  async function markPayrollPaid(payroll) {
-    if (payroll.status === 'Sudah Dibayar') { notify('Penggajian ini sudah ditandai dibayar.'); return; }
-    const method = window.prompt('Metode pembayaran (Tunai / Transfer bank):', 'Transfer bank');
-    if (method === null) return;
-    const date = window.prompt('Tanggal pembayaran (YYYY-MM-DD):', todayISO());
-    if (date === null) return;
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { notify('Format tanggal harus YYYY-MM-DD.'); return; }
+  async function markPayrollPaid(payroll, method, date) {
+    if (payroll.status === 'Sudah Dibayar') { notify('Penggajian ini sudah ditandai dibayar.'); return false; }
+    if (!date || Number.isNaN(new Date(date + 'T00:00:00').getTime())) { notify('Pilih tanggal pembayaran yang valid.'); return false; }
     const result = await setPayrolls((current) => current.map((item) => item.id === payroll.id
-      ? { ...item, status: 'Sudah Dibayar', paymentDate: date, paymentMethod: method.trim() || 'Tunai' }
+      ? { ...item, status: 'Sudah Dibayar', paymentDate: date, paymentMethod: method }
       : item));
-    if (!result?.ok) return;
+    if (!result?.ok) return false;
     notify('Status penggajian ditandai sudah dibayar.');
+    return true;
   }
 
   async function markReceiptSigned(payroll) {
-    if (payroll.status !== 'Sudah Dibayar') { notify('Tanda terima baru dapat disahkan setelah pembayaran dilakukan.'); return; }
-    if (!window.confirm('Pastikan lembar tanda terima fisik sudah ditandatangani penerima dan dikembalikan. Tandai sudah diterima?')) return;
+    if (payroll.status !== 'Sudah Dibayar') { notify('Tanda terima baru dapat disahkan setelah pembayaran dilakukan.'); return false; }
     const result = await setPayrolls((current) => current.map((item) => item.id === payroll.id
       ? { ...item, receiptStatus: 'Sudah Ditandatangani', receiptSignedAt: todayISO() }
       : item));
-    if (!result?.ok) return;
+    if (!result?.ok) return false;
     notify('Status tanda terima diperbarui.');
+    return true;
   }
 
   function printPayrollDocument(payroll, kind = 'slip') {
@@ -826,7 +831,7 @@ export default function BendaharaPage() {
     setModal(null);
   }
 
-  async function decidePayment(payment, approved) {
+  async function decidePayment(payment, approved, rejectionReason = '') {
     if (!payment || payment.status !== 'Menunggu Verifikasi') {
       notify('Transaksi ini sudah pernah diproses.');
       setDetail(null);
@@ -838,7 +843,7 @@ export default function BendaharaPage() {
       setDetail(null);
       return;
     }
-    const reason = approved ? '' : (window.prompt('Alasan penolakan pembayaran:', 'Bukti atau referensi belum sesuai') || 'Bukti atau referensi belum sesuai');
+    const reason = approved ? '' : (rejectionReason.trim() || 'Bukti atau referensi belum sesuai');
     const paymentResult = await setPayments((current) => current.map((item) => item.id === payment.id
       ? { ...item, status: approved ? 'Terverifikasi' : 'Ditolak', decisionNote: reason, verifiedAt: approved ? todayISO() : '' }
       : item));
@@ -860,6 +865,19 @@ export default function BendaharaPage() {
       notify('Pembayaran ditolak. Tagihan tetap memiliki sisa yang harus dibayar.');
     }
     setDetail(null);
+  }
+
+  async function submitActionDialog() {
+    if (!actionDialog || actionBusy) return;
+    const { action, payload } = actionDialog;
+    setActionBusy(true);
+    let saved = false;
+    if (action === 'attendance') saved = await decideAttendance(payload.row, payload.decision, actionForm.note);
+    if (action === 'payroll') saved = await markPayrollPaid(payload, actionForm.method, actionForm.date);
+    if (action === 'receipt') saved = await markReceiptSigned(payload);
+    if (action === 'reject-payment') { await decidePayment(payload, false, actionForm.note); saved = true; }
+    setActionBusy(false);
+    if (saved) setActionDialog(null);
   }
 
   async function toggleHonorComponent(component) {
@@ -1034,7 +1052,7 @@ export default function BendaharaPage() {
             <td className="px-4 py-3 whitespace-nowrap">{item.period}</td><td className="px-4 py-3 tabular-nums">{item.teachingJp ?? item.lines.find((line) => line.componentId === 'mengajar')?.quantity ?? 0}</td>
             <td className="px-4 py-3 tabular-nums">{item.attendanceDays ?? item.lines.find((line) => line.componentId === 'kehadiran')?.quantity ?? 0}</td>
             <td className="px-4 py-3 tabular-nums">{money(item.earnings)}</td><td className="px-4 py-3 tabular-nums">{money(item.deductions)}</td><td className="px-4 py-3 font-bold tabular-nums">{money(item.net)}</td>
-            <td className="px-4 py-3"><Status value={item.status}/></td><td className="px-4 py-3"><div className="flex flex-wrap gap-1"><button type="button" onClick={() => printPayrollDocument(item, 'slip')} className="button-secondary min-h-8 gap-1 px-2 text-xs"><FileText size={13}/>Slip</button>{item.status !== 'Sudah Dibayar'&&<button type="button" onClick={() => markPayrollPaid(item)} className="button-primary min-h-8 px-2 text-xs">Bayar</button>}</div></td>
+            <td className="px-4 py-3"><Status value={item.status}/></td><td className="px-4 py-3"><div className="flex flex-wrap gap-1"><button type="button" onClick={() => printPayrollDocument(item, 'slip')} className="button-secondary min-h-8 gap-1 px-2 text-xs"><FileText size={13}/>Slip</button>{item.status !== 'Sudah Dibayar'&&<button type="button" onClick={() => openActionDialog('payroll', item)} className="button-primary min-h-8 px-2 text-xs">Bayar</button>}</div></td>
           </tr>)}</tbody></Table>{!filteredPayrolls.length && <Empty>Belum ada gaji bulanan yang disusun.</Empty>}
         </div>
       </div>
@@ -1061,7 +1079,7 @@ export default function BendaharaPage() {
             <td className="px-4 py-3"><Status value={item.status === 'HADIR' ? 'Hadir' : item.status === 'TERLAMBAT' ? 'Terlambat' : item.status}/></td>
             <td className="min-w-64 px-4 py-3 text-xs leading-5">{item.scheduleCount ? <><strong className="text-emerald-700">{item.scheduleCount} jadwal</strong><p className="text-muted">{item.scheduleSummary}</p></> : <span className="text-amber-700">Tidak ditemukan pada jadwal KBM hari ini</span>}</td>
             <td className="px-4 py-3"><Status value={item.decision === 'LAYAK' ? 'Layak Dibayar' : item.decision === 'TIDAK_LAYAK' ? 'Tidak Layak' : 'Perlu Verifikasi'}/>{item.reviewedBy && <p className="mt-1 text-[10px] text-muted">Oleh {item.reviewedBy}</p>}{item.note && <p className="mt-1 text-[10px] text-muted">{item.note}</p>}</td>
-            <td className="px-4 py-3"><div className="flex flex-wrap gap-1">{item.present && <><button type="button" onClick={() => decideAttendance(item, 'LAYAK')} className="button-primary min-h-8 px-2 text-xs">Layak</button><button type="button" onClick={() => decideAttendance(item, 'TIDAK_LAYAK')} className="button-secondary min-h-8 px-2 text-xs">Tidak</button></>}</div></td>
+            <td className="px-4 py-3"><div className="flex flex-wrap gap-1">{item.present && <><button type="button" onClick={() => openActionDialog('attendance', { row: item, decision: 'LAYAK' })} className="button-primary min-h-8 px-2 text-xs">Layak</button><button type="button" onClick={() => openActionDialog('attendance', { row: item, decision: 'TIDAK_LAYAK' })} className="button-secondary min-h-8 px-2 text-xs">Tidak</button></>}</div></td>
           </tr>)}</tbody></Table>
           {!selectedRows.length && <Empty>Tidak ada data presensi pegawai pada periode ini. Data akan muncul setelah presensi tercatat di menu Presensi Online.</Empty>}
       </div>
@@ -1112,7 +1130,7 @@ export default function BendaharaPage() {
       {moduleHeader('Tanda Terima Pengambilan Honor', null, null)}
       <div className="rounded-2xl border border-line bg-white p-4 shadow-sm">
         <div className="mb-3 flex flex-col gap-2 sm:flex-row">{searchBar('Cari nama pegawai atau periode...')}<select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="field-control min-h-10 sm:w-56"><option>Semua</option><option>Sudah Dibayar</option><option>Menunggu Pembayaran</option></select></div>
-        <Table><thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr>{['Pegawai', 'Periode', 'Jumlah diterima', 'Pembayaran', 'Status tanda tangan', 'Dokumen'].map((x) => <th key={x} className="px-4 py-3">{x}</th>)}</tr></thead><tbody className="divide-y divide-line">{filteredPayrolls.filter((item) => statusFilter === 'Semua' || item.status === statusFilter).map((item) => <tr key={item.id}><td className="px-4 py-3 font-semibold text-ink">{item.employeeName}<p className="text-[11px] font-normal text-muted">{item.identity || '—'}</p></td><td className="px-4 py-3">{item.period}</td><td className="px-4 py-3 font-bold tabular-nums">{money(item.net)}</td><td className="px-4 py-3"><Status value={item.status}/></td><td className="px-4 py-3"><Status value={item.receiptStatus || 'Belum Ditandatangani'}/></td><td className="px-4 py-3"><div className="flex flex-wrap gap-1"><button type="button" disabled={item.status !== 'Sudah Dibayar'} onClick={() => printPayrollDocument(item, 'receipt')} title={item.status !== 'Sudah Dibayar' ? 'Tandai pembayaran dilakukan terlebih dahulu' : 'Cetak tanda terima'} className="button-secondary min-h-8 gap-1 px-2 text-xs disabled:cursor-not-allowed disabled:opacity-40"><Printer size={13}/>Cetak lembar</button>{item.status === 'Sudah Dibayar' && item.receiptStatus !== 'Sudah Ditandatangani'&&<button type="button" onClick={() => markReceiptSigned(item)} className="button-primary min-h-8 px-2 text-xs">Tandai bertanda tangan</button>}</div></td></tr>)}</tbody></Table>{!filteredPayrolls.length && <Empty>Belum ada dokumen tanda terima. Susun penggajian terlebih dahulu.</Empty>}
+        <Table><thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr>{['Pegawai', 'Periode', 'Jumlah diterima', 'Pembayaran', 'Status tanda tangan', 'Dokumen'].map((x) => <th key={x} className="px-4 py-3">{x}</th>)}</tr></thead><tbody className="divide-y divide-line">{filteredPayrolls.filter((item) => statusFilter === 'Semua' || item.status === statusFilter).map((item) => <tr key={item.id}><td className="px-4 py-3 font-semibold text-ink">{item.employeeName}<p className="text-[11px] font-normal text-muted">{item.identity || '—'}</p></td><td className="px-4 py-3">{item.period}</td><td className="px-4 py-3 font-bold tabular-nums">{money(item.net)}</td><td className="px-4 py-3"><Status value={item.status}/></td><td className="px-4 py-3"><Status value={item.receiptStatus || 'Belum Ditandatangani'}/></td><td className="px-4 py-3"><div className="flex flex-wrap gap-1"><button type="button" disabled={item.status !== 'Sudah Dibayar'} onClick={() => printPayrollDocument(item, 'receipt')} title={item.status !== 'Sudah Dibayar' ? 'Tandai pembayaran dilakukan terlebih dahulu' : 'Cetak tanda terima'} className="button-secondary min-h-8 gap-1 px-2 text-xs disabled:cursor-not-allowed disabled:opacity-40"><Printer size={13}/>Cetak lembar</button>{item.status === 'Sudah Dibayar' && item.receiptStatus !== 'Sudah Ditandatangani'&&<button type="button" onClick={() => openActionDialog('receipt', item)} className="button-primary min-h-8 px-2 text-xs">Tandai bertanda tangan</button>}</div></td></tr>)}</tbody></Table>{!filteredPayrolls.length && <Empty>Belum ada dokumen tanda terima. Susun penggajian terlebih dahulu.</Empty>}
       </div>
       <div className="rounded-xl border border-line bg-slate-50 p-3 text-xs leading-5 text-muted">Lembar tanda terima baru dapat dicetak setelah pembayaran ditandai sudah dilakukan. Dokumen ditandatangani langsung oleh pegawai penerima, Bendahara, dan pejabat yang mengetahui. Tombol “Tandai bertanda tangan” hanya digunakan setelah dokumen fisik benar-benar dikembalikan.</div>
     </div>;
@@ -1173,7 +1191,7 @@ export default function BendaharaPage() {
       {moduleHeader('Verifikasi Pembayaran', 'Catat Pembayaran', () => createPayment(), Plus)}
       <div className="rounded-2xl border border-line bg-white p-4 shadow-sm">
         <div className="mb-3 flex flex-col gap-2 sm:flex-row">{searchBar('Cari siswa atau nomor referensi...')}<select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="field-control min-h-10 sm:w-56"><option>Semua</option><option>Menunggu Verifikasi</option><option>Terverifikasi</option><option>Ditolak</option></select><button type="button" onClick={() => exportCsv('transaksi-pembayaran-preview.csv', filteredPayments)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor</button></div>
-        <Table><thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr>{['Tanggal', 'Nama siswa', 'Pembayaran', 'Metode', 'Referensi', 'Nominal', 'Bukti', 'Status', 'Aksi'].map((x) => <th key={x} className="px-4 py-3">{x}</th>)}</tr></thead><tbody className="divide-y divide-line">{filteredPayments.map((item) => <tr key={item.id}><td className="px-4 py-3 whitespace-nowrap">{dateLabel(item.date)}</td><td className="px-4 py-3 font-semibold text-ink">{item.student}<p className="text-[11px] font-normal text-muted">{item.className}</p></td><td className="px-4 py-3">{item.item}</td><td className="px-4 py-3">{item.method}</td><td className="px-4 py-3 text-xs text-muted">{item.reference}</td><td className="px-4 py-3 font-semibold tabular-nums">{money(item.amount)}</td><td className="px-4 py-3 text-xs text-muted">{item.proofName || '—'}</td><td className="px-4 py-3"><Status value={item.status}/></td><td className="px-4 py-3"><div className="flex gap-1"><button type="button" onClick={() => setDetail(item)} className="icon-button" title="Detail"><Eye size={16}/></button>{item.status === 'Menunggu Verifikasi' && <><button type="button" onClick={() => decidePayment(item, true)} className="icon-button text-emerald-700" title="Setujui"><Check size={16}/></button><button type="button" onClick={() => decidePayment(item, false)} className="icon-button text-rose-700" title="Tolak"><XCircle size={16}/></button></>}</div></td></tr>)}</tbody></Table>{!filteredPayments.length && <Empty/>}
+        <Table><thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr>{['Tanggal', 'Nama siswa', 'Pembayaran', 'Metode', 'Referensi', 'Nominal', 'Bukti', 'Status', 'Aksi'].map((x) => <th key={x} className="px-4 py-3">{x}</th>)}</tr></thead><tbody className="divide-y divide-line">{filteredPayments.map((item) => <tr key={item.id}><td className="px-4 py-3 whitespace-nowrap">{dateLabel(item.date)}</td><td className="px-4 py-3 font-semibold text-ink">{item.student}<p className="text-[11px] font-normal text-muted">{item.className}</p></td><td className="px-4 py-3">{item.item}</td><td className="px-4 py-3">{item.method}</td><td className="px-4 py-3 text-xs text-muted">{item.reference}</td><td className="px-4 py-3 font-semibold tabular-nums">{money(item.amount)}</td><td className="px-4 py-3 text-xs text-muted">{item.proofName || '—'}</td><td className="px-4 py-3"><Status value={item.status}/></td><td className="px-4 py-3"><div className="flex gap-1"><button type="button" onClick={() => setDetail(item)} className="icon-button" title="Detail"><Eye size={16}/></button>{item.status === 'Menunggu Verifikasi' && <><button type="button" onClick={() => decidePayment(item, true)} className="icon-button text-emerald-700" title="Setujui"><Check size={16}/></button><button type="button" onClick={() => openActionDialog('reject-payment', item)} className="icon-button text-rose-700" title="Tolak"><XCircle size={16}/></button></>}</div></td></tr>)}</tbody></Table>{!filteredPayments.length && <Empty/>}
       </div>
     </div>;
   }
@@ -1223,7 +1241,7 @@ export default function BendaharaPage() {
       const billPayments = payments.filter((item) => item.billId === detail.id);
       return <div className="modal-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) close(); }}><section role="dialog" aria-modal="true" aria-labelledby="finance-detail-title" tabIndex={-1} className="modal-panel modal-panel-enter"><header className="modal-header"><div><h2 id="finance-detail-title" className="text-lg font-bold text-ink">Detail tagihan</h2><p className="mt-1 text-xs text-muted">{detail.id}</p></div><button type="button" onClick={close} className="icon-button" aria-label="Tutup">×</button></header><div className="modal-content space-y-3 text-sm"><p><span className="text-muted">Siswa: </span><strong>{detail.student} · {detail.nis}</strong></p><p><span className="text-muted">Kelas: </span><strong>{detail.className}</strong></p><p><span className="text-muted">Jenis tagihan: </span><strong>{detail.item}</strong></p><p><span className="text-muted">Periode: </span><strong>{detail.period}</strong></p><p><span className="text-muted">Jatuh tempo: </span><strong>{dateLabel(detail.dueDate)}</strong></p><p><span className="text-muted">Nominal: </span><strong>{money(detail.amount)}</strong></p><p><span className="text-muted">Sudah dibayar: </span><strong>{money(detail.paidAmount)}</strong></p><p><span className="text-muted">Sisa tagihan: </span><strong>{money(remainingAmount(detail))}</strong></p><Status value={billStatus(detail, payments)}/><div className="border-t border-line pt-3"><h3 className="mb-2 text-xs font-semibold text-ink">Riwayat transaksi</h3>{billPayments.length ? billPayments.map((item) => <div key={item.id} className="flex items-center justify-between gap-3 border-b border-line py-2 text-xs"><span>{dateLabel(item.date)} · {item.method}<span className="block text-muted">{item.id}</span></span><span className="text-right"><strong>{money(item.amount)}</strong><span className="block"><Status value={item.status}/></span></span></div>) : <p className="text-xs text-muted">Belum ada transaksi.</p>}</div></div><footer className="flex justify-end gap-2 border-t border-line px-5 py-4"><button type="button" onClick={close} className="button-secondary min-h-10">Tutup</button>{remainingAmount(detail) > 0 && <button type="button" onClick={() => { close(); createPayment(detail); }} className="button-primary min-h-10">Catat Pembayaran</button>}</footer></section></div>;
     }
-    return <div className="modal-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) close(); }}><section role="dialog" aria-modal="true" aria-labelledby="finance-detail-title" tabIndex={-1} className="modal-panel modal-panel-enter"><header className="modal-header"><div><h2 id="finance-detail-title" className="text-lg font-bold text-ink">Detail pembayaran</h2><p className="mt-1 text-xs text-muted">{detail.id}</p></div><button type="button" onClick={close} className="icon-button" aria-label="Tutup">×</button></header><div className="modal-content space-y-3 text-sm"><p><span className="text-muted">Siswa: </span><strong>{detail.student}</strong></p><p><span className="text-muted">Kelas: </span><strong>{detail.className}</strong></p><p><span className="text-muted">Tagihan: </span><strong>{detail.item}</strong></p><p><span className="text-muted">Tanggal: </span><strong>{dateLabel(detail.date)}</strong></p><p><span className="text-muted">Metode: </span><strong>{detail.method}</strong></p><p><span className="text-muted">Referensi: </span><strong>{detail.reference}</strong></p><p><span className="text-muted">Nominal: </span><strong>{money(detail.amount)}</strong></p><p><span className="text-muted">Bukti: </span><strong>{detail.proofName || 'Tidak ada lampiran'}</strong></p>{detail.decisionNote&&<p><span className="text-muted">Catatan keputusan: </span>{detail.decisionNote}</p>}<Status value={detail.status}/><div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">Pembayaran dicatat manual oleh Bendahara. Lampiran bukti pada formulir ini baru menyimpan nama berkas; unggahan file bukti belum diaktifkan.</div></div><footer className="flex justify-end gap-2 border-t border-line px-5 py-4"><button type="button" onClick={close} className="button-secondary min-h-10">Tutup</button>{detail.status === 'Menunggu Verifikasi' && <><button type="button" onClick={() => decidePayment(detail, false)} className="button-secondary min-h-10">Tolak</button><button type="button" onClick={() => decidePayment(detail, true)} className="button-primary min-h-10 gap-2"><Check size={15}/>Setujui</button></>}</footer></section></div>;
+    return <div className="modal-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) close(); }}><section role="dialog" aria-modal="true" aria-labelledby="finance-detail-title" tabIndex={-1} className="modal-panel modal-panel-enter"><header className="modal-header"><div><h2 id="finance-detail-title" className="text-lg font-bold text-ink">Detail pembayaran</h2><p className="mt-1 text-xs text-muted">{detail.id}</p></div><button type="button" onClick={close} className="icon-button" aria-label="Tutup">×</button></header><div className="modal-content space-y-3 text-sm"><p><span className="text-muted">Siswa: </span><strong>{detail.student}</strong></p><p><span className="text-muted">Kelas: </span><strong>{detail.className}</strong></p><p><span className="text-muted">Tagihan: </span><strong>{detail.item}</strong></p><p><span className="text-muted">Tanggal: </span><strong>{dateLabel(detail.date)}</strong></p><p><span className="text-muted">Metode: </span><strong>{detail.method}</strong></p><p><span className="text-muted">Referensi: </span><strong>{detail.reference}</strong></p><p><span className="text-muted">Nominal: </span><strong>{money(detail.amount)}</strong></p><p><span className="text-muted">Bukti: </span><strong>{detail.proofName || 'Tidak ada lampiran'}</strong></p>{detail.decisionNote&&<p><span className="text-muted">Catatan keputusan: </span>{detail.decisionNote}</p>}<Status value={detail.status}/><div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">Pembayaran dicatat manual oleh Bendahara. Lampiran bukti pada formulir ini baru menyimpan nama berkas; unggahan file bukti belum diaktifkan.</div></div><footer className="flex justify-end gap-2 border-t border-line px-5 py-4"><button type="button" onClick={close} className="button-secondary min-h-10">Tutup</button>{detail.status === 'Menunggu Verifikasi' && <><button type="button" onClick={() => openActionDialog('reject-payment', detail)} className="button-secondary min-h-10">Tolak</button><button type="button" onClick={() => decidePayment(detail, true)} className="button-primary min-h-10 gap-2"><Check size={15}/>Setujui</button></>}</footer></section></div>;
   }
 
   return (
@@ -1280,6 +1298,18 @@ export default function BendaharaPage() {
             </div>
           </div>
           <footer className="flex flex-wrap justify-end gap-2 border-t border-line px-5 py-4"><button type="button" onClick={() => setPayrollComposerOpen(false)} className="button-secondary min-h-10">Batal</button><button type="button" onClick={savePayroll} className="button-primary min-h-10 gap-2"><Check size={15}/>Simpan gaji bulanan</button></footer>
+        </section>
+      </div>}
+      {actionDialog && <div className="modal-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget && !actionBusy) setActionDialog(null); }}>
+        <section role="dialog" aria-modal="true" aria-labelledby="finance-action-title" tabIndex={-1} className="modal-panel modal-panel-enter w-full max-w-lg">
+          <header className="modal-header"><div><h2 id="finance-action-title" className="text-lg font-bold text-ink">{actionDialog.action === 'attendance' ? 'Verifikasi honor kehadiran' : actionDialog.action === 'payroll' ? 'Konfirmasi pembayaran gaji' : actionDialog.action === 'receipt' ? 'Konfirmasi tanda terima' : 'Alasan penolakan pembayaran'}</h2><p className="mt-1 text-xs text-muted">{actionDialog.action === 'attendance' ? actionDialog.payload.row.employeeName + ' · ' + dateLabel(actionDialog.payload.row.date) : actionDialog.action === 'payroll' ? actionDialog.payload.employeeName + ' · ' + actionDialog.payload.period : actionDialog.action === 'receipt' ? actionDialog.payload.employeeName : actionDialog.payload.student + ' · ' + actionDialog.payload.item}</p></div><button type="button" className="icon-button" disabled={actionBusy} onClick={() => setActionDialog(null)} aria-label="Tutup">×</button></header>
+          <div className="modal-content space-y-3">
+            {actionDialog.action === 'attendance' && <label className="block"><span className="form-label">Catatan verifikasi (opsional)</span><textarea rows={3} value={actionForm.note} onChange={(event) => setActionForm((current) => ({ ...current, note: event.target.value }))} className="field-control w-full resize-y" placeholder="Tambahkan catatan jika diperlukan…"/></label>}
+            {actionDialog.action === 'payroll' && <><label className="block"><span className="form-label">Metode pembayaran</span><select value={actionForm.method} onChange={(event) => setActionForm((current) => ({ ...current, method: event.target.value }))} className="field-control min-h-10 w-full"><option>Transfer bank</option><option>Tunai</option></select></label><label className="block"><span className="form-label">Tanggal pembayaran</span><input type="date" required value={actionForm.date} onChange={(event) => setActionForm((current) => ({ ...current, date: event.target.value }))} className="field-control min-h-10 w-full"/></label></>}
+            {actionDialog.action === 'receipt' && <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">Pastikan lembar tanda terima fisik sudah ditandatangani penerima dan dikembalikan sebelum mengesahkan statusnya.</p>}
+            {actionDialog.action === 'reject-payment' && <label className="block"><span className="form-label">Alasan penolakan</span><textarea rows={3} value={actionForm.note} onChange={(event) => setActionForm((current) => ({ ...current, note: event.target.value }))} className="field-control w-full resize-y" placeholder="Bukti atau referensi belum sesuai"/></label>}
+          </div>
+          <footer className="modal-footer"><button type="button" className="button-secondary" disabled={actionBusy} onClick={() => setActionDialog(null)}>Batal</button><button type="button" className="button-primary" disabled={actionBusy || (actionDialog.action === 'payroll' && !actionForm.date)} onClick={submitActionDialog}>{actionBusy ? 'Menyimpan…' : actionDialog.action === 'attendance' ? 'Simpan verifikasi' : actionDialog.action === 'payroll' ? 'Konfirmasi pembayaran' : actionDialog.action === 'receipt' ? 'Tandai sudah diterima' : 'Tolak pembayaran'}</button></footer>
         </section>
       </div>}
       {renderDetail()}
