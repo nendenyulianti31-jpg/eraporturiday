@@ -150,6 +150,12 @@ test('student NIS and master record cannot be changed or deleted after PKL atten
   assert.match(placement, /getPresensiModuleRows_\\('hubin\\.placements'\\)/);
   assert.match(placement, /placement\\.nis/);
 
+  const classGuardStart = source.indexOf('function assertStudentClassChangeSafe_(');
+  const classGuardEnd = source.indexOf('\\nfunction ', classGuardStart + 10);
+  const classGuard = source.slice(classGuardStart, classGuardEnd === -1 ? source.length : classGuardEnd);
+  assert.match(classGuard, /isPklStudentReferencedByPlacement_\\(studentId\\)/);
+  assert.match(classGuard, /usedIn\\.push\\('Penempatan PKL'\\)/);
+
   const updateStart = source.indexOf('function adminUpdateEntity_(');
   const updateEnd = source.indexOf('\\nfunction ', updateStart + 10);
   const update = source.slice(updateStart, updateEnd === -1 ? source.length : updateEnd);
