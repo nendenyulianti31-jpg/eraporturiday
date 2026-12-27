@@ -1065,14 +1065,14 @@ export default function AppShell() {
       />
       {user?.mustChangePassword && (
         <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-sm">
-          <form onSubmit={submitPasswordChange} className="rz-password-change-panel w-full max-w-md rounded-3xl bg-white p-6 shadow-menu sm:p-8">
+          <form onSubmit={submitPasswordChange} role="dialog" aria-modal="true" aria-labelledby="password-change-title" aria-describedby="password-change-description" className="rz-password-change-panel w-full max-w-md rounded-3xl bg-white p-6 shadow-menu sm:p-8">
             <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-50 text-brand-700"><LockKeyhole size={22} /></div>
-            <h2 className="mt-5 text-xl font-semibold tracking-tight text-ink">Perbarui password Anda</h2>
-            <p className="mt-2 text-sm leading-6 text-muted">Akun ini menggunakan password awal atau password sementara dari administrator. Buat password baru sebelum melanjutkan.</p>
+            <h2 id="password-change-title" className="mt-5 text-xl font-semibold tracking-tight text-ink">Perbarui password Anda</h2>
+            <p id="password-change-description" className="mt-2 text-sm leading-6 text-muted">Akun ini menggunakan password awal atau password sementara dari administrator. Buat password baru sebelum melanjutkan.</p>
             <div className="mt-5 space-y-3">
-              <div><label className="form-label">Password saat ini</label><input type="password" required autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} className="field-control form-control" /></div>
-              <div><label className="form-label">Password baru</label><input type="password" required minLength={10} autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} className="field-control" /><p className="mt-1 text-[11px] text-muted">Minimal 10 karakter.</p></div>
-              <div><label className="form-label">Ulangi password baru</label><input type="password" required minLength={10} autoComplete="new-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} className="field-control" /></div>
+              <div><label htmlFor="password-change-current" className="form-label">Password saat ini</label><input id="password-change-current" type="password" required autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} className="field-control form-control" /></div>
+              <div><label htmlFor="password-change-new" className="form-label">Password baru</label><input id="password-change-new" type="password" required minLength={10} autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} className="field-control" /><p className="mt-1 text-[11px] text-muted">Minimal 10 karakter.</p></div>
+              <div><label htmlFor="password-change-confirm" className="form-label">Ulangi password baru</label><input id="password-change-confirm" type="password" required minLength={10} autoComplete="new-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} className="field-control" /></div>
             </div>
             {passwordError && <p role="alert" className="alert alert--danger mt-4 rounded-xl bg-red-50 px-3 py-2 text-xs text-red-700">{passwordError}</p>}
             <button type="submit" disabled={passwordBusy} className="button-primary mt-5 w-full gap-2">{passwordBusy ? 'Menyimpan…' : 'Simpan password baru'}{!passwordBusy && <ShieldCheck size={16} />}</button>
