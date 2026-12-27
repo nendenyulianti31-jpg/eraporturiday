@@ -315,3 +315,18 @@ test('former mentor retains read access to owned monitoring history without reta
   // read rule; an earlier narrower filter must not discard former-mentor rows.
   assert.doesNotMatch(list, /roles\\.indexOf\\('GURU_MAPEL'\\) !== -1 && roles\\.indexOf\\('KAPROG'\\) !== -1[\\s\\S]*?access\\.key === 'hubin\\.monitorings'/);
 });
+
+
+test('account changes cannot orphan active Hubin assignments or legacy username references', () => {
+  const start = source.indexOf('function updateUser_(');
+  const end = source.indexOf('\\nfunction ', start + 10);
+  const update = source.slice(start, end === -1 ? source.length : end);
+  assert.match(update, /activeHubinMentorAssignments/);
+  assert.match(update, /disablingAccount \|\| removingTeacherRole/);
+  assert.match(update, /Cabut penugasan Hubin terlebih dahulu/);
+  assert.match(update, /legacyHubinIdentityReferences/);
+  assert.match(update, /hubin\\.mentorAssignments/);
+  assert.match(update, /hubin\\.monitorings/);
+  assert.match(update, /presensi\\.piketAssignments/);
+  assert.match(update, /Username tidak dapat diubah karena masih menjadi identitas/);
+});
