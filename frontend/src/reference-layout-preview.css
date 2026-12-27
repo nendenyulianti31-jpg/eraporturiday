@@ -109,7 +109,7 @@
   }
 
   .siakad-reference-main table thead th {
-    background: #F2F4F7;
+    background: var(--rz-table-head-bg, var(--rz-surface-muted));
   }
 
   .siakad-reference-main table tbody tr {
@@ -146,6 +146,22 @@
   .mobile-bottom-nav {
     box-shadow: 0 -4px 16px rgba(28, 31, 36, .045);
   }
+}
+
+
+/* Keep elevated surfaces and table headers legible when Reatoz dark mode is active. */
+html[data-bs-theme="dark"] .siakad-reference-main
+  :is([class*="rounded-2xl"][class*="border"][class*="bg-white"],
+      [class*="rounded-xl"][class*="border"][class*="bg-white"],
+      [class*="shadow-card"]) {
+  background-color: var(--rz-surface);
+  border-color: color-mix(in srgb, var(--rz-brand) 16%, var(--bs-border-color));
+  color: var(--bs-body-color);
+}
+
+html[data-bs-theme="dark"] .siakad-reference-main table thead th {
+  background: var(--rz-surface-muted);
+  color: var(--bs-body-color);
 }
 
 @media (prefers-reduced-motion: reduce) {
