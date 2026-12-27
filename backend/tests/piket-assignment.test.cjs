@@ -593,6 +593,19 @@ test('PKL leave verification is restricted to Hubin and student-owned requests',
 });
 
 
+test('PKL geofence radius uses a safe default and rejects invalid configuration', () => {
+  const getRadius = new Function(
+    'apiError_', extractFunction('getPresensiPklGeofenceRadius_') + '; return getPresensiPklGeofenceRadius_;'
+  )((code, message) => Object.assign(new Error(message), { code }));
+
+  assert.equal(getRadius({}), 120);
+  assert.equal(getRadius({ radius: '' }), 120);
+  assert.equal(getRadius({ radius: '250' }), 250);
+  for (const radius of [0, -1, 'not-a-number', 5001]) {
+    assert.throws(() => getRadius({ radius }), (error) => error.code === 'DATA_INCONSISTENT');
+  }
+});
+
 test('PKL GPS coordinates reject missing values instead of coercing them to zero', () => {
   const parseCoordinate = new Function(
     'apiError_', extractFunction('requiredPresensiCoordinate_') + '; return requiredPresensiCoordinate_;'
