@@ -2469,9 +2469,7 @@ function updateUser_(data, actor) {
       const moduleKey = String(row.moduleKey || '');
       if (['hubin.mentorAssignments', 'hubin.monitorings', 'presensi.piketAssignments'].indexOf(moduleKey) === -1) return false;
       const record = parseSIAKADPayload_(row);
-      const recordUserId = String(
-        moduleKey === 'hubin.monitorings' ? record.teacherUserId : record.teacherUserId
-      ).trim();
+      const recordUserId = String(record.teacherUserId || '').trim();
       const recordUsername = String(
         moduleKey === 'hubin.monitorings' ? record.teacherUsername : record.username
       ).trim().toLowerCase();
