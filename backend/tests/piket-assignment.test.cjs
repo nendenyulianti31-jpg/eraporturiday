@@ -251,11 +251,31 @@ test('assigned Guru Piket sees only their own active QR session; Admin and Waka 
     username: 'admin',
     roles: ['ADMIN']
   }), true);
-  assert.equal(isVisible(otherSession, {
+  const waka = {
     userId: 'wakakur-1',
     username: 'wakakur',
     roles: ['WAKA_KURIKULUM']
-  }), true);
+  };
+  assert.equal(isVisible(otherSession, waka), true);
+  assert.equal(isVisible({
+    ...ownSession,
+    target: 'GURU',
+    createdBy: 'admin-1'
+  }, waka), true, 'Waka Kurikulum must be able to reload active Guru/Pegawai QR sessions');
+  assert.equal(isVisible({
+    ...ownSession,
+    target: 'GURU',
+    createdBy: 'admin-1'
+  }, assignedTeacher), false, 'Guru Piket must not see staff QR sessions');
+  assert.equal(isVisible({
+    ...ownSession,
+    target: 'GURU',
+    createdBy: 'admin-1'
+  }, {
+    userId: 'admin-1',
+    username: 'admin',
+    roles: ['ADMIN']
+  }), true, 'Admin must be able to reload active staff QR sessions');
 });
 
 test('HARIAN and MASUK share a duplicate key for school attendance; MAPEL uses HADIR', () => {
