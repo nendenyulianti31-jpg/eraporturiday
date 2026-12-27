@@ -205,7 +205,6 @@ export default function TeacherPage() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const saveLock = useRef(false);
-  const finalizeLock = useRef(false);
   const gradesRequestRef = useRef(0);
   const tpRequestRef = useRef(0);
   const tpDefinitionDraftIdRef = useRef(0);
