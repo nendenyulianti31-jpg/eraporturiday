@@ -1267,23 +1267,23 @@ export default function AdminPage() {
               <div className="grid min-w-0 gap-3 sm:grid-cols-2">
                 <div className="min-w-0">
                   <label className="form-label">Nama sekolah</label>
-                  <input name="schoolName" required defaultValue={settings?.schoolName || 'SMK Tutwuri Handayani'} className="field-control"/>
+                  <input name="schoolName" required defaultValue={settings?.schoolName || 'SMK Tutwuri Handayani'} className="field-control form-control"/>
                 </div>
                 <div className="min-w-0">
                   <label className="form-label">Nama sistem</label>
-                  <input name="systemName" defaultValue={settings?.systemName || 'e-Rapor'} className="field-control"/>
+                  <input name="systemName" defaultValue={settings?.systemName || 'e-Rapor'} className="field-control form-control"/>
                 </div>
                 <div className="min-w-0">
                   <label className="form-label">Nama kepala sekolah</label>
-                  <input name="principalName" defaultValue={settings?.principalName || ''} className="field-control"/>
+                  <input name="principalName" defaultValue={settings?.principalName || ''} className="field-control form-control"/>
                 </div>
                 <div className="min-w-0">
                   <label className="form-label">Kota penandatanganan</label>
-                  <input name="city" defaultValue={settings?.city || ''} className="field-control"/>
+                  <input name="city" defaultValue={settings?.city || ''} className="field-control form-control"/>
                 </div>
                 <div className="min-w-0 sm:col-span-2">
                   <label className="form-label">Alamat sekolah</label>
-                  <textarea name="schoolAddress" rows={2} defaultValue={settings?.schoolAddress || ''} className="field-control"/>
+                  <textarea name="schoolAddress" rows={2} defaultValue={settings?.schoolAddress || ''} className="field-control form-control"/>
                 </div>
                 <div className="min-w-0">
                   <label className="form-label">Jenis identitas kepala sekolah</label>
@@ -1294,11 +1294,11 @@ export default function AdminPage() {
                 </div>
                 <div className="min-w-0">
                   <label className="form-label">Nomor identitas</label>
-                  <input name="principalId" defaultValue={settings?.principalId || settings?.principalNip || ''} className="field-control"/>
+                  <input name="principalId" defaultValue={settings?.principalId || settings?.principalNip || ''} className="field-control form-control"/>
                 </div>
                 <div className="min-w-0 sm:col-span-2">
                   <label className="form-label">Tanggal rapor</label>
-                  <input name="reportDate" type="date" defaultValue={settings?.reportDate || ''} className="field-control sm:max-w-xs"/>
+                  <input name="reportDate" type="date" defaultValue={settings?.reportDate || ''} className="field-control sm:max-w-xs form-control"/>
                 </div>
               </div>
             </section>
@@ -1353,12 +1353,12 @@ export default function AdminPage() {
               <div className="grid min-w-0 gap-3 sm:grid-cols-2">
                 <div className="min-w-0 sm:col-span-2">
                   <label className="form-label">Daftar tahun ajaran</label>
-                  <input name="academicYears" defaultValue={(settings?.academicYears || [activeYear]).join(', ')} className="field-control"/>
+                  <input name="academicYears" defaultValue={(settings?.academicYears || [activeYear]).join(', ')} className="field-control form-control"/>
                   <p className="mt-1 text-[10px] text-muted">Pisahkan dengan koma.</p>
                 </div>
                 <div className="min-w-0">
                   <label className="form-label">Tahun ajaran aktif</label>
-                  <input name="activeAcademicYear" required defaultValue={activeYear} className="field-control" placeholder="2026/2027"/>
+                  <input name="activeAcademicYear" required defaultValue={activeYear} className="field-control form-control" placeholder="2026/2027"/>
                 </div>
                 <div className="min-w-0">
                   <label className="form-label">Semester aktif</label>
@@ -1752,7 +1752,7 @@ export default function AdminPage() {
                     </label>
                     <label className="block">
                       <span className="form-label">{modal.idType || 'NIP'}</span>
-                      <input className="field-control" value={modal.idNumber || ''} maxLength={30} disabled={busy} placeholder="Masukkan nomor identitas" onChange={(event) => setModal((current) => ({ ...current, idNumber: event.target.value }))}/>
+                      <input className="field-control form-control" value={modal.idNumber || ''} maxLength={30} disabled={busy} placeholder="Masukkan nomor identitas" onChange={(event) => setModal((current) => ({ ...current, idNumber: event.target.value }))}/>
                     </label>
                     <p className="rounded-lg bg-brand-50 px-3 py-2 text-[11px] leading-5 text-brand-800">Data lama tetap digunakan. Simpan akan memperbarui profil guru yang sama dan otomatis berlaku pada semua kelas yang menggunakan akun wali kelas ini.</p>
                   </>
