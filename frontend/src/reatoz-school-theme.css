@@ -1180,3 +1180,21 @@ table button:disabled {
 .rz-toast-icon-error { background: var(--bs-danger-bg-subtle); color: var(--bs-danger-text-emphasis); }
 .rz-toast-icon-info { background: var(--bs-info-bg-subtle); color: var(--bs-info-text-emphasis); }
 .rz-toast-icon-loading { background: var(--rz-soft); color: var(--rz-brand); }
+
+/* Mini-calendar agenda source chips: semantic colors in light and dark themes. */
+.academic-calendar-mini .bg-blue-50 {
+  background: var(--bs-info-bg-subtle);
+  color: var(--bs-info-text-emphasis);
+}
+.academic-calendar-mini .bg-amber-50 {
+  background: var(--bs-warning-bg-subtle);
+  color: var(--bs-warning-text-emphasis);
+}
+.academic-calendar-mini .bg-emerald-50 {
+  background: var(--bs-success-bg-subtle);
+  color: var(--bs-success-text-emphasis);
+}
+.academic-calendar-mini .bg-brand-50 {
+  background: var(--rz-soft);
+  color: var(--rz-soft-fg);
+}
