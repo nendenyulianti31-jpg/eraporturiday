@@ -321,10 +321,10 @@ function dispatchAuthenticated_(action, data, user) {
       requireRole_(user, ['ADMIN', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'WALI_KELAS']);
       return reviewPresensiRequest_(data, user);
     case 'presensi.selfie.upload':
-      requireRole_(user, ['ADMIN', 'SISWA', 'WAKA_KURIKULUM']);
+      requireRole_(user, ['SISWA']);
       return uploadPresensiSelfie_(data, user);
     case 'presensi.pkl.submit':
-      requireRole_(user, ['ADMIN', 'SISWA', 'WAKA_KURIKULUM']);
+      requireRole_(user, ['SISWA']);
       return submitPklPresensi_(data, user);
     case 'schedule.save':
       requireRole_(user, ['ADMIN', 'WAKA_KURIKULUM']);
@@ -3591,18 +3591,24 @@ function submitManualPresensi_(data, user) {
   return savePresensiRecord_(record, user);
 }
 
+function getSelfPklStudent_(data, user) {
+  const roles = normalizeRoleList_(user && user.roles);
+  if (roles.indexOf('SISWA') === -1 || roles.indexOf('ADMIN') !== -1) {
+    throw apiError_('FORBIDDEN', 'Presensi PKL hanya dapat dilakukan melalui akun siswa yang bersangkutan.');
+  }
+  const student = getStudentRecordForAccount_(user);
+  if (!student) throw apiError_('NOT_FOUND', 'Data siswa untuk akun ini belum ditemukan.');
+  if (data && data.personId && String(data.personId) !== String(student.studentId)) {
+    throw apiError_('FORBIDDEN', 'Akun siswa hanya dapat melakukan presensi PKL untuk dirinya sendiri.');
+  }
+  if (!isGradeTwelveStudent_({ classId: student.classId })) {
+    throw apiError_('FORBIDDEN', 'Presensi PKL hanya tersedia untuk siswa kelas XII.');
+  }
+  return student;
+}
+
 function uploadPresensiSelfie_(data, user) {
-  const roles = normalizeRoleList_(user.roles);
-  const isStudentAccount = roles.indexOf('SISWA') !== -1 && roles.indexOf('ADMIN') === -1;
-  const student = isStudentAccount
-    ? getStudentRecordForAccount_(user)
-    : getRows_('Siswa').find(function (row) { return String(row.studentId) === String(data.personId || ''); });
-  if (!student || !isGradeTwelveStudent_({ classId: student.classId })) {
-    throw apiError_('FORBIDDEN', 'Selfie presensi PKL hanya dapat diunggah untuk siswa kelas XII yang teridentifikasi.');
-  }
-  if (isStudentAccount && String(data.personId || student.studentId) !== String(student.studentId)) {
-    throw apiError_('FORBIDDEN', 'Akun siswa hanya dapat mengunggah selfie untuk dirinya sendiri.');
-  }
+  const student = getSelfPklStudent_(data, user);
   const dataUrl = String(data.imageDataUrl || '');
   if (dataUrl.length > 1800000) throw apiError_('PAYLOAD_TOO_LARGE', 'Foto selfie maksimal 1,2 MB setelah kompresi.');
   const match = dataUrl.match(/^data:image\/(?:jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/);
@@ -3627,8 +3633,8 @@ function isGradeTwelveStudent_(person) {
 }
 
 function submitPklPresensi_(data, user) {
-  const person = getAttendancePerson_(data, user, 'PKL');
-  if (!isGradeTwelveStudent_(person)) throw apiError_('FORBIDDEN', 'Presensi PKL hanya tersedia untuk siswa kelas XII.');
+  const student = getSelfPklStudent_(data, user);
+  const person = getAttendancePerson_({ personId: student.studentId }, user, 'PKL');
   const siteId = requiredString_(data.siteId, 'Lokasi mitra', 160);
   const site = getPresensiModuleRows_('presensi.pklSites').find(function (row) {
     return String(row.id) === siteId && String(row.status || 'Aktif') === 'Aktif';
