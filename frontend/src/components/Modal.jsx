@@ -47,8 +47,8 @@ function FieldControl({ field, value, onChange, choices = [] }) {
   }
   if (field.type === 'checkbox') {
     return (
-      <label className="modal-checkbox-control flex items-center gap-3 rounded-xl border border-line px-3 py-3 text-sm text-ink">
-        <input type="checkbox" checked={Boolean(value)} onChange={(event) => onChange(event.target.checked)} className="h-4 w-4 rounded border-line text-brand-600 focus:ring-brand-500" />
+      <label className="rz-check-card modal-checkbox-control text-sm text-ink">
+        <input type="checkbox" checked={Boolean(value)} onChange={(event) => onChange(event.target.checked)} className="form-check-input h-4 w-4 rounded border-line text-brand-600 focus:ring-brand-500" />
         {field.label}
       </label>
     );
@@ -60,7 +60,7 @@ function FieldControl({ field, value, onChange, choices = [] }) {
         <p className="mb-2 text-xs font-semibold text-muted">{field.label}</p>
         <div className="grid gap-2 sm:grid-cols-2">
           {options.map((option) => (
-            <label key={option.value} className="flex items-center gap-2 text-sm text-ink">
+            <label key={option.value} className="rz-check-card flex items-center text-sm text-ink">
               <input type="checkbox" checked={selected.includes(option.value)} onChange={(event) => {
                 onChange(event.target.checked ? [...selected, option.value] : selected.filter((item) => item !== option.value));
               }} className="h-4 w-4 rounded border-line text-brand-600 focus:ring-brand-500" />
