@@ -261,3 +261,17 @@ Ini bukan bukti bahwa semua role dapat mencetak semua dokumen: data tetap dibata
 ### Batas bukti
 
 Temuan di atas berasal dari pembacaan source Preview. Belum ada request API dengan token role nyata, simulasi manipulasi state browser, atau uji cetak dokumen melalui browser. Karena itu statusnya **audit statis**, bukan bukti penetrasi/runtime. Belum ada perubahan pada `backend/Code.gs`, frontend, Production, atau deployment GAS.
+
+## Keputusan kebijakan sekolah untuk matriks enam tindakan (27 Desember 2026)
+
+Sekolah menyetujui kebijakan berikut sebagai target implementasi:
+
+- Admin tidak menggunakan Presensi Online dan tidak menjadi pemeriksa pengajuan presensi.
+- Kepala Sekolah hanya boleh melihat ringkasan payroll, tanpa rincian individual atau cetak slip.
+- Cetak surat hanya Kepala TU; cetak kuitansi hanya Bendahara; cetak rapor oleh Wali Kelas untuk kelas binaannya.
+- Ekspor data tersedia bagi semua role, tetapi hanya pada dataset dan field yang sudah boleh mereka lihat sesuai scope server. Ekspor tidak membuka data rahasia atau data role lain.
+- Tambah dan Edit wajib menjadi izin terpisah (create dan update), bukan satu hak write.
+
+### Implikasi terhadap temuan audit
+
+Kebijakan tersebut belum seluruhnya sesuai dengan backend saat ini. Admin masih muncul pada kebijakan/aksi Presensi; Kepala Sekolah masih ada di hak baca modul payroll; surat dan kuitansi belum memiliki endpoint cetak khusus dengan validasi server; dan simpan generik masih menggunakan write. Cetak rapor Wali Kelas telah memiliki pemeriksaan kelas binaan. Implementasi harus dilakukan di Preview, disertai tes negatif, sebelum ada persetujuan Production.
