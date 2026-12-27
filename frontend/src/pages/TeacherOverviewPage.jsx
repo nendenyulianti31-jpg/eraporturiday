@@ -93,7 +93,7 @@ export default function TeacherOverviewPage() {
 }
 function Metric({icon:Icon,label,value,numericValue,hint,tone}) {
  const styles={blue:'bg-blue-50 text-blue-700',gold:'bg-amber-50 text-amber-700',red:'bg-red-50 text-red-700',green:'bg-emerald-50 text-emerald-700'};
- return <section className="rounded-2xl border border-line bg-white p-4 shadow-card"><div className="flex items-start justify-between gap-2"><div><p className="text-xs text-muted">{label}</p><p className="mt-2 text-2xl font-semibold tabular-nums text-ink"><RollingNumber value={numericValue} fallback={value}/></p></div><span className={`flex h-10 w-10 items-center justify-center rounded-xl ${styles[tone]}`}><Icon size={19}/></span></div><p className="mt-2 truncate text-[11px] text-muted">{hint}</p></section>;
+ return <section className="rz-kpi-card rounded-2xl border border-line bg-white p-4 shadow-card"><div className="flex items-start justify-between gap-2"><div><p className="rz-kpi-label text-xs text-muted">{label}</p><p className="rz-kpi-num mt-2 text-2xl font-semibold tabular-nums text-ink"><RollingNumber value={numericValue} fallback={value}/></p></div><span className={`rz-kpi-icon flex h-10 w-10 items-center justify-center rounded-xl ${styles[tone]}`}><Icon size={19}/></span></div><p className="rz-card-sub mt-2 truncate text-[11px] text-muted">{hint}</p></section>;
 }
 
 function RollingNumber({value,fallback}) {
