@@ -5815,7 +5815,9 @@ function isHubinMentorAssignmentReferencedByMonitoring_(assignment) {
   const teacherUsername = String(assignment.username || '').trim().toLowerCase();
   const className = String(assignment.className || '').trim().toLowerCase();
   const program = String(assignment.program || '').trim().toUpperCase();
-  if ((!teacherUserId && !teacherUsername) || !className || !program) return false;
+  if ((!teacherUserId && !teacherUsername) || !className || !program) {
+    throw apiError_('DATA_INCONSISTENT', 'Identitas penugasan guru pembimbing PKL tidak lengkap untuk memeriksa riwayat monitoring. Lengkapi akun guru, kelas, dan program sebelum mengubah atau menghapus penugasan.');
+  }
   return getPresensiModuleRows_('hubin.monitorings').some(function (monitoring) {
     const monitoringTeacherId = String(monitoring.teacherUserId || '').trim();
     const monitoringTeacherUsername = String(monitoring.teacherUsername || '').trim().toLowerCase();
