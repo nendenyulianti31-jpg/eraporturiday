@@ -235,6 +235,40 @@ test('Admin hanya dapat membuat QR sekolah Siswa/Guru dan hanya menutup sesi tan
     (error) => error.code === 'FORBIDDEN');
 });
 
+test('Waka Kurikulum hanya dapat membuat dan menutup QR sekolah Siswa/Guru', () => {
+  const validate = createAdminQrSessionValidator();
+  for (const target of ['SISWA', 'GURU']) {
+    const record = {
+      id: 'WAKA-' + target, sessionId: 'WAKA-' + target, target, nonce: 'e'.repeat(32),
+      action: 'MASUK', status: 'AKTIF', classId: 'UNTRUSTED', subjectId: 'UNTRUSTED'
+    };
+    validate(record, null, { userId: 'WAKA-1' }, 'Waka Kurikulum');
+    assert.equal(record.target, target);
+    assert.equal(record.createdBy, 'WAKA-1');
+    assert.equal(record.classId, undefined);
+    assert.equal(record.subjectId, undefined);
+  }
+  for (const target of ['MAPEL', 'PKL', 'DINAS']) {
+    assert.throws(() => validate({
+      id: 'WAKA-X', sessionId: 'WAKA-X', target, nonce: 'f'.repeat(32),
+      action: 'MASUK', status: 'AKTIF'
+    }, null, { userId: 'WAKA-1' }, 'Waka Kurikulum'),
+    (error) => error.code === 'FORBIDDEN');
+  }
+  const previous = {
+    id: 'WAKA-CLOSE', sessionId: 'WAKA-CLOSE', target: 'GURU', nonce: 'a'.repeat(32),
+    action: 'PULANG', status: 'AKTIF', createdBy: 'ADMIN-1',
+    createdAt: '2026-12-27T00:00:00.000Z', expiresAt: Date.now() + 60000
+  };
+  const closing = { ...previous, status: 'DITUTUP', closedAt: 'client-value' };
+  validate(closing, { payloadJson: JSON.stringify(previous) }, { userId: 'WAKA-1' }, 'Waka Kurikulum');
+  assert.equal(closing.status, 'DITUTUP');
+  assert.equal(closing.closedAt, '2026-12-27T00:00:00.000Z');
+  assert.throws(() => validate({ ...previous, action: 'HACK', status: 'DITUTUP' },
+    { payloadJson: JSON.stringify(previous) }, { userId: 'WAKA-1' }, 'Waka Kurikulum'),
+    (error) => error.code === 'FORBIDDEN');
+});
+
 test('Admin hanya dapat memuat ulang sesi QR sekolah aktif untuk Siswa dan Guru/Pegawai', () => {
   const helpers = createScopedHelpers([]);
   const admin = { roles: ['ADMIN'], userId: 'A-1' };
@@ -276,6 +310,13 @@ test('Admin hanya dapat mengelola konfigurasi dan sesi QR, bukan data operasiona
       );
     }
   }
+});
+
+test('Waka Kurikulum QR session listing and save use school-only validation', () => {
+  const save = extractFunction('saveSIAKADRecord_');
+  const listing = extractFunction('listSIAKADRecords_');
+  assert.match(save, /access\.key === 'presensi\.sessions' && !isAdmin && roles\.indexOf\('WAKA_KURIKULUM'\) !== -1\)\s*\{\s*validateAdminPresensiQrSession_\(record, existing, user, 'Waka Kurikulum'\);/);
+  assert.match(listing, /roles\.indexOf\('WAKA_KURIKULUM'\) !== -1 && roles\.indexOf\('ADMIN'\) === -1 && access\.key === 'presensi\.sessions'/);
 });
 
 test('Admin QR session validation is enforced on save and delete is deny-by-default', () => {
