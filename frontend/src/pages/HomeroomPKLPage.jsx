@@ -311,7 +311,7 @@ export default function HomeroomPKLPage() {
           <section className="grid gap-3 rounded-2xl border border-line bg-white p-4 shadow-card sm:grid-cols-3 sm:p-5">
             <label className="block min-w-0 sm:col-span-1">
               <span className="form-label">Pilih kelas XII</span>
-              <select className="field-control" value={classId} onChange={(event) => setClassId(event.target.value)}>
+              <select className="field-control form-select" value={classId} onChange={(event) => setClassId(event.target.value)}>
                 {classes.map((item) => <option key={item.classId} value={item.classId}>{item.className} · {item.jurusan || 'Jurusan'}</option>)}
               </select>
             </label>
