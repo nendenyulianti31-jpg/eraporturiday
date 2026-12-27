@@ -397,3 +397,36 @@ test('PKL placement monitoring reference matches identity and inclusive placemen
   assert.equal(isReferenced(Object.assign({}, placement, { endDate: '2026-07-31' })), false);
   assert.equal(isReferenced(Object.assign({}, placement, { student: '' })), false);
 });
+
+test('student placement reference is resolved by unique student ID and NIS', () => {
+  const studentRows = [
+    { studentId: 'student-1', nis: 'NIS-001' }
+  ];
+  const placements = [
+    { nis: 'nis-001', status: 'Selesai' },
+    { nis: 'NIS-002', status: 'Berjalan' }
+  ];
+  const isReferenced = new Function(
+    'findUniqueEntityById_', 'getPresensiModuleRows_',
+    extractFunction('isPklStudentReferencedByPlacement_') + '; return isPklStudentReferencedByPlacement_;'
+  )((entity, id) => entity === 'Siswa' ? studentRows.find((row) => row.studentId === id) || null : null,
+    (key) => key === 'hubin.placements' ? placements : []);
+
+  assert.equal(isReferenced('student-1'), true);
+  assert.equal(isReferenced('student-unknown'), false);
+  assert.equal(isReferenced(''), false);
+});
+
+test('student master cannot change NIS or be deleted while linked to PKL placement', () => {
+  const updateStart = source.indexOf('function adminUpdateEntity_(');
+  const updateEnd = source.indexOf('\\nfunction ', updateStart + 10);
+  const update = source.slice(updateStart, updateEnd === -1 ? source.length : updateEnd);
+  assert.match(update, /entity === 'Siswa'[\\s\\S]*?isPklStudentReferencedByAttendance_\\(current\\.studentId\\) \\|\\| isPklStudentReferencedByPlacement_\\(current\\.studentId\\)/);
+  assert.match(update, /NIS siswa sudah terikat dengan data penempatan atau riwayat presensi PKL/);
+
+  const deleteStart = source.indexOf('function assertCanDeleteEntity_(');
+  const deleteEnd = source.indexOf('\\nfunction ', deleteStart + 10);
+  const deletion = source.slice(deleteStart, deleteEnd === -1 ? source.length : deleteEnd);
+  assert.match(deletion, /entity === 'Siswa'[\\s\\S]*?isPklStudentReferencedByAttendance_\\(id\\) \\|\\| isPklStudentReferencedByPlacement_\\(id\\)/);
+  assert.match(deletion, /Siswa masih memiliki data penempatan atau riwayat presensi PKL/);
+});
