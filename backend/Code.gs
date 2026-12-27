@@ -112,7 +112,7 @@ const SIAKAD_MODULE_ACCESS = Object.freeze({
   'siswa.learningMaterials': { read: ['ADMIN', 'SISWA', 'GURU_MAPEL'], write: ['ADMIN', 'GURU_MAPEL'], delete: ['ADMIN', 'GURU_MAPEL'] },
   'siswa.learningSubmissions': { read: ['ADMIN', 'SISWA', 'GURU_MAPEL'], write: ['ADMIN', 'SISWA'], delete: ['ADMIN'] },
   'presensi.config': { read: ['ADMIN', 'WAKA_KURIKULUM', 'KEPALA_SEKOLAH'], write: ['ADMIN', 'WAKA_KURIKULUM'] },
-  'presensi.sessions': { read: ['ADMIN', 'WAKA_KURIKULUM', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'KAPROG', 'WAKASEK_HUBIN', 'WAKA_KESISWAAN'], write: ['ADMIN', 'WAKA_KURIKULUM', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'KAPROG', 'WAKASEK_HUBIN', 'WAKA_KESISWAAN'] },
+  'presensi.sessions': { read: ['ADMIN', 'WAKA_KURIKULUM', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'KAPROG', 'WAKASEK_HUBIN', 'WAKA_KESISWAAN'], write: ['ADMIN', 'WAKA_KURIKULUM', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'KAPROG', 'WAKASEK_HUBIN', 'WAKA_KESISWAAN'], delete: [] },
   'presensi.piketAssignments': { read: ['WAKA_KURIKULUM', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'KAPROG', 'WAKASEK_HUBIN', 'WAKA_KESISWAAN'], write: ['WAKA_KURIKULUM'] },
   'presensi.pklSites': { read: ['SISWA', 'WAKA_KURIKULUM', 'WAKASEK_HUBIN', 'KAPROG'], write: ['WAKA_KURIKULUM', 'WAKASEK_HUBIN'], delete: ['WAKA_KURIKULUM', 'WAKASEK_HUBIN'] },
   'presensi.requests': { read: ['STAF_TU', 'KEPALA_TU', 'BENDAHARA', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'KAPROG', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'SISWA'], write: ['STAF_TU', 'KEPALA_TU', 'BENDAHARA', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'KAPROG', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'SISWA'], delete: [] },
@@ -5427,9 +5427,6 @@ function deleteSIAKADRecord_(data, user) {
   }
   if (access.key === 'presensi.sessions') {
     throw apiError_('FORBIDDEN', 'Sesi QR merupakan riwayat presensi dan tidak dapat dihapus. Gunakan aksi tutup sesi agar riwayat tetap tersimpan.');
-  }
-  if (false) {
-    throw apiError_('FORBIDDEN', 'Sesi QR merupakan riwayat presensi dan tidak dapat dihapus oleh role petugas. Gunakan aksi tutup sesi agar riwayat tetap tersimpan.');
   }
   // Profil GTK yang terhubung ke akun, riwayat penerimaan, dan arsip siswa
   // merupakan data induk/audit. Penghapusannya hanya boleh dilakukan Admin.
