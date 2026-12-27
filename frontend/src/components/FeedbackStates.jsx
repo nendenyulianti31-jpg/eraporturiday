@@ -9,7 +9,7 @@ export function LoadingState({
 }) {
   return (
     <section className={`flex flex-col items-center justify-center rz-well px-5 text-center ${compact ? 'min-h-36 py-7' : 'min-h-56 py-10'}`} role="status" aria-live="polite">
-      <LoaderCircle size={compact ? 22 : 28} className="animate-spin text-brand-600" aria-hidden="true"/>
+      <LoaderCircle size={compact ? 22 : 28} className="animate-spin text-brand-600 rz-feedback-spinner" aria-hidden="true"/>
       <p className="mt-3 text-sm font-semibold text-ink">{title}</p>
       {description && <p className="mt-1 max-w-md text-xs leading-5 text-muted">{description}</p>}
     </section>
@@ -43,10 +43,10 @@ export function ErrorState({
   return (
     <section className="rz-well p-5" role="alert">
       <div className="flex items-start gap-3">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-red-50 text-red-600"><AlertCircle size={19}/></span>
+        <span className="rz-feedback-error-icon flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"><AlertCircle size={19}/></span>
         <div className="min-w-0 flex-1">
           <h2 className="text-sm font-semibold text-ink">{title}</h2>
-          <p className="mt-1 break-words text-xs leading-5 text-red-700">{message}</p>
+          <p className="rz-feedback-error-message mt-1 break-words text-xs leading-5">{message}</p>
           {description && <p className="mt-1 text-xs leading-5 text-muted">{description}</p>}
           {onRetry && <button type="button" onClick={onRetry} className="button-secondary mt-3 min-h-9 gap-2 px-3 text-xs"><RefreshCw size={13}/>{retryLabel}</button>}
         </div>
@@ -61,7 +61,7 @@ export function SuccessMessage({ message, onDismiss }) {
     <div role="status" aria-live="polite" className="alert alert--success save-confirmation flex items-start gap-2 px-4 py-3 text-sm">
       <CheckCircle2 size={17} className="mt-0.5 shrink-0"/>
       <span className="min-w-0 flex-1">{message}</span>
-      {onDismiss && <button type="button" onClick={onDismiss} className="ml-2 shrink-0 rounded-md p-1 text-emerald-700 hover:bg-emerald-100" aria-label="Tutup pemberitahuan">×</button>}
+      {onDismiss && <button type="button" onClick={onDismiss} className="rz-feedback-success-dismiss ml-2 shrink-0 rounded-md p-1" aria-label="Tutup pemberitahuan">×</button>}
     </div>
   );
 }
