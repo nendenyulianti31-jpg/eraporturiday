@@ -4726,6 +4726,25 @@ function saveSIAKADRecord_(data, user) {
     if (Boolean(existing) !== isExistingAtStart) {
       throw apiError_('CONFLICT', 'Data berubah saat disimpan. Muat ulang data sebelum mencoba kembali.');
     }
+    if (existing && ['presensi.pklSites', 'hubin.partners', 'hubin.placements'].indexOf(access.key) !== -1) {
+      const previousRecord = parseSIAKADPayload_(existing);
+      if (access.key === 'presensi.pklSites' &&
+          String(previousRecord.name || '').trim().toLowerCase() !== String(record.name || '').trim().toLowerCase() &&
+          isPklSiteReferencedByAttendance_(record.id)) {
+        throw apiError_('CONFLICT', 'Nama lokasi PKL sudah tercatat pada riwayat presensi. Pertahankan nama lokasi dan ubah alamat atau statusnya saja.');
+      }
+      if (access.key === 'hubin.partners' &&
+          String(previousRecord.name || '').trim().toLowerCase() !== String(record.name || '').trim().toLowerCase() &&
+          isPklPartnerReferenced_(previousRecord.name)) {
+        throw apiError_('CONFLICT', 'Nama mitra DUDI masih digunakan penempatan atau lokasi PKL. Pertahankan nama mitra dan ubah status atau rincian lainnya.');
+      }
+      if (access.key === 'hubin.placements' &&
+          (String(previousRecord.nis || '').trim().toLowerCase() !== String(record.nis || '').trim().toLowerCase() ||
+           String(previousRecord.company || '').trim().toLowerCase() !== String(record.company || '').trim().toLowerCase()) &&
+          isPklPlacementReferencedByAttendance_(previousRecord)) {
+        throw apiError_('CONFLICT', 'Identitas siswa dan mitra pada penempatan ini sudah terikat dengan riwayat presensi PKL. Jangan ubah NIS atau mitra; perbarui status penempatan saja.');
+      }
+    }
     if (access.key === 'siswa.learningMaterials' && !isAdmin) {
       const previousMaterial = existing ? parseSIAKADPayload_(existing) : null;
       const incomingAttachment = record.attachment;
