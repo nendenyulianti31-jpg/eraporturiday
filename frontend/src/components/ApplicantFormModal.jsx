@@ -29,11 +29,11 @@ function InputField({ name, fields, values, update }) {
 
 function DocumentCard({ title, note, file, accept, checked, onFile, onChecked, hasCheckbox = true }) {
   const id = useId();
-  return <div className="min-w-0 rounded-xl border border-line bg-slate-50/70 p-3.5 sm:p-4">
-    <div className="flex items-start gap-2.5"><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white text-brand-700 shadow-sm"><FileText size={16}/></span><div className="min-w-0 flex-1"><p className="text-xs font-bold text-ink">{title}</p><p className="mt-0.5 text-[11px] leading-4 text-muted">{note}</p></div>{file?.name && <CheckCircle2 size={16} className="shrink-0 text-emerald-600"/>}</div>
-    {hasCheckbox && <label className="mt-3 flex min-h-9 cursor-pointer items-center gap-2.5 rounded-lg border border-line bg-white px-3 py-2 text-xs font-medium text-slate-700 rz-check-card"><input type="checkbox" checked={Boolean(checked)} onChange={e => onChecked(e.target.checked)} className="h-4 w-4 rounded border-line text-brand-600"/>Dokumen sudah diterima</label>}
+  return <div className="min-w-0 rounded-xl border border-line bg-slate-50/70 rz-spmb-document-card p-3.5 sm:p-4">
+    <div className="flex items-start gap-2.5"><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white rz-spmb-document-icon text-brand-700 shadow-sm"><FileText size={16}/></span><div className="min-w-0 flex-1"><p className="text-xs font-bold text-ink">{title}</p><p className="mt-0.5 text-[11px] leading-4 text-muted">{note}</p></div>{file?.name && <CheckCircle2 size={16} className="shrink-0 text-emerald-600"/>}</div>
+    {hasCheckbox && <label className="mt-3 flex min-h-9 cursor-pointer items-center gap-2.5 rounded-lg border border-line bg-white rz-spmb-document-check px-3 py-2 text-xs font-medium text-slate-700 rz-check-card"><input type="checkbox" checked={Boolean(checked)} onChange={e => onChecked(e.target.checked)} className="h-4 w-4 rounded border-line text-brand-600"/>Dokumen sudah diterima</label>}
     <input id={id} type="file" accept={accept} className="sr-only" onChange={e => onFile(e.target.files?.[0] || null)}/>
-    <label htmlFor={id} className="mt-3 flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-brand-700 hover:border-brand-400 hover:bg-brand-50/50"><Upload size={14}/>{file?.name ? 'Ganti berkas' : 'Pilih berkas'}</label>
+    <label htmlFor={id} className="mt-3 flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-slate-300 bg-white rz-spmb-document-upload px-3 py-2 text-xs font-semibold text-brand-700 hover:border-brand-400 hover:bg-brand-50/50"><Upload size={14}/>{file?.name ? 'Ganti berkas' : 'Pilih berkas'}</label>
     <p className={'mt-2 break-all text-[11px] leading-4 ' + (file?.name ? 'text-emerald-700' : 'text-muted')}>{file?.name || 'PDF, JPG, PNG, atau WebP · maksimal 500 KB'}</p>
   </div>;
 }
