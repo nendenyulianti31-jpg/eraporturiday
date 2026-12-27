@@ -254,3 +254,36 @@ test('PKL monitoring requires exactly one matching placement', () => {
   assert.match(save, /DATA_INCONSISTENT/);
   assert.match(save, /matchingPlacements\.length !== 1/);
 });
+
+
+test('mentor assignment history referenced by monitoring cannot be reassigned or deleted', () => {
+  const assignment = {
+    teacherUserId: 'teacher-7', username: 'guru.tujuh',
+    className: 'XII RPL 1', program: 'RPL'
+  };
+  const monitoring = [{
+    teacherUserId: 'teacher-7', teacherUsername: 'guru.tujuh',
+    className: 'xii rpl 1', program: 'rpl'
+  }];
+  const helperStart = source.indexOf('function isHubinMentorAssignmentReferencedByMonitoring_(');
+  const helperEnd = source.indexOf('\\nfunction ', helperStart + 10);
+  const helper = source.slice(helperStart, helperEnd === -1 ? source.length : helperEnd);
+  const isReferenced = new Function(
+    'getPresensiModuleRows_', helper + '; return isHubinMentorAssignmentReferencedByMonitoring_;'
+  )((key) => key === 'hubin.monitorings' ? monitoring : []);
+  assert.equal(isReferenced(assignment), true);
+  assert.equal(isReferenced(Object.assign({}, assignment, { className: 'XII TKR 1' })), false);
+  assert.equal(isReferenced(Object.assign({}, assignment, { teacherUserId: 'teacher-8' })), false);
+
+  const saveStart = source.indexOf('function saveSIAKADRecord_(');
+  const saveEnd = source.indexOf('\\nfunction ', saveStart + 10);
+  const save = source.slice(saveStart, saveEnd === -1 ? source.length : saveEnd);
+  assert.match(save, /assignmentIdentityChanged && isHubinMentorAssignmentReferencedByMonitoring_\\(previousAssignment\\)/);
+  assert.match(save, /Pertahankan penugasan lama dan buat penugasan baru/);
+
+  const deleteStart = source.indexOf('function deleteSIAKADRecord_(');
+  const deleteEnd = source.indexOf('\\nfunction ', deleteStart + 10);
+  const deletion = source.slice(deleteStart, deleteEnd === -1 ? source.length : deleteEnd);
+  assert.match(deletion, /access\.key === 'hubin\.mentorAssignments' && isHubinMentorAssignmentReferencedByMonitoring_\\(record\\)/);
+  assert.match(deletion, /Ubah status menjadi Dicabut/);
+});
