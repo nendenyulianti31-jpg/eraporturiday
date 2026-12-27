@@ -702,3 +702,41 @@ table tbody td {
 }
 .academic-calendar-mini .text-brand-700,
 .academic-calendar-mini .text-brand-600 { color: var(--rz-brand); }
+
+
+/* Main academic calendar: Reatoz surfaces and school palette, without layout changes. */
+.academic-calendar-page .bg-white { background: var(--rz-surface); }
+.academic-calendar-page .bg-slate-50,
+.academic-calendar-page .bg-slate-50\\/90 { background: var(--rz-surface-muted); }
+.academic-calendar-page .border-slate-100,
+.academic-calendar-page .border-slate-200 { border-color: var(--bs-border-color); }
+.academic-calendar-page .text-slate-900,
+.academic-calendar-page .text-slate-800,
+.academic-calendar-page .text-slate-700,
+.academic-calendar-page .text-slate-600 { color: var(--bs-body-color); }
+.academic-calendar-page .text-slate-500,
+.academic-calendar-page .text-slate-400 { color: var(--bs-secondary-color); }
+.academic-calendar-page .text-blue-700 { color: var(--rz-brand); }
+.academic-calendar-page .bg-slate-900 { background: var(--rz-brand); }
+.academic-calendar-page .hover\\:bg-slate-50:hover,
+.academic-calendar-page .hover\\:bg-slate-100:hover { background: var(--rz-row-hover); }
+.academic-calendar-page .ring-blue-200 { --tw-ring-color: color-mix(in srgb, var(--rz-brand) 28%, transparent); }
+.academic-calendar-page .bg-blue-50 { background: var(--rz-soft); }
+.academic-calendar-page .text-blue-700 { color: var(--rz-soft-fg); }
+.academic-calendar-page .bg-amber-50 { background: var(--bs-warning-bg-subtle); }
+.academic-calendar-page .text-amber-700,
+.academic-calendar-page .text-amber-800 { color: var(--bs-warning-text-emphasis); }
+.academic-calendar-page .bg-emerald-50 { background: var(--bs-success-bg-subtle); }
+.academic-calendar-page .text-emerald-800 { color: var(--bs-success-text-emphasis); }
+.academic-calendar-page .bg-rose-50 { background: var(--bs-danger-bg-subtle); }
+.academic-calendar-page .text-rose-800 { color: var(--bs-danger-text-emphasis); }
+.academic-calendar-page .border-rose-200 { border-color: color-mix(in srgb, var(--bs-danger) 28%, var(--bs-border-color)); }
+.academic-calendar-page input:focus,
+.academic-calendar-page select:focus,
+.academic-calendar-page textarea:focus,
+.academic-calendar-page button:focus-visible {
+  outline-color: var(--rz-brand-light);
+}
+.academic-calendar-page .text-slate-700,
+.academic-calendar-page .text-slate-600 { color: var(--bs-body-color); }
+.academic-calendar-page .text-slate-500 { color: var(--bs-secondary-color); }
