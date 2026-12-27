@@ -73,107 +73,107 @@ test('DUDI partner deletion guard detects historical placement and site referenc
 
 test('delete API protects PKL placements and DUDI partners with linked records', () => {
   const start = source.indexOf('function deleteSIAKADRecord_(');
-  const end = source.indexOf('\\nfunction ', start + 10);
+  const end = source.indexOf('\nfunction ', start + 10);
   const deletion = source.slice(start, end === -1 ? source.length : end);
-  assert.match(deletion, /access\\.key === 'hubin\\.placements' && isPklPlacementReferencedByAttendance_\\(record\\)/);
-  assert.match(deletion, /access\\.key === 'hubin\\.partners' && isPklPartnerReferenced_\\(record\\.name\\)/);
+  assert.match(deletion, /access\.key === 'hubin\.placements' && isPklPlacementReferencedByAttendance_\(record\)/);
+  assert.match(deletion, /access\.key === 'hubin\.partners' && isPklPartnerReferenced_\(record\.name\)/);
 });
 
 test('save API prevents changing PKL identities already referenced by attendance history', () => {
   const start = source.indexOf('function saveSIAKADRecord_(');
-  const end = source.indexOf('\\nfunction ', start + 10);
+  const end = source.indexOf('\nfunction ', start + 10);
   const save = source.slice(start, end === -1 ? source.length : end);
-  assert.match(save, /access\\.key === 'presensi\\.pklSites'[\\s\\S]*?isPklSiteReferencedByAttendance_\\(record\\.id\\)/);
-  assert.match(save, /access\\.key === 'hubin\\.partners'[\\s\\S]*?isPklPartnerReferenced_\\(previousRecord\\.name\\)/);
-  assert.match(save, /access\\.key === 'hubin\\.placements'[\\s\\S]*?isPklPlacementReferencedByAttendance_\\(previousRecord\\)/);
+  assert.match(save, /access\.key === 'presensi\.pklSites'[\s\S]*?isPklSiteReferencedByAttendance_\(record\.id\)/);
+  assert.match(save, /access\.key === 'hubin\.partners'[\s\S]*?isPklPartnerReferenced_\(previousRecord\.name\)/);
+  assert.match(save, /access\.key === 'hubin\.placements'[\s\S]*?isPklPlacementReferencedByAttendance_\(previousRecord\)/);
   assert.match(save, /\['student', 'nis', 'className', 'program', 'company'\]\.some\(function \(field\)/);
   assert.match(save, /Pertahankan identitas tersebut; perbarui status penempatan saja/);
 });
 
 test('PKL attendance write lock revalidates active placement, site and partner', () => {
   const start = source.indexOf('function savePresensiRecord_(');
-  const end = source.indexOf('\\nfunction ', start + 10);
+  const end = source.indexOf('\nfunction ', start + 10);
   const save = source.slice(start, end === -1 ? source.length : end);
   assert.match(save, /withWriteLock_\(function \(\) \{/);
-  assert.match(save, /getActivePklPlacementsForNis_\\(record\\.nis\\)/);
-  assert.match(save, /String\\(site\\.id \\|\\| ''\\) === String\\(record\\.siteId \\|\\| ''\\)/);
-  assert.match(save, /isActivePklPartnerCompany_\\(currentSite\\.name\\)/);
+  assert.match(save, /getActivePklPlacementsForNis_\(record\.nis\)/);
+  assert.match(save, /String\(site\.id \|\| ''\) === String\(record\.siteId \|\| ''\)/);
+  assert.match(save, /isActivePklPartnerCompany_\(currentSite\.name\)/);
   assert.match(save, /Penempatan, mitra, atau lokasi PKL berubah saat presensi diproses/);
 });
 
 test('PKL attendance snapshots geofence settings and rejects concurrent site changes', () => {
   const submitStart = source.indexOf('function submitPklPresensi_(');
-  const submitEnd = source.indexOf('\\nfunction ', submitStart + 10);
+  const submitEnd = source.indexOf('\nfunction ', submitStart + 10);
   const submit = source.slice(submitStart, submitEnd === -1 ? source.length : submitEnd);
   assert.match(submit, /siteLatitude: siteLat, siteLongitude: siteLng, siteGeofenceRadius: radius/);
   const saveStart = source.indexOf('function savePresensiRecord_(');
-  const saveEnd = source.indexOf('\\nfunction ', saveStart + 10);
+  const saveEnd = source.indexOf('\nfunction ', saveStart + 10);
   const save = source.slice(saveStart, saveEnd === -1 ? source.length : saveEnd);
-  assert.match(save, /Number\\(currentSite\\.latitude\\) === Number\\(record\\.siteLatitude\\)/);
-  assert.match(save, /Number\\(currentSite\\.longitude\\) === Number\\(record\\.siteLongitude\\)/);
-  assert.match(save, /currentRadius === Number\\(record\\.siteGeofenceRadius\\)/);
+  assert.match(save, /Number\(currentSite\.latitude\) === Number\(record\.siteLatitude\)/);
+  assert.match(save, /Number\(currentSite\.longitude\) === Number\(record\.siteLongitude\)/);
+  assert.match(save, /currentRadius === Number\(record\.siteGeofenceRadius\)/);
 });
 
 test('PKL attendance requires an active placement within its start and end dates', () => {
   const helperStart = source.indexOf('function isPklPlacementWithinDateRange_(');
-  const helperEnd = source.indexOf('\\nfunction ', helperStart + 10);
+  const helperEnd = source.indexOf('\nfunction ', helperStart + 10);
   const helper = source.slice(helperStart, helperEnd === -1 ? source.length : helperEnd);
   assert.match(helper, /startDate <= targetDate && targetDate <= endDate/);
   const submitStart = source.indexOf('function submitPklPresensi_(');
-  const submitEnd = source.indexOf('\\nfunction ', submitStart + 10);
+  const submitEnd = source.indexOf('\nfunction ', submitStart + 10);
   const submit = source.slice(submitStart, submitEnd === -1 ? source.length : submitEnd);
-  assert.match(submit, /isPklPlacementWithinDateRange_\\(activePlacements\\[0\\], date\\)/);
+  assert.match(submit, /isPklPlacementWithinDateRange_\(activePlacements\[0\], date\)/);
   const saveStart = source.indexOf('function savePresensiRecord_(');
-  const saveEnd = source.indexOf('\\nfunction ', saveStart + 10);
+  const saveEnd = source.indexOf('\nfunction ', saveStart + 10);
   const save = source.slice(saveStart, saveEnd === -1 ? source.length : saveEnd);
-  assert.match(save, /isPklPlacementWithinDateRange_\\(currentPlacement\\[0\\], record\\.date\\)/);
+  assert.match(save, /isPklPlacementWithinDateRange_\(currentPlacement\[0\], record\.date\)/);
 });
 
 test('PKL placement dates cannot be changed after attendance history exists', () => {
   const guard = source.slice(source.indexOf('function saveSIAKADRecord_('), source.indexOf('function ', source.indexOf('function saveSIAKADRecord_(') + 10));
-  assert.match(guard, /String\\(previousRecord\\.startDate \\|\\| ''\\) !== String\\(record\\.startDate \\|\\| ''\\)/);
-  assert.match(guard, /String\\(previousRecord\\.endDate \\|\\| ''\\) !== String\\(record\\.endDate \\|\\| ''\\)/);
-  assert.match(guard, /isPklPlacementReferencedByAttendance_\\(previousRecord\\)/);
+  assert.match(guard, /String\(previousRecord\.startDate \|\| ''\) !== String\(record\.startDate \|\| ''\)/);
+  assert.match(guard, /String\(previousRecord\.endDate \|\| ''\) !== String\(record\.endDate \|\| ''\)/);
+  assert.match(guard, /isPklPlacementReferencedByAttendance_\(previousRecord\)/);
   assert.match(guard, /Periode tanggal penempatan sudah memiliki riwayat presensi PKL/);
 });
 
 
 test('student NIS and master record cannot be changed or deleted after PKL attendance history exists', () => {
   const helperStart = source.indexOf('function isPklStudentReferencedByAttendance_(');
-  const helperEnd = source.indexOf('\\nfunction ', helperStart + 10);
+  const helperEnd = source.indexOf('\nfunction ', helperStart + 10);
   const helper = source.slice(helperStart, helperEnd === -1 ? source.length : helperEnd);
-  assert.match(helper, /record\\.target \\|\\| ''\\)\\.trim\\(\\)\\.toUpperCase\\(\\) === 'PKL'/);
-  assert.match(helper, /record\\.personId \\|\\| ''\\) === id/);
+  assert.match(helper, /record\.target \|\| ''\)\.trim\(\)\.toUpperCase\(\) === 'PKL'/);
+  assert.match(helper, /record\.personId \|\| ''\) === id/);
 
   const placementStart = source.indexOf('function isPklStudentReferencedByPlacement_(');
-  const placementEnd = source.indexOf('\\nfunction ', placementStart + 10);
+  const placementEnd = source.indexOf('\nfunction ', placementStart + 10);
   const placement = source.slice(placementStart, placementEnd === -1 ? source.length : placementEnd);
-  assert.match(placement, /findUniqueEntityById_\\('Siswa', id\\)/);
-  assert.match(placement, /getPresensiModuleRows_\\('hubin\\.placements'\\)/);
-  assert.match(placement, /placement\\.nis/);
+  assert.match(placement, /findUniqueEntityById_\('Siswa', id\)/);
+  assert.match(placement, /getPresensiModuleRows_\('hubin\.placements'\)/);
+  assert.match(placement, /placement\.nis/);
 
   const classGuardStart = source.indexOf('function assertStudentClassChangeSafe_(');
-  const classGuardEnd = source.indexOf('\\nfunction ', classGuardStart + 10);
+  const classGuardEnd = source.indexOf('\nfunction ', classGuardStart + 10);
   const classGuard = source.slice(classGuardStart, classGuardEnd === -1 ? source.length : classGuardEnd);
-  assert.match(classGuard, /isPklStudentReferencedByPlacement_\\(studentId\\)/);
-  assert.match(classGuard, /usedIn\\.push\\('Penempatan PKL'\\)/);
+  assert.match(classGuard, /isPklStudentReferencedByPlacement_\(studentId\)/);
+  assert.match(classGuard, /usedIn\.push\('Penempatan PKL'\)/);
 
   const updateStart = source.indexOf('function adminUpdateEntity_(');
-  const updateEnd = source.indexOf('\\nfunction ', updateStart + 10);
+  const updateEnd = source.indexOf('\nfunction ', updateStart + 10);
   const update = source.slice(updateStart, updateEnd === -1 ? source.length : updateEnd);
-  assert.match(update, /entity === 'Siswa'[\\s\\S]*?isPklStudentReferencedByAttendance_\\(current\\.studentId\\)/);
-  assert.match(update, /isPklStudentReferencedByPlacement_\\(current\\.studentId\\)/);\n  assert.match(update, /NIS siswa sudah terikat dengan data penempatan atau riwayat presensi PKL/);
+  assert.match(update, /entity === 'Siswa'[\s\S]*?isPklStudentReferencedByAttendance_\(current\.studentId\)/);
+  assert.match(update, /isPklStudentReferencedByPlacement_\(current\.studentId\)/);\n  assert.match(update, /NIS siswa sudah terikat dengan data penempatan atau riwayat presensi PKL/);
 
   const deleteStart = source.indexOf('function assertCanDeleteEntity_(');
-  const deleteEnd = source.indexOf('\\nfunction ', deleteStart + 10);
+  const deleteEnd = source.indexOf('\nfunction ', deleteStart + 10);
   const deletion = source.slice(deleteStart, deleteEnd === -1 ? source.length : deleteEnd);
-  assert.match(deletion, /entity === 'Siswa'[\\s\\S]*?isPklStudentReferencedByAttendance_\\(id\\)/);
+  assert.match(deletion, /entity === 'Siswa'[\s\S]*?isPklStudentReferencedByAttendance_\(id\)/);
   assert.match(deletion, /Siswa masih memiliki data penempatan atau riwayat presensi PKL/);
 });
 
 test('PKL monitoring updates are restricted to the existing record owner', () => {
   const start = source.indexOf('function saveSIAKADRecord_(');
-  const end = source.indexOf('\\nfunction ', start + 10);
+  const end = source.indexOf('\nfunction ', start + 10);
   const save = source.slice(start, end === -1 ? source.length : end);
   assert.match(save, /previousTeacherUserId/);
   assert.match(save, /previousTeacherUsername/);
@@ -192,10 +192,10 @@ test('PKL placement history referenced by monitoring cannot be edited or deleted
     company: 'pt industri jaya', date: '2026-03-15'
   }];
   const rangeStart = source.indexOf('function isPklPlacementWithinDateRange_(');
-  const rangeEnd = source.indexOf('\\nfunction ', rangeStart + 10);
+  const rangeEnd = source.indexOf('\nfunction ', rangeStart + 10);
   const rangeFn = source.slice(rangeStart, rangeEnd === -1 ? source.length : rangeEnd);
   const helperStart = source.indexOf('function isPklPlacementReferencedByMonitoring_(');
-  const helperEnd = source.indexOf('\\nfunction ', helperStart + 10);
+  const helperEnd = source.indexOf('\nfunction ', helperStart + 10);
   const helperFn = source.slice(helperStart, helperEnd === -1 ? source.length : helperEnd);
   const isReferenced = new Function('getPresensiModuleRows_', rangeFn + ';' + helperFn + '; return isPklPlacementReferencedByMonitoring_;')(
     (key) => key === 'hubin.monitorings' ? monitoring : []
@@ -205,25 +205,25 @@ test('PKL placement history referenced by monitoring cannot be edited or deleted
   assert.equal(isReferenced(Object.assign({}, placement, { endDate: '2026-03-01' })), false);
 
   const saveStart = source.indexOf('function saveSIAKADRecord_(');
-  const saveEnd = source.indexOf('\\nfunction ', saveStart + 10);
+  const saveEnd = source.indexOf('\nfunction ', saveStart + 10);
   const save = source.slice(saveStart, saveEnd === -1 ? source.length : saveEnd);
-  assert.match(save, /isPklPlacementReferencedByMonitoring_\\(previousRecord\\)/);
+  assert.match(save, /isPklPlacementReferencedByMonitoring_\(previousRecord\)/);
   assert.match(save, /Identitas atau periode penempatan sudah digunakan dalam riwayat monitoring PKL/);
 
   const deleteStart = source.indexOf('function deleteSIAKADRecord_(');
-  const deleteEnd = source.indexOf('\\nfunction ', deleteStart + 10);
+  const deleteEnd = source.indexOf('\nfunction ', deleteStart + 10);
   const deletion = source.slice(deleteStart, deleteEnd === -1 ? source.length : deleteEnd);
-  assert.match(deletion, /isPklPlacementReferencedByMonitoring_\\(record\\)/);
+  assert.match(deletion, /isPklPlacementReferencedByMonitoring_\(record\)/);
   assert.match(deletion, /Penempatan PKL sudah digunakan dalam riwayat monitoring/);
 });
 
 
 test('PKL monitoring requires exactly one matching placement', () => {
   const rangeStart = source.indexOf('function isPklPlacementWithinDateRange_(');
-  const rangeEnd = source.indexOf('\\nfunction ', rangeStart + 10);
+  const rangeEnd = source.indexOf('\nfunction ', rangeStart + 10);
   const rangeFn = source.slice(rangeStart, rangeEnd === -1 ? source.length : rangeEnd);
   const matchStart = source.indexOf('function getMatchingPklPlacementsForMonitoring_(');
-  const matchEnd = source.indexOf('\\nfunction ', matchStart + 10);
+  const matchEnd = source.indexOf('\nfunction ', matchStart + 10);
   const matchFn = source.slice(matchStart, matchEnd === -1 ? source.length : matchEnd);
   const rows = [
     { moduleKey: 'hubin.placements', payload: {
@@ -250,7 +250,7 @@ test('PKL monitoring requires exactly one matching placement', () => {
   assert.equal(findMatches(record, '2026-07-01').length, 0);
 
   const start = source.indexOf('function saveSIAKADRecord_(');
-  const end = source.indexOf('\\nfunction ', start + 10);
+  const end = source.indexOf('\nfunction ', start + 10);
   const save = source.slice(start, end === -1 ? source.length : end);
   assert.match(save, /matchingPlacements\.length > 1/);
   assert.match(save, /DATA_INCONSISTENT/);
@@ -268,7 +268,7 @@ test('mentor assignment history referenced by monitoring cannot be reassigned or
     className: 'xii rpl 1', program: 'rpl'
   }];
   const helperStart = source.indexOf('function isHubinMentorAssignmentReferencedByMonitoring_(');
-  const helperEnd = source.indexOf('\\nfunction ', helperStart + 10);
+  const helperEnd = source.indexOf('\nfunction ', helperStart + 10);
   const helper = source.slice(helperStart, helperEnd === -1 ? source.length : helperEnd);
   const isReferenced = new Function(
     'getPresensiModuleRows_', helper + '; return isHubinMentorAssignmentReferencedByMonitoring_;'
@@ -278,22 +278,22 @@ test('mentor assignment history referenced by monitoring cannot be reassigned or
   assert.equal(isReferenced(Object.assign({}, assignment, { teacherUserId: 'teacher-8' })), false);
 
   const saveStart = source.indexOf('function saveSIAKADRecord_(');
-  const saveEnd = source.indexOf('\\nfunction ', saveStart + 10);
+  const saveEnd = source.indexOf('\nfunction ', saveStart + 10);
   const save = source.slice(saveStart, saveEnd === -1 ? source.length : saveEnd);
-  assert.match(save, /assignmentIdentityChanged && isHubinMentorAssignmentReferencedByMonitoring_\\(previousAssignment\\)/);
+  assert.match(save, /assignmentIdentityChanged && isHubinMentorAssignmentReferencedByMonitoring_\(previousAssignment\)/);
   assert.match(save, /Pertahankan penugasan lama dan buat penugasan baru/);
 
   const deleteStart = source.indexOf('function deleteSIAKADRecord_(');
-  const deleteEnd = source.indexOf('\\nfunction ', deleteStart + 10);
+  const deleteEnd = source.indexOf('\nfunction ', deleteStart + 10);
   const deletion = source.slice(deleteStart, deleteEnd === -1 ? source.length : deleteEnd);
-  assert.match(deletion, /access\.key === 'hubin\.mentorAssignments' && isHubinMentorAssignmentReferencedByMonitoring_\\(record\\)/);
+  assert.match(deletion, /access\.key === 'hubin\.mentorAssignments' && isHubinMentorAssignmentReferencedByMonitoring_\(record\)/);
   assert.match(deletion, /Ubah status menjadi Dicabut/);
 });
 
 
 test('former mentor retains read access to owned monitoring history without retaining edit rights', () => {
   const helperStart = source.indexOf('function isHubinMonitoringOwnedByTeacher_(');
-  const helperEnd = source.indexOf('\\nfunction ', helperStart + 10);
+  const helperEnd = source.indexOf('\nfunction ', helperStart + 10);
   const helper = source.slice(helperStart, helperEnd === -1 ? source.length : helperEnd);
   const owns = new Function(helper + '; return isHubinMonitoringOwnedByTeacher_;')();
   const oldRecord = { teacherUserId: 'teacher-old', teacherUsername: 'old.mentor' };
@@ -303,43 +303,43 @@ test('former mentor retains read access to owned monitoring history without reta
   assert.equal(owns({ teacherUsername: '' }, 'new.mentor', 'teacher-new'), false);
 
   const listStart = source.indexOf('function listSIAKADRecords_(');
-  const listEnd = source.indexOf('\\nfunction ', listStart + 10);
+  const listEnd = source.indexOf('\nfunction ', listStart + 10);
   const list = source.slice(listStart, listEnd === -1 ? source.length : listEnd);
-  assert.match(list, /isHubinTeacherScopeMatch_\\(record, teacherScopes\\) \\|\\|\\s*isHubinMonitoringOwnedByTeacher_\\(record, teacherUsername, user\.userId\\)/);
+  assert.match(list, /isHubinTeacherScopeMatch_\(record, teacherScopes\) \|\|\s*isHubinMonitoringOwnedByTeacher_\(record, teacherUsername, user\.userId\)/);
 
   const saveStart = source.indexOf('function saveSIAKADRecord_(');
-  const saveEnd = source.indexOf('\\nfunction ', saveStart + 10);
+  const saveEnd = source.indexOf('\nfunction ', saveStart + 10);
   const save = source.slice(saveStart, saveEnd === -1 ? source.length : saveEnd);
-  assert.match(save, /Boolean\\(previousTeacherUsername\\) && previousTeacherUsername === teacherUsername/);
+  assert.match(save, /Boolean\(previousTeacherUsername\) && previousTeacherUsername === teacherUsername/);
   assert.match(save, /Guru hanya dapat memperbarui monitoring yang dibuat atau menjadi tanggung jawab akunnya sendiri/);
 
   // Combined Guru Mapel + Kaprog accounts must use the same historical-owner
   // read rule; an earlier narrower filter must not discard former-mentor rows.
-  assert.doesNotMatch(list, /roles\\.indexOf\\('GURU_MAPEL'\\) !== -1 && roles\\.indexOf\\('KAPROG'\\) !== -1[\\s\\S]*?access\\.key === 'hubin\\.monitorings'/);
+  assert.doesNotMatch(list, /roles\.indexOf\('GURU_MAPEL'\) !== -1 && roles\.indexOf\('KAPROG'\) !== -1[\s\S]*?access\.key === 'hubin\.monitorings'/);
 });
 
 
 test('account changes cannot orphan active Hubin assignments or legacy username references', () => {
   const start = source.indexOf('function updateUser_(');
-  const end = source.indexOf('\\nfunction ', start + 10);
+  const end = source.indexOf('\nfunction ', start + 10);
   const update = source.slice(start, end === -1 ? source.length : end);
   assert.match(update, /activeHubinMentorAssignments/);
   assert.match(update, /disablingAccount \|\| removingTeacherRole/);
   assert.match(update, /Cabut penugasan Hubin terlebih dahulu/);
   assert.match(update, /legacyHubinIdentityReferences/);
   assert.match(update, /String\(record\.teacherUserId \|\| ''\)\.trim\(\)/);
-  assert.match(update, /hubin\\.mentorAssignments/);
-  assert.match(update, /hubin\\.monitorings/);
-  assert.match(update, /presensi\\.piketAssignments/);
+  assert.match(update, /hubin\.mentorAssignments/);
+  assert.match(update, /hubin\.monitorings/);
+  assert.match(update, /presensi\.piketAssignments/);
   assert.match(update, /Username tidak dapat diubah karena masih menjadi identitas/);
 });
 
 test('PKL attendance write guard binds the attendance person ID to the matching master student NIS', () => {
   const start = source.indexOf('function savePresensiRecord_(');
-  const end = source.indexOf('\\nfunction ', start + 10);
+  const end = source.indexOf('\nfunction ', start + 10);
   const save = source.slice(start, end === -1 ? source.length : end);
-  assert.match(save, /findUniqueEntityById_\\('Siswa', record\\.personId\\)/);
-  assert.match(save, /pklStudent\\.nis \\|\\| ''\\)\\.trim\\(\\)\\.toLowerCase\\(\\) !== String\\(record\\.nis \\|\\| ''\\)/);
+  assert.match(save, /findUniqueEntityById_\('Siswa', record\.personId\)/);
+  assert.match(save, /pklStudent\.nis \|\| ''\)\.trim\(\)\.toLowerCase\(\) !== String\(record\.nis \|\| ''\)/);
   assert.match(save, /Identitas siswa dan NIS pada catatan presensi PKL tidak cocok dengan Master Siswa/);
 });
 
@@ -365,9 +365,9 @@ test('PKL placement guard prevents a student from holding two active placements'
 test('PKL placement save enforces a single active placement per student', () => {
   const start = source.indexOf("if (access.key === 'hubin.placements') {", source.indexOf('function saveSIAKADRecord_('));
   assert.notEqual(start, -1);
-  const end = source.indexOf("\\n    if (access.key === 'hubin.mentorAssignments')", start);
+  const end = source.indexOf("\n    if (access.key === 'hubin.mentorAssignments')", start);
   const placementValidation = source.slice(start, end);
-  assert.match(placementValidation, /placementStatus === 'Berjalan' && hasOtherActivePklPlacement_\\(nis, record\\.id\\)/);
+  assert.match(placementValidation, /placementStatus === 'Berjalan' && hasOtherActivePklPlacement_\(nis, record\.id\)/);
   assert.match(placementValidation, /Siswa sudah memiliki penempatan PKL yang sedang berjalan/);
 });
 
@@ -419,14 +419,14 @@ test('student placement reference is resolved by unique student ID and NIS', () 
 
 test('student master cannot change NIS or be deleted while linked to PKL placement', () => {
   const updateStart = source.indexOf('function adminUpdateEntity_(');
-  const updateEnd = source.indexOf('\\nfunction ', updateStart + 10);
+  const updateEnd = source.indexOf('\nfunction ', updateStart + 10);
   const update = source.slice(updateStart, updateEnd === -1 ? source.length : updateEnd);
-  assert.match(update, /entity === 'Siswa'[\\s\\S]*?isPklStudentReferencedByAttendance_\\(current\\.studentId\\) \\|\\| isPklStudentReferencedByPlacement_\\(current\\.studentId\\)/);
+  assert.match(update, /entity === 'Siswa'[\s\S]*?isPklStudentReferencedByAttendance_\(current\.studentId\) \|\| isPklStudentReferencedByPlacement_\(current\.studentId\)/);
   assert.match(update, /NIS siswa sudah terikat dengan data penempatan atau riwayat presensi PKL/);
 
   const deleteStart = source.indexOf('function assertCanDeleteEntity_(');
-  const deleteEnd = source.indexOf('\\nfunction ', deleteStart + 10);
+  const deleteEnd = source.indexOf('\nfunction ', deleteStart + 10);
   const deletion = source.slice(deleteStart, deleteEnd === -1 ? source.length : deleteEnd);
-  assert.match(deletion, /entity === 'Siswa'[\\s\\S]*?isPklStudentReferencedByAttendance_\\(id\\) \\|\\| isPklStudentReferencedByPlacement_\\(id\\)/);
+  assert.match(deletion, /entity === 'Siswa'[\s\S]*?isPklStudentReferencedByAttendance_\(id\) \|\| isPklStudentReferencedByPlacement_\(id\)/);
   assert.match(deletion, /Siswa masih memiliki data penempatan atau riwayat presensi PKL/);
 });
