@@ -194,13 +194,14 @@ function escapeHtml(value) {
 }
 
 export default function BendaharaPage() {
-  const { token } = useAuth();
+  const { token, user } = useAuth();
+  const isAdminPreview = (Array.isArray(user?.roles) ? user.roles : []).includes('ADMIN');
   const [searchParams, setSearchParams] = useSearchParams();
   const activeModule = searchParams.get('module') || '';
   const selected = useMemo(() => MODULES.find((item) => item.id === activeModule), [activeModule]);
   const { items: financeRows, setItems: setFinanceRows, status: financeStatus, error: financeError } = useSheetCollection('bendahara.finance', token);
   const { items: payrollRows, setItems: setPayrollRows, status: payrollStatus, error: payrollError } = useSheetCollection('bendahara.payroll', token);
-  const { items: attendanceEvents, status: attendanceStatus, error: attendanceError } = useSheetCollection('presensi.records', token);
+  const { items: attendanceEvents, status: attendanceStatus, error: attendanceError } = useSheetCollection('presensi.records', token, !isAdminPreview);
   const { items: academicAgenda, error: agendaError } = useSheetCollection('wakakur.agenda', token);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('Semua');
