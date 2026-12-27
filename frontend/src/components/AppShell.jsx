@@ -1126,7 +1126,7 @@ export default function AppShell() {
           </div>
           <div className="command-palette-meta">
             <h2 id="command-palette-title">{commandQuery ? 'Hasil pencarian' : 'Menu dan Aksi Cepat'}</h2>
-            <span>{filteredCommandItems.length} menu</span>
+            <span role="status" aria-live="polite" aria-atomic="true">{filteredCommandItems.length} menu ditemukan</span>
           </div>
           <div id="command-palette-results" role="listbox" aria-label="Hasil menu dan fitur" className="command-palette-results">
             {filteredCommandItems.length ? filteredCommandItems.map((item, index) => {
