@@ -67,7 +67,7 @@ export default function RoleAccessPage() {
           <p className="mt-3 text-base font-semibold text-ink">{user.fullName}</p>
           <p className="mt-0.5 text-xs text-muted">@{user.username}</p>
           <div className="mt-3 flex flex-wrap gap-2">
-            {roles.map((role) => <span key={role} className="rounded-full bg-brand-50 px-3 py-1.5 text-[11px] font-semibold text-brand-800">{USER_ROLE_LABELS[role] || role}</span>)}
+            {roles.map((role) => <span key={role} className="badge rz-badge-soft rounded-full bg-brand-50 px-3 py-1.5 text-[11px] font-semibold text-brand-800">{USER_ROLE_LABELS[role] || role}</span>)}
           </div>
         </section>
 
