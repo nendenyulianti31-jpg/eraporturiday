@@ -251,6 +251,7 @@ export default function AppShell() {
   const [commandActiveIndex, setCommandActiveIndex] = useState(0);
   const commandInputRef = useRef(null);
   const commandReturnFocusRef = useRef(null);
+  const passwordChangePanelRef = useRef(null);
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -259,6 +260,36 @@ export default function AppShell() {
   const location = useLocation();
   const navigate = useNavigate();
   const mainRef = useRef(null);
+
+  useEffect(() => {
+    if (!user?.mustChangePassword) return undefined;
+    const previous = document.activeElement;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const frame = window.requestAnimationFrame(() => {
+      passwordChangePanelRef.current?.querySelector('input:not([disabled])')?.focus();
+    });
+    const keepFocusInside = (event) => {
+      if (event.key !== 'Tab' || !passwordChangePanelRef.current) return;
+      const items = [...passwordChangePanelRef.current.querySelectorAll('input:not([disabled]), button:not([disabled]), select:not([disabled]), textarea:not([disabled]), [href], [tabindex]:not([tabindex="-1"])')]
+        .filter((item) => item.getClientRects().length > 0);
+      if (!items.length) { event.preventDefault(); return; }
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && (document.activeElement === first || !passwordChangePanelRef.current.contains(document.activeElement))) {
+        event.preventDefault(); last.focus();
+      } else if (!event.shiftKey && (document.activeElement === last || !passwordChangePanelRef.current.contains(document.activeElement))) {
+        event.preventDefault(); first.focus();
+      }
+    };
+    window.addEventListener('keydown', keepFocusInside);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener('keydown', keepFocusInside);
+      document.body.style.overflow = previousOverflow;
+      previous?.focus?.();
+    };
+  }, [user?.mustChangePassword]);
 
   useEffect(() => {
     const syncTheme = (event) => setThemeMode(event.detail || document.documentElement.getAttribute('data-bs-theme') || 'light');
@@ -1065,7 +1096,7 @@ export default function AppShell() {
       />
       {user?.mustChangePassword && (
         <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-sm">
-          <form onSubmit={submitPasswordChange} role="dialog" aria-modal="true" aria-labelledby="password-change-title" aria-describedby="password-change-description" className="rz-password-change-panel w-full max-w-md rounded-3xl bg-white p-6 shadow-menu sm:p-8">
+          <form ref={passwordChangePanelRef} onSubmit={submitPasswordChange} role="dialog" aria-modal="true" aria-labelledby="password-change-title" aria-describedby="password-change-description" className="rz-password-change-panel w-full max-w-md rounded-3xl bg-white p-6 shadow-menu sm:p-8">
             <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-50 text-brand-700"><LockKeyhole size={22} /></div>
             <h2 id="password-change-title" className="mt-5 text-xl font-semibold tracking-tight text-ink">Perbarui password Anda</h2>
             <p id="password-change-description" className="mt-2 text-sm leading-6 text-muted">Akun ini menggunakan password awal atau password sementara dari administrator. Buat password baru sebelum melanjutkan.</p>
