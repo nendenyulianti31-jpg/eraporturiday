@@ -126,11 +126,11 @@ function SubjectStatusModal({ row, onClose }) {
 
 function StatusBadge({ status }) {
   const styles = {
-    FINAL: 'bg-emerald-50 text-emerald-700',
-    DRAFT: 'bg-blue-50 text-blue-700',
-    NOT_STARTED: 'bg-amber-50 text-amber-800'
+    FINAL: 'badge rz-badge-soft',
+    DRAFT: 'badge rz-badge-outline',
+    NOT_STARTED: 'badge rz-badge-highlight'
   };
-  return <span className={'inline-flex rounded-full px-2.5 py-1 text-[10px] font-semibold ' + (styles[status] || styles.NOT_STARTED)}>
+  return <span className={'inline-flex whitespace-nowrap ' + (styles[status] || styles.NOT_STARTED)}>
     {status === 'FINAL' ? 'Final' : status === 'DRAFT' ? 'Draft' : 'Belum diinput'}
   </span>;
 }
@@ -393,7 +393,7 @@ export default function HomeroomCompletenessPage() {
                         </td>
                         <td data-label="Kelengkapan" className="px-3 py-3">
                           {isLoading ? <span className="text-muted">Memuat…</span> : row.reportError ? <span className="text-rose-700">Gagal dimuat</span> : row.reportLoaded && !row.subjects.length ? <span className="text-muted">Belum ada mapel</span> : (
-                            <span className={'inline-flex rounded-full px-2.5 py-1 text-[10px] font-semibold ' + (complete ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800')}>
+                            <span className={'inline-flex rounded-full px-2.5 py-1 text-[10px] font-semibold ' + (complete ? 'badge rz-badge-soft' : 'badge rz-badge-highlight')}>
                               {complete ? 'Lengkap' : row.pending.length + ' belum FINAL'}
                             </span>
                           )}
