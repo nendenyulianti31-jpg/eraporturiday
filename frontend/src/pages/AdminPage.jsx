@@ -762,30 +762,43 @@ export default function AdminPage() {
         img.onerror = () => reject(new Error('Gambar logo tidak valid.'));
         img.src = source;
       });
-      const scale = Math.min(1, 320 / Math.max(image.width, image.height));
-      const width = Math.max(1, Math.round(image.width * scale));
-      const height = Math.max(1, Math.round(image.height * scale));
-
-      // Pertahankan kanal alpha dari PNG/WebP. Jangan diratakan ke putih/JPEG,
-      // karena logo ini juga dipakai di header dan favicon.
+      // Nilai logo disimpan sebagai satu sel di Google Sheets, jadi hasil
+      // data URL perlu dijaga di bawah 44 KB (termasuk ruang untuk JSON).
+      // Turunkan kualitas dahulu, lalu dimensi bila logo masih terlalu kompleks.
+      // Seluruh proses mempertahankan alpha; tidak ada latar putih yang digambar.
       const canvas = document.createElement('canvas');
-      canvas.width = width;
-      canvas.height = height;
-      const context = canvas.getContext('2d');
+      const context = canvas.getContext('2d', { alpha: true });
       if (!context) throw new Error('Browser tidak dapat memproses logo.');
-      context.clearRect(0, 0, width, height);
-      context.drawImage(image, 0, 0, width, height);
       let encoded = '';
-      for (const quality of [0.92, 0.84, 0.76, 0.68, 0.60, 0.52, 0.44]) {
-        encoded = canvas.toDataURL('image/webp', quality);
-        if (!encoded.startsWith('data:image/webp,')) {
-          encoded = canvas.toDataURL('image/png');
-          break;
+      const maxDataUrlLength = 44000;
+      const maxDimensions = [320, 288, 256, 224, 192, 176, 160, 144, 128, 112, 96];
+      const qualities = [0.82, 0.72, 0.62, 0.54, 0.46, 0.38, 0.32, 0.26, 0.20];
+      for (const maxDimension of maxDimensions) {
+        const scale = Math.min(1, maxDimension / Math.max(image.width, image.height));
+        canvas.width = Math.max(1, Math.round(image.width * scale));
+        canvas.height = Math.max(1, Math.round(image.height * scale));
+        context.clearRect(0, 0, canvas.width, canvas.height);
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+
+        for (const quality of qualities) {
+          const candidate = canvas.toDataURL('image/webp', quality);
+          // Browser lama mungkin tidak mendukung WebP untuk canvas.
+          const result = candidate.startsWith('data:image/webp;base64,')
+            ? candidate
+            : canvas.toDataURL('image/png');
+          if (result.length <= maxDataUrlLength) {
+            encoded = result;
+            break;
+          }
+          // PNG tidak memiliki parameter kualitas; jika hasil PNG terlalu
+          // besar, lanjutkan ke dimensi yang lebih kecil.
+          if (!candidate.startsWith('data:image/webp;base64,')) break;
         }
-        if (encoded.length <= 44000) break;
+        if (encoded) break;
       }
-      if (!encoded || encoded.length > 48000) {
-        throw new Error('Logo transparan terlalu besar. Gunakan PNG/WebP dengan ukuran lebih kecil.');
+
+      if (!encoded) {
+        throw new Error('Logo belum bisa dipadatkan ke batas penyimpanan 44 KB. Coba unggah gambar dengan resolusi lebih rendah atau area transparan lebih sederhana.');
       }
       setLogoData(encoded);
       showNotice('Logo berhasil dimuat dengan transparansi tetap terjaga. Klik Simpan Pengaturan agar digunakan.');
