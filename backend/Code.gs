@@ -3716,6 +3716,27 @@ function getPresensiPklGeofenceRadius_(site) {
   return radius;
 }
 
+function validatePklSiteRecord_(record) {
+  const site = Object.assign({}, record || {});
+  site.name = requiredString_(site.name, 'Nama mitra PKL', 200).trim();
+  site.address = String(site.address || '').trim().slice(0, 500);
+  site.latitude = requiredPresensiCoordinate_(site.latitude, -90, 90);
+  site.longitude = requiredPresensiCoordinate_(site.longitude, -180, 180);
+  const rawRadius = site.radius;
+  const radius = rawRadius === null || rawRadius === undefined || String(rawRadius).trim() === ''
+    ? 120
+    : Number(rawRadius);
+  if (!Number.isFinite(radius) || radius < 20 || radius > 1000) {
+    throw apiError_('VALIDATION_ERROR', 'Radius geofence mitra harus antara 20 sampai 1.000 meter.');
+  }
+  site.radius = radius;
+  site.status = String(site.status || 'Aktif').trim();
+  if (['Aktif', 'Nonaktif'].indexOf(site.status) === -1) {
+    throw apiError_('VALIDATION_ERROR', 'Status lokasi mitra PKL tidak dikenal.');
+  }
+  return site;
+}
+
 function getActivePklPlacementsForNis_(nis) {
   const normalizedNis = String(nis || '').trim().toLowerCase();
   if (!normalizedNis) return [];
@@ -4850,6 +4871,31 @@ function saveSIAKADRecord_(data, user) {
       }).map(function (major) { return String(major.code || '').trim().toUpperCase(); });
       if (allowedCodes.indexOf(previousProgram) === -1) {
         throw apiError_('FORBIDDEN', 'Kaprog tidak dapat memperbarui data yang berada di luar Program Keahliannya.');
+      }
+    }
+    if (access.key === 'presensi.pklSites') {
+      const validatedSite = validatePklSiteRecord_(record);
+      Object.assign(record, validatedSite);
+      if (record.status === 'Aktif' && !isActivePklPartnerCompany_(record.name)) {
+        throw apiError_('VALIDATION_ERROR', 'Lokasi geofence aktif hanya dapat disimpan untuk mitra DUDI yang terdaftar satu kali dan berstatus Aktif.');
+      }
+    }
+    if (access.key === 'hubin.partners') {
+      record.name = requiredString_(record.name, 'Nama perusahaan / mitra', 200).trim();
+      record.sector = requiredString_(record.sector, 'Bidang industri', 160).trim();
+      record.contactPerson = requiredString_(record.contactPerson, 'Narahubung', 160).trim();
+      record.phone = requiredString_(record.phone, 'Nomor kontak', 40).trim();
+      record.address = requiredString_(record.address, 'Alamat mitra', 500).trim();
+      record.programs = requiredString_(record.programs, 'Bentuk kerja sama', 160).trim();
+      const partnerStatus = String(record.status || '').trim();
+      if (['Aktif', 'Perlu Perpanjangan', 'Tidak Aktif'].indexOf(partnerStatus) === -1) {
+        throw apiError_('VALIDATION_ERROR', 'Status mitra DUDI tidak dikenal.');
+      }
+      record.status = partnerStatus;
+      record.mouUntil = requiredString_(record.mouUntil, 'Masa berlaku kerja sama', 10);
+      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(record.mouUntil) ||
+          new Date(record.mouUntil + 'T00:00:00Z').toISOString().slice(0, 10) !== record.mouUntil) {
+        throw apiError_('VALIDATION_ERROR', 'Tanggal masa berlaku kerja sama tidak valid.');
       }
     }
     if (access.key === 'hubin.placements') {
