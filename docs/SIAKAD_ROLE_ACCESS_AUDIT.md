@@ -167,3 +167,61 @@ Pemeriksaan langsung terhadap `saveSIAKADRecord_`, `deleteSIAKADRecord_`, dan `g
 - Hak `delete` harus diperiksa secara eksplisit dan tetap mempertahankan semua guard kepemilikan, status, audit, serta Program Keahlian.
 - Persetujuan tetap menggunakan endpoint/alur keputusan spesifik; tidak boleh dibuka melalui izin `update` generik.
 - Belum ada perubahan pada `backend/Code.gs` dalam verifikasi ini. Belum ada perubahan perilaku aplikasi, database dummy, atau deployment GAS.
+
+
+## Inventaris cetak dan ekspor frontend — pemeriksaan statis
+
+Pemeriksaan dilakukan pada halaman frontend di branch `preview/role-access-audit`. Daftar di bawah adalah **fitur yang ditemukan pada source**, bukan pernyataan bahwa seluruh fitur telah diuji dengan akun role nyata.
+
+### Fitur ekspor CSV
+
+| Halaman / kelompok modul | Operasi yang ditemukan | Catatan keamanan yang perlu dipastikan |
+|---|---|---|
+| Admin | Unduh template impor siswa XLSX; unggah CSV/XLS/XLSX | Template bukan ekspor data siswa. Endpoint impor harus tetap memeriksa role Admin dan validasi kelas/kolom di backend. |
+| Pemantauan Presensi | Ekspor rekap presensi CSV | Data harus sudah dibatasi menurut cakupan role sebelum dikirim ke browser; filter periode di UI bukan kontrol akses. |
+| Bendahara | Ekspor payroll, verifikasi honor, slip gaji preview, tunggakan, kuitansi preview; cetak slip dan kuitansi | Pastikan data payroll hanya sesuai kewenangan; kuitansi wajib memvalidasi pembayaran di server, bukan hanya status/tombol UI. Beberapa nama file/aksi eksplisit bertanda preview. |
+| Bengkel/Lab | Ekspor inventaris, usulan pengadaan, POS/K3LH, perawatan, dan unit produksi | Data harus mengikuti izin modul Kaprog/role yang mengakses halaman. |
+| Guru BK | Ekspor catatan pembinaan, poin, dan rekomendasi peringatan | **Risiko sensitif:** pastikan kolom catatan konseling rahasia tidak pernah masuk ke koleksi ekspor atau respons API untuk role yang tidak berhak. |
+| Kepala TU | Ekspor laporan administrasi; cetak surat | Cetak surat di UI hanya ditampilkan untuk status Terbit pada jalur yang diperiksa. Karena render/cetak berlangsung di browser, status dan hak akses harus tetap diverifikasi saat data surat diambil. |
+| Operator Dapodik | Ekspor CSV dataset aktif | Periksa otorisasi backend dan pembatasan kolom; jangan menganggap filter tabel sebagai pembatas data. |
+| Staf TU | Ekspor data siswa/guru/GTK, rekap presensi, buku, tugas Kepala TU, dan dokumen siswa; cetak bulanan presensi | Hak ekspor perlu mengikuti hak baca modul terkait. Data identitas lengkap harus dibatasi sesuai fungsi administrasi. |
+| Waka Hubin | Ekspor MoU/PKS, administrasi PKL, sinkronisasi, usulan mitra, TeFa, penempatan PKL, job fair, BKK/tracer | Terapkan cakupan Program Keahlian/penugasan pada hasil yang relevan; ekspor tidak boleh memperluas cakupan dibanding tampilan baca. |
+| Waka Kesiswaan | Ekspor kedisiplinan, ekstrakurikuler, rekomendasi BK, dan PPDB/SPMB | Rekomendasi BK boleh sesuai kewenangan; catatan konseling pribadi tetap dikecualikan. |
+| Waka Kurikulum | Ekspor jadwal KBM dan pembagian jam mengajar | Data ekspor harus sesuai izin jadwal dan penugasan; tidak boleh mengubah hak tulis menjadi hak ekspor otomatis. |
+
+### Fitur cetak / dokumen
+
+| Halaman | Operasi | Catatan |
+|---|---|---|
+| Wali Kelas | Menyiapkan rapor kelas; pratinjau dan cetak; unduh DOCX | Jalur cetak rapor memakai data yang disiapkan untuk kelas. Backend harus tetap memastikan wali kelas hanya mengambil siswa kelas binaannya dan guru hanya data penugasan yang sah. |
+| Kepala TU | Cetak surat | UI memeriksa status Terbit pada jalur cetak yang ditemukan. Perlu pengujian akses langsung untuk surat Draft/menunggu tanda tangan. |
+| Staf TU | Cetak rekap presensi bulanan | Rekap harus dibatasi ke data administrasi yang boleh dilihat role tersebut. |
+| Bendahara | Cetak slip gaji dan kuitansi | Slip gaji dapat dicetak dari data payroll; kuitansi harus menolak transaksi yang belum lunas/tervalidasi. |
+| Komponen ReportPrint | Cetak rapor dan unduh DOCX | Tombol unduh DOCX dinonaktifkan jika nilai guru belum final; pemeriksaan finalisasi juga harus terjadi di backend saat payload rapor dibuat. |
+
+### Sifat implementasi yang terlihat
+
+- Banyak ekspor CSV dibuat di browser menggunakan `Blob`, `URL.createObjectURL`, dan `anchor.download`. Dengan demikian, fungsi ekspor itu sendiri bukan endpoint otorisasi; keamanan utamanya bergantung pada data yang sebelumnya diberikan backend kepada halaman.
+- Beberapa halaman menamai file sebagai `*-preview.csv` atau menampilkan notifikasi bahwa file dibuat dari data preview. Itu tidak boleh dihitung sebagai fitur produksi yang telah selesai.
+- Cetak surat dan slip/kuitansi membangun dokumen di browser. Karena itu, kontrol UI saja tidak cukup: endpoint pembaca data harus memeriksa role, status dokumen/transaksi, dan cakupan record sebelum payload dikirim.
+- `frontend/src/pages/TeacherPage.jsx` memiliki template impor nilai XLSX; ini adalah impor, bukan hak ekspor nilai.
+- `frontend/src/pages/AdminPage.jsx` memiliki template impor siswa XLSX; ini juga bukan ekspor data siswa.
+
+### Pemeriksaan backend yang menyertai inventaris
+
+Pada `backend/Code.gs`, daftar data SIAKAD melalui `listSIAKADRecords_` (sekitar baris 3839 pada snapshot yang diperiksa). Kebijakan `bendahara.finance` dan `bendahara.payroll` memberikan hak baca kepada Admin, Bendahara, dan Kepala Sekolah, sedangkan hak tulis hanya Admin dan Bendahara. Endpoint khusus `bendaharaListStudents_` dan `bendaharaListGtk_` (sekitar baris 2547 dan 2567) merupakan jalur daftar identitas terbatas. Ini menunjukkan bahwa akses ringkasan keuangan dan akses daftar identitas tidak boleh disamakan.
+
+Fungsi `getTeacherStudentReport_` (sekitar baris 8379) memanggil pemeriksaan penugasan guru sebelum membangun data rapor. Jalur laporan Wali Kelas dan pratinjau Guru juga memiliki pemeriksaan kelas/penugasan yang telah dicatat pada bagian audit sebelumnya.
+
+### Risiko yang tetap terbuka dan tes negatif yang diperlukan
+
+1. **BK:** uji ekspor poin/rekomendasi oleh Waka Kesiswaan dan pastikan catatan konseling rahasia tidak ikut terbawa; uji akses langsung endpoint daftar dengan role yang tidak berhak.
+2. **Kuitansi:** panggil jalur data/cetak untuk transaksi belum lunas dan pastikan server menolak, sekalipun browser memanggil fungsi cetak secara langsung.
+3. **Surat:** panggil jalur baca/cetak untuk Draft dan Menunggu TTD; pastikan data surat tidak diberikan untuk dicetak sebelum Terbit.
+4. **Payroll:** uji akun Kepala Sekolah hanya mendapat ringkasan sesuai kebijakan dan tidak mendapat identitas/detail payroll yang seharusnya terbatas; uji akun non-Bendahara.
+5. **Rapor:** uji Guru Mapel di luar penugasannya dan Wali Kelas di luar kelas binaannya, termasuk pemanggilan endpoint langsung.
+6. **CSV lintas modul:** uji akun multi-role agar gabungan role tidak membuka data sensitif yang tidak relevan dengan tugas aktifnya.
+
+**Batas audit:** ini pemeriksaan source statis. Belum dilakukan pemanggilan endpoint dengan token akun nyata, belum dilakukan uji cetak/unduh pada browser sebagai setiap role, dan belum dibuktikan seluruh hasil ekspor telah dibatasi server untuk setiap kombinasi role. Jangan menandai izin Cetak/Ekspor sebagai final sebelum pengujian tersebut selesai.
+
+**Perubahan pada tahap ini:** hanya dokumentasi audit di Preview. `backend/Code.gs`, frontend, Production, dan deployment GAS tidak diubah.
