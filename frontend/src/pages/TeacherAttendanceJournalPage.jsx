@@ -142,7 +142,7 @@ export default function TeacherAttendanceJournalPage() {
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1.55fr)_minmax(0,.8fr)_minmax(0,.8fr)]">
           <label className="min-w-0">
             <span className="mb-1 block text-[11px] font-semibold text-slate-500">Kelas · Mata Pelajaran</span>
-            <select value={selectedKey} onChange={(event) => setSelectedKey(event.target.value)} disabled={loading || !assignments.length} className="form-input min-h-11 w-full text-sm">
+            <select value={selectedKey} onChange={(event) => setSelectedKey(event.target.value)} disabled={loading || !assignments.length} className="form-input form-select min-h-11 w-full text-sm">
               {loading && <option value="">Memuat penugasan…</option>}
               {!loading && assignments.length === 0 && <option value="">Belum ada penugasan</option>}
               {assignments.map((item) => <option key={item.assignmentId} value={item.assignmentId}>{item.class.className} · {item.subject.subjectName}</option>)}
@@ -159,7 +159,7 @@ export default function TeacherAttendanceJournalPage() {
             </div>
             <label className="min-w-0">
               <span className="mb-1 block text-[11px] font-semibold text-slate-500">Jam</span>
-              <select value={period} onChange={(event) => setPeriod(event.target.value)} className="form-input min-h-11 w-full text-sm">
+              <select value={period} onChange={(event) => setPeriod(event.target.value)} className="form-input form-select min-h-11 w-full text-sm">
                 {['1–2','3–4','5–6','7–8','9–10','11–12'].map((item) => <option key={item}>{item}</option>)}
               </select>
             </label>
@@ -188,7 +188,7 @@ export default function TeacherAttendanceJournalPage() {
               <div className="flex flex-wrap items-center gap-2">
                 <label className="relative min-w-0 flex-1 sm:flex-none">
                   <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/>
-                  <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Cari siswa" aria-label="Cari siswa" className="form-input min-h-9 w-full pl-8 text-xs sm:w-48"/>
+                  <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Cari siswa" aria-label="Cari siswa" className="form-input form-control min-h-9 w-full pl-8 text-xs sm:w-48"/>
                 </label>
                 <button type="button" onClick={setAllPresent} disabled={!students.length || rosterLoading} className="button-secondary inline-flex min-h-9 items-center gap-1.5 px-3 text-xs">
                   <Check size={14}/> Semua Hadir
@@ -251,19 +251,19 @@ export default function TeacherAttendanceJournalPage() {
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="min-w-0">
                 <span className="mb-1 block text-[11px] font-semibold text-slate-500">Kegiatan</span>
-                <textarea value={activity} onChange={(event) => setActivity(event.target.value)} rows={3} placeholder="Kegiatan pembelajaran hari ini…" className="form-input min-h-24 w-full resize-y text-sm"/>
+                <textarea value={activity} onChange={(event) => setActivity(event.target.value)} rows={3} placeholder="Kegiatan pembelajaran hari ini…" className="form-input form-control min-h-24 w-full resize-y text-sm"/>
               </label>
               <label className="min-w-0">
                 <span className="mb-1 block text-[11px] font-semibold text-slate-500">Materi</span>
-                <textarea value={material} onChange={(event) => setMaterial(event.target.value)} rows={3} placeholder="Materi yang diajarkan…" className="form-input min-h-24 w-full resize-y text-sm"/>
+                <textarea value={material} onChange={(event) => setMaterial(event.target.value)} rows={3} placeholder="Materi yang diajarkan…" className="form-input form-control min-h-24 w-full resize-y text-sm"/>
               </label>
               <label className="min-w-0">
                 <span className="mb-1 block text-[11px] font-semibold text-slate-500">Catatan Kelas</span>
-                <textarea value={classNotes} onChange={(event) => setClassNotes(event.target.value)} rows={3} placeholder="Kondisi atau catatan kelas…" className="form-input min-h-24 w-full resize-y text-sm"/>
+                <textarea value={classNotes} onChange={(event) => setClassNotes(event.target.value)} rows={3} placeholder="Kondisi atau catatan kelas…" className="form-input form-control min-h-24 w-full resize-y text-sm"/>
               </label>
               <label className="min-w-0">
                 <span className="mb-1 block text-[11px] font-semibold text-slate-500">Refleksi Guru</span>
-                <textarea value={reflection} onChange={(event) => setReflection(event.target.value)} rows={3} placeholder="Evaluasi singkat pembelajaran hari ini…" className="form-input min-h-24 w-full resize-y text-sm"/>
+                <textarea value={reflection} onChange={(event) => setReflection(event.target.value)} rows={3} placeholder="Evaluasi singkat pembelajaran hari ini…" className="form-input form-control min-h-24 w-full resize-y text-sm"/>
               </label>
             </div>
           </div>
