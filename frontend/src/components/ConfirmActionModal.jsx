@@ -152,7 +152,7 @@ export default function ConfirmActionModal({
             type="button"
             onClick={onClose}
             disabled={busy || closing}
-            className="confirm-action-cancel"
+            className="confirm-action-cancel btn btn-outline-secondary"
           >
             Batal
           </button>
