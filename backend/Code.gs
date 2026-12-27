@@ -3570,7 +3570,18 @@ function submitManualPresensi_(data, user) {
   }
   const person = getAttendancePerson_(data, user, target);
   const date = requiredString_(data.date, 'Tanggal presensi', 10);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw apiError_('VALIDATION_ERROR', 'Format tanggal presensi tidak valid.');
+  const dateMatch = date.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!dateMatch) throw apiError_('VALIDATION_ERROR', 'Format tanggal presensi tidak valid.');
+  const parsedDate = new Date(Date.UTC(Number(dateMatch[1]), Number(dateMatch[2]) - 1, Number(dateMatch[3])));
+  if (parsedDate.getUTCFullYear() !== Number(dateMatch[1]) ||
+      parsedDate.getUTCMonth() + 1 !== Number(dateMatch[2]) ||
+      parsedDate.getUTCDate() !== Number(dateMatch[3])) {
+    throw apiError_('VALIDATION_ERROR', 'Tanggal presensi tidak valid pada kalender.');
+  }
+  const action = String(data.action || 'HARIAN').trim().toUpperCase();
+  if (['MASUK', 'PULANG', 'HARIAN'].indexOf(action) === -1) {
+    throw apiError_('VALIDATION_ERROR', 'Sesi presensi manual tidak valid.');
+  }
   const status = String(data.status || '').toUpperCase();
   const allowed = ['HADIR', 'SAKIT', 'IZIN', 'ALPA', 'TERLAMBAT', 'PULANG_AWAL', 'DISPENSASI'];
   if (allowed.indexOf(status) === -1) throw apiError_('VALIDATION_ERROR', 'Status presensi manual tidak valid.');
@@ -3578,7 +3589,7 @@ function submitManualPresensi_(data, user) {
   const actor = getRows_('Users').find(function (row) { return String(row.userId) === String(user.userId); }) || {};
   const record = Object.assign({}, person, {
     id: makeId_(), date: date, timestamp: nowIso_(), at: nowIso_(),
-    target: target, action: String(data.action || 'HARIAN').toUpperCase(), status: status,
+    target: target, action: action, status: status,
     channel: 'INPUT MANUAL PETUGAS', detail: reason, actorUserId: user.userId,
     actor: actor.fullName || user.fullName || user.username,
     // Kelas selalu berasal dari identitas Master Siswa, bukan payload browser.
