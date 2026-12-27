@@ -2086,9 +2086,9 @@ function updateSchoolSettings_(data, user) {
       if (key === 'portalContent') value = validatePortalContent_(value);
       if (key === 'schoolLogoDataUrl' && value !== '') {
         value = String(value);
-        const prefix = 'data:image/jpeg;base64,';
-        if (value.length > 48000 || value.indexOf(prefix) !== 0 || !/^[A-Za-z0-9+/]+=*$/.test(value.slice(prefix.length))) {
-          throw apiError_('VALIDATION_ERROR', 'Data logo tidak valid atau terlalu besar. Unggah ulang gambar logo.');
+        const validLogo = /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/i.test(value);
+        if (value.length > 48000 || !validLogo) {
+          throw apiError_('VALIDATION_ERROR', 'Data logo tidak valid atau terlalu besar. Gunakan JPEG, PNG, atau WebP dengan ukuran yang lebih kecil.');
         }
       }
       if (typeof value === 'string' && key !== 'schoolLogoDataUrl' && value.length > 500) {
