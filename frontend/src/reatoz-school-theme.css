@@ -460,6 +460,34 @@ table tbody td {
   color: var(--rz-danger, #B42318);
 }
 
+/* Page-level native controls not wrapped in .field-control use the same Reatoz tokens.
+ * Exclude choice and upload controls; their native affordances remain unchanged.
+ */
+.siakad-reference-main :where(input:not([type="checkbox]):not([type="radio]):not([type="file]):not([type="range]):not([type="color"]), select, textarea) {
+  border-color: var(--bs-border-color);
+  background-color: var(--rz-input);
+  color: var(--bs-body-color);
+}
+.siakad-reference-main :where(input:not([type="checkbox]):not([type="radio]):not([type="file]):not([type="range]):not([type="color"]), textarea)::placeholder {
+  color: var(--bs-secondary-color);
+  opacity: .85;
+}
+.siakad-reference-main :where(input:not([type="checkbox]):not([type="radio]):not([type="file]):not([type="range]):not([type="color"]), select, textarea):focus {
+  border-color: var(--rz-brand);
+  background-color: var(--rz-surface);
+  color: var(--bs-body-color);
+  box-shadow: 0 0 0 .2rem var(--bs-focus-ring-color);
+}
+.siakad-reference-main :where(input:not([type="checkbox]):not([type="radio]):not([type="file]):not([type="range]):not([type="color"]), select, textarea):disabled {
+  border-color: var(--bs-border-color);
+  background-color: var(--rz-surface-muted);
+  color: var(--bs-secondary-color);
+}
+.siakad-reference-main :where(input, select, textarea)::selection {
+  background: var(--rz-highlight);
+  color: var(--rz-brand-fg);
+}
+
 /* Shared button variants keep their existing dimensions and loading states. */
 .button-primary {
   background: var(--rz-brand);
