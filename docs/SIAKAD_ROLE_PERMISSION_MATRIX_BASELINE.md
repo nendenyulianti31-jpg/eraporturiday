@@ -7,11 +7,19 @@ Basis: `backend/Code.gs`, kebijakan `SIAKAD_MODULE_ACCESS` dan implementasi list
 ## Cara membaca
 
 - **Lihat** = daftar role pada `read`.
-- **Tambah** dan **Edit** = baseline role pada `write`; backend saat ini belum menyimpan dua izin terpisah, meskipun fungsi simpan membedakan record baru dan record yang sudah ada.
-- **Hapus** = hasil efektif dari pemeriksaan `deleteSIAKADRecord_`, termasuk pengecualian/larangan arsip yang sudah tertulis. `ADMIN` adalah kode role backend Admin/Operator Dapodik.
+- **Tambah** dan **Edit** = baseline role pada `write` selama `create`/`update` belum ditetapkan khusus. Backend kini mendukung pemeriksaan terpisah: record baru memeriksa `create`, record yang sudah ada memeriksa `update`; bila policy granular belum ada, keduanya otomatis memakai `write` agar hak lama tidak berubah.
+- **Hapus** = hasil efektif dari pemeriksaan `deleteSIAKADRecord_`, termasuk pengecualian/larangan arsip yang sudah tertulis. Backend kini mendukung policy `delete` terpisah; bila belum ditetapkan, otomatis memakai `write`. `ADMIN` adalah kode role backend Admin/Operator Dapodik.
 - **Cetak** = belum ada izin cetak generik pada kebijakan modul. Jangan menganggap izin lihat otomatis berarti boleh mencetak/mengekspor.
 - **Persetujuan** = hanya diisi jika alur keputusan khusus ditemukan secara eksplisit; bukan hak yang diwariskan dari `write`.
 - Role yang tercantum dipisahkan koma. "Tidak diizinkan" berarti endpoint generik menolak aksi tersebut.
+
+## Perubahan fondasi izin di branch Preview
+
+- `getSIAKADModulePolicy_` kini mendukung aksi granular `create`, `update`, dan `delete`.
+- Penyimpanan generik menentukan izin Tambah/Edit berdasarkan apakah ID record sudah ada di modul.
+- Penghapusan memeriksa aksi `delete` sebelum aturan perlindungan arsip dan pengecualian khusus berjalan.
+- Seluruh modul tetap memakai daftar `write` yang lama sampai daftar `create` / `update` / `delete` yang disetujui ditetapkan per modul. Dengan demikian perubahan fondasi ini tidak otomatis memperluas atau mempersempit hak role yang sedang aktif.
+- Cetak/Ekspor tetap belum memiliki satu otorisasi backend generik. Karena beberapa ekspor dilakukan dari data yang sudah dimuat di browser, kontrol tombol saja tidak cukup; perlu pembatasan data pada endpoint pembacaan dan pemeriksaan dokumen sebelum dicetak.
 
 ## Matriks per modul
 
