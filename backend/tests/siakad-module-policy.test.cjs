@@ -1170,6 +1170,27 @@ test('backend membatasi log audit sesuai lingkup role Waka Kurikulum dan Hubin',
   assert.deepEqual(ids(['STAF_TU']), auditRows.map((row) => JSON.parse(row.payloadJson).id).sort());
 });
 
+test('Waka Kurikulum tidak menerima pengajuan dengan identitas ambigu atau tidak valid', () => {
+  const rows = createAttendanceListRows();
+  const legacyAndAmbiguous = [
+    { id: 'Q-LEGACY-EMP', personType: '', target: 'GURU', type: 'Izin' },
+    { id: 'Q-LEGACY-STUDENT', personType: '', target: 'SISWA', type: 'Izin' },
+    { id: 'Q-AMBIGUOUS', personType: '', target: '', type: 'Izin' },
+    { id: 'Q-INVALID-TYPE', personType: 'MYSTERY', target: '', type: 'Izin' }
+  ].map((record) => ({
+    moduleKey: 'presensi.requests',
+    recordId: 'presensi.requests::' + record.id,
+    payloadJson: JSON.stringify(record)
+  }));
+  const list = createAttendanceListFixture(rows.requests.concat(legacyAndAmbiguous), []);
+  const visible = list(
+    { moduleKey: 'presensi.requests' },
+    { userId: 'U-KUR', username: 'kurikulum', roles: ['WAKA_KURIKULUM'] }
+  ).records.map((item) => item.id).sort();
+
+  assert.deepEqual(visible, ['Q-EMP-OTHER', 'Q-EMP-OWN', 'Q-LEGACY-EMP'].sort());
+});
+
 test('koreksi riwayat presensi selalu dibatasi untuk Waka Kurikulum termasuk akun multi-role Admin', () => {
   const save = extractFunction('saveSIAKADRecord_');
   assert.match(save, /if \(access\.key === 'presensi\.records'\)\s*\{[\s\S]*?if \(roles\.indexOf\('WAKA_KURIKULUM'\) === -1\)/);
