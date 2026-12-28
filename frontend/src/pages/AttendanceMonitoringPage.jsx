@@ -128,7 +128,7 @@ export default function AttendanceMonitoringPage() {
   ), [dayEvents, query]);
   const visibleRequests = useMemo(() => store.requests.filter((item) => {
     if (isAdmin || isPrincipal || isKurikulum) return true;
-    const belongsToKesiswaan = isKesiswaan && item.personType === 'SISWA';
+    const belongsToKesiswaan = isKesiswaan && item.personType === 'SISWA' && item.type !== 'Verifikasi PKL';
     const belongsToHubin = isHubin && item.type === 'Verifikasi PKL';
     const belongsToHomeroom = isHomeroom;
     return belongsToKesiswaan || belongsToHubin || belongsToHomeroom;
