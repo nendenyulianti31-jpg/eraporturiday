@@ -4547,6 +4547,30 @@ function getBendaharaReceiptForPrint_(data, user) {
   };
 }
 
+function isPresensiAuditRecordVisibleToRoles_(record, roles) {
+  const activeRoles = Array.isArray(roles) ? roles : [];
+  const has = function (role) { return activeRoles.indexOf(role) !== -1; };
+  // Role manajemen sekolah/TU dan Kesiswaan memang memiliki akses audit penuh.
+  if (['STAF_TU', 'KEPALA_TU', 'KEPALA_SEKOLAH', 'WAKA_KESISWAAN'].some(has)) return true;
+
+  const target = String(record && record.target || '').trim().toUpperCase();
+  const personType = String(record && record.personType || '').trim().toUpperCase();
+  const type = String(record && record.type || '').trim().toUpperCase();
+  const description = [
+    record && record.action, record && record.detail, record && record.target,
+    record && record.personType, record && record.type
+  ].map(function (value) { return String(value || ''); }).join(' ');
+  const isEmployeeOrCurriculumAudit =
+    ['GURU', 'PEGAWAI', 'DINAS'].indexOf(target) !== -1 ||
+    ['GURU', 'PEGAWAI', 'DINAS'].indexOf(personType) !== -1 ||
+    /pegawai|guru|piket|aturan/i.test(description);
+  const isPklAudit =
+    target === 'PKL' || type === 'VERIFIKASI PKL' || /pkl/i.test(description);
+
+  return (has('WAKA_KURIKULUM') && isEmployeeOrCurriculumAudit) ||
+    (has('WAKASEK_HUBIN') && isPklAudit);
+}
+
 function listSIAKADRecords_(data, user) {
   const access = getSIAKADModulePolicy_(data.moduleKey, user, 'read');
   const roles = access.roles;
@@ -4893,6 +4917,11 @@ function listSIAKADRecords_(data, user) {
   if (roles.indexOf('WAKA_KURIKULUM') !== -1 && roles.indexOf('ADMIN') === -1 && access.key === 'presensi.sessions') {
     records = records.filter(function (record) {
       return isActiveStudentPiketSessionAllowed_(record, { roles: ['ADMIN'] });
+    });
+  }
+  if (access.key === 'presensi.audit') {
+    records = records.filter(function (record) {
+      return isPresensiAuditRecordVisibleToRoles_(record, roles);
     });
   }
   return { moduleKey: access.key, records: records };
