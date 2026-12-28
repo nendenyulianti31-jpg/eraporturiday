@@ -668,6 +668,86 @@ function createPresensiRequestReviewPolicy() {
   )();
 }
 
+function createPresensiRequestSaveHarness(initialRows, actor, studentProfile) {
+  const rows = (initialRows || []).map((row, index) => ({ ...row, _rowNumber: row._rowNumber || index + 2 }));
+  let clock = 0;
+  const apiError = (code, message) => Object.assign(new Error(message), { code });
+  const requiredString = (value, label, maxLength) => {
+    const result = String(value || '').trim();
+    if (!result) throw apiError('VALIDATION_ERROR', label + ' wajib diisi.');
+    return maxLength ? result.slice(0, maxLength) : result;
+  };
+  const getRows = (sheet) => {
+    if (sheet === 'DataSIAKAD') return rows;
+    if (sheet === 'Kelas') return [{ classId: 'C-7', className: 'XII-RPL.1' }];
+    return [];
+  };
+  const parsePayload = (row) => JSON.parse(row.payloadJson || '{}');
+  const getStudent = (user) => (user.roles || []).includes('SISWA') ? studentProfile : null;
+  const getOwnerScope = (user, actorRoles) => ({
+    username: String(user.username || '').trim().toLowerCase(),
+    userId: String(user.userId || '').trim(),
+    studentId: actorRoles.includes('SISWA') ? String(studentProfile?.studentId || '') : '',
+    nis: actorRoles.includes('SISWA') ? String(studentProfile?.nis || '').trim().toLowerCase() : ''
+  });
+  const owns = new Function(
+    extractFunction('isAttendanceRecordOwnedByUser_') + '; return isAttendanceRecordOwnedByUser_;'
+  )();
+  const validateRequest = new Function(
+    'apiError_', extractFunction('validatePresensiRequestFields_') + '; return validatePresensiRequestFields_;'
+  )(apiError);
+  const requestUpdateState = new Function(
+    extractFunction('getPresensiRequestOwnerUpdateState_') + '; return getPresensiRequestOwnerUpdateState_;'
+  )();
+  const writeRecord = (sheet, rowNumber, record) => {
+    assert.equal(sheet, 'DataSIAKAD');
+    const index = rows.findIndex((row) => row._rowNumber === rowNumber);
+    if (index < 0) throw new Error('Test write row not found: ' + rowNumber);
+    rows[index] = { ...record, _rowNumber: rowNumber };
+  };
+  const appendRecords = (sheet, newRows) => {
+    assert.equal(sheet, 'DataSIAKAD');
+    newRows.forEach((row) => rows.push({ ...row, _rowNumber: rows.length + 2 }));
+  };
+  const noOp = () => undefined;
+  const save = new Function(
+    'getSIAKADModulePolicy_', 'requiredString_', 'apiError_', 'getRows_',
+    'getStudentRecordForAccount_', 'validatePresensiRequestFields_', 'isGradeTwelveStudent_',
+    'withWriteLock_', 'getAttendanceOwnerScope_', 'isAttendanceRecordOwnedByUser_',
+    'parseSIAKADPayload_', 'writeRecord_', 'appendRecords_', 'nowIso_', 'addLog_',
+    'makeId_', 'getPresensiRequestOwnerUpdateState_', 'hasUnscopedKaprogModuleAccess_',
+    'parseJsonArray_', 'toBoolean_', 'normalizeRoleList_',
+    'assertLearningAttachmentUpload_', 'assertStaffTuPhotoUpload_', 'findByIdCached_',
+    'findUniqueEntityById_', 'findUniqueStudentByNis_', 'getMatchingPklPlacementsForMonitoring_',
+    'hasActivePiketAssignment_', 'hasDuplicatePklPartnerName_', 'hasOtherActivePklPlacement_',
+    'isActivePklPartnerCompany_', 'isHubinMentorAssignmentReferencedByMonitoring_',
+    'isPklPartnerReferenced_', 'isPklPlacementReferencedByAttendance_',
+    'isPklPlacementReferencedByMonitoring_', 'isPklSiteReferencedByAttendance_',
+    'recoverPresensiCorrectionAuditFailure_', 'staffTuFindStudentDocumentArchiveRows_',
+    'validateAdminPresensiQrSession_', 'validatePklSiteRecord_', 'withWriteLock_',
+    extractFunction('saveSIAKADRecord_') + '; return saveSIAKADRecord_;'
+  )(
+    (moduleKey, user, permission) => {
+      assert.equal(moduleKey, 'presensi.requests');
+      assert.ok(['create', 'update'].includes(permission));
+      return { key: moduleKey, roles: user.roles || [] };
+    },
+    requiredString, apiError, getRows, getStudent, validateRequest, () => true,
+    (callback) => callback(), getOwnerScope, owns, parsePayload, writeRecord,
+    appendRecords, () => '2026-12-28T12:00:' + String(++clock).padStart(2, '0') + '.000Z',
+    noOp, () => 'generated-id', requestUpdateState, () => false,
+    (value) => Array.isArray(value) ? value : JSON.parse(value || '[]'),
+    (value) => Boolean(value), (value) => Array.isArray(value) ? value : JSON.parse(value || '[]'),
+    noOp, noOp, () => null, () => null, () => null, () => [],
+    () => false, () => false, () => false, () => false, () => false, () => false,
+    () => false, () => false, noOp, () => [], noOp, noOp, noOp, noOp
+  );
+  return {
+    rows,
+    save: (record) => save({ moduleKey: 'presensi.requests', record }, actor)
+  };
+}
+
 function createPresensiRequestOwnerUpdateState() {
   return new Function(
     extractFunction('getPresensiRequestOwnerUpdateState_') +
@@ -1409,4 +1489,109 @@ test('backend QR multi-role memilih identitas berdasarkan target, bukan urutan r
     () => resolve({ personId: 'U-7' }, user, 'SISWA', true),
     (error) => error && error.code === 'FORBIDDEN'
   );
+});
+
+
+test('backend membuat pengajuan multi-role sebagai Siswa atau Pegawai berdasarkan pilihan identitas', () => {
+  const actor = { userId: 'U-7', username: 'multi', fullName: 'Pegawai Multi', roles: ['SISWA', 'GURU_MAPEL'] };
+  const student = { studentId: 'S-7', fullName: 'Siswa Multi', nis: '1007', classId: 'C-7' };
+  const studentHarness = createPresensiRequestSaveHarness([], actor, student);
+  const studentResult = studentHarness.save({
+    id: 'REQ-S', personType: 'SISWA', personId: 'S-7', type: 'Izin',
+    dateFrom: '2026-12-29', dateTo: '2026-12-29', reason: 'Keperluan keluarga',
+    status: 'Disetujui', reviewedAt: 'forged', reviewedBy: 'forged', reviewNote: 'forged'
+  }).record;
+  assert.equal(studentResult.personType, 'SISWA');
+  assert.equal(studentResult.personId, 'S-7');
+  assert.equal(studentResult.classId, 'C-7');
+  assert.equal(studentResult.status, 'Menunggu Verifikasi');
+  assert.equal(studentResult.reviewedAt, '');
+  assert.equal(studentResult.reviewedBy, '');
+  assert.equal(studentResult.reviewNote, '');
+  assert.equal(studentResult.submittedAt, studentResult.createdAt);
+
+  const employeeHarness = createPresensiRequestSaveHarness([], actor, student);
+  const employeeResult = employeeHarness.save({
+    id: 'REQ-E', personType: 'PEGAWAI', personId: 'U-7', type: 'Sakit',
+    dateFrom: '2026-12-29', dateTo: '2026-12-29', reason: 'Sedang kurang sehat',
+    classId: 'FORGED', nis: 'FORGED'
+  }).record;
+  assert.equal(employeeResult.personType, 'PEGAWAI');
+  assert.equal(employeeResult.personId, 'U-7');
+  assert.equal(employeeResult.classId, undefined);
+  assert.equal(employeeResult.nis, undefined);
+  assert.equal(employeeResult.status, 'Menunggu Verifikasi');
+});
+
+test('backend hanya mengizinkan pemilik mengirim ulang pengajuan Perlu Dilengkapi', () => {
+  const actor = { userId: 'U-7', username: 'multi', fullName: 'Pegawai Multi', roles: ['SISWA', 'GURU_MAPEL'] };
+  const student = { studentId: 'S-7', fullName: 'Siswa Multi', nis: '1007', classId: 'C-7' };
+  const original = {
+    id: 'REQ-RETURNED', personType: 'SISWA', personId: 'S-7', personName: 'Siswa Multi',
+    username: 'multi', nis: '1007', classId: 'C-7', className: 'XII-RPL.1',
+    type: 'Izin', dateFrom: '2026-12-29', dateTo: '2026-12-29',
+    reason: 'Alasan awal kurang jelas', status: 'Perlu Dilengkapi',
+    reviewNote: 'Mohon lengkapi alasan', reviewedAt: '2026-12-27T08:00:00.000Z',
+    reviewedBy: 'Pemeriksa', createdAt: '2026-12-26T08:00:00.000Z',
+    submittedAt: '2026-12-27T07:00:00.000Z'
+  };
+  const row = { moduleKey: 'presensi.requests', recordId: 'presensi.requests::REQ-RETURNED',
+    payloadJson: JSON.stringify(original), createdBy: 'U-7', _rowNumber: 2 };
+  const harness = createPresensiRequestSaveHarness([row], actor, student);
+  const saved = harness.save({
+    ...original, reason: 'Alasan sudah diperjelas dan dilengkapi',
+    status: 'Perlu Dilengkapi', reviewNote: 'Mohon lengkapi alasan',
+    reviewedAt: original.reviewedAt, reviewedBy: original.reviewedBy
+  }).record;
+  assert.equal(saved.status, 'Menunggu Verifikasi');
+  assert.equal(saved.reason, 'Alasan sudah diperjelas dan dilengkapi');
+  assert.equal(saved.reviewNote, '');
+  assert.equal(saved.reviewedAt, '');
+  assert.equal(saved.reviewedBy, '');
+  assert.equal(saved.createdAt, original.createdAt);
+  assert.notEqual(saved.submittedAt, original.submittedAt);
+});
+
+test('backend menolak pergantian identitas atau pemilik saat memperbarui pengajuan', () => {
+  const actor = { userId: 'U-7', username: 'multi', fullName: 'Pegawai Multi', roles: ['SISWA', 'GURU_MAPEL'] };
+  const student = { studentId: 'S-7', fullName: 'Siswa Multi', nis: '1007', classId: 'C-7' };
+  const original = {
+    id: 'REQ-OWN', personType: 'SISWA', personId: 'S-7', personName: 'Siswa Multi',
+    username: 'multi', nis: '1007', classId: 'C-7', className: 'XII-RPL.1',
+    type: 'Izin', dateFrom: '2026-12-29', dateTo: '2026-12-29',
+    reason: 'Keperluan keluarga', status: 'Menunggu Verifikasi',
+    reviewNote: '', reviewedAt: '', reviewedBy: '', createdAt: '2026-12-26T08:00:00.000Z',
+    submittedAt: '2026-12-27T07:00:00.000Z'
+  };
+  const row = { moduleKey: 'presensi.requests', recordId: 'presensi.requests::REQ-OWN',
+    payloadJson: JSON.stringify(original), createdBy: 'U-7', _rowNumber: 2 };
+  const switched = createPresensiRequestSaveHarness([row], actor, student);
+  assert.throws(() => switched.save({
+    ...original, personType: 'PEGAWAI', personId: 'U-7', personName: 'Pegawai Multi'
+  }), (error) => error && error.code === 'FORBIDDEN');
+
+  const someoneElsesRow = { ...row, payloadJson: JSON.stringify({ ...original, personId: 'S-8', personName: 'Siswa Lain' }) };
+  const takeover = createPresensiRequestSaveHarness([someoneElsesRow], actor, student);
+  assert.throws(() => takeover.save({
+    ...original, personId: 'S-7', personName: 'Siswa Multi'
+  }), (error) => error && error.code === 'FORBIDDEN');
+});
+
+test('backend menolak perubahan pengajuan yang sudah Disetujui atau Ditolak', () => {
+  const actor = { userId: 'U-7', username: 'multi', fullName: 'Pegawai Multi', roles: ['SISWA', 'GURU_MAPEL'] };
+  const student = { studentId: 'S-7', fullName: 'Siswa Multi', nis: '1007', classId: 'C-7' };
+  for (const status of ['Disetujui', 'Ditolak']) {
+    const original = {
+      id: 'REQ-FINAL-' + status, personType: 'SISWA', personId: 'S-7', personName: 'Siswa Multi',
+      username: 'multi', nis: '1007', classId: 'C-7', className: 'XII-RPL.1',
+      type: 'Izin', dateFrom: '2026-12-29', dateTo: '2026-12-29',
+      reason: 'Keperluan keluarga', status, reviewNote: '', reviewedAt: '2026-12-27T08:00:00.000Z',
+      reviewedBy: 'Pemeriksa', createdAt: '2026-12-26T08:00:00.000Z', submittedAt: '2026-12-27T07:00:00.000Z'
+    };
+    const row = { moduleKey: 'presensi.requests', recordId: 'presensi.requests::' + original.id,
+      payloadJson: JSON.stringify(original), createdBy: 'U-7', _rowNumber: 2 };
+    const harness = createPresensiRequestSaveHarness([row], actor, student);
+    assert.throws(() => harness.save({ ...original, reason: 'Coba ubah keputusan akhir' }),
+      (error) => error && error.code === 'FORBIDDEN');
+  }
 });
