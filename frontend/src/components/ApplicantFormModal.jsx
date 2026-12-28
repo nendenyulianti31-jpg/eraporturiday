@@ -46,6 +46,8 @@ export default function ApplicantFormModal({ title, fields, record, onClose, onS
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
   const panelRef = useRef(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
   const titleId = useId();
   const descriptionId = useId();
   const map = Object.fromEntries(fields.map(field => [field.name, field]));
@@ -53,21 +55,39 @@ export default function ApplicantFormModal({ title, fields, record, onClose, onS
 
   useEffect(() => { setValues(emptyValues(fields, record)); setError(''); setInvalidField(''); }, [fields, record]);
   useEffect(() => {
-    const previous = document.body.style.overflow;
+    const previousActiveElement = document.activeElement;
+    const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    panelRef.current?.querySelector('input:not([type="hidden"]), select, textarea, button')?.focus();
+    const panel = panelRef.current;
+    const frame = window.requestAnimationFrame(() => {
+      panel?.querySelector('input:not([type="hidden"]):not(:disabled), select:not(:disabled), textarea:not(:disabled), button:not(:disabled)')?.focus();
+    });
     const keydown = event => {
-      if (event.key === 'Escape' && !savingRef.current) { event.preventDefault(); onClose(); }
-      if (event.key === 'Tab' && panelRef.current) {
-        const nodes = [...panelRef.current.querySelectorAll('button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled)')];
+      if (event.key === 'Escape' && !savingRef.current) {
+        event.preventDefault();
+        onCloseRef.current?.();
+      }
+      if (event.key === 'Tab' && panel) {
+        const nodes = [...panel.querySelectorAll('button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], [tabindex]:not([tabindex="-1"])')]
+          .filter((node) => node.getAttribute('aria-hidden') !== 'true' && node.getClientRects().length > 0);
         if (!nodes.length) return;
-        if (event.shiftKey && document.activeElement === nodes[0]) { event.preventDefault(); nodes[nodes.length - 1].focus(); }
-        else if (!event.shiftKey && document.activeElement === nodes[nodes.length - 1]) { event.preventDefault(); nodes[0].focus(); }
+        if (event.shiftKey && (document.activeElement === nodes[0] || !panel.contains(document.activeElement))) {
+          event.preventDefault();
+          nodes[nodes.length - 1].focus();
+        } else if (!event.shiftKey && (document.activeElement === nodes[nodes.length - 1] || !panel.contains(document.activeElement))) {
+          event.preventDefault();
+          nodes[0].focus();
+        }
       }
     };
     window.addEventListener('keydown', keydown);
-    return () => { document.body.style.overflow = previous; window.removeEventListener('keydown', keydown); };
-  }, [onClose]);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', keydown);
+      if (previousActiveElement?.isConnected) previousActiveElement.focus?.();
+    };
+  }, []);
 
   const update = (key, value) => {
     setInvalidField(current => current === key ? '' : current);
