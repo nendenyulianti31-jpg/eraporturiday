@@ -1611,6 +1611,40 @@ test('akun multi-role Siswa dan Wali Kelas hanya melihat presensi sendiri serta 
   );
 });
 
+test('akun multi-role Siswa dan Kaprog tidak memperluas riwayat presensi di luar identitas sendiri', () => {
+  const rows = createAttendanceListRows();
+  const list = createAttendanceListFixture(rows.records.concat(rows.requests), []);
+  const user = {
+    userId: 'U-KAPROG-SISWA', username: 'multi', studentId: 'S-1', nis: '1001',
+    roles: ['SISWA', 'KAPROG']
+  };
+  assert.deepEqual(
+    list({ moduleKey: 'presensi.records' }, user).records.map((item) => item.id),
+    ['R-STU-OWN']
+  );
+  assert.deepEqual(
+    list({ moduleKey: 'presensi.requests' }, user).records.map((item) => item.id),
+    ['Q-STU-OWN']
+  );
+});
+
+test('akun multi-role Siswa dan Waka Kesiswaan mendapat cakupan siswa tanpa membuka presensi pegawai', () => {
+  const rows = createAttendanceListRows();
+  const list = createAttendanceListFixture(rows.records.concat(rows.requests), []);
+  const user = {
+    userId: 'U-WAKA-SISWA', username: 'multi', studentId: 'S-1', nis: '1001',
+    roles: ['SISWA', 'WAKA_KESISWAAN']
+  };
+  assert.deepEqual(
+    list({ moduleKey: 'presensi.records' }, user).records.map((item) => item.id).sort(),
+    ['R-STU-OWN', 'R-STU-CLASS', 'R-STU-OTHER', 'R-PKL-OTHER'].sort()
+  );
+  assert.deepEqual(
+    list({ moduleKey: 'presensi.requests' }, user).records.map((item) => item.id).sort(),
+    ['Q-STU-OWN', 'Q-STU-CLASS', 'Q-STU-OTHER'].sort()
+  );
+});
+
 test('Waka Kesiswaan melihat kehadiran siswa dan PKL, sedangkan Hubin hanya lingkup PKL', () => {
   const rows = createAttendanceListRows();
   const list = createAttendanceListFixture(rows.records.concat(rows.requests), []);
