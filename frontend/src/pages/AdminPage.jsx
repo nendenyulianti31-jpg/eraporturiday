@@ -184,6 +184,8 @@ export default function AdminPage() {
   const [sortKey, setSortKey] = useState('');
   const [sortDirection, setSortDirection] = useState('asc');
   const [resetSecret, setResetSecret] = useState(null);
+  const [resettingUserIds, setResettingUserIds] = useState([]);
+  const resetPasswordLocks = useRef(new Set());
   const [csvClassId, setCsvClassId] = useState('');
   const [csvBusy, setCsvBusy] = useState(false);
   const csvImportLock = useRef(false);
@@ -732,23 +734,29 @@ export default function AdminPage() {
   }
 
   async function handleResetPassword(targetUser) {
-    if (!window.confirm(`Reset password untuk ${targetUser.fullName}? Password sementara akan langsung ditampilkan. Password lama tidak berlaku lagi.`)) return;
+    const userId = String(targetUser.userId || '');
+    if (!userId || resetPasswordLocks.current.has(userId)) return;
+    resetPasswordLocks.current.add(userId);
+    setResettingUserIds((current) => [...current, userId]);
     try {
+      if (!window.confirm(`Reset password untuk ${targetUser.fullName}? Password sementara akan langsung ditampilkan. Password lama tidak berlaku lagi.`)) return;
       const result = await api.resetPassword(targetUser.userId, token);
       const temporaryPassword = String(result?.temporaryPassword || '');
       if (!temporaryPassword) {
         throw new Error('Reset berhasil diproses, tetapi password sementara tidak diterima dari Apps Script. Jangan tutup halaman; coba muat ulang daftar pengguna.');
       }
 
-      // Dialog browser menjadi jalur utama agar password pasti terlihat meskipun modal React tertutup/tertutup lapisan lain.
       window.prompt(
-        `PASSWORD SEMENTARA UNTUK ${targetUser.fullName}\nSalin teks pada kotak ini (Ctrl+A lalu Ctrl+C). Password lama sudah tidak berlaku.`,
+        `PASSWORD SEMENTARA UNTUK ${targetUser.fullName}\\nSalin teks pada kotak ini (Ctrl+A lalu Ctrl+C). Password lama sudah tidak berlaku.`,
         temporaryPassword
       );
       setResetSecret({ fullName: targetUser.fullName, password: temporaryPassword });
       showNotice('Password sementara ditampilkan. Simpan sebelum menutup dialog.');
     } catch (error) {
       showNotice(error.message || 'Password belum dapat direset.', 'error');
+    } finally {
+      resetPasswordLocks.current.delete(userId);
+      setResettingUserIds((current) => current.filter((id) => id !== userId));
     }
   }
 
@@ -1491,7 +1499,7 @@ export default function AdminPage() {
           {userAccountView === 'students' && (
             <section className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm">
               <div className="flex flex-col gap-3 border-b border-line p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5"><div><h2 className="text-sm font-semibold text-ink">Akun Siswa</h2><p className="mt-1 text-xs text-muted">Nama dan NIS diambil otomatis dari Master Siswa.</p></div><button type="button" onClick={handleProvisionStudentAccounts} disabled={studentAccountsBusy || loading} className="button-secondary inline-flex items-center justify-center gap-2 disabled:opacity-60"><GraduationCap size={16} />{studentAccountsBusy ? 'Membuat akun…' : 'Buat akun siswa'}</button></div>
-              <div className="w-full max-w-full overflow-x-auto" role="region" aria-label="Daftar akun siswa" tabIndex={0}><table className="mobile-card-table mobile-card-table-admin-users w-full min-w-[620px] table-auto text-left"><thead className="bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-400"><tr><th className="px-5 py-3">Nama siswa</th><th className="px-4 py-3">NIS / Username</th><th className="px-4 py-3">Status akun</th><th className="px-5 py-3 text-right">Aksi</th></tr></thead><tbody key={studentAccountsPage} className="divide-y divide-line pagination-content-enter">{studentUserPageRows.map((item) => <tr key={item.userId} className="hover:bg-slate-50/70"><td data-label="Nama siswa" className="px-5 py-3"><p className="text-sm font-semibold text-ink">{item.displayStudentName}</p>{!item.masterStudent && <p className="text-[10px] text-amber-700">Tidak ditemukan di Master Siswa</p>}</td><td data-label="NIS / Username" className="px-4 py-3 text-xs tabular-nums text-muted">{item.displayStudentNis}</td><td data-label="Status akun" className="px-4 py-3"><span className={'rz-status-badge ' + (isActive(item.isActive) ? 'rz-status-badge--success' : 'rz-status-badge--neutral')}>{displayBoolean(item.isActive)}</span></td><td data-label="Aksi" className="px-5 py-3"><div className="flex justify-end gap-1"><button type="button" title="Edit akun siswa" onClick={() => openUserModal(item)} className="icon-button"><Pencil size={15}/></button><button type="button" title="Reset password siswa" onClick={() => handleResetPassword(item)} className="icon-button"><KeyRound size={15}/></button></div></td></tr>)}</tbody></table></div>
+              <div className="w-full max-w-full overflow-x-auto" role="region" aria-label="Daftar akun siswa" tabIndex={0}><table className="mobile-card-table mobile-card-table-admin-users w-full min-w-[620px] table-auto text-left"><thead className="bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-400"><tr><th className="px-5 py-3">Nama siswa</th><th className="px-4 py-3">NIS / Username</th><th className="px-4 py-3">Status akun</th><th className="px-5 py-3 text-right">Aksi</th></tr></thead><tbody key={studentAccountsPage} className="divide-y divide-line pagination-content-enter">{studentUserPageRows.map((item) => <tr key={item.userId} className="hover:bg-slate-50/70"><td data-label="Nama siswa" className="px-5 py-3"><p className="text-sm font-semibold text-ink">{item.displayStudentName}</p>{!item.masterStudent && <p className="text-[10px] text-amber-700">Tidak ditemukan di Master Siswa</p>}</td><td data-label="NIS / Username" className="px-4 py-3 text-xs tabular-nums text-muted">{item.displayStudentNis}</td><td data-label="Status akun" className="px-4 py-3"><span className={'rz-status-badge ' + (isActive(item.isActive) ? 'rz-status-badge--success' : 'rz-status-badge--neutral')}>{displayBoolean(item.isActive)}</span></td><td data-label="Aksi" className="px-5 py-3"><div className="flex justify-end gap-1"><button type="button" title="Edit akun siswa" onClick={() => openUserModal(item)} className="icon-button"><Pencil size={15}/></button><button type="button" title="Reset password" onClick={() => handleResetPassword(item)} disabled={resettingUserIds.includes(String(item.userId))} className="icon-button disabled:cursor-not-allowed disabled:opacity-50"><KeyRound size={15}/></button></div></td></tr>)}</tbody></table></div>
               <Pagination page={studentAccountsPage} pageSize={pageSize} total={filteredStudentUsers.length} onPageChange={setStudentAccountsPage} onPageSizeChange={(size) => { setPageSize(size); setPage(1); setStudentAccountsPage(1); }} />
               {filteredStudentUsers.length === 0 && <EmptyState title="Belum ada akun siswa" description="Buat akun dari data siswa aktif yang memiliki NIS." />}
             </section>
