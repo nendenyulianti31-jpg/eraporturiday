@@ -30,11 +30,11 @@ function parseQr(value) {
   let payload;
   try { payload = JSON.parse(value); } catch { throw new Error('Kode QR tidak terbaca. Arahkan kamera ke QR presensi yang benar.'); }
   if (payload?.app !== 'TH-PRESENSI' || !payload.sessionId || !payload.nonce || !payload.signature) throw new Error('QR bukan kode presensi sekolah bertanda tangan server yang dikenali.');
-  const rotation = Number(payload.attendanceRules?.qrRotationSeconds) || QR_ROTATION_SECONDS;
-  const currentSlot = Math.floor(Date.now() / (rotation * 1000));
   const slot = Number(payload.slot);
-  if (!Number.isFinite(slot) || slot > currentSlot || currentSlot - slot > 1) throw new Error('QR sudah kedaluwarsa. Pindai QR terbaru yang tampil di layar petugas.');
+  if (!Number.isSafeInteger(slot) || slot < 0) throw new Error('QR tidak memiliki periode rotasi yang valid.');
   if (!['SISWA', 'GURU', 'MAPEL', 'DINAS'].includes(String(payload.target).toUpperCase())) throw new Error('Jenis presensi pada QR tidak dikenali.');
+  // Freshness is authoritative on the server: device clocks can drift from the
+  // server clock, so the client must not reject a valid signed QR by local time.
   return payload;
 }
 function getCurrentPosition() {
@@ -262,16 +262,8 @@ export default function EmployeeAttendancePage() {
     setError('');
     setMessage('');
     try {
-      let payload;
-      try { payload = JSON.parse(scanValue.trim()); }
-      catch { throw new Error('Kode QR tidak dapat dibaca. Pindai QR presensi sekolah yang aktif.'); }
-      if (!payload || payload.app !== 'TH-PRESENSI' || !payload.sessionId || !payload.nonce) {
-        throw new Error('QR bukan kode presensi sekolah yang dikenali.');
-      }
-      const target = String(payload.target || '').toUpperCase();
-      if (!['SISWA', 'MAPEL', 'GURU', 'DINAS'].includes(target)) {
-        throw new Error('Jenis QR presensi tidak dikenali.');
-      }
+      const payload = parseQr(scanValue.trim());
+      const target = String(payload.target).toUpperCase();
       if (['SISWA', 'MAPEL'].includes(target) && !isStudent) {
         throw new Error('Akun ini tidak memiliki identitas siswa untuk QR tersebut.');
       }
