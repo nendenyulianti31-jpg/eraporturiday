@@ -1476,3 +1476,45 @@ table button:disabled {
   background: var(--bs-danger-bg-subtle);
   color: var(--bs-danger-text-emphasis);
 }
+
+/* Semantic status chips — consistent Reatoz treatment in light and dark themes. */
+.rz-status-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 24px;
+  max-width: 100%;
+  padding: 3px 10px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+.rz-status-badge--success {
+  color: var(--bs-success-text-emphasis);
+  background: var(--bs-success-bg-subtle);
+  border-color: color-mix(in srgb, var(--bs-success) 18%, transparent);
+}
+.rz-status-badge--warning {
+  color: var(--bs-warning-text-emphasis);
+  background: var(--bs-warning-bg-subtle);
+  border-color: color-mix(in srgb, var(--bs-warning) 20%, transparent);
+}
+.rz-status-badge--danger {
+  color: var(--bs-danger-text-emphasis);
+  background: var(--bs-danger-bg-subtle);
+  border-color: color-mix(in srgb, var(--bs-danger) 18%, transparent);
+}
+.rz-status-badge--info {
+  color: var(--bs-info-text-emphasis);
+  background: var(--bs-info-bg-subtle);
+  border-color: color-mix(in srgb, var(--bs-info) 18%, transparent);
+}
+.rz-status-badge--neutral {
+  color: var(--bs-secondary-color);
+  background: var(--rz-surface-muted);
+  border-color: var(--bs-border-color);
+}
+
