@@ -837,3 +837,32 @@ test('Waka Kurikulum dan role administrasi mendapat cakupan baca sesuai kebijaka
   );
   assert.equal(list({ moduleKey: 'presensi.records' }, staffTu).records.length, rows.records.length);
 });
+
+
+test('koreksi riwayat presensi hanya untuk Waka Kurikulum dan tidak boleh membuat record baru', () => {
+  const save = extractFunction('saveSIAKADRecord_');
+  assert.match(save, /if \(access\.key === 'presensi\.records' && !isAdmin\)\s*\{[\s\S]*?if \(roles\.indexOf\('WAKA_KURIKULUM'\) === -1\)/);
+  assert.match(save, /if \(!existing\)\s*\{\s*throw apiError_\('FORBIDDEN', 'Koreksi tidak dapat membuat catatan presensi baru\.'/);
+  assert.match(save, /const editableFields = \['status', 'correctedBy', 'correctionReason', 'correctedAt', 'previousStatus'\]/);
+  assert.match(save, /const allowedCorrectionStatuses = \['HADIR', 'TERLAMBAT', 'SAKIT', 'IZIN', 'ALPA', 'DISPENSASI', 'PULANG_AWAL'\]/);
+  assert.match(save, /record\.previousStatus = String\(previousAttendance\.status \|\| ''\)/);
+  assert.match(save, /record\.correctionReason = requiredString_\(record\.correctionReason, 'Alasan koreksi', 1000\)/);
+});
+
+test('jejak koreksi presensi hanya dapat ditambahkan sekali setelah koreksi yang valid tersimpan', () => {
+  const save = extractFunction('saveSIAKADRecord_');
+  assert.match(save, /if \(access\.key === 'presensi\.audit' && !isAdmin\)\s*\{\s*if \(roles\.indexOf\('WAKA_KURIKULUM'\) === -1 \|\| existing \|\|\s*String\(record\.action \|\| ''\) !== 'Koreksi presensi'\)/);
+  assert.match(save, /if \(!linkedRow\) throw apiError_\('NOT_FOUND', 'Catatan presensi yang dikoreksi tidak ditemukan\.'/);
+  assert.match(save, /String\(linkedAttendance\.correctedBy \|\| ''\) !== actorName/);
+  assert.match(save, /const duplicateAudit = getRows_\('DataSIAKAD'\)/);
+  assert.match(save, /if \(duplicateAudit\) throw apiError_\('CONFLICT', 'Jejak audit untuk koreksi ini sudah tercatat\.'/);
+});
+
+test('riwayat presensi dan audit tidak dapat dihapus melalui kebijakan modul maupun endpoint delete', () => {
+  const waka = { roles: ['WAKA_KURIKULUM'] };
+  assert.throws(() => check('presensi.records', waka, 'delete'), (error) => error && error.code === 'FORBIDDEN');
+  assert.throws(() => check('presensi.audit', waka, 'delete'), (error) => error && error.code === 'FORBIDDEN');
+  const remove = extractFunction('deleteSIAKADRecord_');
+  assert.match(remove, /if \(access\.key === 'presensi\.records' && roles\.indexOf\('ADMIN'\) === -1\)/);
+  assert.match(remove, /if \(access\.key === 'presensi\.audit'\)\s*\{\s*throw apiError_\('FORBIDDEN', 'Catatan audit presensi bersifat permanen/);
+});
