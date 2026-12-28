@@ -91,6 +91,7 @@ export default function WakaKurikulumPage() {
   const activeModule = searchParams.get('module') || '';
   const [staffQrAction, setStaffQrAction] = useState('MASUK');
   const [staffQrSession, setStaffQrSession] = useState(null);
+  const [staffQrSaving, setStaffQrSaving] = useState(false);
   const [staffQrNow, setStaffQrNow] = useState(Date.now());
   const selected = useMemo(() => MODULES.find((item) => item.id === activeModule), [activeModule]);
   const { token, user } = useAuth();
@@ -225,6 +226,7 @@ export default function WakaKurikulumPage() {
   }
 
   async function startStaffQrSession() {
+    if (staffQrSaving || staffQrSession) return;
     const bytes = new Uint8Array(16);
     if (!globalThis.crypto?.getRandomValues) {
       notify('Perangkat tidak mendukung pembuat kunci QR yang aman.');
@@ -239,6 +241,7 @@ export default function WakaKurikulumPage() {
       expiresAt: Date.now() + (2 * 60 * 60 * 1000),
       createdBy: user?.userId || ''
     };
+    setStaffQrSaving(true);
     try {
       await api.siakadRecordsSave('presensi.sessions', session, token);
       setStaffQrNow(Date.now());
@@ -246,17 +249,22 @@ export default function WakaKurikulumPage() {
       notify('Sesi QR pegawai berhasil disimpan dan aktif selama 2 jam.');
     } catch (error) {
       notify(error.message || 'Sesi QR gagal disimpan.');
+    } finally {
+      setStaffQrSaving(false);
     }
   }
 
   async function endStaffQrSession() {
-    if (!staffQrSession) return;
+    if (!staffQrSession || staffQrSaving) return;
+    setStaffQrSaving(true);
     try {
       await api.siakadRecordsSave('presensi.sessions', { ...staffQrSession, status: 'DITUTUP', closedAt: new Date().toISOString() }, token);
       setStaffQrSession(null);
       notify('Sesi QR pegawai diakhiri dan berhasil diperbarui.');
     } catch (error) {
       notify(error.message || 'Sesi QR belum dapat ditutup.');
+    } finally {
+      setStaffQrSaving(false);
     }
   }
 
@@ -503,10 +511,10 @@ export default function WakaKurikulumPage() {
         <section className="rounded-2xl border border-line bg-white p-4 shadow-sm sm:p-5">
           <h3 className="text-sm font-bold text-ink">Atur sesi presensi</h3>
           <p className="mt-1 text-xs leading-5 text-muted">QR ini khusus guru dan seluruh pegawai sekolah. Presensi siswa dan PKL tidak menggunakan QR pegawai.</p>
-          <label className="mt-4 block"><span className="mb-1 block text-xs font-semibold text-muted">Jenis presensi</span><select value={staffQrAction} onChange={(event) => setStaffQrAction(event.target.value)} className="field-control form-select min-h-10" disabled={Boolean(staffQrSession)}><option value="MASUK">Masuk</option><option value="PULANG">Pulang</option></select></label>
+          <label className="mt-4 block"><span className="mb-1 block text-xs font-semibold text-muted">Jenis presensi</span><select value={staffQrAction} onChange={(event) => setStaffQrAction(event.target.value)} className="field-control form-select min-h-10" disabled={Boolean(staffQrSession) || staffQrSaving}><option value="MASUK">Masuk</option><option value="PULANG">Pulang</option></select></label>
           <div className="mt-4 flex flex-wrap gap-2">
-            <button type="button" onClick={startStaffQrSession} disabled={Boolean(staffQrSession)} className="button-primary min-h-10 gap-2 disabled:opacity-50"><QrCode size={15}/>Tampilkan QR dinamis</button>
-            <button type="button" onClick={endStaffQrSession} disabled={!staffQrSession} className="button-secondary min-h-10 disabled:opacity-50">Akhiri sesi</button>
+            <button type="button" onClick={startStaffQrSession} disabled={Boolean(staffQrSession) || staffQrSaving} className="button-primary min-h-10 gap-2 disabled:opacity-50"><QrCode size={15}/>{staffQrSaving && !staffQrSession ? 'Menerbitkan QR…' : 'Tampilkan QR dinamis'}</button>
+            <button type="button" onClick={endStaffQrSession} disabled={!staffQrSession || staffQrSaving} className="button-secondary min-h-10 disabled:opacity-50"{staffQrSaving && staffQrSession ? 'Mengakhiri sesi…' : 'Akhiri sesi'}</button>
           </div>
           <div className="mt-4 rounded-xl bg-slate-50 p-3 text-xs leading-5 text-muted"><strong className="text-ink">Cara menggunakan</strong><ol className="mt-1 list-decimal space-y-1 pl-4"><li>Waka Kurikulum membuka QR ini di layar sekolah.</li><li>Guru atau pegawai login dari HP masing-masing.</li><li>Buka menu Presensi Online, pindai QR, lalu verifikasi.</li></ol></div>
           <p className="mt-3 text-[10px] leading-5 text-muted">Sesi QR, masa aktif, dan validasi presensi diproses oleh server GAS dan sistem.</p>
