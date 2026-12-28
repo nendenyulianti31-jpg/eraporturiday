@@ -625,3 +625,50 @@ test('PKL geofence radius enforcement matches the site configuration limits', ()
   assert.throws(() => getRadius({ radius: 1001 }), (error) => error.code === 'DATA_INCONSISTENT');
   assert.throws(() => getRadius({ radius: 'not-a-number' }), (error) => error.code === 'DATA_INCONSISTENT');
 });
+
+
+test('dynamic QR signature binds session identity, target, action, nonce and 15-second slot', () => {
+  const helpers = [
+    'buildPresensiQrSignatureMessage_',
+    'createPresensiQrSignature_',
+    'securePresensiQrStringEquals_',
+    'isPresensiQrSignatureValid_'
+  ].map(extractFunction).join('\n');
+  const functions = new Function(
+    'Utilities', 'getPresensiQrSigningSecret_',
+    helpers + '; return { createPresensiQrSignature_, isPresensiQrSignatureValid_ };'
+  )({
+    computeHmacSha256Signature: (message, secret) => secret + '|' + message,
+    base64EncodeWebSafe: (value) => String(value)
+  }, () => 'test-secret');
+  const session = {
+    id: 'session-1', nonce: 'a'.repeat(32), target: 'SISWA', action: 'MASUK'
+  };
+  const payload = {
+    slot: 12345,
+    signature: functions.createPresensiQrSignature_(session, 12345)
+  };
+  assert.equal(functions.isPresensiQrSignatureValid_(session, payload), true);
+  assert.equal(functions.isPresensiQrSignatureValid_(session, { ...payload, slot: 12346 }), false);
+  assert.equal(functions.isPresensiQrSignatureValid_(session, {
+    ...payload, signature: functions.createPresensiQrSignature_({ ...session, nonce: 'b'.repeat(32) }, 12345)
+  }), false);
+  assert.equal(functions.isPresensiQrSignatureValid_({ ...session, target: 'GURU' }, payload), false);
+  assert.equal(functions.isPresensiQrSignatureValid_(session, { slot: 12345 }), false);
+});
+
+test('QR scan endpoint requires a server signature and token issuance checks session ownership', () => {
+  const findStart = source.indexOf('function findActivePresensiSession_(');
+  const findEnd = source.indexOf('\nfunction ', findStart + 10);
+  const finder = source.slice(findStart, findEnd === -1 ? source.length : findEnd);
+  assert.match(finder, /isPresensiQrSignatureValid_\(session, payload\)/);
+  assert.match(finder, /Tanda tangan QR tidak valid/);
+
+  const issueStart = source.indexOf('function issuePresensiQrToken_(');
+  const issueEnd = source.indexOf('\nfunction ', issueStart + 10);
+  const issuer = source.slice(issueStart, issueEnd === -1 ? source.length : issueEnd);
+  assert.match(issuer, /session\.createdBy/);
+  assert.match(issuer, /canManageAll/);
+  assert.match(issuer, /hasActivePiketAssignment_/);
+  assert.match(issuer, /Math\.floor\(Date\.now\(\) \/ 15000\)/);
+});
