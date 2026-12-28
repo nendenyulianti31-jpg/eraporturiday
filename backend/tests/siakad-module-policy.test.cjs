@@ -885,6 +885,84 @@ test('koreksi presensi dan jejak audit disimpan atomik di bawah satu write lock'
   assert.match(save, /Jejak audit koreksi dibuat otomatis bersama penyimpanan riwayat presensi/);
 });
 
+
+function createCorrectionAuditRecoveryFixture(initialRows, options) {
+  const rows = initialRows.map((row, index) => ({ ...row, _rowNumber: row._rowNumber || index + 2 }));
+  const writes = [];
+  const deletes = [];
+  const getRows = (sheet) => {
+    if (options && options.failRead) throw new Error('sheet read unavailable');
+    return sheet === 'DataSIAKAD' ? rows.map((row) => ({ ...row })) : [];
+  };
+  const writeRecord = (sheet, rowNumber, record) => {
+    if (options && options.failRollback) throw new Error('rollback unavailable');
+    const index = rows.findIndex((row) => row._rowNumber === rowNumber);
+    if (index < 0) throw new Error('attendance row missing');
+    rows[index] = { ...record, _rowNumber: rowNumber };
+    writes.push(rowNumber);
+  };
+  const deleteRecord = (sheet, rowNumber) => {
+    if (options && options.failDelete) throw new Error('audit cleanup unavailable');
+    const index = rows.findIndex((row) => row._rowNumber === rowNumber);
+    if (index >= 0) rows.splice(index, 1);
+    rows.forEach((row, index) => { row._rowNumber = index + 2; });
+    deletes.push(rowNumber);
+  };
+  const recover = new Function('getRows_', 'writeRecord_', 'deleteRecord_',
+    extractFunction('recoverPresensiCorrectionAuditFailure_') +
+    '; return recoverPresensiCorrectionAuditFailure_;'
+  )(getRows, writeRecord, deleteRecord);
+  return { recover, rows, writes, deletes };
+}
+
+test('audit koreksi yang sebenarnya sudah tersimpan tetap dianggap berhasil setelah error pasca-tulis', () => {
+  const existing = { recordId: 'presensi.records::R-1', moduleKey: 'presensi.records', payloadJson: '{"id":"R-1","status":"SAKIT"}', _rowNumber: 2 };
+  const audit = { id: 'A-1' };
+  const payload = JSON.stringify({ id: 'A-1', action: 'Koreksi presensi' });
+  const fixture = createCorrectionAuditRecoveryFixture([
+    existing,
+    { recordId: 'presensi.audit::A-1', moduleKey: 'presensi.audit', payloadJson: payload, _rowNumber: 3 }
+  ]);
+  const result = fixture.recover(existing, audit, payload);
+  assert.equal(result.status, 'persisted');
+  assert.equal(fixture.writes.length, 0);
+  assert.equal(fixture.deletes.length, 0);
+});
+
+test('audit yang tidak tersimpan memulihkan presensi; audit parsial dibersihkan sebelum rollback', () => {
+  const existing = { recordId: 'presensi.records::R-1', moduleKey: 'presensi.records', payloadJson: '{"id":"R-1","status":"SAKIT"}', _rowNumber: 2 };
+  const audit = { id: 'A-2' };
+  const payload = JSON.stringify({ id: 'A-2', action: 'Koreksi presensi' });
+  const absent = createCorrectionAuditRecoveryFixture([existing]);
+  assert.equal(absent.recover(existing, audit, payload).status, 'rolled_back');
+  assert.deepEqual(absent.writes, [2]);
+
+  const partial = createCorrectionAuditRecoveryFixture([
+    existing,
+    { recordId: 'presensi.audit::A-2', moduleKey: 'presensi.audit', payloadJson: '{"partial":true}', _rowNumber: 3 }
+  ]);
+  assert.equal(partial.recover(existing, audit, payload).status, 'rolled_back');
+  assert.deepEqual(partial.deletes, [3]);
+  assert.deepEqual(partial.writes, [2]);
+  assert.equal(partial.rows.some((row) => row.moduleKey === 'presensi.audit'), false);
+});
+
+test('jika audit tidak dapat diverifikasi, pemulihan presensi tetap dicoba dan status dinyatakan tidak pasti', () => {
+  const existing = { recordId: 'presensi.records::R-1', moduleKey: 'presensi.records', payloadJson: '{"id":"R-1","status":"SAKIT"}', _rowNumber: 2 };
+  const fixture = createCorrectionAuditRecoveryFixture([existing], { failRead: true });
+  const result = fixture.recover(existing, { id: 'A-3' }, '{}');
+  assert.equal(result.status, 'unverified');
+  assert.equal(result.attendanceRestored, true);
+  assert.deepEqual(fixture.writes, [2]);
+});
+
+test('koreksi berulang memakai status terkini dari sheet dan menolak submit koreksi identik yang terlambat', () => {
+  const save = extractFunction('saveSIAKADRecord_');
+  assert.match(save, /if \(String\(previousAttendance\.status \|\| ''\)\.trim\(\)\.toUpperCase\(\) === record\.status\)\s*\{\s*throw apiError_\('CONFLICT'/);
+  assert.match(save, /record\.previousStatus = String\(previousAttendance\.status \|\| ''\)/);
+  assert.match(save, /return withWriteLock_\(function \(\) \{[\s\S]*?const previousAttendance = parseSIAKADPayload_\(existing\)/);
+});
+
 test('layar koreksi tidak mengirim perubahan riwayat dan audit melalui dua permintaan terpisah', () => {
   const page = fs.readFileSync(path.join(__dirname, '..', '..', 'frontend', 'src', 'pages', 'AttendanceMonitoringPage.jsx'), 'utf8');
   const start = page.indexOf('async function saveCorrection(');
