@@ -477,7 +477,7 @@ export default function StudentPortalPreviewPage() {
             <div className="mt-4 flex flex-wrap gap-2 text-xs">
               <span className="rounded-full bg-white/10 px-3 py-1.5">{studentClass}</span>
               <span className="rounded-full bg-white/10 px-3 py-1.5">NIS {studentNis}</span>
-              <span className="badge rz-badge-soft rounded-full bg-emerald-400/20 px-3 py-1.5 text-emerald-100">Status {activeStatus}</span>
+              <span className={'badge rz-badge-soft rounded-full px-3 py-1.5 ' + (activeStatus === 'Aktif' ? 'bg-emerald-400/20 text-emerald-100' : 'bg-rose-400/20 text-rose-100')}>Status {activeStatus}</span>
             </div>
           </div>
           <div className="flex h-20 w-20 shrink-0 items-center justify-center self-start rounded-3xl border border-white/15 bg-white/10 sm:h-24 sm:w-24">
