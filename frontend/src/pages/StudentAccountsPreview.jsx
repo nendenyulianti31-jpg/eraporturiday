@@ -42,9 +42,9 @@ function Stat({ label, value, helper, icon: Icon, tone = 'blue' }) {
 }
 
 function statusPresentation(status) {
-  if (status === 'Siap dibuat') return { label: status, className: 'bg-emerald-50 text-emerald-700' };
-  if (status === 'Akun sudah ada') return { label: status, className: 'bg-blue-50 text-blue-700' };
-  return { label: status, className: 'bg-amber-50 text-amber-800' };
+  if (status === 'Siap dibuat') return { label: status, className: 'rz-status-badge--success' };
+  if (status === 'Akun sudah ada') return { label: status, className: 'rz-status-badge--info' };
+  return { label: status, className: 'rz-status-badge--warning' };
 }
 
 export default function StudentAccountsPreview({ students = [], classes = [], users = [], onProvisioned = () => {} }) {
@@ -188,7 +188,7 @@ export default function StudentAccountsPreview({ students = [], classes = [], us
                   <td data-label="Siswa" className="px-4 py-3"><p className="text-sm font-semibold text-ink">{student.fullName || 'Tanpa nama'}</p><p className="text-xs text-muted">NIS: {student.nis || 'Belum diisi'}</p></td>
                   <td data-label="Kelas" className="px-4 py-3 text-sm text-slate-600">{student.className}</td>
                   <td data-label="Username" className="px-4 py-3 text-sm text-slate-600">{student.nis || '—'}</td>
-                  <td data-label="Status pemeriksaan" className="px-4 py-3"><span className={'badge rz-badge-soft rounded-full px-2 py-1 text-[10px] font-semibold ' + status.className}>{status.label}</span></td>
+                  <td data-label="Status pemeriksaan" className="px-4 py-3"><span className={'rz-status-badge ' + status.className}>{status.label}</span></td>
                 </tr>;
               })}
               {!filteredRows.length && <tr><td colSpan={4} className="px-5 py-12 text-center text-sm text-muted">Tidak ada siswa yang cocok dengan pencarian.</td></tr>}
