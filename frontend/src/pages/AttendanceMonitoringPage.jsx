@@ -58,9 +58,9 @@ export default function AttendanceMonitoringPage() {
   const isHomeroom = roles.includes('WALI_KELAS');
   const isHubin = roles.includes('WAKASEK_HUBIN');
   const canReadAttendanceAudit = roles.some((role) => ['STAF_TU', 'KEPALA_TU', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'KEPALA_SEKOLAH'].includes(role));
-  const { items: events, setItems: setEvents, error: eventsError } = useSheetCollection('presensi.records', token);
+  const { items: events, setItems: setEvents, refresh: refreshEvents, error: eventsError } = useSheetCollection('presensi.records', token);
   const { items: requests, refresh: refreshRequests, error: requestsError } = useSheetCollection('presensi.requests', token);
-  const { items: audit, setItems: setAudit, error: auditError } = useSheetCollection('presensi.audit', token, canReadAttendanceAudit);
+  const { items: audit, refresh: refreshAudit, error: auditError } = useSheetCollection('presensi.audit', token, canReadAttendanceAudit);
   const store = { events, requests, audit };
   const [date, setDate] = useState(localDateValue());
   const [periodMode, setPeriodMode] = useState('day');
@@ -154,6 +154,8 @@ export default function AttendanceMonitoringPage() {
 
   async function saveCorrection(event) {
     event.preventDefault();
+    setError('');
+    setMessage('');
     if (!correctionId || !correctionReason.trim()) {
       setError('Pilih catatan dan isi alasan koreksi.');
       return;
@@ -163,28 +165,27 @@ export default function AttendanceMonitoringPage() {
       setError('Catatan presensi tidak ditemukan di sistem.');
       return;
     }
-    const reviewer = user?.fullName || user?.username || 'Petugas';
-    const correctedAt = new Date().toISOString();
-    const eventResult = await setEvents((items) => items.map((item) => String(item.id) === String(correctionId) ? {
-      ...item, status: correctionStatus, correctedBy: reviewer,
-      correctionReason: correctionReason.trim(), correctedAt
-    } : item));
-    if (!eventResult?.ok) throw new Error(eventResult?.error || 'Koreksi presensi gagal disimpan.');
-    const auditResult = await setAudit((items) => [{
-      id: 'AUD-' + String(Date.now()),
-      action: 'Koreksi presensi',
-      performedBy: reviewer,
-      date: current.date,
-      personName: current.personName || current.fullName || current.username,
-      detail: (current.status || '—') + ' → ' + correctionStatus + ' · ' + correctionReason.trim(),
-      recordId: correctionId,
-      target: current.target,
-      createdAt: correctedAt
-    }, ...items]);
-    if (!auditResult?.ok) throw new Error(auditResult?.error || 'Jejak audit koreksi belum berhasil disimpan.');
-    setCorrectionId('');
-    setCorrectionReason('');
-    refreshNotice('Koreksi presensi dan jejak audit berhasil disimpan.');
+    try {
+      const eventResult = await setEvents((items) => items.map((item) => String(item.id) === String(correctionId) ? {
+        ...item,
+        status: correctionStatus,
+        correctionReason: correctionReason.trim()
+      } : item));
+      if (!eventResult?.ok) throw new Error(eventResult?.error || 'Koreksi presensi gagal disimpan.');
+
+      // Backend writes the correction and its immutable audit entry under one lock.
+      // Refresh both collections from the server; never issue a second audit write.
+      const [eventsRefresh, auditRefresh] = await Promise.all([refreshEvents(), refreshAudit()]);
+      setCorrectionId('');
+      setCorrectionReason('');
+      if (!eventsRefresh?.ok || (canReadAttendanceAudit && !auditRefresh?.ok)) {
+        refreshNotice('Koreksi tersimpan bersama audit. Tampilan belum sepenuhnya tersinkron; muat ulang data.');
+      } else {
+        refreshNotice('Koreksi presensi dan jejak audit berhasil disimpan.');
+      }
+    } catch (failure) {
+      setError(failure.message || 'Koreksi presensi gagal disimpan.');
+    }
   }
 
   function handleExport() {
