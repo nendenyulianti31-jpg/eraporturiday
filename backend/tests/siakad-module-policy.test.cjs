@@ -1592,6 +1592,25 @@ test('Wali Kelas hanya melihat catatan dan pengajuan siswa pada kelas binaannya 
   );
 });
 
+test('akun multi-role Siswa dan Wali Kelas hanya melihat presensi sendiri serta kelas binaannya', () => {
+  const rows = createAttendanceListRows();
+  const classes = [{ classId: 'C-1', className: 'X-RPL.1', homeroomTeacherId: 'U-1' }];
+  const list = createAttendanceListFixture(rows.records.concat(rows.requests), classes);
+  const user = {
+    userId: 'U-1', username: 'multi', studentId: 'S-1', nis: '1001',
+    roles: ['SISWA', 'WALI_KELAS']
+  };
+
+  assert.deepEqual(
+    list({ moduleKey: 'presensi.records' }, user).records.map((item) => item.id).sort(),
+    ['R-EMP-OWN', 'R-STU-CLASS', 'R-STU-OWN'].sort()
+  );
+  assert.deepEqual(
+    list({ moduleKey: 'presensi.requests' }, user).records.map((item) => item.id).sort(),
+    ['Q-EMP-OWN', 'Q-STU-CLASS', 'Q-STU-OWN'].sort()
+  );
+});
+
 test('Waka Kesiswaan melihat kehadiran siswa dan PKL, sedangkan Hubin hanya lingkup PKL', () => {
   const rows = createAttendanceListRows();
   const list = createAttendanceListFixture(rows.records.concat(rows.requests), []);
