@@ -901,6 +901,24 @@ test('creator QR Guru wajib Admin atau Waka Kurikulum aktif; MAPEL historis perl
   assert.equal(isAllowed([teacher], () => false)({ target: 'MAPEL', createdBy: 'guru-1' }), true);
 });
 
+test('penyimpanan QR mengikat ulang nonce, signature, dan slot terbaru di dalam write lock', () => {
+  const save = extractFunction('savePresensiRecord_');
+  assert.match(save, /function savePresensiRecord_\(record, user, qrPayload\)/);
+  assert.match(save, /const qrSlot = Number\(qrPayload && qrPayload\.slot\)/);
+  assert.match(save, /currentQrSlot - qrSlot < 0 \|\| currentQrSlot - qrSlot > 1/);
+  assert.match(save, /String\(qrPayload\.nonce \|\| ''\) !== String\(activeSession\.nonce \|\| ''\)/);
+  assert.match(save, /isPresensiQrSignatureValid_\(activeSession, qrPayload\)/);
+  assert.ok(save.indexOf('isPresensiQrSignatureValid_(activeSession, qrPayload)') < save.indexOf("appendRecords_('DataSIAKAD'"));
+  const submit = extractFunction('submitPresensiQr_');
+  assert.match(submit, /savePresensiRecord_\(record, user, payload\)/);
+});
+
+test('penerbitan token QR menolak expiresAt yang kosong, tidak valid, atau lewat', () => {
+  const issue = extractFunction('issuePresensiQrToken_');
+  assert.match(issue, /const sessionExpiresAt = Number\(session && session\.expiresAt\)/);
+  assert.match(issue, /!Number\.isFinite\(sessionExpiresAt\) \|\| sessionExpiresAt <= 0 \|\| sessionExpiresAt <= Date\.now\(\)/);
+});
+
 test('penyimpanan QR memeriksa ulang status dan kedaluwarsa sesi di dalam write lock', () => {
   const save = extractFunction('savePresensiRecord_');
   assert.match(save, /return withWriteLock_\(function \(\) \{[\s\S]*?const matchingSessions = getPresensiModuleRows_\('presensi\.sessions'\)/);
