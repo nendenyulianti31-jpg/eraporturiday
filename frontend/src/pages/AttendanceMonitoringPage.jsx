@@ -9,7 +9,7 @@ import { useSheetCollection } from '../utils/useSheetCollection.js';
 
 const STATUS_LABELS = {
   HADIR: 'Hadir', TERLAMBAT: 'Terlambat', SAKIT: 'Sakit', IZIN: 'Izin',
-  ALPA: 'Alpa', DISPENSASI: 'Dispensasi', PULANG_AWAL: 'Pulang Awal', 'MENUNGGU VERIFIKASI': 'Menunggu Verifikasi'
+  ALPA: 'Alpa', DISPENSASI: 'Dispensasi', PULANG_AWAL: 'Pulang Awal', 'MENUNGGU VERIFIKASI': 'Menunggu Verifikasi', 'PERLU DILENGKAPI': 'Perlu Dilengkapi'
 };
 const statusTone = (status) => ({
   HADIR: 'badge rz-badge-soft',
@@ -19,7 +19,8 @@ const statusTone = (status) => ({
   ALPA: 'badge rz-badge-coral',
   DISPENSASI: 'badge rz-badge-outline',
   PULANG_AWAL: 'badge rz-badge-highlight',
-  'Menunggu Verifikasi': 'badge rz-badge-highlight'
+  'Menunggu Verifikasi': 'badge rz-badge-highlight',
+  'Perlu Dilengkapi': 'badge rz-badge-violet'
 }[status] || 'badge rz-badge-outline');
 const localDateValue = (date = new Date()) => [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
 const fmtDate = (value) => value ? new Intl.DateTimeFormat('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(value + 'T00:00:00')) : '—';
@@ -111,6 +112,7 @@ export default function AttendanceMonitoringPage() {
   const [correctionReason, setCorrectionReason] = useState('');
   const [savingCorrection, setSavingCorrection] = useState(false);
   const [reviewNote, setReviewNote] = useState('');
+  const [reviewingRequestId, setReviewingRequestId] = useState('');
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
@@ -177,14 +179,32 @@ export default function AttendanceMonitoringPage() {
   }
 
   async function handleReview(request, status) {
-    if (!canReview(request)) return;
+    if (!canReview(request) || reviewingRequestId) return;
+    const submittedAt = String(request.submittedAt || request.createdAt || '');
+    if (!submittedAt) {
+      setError('Versi pengajuan tidak tersedia. Muat ulang daftar sebelum memprosesnya.');
+      return;
+    }
+    if (status === 'Perlu Dilengkapi' && !reviewNote.trim()) {
+      setError('Isi catatan pemeriksa sebelum mengembalikan pengajuan untuk dilengkapi.');
+      return;
+    }
+    setReviewingRequestId(String(request.id));
     try {
-      await api.presensiRequestReview(request.id, status, reviewNote, token);
+      await api.presensiRequestReview(request.id, status, reviewNote, submittedAt, token);
       await refreshRequests();
       setReviewNote('');
-      refreshNotice(status === 'Disetujui' ? 'Pengajuan berhasil disetujui dan tercatat di sistem.' : 'Pengajuan ditolak dan tercatat di sistem.');
+      refreshNotice(
+        status === 'Disetujui'
+          ? 'Pengajuan berhasil disetujui dan tercatat di sistem.'
+          : status === 'Ditolak'
+            ? 'Pengajuan ditolak dan tercatat di sistem.'
+            : 'Pengajuan dikembalikan kepada pemilik untuk dilengkapi.'
+      );
     } catch (failure) {
       setError(failure.message || 'Keputusan belum dapat disimpan.');
+    } finally {
+      setReviewingRequestId('');
     }
   }
 
@@ -300,9 +320,9 @@ export default function AttendanceMonitoringPage() {
     </div>}
 
     {section==='pengajuan' && showRequests && <div className="rounded-2xl border border-line bg-white p-4 shadow-sm">
-      <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"><div><h2 className="text-sm font-bold text-ink">Pengajuan Izin, Sakit & Dispensasi</h2><p className="mt-1 text-xs text-muted">Pengajuan dari akun siswa atau pegawai dan tindak lanjut sesuai kewenangan.</p></div><select value={requestFilter} onChange={(event)=>setRequestFilter(event.target.value)} className="field-control form-select min-h-9 sm:w-52"><option>Menunggu Verifikasi</option><option>Disetujui</option><option>Ditolak</option><option>Semua Status</option></select></div>
+      <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"><div><h2 className="text-sm font-bold text-ink">Pengajuan Izin, Sakit & Dispensasi</h2><p className="mt-1 text-xs text-muted">Pengajuan dari akun siswa atau pegawai dan tindak lanjut sesuai kewenangan.</p></div><select value={requestFilter} onChange={(event)=>setRequestFilter(event.target.value)} className="field-control form-select min-h-9 sm:w-52"><option>Menunggu Verifikasi</option><option>Perlu Dilengkapi</option><option>Disetujui</option><option>Ditolak</option><option>Semua Status</option></select></div>
       <div className="space-y-3">{visibleRequests.map((item)=><div key={item.id} className="rounded-xl border border-line p-3 sm:p-4"><div className="flex flex-wrap items-start justify-between gap-2"><div><p className="text-sm font-semibold text-ink">{item.fullName} <span className="text-xs font-normal text-muted">· {item.type}</span></p><p className="mt-1 text-[11px] text-muted">{fmtDate(item.dateFrom)}{item.dateTo!==item.dateFrom?' – '+fmtDate(item.dateTo):''} · {item.className || item.roleLabel || '—'}</p></div><StatusPill value={item.status}/></div><p className="mt-3 whitespace-pre-wrap text-xs leading-5 text-slate-700">{item.reason}</p>{item.attachmentName && <p className="mt-2 text-[10px] text-muted">Lampiran: {item.attachmentName}</p>}{item.reviewNote && <p className="mt-2 text-[10px] text-muted">Catatan pemeriksa: {item.reviewNote}</p>}
-        {canReview(item) && item.status==='Menunggu Verifikasi' && <div className="mt-3 flex flex-col gap-2 sm:flex-row"><input value={reviewNote} onChange={(event)=>setReviewNote(event.target.value)} className="field-control min-h-9 flex-1" placeholder="Catatan pemeriksa (opsional)"/><button type="button" onClick={()=>handleReview(item,'Disetujui')} className="button-primary min-h-9 gap-2"><Check size={14}/>Setujui</button><button type="button" onClick={()=>handleReview(item,'Ditolak')} className="button-secondary min-h-9 gap-2 text-rose-700"><X size={14}/>Tolak</button></div>}
+        {canReview(item) && item.status==='Menunggu Verifikasi' && <div className="mt-3 flex flex-col gap-2 sm:flex-row"><input value={reviewNote} onChange={(event)=>setReviewNote(event.target.value)} className="field-control min-h-9 flex-1" placeholder="Catatan pemeriksa (wajib jika dikembalikan)"/><button type="button" disabled={Boolean(reviewingRequestId)} onClick={()=>handleReview(item,'Disetujui')} className="button-primary min-h-9 gap-2">{reviewingRequestId===String(item.id)?'Memproses...':<><Check size={14}/>Setujui</>}</button><button type="button" disabled={Boolean(reviewingRequestId)} onClick={()=>handleReview(item,'Perlu Dilengkapi')} className="button-secondary min-h-9 gap-2 text-amber-800">{reviewingRequestId===String(item.id)?'Memproses...':'Minta Dilengkapi'}</button><button type="button" disabled={Boolean(reviewingRequestId)} onClick={()=>handleReview(item,'Ditolak')} className="button-secondary min-h-9 gap-2 text-rose-700">{reviewingRequestId===String(item.id)?'Memproses...':<><X size={14}/>Tolak</>}</button></div>}
       </div>)}
       {!visibleRequests.length && <div className="py-10 text-center text-xs text-muted">Belum ada pengajuan dengan status ini.</div>}</div>
     </div>}
