@@ -5871,8 +5871,11 @@ function saveSIAKADRecord_(data, user) {
         if (!previousOwnerMatches) {
           throw apiError_('FORBIDDEN', 'Pengajuan presensi hanya dapat diubah oleh pemilik identitas Siswa/Pegawai yang tercatat.');
         }
-        if (String(record.status || '') !== String(previousRequest.status || '')) {
-          throw apiError_('FORBIDDEN', 'Status pengajuan hanya dapat diubah oleh petugas verifikasi.');
+        const isOwnerResubmission =
+          String(previousRequest.status || '').trim() === 'Perlu Dilengkapi' &&
+          String(record.status || '').trim() === 'Menunggu Verifikasi';
+        if (String(record.status || '') !== String(previousRequest.status || '') && !isOwnerResubmission) {
+          throw apiError_('FORBIDDEN', 'Status pengajuan hanya dapat diubah melalui keputusan petugas atau pengiriman ulang setelah dilengkapi.');
         }
         const changedReviewMetadata = protectedReviewFields.some(function (field) {
           return JSON.stringify(record[field]) !== JSON.stringify(previousRequest[field]);
