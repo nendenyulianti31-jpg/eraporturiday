@@ -4871,7 +4871,7 @@ function listSIAKADRecords_(data, user) {
         const kesiswaanStudent = roles.indexOf('WAKA_KESISWAAN') !== -1 && isStudentPerson;
         const hubinPkl = roles.indexOf('WAKASEK_HUBIN') !== -1 && isPklRecord;
         if (access.key === 'presensi.requests') {
-          return !isStudentPerson || kesiswaanStudent || hubinPkl || assignedHomeroomStudent;
+          return isEmployeePerson || kesiswaanStudent || hubinPkl || assignedHomeroomStudent;
         }
         const kesiswaanAttendance = roles.indexOf('WAKA_KESISWAAN') !== -1 &&
           (isStudentPerson || isPklRecord);
