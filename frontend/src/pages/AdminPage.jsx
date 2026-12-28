@@ -169,6 +169,7 @@ export default function AdminPage() {
   const [notice, setNotice] = useState(null);
   const [modal, setModal] = useState(null);
   const [busy, setBusy] = useState(false);
+  const adminSaveLock = useRef(false);
   const [studentAccountsBusy, setStudentAccountsBusy] = useState(false);
   const userAccountView = searchParams.get('account') === 'students' ? 'students' : 'staff';
   const [studentAccountsPage, setStudentAccountsPage] = useState(1);
@@ -454,8 +455,9 @@ export default function AdminPage() {
 
   async function submitHomeroomProfile(event) {
     event.preventDefault();
-    if (modal?.kind !== 'homeroom-profile' || modal.loading || busy) return;
+    if (modal?.kind !== 'homeroom-profile' || modal.loading || adminSaveLock.current) return;
     const target = modal;
+    adminSaveLock.current = true;
     setBusy(true);
     try {
       const result = await api.saveAdminHomeroomProfile({
@@ -471,6 +473,7 @@ export default function AdminPage() {
         ? { ...current, error: error.message || 'Identitas wali kelas belum dapat disimpan.' }
         : current);
     } finally {
+      adminSaveLock.current = false;
       setBusy(false);
     }
   }
@@ -489,6 +492,8 @@ export default function AdminPage() {
   }
 
   async function submitEntity(values) {
+    if (adminSaveLock.current) return;
+    adminSaveLock.current = true;
     const { entity, mode, record } = modal;
     const fields = modal.fields;
     const payload = cleanRecord(values, fields);
@@ -531,6 +536,7 @@ export default function AdminPage() {
       }
       await refreshAll(false);
     } finally {
+      adminSaveLock.current = false;
       setBusy(false);
     }
   }
@@ -583,6 +589,8 @@ export default function AdminPage() {
   }
 
   async function submitUser(values) {
+    if (adminSaveLock.current) return;
+    adminSaveLock.current = true;
     setBusy(true);
     try {
       const payload = {
@@ -607,6 +615,7 @@ export default function AdminPage() {
       setModal(null);
       showNotice(modal.mode === 'create' ? 'Akun berhasil dibuat.' : 'Akun berhasil diperbarui.');
     } finally {
+      adminSaveLock.current = false;
       setBusy(false);
     }
   }
