@@ -702,3 +702,138 @@ test('verifikasi pengajuan menolak pemeriksaan mandiri lewat username, pembuat, 
   assert.match(review, /samePerson\s*=\s*Boolean\(request\.personId && user\.userId && String\(request\.personId\) === String\(user\.userId\)\)/);
   assert.match(review, /if \(!allowed\) throw apiError_\('FORBIDDEN'/);
 });
+
+
+function createAttendanceListFixture(rows, classes) {
+  const getRows = (sheet) => sheet === 'DataSIAKAD' ? rows : sheet === 'Kelas' ? classes : [];
+  const policy = (moduleKey, user) => ({ key: moduleKey, roles: user.roles || [] });
+  const ownerScope = (user, actorRoles) => ({
+    username: String(user.username || '').toLowerCase(),
+    userId: String(user.userId || ''),
+    studentId: actorRoles.includes('SISWA') ? String(user.studentId || 'S-1') : '',
+    nis: actorRoles.includes('SISWA') ? String(user.nis || '1001') : ''
+  });
+  const studentForAccount = (user) => (user.roles || []).includes('SISWA')
+    ? { studentId: String(user.studentId || 'S-1'), nis: String(user.nis || '1001'), classId: 'C-1' }
+    : null;
+  return new Function(
+    'getSIAKADModulePolicy_', 'getAttendanceOwnerScope_', 'getRows_', 'parseSIAKADPayload_',
+    'hasUnscopedKaprogModuleAccess_', 'getStudentRecordForAccount_', 'isAttendanceRecordOwnedByUser_',
+    'SIAKAD_MODULE_ACCESS',
+    extractFunction('isAttendanceRecordOwnedByUser_') +
+      extractFunction('listSIAKADRecords_') +
+      '; return listSIAKADRecords_;'
+  )(
+    policy, ownerScope, getRows, (row) => JSON.parse(row.payloadJson || '{}'),
+    () => false, studentForAccount, new Function(
+      extractFunction('isAttendanceRecordOwnedByUser_') + '; return isAttendanceRecordOwnedByUser_;'
+    )(),
+    {
+      'presensi.records': { read: roles },
+      'presensi.requests': { read: roles }
+    }
+  );
+}
+
+function createAttendanceListRows() {
+  const records = [
+    { id: 'R-STU-OWN', personType: 'SISWA', personId: 'S-1', target: 'SISWA', classId: 'C-1' },
+    { id: 'R-STU-CLASS', personType: 'SISWA', personId: 'S-2', target: 'SISWA', classId: 'C-1' },
+    { id: 'R-STU-OTHER', personType: 'SISWA', personId: 'S-3', target: 'SISWA', classId: 'C-2' },
+    { id: 'R-PKL-OTHER', personType: 'SISWA', personId: 'S-3', target: 'PKL', classId: 'C-2' },
+    { id: 'R-EMP-OTHER', personType: 'GURU', personId: 'U-2', target: 'GURU' },
+    { id: 'R-DINAS-OTHER', personType: 'DINAS', personId: 'U-3', target: 'DINAS' },
+    { id: 'R-EMP-OWN', personType: 'GURU', personId: 'U-1', target: 'GURU' }
+  ];
+  const requests = [
+    { id: 'Q-STU-OWN', personType: 'SISWA', personId: 'S-1', target: 'SISWA', classId: 'C-1', type: 'Izin' },
+    { id: 'Q-STU-CLASS', personType: 'SISWA', personId: 'S-2', target: 'SISWA', classId: 'C-1', type: 'Izin' },
+    { id: 'Q-STU-OTHER', personType: 'SISWA', personId: 'S-3', target: 'SISWA', classId: 'C-2', type: 'Izin' },
+    { id: 'Q-PKL', personType: 'SISWA', personId: 'S-3', target: 'PKL', classId: 'C-2', type: 'Verifikasi PKL' },
+    { id: 'Q-EMP-OTHER', personType: 'PEGAWAI', personId: 'U-2', target: 'PEGAWAI', type: 'Izin' },
+    { id: 'Q-EMP-OWN', personType: 'PEGAWAI', personId: 'U-1', target: 'PEGAWAI', type: 'Izin' }
+  ];
+  return {
+    records: records.map((payload) => ({ moduleKey: 'presensi.records', payloadJson: JSON.stringify(payload) })),
+    requests: requests.map((payload) => ({ moduleKey: 'presensi.requests', payloadJson: JSON.stringify(payload) }))
+  };
+}
+
+test('list riwayat presensi siswa hanya menampilkan identitas miliknya sendiri', () => {
+  const rows = createAttendanceListRows();
+  const list = createAttendanceListFixture(rows.records.concat(rows.requests), []);
+  const user = { userId: 'S-1-USER', username: '1001', studentId: 'S-1', roles: ['SISWA'] };
+
+  const attendance = list({ moduleKey: 'presensi.records' }, user).records.map((item) => item.id);
+  const requests = list({ moduleKey: 'presensi.requests' }, user).records.map((item) => item.id);
+
+  assert.deepEqual(attendance, ['R-STU-OWN']);
+  assert.deepEqual(requests, ['Q-STU-OWN']);
+});
+
+test('Wali Kelas hanya melihat catatan dan pengajuan siswa pada kelas binaannya serta miliknya sendiri', () => {
+  const rows = createAttendanceListRows();
+  const classes = [{ classId: 'C-1', className: 'X-RPL.1', homeroomTeacherId: 'U-1' }];
+  const list = createAttendanceListFixture(rows.records.concat(rows.requests), classes);
+  const user = { userId: 'U-1', username: 'wali', roles: ['WALI_KELAS'] };
+
+  assert.deepEqual(
+    list({ moduleKey: 'presensi.records' }, user).records.map((item) => item.id).sort(),
+    ['R-EMP-OWN', 'R-STU-CLASS', 'R-STU-OWN'].sort()
+  );
+  assert.deepEqual(
+    list({ moduleKey: 'presensi.requests' }, user).records.map((item) => item.id).sort(),
+    ['Q-EMP-OWN', 'Q-STU-CLASS', 'Q-STU-OWN'].sort()
+  );
+});
+
+test('Waka Kesiswaan melihat kehadiran siswa dan PKL, sedangkan Hubin hanya lingkup PKL', () => {
+  const rows = createAttendanceListRows();
+  const list = createAttendanceListFixture(rows.records.concat(rows.requests), []);
+  const studentAffairs = { userId: 'U-4', username: 'kesiswaan', roles: ['WAKA_KESISWAAN'] };
+  const hubin = { userId: 'U-5', username: 'hubin', roles: ['WAKASEK_HUBIN'] };
+
+  assert.deepEqual(
+    list({ moduleKey: 'presensi.records' }, studentAffairs).records.map((item) => item.id).sort(),
+    ['R-STU-CLASS', 'R-STU-OTHER', 'R-STU-OWN', 'R-PKL-OTHER'].sort()
+  );
+  assert.deepEqual(
+    list({ moduleKey: 'presensi.requests' }, studentAffairs).records.map((item) => item.id).sort(),
+    ['Q-STU-CLASS', 'Q-STU-OTHER', 'Q-PKL', 'Q-STU-OWN'].sort()
+  );
+  assert.deepEqual(list({ moduleKey: 'presensi.records' }, hubin).records.map((item) => item.id), ['R-PKL-OTHER']);
+  assert.deepEqual(list({ moduleKey: 'presensi.requests' }, hubin).records.map((item) => item.id), ['Q-PKL']);
+});
+
+test('Bendahara hanya melihat presensi pegawai pada catatan kehadiran dan pengajuannya sendiri', () => {
+  const rows = createAttendanceListRows();
+  const list = createAttendanceListFixture(rows.records.concat(rows.requests), []);
+  const user = { userId: 'U-1', username: 'bendahara', roles: ['BENDAHARA'] };
+
+  assert.deepEqual(
+    list({ moduleKey: 'presensi.records' }, user).records.map((item) => item.id).sort(),
+    ['R-EMP-OTHER', 'R-DINAS-OTHER', 'R-EMP-OWN'].sort()
+  );
+  assert.deepEqual(
+    list({ moduleKey: 'presensi.requests' }, user).records.map((item) => item.id),
+    ['Q-EMP-OWN']
+  );
+});
+
+test('Waka Kurikulum dan role administrasi mendapat cakupan baca sesuai kebijakan, tidak bercampur dengan scope siswa', () => {
+  const rows = createAttendanceListRows();
+  const list = createAttendanceListFixture(rows.records.concat(rows.requests), []);
+  const curriculum = { userId: 'U-1', username: 'waka', roles: ['WAKA_KURIKULUM'] };
+  const combinedStudent = { userId: 'S-1-USER', username: '1001', studentId: 'S-1', roles: ['SISWA', 'WAKA_KURIKULUM'] };
+  const staffTu = { userId: 'U-9', username: 'tu', roles: ['STAF_TU'] };
+
+  assert.deepEqual(
+    list({ moduleKey: 'presensi.records' }, curriculum).records.map((item) => item.id).sort(),
+    ['R-EMP-OTHER', 'R-DINAS-OTHER', 'R-EMP-OWN'].sort()
+  );
+  assert.deepEqual(
+    list({ moduleKey: 'presensi.records' }, combinedStudent).records.map((item) => item.id).sort(),
+    ['R-EMP-OTHER', 'R-DINAS-OTHER', 'R-EMP-OWN', 'R-STU-OWN'].sort()
+  );
+  assert.equal(list({ moduleKey: 'presensi.records' }, staffTu).records.length, rows.records.length);
+});
