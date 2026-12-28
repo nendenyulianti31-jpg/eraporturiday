@@ -3265,7 +3265,33 @@ function isDuplicatePresensiRecord_(existing, incoming) {
 
 function savePresensiRecord_(record, user) {
   return withWriteLock_(function () {
-    if (String(record.target || '').trim().toUpperCase() === 'PKL') {
+    const qrTarget = String(record.target || '').trim().toUpperCase();
+    if (String(record.channel || '') === 'QR DINAMIS + GPS' &&
+        ['SISWA', 'GURU', 'MAPEL'].indexOf(qrTarget) !== -1) {
+      const sessionId = String(record.sessionId || '').trim();
+      const matchingSessions = getPresensiModuleRows_('presensi.sessions').filter(function (item) {
+        return String(item.id || item.sessionId || '') === sessionId;
+      });
+      if (matchingSessions.length !== 1) {
+        throw apiError_('SESSION_NOT_FOUND', 'Sesi QR berubah atau tidak lagi tersedia saat presensi disimpan.');
+      }
+      const activeSession = matchingSessions[0];
+      const expiresAt = Number(activeSession.expiresAt);
+      if (String(activeSession.status || '').toUpperCase() !== 'AKTIF') {
+        throw apiError_('SESSION_NOT_FOUND', 'Sesi QR sudah ditutup sebelum presensi berhasil disimpan.');
+      }
+      if (!Number.isFinite(expiresAt) || expiresAt <= 0 || Date.now() >= expiresAt) {
+        throw apiError_('SESSION_EXPIRED', 'Masa sesi QR berakhir sebelum presensi berhasil disimpan.');
+      }
+      if (String(activeSession.target || '').trim().toUpperCase() !== qrTarget ||
+          String(activeSession.action || '').trim().toUpperCase() !== String(record.action || '').trim().toUpperCase()) {
+        throw apiError_('INVALID_QR', 'Sesi QR berubah sebelum presensi berhasil disimpan.');
+      }
+      if (!isPresensiQrSessionCreatorAllowed_(activeSession)) {
+        throw apiError_('SESSION_NOT_ALLOWED', 'Kewenangan pembuat sesi QR sudah berakhir sebelum presensi disimpan.');
+      }
+    }
+    if (qrTarget === 'PKL') {
       const pklStudent = findUniqueEntityById_('Siswa', record.personId);
       if (!pklStudent ||
           String(pklStudent.nis || '').trim().toLowerCase() !== String(record.nis || '').trim().toLowerCase()) {
@@ -3432,6 +3458,7 @@ function buildPresensiQrSignatureMessage_(session, slot) {
     String(session && session.nonce || ''),
     String(session && session.target || '').trim().toUpperCase(),
     String(session && session.action || '').trim().toUpperCase(),
+    Number(session && session.expiresAt || 0),
     Number(slot)
   ]);
 }
@@ -3501,9 +3528,8 @@ function issuePresensiQrToken_(data, user) {
   if (target === 'GURU' && !canManageAll) {
     throw apiError_('FORBIDDEN', 'QR Guru/Pegawai hanya dapat diterbitkan Admin atau Waka Kurikulum.');
   }
-  if (target === 'SISWA' && !canManageAll &&
-      !hasActivePiketAssignment_(user && user.username, user && user.userId, new Date())) {
-    throw apiError_('SESSION_NOT_ALLOWED', 'Masa tugas Guru Piket untuk sesi QR ini sudah berakhir.');
+  if (!isPresensiQrSessionCreatorAllowed_(session)) {
+    throw apiError_('SESSION_NOT_ALLOWED', 'Akun pembuat sesi QR sudah tidak aktif atau tidak lagi memiliki kewenangan.');
   }
   const slot = Math.floor(Date.now() / 15000);
   return {
@@ -3520,29 +3546,22 @@ function findActivePresensiSession_(payload) {
       String(row.status || '').toUpperCase() === 'AKTIF';
   });
   if (!session) throw apiError_('SESSION_NOT_FOUND', 'Sesi presensi tidak ditemukan atau sudah ditutup.');
+  const expiresAt = Number(session.expiresAt);
+  if (!Number.isFinite(expiresAt) || expiresAt <= 0 || Date.now() >= expiresAt) {
+    throw apiError_('SESSION_EXPIRED', 'Masa sesi presensi tidak valid atau telah berakhir.');
+  }
   if (String(session.nonce || '') !== String(payload.nonce || '')) throw apiError_('INVALID_QR', 'Kunci QR tidak sesuai dengan sesi server.');
   const slot = Number(payload.slot);
   const currentSlot = Math.floor(Date.now() / 15000);
   if (!Number.isInteger(slot) || currentSlot - slot < 0 || currentSlot - slot > 1) throw apiError_('EXPIRED_QR', 'QR telah kedaluwarsa. Pindai kode terbaru.');
   if (!isPresensiQrSignatureValid_(session, payload)) throw apiError_('INVALID_QR', 'Tanda tangan QR tidak valid. Pindai QR terbaru yang diterbitkan server.');
-  if (String(session.target || '') !== String(payload.target || '') || String(session.action || '') !== String(payload.action || '')) {
+  if (String(session.target || '').trim().toUpperCase() !== String(payload.target || '').trim().toUpperCase() ||
+      String(session.action || '').trim().toUpperCase() !== String(payload.action || '').trim().toUpperCase()) {
     throw apiError_('INVALID_QR', 'QR tidak sesuai dengan sesi presensi yang aktif.');
   }
-  if (String(session.target || '') === 'SISWA') {
-    const creator = getRows_('Users').find(function (item) {
-      return String(item.userId || '') === String(session.createdBy || '');
-    });
-    if (!creator || !toBoolean_(creator.isActive)) {
-      throw apiError_('SESSION_NOT_ALLOWED', 'Akun pembuat sesi QR sudah tidak aktif.');
-    }
-    const creatorRoles = normalizeRoleList_(creator.roles);
-    const canManageAllSessions = creatorRoles.indexOf('ADMIN') !== -1 || creatorRoles.indexOf('WAKA_KURIKULUM') !== -1;
-    if (!canManageAllSessions && !hasActivePiketAssignment_(creator.username, creator.userId, new Date())) {
-      throw apiError_('SESSION_NOT_ALLOWED', 'Masa tugas Guru Piket untuk sesi QR ini sudah berakhir.');
-    }
+  if (!isPresensiQrSessionCreatorAllowed_(session)) {
+    throw apiError_('SESSION_NOT_ALLOWED', 'Akun pembuat sesi QR sudah tidak aktif atau tidak lagi memiliki kewenangan.');
   }
-  const expiresAt = Number(session.expiresAt || 0);
-  if (expiresAt && Date.now() > expiresAt) throw apiError_('SESSION_EXPIRED', 'Masa sesi presensi telah berakhir.');
   return session;
 }
 
@@ -4207,6 +4226,31 @@ function hasActivePiketAssignment_(username, userId, at) {
     const endMinute = (Number(end[0]) || 0) * 60 + (Number(end[1]) || 0);
     return minute >= startMinute && minute <= endMinute;
   });
+}
+
+function isPresensiQrSessionCreatorAllowed_(session) {
+  const target = String(session && session.target || '').trim().toUpperCase();
+  const creatorId = String(session && session.createdBy || '').trim();
+  if (!creatorId || ['SISWA', 'GURU', 'MAPEL'].indexOf(target) === -1) return false;
+  const creator = getRows_('Users').find(function (item) {
+    return String(item.userId || '').trim() === creatorId;
+  });
+  if (!creator || !toBoolean_(creator.isActive)) return false;
+  const roles = normalizeRoleList_(creator.roles);
+  if (target === 'SISWA') {
+    const mayManageAll = roles.indexOf('ADMIN') !== -1 || roles.indexOf('WAKA_KURIKULUM') !== -1;
+    return mayManageAll || hasActivePiketAssignment_(creator.username, creator.userId, new Date());
+  }
+  if (target === 'GURU') {
+    return roles.indexOf('ADMIN') !== -1 || roles.indexOf('WAKA_KURIKULUM') !== -1;
+  }
+  // Sesi MAPEL historis tetap didukung selama akun pembuat masih aktif
+  // dan masih memegang role GTK yang boleh mengelola sesi pembelajaran.
+  const eligibleLessonRoles = [
+    'ADMIN', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'KAPROG',
+    'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN'
+  ];
+  return eligibleLessonRoles.some(function (role) { return roles.indexOf(role) !== -1; });
 }
 
 function validateAdminPresensiQrSession_(record, existing, user, roleLabel) {
