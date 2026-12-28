@@ -5877,6 +5877,9 @@ function saveSIAKADRecord_(data, user) {
         if (String(record.status || '') !== String(previousRequest.status || '') && !isOwnerResubmission) {
           throw apiError_('FORBIDDEN', 'Status pengajuan hanya dapat diubah melalui keputusan petugas atau pengiriman ulang setelah dilengkapi.');
         }
+        const isOwnerReturnedResubmission =
+          String(previousRequest.status || '').trim() === 'Perlu Dilengkapi' &&
+          String(record.status || '').trim() === 'Menunggu Verifikasi';
         const changedReviewMetadata = protectedReviewFields.some(function (field) {
           return JSON.stringify(record[field]) !== JSON.stringify(previousRequest[field]);
         });
@@ -5890,7 +5893,7 @@ function saveSIAKADRecord_(data, user) {
         if (changedIdentityOrScope) {
           throw apiError_('FORBIDDEN', 'Identitas, jenis, kelas, dan tanggal pengajuan tidak dapat diubah setelah dikirim.');
         }
-        if (changedReviewMetadata) {
+        if (changedReviewMetadata && !isOwnerReturnedResubmission) {
           throw apiError_('FORBIDDEN', 'Pemilik pengajuan tidak dapat mengubah catatan atau metadata verifikasi.');
         }
       } else {
