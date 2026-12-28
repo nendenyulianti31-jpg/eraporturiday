@@ -951,7 +951,7 @@ test('Waka Kesiswaan melihat kehadiran siswa dan PKL, sedangkan Hubin hanya ling
   );
   assert.deepEqual(
     list({ moduleKey: 'presensi.requests' }, studentAffairs).records.map((item) => item.id).sort(),
-    ['Q-STU-CLASS', 'Q-STU-OTHER', 'Q-PKL', 'Q-STU-OWN'].sort()
+    ['Q-STU-CLASS', 'Q-STU-OTHER', 'Q-STU-OWN'].sort()
   );
   assert.deepEqual(list({ moduleKey: 'presensi.records' }, hubin).records.map((item) => item.id), ['R-PKL-OTHER']);
   assert.deepEqual(list({ moduleKey: 'presensi.requests' }, hubin).records.map((item) => item.id), ['Q-PKL']);
@@ -1258,4 +1258,23 @@ test('Employee QR scanner uses signed-payload parsing and leaves clock freshness
   assert.match(page, /Number\.isSafeInteger\(slot\)/);
   assert.doesNotMatch(page, /currentSlot - slot > 1/);
   assert.match(page, /api\.presensiQrSubmit\(scanValue\.trim\(\)/);
+});
+
+
+test('pengajuan Verifikasi PKL hanya terlihat oleh Hubin, bukan Waka Kesiswaan', () => {
+  const rows = createAttendanceListRows();
+  const list = createAttendanceListFixture(rows.records.concat(rows.requests), []);
+  const studentAffairs = { userId: 'U-4', username: 'kesiswaan', roles: ['WAKA_KESISWAAN'] };
+  const hubin = { userId: 'U-5', username: 'hubin', roles: ['WAKASEK_HUBIN'] };
+  assert.equal(list({ moduleKey: 'presensi.requests' }, studentAffairs).records.some((item) => item.type === 'Verifikasi PKL'), false);
+  assert.equal(list({ moduleKey: 'presensi.requests' }, hubin).records.some((item) => item.type === 'Verifikasi PKL'), true);
+  const page = fs.readFileSync(path.join(__dirname, '..', '..', 'frontend', 'src', 'pages', 'AttendanceMonitoringPage.jsx'), 'utf8');
+  assert.match(page, /const belongsToKesiswaan = isKesiswaan && item\.personType === 'SISWA' && item\.type !== 'Verifikasi PKL'/);
+});
+
+test('presensi PKL tidak mengubah status masuk atau pulang presensi sekolah siswa', () => {
+  const page = fs.readFileSync(path.join(__dirname, '..', '..', 'frontend', 'src', 'pages', 'EmployeeAttendancePage.jsx'), 'utf8');
+  assert.match(page, /const schoolRecord = todayRecords\.find\(\(item\) => \{[\s\S]*?target !== 'PKL'/);
+  assert.match(page, /const leaveRecord = todayRecords\.find\(\(item\) => \{[\s\S]*?target !== 'PKL'/);
+  assert.match(page, /const pklRecord = todayRecords\.find\(\(item\) => String\(item\.target \|\| ''\)\.toUpperCase\(\) === 'PKL'\)/);
 });
