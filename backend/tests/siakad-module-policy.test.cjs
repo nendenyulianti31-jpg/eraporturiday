@@ -860,7 +860,12 @@ test('koreksi riwayat presensi selalu dibatasi untuk Waka Kurikulum termasuk aku
   assert.match(save, /record\.previousStatus = String\(previousAttendance\.status \|\| ''\)/);
   assert.match(save, /record\.correctionReason = requiredString_\(record\.correctionReason, 'Alasan koreksi', 1000\)/);
   const adminWithWaka = { roles: ['ADMIN', 'WAKA_KURIKULUM'] };
-  assert.doesNotThrow(() => check('presensi.records', adminWithWaka, 'update'));
+  assert.throws(
+    () => check('presensi.records', adminWithWaka, 'update'),
+    (error) => error && error.code === 'FORBIDDEN'
+  );
+  const waka = { roles: ['WAKA_KURIKULUM'] };
+  assert.doesNotThrow(() => check('presensi.audit', waka, 'create'));
   assert.match(save, /if \(access\.key === 'presensi\.audit'\)\s*\{\s*throw apiError_\('FORBIDDEN'/);
   assert.doesNotMatch(save, /if \(access\.key === 'presensi\.audit' && !isAdmin\)/);
 });
