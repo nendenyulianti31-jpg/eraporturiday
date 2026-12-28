@@ -611,3 +611,17 @@ test('DUDI partner save rejects duplicate names case-insensitively but permits i
   assert.match(validation, /hasDuplicatePklPartnerName_\(record\.name, record\.id\)/);
   assert.match(validation, /Nama mitra DUDI sudah terdaftar/);
 });
+
+
+test('PKL geofence radius enforcement matches the site configuration limits', () => {
+  const getRadius = new Function(
+    'apiError_',
+    extractFunction('getPresensiPklGeofenceRadius_') + '; return getPresensiPklGeofenceRadius_;'
+  )((code, message) => Object.assign(new Error(message), { code }));
+  assert.equal(getRadius({ radius: '' }), 120);
+  assert.equal(getRadius({ radius: 20 }), 20);
+  assert.equal(getRadius({ radius: '1000' }), 1000);
+  assert.throws(() => getRadius({ radius: 19 }), (error) => error.code === 'DATA_INCONSISTENT');
+  assert.throws(() => getRadius({ radius: 1001 }), (error) => error.code === 'DATA_INCONSISTENT');
+  assert.throws(() => getRadius({ radius: 'not-a-number' }), (error) => error.code === 'DATA_INCONSISTENT');
+});
