@@ -32,8 +32,8 @@ function extractFrontendFunction(name) {
 function extractEmployeeAttendanceFunction(name) {
   const start = employeeAttendancePageSource.indexOf('function ' + name + '(');
   assert.notEqual(start, -1, 'Missing employee attendance helper: ' + name);
-  const nextFunction = employeeAttendancePageSource.indexOf('\\nfunction ', start + 10);
-  const nextExportedFunction = employeeAttendancePageSource.indexOf('\\nexport default function ', start + 10);
+  const nextFunction = employeeAttendancePageSource.indexOf('\nfunction ', start + 10);
+  const nextExportedFunction = employeeAttendancePageSource.indexOf('\nexport default function ', start + 10);
   const boundaries = [nextFunction, nextExportedFunction].filter((index) => index !== -1);
   const end = boundaries.length ? Math.min(...boundaries) : -1;
   return employeeAttendancePageSource.slice(start, end === -1 ? employeeAttendancePageSource.length : end);
@@ -1331,6 +1331,6 @@ test('riwayat Verifikasi PKL siswa tetap terhubung meskipun identitas presensi s
 test('riwayat pengajuan umum mengikuti identitas pengajuan, sedangkan PKL selalu mengikuti identitas siswa', () => {
   assert.match(employeeAttendancePageSource, /const requestIdentityTarget = hasDualAttendanceIdentity \? requestPersonType/);
   assert.match(employeeAttendancePageSource, /const myPklRequests = filterStudentPklRequests\(requestRecords, studentProfile, user\)/);
-  assert.match(employeeAttendancePageSource, /myPklRequests\.map\(/);
+  assert.match(employeeAttendancePageSource, /myPklRequests(?:\.slice\(0,5\))?\.map\(/);
   assert.match(employeeAttendancePageSource, /!myPklRequests\.length/);
 });
