@@ -3714,11 +3714,66 @@ function getPresensiRequestOwnerUpdateState_(previousRequest) {
   };
 }
 
+
+function recoverPresensiRequestReviewFailure_(requestRow, auditId, expectedPayloadJson) {
+  const auditRecordId = 'presensi.audit::' + String(auditId || '');
+  let auditRows;
+  try {
+    auditRows = getRows_('DataSIAKAD').filter(function (row) {
+      return String(row.moduleKey || '') === 'presensi.audit' &&
+        String(row.recordId || '') === auditRecordId;
+    });
+  } catch (verificationError) {
+    // The audit state cannot be proven. Still attempt to restore the request
+    // at its original row because no cleanup/delete has happened yet.
+    try {
+      writeRecord_('DataSIAKAD', requestRow._rowNumber, requestRow);
+      return { status: 'unverified', requestRestored: true, error: verificationError };
+    } catch (rollbackError) {
+      return { status: 'rollback_failed', error: rollbackError, verificationError: verificationError };
+    }
+  }
+
+  if (auditRows.length === 1 && String(auditRows[0].payloadJson || '') === expectedPayloadJson) {
+    // A Sheets write can commit before a later service operation throws.
+    // A single exact audit row means the decision and audit both persisted.
+    return { status: 'persisted' };
+  }
+
+  let cleanupError = null;
+  auditRows.sort(function (left, right) {
+    return Number(right._rowNumber || 0) - Number(left._rowNumber || 0);
+  }).forEach(function (auditRow) {
+    try {
+      deleteRecord_('DataSIAKAD', auditRow._rowNumber);
+    } catch (error) {
+      cleanupError = cleanupError || error;
+    }
+  });
+
+  try {
+    // Re-resolve the request row after deleting possible partial audit rows;
+    // deleting a row above it can shift its sheet row number.
+    const currentRequests = getRows_('DataSIAKAD').filter(function (row) {
+      return String(row.moduleKey || '') === 'presensi.requests' &&
+        String(row.recordId || '') === String(requestRow.recordId || '');
+    });
+    if (currentRequests.length !== 1) throw new Error('Baris pengajuan tidak ditemukan secara unik saat pemulihan.');
+    writeRecord_('DataSIAKAD', currentRequests[0]._rowNumber, requestRow);
+  } catch (rollbackError) {
+    return { status: 'rollback_failed', error: rollbackError, cleanupError: cleanupError };
+  }
+
+  if (cleanupError) return { status: 'rollback_failed', requestRestored: true, error: cleanupError };
+  return { status: 'rolled_back', requestRestored: true };
+}
+
 function reviewPresensiRequest_(data, user) {
   if (normalizeRoleList_(user && user.roles).indexOf('ADMIN') !== -1) {
     throw apiError_('FORBIDDEN', 'Admin tidak menjadi pemeriksa pengajuan Presensi Online.');
   }
   const requestId = requiredString_(data.id, 'ID pengajuan', 160);
+  const expectedSubmittedAt = requiredString_(data.expectedSubmittedAt, 'Versi pengajuan', 80);
   const nextStatus = String(data.status || '').trim();
   if (['Disetujui', 'Ditolak', 'Perlu Dilengkapi'].indexOf(nextStatus) === -1) {
     throw apiError_('VALIDATION_ERROR', 'Status keputusan tidak valid.');
@@ -3747,9 +3802,22 @@ function reviewPresensiRequest_(data, user) {
     if (!isAdmin && (sameUsername || sameCreator || samePerson)) {
       throw apiError_('FORBIDDEN', 'Pengajuan presensi milik sendiri tidak dapat diverifikasi oleh akun yang sama, meskipun memiliki role petugas.');
     }
+    const currentSubmittedAt = String(request.submittedAt || request.createdAt || '').trim();
+    if (!currentSubmittedAt || currentSubmittedAt !== expectedSubmittedAt) {
+      throw apiError_('CONFLICT', 'Pengajuan telah diperbarui sejak dibuka. Muat ulang daftar sebelum memprosesnya.');
+    }
     const currentStatus = String(request.status || '').trim();
     if (['Disetujui', 'Ditolak'].indexOf(currentStatus) !== -1) {
       throw apiError_('CONFLICT', 'Pengajuan presensi ini sudah diputuskan dan tidak dapat diverifikasi ulang.');
+    }
+    if (currentStatus === 'Perlu Dilengkapi') {
+      throw apiError_('CONFLICT', 'Pengajuan sudah dikembalikan. Pemilik harus melengkapi dan mengirim ulang sebelum diverifikasi kembali.');
+    }
+    if (currentStatus !== 'Menunggu Verifikasi') {
+      throw apiError_('CONFLICT', 'Status pengajuan sudah berubah. Muat ulang daftar sebelum memprosesnya.');
+    }
+    if (nextStatus === 'Perlu Dilengkapi' && !note.trim()) {
+      throw apiError_('VALIDATION_ERROR', 'Catatan pemeriksa wajib diisi saat mengembalikan pengajuan untuk dilengkapi.');
     }
     const homeroomClasses = roles.indexOf('WALI_KELAS') !== -1
       ? getRows_('Kelas').filter(function (item) {
@@ -3770,41 +3838,43 @@ function reviewPresensiRequest_(data, user) {
     request.reviewNote = note;
     request.reviewedAt = nowIso_();
     request.reviewedBy = user.fullName || user.username;
-    writeRecord_('DataSIAKAD', row._rowNumber, Object.assign({}, row, {
-      payloadJson: JSON.stringify(request), updatedAt: nowIso_(), updatedBy: user.userId
-    }));
+    const nextRequestRow = Object.assign({}, row, {
+      payloadJson: JSON.stringify(request), updatedAt: request.reviewedAt, updatedBy: user.userId
+    });
+    writeRecord_('DataSIAKAD', row._rowNumber, nextRequestRow);
+
     const auditId = makeId_();
+    const auditPayload = {
+      id: auditId, action: 'Verifikasi pengajuan presensi', requestId: requestId,
+      status: nextStatus, performedBy: user.fullName || user.username,
+      personName: String(request.personName || ''),
+      personType: String(request.personType || '').trim().toUpperCase(),
+      target: String(request.type || '') === 'Verifikasi PKL'
+        ? 'PKL'
+        : (String(request.personType || '').trim().toUpperCase() === 'PEGAWAI' ? 'GURU' : 'SISWA'),
+      type: String(request.type || ''),
+      submittedAt: currentSubmittedAt,
+      date: Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd'),
+      detail: request.personName + ' · ' + request.type + ' · ' + nextStatus
+    };
+    const auditPayloadJson = JSON.stringify(auditPayload);
     try {
       appendRecords_('DataSIAKAD', [{
         recordId: 'presensi.audit::' + auditId, moduleKey: 'presensi.audit',
-        payloadJson: JSON.stringify({
-          id: auditId, action: 'Verifikasi pengajuan presensi', requestId: requestId,
-          status: nextStatus, performedBy: user.fullName || user.username,
-          personName: String(request.personName || ''),
-          personType: String(request.personType || '').trim().toUpperCase(),
-          target: String(request.type || '') === 'Verifikasi PKL'
-            ? 'PKL'
-            : (String(request.personType || '').trim().toUpperCase() === 'PEGAWAI' ? 'GURU' : 'SISWA'),
-          type: String(request.type || ''),
-          date: Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd'),
-          detail: request.personName + ' · ' + request.type + ' · ' + nextStatus
-        }),
-        createdAt: nowIso_(), createdBy: user.userId, updatedAt: nowIso_(), updatedBy: user.userId
+        payloadJson: auditPayloadJson,
+        createdAt: request.reviewedAt, createdBy: user.userId,
+        updatedAt: request.reviewedAt, updatedBy: user.userId
       }]);
     } catch (auditError) {
-      // Do not report a decision as successful without its permanent audit row.
-      // Restore the original request payload and metadata before returning failure.
-      try {
-        writeRecord_('DataSIAKAD', row._rowNumber, Object.assign({}, row, {
-          payloadJson: String(row.payloadJson || '{}'),
-          updatedAt: String(row.updatedAt || ''),
-          updatedBy: String(row.updatedBy || '')
-        }));
-      } catch (rollbackError) {
-        console.error('Gagal menulis audit dan gagal memulihkan status pengajuan presensi. Perlu pemeriksaan operator.');
-        throw apiError_('AUDIT_ROLLBACK_FAILED', 'Audit verifikasi gagal dan status pengajuan belum dapat dipastikan. Hubungi operator sebelum mengulangi tindakan.');
+      const recovery = recoverPresensiRequestReviewFailure_(row, auditId, auditPayloadJson);
+      if (recovery.status === 'persisted') {
+        console.warn('Audit verifikasi mengembalikan error, tetapi baris audit yang tepat sudah tersimpan.');
+      } else if (recovery.status === 'rolled_back') {
+        throw apiError_('AUDIT_LOG_FAILED', 'Keputusan dibatalkan karena audit gagal disimpan. Audit parsial dibersihkan dan status pengajuan sebelumnya dipulihkan.');
+      } else {
+        console.error('Status pengajuan atau audit belum dapat dipastikan setelah kegagalan verifikasi.');
+        throw apiError_('AUDIT_ROLLBACK_FAILED', 'Status pengajuan atau jejak audit belum dapat dipastikan. Jangan ulangi tindakan sebelum operator memeriksa riwayat.');
       }
-      throw apiError_('AUDIT_LOG_FAILED', 'Keputusan tidak disimpan karena jejak audit gagal ditulis. Silakan ulangi.');
     }
     return { id: requestId, request: request };
   });
@@ -5254,12 +5324,14 @@ function saveSIAKADRecord_(data, user) {
         record.reviewedAt = resubmission.reviewedAt;
         record.reviewedBy = resubmission.reviewedBy;
         record.createdAt = resubmission.createdAt;
+        record.submittedAt = nowIso_();
       } else {
         record.status = 'Menunggu Verifikasi';
         record.reviewNote = '';
         record.reviewedAt = '';
         record.reviewedBy = '';
         record.createdAt = nowIso_();
+        record.submittedAt = record.createdAt;
       }
     }
     if (existing && !isAdmin && roles.indexOf('SISWA') !== -1 &&
