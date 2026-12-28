@@ -14,6 +14,10 @@ const attendanceApiSource = fs.readFileSync(
   path.join(__dirname, '..', '..', 'frontend', 'src', 'api.js'),
   'utf8'
 );
+const employeeAttendancePageSource = fs.readFileSync(
+  path.join(__dirname, '..', '..', 'frontend', 'src', 'pages', 'EmployeeAttendancePage.jsx'),
+  'utf8'
+);
 
 function extractFrontendFunction(name) {
   const start = attendancePageSource.indexOf('function ' + name + '(');
@@ -23,6 +27,16 @@ function extractFrontendFunction(name) {
   const boundaries = [nextFunction, nextExportedFunction].filter((index) => index !== -1);
   const end = boundaries.length ? Math.min(...boundaries) : -1;
   return attendancePageSource.slice(start, end === -1 ? attendancePageSource.length : end);
+}
+
+function extractEmployeeAttendanceFunction(name) {
+  const start = employeeAttendancePageSource.indexOf('function ' + name + '(');
+  assert.notEqual(start, -1, 'Missing employee attendance helper: ' + name);
+  const nextFunction = employeeAttendancePageSource.indexOf('\\nfunction ', start + 10);
+  const nextExportedFunction = employeeAttendancePageSource.indexOf('\\nexport default function ', start + 10);
+  const boundaries = [nextFunction, nextExportedFunction].filter((index) => index !== -1);
+  const end = boundaries.length ? Math.min(...boundaries) : -1;
+  return employeeAttendancePageSource.slice(start, end === -1 ? employeeAttendancePageSource.length : end);
 }
 
 function extractFunction(name) {
@@ -1277,4 +1291,46 @@ test('presensi PKL tidak mengubah status masuk atau pulang presensi sekolah sisw
   assert.match(page, /const schoolRecord = todayRecords\.find\(\(item\) => \{[\s\S]*?target !== 'PKL'/);
   assert.match(page, /const leaveRecord = todayRecords\.find\(\(item\) => \{[\s\S]*?target !== 'PKL'/);
   assert.match(page, /const pklRecord = todayRecords\.find\(\(item\) => String\(item\.target \|\| ''\)\.toUpperCase\(\) === 'PKL'\)/);
+});
+
+
+test('multi-role siswa dan pegawai hanya melihat riwayat berdasarkan identitas yang dipilih', () => {
+  const filter = new Function(
+    extractEmployeeAttendanceFunction('filterAttendanceEventsForIdentity') +
+    '; return filterAttendanceEventsForIdentity;'
+  )();
+  const user = { userId: 'U-7', username: 'multi' };
+  const student = { studentId: 'S-7', nis: '1007' };
+  const rows = [
+    { id: 'S-OWN', target: 'SISWA', personType: 'SISWA', personId: 'S-7', username: 'multi' },
+    { id: 'PKL-OWN', target: 'PKL', personType: 'SISWA', personId: 'S-7', username: 'multi' },
+    { id: 'S-OTHER', target: 'SISWA', personType: 'SISWA', personId: 'S-8', username: 'multi' },
+    { id: 'G-OWN', target: 'GURU', personType: 'GURU', personId: 'U-7', username: 'multi' },
+    { id: 'D-OWN', target: 'DINAS', personType: 'DINAS', personId: 'U-7', username: 'multi' },
+    { id: 'G-OTHER', target: 'GURU', personType: 'GURU', personId: 'U-8', username: 'multi' }
+  ];
+  assert.deepEqual(filter(rows, 'SISWA', user, student).map((item) => item.id), ['S-OWN', 'PKL-OWN']);
+  assert.deepEqual(filter(rows, 'GURU', user, student).map((item) => item.id), ['G-OWN', 'D-OWN']);
+});
+
+test('riwayat Verifikasi PKL siswa tetap terhubung meskipun identitas presensi sedang Pegawai', () => {
+  const filter = new Function(
+    extractEmployeeAttendanceFunction('filterStudentPklRequests') +
+    '; return filterStudentPklRequests;'
+  )();
+  const rows = [
+    { id: 'PKL-OWN', type: 'Verifikasi PKL', personType: 'SISWA', personId: 'S-7', username: 'multi' },
+    { id: 'PKL-OTHER', type: 'Verifikasi PKL', personType: 'SISWA', personId: 'S-8', username: 'multi' },
+    { id: 'EMP-OWN', type: 'Izin', personType: 'PEGAWAI', personId: 'U-7', username: 'multi' },
+    { id: 'PKL-LEGACY', type: 'Verifikasi PKL', username: 'multi' }
+  ];
+  assert.deepEqual(filter(rows, { studentId: 'S-7' }, { userId: 'U-7', username: 'multi' }).map((item) => item.id),
+    ['PKL-OWN', 'PKL-LEGACY']);
+});
+
+test('riwayat pengajuan umum mengikuti identitas pengajuan, sedangkan PKL selalu mengikuti identitas siswa', () => {
+  assert.match(employeeAttendancePageSource, /const requestIdentityTarget = hasDualAttendanceIdentity \? requestPersonType/);
+  assert.match(employeeAttendancePageSource, /const myPklRequests = filterStudentPklRequests\(requestRecords, studentProfile, user\)/);
+  assert.match(employeeAttendancePageSource, /myPklRequests\.map\(/);
+  assert.match(employeeAttendancePageSource, /!myPklRequests\.length/);
 });
