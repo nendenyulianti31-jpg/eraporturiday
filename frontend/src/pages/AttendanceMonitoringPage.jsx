@@ -9,7 +9,7 @@ import { useSheetCollection } from '../utils/useSheetCollection.js';
 
 const STATUS_LABELS = {
   HADIR: 'Hadir', TERLAMBAT: 'Terlambat', SAKIT: 'Sakit', IZIN: 'Izin',
-  ALPA: 'Alpa', DISPENSASI: 'Dispensasi', PULANG_AWAL: 'Pulang Awal', 'MENUNGGU VERIFIKASI': 'Menunggu Verifikasi', 'PERLU DILENGKAPI': 'Perlu Dilengkapi'
+  ALPA: 'Alpa', DISPENSASI: 'Dispensasi', PULANG_AWAL: 'Pulang Awal', 'MENUNGGU VERIFIKASI': 'Menunggu Verifikasi', 'PERLU DILENGKAPI': 'Perlu Dilengkapi', 'Perlu Dilengkapi': 'Perlu Dilengkapi'
 };
 const statusTone = (status) => ({
   HADIR: 'badge rz-badge-soft',
