@@ -2620,30 +2620,30 @@ test('KaproG dan Guru BK tidak otomatis memperoleh riwayat presensi seluruh sisw
 test('akun multi-role Siswa dan Guru Mapel tetap dibatasi pemilik materi serta pengumpulan tugas', () => {
   const save = extractFunction('saveSIAKADRecord_');
   const remove = extractFunction('deleteSIAKADRecord_');
-  const policy = source.match(/'siswa\\.learningMaterials': \\{[^\\n]+\\}/);
-  const submissionPolicy = source.match(/'siswa\\.learningSubmissions': \\{[^\\n]+\\}/);
+  const policy = source.match(/'siswa\.learningMaterials': \{[^\n]+\}/);
+  const submissionPolicy = source.match(/'siswa\.learningSubmissions': \{[^\n]+\}/);
   assert.ok(policy);
   assert.ok(submissionPolicy);
-  assert.match(policy[0], /write: \\['ADMIN', 'GURU_MAPEL'\\]/);
-  assert.match(policy[0], /delete: \\['ADMIN', 'GURU_MAPEL'\\]/);
-  assert.match(submissionPolicy[0], /write: \\['ADMIN', 'SISWA'\\]/);
-  assert.match(submissionPolicy[0], /delete: \\['ADMIN'\\]/);
-  assert.match(save, /if \\(access\\.key === 'siswa\\.learningSubmissions' && roles\\.indexOf\\('SISWA'\\) !== -1 && !isAdmin\\)/);
-  assert.match(save, /if \\(access\\.key === 'siswa\\.learningMaterials' && roles\\.indexOf\\('GURU_MAPEL'\\) !== -1 && !isAdmin\\)/);
-  assert.match(save, /assignmentId.*teacherId.*user\\.userId/);
-  assert.match(remove, /access\\.key === 'siswa\\.learningSubmissions'\\) \\{[\\s\\S]*?roles\\.indexOf\\('SISWA'\\) === -1/);
-  assert.match(remove, /access\\.key === 'siswa\\.learningMaterials'\\) \\{[\\s\\S]*?roles\\.indexOf\\('GURU_MAPEL'\\) === -1/);
+  assert.match(policy[0], /write: \['ADMIN', 'GURU_MAPEL'\]/);
+  assert.match(policy[0], /delete: \['ADMIN', 'GURU_MAPEL'\]/);
+  assert.match(submissionPolicy[0], /write: \['ADMIN', 'SISWA'\]/);
+  assert.match(submissionPolicy[0], /delete: \['ADMIN'\]/);
+  assert.match(save, /if \(access\.key === 'siswa\.learningSubmissions' && roles\.indexOf\('SISWA'\) !== -1 && !isAdmin\)/);
+  assert.match(save, /if \(access\.key === 'siswa\.learningMaterials' && roles\.indexOf\('GURU_MAPEL'\) !== -1 && !isAdmin\)/);
+  assert.match(save, /assignmentId.*teacherId.*user\.userId/);
+  assert.match(remove, /access\.key === 'siswa\.learningSubmissions'\) \{[\s\S]*?roles\.indexOf\('SISWA'\) === -1/);
+  assert.match(remove, /access\.key === 'siswa\.learningMaterials'\) \{[\s\S]*?roles\.indexOf\('GURU_MAPEL'\) === -1/);
 });
 
 test('akun multi-role Guru Mapel dan Kaprog tetap mengikuti cakupan program pada penempatan PKL', () => {
   const save = extractFunction('saveSIAKADRecord_');
   const remove = extractFunction('deleteSIAKADRecord_');
   const list = extractFunction('listSIAKADRecords_');
-  assert.match(save, /kaprogWritableModules = \\['hubin\\.placements', 'hubin\\.proposals'\\]/);
-  assert.match(save, /hasUnscopedKaprogModuleAccess_\\(access\\.key, access\\.roles, 'write'\\)/);
-  assert.match(save, /allowedCodes\\.indexOf\\(String\\(record\\.program/);
-  assert.match(remove, /kaprogDeleteModules = \\['hubin\\.placements', 'hubin\\.proposals'\\]/);
-  assert.match(remove, /allowedCodes\\.indexOf\\(String\\(record\\.program/);
-  assert.match(list, /kaprogScopedModules = \\['hubin\\.placements', 'hubin\\.proposals'\\]/);
-  assert.match(list, /allowedCodes\\.indexOf\\(String\\(record\\.program/);
+  assert.match(save, /kaprogWritableModules = \['hubin\.placements', 'hubin\.proposals'\]/);
+  assert.match(save, /hasUnscopedKaprogModuleAccess_\(access\.key, access\.roles, 'write'\)/);
+  assert.match(save, /allowedCodes\.indexOf\(String\(record\.program/);
+  assert.match(remove, /kaprogDeleteModules = \['hubin\.placements', 'hubin\.proposals'\]/);
+  assert.match(remove, /allowedCodes\.indexOf\(String\(record\.program/);
+  assert.match(list, /kaprogScopedModules = \['hubin\.placements', 'hubin\.proposals'\]/);
+  assert.match(list, /allowedCodes\.indexOf\(String\(record\.program/);
 });
