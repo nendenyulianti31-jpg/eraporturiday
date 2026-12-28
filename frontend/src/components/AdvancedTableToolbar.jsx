@@ -1,7 +1,6 @@
 import {
   ArrowDown,
   ArrowUp,
-  ArrowUpDown,
   RotateCcw,
   Search,
   X
