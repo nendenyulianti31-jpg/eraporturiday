@@ -3263,7 +3263,7 @@ function isDuplicatePresensiRecord_(existing, incoming) {
   return true;
 }
 
-function savePresensiRecord_(record, user) {
+function savePresensiRecord_(record, user, qrPayload) {
   return withWriteLock_(function () {
     const qrTarget = String(record.target || '').trim().toUpperCase();
     if (String(record.channel || '') === 'QR DINAMIS + GPS' &&
@@ -3286,6 +3286,23 @@ function savePresensiRecord_(record, user) {
       if (String(activeSession.target || '').trim().toUpperCase() !== qrTarget ||
           String(activeSession.action || '').trim().toUpperCase() !== String(record.action || '').trim().toUpperCase()) {
         throw apiError_('INVALID_QR', 'Sesi QR berubah sebelum presensi berhasil disimpan.');
+      }
+      // Revalidate the exact signed QR token inside the write lock. A token
+      // accepted before a slow write must not remain usable after its 30-second
+      // acceptance window has elapsed.
+      const qrSlot = Number(qrPayload && qrPayload.slot);
+      const currentQrSlot = Math.floor(Date.now() / 15000);
+      if (!qrPayload ||
+          String(qrPayload.sessionId || '') !== sessionId ||
+          String(qrPayload.nonce || '') !== String(activeSession.nonce || '') ||
+          String(qrPayload.target || '').trim().toUpperCase() !== qrTarget ||
+          String(qrPayload.action || '').trim().toUpperCase() !== String(record.action || '').trim().toUpperCase() ||
+          !Number.isSafeInteger(qrSlot) || qrSlot < 0 ||
+          currentQrSlot - qrSlot < 0 || currentQrSlot - qrSlot > 1) {
+        throw apiError_('EXPIRED_QR', 'QR telah kedaluwarsa sebelum presensi selesai disimpan. Pindai kode terbaru.');
+      }
+      if (!isPresensiQrSignatureValid_(activeSession, qrPayload)) {
+        throw apiError_('INVALID_QR', 'Tanda tangan QR tidak valid saat presensi disimpan.');
       }
       if (!isPresensiQrSessionCreatorAllowed_(activeSession)) {
         throw apiError_('SESSION_NOT_ALLOWED', 'Kewenangan pembuat sesi QR sudah berakhir sebelum presensi disimpan.');
@@ -3520,9 +3537,10 @@ function issuePresensiQrToken_(data, user) {
   const session = getPresensiModuleRows_('presensi.sessions').find(function (item) {
     return String(item.id || item.sessionId || '') === requestedSessionId;
   });
+  const sessionExpiresAt = Number(session && session.expiresAt);
   if (!session || String(session.status || '').toUpperCase() !== 'AKTIF' ||
-      Number(session.expiresAt || 0) <= Date.now()) {
-    throw apiError_('SESSION_NOT_FOUND', 'Sesi QR tidak ditemukan, sudah ditutup, atau sudah berakhir.');
+      !Number.isFinite(sessionExpiresAt) || sessionExpiresAt <= 0 || sessionExpiresAt <= Date.now()) {
+    throw apiError_('SESSION_NOT_FOUND', 'Sesi QR tidak ditemukan, masa berlaku tidak valid, atau sudah berakhir.');
   }
   const roles = normalizeRoleList_(user && user.roles);
   const canManageAll = roles.indexOf('ADMIN') !== -1 || roles.indexOf('WAKA_KURIKULUM') !== -1;
@@ -3656,7 +3674,7 @@ function submitPresensiQr_(data, user) {
     subjectName: attendanceScope.subjectName,
     actorUserId: user.userId
   });
-  return savePresensiRecord_(record, user);
+  return savePresensiRecord_(record, user, payload);
 }
 
 function isPresensiRequestReviewAllowed_(request, roles, homeroomClassIds, homeroomClassNames) {
