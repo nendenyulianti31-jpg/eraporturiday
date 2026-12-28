@@ -32,13 +32,13 @@ function BriefcaseIcon(props) {
 }
 
 const STATUS_OPTIONS = [
-  { value: 'HADIR', label: 'Hadir', short: 'H', className: 'bg-emerald-50 text-emerald-700' },
-  { value: 'SAKIT', label: 'Sakit', short: 'S', className: 'bg-sky-50 text-sky-700' },
-  { value: 'IZIN', label: 'Izin', short: 'I', className: 'bg-amber-50 text-amber-800' },
-  { value: 'ALPA', label: 'Alpa', short: 'A', className: 'bg-rose-50 text-rose-700' },
-  { value: 'TERLAMBAT', label: 'Terlambat', short: 'T', className: 'bg-orange-50 text-orange-700' },
-  { value: 'PULANG_AWAL', label: 'Pulang Awal', short: 'PA', className: 'bg-amber-50 text-amber-800' },
-  { value: 'DISPENSASI', label: 'Dispensasi', short: 'D', className: 'bg-violet-50 text-violet-700' }
+  { value: 'HADIR', label: 'Hadir', short: 'H', tone: 'success' },
+  { value: 'SAKIT', label: 'Sakit', short: 'S', tone: 'info' },
+  { value: 'IZIN', label: 'Izin', short: 'I', tone: 'warning' },
+  { value: 'ALPA', label: 'Alpa', short: 'A', tone: 'danger' },
+  { value: 'TERLAMBAT', label: 'Terlambat', short: 'T', tone: 'warning' },
+  { value: 'PULANG_AWAL', label: 'Pulang Awal', short: 'PA', tone: 'warning' },
+  { value: 'DISPENSASI', label: 'Dispensasi', short: 'D', tone: 'info' }
 ];
 
 function todayValue() {
@@ -155,7 +155,7 @@ function SectionCard({ title, description, children, action }) {
 
 function StatusPill({ status }) {
   const found = STATUS_OPTIONS.find((item) => item.value === status) || STATUS_OPTIONS[0];
-  return <span className={'badge rz-badge-soft inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-[10px] font-semibold ' + found.className}>{found.label}</span>;
+  return <span className={'rz-status-badge rz-status-badge--' + found.tone}>{found.label}</span>;
 }
 
 export default function DigitalAttendancePreviewPage() {
