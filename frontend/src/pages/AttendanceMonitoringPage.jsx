@@ -48,6 +48,44 @@ function StatusPill({ value }) {
   return <span className={'badge rz-badge-soft inline-flex whitespace-nowrap ' + statusTone(value)}>{STATUS_LABELS[value] || value}</span>;
 }
 
+function filterVisibleAttendanceEvents(records, roles) {
+  const activeRoles = Array.isArray(roles) ? roles : [];
+  const has = (role) => activeRoles.includes(role);
+  if (['ADMIN', 'STAF_TU', 'KEPALA_TU', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM'].some(has)) return records;
+
+  return records.filter((item) => {
+    const personType = String(item.personType || '').trim().toUpperCase();
+    const target = String(item.target || '').trim().toUpperCase();
+    const belongsToHomeroom = has('WALI_KELAS');
+    const belongsToKesiswaan = has('WAKA_KESISWAAN') && (personType === 'SISWA' || target === 'PKL');
+    const belongsToHubin = has('WAKASEK_HUBIN') && target === 'PKL';
+    return belongsToHomeroom || belongsToKesiswaan || belongsToHubin;
+  });
+}
+
+function filterVisibleAttendanceAudit(records, roles) {
+  const activeRoles = Array.isArray(roles) ? roles : [];
+  const has = (role) => activeRoles.includes(role);
+  if (['ADMIN', 'STAF_TU', 'KEPALA_TU', 'KEPALA_SEKOLAH', 'WAKA_KESISWAAN'].some(has)) return records;
+
+  return records.filter((item) => {
+    const target = String(item.target || '').trim().toUpperCase();
+    const personType = String(item.personType || '').trim().toUpperCase();
+    const type = String(item.type || '').trim().toUpperCase();
+    const description = [item.action, item.detail, item.target, item.personType, item.type]
+      .map((value) => String(value || '')).join(' ');
+    const isEmployeeOrCurriculumAudit =
+      ['GURU', 'PEGAWAI', 'DINAS'].includes(target) ||
+      ['GURU', 'PEGAWAI', 'DINAS'].includes(personType) ||
+      /pegawai|guru|piket|aturan/i.test(description);
+    const isPklAudit =
+      target === 'PKL' || type === 'VERIFIKASI PKL' || /pkl/i.test(description);
+    return (has('WAKA_KURIKULUM') && isEmployeeOrCurriculumAudit) ||
+      (has('WAKASEK_HUBIN') && isPklAudit);
+  });
+}
+
+
 export default function AttendanceMonitoringPage() {
   const { user, token } = useAuth();
   const roles = Array.isArray(user?.roles) ? user.roles : [];
@@ -76,14 +114,10 @@ export default function AttendanceMonitoringPage() {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
-  const visibleEvents = useMemo(() => store.events.filter((item) => {
-    if (isAdmin || isPrincipal || isKurikulum) return true;
-    // Backend already scopes Wali Kelas to classes assigned through Kelas.homeroomTeacherId.
-    const belongsToHomeroom = isHomeroom;
-    const belongsToKesiswaan = isKesiswaan && (item.personType === 'SISWA' || item.target === 'PKL');
-    const belongsToHubin = isHubin && item.target === 'PKL';
-    return belongsToHomeroom || belongsToKesiswaan || belongsToHubin;
-  }), [store.events, isAdmin, isPrincipal, isHomeroom, isKesiswaan, isKurikulum, isHubin]);
+  const visibleEvents = useMemo(
+    () => filterVisibleAttendanceEvents(store.events, roles),
+    [store.events, roles]
+  );
 
   const dayEvents = useMemo(() => visibleEvents.filter((item) => periodMode === 'month' ? String(item.date || '').startsWith(month) : item.date === date), [visibleEvents, date, periodMode, month]);
   const filteredEvents = useMemo(() => dayEvents.filter((item) =>
@@ -123,7 +157,8 @@ export default function AttendanceMonitoringPage() {
       : isKesiswaan ? 'Monitoring Presensi Siswa'
         : isKurikulum ? 'Monitoring Presensi Guru & Pegawai'
           : isHubin ? 'Monitoring Presensi PKL'
-            : isHomeroom ? 'Presensi Kelas Wali' : 'Monitoring Presensi';
+            : isHomeroom ? 'Presensi Kelas Wali'
+              : roles.includes('STAF_TU') ? 'Riwayat Presensi & Audit' : 'Monitoring Presensi';
 
   function refreshNotice(text) {
     setMessage(text);
@@ -210,12 +245,10 @@ export default function AttendanceMonitoringPage() {
   const showAudit = isAdmin || isPrincipal || roles.includes('STAF_TU') || isKurikulum || isKesiswaan || isHubin;
   const showCorrections = isAdmin || isKurikulum;
   const canSeeAllEvents = isAdmin || isPrincipal;
-  const visibleAudit = useMemo(() => {
-    if (isAdmin || isPrincipal || roles.includes('STAF_TU') || isKesiswaan) return store.audit;
-    if (isKurikulum) return store.audit.filter((item) => /pegawai|piket|aturan/i.test(item.action + ' ' + item.detail));
-    if (isHubin) return store.audit.filter((item) => /pkl/i.test(item.action + ' ' + item.detail));
-    return [];
-  }, [store.audit, isAdmin, isPrincipal, isKesiswaan, isKurikulum, isHubin, roles]);
+  const visibleAudit = useMemo(
+    () => filterVisibleAttendanceAudit(store.audit, roles),
+    [store.audit, roles]
+  );
 
   return <div className="mx-auto w-full max-w-7xl space-y-5 pb-8">
     <header className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
@@ -282,9 +315,9 @@ export default function AttendanceMonitoringPage() {
         <label className="mt-3 block"><span className="form-label">Alasan koreksi wajib</span><textarea value={correctionReason} onChange={(event)=>setCorrectionReason(event.target.value)} rows={3} className="field-control" placeholder="Contoh: bukti surat izin telah diverifikasi."/></label>
         <button type="submit" disabled={savingCorrection} className="button-primary mt-4 min-h-10 w-full">{savingCorrection ? 'Menyimpan...' : 'Simpan Koreksi'}</button>
       </form>
-      <div className="rounded-2xl border border-line bg-white p-4 shadow-sm"><h2 className="text-sm font-bold text-ink">Riwayat koreksi</h2><div className="mt-3 space-y-2">{store.audit.filter((item)=>item.action==='Koreksi presensi').slice(0,12).map((item)=><div key={item.id} className="rounded-lg bg-canvas p-3"><p className="text-xs font-semibold text-ink">{item.actor || item.performedBy || item.reviewedBy}</p><p className="mt-1 text-[10px] leading-5 text-muted">{item.detail}</p><p className="mt-1 text-[10px] text-muted">{fmtTime(item.at)}</p></div>)}{!store.audit.some((item)=>item.action==='Koreksi presensi')&&<p className="py-8 text-center text-xs text-muted">Belum ada koreksi.</p>}</div></div>
+      <div className="rounded-2xl border border-line bg-white p-4 shadow-sm"><h2 className="text-sm font-bold text-ink">Riwayat koreksi</h2><div className="mt-3 space-y-2">{store.audit.filter((item)=>item.action==='Koreksi presensi').slice(0,12).map((item)=><div key={item.id} className="rounded-lg bg-canvas p-3"><p className="text-xs font-semibold text-ink">{item.actor || item.performedBy || item.reviewedBy}</p><p className="mt-1 text-[10px] leading-5 text-muted">{item.detail}</p><p className="mt-1 text-[10px] text-muted">{fmtTime(item.at || item.createdAt)}</p></div>)}{!store.audit.some((item)=>item.action==='Koreksi presensi')&&<p className="py-8 text-center text-xs text-muted">Belum ada koreksi.</p>}</div></div>
     </div>}
 
-    {section==='audit' && showAudit && <div className="rounded-2xl border border-line bg-white p-4 shadow-sm"><div className="flex items-center gap-2"><ShieldCheck size={17} className="text-brand-700"/><h2 className="text-sm font-bold text-ink">Audit Aktivitas Presensi</h2></div><p className="mt-1 text-xs text-muted">Mencatat pembuatan jadwal, perubahan aturan, pengajuan, persetujuan, presensi, dan koreksi di sistem.</p><div className="mt-3 divide-y divide-line">{visibleAudit.slice(0,100).map((item)=><div key={item.id} className="py-3"><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs font-semibold text-ink">{item.action}</p><span className="text-[10px] tabular-nums text-muted">{fmtDate(item.date || localDateValue(new Date(item.at || item.createdAt)))} · {fmtTime(item.at)}</span></div><p className="mt-1 text-[11px] text-muted">Oleh: {item.actor}</p><p className="mt-1 break-all text-[10px] leading-5 text-slate-600">{item.detail}</p></div>)}{!visibleAudit.length&&<p className="py-8 text-center text-xs text-muted">Belum ada aktivitas audit.</p>}</div></div>}
+    {section==='audit' && showAudit && <div className="rounded-2xl border border-line bg-white p-4 shadow-sm"><div className="flex items-center gap-2"><ShieldCheck size={17} className="text-brand-700"/><h2 className="text-sm font-bold text-ink">Audit Aktivitas Presensi</h2></div><p className="mt-1 text-xs text-muted">Mencatat pembuatan jadwal, perubahan aturan, pengajuan, persetujuan, presensi, dan koreksi di sistem.</p><div className="mt-3 divide-y divide-line">{visibleAudit.slice(0,100).map((item)=><div key={item.id} className="py-3"><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs font-semibold text-ink">{item.action}</p><span className="text-[10px] tabular-nums text-muted">{fmtDate(item.date || localDateValue(new Date(item.at || item.createdAt)))} · {fmtTime(item.at)}</span></div><p className="mt-1 text-[11px] text-muted">Oleh: {item.actor || item.performedBy || item.actorUserId || '—'}</p><p className="mt-1 break-all text-[10px] leading-5 text-slate-600">{item.detail}</p></div>)}{!visibleAudit.length&&<p className="py-8 text-center text-xs text-muted">Belum ada aktivitas audit.</p>}</div></div>}
   </div>;
 }
