@@ -1181,6 +1181,50 @@ function createAttendanceListRows() {
 
 
 
+
+test('data Nilai dan NilaiAsesmen hanya dapat dibaca Guru pemilik penugasan', () => {
+  const assertOwned = new Function(
+    'apiError_', extractFunction('assertTeacherOwnsGradeRows_') +
+    '; return assertTeacherOwnsGradeRows_;'
+  )((code, message) => Object.assign(new Error(message), { code }));
+  const owned = [
+    { studentId: 'S-1', teacherId: 'U-GURU-1' },
+    { studentId: 'S-2', teacherId: 'U-GURU-1' }
+  ];
+  assert.equal(assertOwned(owned, 'U-GURU-1', 'nilai').length, 2);
+  assert.deepEqual(assertOwned([], 'U-GURU-1', 'nilai'), []);
+  for (const invalidRows of [
+    [{ studentId: 'S-1', teacherId: 'U-GURU-2' }],
+    [{ studentId: 'S-1', teacherId: '' }],
+    [{ studentId: 'S-1' }],
+    [{ studentId: 'S-1', teacherId: 'U-GURU-1' }, { studentId: 'S-2', teacherId: 'U-GURU-2' }]
+  ]) {
+    assert.throws(
+      () => assertOwned(invalidRows, 'U-GURU-1', 'nilai'),
+      (error) => error && error.code === 'DATA_INCONSISTENT'
+    );
+  }
+  assert.throws(
+    () => assertOwned(owned, '', 'nilai'),
+    (error) => error && error.code === 'FORBIDDEN'
+  );
+});
+
+test('daftar nilai Guru memvalidasi pemilik Nilai dan NilaiAsesmen sebelum menampilkan data', () => {
+  const listing = extractFunction('getTeacherGradeList_');
+  assert.match(listing, /assertTeacherOwnsGradeRows_\(assessmentRows, user\.userId, 'asesmen ASTS\/ASAS'\)/);
+  assert.match(listing, /assertTeacherOwnsGradeRows_\(gradeRows, user\.userId, 'nilai'\)/);
+  assert.ok(listing.indexOf('assertTeacherOwnsGradeRows_(assessmentRows') < listing.indexOf('assessmentRows.forEach'));
+  assert.ok(listing.indexOf('assertTeacherOwnsGradeRows_(gradeRows') < listing.indexOf('gradeRows.forEach'));
+});
+
+test('sumber nilai Formatif TP dan pratinjau rapor Guru juga memeriksa guru pemilik', () => {
+  const formative = extractFunction('getStudentTpFormativeScores_');
+  const report = extractFunction('buildStudentReport_');
+  assert.match(formative, /assertTeacherOwnsGradeRows_\(grades, assignment\.teacherId, 'nilai Formatif'\)/);
+  assert.match(report, /assertTeacherOwnsGradeRows_\(allStudentTermGrades, teacherPreviewOptions\.teacherId, 'nilai pratinjau rapor'\)/);
+});
+
 test('Guru Mapel hanya dapat memakai penugasan milik sendiri untuk kelas, mapel, dan semester yang tepat', () => {
   const assignments = [{
     assignmentId: 'A-1', teacherId: 'U-GURU-1', classId: 'C-1', subjectId: 'M-1',
