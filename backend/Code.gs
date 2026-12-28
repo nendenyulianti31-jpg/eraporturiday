@@ -311,6 +311,9 @@ function dispatchAuthenticated_(action, data, user) {
     case 'student.portal.preview':
       requireRole_(user, ['ADMIN']);
       return getStudentPortalPreviewData_(data, user);
+    case 'attendance.qr.token':
+      requireRole_(user, ['ADMIN', 'WAKA_KURIKULUM', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'KAPROG']);
+      return issuePresensiQrToken_(data, user);
     case 'presensi.qr.submit':
       requireRole_(user, ['ADMIN', 'SISWA', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'STAF_TU', 'KEPALA_TU', 'BENDAHARA', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'KAPROG']);
       return submitPresensiQr_(data, user);
@@ -3420,6 +3423,94 @@ function assertInsideSchoolFence_(data, config) {
   return { distanceMeters: Math.round(distance), accuracy: Number.isFinite(accuracy) ? accuracy : null };
 }
 
+function buildPresensiQrSignatureMessage_(session, slot) {
+  return JSON.stringify([
+    String(session && (session.id || session.sessionId) || ''),
+    String(session && session.nonce || ''),
+    String(session && session.target || '').trim().toUpperCase(),
+    String(session && session.action || '').trim().toUpperCase(),
+    Number(slot)
+  ]);
+}
+
+function getPresensiQrSigningSecret_() {
+  const properties = PropertiesService.getScriptProperties();
+  let secret = String(properties.getProperty('PRESENSI_QR_HMAC_SECRET') || '').trim();
+  if (secret) return secret;
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    secret = String(properties.getProperty('PRESENSI_QR_HMAC_SECRET') || '').trim();
+    if (!secret) {
+      secret = randomToken_() + randomToken_();
+      properties.setProperty('PRESENSI_QR_HMAC_SECRET', secret);
+    }
+    return secret;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function createPresensiQrSignature_(session, slot) {
+  const message = buildPresensiQrSignatureMessage_(session, slot);
+  const signatureBytes = Utilities.computeHmacSha256Signature(message, getPresensiQrSigningSecret_());
+  return Utilities.base64EncodeWebSafe(signatureBytes).replace(/=+$/g, '');
+}
+
+function securePresensiQrStringEquals_(left, right) {
+  const a = String(left || '');
+  const b = String(right || '');
+  if (a.length !== b.length) return false;
+  let difference = 0;
+  for (let index = 0; index < a.length; index += 1) {
+    difference |= a.charCodeAt(index) ^ b.charCodeAt(index);
+  }
+  return difference === 0;
+}
+
+function isPresensiQrSignatureValid_(session, payload) {
+  const received = String(payload && payload.signature || '').trim();
+  if (!received) return false;
+  const expected = createPresensiQrSignature_(session, payload.slot);
+  return securePresensiQrStringEquals_(received, expected);
+}
+
+function issuePresensiQrToken_(data, user) {
+  const requestedSessionId = requiredString_(data && data.sessionId, 'ID sesi QR', 160);
+  const session = getPresensiModuleRows_('presensi.sessions').find(function (item) {
+    return String(item.id || item.sessionId || '') === requestedSessionId;
+  });
+  if (!session || String(session.status || '').toUpperCase() !== 'AKTIF' ||
+      Number(session.expiresAt || 0) <= Date.now()) {
+    throw apiError_('SESSION_NOT_FOUND', 'Sesi QR tidak ditemukan, sudah ditutup, atau sudah berakhir.');
+  }
+  const roles = normalizeRoleList_(user && user.roles);
+  const canManageAll = roles.indexOf('ADMIN') !== -1 || roles.indexOf('WAKA_KURIKULUM') !== -1;
+  const isCreator = Boolean(user && user.userId) &&
+    String(session.createdBy || '').trim() === String(user.userId).trim();
+  if (!canManageAll && !isCreator) {
+    throw apiError_('FORBIDDEN', 'Token QR hanya dapat diterbitkan oleh pembuat sesi atau Waka Kurikulum.');
+  }
+  const target = String(session.target || '').trim().toUpperCase();
+  if (['SISWA', 'GURU', 'MAPEL'].indexOf(target) === -1) {
+    throw apiError_('FORBIDDEN', 'Jenis sesi ini tidak mendukung QR sekolah yang ditandatangani.');
+  }
+  if (target === 'GURU' && !canManageAll) {
+    throw apiError_('FORBIDDEN', 'QR Guru/Pegawai hanya dapat diterbitkan Admin atau Waka Kurikulum.');
+  }
+  if (target === 'SISWA' && !canManageAll &&
+      !hasActivePiketAssignment_(user && user.username, user && user.userId, new Date())) {
+    throw apiError_('SESSION_NOT_ALLOWED', 'Masa tugas Guru Piket untuk sesi QR ini sudah berakhir.');
+  }
+  const slot = Math.floor(Date.now() / 15000);
+  return {
+    sessionId: String(session.id || session.sessionId),
+    slot: slot,
+    signature: createPresensiQrSignature_(session, slot),
+    serverTimeMs: Date.now()
+  };
+}
+
 function findActivePresensiSession_(payload) {
   const session = getPresensiModuleRows_('presensi.sessions').find(function (row) {
     return String(row.id || row.sessionId) === String(payload.sessionId) &&
@@ -3430,6 +3521,7 @@ function findActivePresensiSession_(payload) {
   const slot = Number(payload.slot);
   const currentSlot = Math.floor(Date.now() / 15000);
   if (!Number.isInteger(slot) || currentSlot - slot < 0 || currentSlot - slot > 1) throw apiError_('EXPIRED_QR', 'QR telah kedaluwarsa. Pindai kode terbaru.');
+  if (!isPresensiQrSignatureValid_(session, payload)) throw apiError_('INVALID_QR', 'Tanda tangan QR tidak valid. Pindai QR terbaru yang diterbitkan server.');
   if (String(session.target || '') !== String(payload.target || '') || String(session.action || '') !== String(payload.action || '')) {
     throw apiError_('INVALID_QR', 'QR tidak sesuai dengan sesi presensi yang aktif.');
   }
