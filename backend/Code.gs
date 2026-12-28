@@ -4862,8 +4862,8 @@ function listSIAKADRecords_(data, user) {
         const personType = String(record.personType || '').toUpperCase();
         const isStudentPerson = personType === 'SISWA' || ['SISWA', 'MAPEL', 'PKL'].indexOf(target) !== -1;
         const isPklRecord = target === 'PKL' || String(record.type || '') === 'Verifikasi PKL';
-        const isEmployeePerson = ['GURU', 'PEGAWAI', 'DINAS'].indexOf(personType || target) !== -1 ||
-          target === 'DINAS';
+        const isEmployeePerson = ['GURU', 'PEGAWAI', 'DINAS'].indexOf(personType) !== -1 ||
+          (!personType && ['GURU', 'PEGAWAI', 'DINAS'].indexOf(target) !== -1);
         const assignedHomeroomStudent = roles.indexOf('WALI_KELAS') !== -1 && isStudentPerson && (
           homeroomClassIds.indexOf(String(record.classId || '')) !== -1 ||
           homeroomClassNames.indexOf(String(record.className || '').trim().toLowerCase()) !== -1
