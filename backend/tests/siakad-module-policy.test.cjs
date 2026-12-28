@@ -14,7 +14,10 @@ const attendancePageSource = fs.readFileSync(
 function extractFrontendFunction(name) {
   const start = attendancePageSource.indexOf('function ' + name + '(');
   assert.notEqual(start, -1, 'Missing frontend helper: ' + name);
-  const end = attendancePageSource.indexOf('\nfunction ', start + 10);
+  const nextFunction = attendancePageSource.indexOf('\nfunction ', start + 10);
+  const nextExportedFunction = attendancePageSource.indexOf('\nexport default function ', start + 10);
+  const boundaries = [nextFunction, nextExportedFunction].filter((index) => index !== -1);
+  const end = boundaries.length ? Math.min(...boundaries) : -1;
   return attendancePageSource.slice(start, end === -1 ? attendancePageSource.length : end);
 }
 
