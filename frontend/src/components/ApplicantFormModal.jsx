@@ -113,7 +113,7 @@ export default function ApplicantFormModal({ title, fields, record, onClose, onS
   ];
 
   return createPortal(<div className="modal-overlay" onMouseDown={e => { if (e.target === e.currentTarget && !saving) onClose(); }}>
-    <form ref={panelRef} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={descriptionId} onSubmit={submit} className="modal-panel modal-panel-enter spmb-form-panel">
+    <form ref={panelRef} role="dialog" aria-modal="true" aria-busy={saving} aria-labelledby={titleId} aria-describedby={descriptionId} onSubmit={submit} className="modal-panel modal-panel-enter spmb-form-panel">
       <header className="spmb-form-header">
         <div className="min-w-0"><span className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[.12em] text-brand-700"><GraduationCap size={13} aria-hidden="true"/> Penerimaan Murid Baru</span><h2 id={titleId} className="text-lg font-bold tracking-tight text-ink sm:text-xl">{title || 'Entri Siswa Baru SPMB'}</h2><p id={descriptionId} className="mt-1 text-xs leading-5 text-muted">Lengkapi biodata calon peserta didik dan berkas persyaratannya.</p></div>
         <button type="button" onClick={onClose} disabled={saving} aria-label="Tutup" className="icon-button shrink-0"><X size={18} aria-hidden="true"/></button>
