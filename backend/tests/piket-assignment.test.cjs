@@ -93,7 +93,7 @@ function createSessionLookup(fixture) {
     'createPresensiQrSignature_',
     'securePresensiQrStringEquals_',
     'isPresensiQrSignatureValid_'
-  ].map(extractFunction).join('\\n');
+  ].map(extractFunction).join('\n');
   const signatureTools = new Function(
     'Utilities', 'getPresensiQrSigningSecret_',
     signatureHelpers + '; return { createPresensiQrSignature_, isPresensiQrSignatureValid_ };'
