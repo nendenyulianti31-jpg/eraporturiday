@@ -556,3 +556,35 @@ test('PKL placement date range rejects impossible calendar dates', () => {
   assert.equal(withinRange({ startDate: '2024-02-29', endDate: '2024-03-31' }, '2024-02-29'), true);
   assert.equal(withinRange({ startDate: '2026-04-31', endDate: '2026-05-31' }, '2026-05-01'), false);
 });
+
+
+test('PKL account binding rejects ambiguous master student identities', () => {
+  const resolve = new Function(
+    'getRows_', 'apiError_',
+    extractFunction('getStudentRecordForAccount_') + '; return getStudentRecordForAccount_;'
+  )(
+    () => [
+      { studentId: 'student-1', nis: 'NIS-001' },
+      { studentId: 'student-2', nis: 'nis-001' }
+    ],
+    (code, message) => Object.assign(new Error(message), { code })
+  );
+  assert.throws(
+    () => resolve({ username: 'NIS-001', studentId: 'student-1' }),
+    (error) => error.code === 'DATA_INCONSISTENT'
+  );
+});
+
+test('PKL account binding matches NIS case-insensitively and supports stable student ID', () => {
+  const rows = [
+    { studentId: 'student-1', nis: 'NIS-001' },
+    { studentId: 'student-2', nis: 'NIS-002' }
+  ];
+  const resolve = new Function(
+    'getRows_', 'apiError_',
+    extractFunction('getStudentRecordForAccount_') + '; return getStudentRecordForAccount_;'
+  )(() => rows, (code, message) => Object.assign(new Error(message), { code }));
+  assert.equal(resolve({ username: ' nis-001 ' }).studentId, 'student-1');
+  assert.equal(resolve({ studentId: 'student-2' }).studentId, 'student-2');
+  assert.equal(resolve({ username: 'unknown' }), null);
+});
