@@ -1758,3 +1758,57 @@ test('review endpoint menolak versi usang, status yang sudah dikembalikan, dan c
     (error) => error && error.code === 'VALIDATION_ERROR'
   );
 });
+
+
+test('siklus lengkap pengajuan Perlu Dilengkapi, dikirim ulang pemilik, lalu diputuskan pemeriksa', () => {
+  const owner = { userId: 'U-7', username: 'multi', fullName: 'Siswa Multi', roles: ['SISWA', 'GURU_MAPEL'] };
+  const student = { studentId: 'S-7', fullName: 'Siswa Multi', nis: '1007', classId: 'C-7' };
+  const original = {
+    id: 'REQ-FULL-CYCLE', personType: 'SISWA', personId: 'S-7',
+    personName: 'Siswa Multi', username: 'multi', nis: '1007',
+    classId: 'C-7', className: 'XII-RPL.1', type: 'Izin',
+    dateFrom: '2026-12-29', dateTo: '2026-12-29',
+    reason: 'Alasan awal belum lengkap', status: 'Perlu Dilengkapi',
+    reviewNote: 'Mohon perjelas alasan dan lampiran.',
+    reviewedAt: '2026-12-27T08:00:00.000Z', reviewedBy: 'Pemeriksa Awal',
+    createdAt: '2026-12-26T08:00:00.000Z', submittedAt: '2026-12-27T07:00:00.000Z'
+  };
+  const originalRow = {
+    moduleKey: 'presensi.requests',
+    recordId: 'presensi.requests::REQ-FULL-CYCLE',
+    payloadJson: JSON.stringify(original),
+    createdBy: 'U-7', updatedBy: 'U-REVIEWER', _rowNumber: 2
+  };
+  const ownerHarness = createPresensiRequestSaveHarness([originalRow], owner, student);
+  const resubmitted = ownerHarness.save({
+    ...original, reason: 'Keperluan keluarga, dengan keterangan lengkap.',
+    status: 'Perlu Dilengkapi'
+  }).record;
+  assert.equal(resubmitted.status, 'Menunggu Verifikasi');
+  assert.notEqual(resubmitted.submittedAt, original.submittedAt);
+  assert.equal(resubmitted.reviewNote, '');
+  assert.equal(resubmitted.reviewedAt, '');
+  assert.equal(resubmitted.reviewedBy, '');
+
+  const reviewer = {
+    userId: 'U-KESISWAAN', username: 'kesiswaan',
+    fullName: 'Waka Kesiswaan', roles: ['WAKA_KESISWAAN']
+  };
+  const reviewHarness = createPresensiRequestReviewHarness(resubmitted, reviewer, {
+    requestCreatedBy: 'U-7'
+  });
+  const decision = reviewHarness.review({
+    id: resubmitted.id, status: 'Disetujui',
+    note: 'Keterangan sudah lengkap dan dapat diterima.',
+    expectedSubmittedAt: resubmitted.submittedAt
+  });
+  const saved = JSON.parse(reviewHarness.rows[0].payloadJson);
+  const audit = JSON.parse(reviewHarness.rows[1].payloadJson);
+  assert.equal(decision.request.status, 'Disetujui');
+  assert.equal(saved.reviewedBy, 'Waka Kesiswaan');
+  assert.equal(saved.reviewNote, 'Keterangan sudah lengkap dan dapat diterima.');
+  assert.equal(audit.requestId, original.id);
+  assert.equal(audit.submittedAt, resubmitted.submittedAt);
+  assert.equal(audit.status, 'Disetujui');
+  assert.equal(reviewHarness.rows[1].moduleKey, 'presensi.audit');
+});
