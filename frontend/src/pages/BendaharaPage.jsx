@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../AuthContext.jsx';
 import { api } from '../api.js';
@@ -223,6 +223,8 @@ export default function BendaharaPage() {
   const [payrollSaving, setPayrollSaving] = useState(false);
   const [payrollForm, setPayrollForm] = useState({ employeeId: '', employeeName: '', identity: '', identityType: '', position: '', period: currentMonth(), notes: '', jp: '0', allowances: [], arisan: false, jajan: '0' });
   const [pokjaComposerOpen, setPokjaComposerOpen] = useState(false);
+  const [pokjaSaving, setPokjaSaving] = useState(false);
+  const pokjaSavingLock = useRef(false);
   const [pokjaForm, setPokjaForm] = useState({ typeId: 'pokja-asts-asas', eventName: '', date: todayISO(), employeeName: '', duty: '', quantity: '1', rate: '0' });
 
   const calendarEvents = academicAgenda.map((item) => ({
@@ -648,20 +650,28 @@ export default function BendaharaPage() {
   }
 
   async function savePokjaPayment() {
+    if (pokjaSavingLock.current) return;
     const tariff = honorRates.find((item) => item.id === pokjaForm.typeId && item.kind === 'pokja');
     if (!tariff || !pokjaForm.employeeName.trim()) { notify('Pilih jenis Pokja dan isi nama pegawai.'); return; }
     const rate = Number(pokjaForm.rate || tariff.rate || 0);
     const quantity = Number(pokjaForm.quantity || 1);
     if (rate <= 0 || quantity <= 0) { notify('Tarif dan volume penugasan Pokja harus lebih dari nol.'); return; }
-    const result = await setPokjaPayments((current) => [{
-      id: 'PKJ-' + String(Date.now()).slice(-7), typeId: tariff.id, typeName: tariff.name,
-      eventName: pokjaForm.eventName.trim() || tariff.name, date: pokjaForm.date,
-      employeeName: pokjaForm.employeeName.trim(), duty: pokjaForm.duty.trim(),
-      quantity, rate, amount: quantity * rate, status: 'Menunggu Pembayaran', paymentDate: ''
-    }, ...current]);
-    if (!result?.ok) return;
-    setPokjaComposerOpen(false);
-    notify('Penugasan Pokja dicatat. Honor hanya muncul untuk event ini.');
+    pokjaSavingLock.current = true;
+    setPokjaSaving(true);
+    try {
+      const result = await setPokjaPayments((current) => [{
+        id: 'PKJ-' + String(Date.now()).slice(-7), typeId: tariff.id, typeName: tariff.name,
+        eventName: pokjaForm.eventName.trim() || tariff.name, date: pokjaForm.date,
+        employeeName: pokjaForm.employeeName.trim(), duty: pokjaForm.duty.trim(),
+        quantity, rate, amount: quantity * rate, status: 'Menunggu Pembayaran', paymentDate: ''
+      }, ...current]);
+      if (!result?.ok) return;
+      setPokjaComposerOpen(false);
+      notify('Penugasan Pokja dicatat. Honor hanya muncul untuk event ini.');
+    } finally {
+      pokjaSavingLock.current = false;
+      setPokjaSaving(false);
+    }
   }
 
   async function markPokjaPaid(item) {
@@ -1061,8 +1071,8 @@ export default function BendaharaPage() {
           <td className="px-4 py-3 font-semibold text-ink">{item.eventName}<p className="text-[11px] font-normal text-muted">{item.typeName}</p></td><td className="px-4 py-3 whitespace-nowrap">{dateLabel(item.date)}</td><td className="px-4 py-3">{item.employeeName}</td><td className="px-4 py-3">{item.duty || '—'}</td><td className="px-4 py-3 tabular-nums">{item.quantity}</td><td className="px-4 py-3 tabular-nums">{money(item.rate)}</td><td className="px-4 py-3 font-semibold tabular-nums">{money(item.amount)}</td><td className="px-4 py-3">{item.status === 'Sudah Dibayar' ? <Status value={item.status}/> : <button type="button" onClick={() => markPokjaPaid(item)} className="button-primary min-h-8 px-2 text-xs">Tandai dibayar</button>}</td>
         </tr>)}</tbody></Table>{!rows.length && <Empty>Belum ada penugasan Pokja.</Empty>}
       </div>
-      {pokjaComposerOpen && <div className="modal-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) setPokjaComposerOpen(false); }}><section role="dialog" aria-modal="true" className="modal-panel modal-panel-enter max-h-[92vh] w-full max-w-2xl overflow-y-auto">
-        <header className="modal-header"><div><h2 className="text-lg font-bold text-ink">Tambah Penugasan Pokja</h2><p className="mt-1 text-xs text-muted">Satu baris untuk satu pegawai dalam satu kegiatan.</p></div><button type="button" onClick={() => setPokjaComposerOpen(false)} className="icon-button" aria-label="Tutup">×</button></header>
+      {pokjaComposerOpen && <div className="modal-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget && !pokjaSaving) setPokjaComposerOpen(false); }}><section role="dialog" aria-modal="true" aria-busy={pokjaSaving || undefined} className="modal-panel modal-panel-enter max-h-[92vh] w-full max-w-2xl overflow-y-auto">
+        <header className="modal-header"><div><h2 className="text-lg font-bold text-ink">Tambah Penugasan Pokja</h2><p className="mt-1 text-xs text-muted">Satu baris untuk satu pegawai dalam satu kegiatan.</p></div><button type="button" onClick={() => setPokjaComposerOpen(false)} disabled={pokjaSaving} className="icon-button disabled:opacity-50" aria-label="Tutup">×</button></header>
         <div className="modal-content grid gap-3 sm:grid-cols-2">
           <label className="block sm:col-span-2"><span className="form-label">Jenis Pokja</span><select value={pokjaForm.typeId} onChange={(event) => { const tariff = honorRates.find((item) => item.id === event.target.value); setPokjaForm((current) => ({ ...current, typeId: event.target.value, rate: String(tariff?.rate || 0) })); }} className="field-control form-select min-h-10">{honorRates.filter((item) => item.kind === 'pokja').map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
           <label className="block sm:col-span-2"><span className="form-label">Nama kegiatan / event</span><input value={pokjaForm.eventName} onChange={(event) => setPokjaForm((current) => ({ ...current, eventName: event.target.value }))} className="field-control min-h-10" placeholder="Contoh: ASTS Semester Genap"/></label>
@@ -1073,7 +1083,7 @@ export default function BendaharaPage() {
           <label><span className="form-label">Tarif per orang / event</span><input type="text" inputMode="numeric" value={formatThousands(pokjaForm.rate)} onChange={(event) => setPokjaForm((current) => ({ ...current, rate: digitValue(event.target.value) }))} className="field-control min-h-10"/></label>
           <div className="rounded-xl bg-slate-50 p-3 sm:col-span-2"><span className="text-xs text-muted">Perkiraan honor</span><strong className="mt-1 block text-lg tabular-nums text-ink">{money(Number(pokjaForm.quantity || 0) * Number(pokjaForm.rate || 0))}</strong></div>
         </div>
-        <footer className="flex justify-end gap-2 border-t border-line px-5 py-4"><button type="button" onClick={() => setPokjaComposerOpen(false)} className="button-secondary min-h-10">Batal</button><button type="button" onClick={savePokjaPayment} className="button-primary min-h-10">Simpan Pokja</button></footer>
+        <footer className="flex justify-end gap-2 border-t border-line px-5 py-4"><button type="button" onClick={() => setPokjaComposerOpen(false)} disabled={pokjaSaving} className="button-secondary min-h-10 disabled:opacity-50">Batal</button><button type="button" onClick={savePokjaPayment} disabled={pokjaSaving} className="button-primary min-h-10 disabled:opacity-50">{pokjaSaving ? 'Menyimpan…' : 'Simpan Pokja'}</button></footer>
       </section></div>}
     </div>;
   }
