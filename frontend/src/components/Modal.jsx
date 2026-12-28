@@ -190,7 +190,7 @@ export default function Modal({ title, description, fields, record, choices = {}
       const missing = fields.find((field) => {
         if (!field.required) return false;
         const value = values[field.name];
-        if (field.type === 'checkbox') return value !== true;
+        if (field.type === 'checkbox') return !Boolean(value);
         if (field.type === 'multicheck') return !Array.isArray(value) || value.length === 0;
         if (field.type === 'file') return !(Array.isArray(value) ? value.length > 0 : value?.name);
         return !String(value ?? '').trim();
