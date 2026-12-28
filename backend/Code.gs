@@ -7827,6 +7827,18 @@ function saveTeacherTpAssessmentsBulk_(data, user) {
   });
 }
 
+function assertTeacherOwnsGradeRows_(rows, teacherId, label) {
+  const ownerId = String(teacherId || '').trim();
+  if (!ownerId) throw apiError_('FORBIDDEN', 'Identitas guru tidak tersedia untuk membaca data nilai.');
+  (rows || []).forEach(function (row) {
+    if (String(row.teacherId || '').trim() !== ownerId) {
+      throw apiError_('DATA_INCONSISTENT',
+        'Data ' + label + ' tidak cocok dengan identitas guru pemilik penugasan. Hubungi Admin untuk memeriksa data sebelum melanjutkan.');
+    }
+  });
+  return rows || [];
+}
+
 function getTeacherGradeList_(data, user) {
   const term = getActiveTerm_(data);
   const classId = requiredString_(data.classId, 'ID kelas', 100);
@@ -7867,22 +7879,26 @@ function getTeacherGradeList_(data, user) {
   const assessmentMap = Object.create(null);
   const studentById = Object.create(null);
   students.forEach(function (student) { studentById[String(student.studentId || '').trim()] = student; });
-  getRows_('NilaiAsesmen').filter(function (row) {
+  const assessmentRows = getRows_('NilaiAsesmen').filter(function (row) {
     const student = studentById[String(row.studentId || '').trim()];
     return student && String(row.classId || '').trim() === String(student.classId || '').trim() && String(row.subjectId || '').trim() === subjectId &&
       String(row.academicYear || '').trim() === term.academicYear && String(row.semester || '').trim().toUpperCase() === term.semester;
-  }).forEach(function (row) {
+  });
+  assertTeacherOwnsGradeRows_(assessmentRows, user.userId, 'asesmen ASTS/ASAS');
+  assessmentRows.forEach(function (row) {
     const studentKey = String(row.studentId || '').trim();
     if (assessmentMap[studentKey]) {
       throw apiError_('DATA_INCONSISTENT', 'Ditemukan lebih dari satu data asesmen untuk siswa ' + (studentById[studentKey].fullName || studentKey) + '. Periksa sheet NilaiAsesmen.');
     }
     assessmentMap[studentKey] = row;
   });
-  getRows_('Nilai').filter(function (row) {
+  const gradeRows = getRows_('Nilai').filter(function (row) {
     const student = studentById[String(row.studentId || '').trim()];
     return student && String(row.classId || '').trim() === String(student.classId || '').trim() && String(row.subjectId || '').trim() === subjectId &&
       String(row.academicYear || '').trim() === term.academicYear && String(row.semester || '').trim().toUpperCase() === term.semester;
-  }).forEach(function (grade) {
+  });
+  assertTeacherOwnsGradeRows_(gradeRows, user.userId, 'nilai');
+  gradeRows.forEach(function (grade) {
     const studentKey = String(grade.studentId || '').trim();
     if (gradeMap[studentKey]) {
       throw apiError_('DATA_INCONSISTENT', 'Ditemukan lebih dari satu data nilai untuk siswa ' + (studentById[studentKey].fullName || studentKey) + '. Periksa sheet Nilai.');
@@ -8045,6 +8061,7 @@ function getStudentTpFormativeScores_(assignment, studentId, term) {
       String(grade.academicYear) === String(term.academicYear) &&
       String(grade.semester) === String(term.semester);
   });
+  assertTeacherOwnsGradeRows_(grades, assignment.teacherId, 'nilai Formatif');
   if (grades.length > 1) throw apiError_('DATA_INCONSISTENT', 'Ditemukan data nilai ganda saat membaca nilai Formatif untuk TP. Periksa sheet Nilai.');
   if (grades.length) {
     const storedScores = parseJsonArray_(grades[0].formativeScores);
@@ -9781,6 +9798,9 @@ function buildStudentReport_(studentId, classId, term, owned, teacherPreviewOpti
       String(row.academicYear || '').trim() === term.academicYear && String(row.semester || '').trim().toUpperCase() === term.semester &&
       (!teacherPreviewSubjectId || String(row.subjectId) === teacherPreviewSubjectId);
   });
+  if (teacherPreviewSubjectId) {
+    assertTeacherOwnsGradeRows_(allStudentTermGrades, teacherPreviewOptions.teacherId, 'nilai pratinjau rapor');
+  }
   // Guru tetap dapat melihat baris mapelnya saat belum ada nilai yang disimpan,
   // termasuk capaian TP yang sudah diisi lebih dahulu.
   if (teacherPreviewSubjectId && !allStudentTermGrades.length) {
