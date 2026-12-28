@@ -54,7 +54,7 @@ export default function Modal({
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto rz-shared-modal-backdrop p-3 backdrop-blur-[3px] sm:p-5"
       onMouseDown={(event) => { if (closeOnOverlay && event.target === event.currentTarget && !busy) onClose?.(); }}>
-      <section ref={panelRef} role={alert ? 'alertdialog' : 'dialog'} aria-modal="true"
+      <section ref={panelRef} role={alert ? 'alertdialog' : 'dialog'} aria-modal="true" aria-busy={busy || undefined}
         aria-labelledby={titleId} aria-describedby={description ? descriptionId : undefined}
         className={`my-auto flex max-h-[min(90dvh,900px)] w-full ${sizes[size] || sizes.md} flex-col overflow-hidden rz-shared-modal-panel rounded-2xl border shadow-[0_24px_72px_rgba(15,23,42,.2)] animate-[modal-in_180ms_ease-out] ${className}`}>
         <header className="rz-shared-modal-header flex shrink-0 items-start justify-between gap-4 border-b px-5 py-4 sm:px-6">
