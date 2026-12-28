@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../AuthContext.jsx';
@@ -159,6 +159,14 @@ export default function KepalaTUPage() {
   const [status,setStatus]=useState('Semua');
   const [selected,setSelected]=useState(null);
   const [decisionPrompt,setDecisionPrompt]=useState(null);
+  const [statusUpdatingIds,setStatusUpdatingIds]=useState([]);
+  const [decisionSaving,setDecisionSaving]=useState(false);
+  const [taskSaving,setTaskSaving]=useState(false);
+  const [letterSaving,setLetterSaving]=useState(false);
+  const statusUpdateLocks=useRef(new Set());
+  const decisionSaveLock=useRef(false);
+  const taskSaveLock=useRef(false);
+  const letterSaveLock=useRef(false);
   const [taskModal,setTaskModal]=useState(false);
   const [taskForm,setTaskForm]=useState({ title:'', assignee:'Staf TU', unit:'Data Master', due:'', priority:'Normal', detail:'' });
   const [letterModal,setLetterModal]=useState(false);
@@ -202,45 +210,69 @@ export default function KepalaTUPage() {
     };
   }, [printLetter]);
 
-  const updateStatus=async (id,next)=>{
-    if (tasks.some((item) => item.id === id)) {
-      const result = await setTasks((items) => items.map((item) => item.id === id ? { ...item, status: next, updatedAt: new Date().toISOString(), lastUpdatedBy: user?.fullName || user?.username || 'Kepala TU' } : item));
-      if (!result?.ok) return;
-      setSelected(null); return;
+  const updateStatus = async (id, next) => {
+    if (applicants.some((item) => item.id === id) && ['Ditolak', 'Perlu Dilengkapi'].includes(next)) {
+      setDecisionPrompt({ id, next, note: '' });
+      return;
     }
-    if (applicants.some((item) => item.id === id)) {
-      if (['Ditolak', 'Perlu Dilengkapi'].includes(next)) {
-        setDecisionPrompt({ id, next, note: '' });
-        return;
+    const itemId = String(id || '');
+    if (!itemId || statusUpdateLocks.current.has(itemId)) return;
+    statusUpdateLocks.current.add(itemId);
+    setStatusUpdatingIds((current) => [...current, itemId]);
+    try {
+      let result;
+      if (tasks.some((item) => item.id === id)) {
+        result = await setTasks((items) => items.map((item) => item.id === id ? {
+          ...item, status: next, updatedAt: new Date().toISOString(),
+          lastUpdatedBy: user?.fullName || user?.username || 'Kepala TU'
+        } : item));
+      } else if (applicants.some((item) => item.id === id)) {
+        result = await setApplicants((items) => items.map((item) => item.id === id ? {
+          ...item, status: next, approvalNote: '',
+          decidedAt: new Date().toISOString(),
+          decidedBy: user?.fullName || user?.username || 'Kepala TU'
+        } : item));
+      } else {
+        result = await setRows((items) => items.map((item) => item.id === id
+          ? { ...item, status: next, updatedAt: new Date().toISOString() }
+          : item));
       }
-      const result = await setApplicants((items) => items.map((item) => item.id === id ? {
-        ...item, status: next, approvalNote: '',
-        decidedAt: new Date().toISOString(),
-        decidedBy: user?.fullName || user?.username || 'Kepala TU'
-      } : item));
-      if (!result?.ok) return;
-      setSelected(null); return;
+      if (!result?.ok) throw new Error(result?.error || 'Perubahan status belum berhasil disimpan.');
+      setSelected(null);
+    } catch (error) {
+      window.alert(error.message || 'Perubahan status belum berhasil disimpan.');
+    } finally {
+      statusUpdateLocks.current.delete(itemId);
+      setStatusUpdatingIds((current) => current.filter((value) => value !== itemId));
     }
-    const result = await setRows((items) => items.map((item) => item.id === id ? { ...item, status: next, updatedAt: new Date().toISOString() } : item));
-    if (!result?.ok) return;
-    setSelected(null);
   };
 
   const saveApplicantDecision = async (event) => {
     event.preventDefault();
-    if (!decisionPrompt || !String(decisionPrompt.note || '').trim()) return;
-    const approvalNote = String(decisionPrompt.note).trim();
-    const result = await setApplicants((items) => items.map((item) => item.id === decisionPrompt.id ? {
-      ...item,
-      status: decisionPrompt.next,
-      approvalNote,
-      decidedAt: new Date().toISOString(),
-      decidedBy: user?.fullName || user?.username || 'Kepala TU'
-    } : item));
-    if (!result?.ok) return;
-    setDecisionPrompt(null);
-    setSelected(null);
+    if (decisionSaveLock.current || !decisionPrompt || !String(decisionPrompt.note || '').trim()) return;
+    const prompt = decisionPrompt;
+    const approvalNote = String(prompt.note).trim();
+    decisionSaveLock.current = true;
+    setDecisionSaving(true);
+    try {
+      const result = await setApplicants((items) => items.map((item) => item.id === prompt.id ? {
+        ...item,
+        status: prompt.next,
+        approvalNote,
+        decidedAt: new Date().toISOString(),
+        decidedBy: user?.fullName || user?.username || 'Kepala TU'
+      } : item));
+      if (!result?.ok) throw new Error(result?.error || 'Keputusan pendaftar belum berhasil disimpan.');
+      setDecisionPrompt(null);
+      setSelected(null);
+    } catch (error) {
+      window.alert(error.message || 'Keputusan pendaftar belum berhasil disimpan.');
+    } finally {
+      decisionSaveLock.current = false;
+      setDecisionSaving(false);
+    }
   };
+
 
   const openTaskComposer = () => {
     setTaskForm({ title:'', assignee:'Staf TU', unit:'Data Master', due:'', priority:'Normal', detail:'' });
@@ -249,6 +281,7 @@ export default function KepalaTUPage() {
 
   const saveTask = async (event) => {
     event.preventDefault();
+    if (taskSaveLock.current) return;
     if (!taskForm.title.trim() || !taskForm.assignee.trim() || !taskForm.due) return;
     const record = {
       ...taskForm,
@@ -260,11 +293,21 @@ export default function KepalaTUPage() {
       assignedBy: 'Kepala TU',
       createdAt: new Date().toISOString()
     };
-    const result = await setTasks([record, ...tasks]);
-    if (!result?.ok) return;
-    setTaskModal(false);
-    setSelected(record);
+    taskSaveLock.current = true;
+    setTaskSaving(true);
+    try {
+      const result = await setTasks([record, ...tasks]);
+      if (!result?.ok) throw new Error(result?.error || 'Tugas belum berhasil disimpan.');
+      setTaskModal(false);
+      setSelected(record);
+    } catch (error) {
+      window.alert(error.message || 'Tugas belum berhasil disimpan.');
+    } finally {
+      taskSaveLock.current = false;
+      setTaskSaving(false);
+    }
   };
+
   const open=(key)=>{setQuery('');setStatus('Semua');setParams(key?{module:key}:{});};
   const saveBrandingAsset = async (field, file) => {
     if (!file) return;
@@ -307,6 +350,7 @@ export default function KepalaTUPage() {
   };
   const saveLetter = async (event) => {
     event.preventDefault();
+    if (letterSaveLock.current) return;
     const category = LETTER_CATEGORIES.find((item) => item.label === letterCategory) || LETTER_CATEGORIES[0];
     const template = category.items.find((item) => item[0] === letterType) || category.items[0];
     if (!letterFields.recipient.trim()) return;
@@ -323,11 +367,21 @@ export default function KepalaTUPage() {
       stampEnabled: Boolean(includeStamp && letterBranding.schoolStamp?.url),
       detail: [letterFields.recipient,letterFields.identity,letterFields.className,letterFields.purpose,letterFields.notes].filter(Boolean).join(' · ')
     };
-    const result = await setRows((currentRows) => [record, ...currentRows]);
-    if (!result?.ok) return;
-    setLetterModal(false);
-    setSelected(record);
+    letterSaveLock.current = true;
+    setLetterSaving(true);
+    try {
+      const result = await setRows((currentRows) => [record, ...currentRows]);
+      if (!result?.ok) throw new Error(result?.error || 'Draft surat belum berhasil disimpan.');
+      setLetterModal(false);
+      setSelected(record);
+    } catch (error) {
+      window.alert(error.message || 'Draft surat belum berhasil disimpan.');
+    } finally {
+      letterSaveLock.current = false;
+      setLetterSaving(false);
+    }
   };
+
   const hasOpenModal = Boolean(taskModal || letterModal || selected || decisionPrompt);
   useEffect(() => {
     if (!hasOpenModal) return undefined;
@@ -413,9 +467,9 @@ export default function KepalaTUPage() {
       <div className="overflow-x-auto"><table className="w-full min-w-[760px] text-left text-sm"><thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-muted"><tr>{(current.columns||[]).map(x=><th key={x} className="px-3 py-3">{x}</th>)}<th className="px-3 py-3 text-right">Aksi</th></tr></thead><tbody className="divide-y divide-line">{visible.map(r=><tr key={r.id} className="hover:bg-slate-50/70">{rowCells(r,module).map((cell,i)=><td key={i} className="px-3 py-3">{i===rowCells(r,module).length-1?<Pill value={cell}/>:cell}</td>)}<td className="px-3 py-3 text-right"><button onClick={()=>setSelected(r)} className="icon-button" title="Tinjau detail"><Eye size={16}/></button></td></tr>)}</tbody></table></div>
       {module==='master'&&masterStatus==='loading'&&<div className="py-8 text-center text-sm text-muted">Memuat data siswa dan GTK…</div>}{module==='master'&&masterStatus==='error'&&<div role="alert" className="py-8 text-center text-sm text-red-700">{masterError}</div>}{!visible.length&&!(module==='master'&&masterStatus==='loading')&&<div className="py-12 text-center text-sm text-muted">Tidak ada data yang cocok.</div>}
     </section>}
-    {taskModal&&<ModalPortal><div className="modal-overlay z-[86]" onMouseDown={(event)=>{if(event.target===event.currentTarget)setTaskModal(false);}}>
-      <form onSubmit={saveTask} className="modal-panel modal-panel-enter kepalatu-modal-large">
-        <div className="modal-header flex items-center justify-between gap-3 border-b border-line"><div className="min-w-0"><p className="text-xs font-semibold text-brand-700">MONITORING TATA USAHA</p><h2 className="mt-1 text-lg font-bold">Tugaskan Pekerjaan</h2></div><button type="button" onClick={()=>setTaskModal(false)} className="icon-button" aria-label="Tutup"><X size={18}/></button></div>
+    {taskModal&&<ModalPortal><div className="modal-overlay z-[86]" onMouseDown={(event)=>{if(event.target===event.currentTarget&&!taskSaving)setTaskModal(false);}}>
+      <form onSubmit={saveTask} aria-busy={taskSaving || undefined} className="modal-panel modal-panel-enter kepalatu-modal-large">
+        <div className="modal-header flex items-center justify-between gap-3 border-b border-line"><div className="min-w-0"><p className="text-xs font-semibold text-brand-700">MONITORING TATA USAHA</p><h2 className="mt-1 text-lg font-bold">Tugaskan Pekerjaan</h2></div><button type="button" onClick={()=>setTaskModal(false)} disabled={taskSaving} className="icon-button disabled:opacity-50" aria-label="Tutup"><X size={18}/></button></div>
         <div className="modal-content grid gap-3 sm:grid-cols-2">
           <label className="block sm:col-span-2"><span className="form-label">Nama pekerjaan *</span><input required value={taskForm.title} onChange={(event)=>setTaskForm((old)=>({...old,title:event.target.value}))} className="field-control min-h-10" placeholder="Contoh: Pembaruan data GTK"/></label>
           <label className="block"><span className="form-label">Penanggung jawab *</span><select value={taskForm.assignee} onChange={(event)=>setTaskForm((old)=>({...old,assignee:event.target.value}))} className="field-control form-select min-h-10"><option>Staf TU</option><option>Operator Dapodik</option><option>Petugas Persuratan</option><option>Petugas Inventaris</option><option>Petugas SPMB</option></select></label>
@@ -424,12 +478,12 @@ export default function KepalaTUPage() {
           <label className="block"><span className="form-label">Prioritas</span><select value={taskForm.priority} onChange={(event)=>setTaskForm((old)=>({...old,priority:event.target.value}))} className="field-control form-select min-h-10"><option>Normal</option><option>Tinggi</option><option>Mendesak</option></select></label>
           <label className="block sm:col-span-2"><span className="form-label">Instruksi pekerjaan</span><textarea rows={3} value={taskForm.detail} onChange={(event)=>setTaskForm((old)=>({...old,detail:event.target.value}))} className="field-control min-h-24 resize-y" placeholder="Tuliskan instruksi, berkas yang harus diperiksa, atau hasil yang diharapkan."/></label>
         </div>
-        <div className="modal-footer flex justify-end gap-2 border-t border-line bg-slate-50"><button type="button" onClick={()=>setTaskModal(false)} className="button-secondary min-h-10">Batal</button><button type="submit" className="button-primary min-h-10">Simpan & Tugaskan</button></div>
+        <div className="modal-footer flex justify-end gap-2 border-t border-line bg-slate-50"><button type="button" onClick={()=>setTaskModal(false)} disabled={taskSaving} className="button-secondary min-h-10 disabled:opacity-50">Batal</button><button type="submit" disabled={taskSaving} className="button-primary min-h-10 disabled:opacity-50">{taskSaving ? 'Menyimpan…' : 'Simpan & Tugaskan'}</button></div>
       </form>
     </div></ModalPortal>}
-    {letterModal&&<ModalPortal><div className="modal-overlay z-[85]" onMouseDown={(event)=>{if(event.target===event.currentTarget)setLetterModal(false);}}>
-      <form onSubmit={saveLetter} className="modal-panel modal-panel-enter kepalatu-modal-large">
-        <div className="modal-header flex items-center justify-between gap-3 border-b border-line"><div className="min-w-0"><p className="text-xs font-semibold text-brand-700">PERSURATAN KEPALA TU</p><h2 className="mt-1 text-lg font-bold">Buat Surat dari Template</h2></div><button type="button" onClick={()=>setLetterModal(false)} className="icon-button" aria-label="Tutup"><X size={18}/></button></div>
+    {letterModal&&<ModalPortal><div className="modal-overlay z-[85]" onMouseDown={(event)=>{if(event.target===event.currentTarget&&!letterSaving)setLetterModal(false);}}>
+      <form onSubmit={saveLetter} aria-busy={letterSaving || undefined} className="modal-panel modal-panel-enter kepalatu-modal-large">
+        <div className="modal-header flex items-center justify-between gap-3 border-b border-line"><div className="min-w-0"><p className="text-xs font-semibold text-brand-700">PERSURATAN KEPALA TU</p><h2 className="mt-1 text-lg font-bold">Buat Surat dari Template</h2></div><button type="button" onClick={()=>setLetterModal(false)} disabled={letterSaving} className="icon-button disabled:opacity-50" aria-label="Tutup"><X size={18}/></button></div>
         <div className="modal-content grid gap-3 sm:grid-cols-2">
           <label className="block"><span className="form-label">Kategori Surat</span><select value={letterCategory} onChange={(event)=>{const next=event.target.value;setLetterCategory(next);const group=LETTER_CATEGORIES.find((item)=>item.label===next);const first=group?.items[0];setLetterType(first?.[0]||'');setLetterRequiresSignature(Boolean(first?.[1]));}} className="field-control form-select min-h-10">{LETTER_CATEGORIES.map((item)=><option key={item.label}>{item.label}</option>)}</select></label>
           <label className="block"><span className="form-label">Jenis Surat</span><select value={letterType} onChange={(event)=>{setLetterType(event.target.value);const group=LETTER_CATEGORIES.find((item)=>item.label===letterCategory);setLetterRequiresSignature(Boolean(group?.items.find((item)=>item[0]===event.target.value)?.[1]));}} className="field-control form-select min-h-10">{(LETTER_CATEGORIES.find((item)=>item.label===letterCategory)?.items||[]).map(([label])=><option key={label}>{label}</option>)}</select></label>
@@ -442,7 +496,7 @@ export default function KepalaTUPage() {
           {letterBranding.schoolStamp?.url&&<label className="flex items-center gap-3 rounded-xl border border-line px-3 py-3 text-sm sm:col-span-2"><input type="checkbox" checked={includeStamp} onChange={(event)=>setIncludeStamp(event.target.checked)} className="h-4 w-4 rounded border-line text-brand-600"/><span><strong>Sertakan cap sekolah</strong><span className="mt-0.5 block text-xs text-muted">Opsional untuk surat ini saja.</span></span></label>}
           <div className="rounded-xl bg-slate-50 p-3 text-xs text-muted sm:col-span-2">Nomor surat dibuat otomatis sebagai nomor draft preview. Perlu tanda tangan Kepala Sekolah: {letterRequiresSignature?'Ya':'Tidak'}. Kop surat dan tanda tangan akan digunakan pada hasil cetak; cap mengikuti pilihan di atas.</div>
         </div>
-        <div className="modal-footer flex justify-end gap-2 border-t border-line bg-slate-50"><button type="button" onClick={()=>setLetterModal(false)} className="button-secondary min-h-10">Batal</button><button type="submit" className="button-primary min-h-10">Simpan Draft Surat</button></div>
+        <div className="modal-footer flex justify-end gap-2 border-t border-line bg-slate-50"><button type="button" onClick={()=>setLetterModal(false)} disabled={letterSaving} className="button-secondary min-h-10 disabled:opacity-50">Batal</button><button type="submit" disabled={letterSaving} className="button-primary min-h-10 disabled:opacity-50">{letterSaving ? 'Menyimpan…' : 'Simpan Draft Surat'}</button></div>
       </form>
     </div></ModalPortal>}
     {selected&&<ModalPortal><div className="modal-overlay z-[80]" onMouseDown={e=>{if(e.target===e.currentTarget)setSelected(null);}}>
@@ -465,17 +519,17 @@ export default function KepalaTUPage() {
       </section>
     </div></ModalPortal>}
     {decisionPrompt&&<ModalPortal><div className="modal-overlay z-[95]" onMouseDown={(event)=>{if(event.target===event.currentTarget)setDecisionPrompt(null);}}>
-      <form onSubmit={saveApplicantDecision} className="modal-panel modal-panel-enter kepalatu-modal-large">
+      <form onSubmit={saveApplicantDecision} aria-busy={decisionSaving || undefined} className="modal-panel modal-panel-enter kepalatu-modal-large">
         <div className="modal-header flex items-start justify-between gap-3 border-b border-line">
           <div className="min-w-0"><p className="text-xs font-semibold text-brand-700">VERIFIKASI SPMB</p><h2 className="mt-1 text-lg font-bold text-ink">{decisionPrompt.next==='Ditolak'?'Alasan Penolakan Pendaftar':'Berkas / Perbaikan yang Harus Dilengkapi'}</h2><p className="mt-1 text-xs leading-5 text-muted">Catatan ini akan disimpan bersama keputusan verifikasi.</p></div>
-          <button type="button" onClick={()=>setDecisionPrompt(null)} className="icon-button shrink-0" aria-label="Tutup"><X size={18}/></button>
+          <button type="button" onClick={()=>setDecisionPrompt(null)} disabled={decisionSaving} className="icon-button shrink-0 disabled:opacity-50" aria-label="Tutup"><X size={18}/></button>
         </div>
         <div className="modal-content">
           <label className="block"><span className="form-label">Catatan keputusan *</span><textarea required rows={5} autoFocus value={decisionPrompt.note} onChange={(event)=>setDecisionPrompt((old)=>({...old,note:event.target.value}))} className="field-control min-h-32 resize-y" placeholder={decisionPrompt.next==='Ditolak'?'Tuliskan alasan penolakan secara jelas…':'Tuliskan dokumen atau perbaikan yang perlu dilengkapi…'}/></label>
         </div>
         <div className="modal-footer flex justify-end gap-2 border-t border-line bg-slate-50">
-          <button type="button" onClick={()=>setDecisionPrompt(null)} className="button-secondary min-h-10">Batal</button>
-          <button type="submit" className="button-primary min-h-10">Simpan Keputusan</button>
+          <button type="button" onClick={()=>setDecisionPrompt(null)} disabled={decisionSaving} className="button-secondary min-h-10 disabled:opacity-50">Batal</button>
+          <button type="submit" disabled={decisionSaving} className="button-primary min-h-10 disabled:opacity-50">{decisionSaving ? 'Menyimpan…' : 'Simpan Keputusan'}</button>
         </div>
       </form>
     </div></ModalPortal>}
