@@ -176,9 +176,18 @@ export default function EmployeeAttendancePage() {
     );
   });
   const todayRecords = accountEventsForUser.filter((item) => String(item.date || '').slice(0, 10) === dateKey);
-  const schoolRecord = todayRecords.find((item) => schoolTargets.includes(String(item.target || '').toUpperCase()) && ['MASUK', 'HARIAN'].includes(String(item.action || '').toUpperCase()) && !['PULANG', 'PULANG_AWAL'].includes(String(item.status || '').toUpperCase()));
-  const leaveRecord = todayRecords.find((item) => schoolTargets.includes(String(item.target || '').toUpperCase()) && ['PULANG', 'PULANG_AWAL'].includes(String(item.action || '').toUpperCase()));
-  const pklRecord = todayRecords.find((item) => item.target === 'PKL');
+  const schoolRecord = todayRecords.find((item) => {
+    const target = String(item.target || '').toUpperCase();
+    return target !== 'PKL' && schoolTargets.includes(target) &&
+      ['MASUK', 'HARIAN'].includes(String(item.action || '').toUpperCase()) &&
+      !['PULANG', 'PULANG_AWAL'].includes(String(item.status || '').toUpperCase());
+  });
+  const leaveRecord = todayRecords.find((item) => {
+    const target = String(item.target || '').toUpperCase();
+    return target !== 'PKL' && schoolTargets.includes(target) &&
+      ['PULANG', 'PULANG_AWAL'].includes(String(item.action || '').toUpperCase());
+  });
+  const pklRecord = todayRecords.find((item) => String(item.target || '').toUpperCase() === 'PKL');
   const status = leaveRecord ? 'Sudah pulang' : schoolRecord ? (schoolRecord.status === 'TERLAMBAT' ? 'Terlambat' : 'Sudah masuk') : 'Belum presensi';
   const myRequestsForUser = requestRecords.filter((item) => {
     const requestPersonType = String(item.personType || '').toUpperCase();
