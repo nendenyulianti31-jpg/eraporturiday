@@ -220,6 +220,7 @@ export default function BendaharaPage() {
   const [employeeSearch, setEmployeeSearch] = useState('');
   const [employeeDropdownOpen, setEmployeeDropdownOpen] = useState(false);
   const [payrollComposerOpen, setPayrollComposerOpen] = useState(false);
+  const [payrollSaving, setPayrollSaving] = useState(false);
   const [payrollForm, setPayrollForm] = useState({ employeeId: '', employeeName: '', identity: '', identityType: '', position: '', period: currentMonth(), notes: '', jp: '0', allowances: [], arisan: false, jajan: '0' });
   const [pokjaComposerOpen, setPokjaComposerOpen] = useState(false);
   const [pokjaForm, setPokjaForm] = useState({ typeId: 'pokja-asts-asas', eventName: '', date: todayISO(), employeeName: '', duty: '', quantity: '1', rate: '0' });
@@ -599,6 +600,7 @@ export default function BendaharaPage() {
   const payrollNetPreview = payrollEarningsPreview - payrollDeductionsPreview;
 
   async function savePayroll() {
+    if (payrollSaving) return;
     const employeeName = payrollForm.employeeName.trim();
     if (!employeeName) { notify('Nama pegawai wajib diisi.'); return; }
     if (!payrollForm.period) { notify('Periode penggajian wajib dipilih.'); return; }
@@ -609,17 +611,22 @@ export default function BendaharaPage() {
     if (deductions > earnings) { notify('Total potongan tidak boleh melebihi total pendapatan.'); return; }
     const duplicate = payrolls.some((item) => item.employeeName.toLowerCase() === employeeName.toLowerCase() && item.period === payrollForm.period);
     if (duplicate) { notify('Penggajian pegawai tersebut untuk periode ini sudah dibuat.'); return; }
-    const result = await setPayrolls((current) => [{
-      id: 'PGJ-' + payrollForm.period.replace('-', '') + '-' + String(Date.now()).slice(-6),
-      employeeName, employeeId: payrollForm.employeeId, identity: payrollForm.identity.trim(), identityType: payrollForm.identityType, position: payrollForm.position.trim(),
-      period: payrollForm.period, notes: payrollForm.notes.trim(), lines,
-      earnings, deductions, net: earnings - deductions, status: 'Menunggu Pembayaran',
-      paymentDate: '', paymentMethod: '', receiptStatus: 'Belum Ditandatangani', createdAt: todayISO(),
-      teachingJp: Number(payrollForm.jp || 0), attendanceDays: getEmployeeAttendanceSummary(employeeName, payrollForm.period).presentDays
-    }, ...current]);
-    if (!result?.ok) return;
-    setPayrollComposerOpen(false);
-    notify('Gaji bulanan berhasil disimpan.');
+    setPayrollSaving(true);
+    try {
+      const result = await setPayrolls((current) => [{
+        id: 'PGJ-' + payrollForm.period.replace('-', '') + '-' + String(Date.now()).slice(-6),
+        employeeName, employeeId: payrollForm.employeeId, identity: payrollForm.identity.trim(), identityType: payrollForm.identityType, position: payrollForm.position.trim(),
+        period: payrollForm.period, notes: payrollForm.notes.trim(), lines,
+        earnings, deductions, net: earnings - deductions, status: 'Menunggu Pembayaran',
+        paymentDate: '', paymentMethod: '', receiptStatus: 'Belum Ditandatangani', createdAt: todayISO(),
+        teachingJp: Number(payrollForm.jp || 0), attendanceDays: getEmployeeAttendanceSummary(employeeName, payrollForm.period).presentDays
+      }, ...current]);
+      if (!result?.ok) return;
+      setPayrollComposerOpen(false);
+      notify('Gaji bulanan berhasil disimpan.');
+    } finally {
+      setPayrollSaving(false);
+    }
   }
 
   async function decideAttendance(row, decision) {
@@ -1222,9 +1229,9 @@ export default function BendaharaPage() {
         {activeModule === 'laporan-penggajian' && renderPayrollReport()}
       </section>}
       {modal && <Modal key={modal.kind + (modal.record?.id || '')} title={modal.title} description="Data berhasil disimpan. Lampiran bukti baru mencatat nama berkas." fields={modal.fields} record={modal.record} onClose={() => setModal(null)} onSubmit={saveModal} submitLabel="Simpan"/>}
-      {payrollComposerOpen && <div className="modal-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) setPayrollComposerOpen(false); }}>
-        <section role="dialog" aria-modal="true" aria-labelledby="payroll-composer-title" className="modal-panel modal-panel-enter max-h-[92vh] w-full max-w-4xl overflow-y-auto">
-          <header className="modal-header"><div><h2 id="payroll-composer-title" className="text-lg font-bold text-ink">Hitung Gaji Bulanan</h2><p className="mt-1 text-xs text-muted">Tarif diambil dari pengaturan. JP dan presensi dibaca dari modul terkait.</p></div><button type="button" onClick={() => setPayrollComposerOpen(false)} className="icon-button" aria-label="Tutup">×</button></header>
+      {payrollComposerOpen && <div className="modal-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget && !payrollSaving) setPayrollComposerOpen(false); }}>
+        <section role="dialog" aria-modal="true" aria-busy={payrollSaving || undefined} aria-labelledby="payroll-composer-title" className="modal-panel modal-panel-enter max-h-[92vh] w-full max-w-4xl overflow-y-auto">
+          <header className="modal-header"><div><h2 id="payroll-composer-title" className="text-lg font-bold text-ink">Hitung Gaji Bulanan</h2><p className="mt-1 text-xs text-muted">Tarif diambil dari pengaturan. JP dan presensi dibaca dari modul terkait.</p></div><button type="button" onClick={() => setPayrollComposerOpen(false)} disabled={payrollSaving} className="icon-button disabled:opacity-50" aria-label="Tutup">×</button></header>
           <div className="modal-content space-y-4">
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="relative block"><span className="form-label">Nama pegawai *</span><input required autoComplete="off" role="combobox" aria-autocomplete="list" aria-expanded={employeeDropdownOpen} aria-controls="payroll-employee-options" value={employeeSearch} onFocus={() => setEmployeeDropdownOpen(true)} onBlur={() => window.setTimeout(() => setEmployeeDropdownOpen(false), 120)} onChange={(event) => updateEmployeeSearch(event.target.value)} className="field-control min-h-10" placeholder="Cari nama pegawai..."/>{employeeDropdownOpen && <div id="payroll-employee-options" role="listbox" className="absolute inset-x-0 top-full z-30 mt-1 max-h-60 overflow-y-auto rounded-xl border border-line bg-white p-1 shadow-xl">{matchingGtkEmployees.length ? matchingGtkEmployees.map((employee) => <button key={employee.id || employee.fullName} type="button" role="option" aria-selected={payrollForm.employeeId === employee.id} onMouseDown={(event) => event.preventDefault()} onClick={() => selectPayrollEmployee(employee)} className="flex w-full flex-col gap-0.5 rounded-lg px-3 py-2.5 text-left transition hover:bg-brand-50"><span className="text-sm font-semibold text-ink">{employee.fullName}</span><span className="text-[11px] text-muted">{employee.nuptk ? 'NUPTK ' + employee.nuptk : employee.nip ? 'NIP ' + employee.nip : 'Nomor identitas belum diisi'} · {employee.role || 'Jabatan belum diisi'}</span></button>) : <p className="px-3 py-4 text-xs text-muted">{activeGtkEmployees.length ? 'Pegawai tidak ditemukan.' : 'Belum ada Data GTK aktif. Lengkapi data pegawai di menu Staf TU → Data GTK.'}</p>}</div>}</label>
@@ -1253,7 +1260,7 @@ export default function BendaharaPage() {
               <div className="mt-3 grid gap-3 border-t border-line pt-3 sm:grid-cols-3"><div><p className="text-xs text-muted">Total pendapatan</p><p className="mt-1 font-bold tabular-nums text-emerald-700">{money(payrollEarningsPreview)}</p></div><div><p className="text-xs text-muted">Total potongan</p><p className="mt-1 font-bold tabular-nums text-rose-700">{money(payrollDeductionsPreview)}</p></div><div><p className="text-xs text-muted">Diterima bersih</p><p className="mt-1 text-lg font-bold tabular-nums text-ink">{money(payrollNetPreview)}</p></div></div>
             </div>
           </div>
-          <footer className="flex flex-wrap justify-end gap-2 border-t border-line px-5 py-4"><button type="button" onClick={() => setPayrollComposerOpen(false)} className="button-secondary min-h-10">Batal</button><button type="button" onClick={savePayroll} className="button-primary min-h-10 gap-2"><Check size={15}/>Simpan gaji bulanan</button></footer>
+          <footer className="flex flex-wrap justify-end gap-2 border-t border-line px-5 py-4"><button type="button" onClick={() => setPayrollComposerOpen(false)} disabled={payrollSaving} className="button-secondary min-h-10 disabled:opacity-50">Batal</button><button type="button" onClick={savePayroll} disabled={payrollSaving} className="button-primary min-h-10 gap-2 disabled:opacity-50"><Check size={15}/>{payrollSaving ? 'Menyimpan…' : 'Simpan gaji bulanan'}</button></footer>
         </section>
       </div>}
       {renderDetail()}
