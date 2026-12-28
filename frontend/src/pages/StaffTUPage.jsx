@@ -75,22 +75,22 @@ function mapStaffTuStudent(record, classes = []) {
 }
 
 const STATUS_TONES = {
-  'Aktif': 'bg-emerald-50 text-emerald-700',
-  'Selesai': 'bg-emerald-50 text-emerald-700',
-  'Terverifikasi': 'bg-emerald-50 text-emerald-700',
-  'Diterima': 'bg-emerald-50 text-emerald-700',
-  'Terkirim': 'bg-blue-50 text-blue-700',
-  'Menunggu Verifikasi': 'bg-amber-50 text-amber-700',
-  'Perlu Dilengkapi': 'bg-amber-50 text-amber-700',
-  'Draft': 'bg-slate-100 text-slate-600',
-  'Pindah': 'bg-slate-100 text-slate-600',
-  'Perlu Perbaikan': 'bg-amber-50 text-amber-700',
-  'Rusak': 'bg-rose-50 text-rose-700',
-  'Ditolak': 'bg-rose-50 text-rose-700',
-  'Disetujui': 'bg-emerald-50 text-emerald-700',
-  'Menunggu Persetujuan': 'bg-amber-50 text-amber-700',
-  'Menunggu Persetujuan Kepala TU': 'bg-amber-50 text-amber-700',
-  'Siap Diajukan': 'bg-blue-50 text-blue-700'
+  'Aktif': 'success',
+  'Selesai': 'success',
+  'Terverifikasi': 'success',
+  'Diterima': 'success',
+  'Disetujui': 'success',
+  'Terkirim': 'info',
+  'Siap Diajukan': 'info',
+  'Pindah': 'neutral',
+  'Menunggu Verifikasi': 'warning',
+  'Perlu Dilengkapi': 'warning',
+  'Perlu Perbaikan': 'warning',
+  'Menunggu Persetujuan': 'warning',
+  'Menunggu Persetujuan Kepala TU': 'warning',
+  'Draft': 'neutral',
+  'Rusak': 'danger',
+  'Ditolak': 'danger'
 };
 
 const MASTER_FIELDS = {
@@ -241,7 +241,8 @@ function formatDate(value) {
 }
 
 function StatusPill({ value }) {
-  return <span className={'badge rz-badge-soft inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold ' + (STATUS_TONES[value] || 'bg-slate-100 text-slate-600')}>{value || '—'}</span>;
+  const tone = STATUS_TONES[value] || 'neutral';
+  return <span className={'rz-status-badge rz-status-badge--' + tone}>{value || '—'}</span>;
 }
 
 function StatCard({ label, value, helper, icon: Icon, tone = 'blue' }) {
