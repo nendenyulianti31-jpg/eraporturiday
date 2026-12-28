@@ -109,8 +109,8 @@ export default function AdvancedTableToolbar({
             title={sortDirection === 'asc' ? 'Urutkan menurun' : 'Urutkan menaik'}
           >
             {sortDirection === 'asc'
-              ? <><ArrowUp size={15} aria-hidden="true" /><span>A–Z</span></>
-              : <><ArrowDown size={15} aria-hidden="true" /><span>Z–A</span></>}
+              ? <><ArrowUp size={15} aria-hidden="true" /><span>Naik</span></>
+              : <><ArrowDown size={15} aria-hidden="true" /><span>Turun</span></>}
           </button>
 
           {onReset && hasActiveControls && (
