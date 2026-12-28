@@ -1083,6 +1083,56 @@ function createSIAKADListFixture(rows, majors) {
 }
 
 
+
+function createTeacherAssignmentValidator(assignments, classes, groups, participants) {
+  const apiError = (code, message) => Object.assign(new Error(message), { code });
+  const referenceRows = { Pengampu: assignments || [], Kelas: classes || [], Mapel: [] };
+  const dataRows = {
+    KelompokMapelPilihan: groups || [],
+    PesertaMapelPilihan: participants || []
+  };
+  const getReferenceRows = (sheet) => referenceRows[sheet] || [];
+  const getRows = (sheet) => dataRows[sheet] || [];
+  const toBoolean = (value) => value === true || String(value).toLowerCase() === 'true' || String(value) === '1';
+  const findById = new Function(
+    'PRIMARY_KEYS', 'getReferenceRows_', 'apiError_',
+    extractFunction('findByIdCached_') + '; return findByIdCached_;'
+  )({ Kelas: 'classId', Mapel: 'subjectId' }, getReferenceRows, apiError);
+  const electiveGroupById = new Function(
+    'getRows_', 'toBoolean_', 'apiError_',
+    extractFunction('electiveGroupById_') + '; return electiveGroupById_;'
+  )(getRows, toBoolean, apiError);
+  const isElectiveParticipant = new Function(
+    'getRows_', 'apiError_',
+    extractFunction('isElectiveParticipant_') + '; return isElectiveParticipant_;'
+  )(getRows, apiError);
+  return new Function(
+    'getReferenceRows_', 'electiveGroupById_', 'isElectiveParticipant_',
+    'findByIdCached_', 'toBoolean_', 'apiError_',
+    extractFunction('requireTeacherAssignment_') + '; return requireTeacherAssignment_;'
+  )(getReferenceRows, electiveGroupById, isElectiveParticipant, findById, toBoolean, apiError);
+}
+
+function createHomeroomStudentValidator(classes, students) {
+  const apiError = (code, message) => Object.assign(new Error(message), { code });
+  const getReferenceRows = (sheet) => sheet === 'Kelas' ? (classes || []) : [];
+  const getRows = (sheet) => sheet === 'Siswa' ? (students || []) : [];
+  const toBoolean = (value) => value === true || String(value).toLowerCase() === 'true' || String(value) === '1';
+  const findStudent = (sheet, id) => {
+    const matches = getRows(sheet).filter((row) => String(row.studentId) === String(id));
+    if (matches.length > 1) throw apiError('DATA_INCONSISTENT', 'duplicate student');
+    return matches[0] || null;
+  };
+  const getClasses = new Function(
+    'getReferenceRows_', 'toBoolean_', 'apiError_',
+    extractFunction('getHomeroomClassRecords_') + '; return getHomeroomClassRecords_;'
+  )(getReferenceRows, toBoolean, apiError);
+  return new Function(
+    'getHomeroomClassRecords_', 'findUniqueEntityById_', 'toBoolean_', 'apiError_',
+    extractFunction('requireHomeroomStudent_') + '; return requireHomeroomStudent_;'
+  )(getClasses, findStudent, toBoolean, apiError);
+}
+
 function createHomeroomDashboardFixture(dataRows, classes, completeness) {
   const rowsBySheet = dataRows || {};
   return new Function(
@@ -1129,6 +1179,124 @@ function createAttendanceListRows() {
 }
 
 
+
+
+test('Guru Mapel hanya dapat memakai penugasan milik sendiri untuk kelas, mapel, dan semester yang tepat', () => {
+  const assignments = [{
+    assignmentId: 'A-1', teacherId: 'U-GURU-1', classId: 'C-1', subjectId: 'M-1',
+    academicYear: '2026/2027', semester: 'GANJIL'
+  }];
+  const classes = [{ classId: 'C-1', isActive: true }];
+  const requireAssignment = createTeacherAssignmentValidator(assignments, classes, [], []);
+  const term = { academicYear: '2026/2027', semester: 'GANJIL' };
+  const teacher = { userId: 'U-GURU-1', roles: ['GURU_MAPEL'] };
+  assert.equal(requireAssignment(teacher, 'C-1', 'M-1', term).assignmentId, 'A-1');
+  for (const request of [
+    [{ userId: 'U-GURU-2', roles: ['GURU_MAPEL'] }, 'C-1', 'M-1', term],
+    [teacher, 'C-2', 'M-1', term],
+    [teacher, 'C-1', 'M-2', term],
+    [teacher, 'C-1', 'M-1', { academicYear: '2025/2026', semester: 'GANJIL' }],
+    [teacher, 'C-1', 'M-1', { academicYear: '2026/2027', semester: 'GENAP' }]
+  ]) {
+    assert.throws(
+      () => requireAssignment(request[0], request[1], request[2], request[3]),
+      (error) => error && error.code === 'FORBIDDEN'
+    );
+  }
+});
+
+test('Guru Mapel menolak kelas tidak aktif dan penugasan ganda yang ambigu', () => {
+  const assignment = {
+    assignmentId: 'A-1', teacherId: 'U-GURU-1', classId: 'C-1', subjectId: 'M-1',
+    academicYear: '2026/2027', semester: 'GANJIL'
+  };
+  const term = { academicYear: '2026/2027', semester: 'GANJIL' };
+  const teacher = { userId: 'U-GURU-1' };
+  const inactive = createTeacherAssignmentValidator([assignment], [{ classId: 'C-1', isActive: false }], [], []);
+  assert.throws(
+    () => inactive(teacher, 'C-1', 'M-1', term),
+    (error) => error && error.code === 'FORBIDDEN'
+  );
+  const duplicate = createTeacherAssignmentValidator(
+    [assignment, { ...assignment, assignmentId: 'A-2' }],
+    [{ classId: 'C-1', isActive: true }], [], []
+  );
+  assert.throws(
+    () => duplicate(teacher, 'C-1', 'M-1', term),
+    (error) => error && error.code === 'DATA_INCONSISTENT'
+  );
+});
+
+test('penugasan Guru Mapel kelompok pilihan hanya berlaku untuk peserta kelompok yang benar', () => {
+  const assignment = {
+    assignmentId: 'A-ELECTIVE', teacherId: 'U-GURU-1', classId: 'G-1', subjectId: 'M-PILIHAN',
+    academicYear: '2026/2027', semester: 'GANJIL'
+  };
+  const group = {
+    groupId: 'G-1', teacherId: 'U-GURU-1', subjectId: 'M-PILIHAN',
+    academicYear: '2026/2027', semester: 'GANJIL', isActive: true
+  };
+  const requireAssignment = createTeacherAssignmentValidator(
+    [assignment], [], [group],
+    [{ groupId: 'G-1', studentId: 'S-PESERTA' }]
+  );
+  const term = { academicYear: '2026/2027', semester: 'GANJIL' };
+  const teacher = { userId: 'U-GURU-1' };
+  assert.equal(
+    requireAssignment(teacher, 'G-1', 'M-PILIHAN', term, 'S-PESERTA').assignmentId,
+    'A-ELECTIVE'
+  );
+  assert.throws(
+    () => requireAssignment(teacher, 'G-1', 'M-PILIHAN', term, 'S-BUKAN-PESERTA'),
+    (error) => error && error.code === 'FORBIDDEN'
+  );
+});
+
+test('Wali Kelas hanya dapat membuka siswa aktif dari kelas yang ditugaskan kepadanya', () => {
+  const classes = [
+    { classId: 'C-1', homeroomTeacherId: 'U-WALI-1', isActive: true },
+    { classId: 'C-2', homeroomTeacherId: 'U-WALI-1', isActive: true },
+    { classId: 'C-3', homeroomTeacherId: 'U-WALI-2', isActive: true },
+    { classId: 'C-4', homeroomTeacherId: 'U-WALI-1', isActive: false }
+  ];
+  const students = [
+    { studentId: 'S-1', classId: 'C-1', isActive: true },
+    { studentId: 'S-2', classId: 'C-2', isActive: true },
+    { studentId: 'S-3', classId: 'C-3', isActive: true },
+    { studentId: 'S-4', classId: 'C-1', isActive: false }
+  ];
+  const requireStudent = createHomeroomStudentValidator(classes, students);
+  const wali = { userId: 'U-WALI-1', roles: ['WALI_KELAS', 'GURU_MAPEL'] };
+  assert.equal(requireStudent(wali, 'S-1', 'C-1').student.studentId, 'S-1');
+  assert.equal(requireStudent(wali, 'S-2', 'C-2').student.studentId, 'S-2');
+  for (const [studentId, classId] of [
+    ['S-3', 'C-3'],
+    ['S-1', 'C-3'],
+    ['S-4', 'C-1'],
+    ['S-2', 'C-1']
+  ]) {
+    assert.throws(
+      () => requireStudent(wali, studentId, classId),
+      (error) => error && error.code === 'FORBIDDEN'
+    );
+  }
+});
+
+test('tambahan role Guru Mapel tidak memperluas daftar kelas binaan Wali Kelas', () => {
+  const classes = [
+    { classId: 'C-1', homeroomTeacherId: 'U-WALI-1', isActive: true },
+    { classId: 'C-2', homeroomTeacherId: 'U-WALI-2', isActive: true }
+  ];
+  const students = [
+    { studentId: 'S-1', classId: 'C-1', isActive: true },
+    { studentId: 'S-2', classId: 'C-2', isActive: true }
+  ];
+  const requireStudent = createHomeroomStudentValidator(classes, students);
+  assert.throws(
+    () => requireStudent({ userId: 'U-WALI-1', roles: ['WALI_KELAS', 'GURU_MAPEL'] }, 'S-2', 'C-2'),
+    (error) => error && error.code === 'FORBIDDEN'
+  );
+});
 
 test('Ringkasan Wali Kelas hanya menghitung catatan yang classId-nya cocok dengan kelas siswa saat ini', () => {
   const rows = {
