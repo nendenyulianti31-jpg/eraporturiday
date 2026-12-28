@@ -3826,20 +3826,19 @@ function getActivePklPlacementsForNis_(nis) {
   });
 }
 
-function isValidPklIsoDate_(value) {
-  const dateText = String(value || '').trim();
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateText)) return false;
-  const parsed = new Date(dateText + 'T00:00:00Z');
-  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === dateText;
-}
-
 function isPklPlacementWithinDateRange_(placement, date) {
+  function isValidDate(value) {
+    const dateText = String(value || '').trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateText)) return false;
+    const parsed = new Date(dateText + 'T00:00:00Z');
+    return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === dateText;
+  }
   const targetDate = String(date || '').trim();
   const startDate = String(placement && placement.startDate || '').trim();
   const endDate = String(placement && placement.endDate || '').trim();
-  return isValidPklIsoDate_(targetDate) &&
-    isValidPklIsoDate_(startDate) &&
-    isValidPklIsoDate_(endDate) &&
+  return isValidDate(targetDate) &&
+    isValidDate(startDate) &&
+    isValidDate(endDate) &&
     startDate <= targetDate && targetDate <= endDate;
 }
 
