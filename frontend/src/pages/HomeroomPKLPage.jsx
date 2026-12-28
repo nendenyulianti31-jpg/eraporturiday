@@ -1,5 +1,5 @@
 import { createPortal } from 'react-dom';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BriefcaseBusiness, CheckCircle2, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Eye, LockKeyhole, Save, Search, Users, X } from 'lucide-react';
 import { api } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
@@ -111,6 +111,7 @@ export default function HomeroomPKLPage() {
   const [loadingInitial, setLoadingInitial] = useState(true);
   const [loadingRows, setLoadingRows] = useState(false);
   const [savingRows, setSavingRows] = useState({});
+  const savingRowLocks = useRef(new Set());
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [activeStudentId, setActiveStudentId] = useState('');
@@ -251,13 +252,14 @@ export default function HomeroomPKLPage() {
   async function saveStudent(row) {
     const studentId = String(row.student.studentId);
     const draft = drafts[studentId] || EMPTY_SCORES;
-    if (locked || savingRows[studentId] || !draft.dirty) return;
+    if (locked || savingRowLocks.current.has(studentId) || !draft.dirty) return;
     const result = calculatePKL(draft);
     if (!result) {
       setError('Lengkapi seluruh 12 aspek dengan angka 0 sampai 100 sebelum menyimpan penilaian ' + row.student.fullName + '.');
       setNotice('');
       return;
     }
+    savingRowLocks.current.add(studentId);
     setSavingRows((current) => ({ ...current, [studentId]: true }));
     setError('');
     setNotice('');
@@ -277,6 +279,7 @@ export default function HomeroomPKLPage() {
     } catch (saveError) {
       setError(saveError.message || 'Penilaian PKL belum berhasil disimpan. Periksa kembali seluruh nilai.');
     } finally {
+      savingRowLocks.current.delete(studentId);
       setSavingRows((current) => {
         const next = { ...current };
         delete next[studentId];
