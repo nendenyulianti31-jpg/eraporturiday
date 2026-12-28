@@ -35,6 +35,7 @@ export default function StudentAttendanceQrPage() {
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [assignmentSaving, setAssignmentSaving] = useState(false);
   const currentMinute = new Date(now).getHours() * 60 + new Date(now).getMinutes();
   const minuteValue = (value) => {
     const [hour, minute] = String(value || '00:00').split(':').map(Number);
@@ -120,13 +121,14 @@ export default function StudentAttendanceQrPage() {
       setNotice('');
       return false;
     }
-    setNotice('Perubahan penugasan guru piket berhasil berhasil disimpan.');
+    setNotice('Perubahan penugasan guru piket berhasil disimpan.');
     setError('');
     return true;
   }
 
   async function addPiketTeacher(event) {
     event.preventDefault();
+    if (assignmentSaving) return;
     setError('');
     if (minuteValue(dutyEnd) <= minuteValue(dutyStart)) {
       setError('Jam selesai harus lebih besar daripada jam mulai.');
@@ -154,21 +156,33 @@ export default function StudentAttendanceQrPage() {
       assignedBy: user?.fullName || user?.username || 'Waka Kurikulum',
       createdAt: new Date().toISOString()
     };
-    const saved = await saveAssignments([entry, ...assignments]);
-    if (!saved) return;
-    setTeacherName('');
-    setTeacherUsername('');
+    setAssignmentSaving(true);
+    try {
+      const saved = await saveAssignments([entry, ...assignments]);
+      if (!saved) return;
+      setTeacherName('');
+      setTeacherUsername('');
+    } finally {
+      setAssignmentSaving(false);
+    }
   }
 
   async function removePiketTeacher(targetUsername, date) {
+    if (assignmentSaving) return;
     const next = assignments.filter((item) => !(
       String(item.username || '').trim().toLowerCase() === String(targetUsername).trim().toLowerCase() &&
       item.date === date
     ));
-    await saveAssignments(next);
+    setAssignmentSaving(true);
+    try {
+      await saveAssignments(next);
+    } finally {
+      setAssignmentSaving(false);
+    }
   }
 
   async function startQr() {
+    if (saving) return;
     setError('');
     setNotice('');
     if (session) {
@@ -201,7 +215,7 @@ export default function StudentAttendanceQrPage() {
   }
 
   async function endQr() {
-    if (!session) return;
+    if (!session || saving) return;
     setSaving(true);
     try {
       await api.siakadRecordsSave('presensi.sessions', { ...session, status: 'DITUTUP', closedAt: new Date().toISOString() }, token);
@@ -243,11 +257,11 @@ export default function StudentAttendanceQrPage() {
             <label className="block"><span className="form-label">Mulai</span><input type="time" required value={dutyStart} onChange={(event) => setDutyStart(event.target.value)} className="field-control form-control"/></label>
             <label className="block"><span className="form-label">Selesai</span><input type="time" required value={dutyEnd} onChange={(event) => setDutyEnd(event.target.value)} className="field-control form-control"/></label>
           </div>
-          <div className="sm:col-span-2"><button type="submit" className="button-primary inline-flex min-h-10 items-center gap-2"><UserPlus size={15}/>Tetapkan Guru Piket</button></div>
+          <div className="sm:col-span-2"><button type="submit" disabled={assignmentSaving} className="button-primary inline-flex min-h-10 items-center gap-2 disabled:opacity-50"><UserPlus size={15}/>{assignmentSaving ? 'Menyimpan…' : 'Tetapkan Guru Piket'}</button></div>
         </form>
         <div className="mt-4 border-t border-line pt-4">
           <div className="mb-2 flex items-center justify-between gap-2"><h3 className="text-xs font-bold text-ink">Jadwal Guru Piket</h3><span className="text-[10px] text-muted">{assignments.length} penugasan</span></div>
-          {assignments.length ? <div className="divide-y divide-line">{[...assignments].sort((a,b)=>String(a.date).localeCompare(String(b.date))).map((item) => <div key={normalizePiketUsername(item.username)+'-'+item.date} className="flex items-center justify-between gap-3 py-3"><div className="min-w-0"><p className="truncate text-xs font-semibold text-ink">{item.fullName || item.username}</p><p className="mt-0.5 truncate text-[10px] text-muted">@{item.username} · {item.date === 'ALL' ? 'Setiap hari' : item.date} · {item.startTime}–{item.endTime}</p></div><button type="button" onClick={() => removePiketTeacher(item.username,item.date)} className="icon-button text-rose-700" aria-label={'Hapus penugasan ' + item.username}><Trash2 size={15}/></button></div>)}</div>
+          {assignments.length ? <div className="divide-y divide-line">{[...assignments].sort((a,b)=>String(a.date).localeCompare(String(b.date))).map((item) => <div key={normalizePiketUsername(item.username)+'-'+item.date} className="flex items-center justify-between gap-3 py-3"><div className="min-w-0"><p className="truncate text-xs font-semibold text-ink">{item.fullName || item.username}</p><p className="mt-0.5 truncate text-[10px] text-muted">@{item.username} · {item.date === 'ALL' ? 'Setiap hari' : item.date} · {item.startTime}–{item.endTime}</p></div><button type="button" onClick={() => removePiketTeacher(item.username,item.date)} disabled={assignmentSaving} className="icon-button text-rose-700 disabled:opacity-50" aria-label={'Hapus penugasan ' + item.username}><Trash2 size={15}/></button></div>)}</div>
             : <p className="rounded-xl bg-canvas px-3 py-6 text-center text-xs text-muted">Belum ada jadwal Guru Piket.</p>}
         </div>
         <p className="mt-3 rounded-lg bg-amber-50 p-3 text-[10px] leading-5 text-amber-800">Penugasan berhasil disimpan. Guru Piket yang aktif pada tanggal dan jam tugas dapat menampilkan QR dari akunnya.</p>
@@ -257,7 +271,7 @@ export default function StudentAttendanceQrPage() {
         <p className="mt-1 text-xs leading-5 text-muted">Satu QR dinamis untuk presensi masuk atau pulang siswa. Sesi memiliki masa aktif terbatas dan diverifikasi server.</p>
         <label className="mt-4 block"><span className="form-label">Jenis presensi</span><select value={action} onChange={(event) => setAction(event.target.value)} className="field-control form-select" disabled={Boolean(session) || saving}><option value="MASUK">Masuk</option><option value="PULANG">Pulang</option></select></label>
         <div className="mt-4 flex flex-wrap gap-2">
-          <button type="button" onClick={startQr} disabled={Boolean(session)} className="button-primary inline-flex min-h-10 items-center gap-2 disabled:opacity-50"><QrCode size={15}/>Tampilkan QR dinamis</button>
+          <button type="button" onClick={startQr} disabled={Boolean(session) || saving} className="button-primary inline-flex min-h-10 items-center gap-2 disabled:opacity-50"><QrCode size={15}/>Tampilkan QR dinamis</button>
           <button type="button" onClick={() => { endQr(); }} disabled={!session || saving} className="button-secondary min-h-10 disabled:opacity-50">Akhiri sesi</button>
         </div>
         <div className="mt-4 flex min-h-[300px] flex-col items-center justify-center rounded-xl bg-canvas p-4 text-center">
