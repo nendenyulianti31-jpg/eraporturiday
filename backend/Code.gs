@@ -4823,14 +4823,6 @@ function listSIAKADRecords_(data, user) {
   }
   if (roles.indexOf('ADMIN') === -1 && roles.indexOf('KEPALA_SEKOLAH') === -1 &&
       roles.indexOf('STAF_TU') === -1) {
-    if (roles.indexOf('KEPALA_TU') !== -1 &&
-        access.key === 'presensi.requests' &&
-        roles.indexOf('WAKA_KURIKULUM') === -1 && roles.indexOf('WAKA_KESISWAAN') === -1 &&
-        roles.indexOf('WAKASEK_HUBIN') === -1 && roles.indexOf('WALI_KELAS') === -1) {
-      records = records.filter(function (record) {
-        return isAttendanceRecordOwnedByUser_(record, attendanceOwnerScope);
-      });
-    }
     if (roles.indexOf('BENDAHARA') !== -1 && access.key === 'presensi.records' &&
         roles.indexOf('WAKA_KURIKULUM') === -1 && roles.indexOf('WAKA_KESISWAAN') === -1 &&
         roles.indexOf('WAKASEK_HUBIN') === -1 && roles.indexOf('WALI_KELAS') === -1) {
