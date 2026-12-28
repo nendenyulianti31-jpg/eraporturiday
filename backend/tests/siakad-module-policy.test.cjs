@@ -919,7 +919,7 @@ test('failed PKL attendance cleanup trashes only an unused selfie owned by the s
 
 test('PKL submission preserves the original save error after attempting safe selfie cleanup', () => {
   const submit = extractFunction('submitPklPresensi_');
-  assert.match(submit, /try\\s*\\{\\s*return savePresensiRecord_\\(record, user\\);\\s*\\} catch \\(saveError\\) \\{[\\s\\S]*?cleanupUnusedPresensiSelfie_\\(selfieFileId, user, person\\.personId\\);[\\s\\S]*?throw saveError;/);
+  assert.match(submit, /try\s*\{\s*return savePresensiRecord_\(record, user\);\s*\} catch \(saveError\) \{[\s\S]*?cleanupUnusedPresensiSelfie_\(selfieFileId, user, person\.personId\);[\s\S]*?throw saveError;/);
 });
 
 test('Employee QR scanner uses signed-payload parsing and leaves clock freshness to server', () => {
