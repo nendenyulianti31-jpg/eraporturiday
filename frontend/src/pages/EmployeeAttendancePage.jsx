@@ -164,6 +164,9 @@ export default function EmployeeAttendancePage() {
   const [studentProfile, setStudentProfile] = useState(null);
   const [profileError, setProfileError] = useState('');
   const videoRef = useRef(null);
+  const scanSubmitLock = useRef(false);
+  const requestSubmitLock = useRef(false);
+  const pklSubmitLock = useRef(false);
 
   const { items: accountEvents, error: eventsError, refresh: refreshEvents } = useSheetCollection('presensi.records', token);
   const { items: requestRecords, setItems: setMyRequests, error: requestsError } = useSheetCollection('presensi.requests', token);
@@ -310,7 +313,8 @@ export default function EmployeeAttendancePage() {
   }, [scanOpen]);
 
   async function verifyAndRecord() {
-    if (scanBusy) return;
+    if (scanSubmitLock.current) return;
+    scanSubmitLock.current = true;
     setScanBusy(true);
     setError('');
     setMessage('');
@@ -343,6 +347,7 @@ export default function EmployeeAttendancePage() {
     } catch (scanError) {
       setError(scanError.message || 'QR belum dapat diverifikasi.');
     } finally {
+      scanSubmitLock.current = false;
       setScanBusy(false);
     }
   }
@@ -361,6 +366,7 @@ export default function EmployeeAttendancePage() {
 
   async function submitLeaveRequest(event, typeOverride = '') {
     event.preventDefault();
+    if (requestSubmitLock.current) return;
     setError('');
     setMessage('');
     const isPklVerification = typeOverride === 'Verifikasi PKL';
@@ -376,6 +382,7 @@ export default function EmployeeAttendancePage() {
       setError('Tanggal selesai harus sama atau setelah tanggal mulai.');
       return;
     }
+    requestSubmitLock.current = true;
     setRequestBusy(true);
     try {
       const requestIdentity = isPklVerification ? 'SISWA' : requestPersonType;
@@ -406,10 +413,11 @@ export default function EmployeeAttendancePage() {
         setRequestReason('');
         setRequestAttachment(null);
       }
-      setMessage('Pengajuan berhasil dikirim dan berhasil disimpan.');
+      setMessage('Pengajuan berhasil dikirim.');
     } catch (failure) {
       setError(failure.message || 'Pengajuan belum dapat disimpan.');
     } finally {
+      requestSubmitLock.current = false;
       setRequestBusy(false);
     }
   }
@@ -427,7 +435,7 @@ export default function EmployeeAttendancePage() {
   }
 
   async function recordPklAttendance() {
-    if (pklBusy) return;
+    if (pklSubmitLock.current) return;
     setError('');
     setMessage('');
     if (!isStudent || !gradeTwelve) {
@@ -446,6 +454,7 @@ export default function EmployeeAttendancePage() {
       setError('Presensi PKL hari ini sudah tercatat.');
       return;
     }
+    pklSubmitLock.current = true;
     setPklBusy(true);
     try {
       const position = await getCurrentPosition();
@@ -461,11 +470,12 @@ export default function EmployeeAttendancePage() {
       await refreshEvents();
       setPklPhoto('');
       setPklNote('');
-      setMessage('Presensi PKL berhasil divalidasi dan berhasil disimpan.');
+      setMessage('Presensi PKL berhasil divalidasi dan dicatat.');
       return result;
     } catch (failure) {
       setError(failure.message || 'Presensi PKL belum dapat dicatat.');
     } finally {
+      pklSubmitLock.current = false;
       setPklBusy(false);
     }
   }
