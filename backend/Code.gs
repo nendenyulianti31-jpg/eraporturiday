@@ -4762,7 +4762,7 @@ function listSIAKADRecords_(data, user) {
         if (own) return true;
         const personType = String(record.personType || '').toUpperCase();
         if (access.key === 'presensi.requests') {
-          return (roles.indexOf('WAKA_KESISWAAN') !== -1 && personType === 'SISWA') ||
+          return (roles.indexOf('WAKA_KESISWAAN') !== -1 && personType === 'SISWA' && String(record.type || '') !== 'Verifikasi PKL') ||
             (roles.indexOf('WAKASEK_HUBIN') !== -1 && String(record.type || '') === 'Verifikasi PKL') ||
             (roles.indexOf('WALI_KELAS') !== -1 && personType === 'SISWA' && (
               homeroomClassIds.indexOf(String(record.classId || '')) !== -1 ||
