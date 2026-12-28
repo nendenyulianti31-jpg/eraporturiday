@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Check, Globe, LoaderCircle, Plus, RefreshCw, Save, Trash2 } from 'lucide-react';
 import { useAuth } from '../AuthContext.jsx';
 import { api } from '../api.js';
@@ -71,6 +71,7 @@ export default function PortalContentAdminPage() {
   const [content, setContent] = useState(DEFAULT_PORTAL_CONTENT);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const saveLock = useRef(false);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
 
@@ -113,6 +114,8 @@ export default function PortalContentAdminPage() {
 
   async function save(event) {
     event.preventDefault();
+    if (saveLock.current) return;
+    saveLock.current = true;
     setSaving(true);
     setNotice('');
     setError('');
@@ -123,6 +126,7 @@ export default function PortalContentAdminPage() {
     } catch (requestError) {
       setError(requestError.message || 'Konten portal belum berhasil disimpan.');
     } finally {
+      saveLock.current = false;
       setSaving(false);
     }
   }
