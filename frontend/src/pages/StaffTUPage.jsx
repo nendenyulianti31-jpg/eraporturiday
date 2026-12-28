@@ -731,7 +731,7 @@ export default function StaffTUPage() {
       const reader = new FileReader();
       reader.onload = async () => {
         try {
-          const lines = String(reader.result || '').split(/\\r?\\n/).filter(Boolean);
+          const lines = String(reader.result || '').split(/\r?\n/).filter(Boolean);
           if (lines.length < 2) { showNotice('File CSV tidak berisi baris data.'); return; }
           const delimiter = lines[0].includes(';') ? ';' : ',';
           const split = (line) => {
