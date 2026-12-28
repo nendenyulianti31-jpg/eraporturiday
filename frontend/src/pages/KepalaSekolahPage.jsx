@@ -27,12 +27,12 @@ function dateLabel(value) {
 }
 
 function Status({ value }) {
-  const tone = value === 'Disetujui' ? 'bg-emerald-50 text-emerald-700' :
-    value === 'Menunggu Persetujuan' ? 'bg-amber-50 text-amber-700' :
-    value === 'Ditolak' ? 'bg-rose-50 text-rose-700' :
-    value === 'Perlu Revisi' ? 'bg-violet-50 text-violet-700' :
-    'bg-slate-100 text-slate-600';
-  return <span className={'inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold ' + tone}>{value}</span>;
+  const tone = value === 'Disetujui' ? 'success' :
+    value === 'Menunggu Persetujuan' ? 'warning' :
+    value === 'Ditolak' ? 'danger' :
+    value === 'Perlu Revisi' ? 'info' :
+    'neutral';
+  return <span className={'rz-status-badge rz-status-badge--' + tone}>{value}</span>;
 }
 
 function StatCard({ label, value, helper, icon: Icon, tone = 'blue', trend }) {
