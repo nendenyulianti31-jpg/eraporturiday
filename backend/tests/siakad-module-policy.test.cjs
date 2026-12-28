@@ -626,3 +626,78 @@ test('Guru tidak dapat mencatat monitoring PKL di luar periode penempatan siswa'
   const matching = extractFunction('getMatchingPklPlacementsForMonitoring_');
   assert.match(matching, /isPklPlacementWithinDateRange_\(item, monitoringDate\)/);
 });
+
+
+function createPresensiRequestReviewPolicy() {
+  return new Function(
+    extractFunction('isPresensiRequestReviewAllowed_') +
+    '; return isPresensiRequestReviewAllowed_;'
+  )();
+}
+
+function createPresensiRequestOwnerUpdateState() {
+  return new Function(
+    extractFunction('getPresensiRequestOwnerUpdateState_') +
+    '; return getPresensiRequestOwnerUpdateState_;'
+  )();
+}
+
+test('review pengajuan siswa dibatasi pada Waka Kesiswaan atau Wali Kelas yang ditugaskan', () => {
+  const allowed = createPresensiRequestReviewPolicy();
+  const request = { personType: 'SISWA', type: 'Izin', classId: 'C-1', className: 'X-RPL.1' };
+
+  assert.equal(allowed(request, ['WAKA_KESISWAAN'], [], []), true);
+  assert.equal(allowed(request, ['WALI_KELAS'], ['C-1'], []), true);
+  assert.equal(allowed(request, ['WALI_KELAS'], [], ['x-rpl.1']), true);
+  assert.equal(allowed(request, ['WALI_KELAS'], ['C-2'], ['x-tkr.1']), false);
+  assert.equal(allowed(request, ['GURU_MAPEL'], [], []), false);
+  assert.equal(allowed({ ...request, personType: 'PEGAWAI' }, ['WAKA_KESISWAAN'], [], []), false);
+});
+
+test('review pengajuan pegawai hanya oleh Waka Kurikulum dan verifikasi PKL hanya oleh Hubin', () => {
+  const allowed = createPresensiRequestReviewPolicy();
+  const employeeRequest = { personType: 'PEGAWAI', type: 'Izin' };
+  const pklRequest = { personType: 'SISWA', type: 'Verifikasi PKL' };
+
+  assert.equal(allowed(employeeRequest, ['WAKA_KURIKULUM'], [], []), true);
+  assert.equal(allowed(employeeRequest, ['WAKA_KESISWAAN'], [], []), false);
+  assert.equal(allowed(employeeRequest, ['WALI_KELAS'], ['C-1'], []), false);
+  assert.equal(allowed(pklRequest, ['WAKASEK_HUBIN'], [], []), true);
+  assert.equal(allowed(pklRequest, ['WAKA_KURIKULUM'], [], []), false);
+  assert.equal(allowed({ ...pklRequest, personType: 'PEGAWAI' }, ['WAKASEK_HUBIN'], [], []), false);
+  assert.equal(allowed({ personType: 'GTK', type: 'Izin' }, ['WAKA_KURIKULUM'], [], []), false);
+});
+
+test('pengajuan yang perlu dilengkapi kembali ke antrean tanpa menghapus waktu pengajuan', () => {
+  const updateState = createPresensiRequestOwnerUpdateState();
+  const returned = updateState({
+    status: 'Perlu Dilengkapi',
+    reviewNote: 'Lampiran belum jelas',
+    reviewedAt: '2026-12-27T08:00:00.000Z',
+    reviewedBy: 'Petugas',
+    createdAt: '2026-12-26T08:00:00.000Z'
+  });
+
+  assert.equal(returned.status, 'Menunggu Verifikasi');
+  assert.equal(returned.reviewNote, '');
+  assert.equal(returned.reviewedAt, '');
+  assert.equal(returned.reviewedBy, '');
+  assert.equal(returned.createdAt, '2026-12-26T08:00:00.000Z');
+});
+
+test('pemilik pengajuan tidak dapat mengubah identitas, status, atau metadata keputusan melalui CRUD umum', () => {
+  const save = extractFunction('saveSIAKADRecord_');
+  assert.match(save, /previousOwnerMatches\s*=\s*previousPersonId\s*\?\s*isAttendanceRecordOwnedByUser_\(previousRequest, ownerScope\)/);
+  assert.match(save, /if \(!previousOwnerMatches\)\s*\{\s*throw apiError_\('FORBIDDEN', 'Pengajuan presensi hanya dapat diubah oleh pemilik identitas Siswa\/Pegawai yang tercatat\.'\)/);
+  assert.match(save, /if \(String\(record\.status \|\| ''\) !== String\(previousRequest\.status \|\| ''\)\)/);
+  assert.match(save, /const protectedReviewFields = \['reviewedAt', 'reviewedBy', 'reviewNote'\]/);
+  assert.match(save, /const immutableRequestFields = \['personType', 'personId', 'personName', 'nis', 'classId', 'className', 'type', 'date', 'dateFrom', 'dateTo', 'createdAt', 'submittedAt', 'createdBy'\]/);
+});
+
+test('verifikasi pengajuan menolak pemeriksaan mandiri lewat username, pembuat, atau ID subjek', () => {
+  const review = extractFunction('reviewPresensiRequest_');
+  assert.match(review, /sameUsername\s*=\s*Boolean\(requestUsername && reviewerUsername && requestUsername === reviewerUsername\)/);
+  assert.match(review, /sameCreator\s*=\s*Boolean\(row\.createdBy && user\.userId && String\(row\.createdBy\) === String\(user\.userId\)\)/);
+  assert.match(review, /samePerson\s*=\s*Boolean\(request\.personId && user\.userId && String\(request\.personId\) === String\(user\.userId\)\)/);
+  assert.match(review, /if \(!allowed\) throw apiError_\('FORBIDDEN'/);
+});
