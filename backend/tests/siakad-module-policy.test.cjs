@@ -10,6 +10,10 @@ const attendancePageSource = fs.readFileSync(
   path.join(__dirname, '..', '..', 'frontend', 'src', 'pages', 'AttendanceMonitoringPage.jsx'),
   'utf8'
 );
+const attendanceApiSource = fs.readFileSync(
+  path.join(__dirname, '..', '..', 'frontend', 'src', 'api.js'),
+  'utf8'
+);
 
 function extractFrontendFunction(name) {
   const start = attendancePageSource.indexOf('function ' + name + '(');
@@ -709,15 +713,125 @@ test('pemilik pengajuan tidak dapat mengubah identitas, status, atau metadata ke
   assert.match(save, /const immutableRequestFields = \['personType', 'personId', 'personName', 'nis', 'classId', 'className', 'type', 'date', 'dateFrom', 'dateTo', 'createdAt', 'submittedAt', 'createdBy'\]/);
 });
 
-test('verifikasi pengajuan harus mempunyai audit record yang konsisten dan membatalkan status bila audit gagal', () => {
+test('verifikasi pengajuan menyimpan audit otomatis dan memulihkan status setelah audit gagal', () => {
   const review = extractFunction('reviewPresensiRequest_');
   assert.match(review, /const auditId = makeId_\(\)/);
   assert.match(review, /recordId: 'presensi\.audit::' \+ auditId/);
   assert.match(review, /id: auditId, action: 'Verifikasi pengajuan presensi'/);
-  assert.match(review, /catch \(auditError\) \{[\s\S]*?writeRecord_\('DataSIAKAD', row\._rowNumber, Object\.assign\(\{\}, row, \{[\s\S]*?payloadJson: String\(row\.payloadJson \|\| '\{\}'\)/);
+  assert.match(review, /catch \(auditError\) \{\s*const recovery = recoverPresensiRequestReviewFailure_/);
+  assert.match(review, /recovery\.status === 'persisted'/);
+  assert.match(review, /recovery\.status === 'rolled_back'[\s\S]*?throw apiError_\('AUDIT_LOG_FAILED'/);
   assert.match(review, /throw apiError_\('AUDIT_ROLLBACK_FAILED'/);
-  assert.match(review, /throw apiError_\('AUDIT_LOG_FAILED'/);
   assert.doesNotMatch(review, /catch \(error\) \{ console\.warn\('Audit verifikasi pengajuan presensi gagal ditulis:/);
+  const recovery = extractFunction('recoverPresensiRequestReviewFailure_');
+  assert.match(recovery, /auditRows\.length === 1 && String\(auditRows\[0\]\.payloadJson \|\| ''\) === expectedPayloadJson/);
+  assert.match(recovery, /deleteRecord_\('DataSIAKAD', auditRow\._rowNumber\)/);
+  assert.match(recovery, /currentRequests\.length !== 1/);
+});
+
+
+function createPresensiRequestAuditRecoveryFixture(initialRows, options) {
+  const rows = initialRows.map((row, index) => ({ ...row, _rowNumber: row._rowNumber || index + 2 }));
+  const writes = [];
+  const deletes = [];
+  const getRows = (sheet) => {
+    if (options && options.failRead) throw new Error('DataSIAKAD read unavailable');
+    return sheet === 'DataSIAKAD' ? rows.map((row) => ({ ...row })) : [];
+  };
+  const writeRecord = (sheet, rowNumber, record) => {
+    if (options && options.failRestore) throw new Error('request rollback unavailable');
+    const index = rows.findIndex((row) => row._rowNumber === rowNumber);
+    if (index < 0) throw new Error('row missing');
+    rows[index] = { ...record, _rowNumber: rowNumber };
+    writes.push(rowNumber);
+  };
+  const deleteRecord = (sheet, rowNumber) => {
+    if (options && options.failDelete) throw new Error('audit cleanup unavailable');
+    const index = rows.findIndex((row) => row._rowNumber === rowNumber);
+    if (index >= 0) rows.splice(index, 1);
+    rows.forEach((row, index) => { row._rowNumber = index + 2; });
+    deletes.push(rowNumber);
+  };
+  const recover = new Function('getRows_', 'writeRecord_', 'deleteRecord_',
+    extractFunction('recoverPresensiRequestReviewFailure_') +
+    '; return recoverPresensiRequestReviewFailure_;'
+  )(getRows, writeRecord, deleteRecord);
+  return { recover, rows, writes, deletes };
+}
+
+test('audit verifikasi yang sudah tersimpan tetap dianggap berhasil setelah error pasca-tulis', () => {
+  const requestRow = { recordId: 'presensi.requests::Q-1', moduleKey: 'presensi.requests', payloadJson: '{"id":"Q-1","status":"Menunggu Verifikasi"}', _rowNumber: 2 };
+  const auditPayload = JSON.stringify({ id: 'A-1', action: 'Verifikasi pengajuan presensi', status: 'Disetujui' });
+  const fixture = createPresensiRequestAuditRecoveryFixture([
+    requestRow,
+    { recordId: 'presensi.audit::A-1', moduleKey: 'presensi.audit', payloadJson: auditPayload, _rowNumber: 3 }
+  ]);
+  const result = fixture.recover(requestRow, 'A-1', auditPayload);
+  assert.equal(result.status, 'persisted');
+  assert.equal(fixture.writes.length, 0);
+  assert.equal(fixture.deletes.length, 0);
+});
+
+test('audit verifikasi yang tidak tersimpan membersihkan audit parsial dan memulihkan pengajuan', () => {
+  const requestRow = { recordId: 'presensi.requests::Q-1', moduleKey: 'presensi.requests', payloadJson: '{"id":"Q-1","status":"Menunggu Verifikasi"}', _rowNumber: 2 };
+  const auditPayload = JSON.stringify({ id: 'A-2', action: 'Verifikasi pengajuan presensi', status: 'Ditolak' });
+  const missing = createPresensiRequestAuditRecoveryFixture([requestRow]);
+  assert.equal(missing.recover(requestRow, 'A-2', auditPayload).status, 'rolled_back');
+  assert.deepEqual(missing.writes, [2]);
+
+  const partial = createPresensiRequestAuditRecoveryFixture([
+    requestRow,
+    { recordId: 'presensi.audit::A-2', moduleKey: 'presensi.audit', payloadJson: '{"partial":true}', _rowNumber: 3 }
+  ]);
+  assert.equal(partial.recover(requestRow, 'A-2', auditPayload).status, 'rolled_back');
+  assert.deepEqual(partial.deletes, [3]);
+  assert.deepEqual(partial.writes, [2]);
+  assert.equal(partial.rows.some((row) => row.moduleKey === 'presensi.audit'), false);
+});
+
+test('audit verifikasi tetap melaporkan status tidak pasti jika pemeriksaan atau pemulihan gagal', () => {
+  const requestRow = { recordId: 'presensi.requests::Q-1', moduleKey: 'presensi.requests', payloadJson: '{"id":"Q-1","status":"Menunggu Verifikasi"}', _rowNumber: 2 };
+  const readFailure = createPresensiRequestAuditRecoveryFixture([requestRow], { failRead: true });
+  const unknown = readFailure.recover(requestRow, 'A-3', '{}');
+  assert.equal(unknown.status, 'unverified');
+  assert.equal(unknown.requestRestored, true);
+
+  const rollbackFailure = createPresensiRequestAuditRecoveryFixture([requestRow], { failRestore: true });
+  assert.equal(rollbackFailure.recover(requestRow, 'A-4', '{}').status, 'rollback_failed');
+
+  const cleanupFailure = createPresensiRequestAuditRecoveryFixture([
+    requestRow,
+    { recordId: 'presensi.audit::A-5', moduleKey: 'presensi.audit', payloadJson: '{"partial":true}', _rowNumber: 3 }
+  ], { failDelete: true });
+  const cleanup = cleanupFailure.recover(requestRow, 'A-5', '{}');
+  assert.equal(cleanup.status, 'rollback_failed');
+  assert.equal(cleanup.requestRestored, true);
+});
+
+test('verifikasi hanya menerima versi pengajuan terbaru dan status Menunggu Verifikasi', () => {
+  const review = extractFunction('reviewPresensiRequest_');
+  assert.match(review, /const expectedSubmittedAt = requiredString_\(data\.expectedSubmittedAt/);
+  assert.match(review, /currentSubmittedAt !== expectedSubmittedAt/);
+  assert.match(review, /if \(currentStatus === 'Perlu Dilengkapi'\)/);
+  assert.match(review, /if \(currentStatus !== 'Menunggu Verifikasi'\)/);
+  assert.match(review, /nextStatus === 'Perlu Dilengkapi' && !note\.trim\(\)/);
+  assert.match(review, /return withWriteLock_\(function \(\) \{/);
+});
+
+test('pengiriman ulang pemilik mengganti versi server dan tidak mempertahankan versi lama', () => {
+  const save = extractFunction('saveSIAKADRecord_');
+  assert.match(save, /record\.submittedAt = nowIso_\(\);/);
+  assert.match(save, /record\.submittedAt = record\.createdAt;/);
+  assert.match(save, /const immutableRequestFields = \[[^\]]*'submittedAt'/);
+});
+
+test('frontend mengirim versi pengajuan dan mencegah aksi pemeriksa ganda', () => {
+  assert.match(attendanceApiSource, /presensiRequestReview: \(id, status, note, expectedSubmittedAt, token\) => apiCall\('presensi\.request\.review', \{ id, status, note, expectedSubmittedAt \}, token\)/);
+  assert.match(attendancePageSource, /request\.submittedAt \|\| request\.createdAt/);
+  assert.match(attendancePageSource, /const \[reviewingRequestId, setReviewingRequestId\] = useState\(''\)/);
+  assert.match(attendancePageSource, /finally \{\s*setReviewingRequestId\(''\)/);
+  assert.match(attendancePageSource, /Minta Dilengkapi/);
+  assert.match(attendancePageSource, /'Perlu Dilengkapi'<\/option>/);
 });
 
 test('verifikasi pengajuan menolak pemeriksaan mandiri lewat username, pembuat, atau ID subjek', () => {
