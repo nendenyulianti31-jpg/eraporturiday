@@ -4007,11 +4007,18 @@ function parseSIAKADPayload_(row) {
 }
 
 function getStudentRecordForAccount_(user) {
-  const username = String(user && user.username || '').trim();
-  if (!username) return null;
-  return getRows_('Siswa').find(function (row) {
-    return String(row.nis || '').trim() === username || String(row.studentId || '').trim() === String(user.studentId || '');
-  }) || null;
+  const username = String(user && user.username || '').trim().toLowerCase();
+  const userStudentId = String(user && user.studentId || '').trim();
+  if (!username && !userStudentId) return null;
+  const matches = getRows_('Siswa').filter(function (row) {
+    const rowNis = String(row.nis || '').trim().toLowerCase();
+    const rowStudentId = String(row.studentId || '').trim();
+    return Boolean((username && rowNis === username) || (userStudentId && rowStudentId === userStudentId));
+  });
+  if (matches.length > 1) {
+    throw apiError_('DATA_INCONSISTENT', 'Akun siswa terhubung ke lebih dari satu data Master Siswa. Hubungi administrator untuk memperbaiki identitas akun.');
+  }
+  return matches[0] || null;
 }
 
 function hasUnscopedKaprogModuleAccess_(moduleKey, roles, action) {
