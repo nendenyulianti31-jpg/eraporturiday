@@ -752,7 +752,7 @@ export default function OverviewPage() {
                                         <p className="break-words text-[11px] font-semibold leading-4 text-ink">{subject.subjectName}</p>
                                         <p className="mt-0.5 text-[10px] leading-4 text-muted">Final {finalized} · Draft {drafts} · Belum {missing}</p>
                                       </div>
-                                      <span className={`shrink-0 rounded-full px-2 py-1 text-[9px] font-semibold ${complete ? 'bg-emerald-50 text-emerald-700' : hasInput ? 'bg-blue-50 text-blue-700' : 'bg-slate-100 text-slate-600'}`}>
+                                      <span className={'rz-status-badge shrink-0 ' + (complete ? 'rz-status-badge--success' : hasInput ? 'rz-status-badge--info' : 'rz-status-badge--neutral')}>
                                         {complete ? 'Lengkap' : hasInput ? 'Ada input' : 'Belum diinput'}
                                       </span>
                                     </div>
