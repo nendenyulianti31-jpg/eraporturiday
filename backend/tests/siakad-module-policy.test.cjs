@@ -884,7 +884,7 @@ test('QR camera startup failure releases acquired media tracks', () => {
 
 
 test('Employee QR scanner uses signed-payload parsing and leaves clock freshness to server', () => {
-  const page = fs.readFileSync(path.join(root, 'frontend/src/pages/EmployeeAttendancePage.jsx'), 'utf8');
+  const page = fs.readFileSync(path.join(__dirname, '..', '..', 'frontend', 'src', 'pages', 'EmployeeAttendancePage.jsx'), 'utf8');
   assert.match(page, /const payload = parseQr\(scanValue\.trim\(\)\)/);
   assert.match(page, /!payload\.sessionId \|\| !payload\.nonce \|\| !payload\.signature/);
   assert.match(page, /Number\.isSafeInteger\(slot\)/);
