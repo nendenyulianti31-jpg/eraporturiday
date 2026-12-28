@@ -892,29 +892,44 @@ test('failed PKL attendance cleanup trashes only an unused selfie owned by the s
       getDescription: () => description,
       setTrashed: (value) => { state.trashed = Boolean(value); }
     };
+    let lockRuns = 0;
     const cleanup = new Function(
-      'getPresensiModuleRows_', 'DriveApp', 'console',
+      'getPresensiModuleRows_', 'withWriteLock_', 'DriveApp', 'console',
       cleanupSource + '; return cleanupUnusedPresensiSelfie_;'
     )(
       () => rows,
+      (callback) => { lockRuns += 1; return callback(); },
       { getFileById: () => file },
       { warn: () => {} }
     );
-    return { cleanup, state };
+    return { cleanup, state, getLockRuns: () => lockRuns };
   }
 
   const ownerDescription = 'TH_PRESENSI_PKL_SELFIE|user=student-user|person=student-12|created=2026-12-28T00:00:00.000Z';
   const unused = resolve([], ownerDescription);
   assert.equal(unused.cleanup('selfie-1', { userId: 'student-user' }, 'student-12'), true);
   assert.equal(unused.state.trashed, true);
+  assert.equal(unused.getLockRuns(), 1);
 
   const referenced = resolve([{ selfieFileId: 'selfie-2' }], ownerDescription);
   assert.equal(referenced.cleanup('selfie-2', { userId: 'student-user' }, 'student-12'), false);
   assert.equal(referenced.state.trashed, false);
+  assert.equal(referenced.getLockRuns(), 1);
 
   const wrongOwner = resolve([], ownerDescription);
   assert.equal(wrongOwner.cleanup('selfie-3', { userId: 'other-user' }, 'student-12'), false);
   assert.equal(wrongOwner.state.trashed, false);
+});
+
+test('PKL selfie availability is rechecked while the attendance write lock is held', () => {
+  const save = extractFunction('savePresensiRecord_');
+  const pklGuard = save.indexOf("if (qrTarget === 'PKL' && selfieFileId)");
+  const duplicateGuard = save.indexOf("if (selfieFileId && attendanceRows.some");
+  assert.ok(pklGuard >= 0 && duplicateGuard > pklGuard);
+  const guard = save.slice(pklGuard, duplicateGuard);
+  assert.match(guard, /DriveApp\.getFileById\(selfieFileId\)/);
+  assert.match(guard, /if \(selfie\.isTrashed\(\)\)/);
+  assert.match(save, /return withWriteLock_\(function \(\) \{/);
 });
 
 test('PKL submission preserves the original save error after attempting safe selfie cleanup', () => {
