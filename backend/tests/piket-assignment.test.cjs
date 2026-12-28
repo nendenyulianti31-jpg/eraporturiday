@@ -15,13 +15,13 @@ function extractFunction(name) {
   return backendSource.slice(start, end === -1 ? backendSource.length : end);
 }
 
-function createPiketFixture({ dutyStatus = 'Aktif' } = {}) {
+function createPiketFixture({ dutyStatus = 'Aktif', accountActive = true, accountRoles = ['GURU_MAPEL'] } = {}) {
   const account = {
     userId: 'teacher-17',
     username: 'guru.piket',
     fullName: 'Guru Piket',
-    roles: JSON.stringify(['GURU_MAPEL']),
-    isActive: true
+    roles: JSON.stringify(accountRoles),
+    isActive: accountActive
   };
   const assignment = {
     moduleKey: 'presensi.piketAssignments',
@@ -69,8 +69,8 @@ function createPiketFixture({ dutyStatus = 'Aktif' } = {}) {
   };
 }
 
-function createSessionLookup(fixture) {
-  const activeSession = {
+function createSessionLookup(fixture, sessionOverrides = {}) {
+  const activeSession = Object.assign({
     id: 'session-1',
     sessionId: 'session-1',
     nonce: 'a'.repeat(32),
@@ -79,7 +79,7 @@ function createSessionLookup(fixture) {
     status: 'AKTIF',
     createdBy: fixture.account.userId,
     expiresAt: Date.now() + 60_000
-  };
+  }, sessionOverrides);
   const getPresensiModuleRows = (key) =>
     key === 'presensi.sessions' ? [activeSession] : [];
   const apiError = (code, message) => Object.assign(new Error(message), { code });
@@ -107,21 +107,25 @@ function createSessionLookup(fixture) {
   };
   payload.signature = signatureTools.createPresensiQrSignature_(activeSession, payload.slot);
 
+  const creatorAllowed = new Function(
+    'getRows_', 'toBoolean_', 'normalizeRoleList_', 'hasActivePiketAssignment_',
+    extractFunction('isPresensiQrSessionCreatorAllowed_') +
+      '; return isPresensiQrSessionCreatorAllowed_;'
+  )(
+    fixture.getRows,
+    fixture.toBoolean,
+    fixture.normalizeRoleList,
+    fixture.hasActivePiketAssignment
+  );
   const findActivePresensiSession = new Function(
-    'getPresensiModuleRows_', 'getRows_', 'toBoolean_',
-    'normalizeRoleList_', 'hasActivePiketAssignment_', 'apiError_',
-    'parseSIAKADPayload_', 'isPresensiQrSignatureValid_',
+    'getPresensiModuleRows_', 'apiError_', 'isPresensiQrSignatureValid_', 'isPresensiQrSessionCreatorAllowed_',
     extractFunction('findActivePresensiSession_') +
       '; return findActivePresensiSession_;'
   )(
     getPresensiModuleRows,
-    fixture.getRows,
-    fixture.toBoolean,
-    fixture.normalizeRoleList,
-    fixture.hasActivePiketAssignment,
     apiError,
-    fixture.parsePayload,
-    signatureTools.isPresensiQrSignatureValid_
+    signatureTools.isPresensiQrSignatureValid_,
+    creatorAllowed
   );
 
   return {
@@ -220,7 +224,7 @@ test('every production caller passes the Guru Piket userId before the timestamp'
       !line.startsWith('function ')
     );
 
-  assert.equal(callLines.length, 4);
+  assert.equal(callLines.length, 3);
   assert.ok(callLines.some((line) =>
     line.includes('hasActivePiketAssignment_(creator.username, creator.userId, new Date())')
   ));
@@ -836,4 +840,73 @@ test('PKL site validation enforces real coordinates, bounded radius and known st
   assert.throws(() => validateSite({ name: 'PT Contoh', latitude: -6.9, longitude: 107.6, radius: 19 }), /Radius geofence/);
   assert.throws(() => validateSite({ name: 'PT Contoh', latitude: -6.9, longitude: 107.6, radius: 1001 }), /Radius geofence/);
   assert.throws(() => validateSite({ name: 'PT Contoh', latitude: -6.9, longitude: 107.6, radius: 120, status: 'Terbuka' }), /Status lokasi/);
+});
+
+
+test('QR menolak sesi tanpa masa berlaku yang valid dan menandatangani masa berlaku sesi', () => {
+  const fixture = createPiketFixture();
+  for (const expiresAt of [undefined, null, 0, Date.now() - 1]) {
+    const lookup = createSessionLookup(fixture, { expiresAt });
+    assert.throws(
+      () => lookup.findActivePresensiSession(lookup.payload),
+      (error) => error && error.code === 'SESSION_EXPIRED'
+    );
+  }
+
+  const tampered = createSessionLookup(fixture);
+  tampered.activeSession.expiresAt += 60_000;
+  assert.throws(
+    () => tampered.findActivePresensiSession(tampered.payload),
+    (error) => error && error.code === 'INVALID_QR'
+  );
+});
+
+test('sesi QR siswa tidak bisa dipakai setelah akun pembuat dinonaktifkan atau kehilangan kewenangan', () => {
+  const inactive = createSessionLookup(createPiketFixture({ accountActive: false }));
+  assert.throws(
+    () => inactive.findActivePresensiSession(inactive.payload),
+    (error) => error && error.code === 'SESSION_NOT_ALLOWED'
+  );
+
+  const roleRemoved = createSessionLookup(createPiketFixture({ accountRoles: ['STAF_TU'] }));
+  assert.throws(
+    () => roleRemoved.findActivePresensiSession(roleRemoved.payload),
+    (error) => error && error.code === 'SESSION_NOT_ALLOWED'
+  );
+});
+
+test('creator QR Guru wajib Admin atau Waka Kurikulum aktif; MAPEL historis perlu role pembelajaran aktif', () => {
+  const isAllowed = (users, hasDuty) => new Function(
+    'getRows_', 'toBoolean_', 'normalizeRoleList_', 'hasActivePiketAssignment_',
+    extractFunction('isPresensiQrSessionCreatorAllowed_') +
+      '; return isPresensiQrSessionCreatorAllowed_;'
+  )(
+    (sheet) => sheet === 'Users' ? users : [],
+    (value) => value === true || String(value).toLowerCase() === 'true' || String(value) === '1',
+    (value) => Array.isArray(value) ? value : JSON.parse(value || '[]'),
+    hasDuty
+  );
+  const waka = {
+    userId: 'waka-1', username: 'waka', roles: JSON.stringify(['WAKA_KURIKULUM']), isActive: true
+  };
+  const teacher = {
+    userId: 'guru-1', username: 'guru', roles: JSON.stringify(['GURU_MAPEL']), isActive: true
+  };
+
+  assert.equal(isAllowed([waka], () => false)({ target: 'GURU', createdBy: 'waka-1' }), true);
+  assert.equal(isAllowed([teacher], () => true)({ target: 'GURU', createdBy: 'guru-1' }), false);
+  assert.equal(isAllowed([{ ...waka, isActive: false }], () => false)({ target: 'GURU', createdBy: 'waka-1' }), false);
+  assert.equal(isAllowed([teacher], () => true)({ target: 'SISWA', createdBy: 'guru-1' }), true);
+  assert.equal(isAllowed([teacher], () => false)({ target: 'SISWA', createdBy: 'guru-1' }), false);
+  assert.equal(isAllowed([teacher], () => false)({ target: 'MAPEL', createdBy: 'guru-1' }), true);
+});
+
+test('penyimpanan QR memeriksa ulang status dan kedaluwarsa sesi di dalam write lock', () => {
+  const save = extractFunction('savePresensiRecord_');
+  assert.match(save, /return withWriteLock_\(function \(\) \{[\s\S]*?const matchingSessions = getPresensiModuleRows_\('presensi\.sessions'\)/);
+  assert.match(save, /matchingSessions\.length !== 1/);
+  assert.match(save, /String\(activeSession\.status \|\| ''\)\.toUpperCase\(\) !== 'AKTIF'/);
+  assert.match(save, /!Number\.isFinite\(expiresAt\) \|\| expiresAt <= 0 \|\| Date\.now\(\) >= expiresAt/);
+  assert.match(save, /isPresensiQrSessionCreatorAllowed_\(activeSession\)/);
+  assert.ok(save.indexOf('const matchingSessions') < save.indexOf("appendRecords_('DataSIAKAD'"));
 });
