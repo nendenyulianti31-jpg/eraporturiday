@@ -3871,6 +3871,15 @@ function isActivePklPartnerCompany_(company) {
   return matches.length === 1 && String(matches[0].status || '').trim() === 'Aktif';
 }
 
+function hasDuplicatePklPartnerName_(name, currentRecordId) {
+  const normalizedName = String(name || '').trim().toLowerCase();
+  if (!normalizedName) return false;
+  return getPresensiModuleRows_('hubin.partners').some(function (partner) {
+    return String(partner.id || '') !== String(currentRecordId || '') &&
+      String(partner.name || '').trim().toLowerCase() === normalizedName;
+  });
+}
+
 function hasPklAttendanceForDate_(personId, date, records) {
   const id = String(personId || '').trim();
   const attendanceDate = String(date || '').trim();
@@ -5051,6 +5060,9 @@ function saveSIAKADRecord_(data, user) {
     }
     if (access.key === 'hubin.partners') {
       record.name = requiredString_(record.name, 'Nama perusahaan / mitra', 200).trim();
+      if (hasDuplicatePklPartnerName_(record.name, record.id)) {
+        throw apiError_('CONFLICT', 'Nama mitra DUDI sudah terdaftar. Gunakan data mitra yang sudah ada agar penempatan dan lokasi PKL tetap terhubung dengan benar.');
+      }
       record.sector = requiredString_(record.sector, 'Bidang industri', 160).trim();
       record.contactPerson = requiredString_(record.contactPerson, 'Narahubung', 160).trim();
       record.phone = requiredString_(record.phone, 'Nomor kontak', 40).trim();
