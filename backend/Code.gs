@@ -4005,6 +4005,28 @@ function hasPklAttendanceForDate_(personId, date, records) {
   });
 }
 
+function cleanupUnusedPresensiSelfie_(fileId, user, personId) {
+  const selfieId = String(fileId || '').trim();
+  if (!selfieId) return false;
+  try {
+    const alreadyUsed = getPresensiModuleRows_('presensi.records').some(function (record) {
+      return String(record.selfieFileId || '').trim() === selfieId;
+    });
+    if (alreadyUsed) return false;
+    const file = DriveApp.getFileById(selfieId);
+    if (file.isTrashed()) return false;
+    const expectedDescription = 'TH_PRESENSI_PKL_SELFIE|user=' +
+      String(user && user.userId || '') + '|person=' + String(personId || '') + '|';
+    if (String(file.getDescription() || '').indexOf(expectedDescription) !== 0) return false;
+    file.setTrashed(true);
+    return true;
+  } catch (error) {
+    // Cleanup is best-effort: preserve the original attendance save error.
+    console.warn('Selfie PKL yang tidak terpakai belum dapat dibersihkan.');
+    return false;
+  }
+}
+
 function submitPklPresensi_(data, user) {
   const student = getSelfPklStudent_(data, user);
   const person = getAttendancePerson_({ personId: student.studentId }, user, 'PKL');
@@ -4097,7 +4119,15 @@ function submitPklPresensi_(data, user) {
     workHours: workHours, activityNote: String(data.note || '').slice(0, 500),
     locationVerified: true, actorUserId: user.userId
   });
-  return savePresensiRecord_(record, user);
+  try {
+    return savePresensiRecord_(record, user);
+  } catch (saveError) {
+    // A selfie uploaded for a failed attendance attempt must not be left orphaned.
+    // The cleanup helper checks persisted records first and never trashes a file
+    // that another concurrent request has already saved successfully.
+    cleanupUnusedPresensiSelfie_(selfieFileId, user, person.personId);
+    throw saveError;
+  }
 }
 
 function getSIAKADModulePolicy_(moduleKey, user, action) {
