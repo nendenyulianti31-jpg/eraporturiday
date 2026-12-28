@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { CalendarDays, CheckCircle2, Fingerprint, QrCode, ShieldCheck, Trash2, UserPlus } from 'lucide-react';
 import { useAuth } from '../AuthContext.jsx';
@@ -36,6 +36,8 @@ export default function StudentAttendanceQrPage() {
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const [assignmentSaving, setAssignmentSaving] = useState(false);
+  const savingLock = useRef(false);
+  const assignmentSavingLock = useRef(false);
   const currentMinute = new Date(now).getHours() * 60 + new Date(now).getMinutes();
   const minuteValue = (value) => {
     const [hour, minute] = String(value || '00:00').split(':').map(Number);
@@ -128,7 +130,7 @@ export default function StudentAttendanceQrPage() {
 
   async function addPiketTeacher(event) {
     event.preventDefault();
-    if (assignmentSaving) return;
+    if (assignmentSavingLock.current) return;
     setError('');
     if (minuteValue(dutyEnd) <= minuteValue(dutyStart)) {
       setError('Jam selesai harus lebih besar daripada jam mulai.');
@@ -156,6 +158,7 @@ export default function StudentAttendanceQrPage() {
       assignedBy: user?.fullName || user?.username || 'Waka Kurikulum',
       createdAt: new Date().toISOString()
     };
+    assignmentSavingLock.current = true;
     setAssignmentSaving(true);
     try {
       const saved = await saveAssignments([entry, ...assignments]);
@@ -163,26 +166,29 @@ export default function StudentAttendanceQrPage() {
       setTeacherName('');
       setTeacherUsername('');
     } finally {
+      assignmentSavingLock.current = false;
       setAssignmentSaving(false);
     }
   }
 
   async function removePiketTeacher(targetUsername, date) {
-    if (assignmentSaving) return;
+    if (assignmentSavingLock.current) return;
     const next = assignments.filter((item) => !(
       String(item.username || '').trim().toLowerCase() === String(targetUsername).trim().toLowerCase() &&
       item.date === date
     ));
+    assignmentSavingLock.current = true;
     setAssignmentSaving(true);
     try {
       await saveAssignments(next);
     } finally {
+      assignmentSavingLock.current = false;
       setAssignmentSaving(false);
     }
   }
 
   async function startQr() {
-    if (saving) return;
+    if (savingLock.current) return;
     setError('');
     setNotice('');
     if (session) {
@@ -203,6 +209,7 @@ export default function StudentAttendanceQrPage() {
         expiresAt: Date.now() + (2 * 60 * 60 * 1000),
         createdBy: user?.userId || ''
       };
+      savingLock.current = true;
       setSaving(true);
       await api.siakadRecordsSave('presensi.sessions', next, token);
       setNow(Date.now());
@@ -210,12 +217,14 @@ export default function StudentAttendanceQrPage() {
     } catch (failure) {
       setError(failure.message || 'Sesi QR siswa belum dapat dibuat.');
     } finally {
+      savingLock.current = false;
       setSaving(false);
     }
   }
 
   async function endQr() {
-    if (!session || saving) return;
+    if (!session || savingLock.current) return;
+    savingLock.current = true;
     setSaving(true);
     try {
       await api.siakadRecordsSave('presensi.sessions', { ...session, status: 'DITUTUP', closedAt: new Date().toISOString() }, token);
@@ -224,6 +233,7 @@ export default function StudentAttendanceQrPage() {
     } catch (failure) {
       setError(failure.message || 'Sesi QR belum dapat ditutup.');
     } finally {
+      savingLock.current = false;
       setSaving(false);
     }
   }
