@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { X } from 'lucide-react';
+import { LoaderCircle, X } from 'lucide-react';
 import { createPortal } from 'react-dom';
 
 function initialValues(fields, record = {}) {
@@ -268,7 +268,7 @@ export default function Modal({ title, description, fields, record, choices = {}
         </div>
         <div className="modal-footer">
           <button type="button" onClick={onClose} disabled={busy || submitting} className="button-secondary btn btn-outline-secondary">Batal</button>
-          <button type="submit" disabled={busy || submitting} className="button-primary btn btn-primary">{busy || submitting ? 'Menyimpan…' : submitLabel}</button>
+          <button type="submit" disabled={busy || submitting} className="button-primary btn btn-primary">{busy || submitting ? <><LoaderCircle size={15} className="animate-spin" aria-hidden="true"/><span>Menyimpan…</span></> : submitLabel}</button>
         </div>
       </form>
     </div>,
