@@ -1370,3 +1370,43 @@ test('form Verifikasi PKL memiliki alasan, tanggal, dan lampiran terpisah dari i
   assert.match(pklSection, /setPklRequestDateFrom/);
   assert.match(pklSection, /setPklRequestDateTo/);
 });
+
+
+test('backend QR multi-role memilih identitas berdasarkan target, bukan urutan role akun', () => {
+  const normalizeRoles = (value) => Array.isArray(value) ? value : JSON.parse(value || '[]');
+  const apiError = (code, message) => Object.assign(new Error(message), { code });
+  const student = { studentId: 'S-7', fullName: 'Siswa Multi', nis: '1007', classId: 'C-7' };
+  const employee = { userId: 'U-7', fullName: 'Pegawai Multi', username: 'multi', roles: '["SISWA","GURU_MAPEL"]' };
+  const getRows = (sheet) => sheet === 'Users' ? [employee]
+    : sheet === 'Kelas' ? [{ classId: 'C-7', className: 'XII-RPL.1' }]
+      : sheet === 'Siswa' ? [student] : [];
+  const resolve = new Function(
+    'normalizeRoleList_', 'apiError_', 'getRows_', 'getStudentRecordForAccount_',
+    'parseJsonArray_', 'requiredString_',
+    extractFunction('getAttendancePerson_') + '; return getAttendancePerson_;'
+  )(
+    normalizeRoles, apiError, getRows, () => student,
+    (value) => JSON.parse(value || '[]'),
+    (value, label) => { if (!String(value || '').trim()) throw apiError('VALIDATION_ERROR', label); return String(value).trim(); }
+  );
+  const user = { userId: 'U-7', username: 'multi', fullName: 'Pegawai Multi', roles: ['SISWA', 'GURU_MAPEL'] };
+
+  const studentIdentity = resolve({}, user, 'SISWA', true);
+  const employeeIdentity = resolve({}, user, 'GURU', true);
+  const dinasIdentity = resolve({ personId: 'U-7' }, user, 'DINAS', true);
+  assert.equal(studentIdentity.personType, 'SISWA');
+  assert.equal(studentIdentity.personId, 'S-7');
+  assert.equal(employeeIdentity.personType, 'GURU');
+  assert.equal(employeeIdentity.personId, 'U-7');
+  assert.equal(dinasIdentity.personType, 'GURU');
+  assert.equal(dinasIdentity.target, 'DINAS');
+
+  assert.throws(
+    () => resolve({ personId: 'S-7' }, user, 'GURU', true),
+    (error) => error && error.code === 'FORBIDDEN'
+  );
+  assert.throws(
+    () => resolve({ personId: 'U-7' }, user, 'SISWA', true),
+    (error) => error && error.code === 'FORBIDDEN'
+  );
+});
