@@ -860,13 +860,30 @@ test('koreksi riwayat presensi hanya untuk Waka Kurikulum dan tidak boleh membua
   assert.match(save, /record\.correctionReason = requiredString_\(record\.correctionReason, 'Alasan koreksi', 1000\)/);
 });
 
-test('jejak koreksi presensi hanya dapat ditambahkan sekali setelah koreksi yang valid tersimpan', () => {
+test('koreksi presensi dan jejak audit disimpan atomik di bawah satu write lock', () => {
   const save = extractFunction('saveSIAKADRecord_');
-  assert.match(save, /if \(access\.key === 'presensi\.audit' && !isAdmin\)\s*\{\s*if \(roles\.indexOf\('WAKA_KURIKULUM'\) === -1 \|\| existing \|\|\s*String\(record\.action \|\| ''\) !== 'Koreksi presensi'\)/);
-  assert.match(save, /if \(!linkedRow\) throw apiError_\('NOT_FOUND', 'Catatan presensi yang dikoreksi tidak ditemukan\.'/);
-  assert.match(save, /String\(linkedAttendance\.correctedBy \|\| ''\) !== actorName/);
-  assert.match(save, /const duplicateAudit = getRows_\('DataSIAKAD'\)/);
-  assert.match(save, /if \(duplicateAudit\) throw apiError_\('CONFLICT', 'Jejak audit untuk koreksi ini sudah tercatat\.'/);
+  assert.match(save, /return withWriteLock_\(function \(\) \{/);
+  assert.match(save, /let presensiCorrectionAudit = null/);
+  assert.match(save, /presensiCorrectionAudit = \{/);
+  assert.match(save, /action: 'Koreksi presensi'/);
+  assert.match(save, /recordId: String\(record\.id\)/);
+  assert.match(save, /writeRecord_\('DataSIAKAD', existing\._rowNumber, next\)/);
+  assert.match(save, /if \(presensiCorrectionAudit\)\s*\{\s*try\s*\{\s*appendRecords_\('DataSIAKAD'/);
+  assert.match(save, /recordId: 'presensi\.audit::' \+ presensiCorrectionAudit\.id/);
+  assert.match(save, /catch \(auditError\) \{[\s\S]*?writeRecord_\('DataSIAKAD', existing\._rowNumber, existing\)/);
+  assert.match(save, /throw apiError_\('AUDIT_LOG_FAILED'/);
+  assert.match(save, /Jejak audit koreksi dibuat otomatis bersama penyimpanan riwayat presensi/);
+});
+
+test('layar koreksi tidak mengirim perubahan riwayat dan audit melalui dua permintaan terpisah', () => {
+  const page = fs.readFileSync(path.join(__dirname, '..', '..', 'frontend', 'src', 'pages', 'AttendanceMonitoringPage.jsx'), 'utf8');
+  const start = page.indexOf('async function saveCorrection(');
+  const end = page.indexOf('\n  function handleExport(', start);
+  const submit = page.slice(start, end);
+  assert.match(submit, /await setEvents\(/);
+  assert.match(submit, /Promise\.all\(\[refreshEvents\(\), refreshAudit\(\)\]\)/);
+  assert.doesNotMatch(submit, /setAudit\(/);
+  assert.doesNotMatch(submit, /api\.siakadRecordsSave\('presensi\.audit'/);
 });
 
 test('riwayat presensi dan audit tidak dapat dihapus melalui kebijakan modul maupun endpoint delete', () => {
