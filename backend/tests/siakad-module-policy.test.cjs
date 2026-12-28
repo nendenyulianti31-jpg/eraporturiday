@@ -1045,6 +1045,43 @@ function createAttendanceListFixture(rows, classes) {
   );
 }
 
+
+function createSIAKADListFixture(rows, majors) {
+  const policyMatch = source.match(/const SIAKAD_MODULE_ACCESS = Object\.freeze\((\{[\s\S]*?\})\);/);
+  assert.ok(policyMatch, 'SIAKAD_MODULE_ACCESS policy must exist');
+  const getRows = (sheet) => sheet === 'DataSIAKAD'
+    ? rows
+    : sheet === 'Jurusan' ? (majors || []) : [];
+  const normalizeRoleList = (value) => Array.isArray(value)
+    ? value
+    : JSON.parse(value || '[]');
+  const apiError = (code, message) => Object.assign(new Error(message), { code });
+  return new Function(
+    'getRows_', 'parseSIAKADPayload_', 'parseJsonArray_', 'toBoolean_',
+    'getAttendanceOwnerScope_', 'normalizeRoleList_', 'apiError_',
+    'const SIAKAD_MODULE_ACCESS = Object.freeze(' + policyMatch[1] + ');' +
+      extractFunction('getSIAKADModulePolicy_') +
+      extractFunction('hasUnscopedKaprogModuleAccess_') +
+      extractFunction('listSIAKADRecords_') +
+      '; return listSIAKADRecords_;'
+  )(
+    getRows,
+    (row) => JSON.parse(row.payloadJson || '{}'),
+    (value) => {
+      try {
+        const parsed = JSON.parse(String(value || '[]'));
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (error) {
+        return [];
+      }
+    },
+    (value) => value === true || String(value).toLowerCase() === 'true' || String(value) === '1',
+    () => null,
+    normalizeRoleList,
+    apiError
+  );
+}
+
 function createAttendanceListRows() {
   const records = [
     { id: 'R-STU-OWN', personType: 'SISWA', personId: 'S-1', target: 'SISWA', classId: 'C-1' },
@@ -1068,6 +1105,134 @@ function createAttendanceListRows() {
     requests: requests.map((payload) => ({ moduleKey: 'presensi.requests', payloadJson: JSON.stringify(payload) }))
   };
 }
+
+
+test('daftar modul Kaprog dibatasi pada semua Program Keahlian aktif yang ditetapkan Admin', () => {
+  const programs = [
+    { jurusanId: 'J-RPL', code: 'RPL', isActive: true },
+    { jurusanId: 'J-TKR', code: 'TKR', isActive: true },
+    { jurusanId: 'J-TPM', code: 'TPM', isActive: true },
+    { jurusanId: 'J-OLD', code: 'OLD', isActive: false }
+  ];
+  const rows = ['RPL', 'TKR', 'TPM', 'OLD', '', 'UNKNOWN'].map((program) => ({
+    moduleKey: 'kaprog.workshopAssets',
+    recordId: 'kaprog.workshopAssets::' + (program || 'NO-PROGRAM'),
+    payloadJson: JSON.stringify({ id: program || 'NO-PROGRAM', program })
+  }));
+  const list = createSIAKADListFixture(rows, programs);
+  const kaprog = {
+    userId: 'U-KAPROG',
+    roles: ['KAPROG'],
+    jurusanIds: JSON.stringify(['J-RPL', 'J-TKR'])
+  };
+  assert.deepEqual(
+    list({ moduleKey: 'kaprog.workshopAssets' }, kaprog).records.map((item) => item.program).sort(),
+    ['RPL', 'TKR']
+  );
+  assert.deepEqual(
+    list({ moduleKey: 'kaprog.workshopAssets' }, { ...kaprog, jurusanIds: '[]' }).records,
+    []
+  );
+});
+
+test('kombinasi role Guru Mapel tidak memperlebar cakupan Kaprog ke jurusan lain', () => {
+  const majors = [
+    { jurusanId: 'J-RPL', code: 'RPL', isActive: true },
+    { jurusanId: 'J-TKR', code: 'TKR', isActive: true }
+  ];
+  const rows = ['RPL', 'TKR'].map((program) => ({
+    moduleKey: 'hubin.placements',
+    recordId: 'hubin.placements::' + program,
+    payloadJson: JSON.stringify({ id: program, program })
+  }));
+  const list = createSIAKADListFixture(rows, majors);
+  const user = {
+    userId: 'U-MULTI',
+    roles: ['KAPROG', 'GURU_MAPEL'],
+    jurusanIds: JSON.stringify(['J-RPL'])
+  };
+  assert.deepEqual(
+    list({ moduleKey: 'hubin.placements' }, user).records.map((item) => item.program),
+    ['RPL']
+  );
+});
+
+test('akses lintas program Kaprog hanya terbuka saat role tambahan memang berhak pada modul yang sama', () => {
+  const majors = [
+    { jurusanId: 'J-RPL', code: 'RPL', isActive: true },
+    { jurusanId: 'J-TKR', code: 'TKR', isActive: true }
+  ];
+  const rows = ['RPL', 'TKR'].map((program) => ({
+    moduleKey: 'hubin.placements',
+    recordId: 'hubin.placements::' + program,
+    payloadJson: JSON.stringify({ id: program, program })
+  }));
+  const list = createSIAKADListFixture(rows, majors);
+  const user = {
+    userId: 'U-HUBIN-KAPROG',
+    roles: ['KAPROG', 'WAKASEK_HUBIN'],
+    jurusanIds: JSON.stringify(['J-RPL'])
+  };
+  assert.deepEqual(
+    list({ moduleKey: 'hubin.placements' }, user).records.map((item) => item.program).sort(),
+    ['RPL', 'TKR']
+  );
+});
+
+test('Waka Kesiswaan multi-role tetap tidak dapat membaca data bimbingan dan konseling pribadi', () => {
+  const rows = ['bk.guidance', 'bk.counseling', 'bk.points', 'bk.warnings'].map((moduleKey) => ({
+    moduleKey,
+    recordId: moduleKey + '::S-1',
+    payloadJson: JSON.stringify({ id: 'S-1', studentId: 'S-1', note: 'Catatan siswa' })
+  }));
+  const list = createSIAKADListFixture(rows, []);
+  const user = { userId: 'U-WAKA', roles: ['WAKA_KESISWAAN', 'SISWA'], username: '1001' };
+  for (const moduleKey of ['bk.guidance', 'bk.counseling']) {
+    assert.throws(
+      () => list({ moduleKey }, user),
+      (error) => error && error.code === 'FORBIDDEN',
+      moduleKey + ' harus tetap privat meski akun memiliki role siswa'
+    );
+  }
+  for (const moduleKey of ['bk.points', 'bk.warnings']) {
+    assert.deepEqual(list({ moduleKey }, user).records.map((item) => item.id), ['S-1']);
+  }
+});
+
+test('hak Guru BK untuk konseling tidak ikut diberikan kepada Guru Mapel atau Waka Kesiswaan', () => {
+  const list = createSIAKADListFixture([{
+    moduleKey: 'bk.counseling',
+    recordId: 'bk.counseling::COUNSEL-1',
+    payloadJson: JSON.stringify({ id: 'COUNSEL-1', studentId: 'S-8', note: 'Rahasia konseling' })
+  }], []);
+  const guruBk = { userId: 'U-BK', roles: ['GURU_BK'] };
+  assert.deepEqual(list({ moduleKey: 'bk.counseling' }, guruBk).records.map((item) => item.id), ['COUNSEL-1']);
+  for (const roles of [
+    ['GURU_MAPEL'],
+    ['WAKA_KESISWAAN'],
+    ['GURU_MAPEL', 'WAKA_KESISWAAN'],
+    ['SISWA', 'WAKA_KESISWAAN']
+  ]) {
+    assert.throws(
+      () => list({ moduleKey: 'bk.counseling' }, { userId: 'U-NOT-BK', roles, username: '1001' }),
+      (error) => error && error.code === 'FORBIDDEN',
+      roles.join('+') + ' tidak boleh membaca catatan konseling'
+    );
+  }
+});
+
+test('Waka Kesiswaan mendapat akses poin dan peringatan, tetapi tidak modul bimbingan atau konseling', () => {
+  for (const moduleKey of ['bk.guidance', 'bk.counseling']) {
+    assert.throws(
+      () => check(moduleKey, { roles: ['WAKA_KESISWAAN'] }, 'read'),
+      (error) => error && error.code === 'FORBIDDEN'
+    );
+  }
+  for (const moduleKey of ['bk.points', 'bk.warnings']) {
+    assert.doesNotThrow(() => check(moduleKey, { roles: ['WAKA_KESISWAAN'] }, 'read'));
+    assert.doesNotThrow(() => check(moduleKey, { roles: ['WAKA_KESISWAAN'] }, 'write'));
+  }
+});
 
 test('list riwayat presensi siswa hanya menampilkan identitas miliknya sendiri', () => {
   const rows = createAttendanceListRows();
