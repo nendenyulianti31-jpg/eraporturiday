@@ -818,6 +818,13 @@ test('verifikasi hanya menerima versi pengajuan terbaru dan status Menunggu Veri
   assert.match(review, /return withWriteLock_\(function \(\) \{/);
 });
 
+test('pemilik hanya dapat mengubah status melalui transisi pengiriman ulang dari Perlu Dilengkapi', () => {
+  const save = extractFunction('saveSIAKADRecord_');
+  assert.match(save, /const isOwnerResubmission =\s*String\(previousRequest\.status \|\| ''\)\.trim\(\) === 'Perlu Dilengkapi' &&\s*String\(record\.status \|\| ''\)\.trim\(\) === 'Menunggu Verifikasi'/);
+  assert.match(save, /&& !isOwnerResubmission\)\s*\{\s*throw apiError_\('FORBIDDEN'/);
+  assert.match(save, /record\.status = resubmission\.status/);
+});
+
 test('pengiriman ulang pemilik mengganti versi server dan melindunginya dari payload klien', () => {
   const save = extractFunction('saveSIAKADRecord_');
   assert.match(save, /record\.submittedAt = nowIso_\(\);/);
@@ -835,7 +842,7 @@ test('frontend mengirim versi pengajuan dan mencegah aksi pemeriksa ganda', () =
   assert.match(attendancePageSource, /const \[reviewingRequestId, setReviewingRequestId\] = useState\(''\)/);
   assert.match(attendancePageSource, /finally \{\s*setReviewingRequestId\(''\)/);
   assert.match(attendancePageSource, /Minta Dilengkapi/);
-  assert.match(attendancePageSource, /'Perlu Dilengkapi'<\/option>/);
+  assert.match(attendancePageSource, /<option>Perlu Dilengkapi<\/option>/);
 });
 
 test('verifikasi pengajuan menolak pemeriksaan mandiri lewat username, pembuat, atau ID subjek', () => {
