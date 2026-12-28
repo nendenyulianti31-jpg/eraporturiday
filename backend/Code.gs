@@ -5049,6 +5049,7 @@ function saveSIAKADRecord_(data, user) {
     }
     if (rows.length > 1) throw apiError_('DATA_INCONSISTENT', 'Arsip dokumen siswa terduplikasi. Periksa DataSIAKAD sebelum melanjutkan.');
     const existing = rows[0] || null;
+    let presensiCorrectionAudit = null;
     if (Boolean(existing) !== isExistingAtStart) {
       throw apiError_('CONFLICT', 'Data berubah saat disimpan. Muat ulang data sebelum mencoba kembali.');
     }
@@ -5144,44 +5145,27 @@ function saveSIAKADRecord_(data, user) {
       if (allowedCorrectionStatuses.indexOf(String(record.status || '').toUpperCase()) === -1) {
         throw apiError_('VALIDATION_ERROR', 'Status koreksi presensi tidak dikenal.');
       }
+      record.status = String(record.status || '').toUpperCase();
       record.previousStatus = String(previousAttendance.status || '');
       record.correctedBy = String(user.fullName || user.username || 'Waka Kurikulum').slice(0, 160);
       record.correctedAt = nowIso_();
       record.correctionReason = requiredString_(record.correctionReason, 'Alasan koreksi', 1000);
+      const auditId = makeId_();
+      presensiCorrectionAudit = {
+        id: auditId,
+        action: 'Koreksi presensi',
+        performedBy: record.correctedBy,
+        date: String(record.date || ''),
+        personName: String(record.personName || record.fullName || record.username || ''),
+        detail: String(record.previousStatus || '—') + ' → ' + String(record.status || '') +
+          ' · ' + String(record.correctionReason || ''),
+        recordId: String(record.id),
+        target: String(record.target || ''),
+        createdAt: record.correctedAt
+      };
     }
     if (access.key === 'presensi.audit' && !isAdmin) {
-      if (roles.indexOf('WAKA_KURIKULUM') === -1 || existing ||
-          String(record.action || '') !== 'Koreksi presensi') {
-        throw apiError_('FORBIDDEN', 'Waka Kurikulum hanya dapat menambahkan jejak untuk koreksi presensi yang tersimpan; catatan audit tidak dapat diubah.');
-      }
-      const linkedId = requiredString_(record.recordId, 'ID catatan presensi', 160);
-      const linkedRow = getRows_('DataSIAKAD').find(function (row) {
-        return String(row.moduleKey || '') === 'presensi.records' && String(row.recordId || '') === 'presensi.records::' + linkedId;
-      });
-      if (!linkedRow) throw apiError_('NOT_FOUND', 'Catatan presensi yang dikoreksi tidak ditemukan.');
-      const linkedAttendance = parseSIAKADPayload_(linkedRow);
-      const actorName = String(user.fullName || user.username || 'Waka Kurikulum').slice(0, 160);
-      if (!linkedAttendance.correctedAt || !linkedAttendance.correctionReason ||
-          String(linkedAttendance.correctedBy || '') !== actorName ||
-          !String(linkedAttendance.previousStatus || '')) {
-        throw apiError_('FORBIDDEN', 'Jejak audit hanya dapat dibuat setelah koreksi presensi tersimpan oleh akun ini.');
-      }
-      const duplicateAudit = getRows_('DataSIAKAD').filter(function (row) {
-        return String(row.moduleKey || '') === 'presensi.audit';
-      }).map(parseSIAKADPayload_).some(function (item) {
-        return String(item.recordId || '') === linkedId &&
-          String(item.createdAt || '') === String(linkedAttendance.correctedAt || '');
-      });
-      if (duplicateAudit) throw apiError_('CONFLICT', 'Jejak audit untuk koreksi ini sudah tercatat.');
-      record.action = 'Koreksi presensi';
-      record.recordId = linkedId;
-      record.date = String(linkedAttendance.date || '');
-      record.personName = String(linkedAttendance.personName || linkedAttendance.fullName || linkedAttendance.username || '');
-      record.target = String(linkedAttendance.target || '');
-      record.detail = String(linkedAttendance.previousStatus || '—') + ' → ' +
-        String(linkedAttendance.status || '') + ' · ' + String(linkedAttendance.correctionReason || '');
-      record.performedBy = actorName;
-      record.createdAt = String(linkedAttendance.correctedAt);
+      throw apiError_('FORBIDDEN', 'Jejak audit koreksi dibuat otomatis bersama penyimpanan riwayat presensi dan tidak dapat dikirim terpisah.');
     }
     if (access.key === 'presensi.requests' && !isAdmin) {
       if (existing) {
@@ -6010,6 +5994,29 @@ function saveSIAKADRecord_(data, user) {
         recordId: recordId, moduleKey: access.key, payloadJson: payloadJson,
         createdAt: now, createdBy: user.userId, updatedAt: now, updatedBy: user.userId
       }]);
+    }
+    if (presensiCorrectionAudit) {
+      try {
+        appendRecords_('DataSIAKAD', [{
+          recordId: 'presensi.audit::' + presensiCorrectionAudit.id,
+          moduleKey: 'presensi.audit',
+          payloadJson: JSON.stringify(presensiCorrectionAudit),
+          createdAt: presensiCorrectionAudit.createdAt,
+          createdBy: user.userId,
+          updatedAt: presensiCorrectionAudit.createdAt,
+          updatedBy: user.userId
+        }]);
+      } catch (auditError) {
+        // The attendance change and its audit entry are one logical operation.
+        // Restore the original row if the audit append cannot be completed.
+        try {
+          writeRecord_('DataSIAKAD', existing._rowNumber, existing);
+        } catch (rollbackError) {
+          console.error('Audit koreksi gagal dan riwayat presensi gagal dipulihkan.');
+          throw apiError_('AUDIT_ROLLBACK_FAILED', 'Jejak audit gagal dibuat dan status riwayat belum dapat dipastikan. Hubungi operator sebelum mengulangi koreksi.');
+        }
+        throw apiError_('AUDIT_LOG_FAILED', 'Koreksi dibatalkan karena jejak audit gagal disimpan. Status sebelumnya telah dipulihkan.');
+      }
     }
     try { addLog_(user, existing ? 'UPDATE' : 'CREATE', 'DataSIAKAD:' + access.key, record.id, {}); } catch (error) { console.warn('Audit log DataSIAKAD tidak berhasil ditulis.'); }
     return { moduleKey: access.key, record: record };
