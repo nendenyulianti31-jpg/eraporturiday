@@ -1082,6 +1082,27 @@ function createSIAKADListFixture(rows, majors) {
   );
 }
 
+
+function createHomeroomDashboardFixture(dataRows, classes, completeness) {
+  const rowsBySheet = dataRows || {};
+  return new Function(
+    'getActiveTerm_', 'getHomeroomClassRecords_', 'getGradeCompleteness_',
+    'getRows_', 'roundNumber_',
+    extractFunction('isHomeroomRecordForCurrentStudent_') +
+      extractFunction('getHomeroomDashboard_') +
+      '; return getHomeroomDashboard_;'
+  )(
+    () => ({ academicYear: '2026/2027', semester: 'GANJIL' }),
+    (user) => (classes || []).filter((item) => String(item.homeroomTeacherId) === String(user.userId)),
+    () => completeness || { classes: [], locked: false },
+    (sheet) => rowsBySheet[sheet] || [],
+    (value, decimals) => {
+      const factor = Math.pow(10, decimals);
+      return Math.round((value + Number.EPSILON) * factor) / factor;
+    }
+  );
+}
+
 function createAttendanceListRows() {
   const records = [
     { id: 'R-STU-OWN', personType: 'SISWA', personId: 'S-1', target: 'SISWA', classId: 'C-1' },
@@ -1106,6 +1127,83 @@ function createAttendanceListRows() {
   };
 }
 
+
+
+test('Ringkasan Wali Kelas hanya menghitung catatan yang classId-nya cocok dengan kelas siswa saat ini', () => {
+  const rows = {
+    Siswa: [
+      { studentId: 'S-MOVE', fullName: 'Siswa Pindah', classId: 'C-2', isActive: true },
+      { studentId: 'S-CURRENT', fullName: 'Siswa Tetap', classId: 'C-2', isActive: true },
+      { studentId: 'S-OTHER-CLASS', fullName: 'Siswa Kelas Lain', classId: 'C-3', isActive: true }
+    ],
+    Nilai: [
+      { studentId: 'S-MOVE', classId: 'C-1', academicYear: '2026/2027', semester: 'GANJIL', status: 'FINAL', finalScore: 100 },
+      { studentId: 'S-MOVE', classId: 'C-2', academicYear: '2026/2027', semester: 'GANJIL', status: 'FINAL', finalScore: 80 },
+      { studentId: 'S-CURRENT', classId: 'C-2', academicYear: '2026/2027', semester: 'GANJIL', status: 'FINAL', finalScore: 60 },
+      { studentId: 'S-OTHER-CLASS', classId: 'C-3', academicYear: '2026/2027', semester: 'GANJIL', status: 'FINAL', finalScore: 100 }
+    ],
+    Absensi: [
+      { studentId: 'S-MOVE', classId: 'C-1', academicYear: '2026/2027', semester: 'GANJIL', alphaDays: 9 },
+      { studentId: 'S-MOVE', classId: 'C-2', academicYear: '2026/2027', semester: 'GANJIL', sakitDays: 2, alphaDays: 1 },
+      { studentId: 'S-CURRENT', classId: 'C-2', academicYear: '2026/2027', semester: 'GANJIL', izinDays: 3, alphaDays: 0 },
+      { studentId: 'S-OTHER-CLASS', classId: 'C-3', academicYear: '2026/2027', semester: 'GANJIL', alphaDays: 7 }
+    ],
+    Ekskul: [
+      { studentId: 'S-MOVE', classId: 'C-1', academicYear: '2026/2027', semester: 'GANJIL' },
+      { studentId: 'S-MOVE', classId: 'C-2', academicYear: '2026/2027', semester: 'GANJIL' },
+      { studentId: 'S-CURRENT', classId: 'C-2', academicYear: '2026/2027', semester: 'GANJIL' },
+      { studentId: 'S-OTHER-CLASS', classId: 'C-3', academicYear: '2026/2027', semester: 'GANJIL' }
+    ],
+    P5: [
+      { studentId: 'S-MOVE', classId: 'C-1', academicYear: '2026/2027', semester: 'GANJIL', achievementLevel: 'Sangat Baik', dimension: '{"finalScore":100}' },
+      { studentId: 'S-MOVE', classId: 'C-2', academicYear: '2026/2027', semester: 'GANJIL', achievementLevel: 'Baik', dimension: '{"finalScore":80}' },
+      { studentId: 'S-CURRENT', classId: 'C-2', academicYear: '2026/2027', semester: 'GANJIL', achievementLevel: 'Sangat Baik', dimension: '{"finalScore":90}' },
+      { studentId: 'S-OTHER-CLASS', classId: 'C-3', academicYear: '2026/2027', semester: 'GANJIL', achievementLevel: 'Sangat Baik', dimension: '{"finalScore":100}' }
+    ]
+  };
+  const completeness = {
+    locked: false,
+    classes: [{
+      classId: 'C-2', className: 'XI-RPL.1',
+      expected: 4, finalized: 2, drafts: 0, missing: 2,
+      subjectCount: 2, completionPercent: 50
+    }]
+  };
+  const classes = [
+    { classId: 'C-2', className: 'XI-RPL.1', isActive: true, homeroomTeacherId: 'U-WALI' },
+    { classId: 'C-3', className: 'XI-TKR.1', isActive: true, homeroomTeacherId: 'U-OTHER' }
+  ];
+  const dashboard = createHomeroomDashboardFixture(rows, classes, completeness);
+  const result = dashboard({}, { userId: 'U-WALI', roles: ['WALI_KELAS', 'GURU_MAPEL'] });
+
+  assert.equal(result.summary.studentCount, 2);
+  assert.equal(result.summary.finalGradeCount, 2);
+  assert.equal(result.summary.averageFinalScore, 70);
+  assert.equal(result.summary.highestFinalScore, 80);
+  assert.equal(result.summary.lowestFinalScore, 60);
+  assert.equal(result.attendance.sakitDays, 2);
+  assert.equal(result.attendance.izinDays, 3);
+  assert.equal(result.attendance.alphaDays, 1);
+  assert.equal(result.summary.extracurricularCount, 2);
+  assert.equal(result.summary.kokurikulerCount, 2);
+  assert.equal(result.summary.kokurikulerAverage, 85);
+  assert.equal(result.classes.length, 1);
+  assert.equal(result.classes[0].average, 70);
+  assert.equal(result.classes[0].highest, 80);
+  assert.equal(result.classes[0].lowest, 60);
+});
+
+test('filter kelas Wali Kelas menolak catatan siswa yang belum memiliki classId cocok', () => {
+  const filter = new Function(
+    extractFunction('isHomeroomRecordForCurrentStudent_') +
+    '; return isHomeroomRecordForCurrentStudent_;'
+  )();
+  const students = { 'S-1': { studentId: 'S-1', classId: 'C-2' } };
+  assert.equal(filter({ studentId: 'S-1', classId: 'C-2' }, students), true);
+  assert.equal(filter({ studentId: 'S-1', classId: 'C-1' }, students), false);
+  assert.equal(filter({ studentId: 'S-1', classId: '' }, students), false);
+  assert.equal(filter({ studentId: 'S-2', classId: 'C-2' }, students), false);
+});
 
 test('daftar modul Kaprog dibatasi pada semua Program Keahlian aktif yang ditetapkan Admin', () => {
   const programs = [
