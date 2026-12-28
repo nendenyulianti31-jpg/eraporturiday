@@ -321,7 +321,7 @@ function createAttendancePersonResolverFixture() {
     { classId: 'C-2', className: 'X-TKR.1' }
   ];
   const resolve = new Function(
-    'normalizeRoleList_', 'apiError_', 'getRows_', 'getStudentRecordForAccount_', 'requiredString_',
+    'normalizeRoleList_', 'apiError_', 'getRows_', 'getStudentRecordForAccount_', 'requiredString_', 'parseJsonArray_',
     extractFunction('getAttendancePerson_') + '; return getAttendancePerson_;'
   )(
     (value) => Array.isArray(value) ? value : JSON.parse(value || '[]'),
@@ -332,7 +332,8 @@ function createAttendancePersonResolverFixture() {
       const result = String(value || '').trim();
       if (!result) throw Object.assign(new Error(label + ' wajib diisi.'), { code: 'VALIDATION_ERROR' });
       return result;
-    }
+    },
+    (value) => Array.isArray(value) ? value : JSON.parse(value || '[]')
   );
   return { resolve };
 }
