@@ -866,3 +866,11 @@ test('riwayat presensi dan audit tidak dapat dihapus melalui kebijakan modul mau
   assert.match(remove, /if \(access\.key === 'presensi\.records' && roles\.indexOf\('ADMIN'\) === -1\)/);
   assert.match(remove, /if \(access\.key === 'presensi\.audit'\)\s*\{\s*throw apiError_\('FORBIDDEN', 'Catatan audit presensi bersifat permanen/);
 });
+
+
+test('Admin can display student QR without receiving Guru Piket assignment controls', () => {
+  const page = fs.readFileSync(path.join(__dirname, '..', '..', 'frontend', 'src', 'pages', 'StudentAttendanceQrPage.jsx'), 'utf8');
+  assert.match(page, /const canManage = roles\.includes\('WAKA_KURIKULUM'\);/);
+  assert.match(page, /const canAlwaysDisplay = canManage \|\| roles\.includes\('ADMIN'\);/);
+  assert.match(page, /\{canManage && <section[^>]*>[\s\S]*?Jadwal Guru Piket/);
+});
