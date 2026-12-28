@@ -1305,14 +1305,19 @@ table button:disabled {
 .field-control.rz-field-invalid,
 .field-control[aria-invalid="true"],
 .modal-content .form-control[aria-invalid="true"],
-.modal-content .form-select[aria-invalid="true"] {
+.modal-content .form-select[aria-invalid="true"],
+.spmb-form-content .form-control[aria-invalid="true"],
+.spmb-form-content .form-select[aria-invalid="true"],
+.spmb-form-content .rz-field-invalid {
   border-color: var(--bs-danger);
   background-color: var(--bs-danger-bg-subtle);
 }
 .field-control.rz-field-invalid:focus,
 .field-control[aria-invalid="true"]:focus,
 .modal-content .form-control[aria-invalid="true"]:focus,
-.modal-content .form-select[aria-invalid="true"]:focus {
+.modal-content .form-select[aria-invalid="true"]:focus,
+.spmb-form-content .form-control[aria-invalid="true"]:focus,
+.spmb-form-content .form-select[aria-invalid="true"]:focus {
   border-color: var(--bs-danger);
   box-shadow: 0 0 0 .2rem color-mix(in srgb, var(--bs-danger) 16%, transparent);
 }
