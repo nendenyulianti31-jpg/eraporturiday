@@ -255,6 +255,7 @@ export const api = {
   uploadStaffTuDocument: (fileDataUrl, fileName, token) => apiCall('stafftu.document.upload', { fileDataUrl, fileName }, token),
   deleteStaffTuDocument: (fileId, token) => apiCall('stafftu.document.delete', { fileId }, token),
   acceptStaffTuApplicant: (id, classId, token) => apiCall('stafftu.applicants.accept', { id, classId }, token),
+  presensiQrToken: (sessionId, token) => apiCall('attendance.qr.token', { sessionId }, token),
   presensiQrSubmit: (qrPayload, personId, location, token) => apiCall('presensi.qr.submit', { qrPayload, personId, ...(location || {}) }, token),
   presensiManualSubmit: (record, token) => apiCall('presensi.manual.submit', record, token),
   presensiSelfieUpload: (imageDataUrl, personId, token) => apiCall('presensi.selfie.upload', { imageDataUrl, personId }, token),
