@@ -174,6 +174,10 @@ export default function TeacherPage() {
   const [notice, setNotice] = useState('');
   const saveLock = useRef(false);
   const finalizeLock = useRef(false);
+  const tpSavingLock = useRef(false);
+  const gradeTableSavingLock = useRef(false);
+  const gradeImportSavingLock = useRef(false);
+  const bulkFinalizeLock = useRef(false);
   const gradesRequestRef = useRef(0);
   const tpRequestRef = useRef(0);
   const tpDefinitionDraftIdRef = useRef(0);
@@ -501,7 +505,7 @@ export default function TeacherPage() {
   }
 
   async function saveTpDefinitionDrafts() {
-    if (locked || tpSaving || !activeAssignment) return;
+    if (locked || tpSavingLock.current || !activeAssignment) return;
     if (!tpDefinitionDrafts.length) {
       setError('Tambahkan minimal satu tujuan pembelajaran ke daftar sebelum menyimpan.');
       return;
@@ -528,6 +532,7 @@ export default function TeacherPage() {
       setError('Nomor TP ' + duplicateSaved.sequence + ' sudah tersimpan. Ubah nomor tersebut sebelum menyimpan.');
       return;
     }
+    tpSavingLock.current = true;
     setTpSaving(true);
     setError('');
     setNotice('');
@@ -567,6 +572,7 @@ export default function TeacherPage() {
     } catch (saveError) {
       setError(saveError.message || 'Daftar TP belum dapat disimpan.');
     } finally {
+      tpSavingLock.current = false;
       setTpSaving(false);
     }
   }
@@ -651,7 +657,7 @@ export default function TeacherPage() {
   }
 
   async function saveGradeTableDrafts() {
-    if (gradeTableSaving || !activeAssignment) return false;
+    if (gradeTableSavingLock.current || !activeAssignment) return false;
     const pending = gradeTableRows.filter((row) => {
       if (!row.draft.dirty || String(row.grade?.status || '').toUpperCase() === 'FINAL') return false;
       if (!locked) return true;
@@ -664,6 +670,7 @@ export default function TeacherPage() {
       }
       return true;
     }
+    gradeTableSavingLock.current = true;
     setGradeTableSaving(true);
     setGradeTableSaveProgress('Menyiapkan penyimpanan…');
     setError('');
@@ -750,6 +757,7 @@ export default function TeacherPage() {
       setError(saveError.message || 'Nilai belum dapat disimpan. Periksa kembali data sebelum mencoba lagi.');
       return false;
     } finally {
+      gradeTableSavingLock.current = false;
       setGradeTableSaving(false);
       setGradeTableSaveProgress('');
     }
@@ -767,7 +775,8 @@ export default function TeacherPage() {
   }
 
   async function confirmBulkFinalize() {
-    if (!bulkFinalizeTarget || bulkFinalizing || !activeAssignment) return;
+    if (!bulkFinalizeTarget || bulkFinalizeLock.current || !activeAssignment) return;
+    bulkFinalizeLock.current = true;
     setBulkFinalizing(true);
     setError('');
     setNotice('');
@@ -831,6 +840,7 @@ export default function TeacherPage() {
     } catch (finalizeError) {
       setError(finalizeError.message || 'Penilaian belum dapat difinalisasi. Periksa kelengkapan nilai dan capaian TP.');
     } finally {
+      bulkFinalizeLock.current = false;
       setBulkFinalizing(false);
       setGradeTableSaveProgress('');
     }
@@ -968,7 +978,8 @@ export default function TeacherPage() {
   }
 
   async function saveGradeImport() {
-    if(gradeImportSaving||!activeAssignment||!gradeImportPreview.length)return;
+    if(gradeImportSavingLock.current||!activeAssignment||!gradeImportPreview.length)return;
+    gradeImportSavingLock.current = true;
     setGradeImportSaving(true);setError('');setNotice('');
     let saved=0;
     try {
@@ -987,7 +998,10 @@ export default function TeacherPage() {
     } catch(e) {
       await loadGrades(activeAssignment);
       setError(`Tidak dapat memastikan hasil impor: ${e.message||'terjadi kesalahan'}. Muat ulang daftar nilai sebelum mencoba kembali agar tidak membuat data ganda.`);
-    } finally {setGradeImportSaving(false);}
+    } finally {
+      gradeImportSavingLock.current = false;
+      setGradeImportSaving(false);
+    }
   }
 
   async function saveDraft(andFinalize = false) {
