@@ -29,7 +29,7 @@ function isGradeTwelve(user) {
 function parseQr(value) {
   let payload;
   try { payload = JSON.parse(value); } catch { throw new Error('Kode QR tidak terbaca. Arahkan kamera ke QR presensi yang benar.'); }
-  if (payload?.app !== 'TH-PRESENSI' || !payload.sessionId || !payload.nonce) throw new Error('QR bukan kode presensi sekolah yang dikenali.');
+  if (payload?.app !== 'TH-PRESENSI' || !payload.sessionId || !payload.nonce || !payload.signature) throw new Error('QR bukan kode presensi sekolah bertanda tangan server yang dikenali.');
   const rotation = Number(payload.attendanceRules?.qrRotationSeconds) || QR_ROTATION_SECONDS;
   const currentSlot = Math.floor(Date.now() / (rotation * 1000));
   const slot = Number(payload.slot);
