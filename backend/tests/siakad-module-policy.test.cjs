@@ -1146,6 +1146,36 @@ test('Waka Kurikulum dan role administrasi mendapat cakupan baca sesuai kebijaka
 });
 
 
+test('Kepala TU dan Kepala Sekolah memperoleh cakupan baca monitoring tanpa hak verifikasi otomatis', () => {
+  const rows = createAttendanceListRows();
+  const list = createAttendanceListFixture(rows.records.concat(rows.requests), []);
+  const headTu = { userId: 'U-TU', username: 'kepalatu', roles: ['KEPALA_TU'] };
+  const headTuStudent = {
+    userId: 'U-TU', username: 'kepalatu', studentId: 'S-1', nis: '1001',
+    roles: ['KEPALA_TU', 'SISWA']
+  };
+  const principal = { userId: 'U-PRINCIPAL', username: 'kepsek', roles: ['KEPALA_SEKOLAH'] };
+  const staffTu = { userId: 'U-STAFF', username: 'staf', roles: ['STAF_TU'] };
+  const allRecordIds = rows.records.map((row) => JSON.parse(row.payloadJson).id).sort();
+  const allRequestIds = rows.requests.map((row) => JSON.parse(row.payloadJson).id).sort();
+
+  for (const user of [headTu, headTuStudent, principal, staffTu]) {
+    assert.deepEqual(
+      list({ moduleKey: 'presensi.records' }, user).records.map((item) => item.id).sort(),
+      allRecordIds
+    );
+    assert.deepEqual(
+      list({ moduleKey: 'presensi.requests' }, user).records.map((item) => item.id).sort(),
+      allRequestIds
+    );
+  }
+
+  const allowed = createPresensiRequestReviewPolicy();
+  assert.equal(allowed({ personType: 'SISWA', type: 'Izin' }, ['KEPALA_TU'], [], []), false);
+  assert.equal(allowed({ personType: 'PEGAWAI', type: 'Izin' }, ['KEPALA_TU'], [], []), false);
+  assert.equal(allowed({ personType: 'SISWA', type: 'Izin' }, ['KEPALA_SEKOLAH'], [], []), false);
+});
+
 test('backend membatasi log audit sesuai lingkup role Waka Kurikulum dan Hubin', () => {
   const auditRows = [
     { id: 'A-EMP', action: 'Koreksi presensi', target: 'GURU', personType: 'GURU', detail: 'SAKIT → HADIR' },
