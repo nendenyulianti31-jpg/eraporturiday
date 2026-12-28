@@ -162,6 +162,8 @@ export default function StudentPortalPreviewPage() {
   const [pklAttendanceNotice, setPklAttendanceNotice] = useState('');
   const [pklAttendanceError, setPklAttendanceError] = useState('');
   const [learningAnswers, setLearningAnswers] = useState({});
+  const [learningSubmittingIds, setLearningSubmittingIds] = useState([]);
+  const learningSubmitLocks = useRef(new Set());
   const [learningMessage, setLearningMessage] = useState('');
   const [learningError, setLearningError] = useState('');
   const currentNav = visibleNavItems.find((item) => item.id === activeSection) || visibleNavItems[0];
@@ -220,36 +222,47 @@ export default function StudentPortalPreviewPage() {
 
   async function submitLearningAnswer(event, item) {
     event.preventDefault();
-    if (isAdminPreview) return;
+    const itemId = String(item.id || '');
+    if (isAdminPreview || !itemId || learningSubmitLocks.current.has(itemId)) return;
     const answer = String(learningAnswers[item.id] || '').trim();
     if (answer.length < 3) {
       setLearningError('Jawaban minimal 3 karakter.');
       setLearningMessage('');
       return;
     }
-    const existing = learningSubmissions.find((row) => row.itemId === item.id && String(row.username || '').toLowerCase() === studentIdentity);
-    const result = await setLearningSubmissions((rows) => {
-      const submission = {
-        id: existing?.id || undefined,
-        itemId: item.id,
-        username: user?.username || '',
-        studentName,
-        className: studentClass,
-        answer,
-        teacherUsername: item.teacherUsername,
-        submittedAt: new Date().toISOString()
-      };
-      return existing
-        ? rows.map((row) => row.id === existing.id ? { ...row, ...submission } : row)
-        : [submission, ...rows];
-    });
-    if (!result?.ok) {
-      setLearningError(result?.error || 'Jawaban tugas belum berhasil disimpan.');
+    learningSubmitLocks.current.add(itemId);
+    setLearningSubmittingIds((current) => [...current, itemId]);
+    try {
+      const existing = learningSubmissions.find((row) => row.itemId === item.id && String(row.username || '').toLowerCase() === studentIdentity);
+      const result = await setLearningSubmissions((rows) => {
+        const submission = {
+          id: existing?.id || undefined,
+          itemId: item.id,
+          username: user?.username || '',
+          studentName,
+          className: studentClass,
+          answer,
+          teacherUsername: item.teacherUsername,
+          submittedAt: new Date().toISOString()
+        };
+        return existing
+          ? rows.map((row) => row.id === existing.id ? { ...row, ...submission } : row)
+          : [submission, ...rows];
+      });
+      if (!result?.ok) {
+        setLearningError(result?.error || 'Jawaban tugas belum berhasil disimpan.');
+        setLearningMessage('');
+        return;
+      }
+      setLearningError('');
+      setLearningMessage('Jawaban tugas dikirim ke sistem.');
+    } catch (failure) {
+      setLearningError(failure.message || 'Jawaban tugas belum berhasil disimpan.');
       setLearningMessage('');
-      return;
+    } finally {
+      learningSubmitLocks.current.delete(itemId);
+      setLearningSubmittingIds((current) => current.filter((id) => id !== itemId));
     }
-    setLearningError('');
-    setLearningMessage('Jawaban tugas dikirim ke sistem.');
   }
 
 
@@ -294,7 +307,7 @@ export default function StudentPortalPreviewPage() {
                     </label>
                     <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
                       <p className="text-[10px] text-muted">{submission ? 'Terakhir dikirim: ' + new Date(submission.submittedAt).toLocaleString('id-ID') : 'Belum mengirim jawaban'}</p>
-                      <button type="submit" className="button-primary min-h-9 gap-2 px-3 text-xs"><Send size={14}/>{submission ? 'Perbarui Jawaban' : 'Kirim Jawaban'}</button>
+                      <button type="submit" disabled={learningSubmittingIds.includes(String(item.id))} className="button-primary min-h-9 gap-2 px-3 text-xs disabled:cursor-not-allowed disabled:opacity-50"><Send size={14}/>{learningSubmittingIds.includes(String(item.id)) ? 'Mengirim…' : submission ? 'Perbarui Jawaban' : 'Kirim Jawaban'}</button>
                     </div>
                   </form>
                 )}
