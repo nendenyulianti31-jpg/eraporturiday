@@ -88,7 +88,15 @@ const STATUS_TONES = {
   'Perlu Perbaikan': 'warning',
   'Menunggu Persetujuan': 'warning',
   'Menunggu Persetujuan Kepala TU': 'warning',
+  'Menunggu Pemeriksaan': 'warning',
+  'Perlu Pemeriksaan': 'warning',
+  'Revisi': 'warning',
+  'Terlambat': 'warning',
+  'Berjalan': 'info',
+  'Terkirim': 'info',
   'Draft': 'neutral',
+  'Pindah': 'neutral',
+  'Dibatalkan': 'neutral',
   'Rusak': 'danger',
   'Ditolak': 'danger'
 };
