@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../AuthContext.jsx';
 import { useSheetCollection } from '../utils/useSheetCollection.js';
@@ -107,6 +107,9 @@ export default function WakaKesiswaanPage() {
   const [notice, setNotice] = useState('');
   const [modal, setModal] = useState(null);
   const [editingId, setEditingId] = useState(null);
+  const modalSaveLock = useRef(false);
+  const bkReviewLocks = useRef(new Set());
+  const [reviewingBkIds, setReviewingBkIds] = useState([]);
 
 
 
@@ -182,22 +185,31 @@ export default function WakaKesiswaanPage() {
   }
 
   async function reviewBkRecommendation(record, decision) {
-    const note = decision === 'Perlu Revisi'
-      ? window.prompt('Catatan perbaikan untuk Guru BK:', '')
-      : decision === 'Ditolak' ? window.prompt('Alasan penolakan (opsional):', '') : '';
-    if (note === null) return;
-    const result = await setBkRecommendations((items) => items.map((item) => item.id === record.id ? {
-      ...item, status: decision, reviewNote: note.trim(),
-      reviewedBy: user?.fullName || user?.username || 'Waka Kesiswaan',
-      reviewedAt: new Date().toISOString(),
-      forwardedToHeadTu: decision === 'Disetujui' ? true : item.forwardedToHeadTu
-    } : item));
-    if (!result?.ok) return;
-    notify(decision === 'Disetujui'
-      ? 'Rekomendasi disetujui dan tersimpan untuk proses surat.'
-      : decision === 'Perlu Revisi'
-        ? 'Rekomendasi dikembalikan kepada Guru BK untuk diperbaiki.'
-        : 'Rekomendasi ditolak.');
+    const recordId = String(record.id || '');
+    if (!recordId || bkReviewLocks.current.has(recordId)) return;
+    bkReviewLocks.current.add(recordId);
+    setReviewingBkIds((current) => [...current, recordId]);
+    try {
+      const note = decision === 'Perlu Revisi'
+        ? window.prompt('Catatan perbaikan untuk Guru BK:', '')
+        : decision === 'Ditolak' ? window.prompt('Alasan penolakan (opsional):', '') : '';
+      if (note === null) return;
+      const result = await setBkRecommendations((items) => items.map((item) => item.id === record.id ? {
+        ...item, status: decision, reviewNote: note.trim(),
+        reviewedBy: user?.fullName || user?.username || 'Waka Kesiswaan',
+        reviewedAt: new Date().toISOString(),
+        forwardedToHeadTu: decision === 'Disetujui' ? true : item.forwardedToHeadTu
+      } : item));
+      if (!result?.ok) return;
+      notify(decision === 'Disetujui'
+        ? 'Rekomendasi disetujui dan tersimpan untuk proses surat.'
+        : decision === 'Perlu Revisi'
+          ? 'Rekomendasi dikembalikan kepada Guru BK untuk diperbaiki.'
+          : 'Rekomendasi ditolak.');
+    } finally {
+      bkReviewLocks.current.delete(recordId);
+      setReviewingBkIds((current) => current.filter((id) => id !== recordId));
+    }
   }
 
   function openCreate(kind) {
@@ -228,7 +240,10 @@ export default function WakaKesiswaanPage() {
   }
 
   async function saveModal(values) {
-    if (modal?.kind === 'discipline') {
+    if (modalSaveLock.current) return;
+    modalSaveLock.current = true;
+    try {
+      if (modal?.kind === 'discipline') {
       const clean = {
         ...values,
         student: String(values.student || '').trim(),
@@ -281,8 +296,11 @@ export default function WakaKesiswaanPage() {
       if (!result?.ok) return;
       notify('Tahapan PPDB / SPMB berhasil diperbarui.');
     }
-    setModal(null);
-    setEditingId(null);
+      setModal(null);
+      setEditingId(null);
+    } finally {
+      modalSaveLock.current = false;
+    }
   }
 
   function exportCsv(filename, rows) {
@@ -491,9 +509,9 @@ export default function WakaKesiswaanPage() {
               <td className="px-3 py-3"><Status value={item.status}/>{item.forwardedToHeadTu && <span className="mt-1 block text-[10px] font-semibold text-emerald-700">Diteruskan ke Kepala TU</span>}{item.reviewNote && <span className="mt-1 block text-[10px] text-muted">{item.reviewNote}</span>}</td>
               <td className="px-3 py-3">
                 {item.status === 'Menunggu Persetujuan Waka Kesiswaan' ? <div className="flex flex-col gap-1">
-                  <button type="button" onClick={() => reviewBkRecommendation(item, 'Disetujui')} className="button-primary min-h-8 px-2 text-[11px]">Setujui & teruskan</button>
-                  <button type="button" onClick={() => reviewBkRecommendation(item, 'Perlu Revisi')} className="button-secondary min-h-8 px-2 text-[11px]">Minta revisi</button>
-                  <button type="button" onClick={() => reviewBkRecommendation(item, 'Ditolak')} className="button-secondary min-h-8 px-2 text-[11px] text-rose-700">Tolak</button>
+                  <button type="button" onClick={() => reviewBkRecommendation(item, 'Disetujui')} disabled={reviewingBkIds.includes(String(item.id))} className="button-primary min-h-8 px-2 text-[11px] disabled:cursor-not-allowed disabled:opacity-50">{reviewingBkIds.includes(String(item.id)) ? 'Memproses…' : 'Setujui & teruskan'}</button>
+                  <button type="button" onClick={() => reviewBkRecommendation(item, 'Perlu Revisi')} disabled={reviewingBkIds.includes(String(item.id))} className="button-secondary min-h-8 px-2 text-[11px] disabled:cursor-not-allowed disabled:opacity-50">Minta revisi</button>
+                  <button type="button" onClick={() => reviewBkRecommendation(item, 'Ditolak')} disabled={reviewingBkIds.includes(String(item.id))} className="button-secondary min-h-8 px-2 text-[11px] text-rose-700 disabled:cursor-not-allowed disabled:opacity-50">Tolak</button>
                 </div> : <span className="text-[10px] text-muted">Tidak ada tindakan</span>}
               </td>
             </tr>)}
