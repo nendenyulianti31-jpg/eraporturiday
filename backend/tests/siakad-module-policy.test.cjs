@@ -708,9 +708,9 @@ test('pemilik pengajuan tidak dapat mengubah identitas, status, atau metadata ke
   const save = extractFunction('saveSIAKADRecord_');
   assert.match(save, /previousOwnerMatches\s*=\s*previousPersonId\s*\?\s*isAttendanceRecordOwnedByUser_\(previousRequest, ownerScope\)/);
   assert.match(save, /if \(!previousOwnerMatches\)\s*\{\s*throw apiError_\('FORBIDDEN', 'Pengajuan presensi hanya dapat diubah oleh pemilik identitas Siswa\/Pegawai yang tercatat\.'\)/);
-  assert.match(save, /if \(String\(record\.status \|\| ''\) !== String\(previousRequest\.status \|\| ''\)\)/);
+  assert.match(save, /if \(String\(record\.status \|\| ''\) !== String\(previousRequest\.status \|\| ''\) && !isOwnerResubmission\)/);
   assert.match(save, /const protectedReviewFields = \['reviewedAt', 'reviewedBy', 'reviewNote'\]/);
-  assert.match(save, /const immutableRequestFields = \['personType', 'personId', 'personName', 'nis', 'classId', 'className', 'type', 'date', 'dateFrom', 'dateTo', 'createdAt', 'submittedAt', 'createdBy'\]/);
+  assert.match(save, /const immutableRequestFields = \['personType', 'personId', 'personName', 'nis', 'classId', 'className', 'type', 'date', 'dateFrom', 'dateTo', 'createdAt', 'createdBy'\]/);
 });
 
 test('verifikasi pengajuan menyimpan audit otomatis dan memulihkan status setelah audit gagal', () => {
