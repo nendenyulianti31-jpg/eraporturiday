@@ -217,7 +217,11 @@ export default function EmployeeAttendancePage() {
         stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
         if (stopped) { stream.getTracks().forEach((track) => track.stop()); return; }
         const video = videoRef.current;
-        if (!video) return;
+        if (!video) {
+          stream.getTracks().forEach((track) => track.stop());
+          stream = null;
+          return;
+        }
         video.srcObject = stream;
         await video.play();
         const detector = new window.BarcodeDetector({ formats: ['qr_code'] });
@@ -237,6 +241,9 @@ export default function EmployeeAttendancePage() {
         };
         scanFrame();
       } catch (cameraError) {
+        stream?.getTracks().forEach((track) => track.stop());
+        stream = null;
+        if (videoRef.current) videoRef.current.srcObject = null;
         setCameraStatus(cameraError.message || 'Kamera tidak dapat diakses. Periksa izin kamera browser.');
       }
     }
