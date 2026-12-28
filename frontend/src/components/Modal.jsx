@@ -49,7 +49,7 @@ function FieldControl({ field, value, onChange, onInvalid, choices = [], invalid
   if (field.type === 'checkbox') {
     return (
       <label className={'rz-check-card modal-checkbox-control text-sm text-ink' + (invalid ? ' rz-field-invalid' : '')}>
-        <input type="checkbox" checked={Boolean(value)} onChange={(event) => onChange(event.target.checked)} aria-invalid={invalid || undefined} className="form-check-input h-4 w-4 rounded border-line text-brand-600 focus:ring-brand-500" />
+        <input type="checkbox" checked={Boolean(value)} onChange={(event) => onChange(event.target.checked)} onInvalid={onInvalid} required={field.required} aria-invalid={invalid || undefined} className="form-check-input h-4 w-4 rounded border-line text-brand-600 focus:ring-brand-500" />
         {field.label}
       </label>
     );
@@ -57,7 +57,7 @@ function FieldControl({ field, value, onChange, onInvalid, choices = [], invalid
   if (field.type === 'multicheck') {
     const selected = Array.isArray(value) ? value : [];
     return (
-      <div className={'rz-well p-3' + (invalid ? ' rz-field-invalid' : '')} role="group" aria-invalid={invalid || undefined}>
+      <div className={'rz-well p-3' + (invalid ? ' rz-field-invalid' : '')} role="group" aria-required={field.required || undefined} aria-invalid={invalid || undefined}>
         <p className="mb-2 text-xs font-semibold text-muted">{field.label}</p>
         <div className="grid gap-2 sm:grid-cols-2">
           {options.map((option) => (
@@ -124,6 +124,10 @@ export default function Modal({ title, description, fields, record, choices = {}
   const [submitting, setSubmitting] = useState(false);
   const panelRef = useRef(null);
   const submittingRef = useRef(false);
+  const onCloseRef = useRef(onClose);
+  const busyRef = useRef(busy);
+  onCloseRef.current = onClose;
+  busyRef.current = busy;
   const titleId = useId();
   const descriptionId = useId();
   const fieldsKey = fields.map((field) => field.name + ':' + (field.type || 'text')).join('|');
@@ -136,27 +140,30 @@ export default function Modal({ title, description, fields, record, choices = {}
   }, [fieldsKey, recordKey]);
 
   useEffect(() => {
+    const previousActiveElement = document.activeElement;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     const panel = panelRef.current;
-    const focusable = panel?.querySelector('input:not([type="hidden"]), select, textarea, button');
-    focusable?.focus();
+    const frame = window.requestAnimationFrame(() => {
+      const focusable = panel?.querySelector('input:not([type="hidden"]):not(:disabled), select:not(:disabled), textarea:not(:disabled), button:not(:disabled)');
+      focusable?.focus();
+    });
 
     function onKeyDown(event) {
-      if (event.key === 'Escape' && !busy && !submittingRef.current) {
+      if (event.key === 'Escape' && !busyRef.current && !submittingRef.current) {
         event.preventDefault();
-        onClose();
+        onCloseRef.current?.();
       }
       if (event.key === 'Tab' && panel) {
-        const items = [...panel.querySelectorAll('button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [href], [tabindex]:not([tabindex="-1"])')]
-          .filter((item) => item.getAttribute('aria-hidden') !== 'true');
+        const items = [...panel.querySelectorAll('button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], [tabindex]:not([tabindex="-1"])')]
+          .filter((item) => item.getAttribute('aria-hidden') !== 'true' && item.getClientRects().length > 0);
         if (!items.length) return;
         const first = items[0];
         const last = items[items.length - 1];
-        if (event.shiftKey && document.activeElement === first) {
+        if (event.shiftKey && (document.activeElement === first || !panel.contains(document.activeElement))) {
           event.preventDefault();
           last.focus();
-        } else if (!event.shiftKey && document.activeElement === last) {
+        } else if (!event.shiftKey && (document.activeElement === last || !panel.contains(document.activeElement))) {
           event.preventDefault();
           first.focus();
         }
@@ -165,10 +172,12 @@ export default function Modal({ title, description, fields, record, choices = {}
 
     window.addEventListener('keydown', onKeyDown);
     return () => {
+      window.cancelAnimationFrame(frame);
       document.body.style.overflow = previousOverflow;
       window.removeEventListener('keydown', onKeyDown);
+      if (previousActiveElement?.isConnected) previousActiveElement.focus?.();
     };
-  }, [onClose, busy]);
+  }, []);
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -178,11 +187,14 @@ export default function Modal({ title, description, fields, record, choices = {}
     setFormError('');
     setInvalidField('');
     try {
-      const missing = fields.find((field) => field.required && (
-        field.type === 'file'
-          ? !(Array.isArray(values[field.name]) ? values[field.name].length : values[field.name]?.name)
-          : !String(values[field.name] ?? '').trim()
-      ));
+      const missing = fields.find((field) => {
+        if (!field.required) return false;
+        const value = values[field.name];
+        if (field.type === 'checkbox') return value !== true;
+        if (field.type === 'multicheck') return !Array.isArray(value) || value.length === 0;
+        if (field.type === 'file') return !(Array.isArray(value) ? value.length > 0 : value?.name);
+        return !String(value ?? '').trim();
+      });
       if (missing) {
         setInvalidField(missing.name);
         setFormError('Lengkapi ' + missing.label + ' terlebih dahulu.');
