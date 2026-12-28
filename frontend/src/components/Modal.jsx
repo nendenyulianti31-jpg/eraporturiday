@@ -11,7 +11,7 @@ function initialValues(fields, record = {}) {
   }, {});
 }
 
-function FieldControl({ field, value, onChange, choices = [], invalid = false }) {
+function FieldControl({ field, value, onChange, onInvalid, choices = [], invalid = false }) {
   const configuredOptions = field.source ? choices : field.options || [];
   const options = field.name === 'roles'
     ? (() => {
@@ -82,6 +82,7 @@ function FieldControl({ field, value, onChange, choices = [], invalid = false })
         value={formatted}
         onChange={(event) => onChange(event.target.value.replace(/[^0-9]/g, ''))}
         required={field.required}
+        onInvalid={onInvalid}
         placeholder={field.placeholder || '0'}
         className={'field-control form-control ' + (invalid ? 'rz-field-invalid' : '')}
         aria-invalid={invalid || undefined}
@@ -91,7 +92,7 @@ function FieldControl({ field, value, onChange, choices = [], invalid = false })
   }
   if (field.type === 'select') {
     return (
-      <select value={value ?? ''} onChange={(event) => onChange(event.target.value)} required={field.required} aria-invalid={invalid || undefined} className={'field-control form-select ' + (invalid ? 'rz-field-invalid' : '')}>
+      <select value={value ?? ''} onChange={(event) => onChange(event.target.value)} onInvalid={onInvalid} required={field.required} aria-invalid={invalid || undefined} className={'field-control form-select ' + (invalid ? 'rz-field-invalid' : '')}>
         {field.allowEmpty && <option value="">Tidak ditentukan</option>}
         {!field.allowEmpty && <option value="">Pilih {field.label.toLowerCase()}</option>}
         {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
@@ -99,7 +100,7 @@ function FieldControl({ field, value, onChange, choices = [], invalid = false })
     );
   }
   if (field.type === 'textarea') {
-    return <textarea value={value ?? ''} onChange={(event) => onChange(event.target.value)} required={field.required} aria-invalid={invalid || undefined} rows={3} className={'field-control form-control min-h-24 resize-y ' + (invalid ? 'rz-field-invalid' : '')} />;
+    return <textarea value={value ?? ''} onChange={(event) => onChange(event.target.value)} onInvalid={onInvalid} required={field.required} aria-invalid={invalid || undefined} rows={3} className={'field-control form-control min-h-24 resize-y ' + (invalid ? 'rz-field-invalid' : '')} />;
   }
   return (
     <input
@@ -107,6 +108,7 @@ function FieldControl({ field, value, onChange, choices = [], invalid = false })
       value={value ?? ''}
       onChange={(event) => onChange(field.type === 'number' ? event.target.value : event.target.value)}
       required={field.required}
+      onInvalid={onInvalid}
       aria-invalid={invalid || undefined}
       min={field.min}
       max={field.max}
@@ -224,6 +226,7 @@ export default function Modal({ title, description, fields, record, choices = {}
                   value={values[field.name]}
                   onChange={(nextValue) => {
                   setInvalidField((current) => current === field.name ? '' : current);
+                  setFormError('');
                   setValues((current) => {
                     const next = { ...current, [field.name]: nextValue };
                     const subjectField = fields.find((item) => item.name === 'subjectId' && item.filterBy === 'classId');
@@ -243,6 +246,10 @@ export default function Modal({ title, description, fields, record, choices = {}
                   });
                 }}
                   invalid={invalidField === field.name}
+                  onInvalid={() => {
+                    setInvalidField(field.name);
+                    setFormError('Lengkapi ' + field.label + ' terlebih dahulu.');
+                  }}
                   choices={(() => {
                     const options = choices[field.source] || [];
                     if (!field.filterBy) return options;
