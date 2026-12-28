@@ -307,6 +307,68 @@ test('otorisasi sesi QR tetap konsisten untuk akun multi-role', () => {
   assert.equal(helpers.activePiketSessionAllowed({ ...active, target: 'GURU' }, piketGuru), false);
 });
 
+function createAttendancePersonResolverFixture() {
+  const students = [
+    { studentId: 'S-1', nis: '1001', fullName: 'Siswa Satu', classId: 'C-1', enrollmentYear: '2026' },
+    { studentId: 'S-2', nis: '1002', fullName: 'Siswa Dua', classId: 'C-2', enrollmentYear: '2026' }
+  ];
+  const users = [
+    { userId: 'U-1', username: 'pegawai1', fullName: 'Pegawai Satu', roles: JSON.stringify(['STAF_TU']) },
+    { userId: 'U-2', username: 'pegawai2', fullName: 'Pegawai Dua', roles: JSON.stringify(['GURU_MAPEL']) }
+  ];
+  const classes = [
+    { classId: 'C-1', className: 'X-RPL.1' },
+    { classId: 'C-2', className: 'X-TKR.1' }
+  ];
+  const resolve = new Function(
+    'normalizeRoleList_', 'apiError_', 'getRows_', 'getStudentRecordForAccount_', 'requiredString_',
+    extractFunction('getAttendancePerson_') + '; return getAttendancePerson_;'
+  )(
+    (value) => Array.isArray(value) ? value : JSON.parse(value || '[]'),
+    (code, message) => Object.assign(new Error(message), { code }),
+    (sheet) => sheet === 'Siswa' ? students : sheet === 'Kelas' ? classes : sheet === 'Users' ? users : [],
+    (user) => students.find((item) => String(item.nis) === String(user.username)) || null,
+    (value, label) => {
+      const result = String(value || '').trim();
+      if (!result) throw Object.assign(new Error(label + ' wajib diisi.'), { code: 'VALIDATION_ERROR' });
+      return result;
+    }
+  );
+  return { resolve };
+}
+
+test('QR attendance is self-only for staff and multi-role accounts while manual entry retains petugas scope', () => {
+  const { resolve } = createAttendancePersonResolverFixture();
+  const staff = { userId: 'U-1', username: 'pegawai1', fullName: 'Pegawai Satu', roles: ['STAF_TU'] };
+
+  assert.throws(
+    () => resolve({ personId: 'S-2' }, staff, 'SISWA', true),
+    (error) => error.code === 'FORBIDDEN'
+  );
+  assert.throws(
+    () => resolve({ personId: 'U-2' }, staff, 'GURU', true),
+    (error) => error.code === 'FORBIDDEN'
+  );
+  assert.equal(resolve({ personId: 'U-1' }, staff, 'GURU', true).personId, 'U-1');
+
+  // The manual path omits selfOnly and preserves the existing delegated entry.
+  assert.equal(resolve({ personId: 'S-2' }, staff, 'SISWA').personId, 'S-2');
+
+  const studentStaff = {
+    userId: 'U-1', username: '1001', fullName: 'Pegawai Satu',
+    roles: ['SISWA', 'STAF_TU']
+  };
+  assert.equal(resolve({}, studentStaff, 'SISWA', true).personId, 'S-1');
+  assert.throws(
+    () => resolve({ personId: 'S-2' }, studentStaff, 'SISWA', true),
+    (error) => error.code === 'FORBIDDEN'
+  );
+});
+
+test('QR submission explicitly resolves only the authenticated person', () => {
+  assert.match(extractFunction('submitPresensiQr_'), /getAttendancePerson_\(data, user, target, true\)/);
+});
+
 test('presensi hanya terlihat oleh pemilik identitas siswa atau pegawai', () => {
   const helpers = createScopedHelpers([]);
   const owner = { username: 'siswa01', userId: 'U-1', studentId: 'S-1', nis: '1001' };
