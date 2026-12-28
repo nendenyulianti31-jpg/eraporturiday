@@ -8783,6 +8783,13 @@ function getGradeCompleteness_(data, homeroomUser) {
   return { term: term, locked: isSemesterLocked_(term.academicYear, term.semester), classes: result };
 }
 
+function isHomeroomRecordForCurrentStudent_(record, studentById) {
+  const studentId = String(record && record.studentId || '').trim();
+  const student = studentId ? studentById[studentId] : null;
+  return Boolean(student) &&
+    String(record.classId || '').trim() === String(student.classId || '').trim();
+}
+
 function getHomeroomDashboard_(data, user) {
   const term = getActiveTerm_(data || {});
   const allowedClasses = getHomeroomClassRecords_(user);
@@ -8798,7 +8805,7 @@ function getHomeroomDashboard_(data, user) {
   const grades = getRows_('Nilai').filter(function (row) {
     return String(row.academicYear) === term.academicYear &&
       String(row.semester) === term.semester &&
-      Boolean(studentById[String(row.studentId || '').trim()]);
+      isHomeroomRecordForCurrentStudent_(row, studentById);
   });
   const finalGrades = grades.filter(function (row) {
     return String(row.status || '').toUpperCase() === 'FINAL' &&
@@ -8807,15 +8814,15 @@ function getHomeroomDashboard_(data, user) {
   const finalScores = finalGrades.map(function (row) { return Number(row.finalScore); });
   const attendanceRows = getRows_('Absensi').filter(function (row) {
     return String(row.academicYear || '').trim() === term.academicYear && String(row.semester || '').trim().toUpperCase() === term.semester &&
-      Boolean(studentById[String(row.studentId || '').trim()]);
+      isHomeroomRecordForCurrentStudent_(row, studentById);
   });
   const extracurricularRows = getRows_('Ekskul').filter(function (row) {
     return String(row.academicYear || '').trim() === term.academicYear && String(row.semester || '').trim().toUpperCase() === term.semester &&
-      Boolean(studentById[String(row.studentId || '').trim()]);
+      isHomeroomRecordForCurrentStudent_(row, studentById);
   });
   const p5Rows = getRows_('P5').filter(function (row) {
     return String(row.academicYear || '').trim() === term.academicYear && String(row.semester || '').trim().toUpperCase() === term.semester &&
-      Boolean(studentById[String(row.studentId || '').trim()]);
+      isHomeroomRecordForCurrentStudent_(row, studentById);
   });
 
   const distribution = [
