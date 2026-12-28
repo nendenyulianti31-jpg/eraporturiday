@@ -26,6 +26,47 @@ function isGradeTwelve(user) {
   const label = [user?.className, user?.class, user?.kelas, user?.grade, user?.gradeLevel, user?.tingkat].filter(Boolean).join(' ').toUpperCase();
   return /(^|[^A-Z0-9])XII([^A-Z0-9]|$)/.test(label) || /(^|[^A-Z0-9])12([^A-Z0-9]|$)/.test(label);
 }
+function filterAttendanceEventsForIdentity(items, identityTarget, user, studentProfile) {
+  const isStudent = identityTarget === 'SISWA';
+  const allowedTargets = isStudent ? ['SISWA', 'MAPEL', 'PKL'] : ['GURU', 'DINAS'];
+  const employeeTypes = ['GURU', 'PEGAWAI', 'DINAS'];
+  const studentId = String(studentProfile?.studentId || '').trim();
+  const nis = String(studentProfile?.nis || '').trim().toLowerCase();
+  const userId = String(user?.userId || '').trim();
+  const username = String(user?.username || '').trim().toLowerCase();
+
+  return (Array.isArray(items) ? items : []).filter((item) => {
+    const target = String(item.target || '').trim().toUpperCase();
+    if (!allowedTargets.includes(target)) return false;
+    const personType = String(item.personType || '').trim().toUpperCase();
+    if (isStudent ? (personType && personType !== 'SISWA') : (personType && !employeeTypes.includes(personType))) return false;
+
+    const personId = String(item.personId || '').trim();
+    if (personId) {
+      const expectedId = isStudent ? studentId : userId;
+      return Boolean(expectedId) && personId === expectedId;
+    }
+
+    if (isStudent && nis && String(item.nis || '').trim()) {
+      return String(item.nis).trim().toLowerCase() === nis;
+    }
+    return Boolean(username) && String(item.username || '').trim().toLowerCase() === username;
+  });
+}
+
+function filterStudentPklRequests(items, studentProfile, user) {
+  const studentId = String(studentProfile?.studentId || '').trim();
+  const username = String(user?.username || '').trim().toLowerCase();
+  return (Array.isArray(items) ? items : []).filter((item) => {
+    if (String(item.type || '').trim() !== 'Verifikasi PKL') return false;
+    const personType = String(item.personType || '').trim().toUpperCase();
+    if (personType && personType !== 'SISWA') return false;
+    const personId = String(item.personId || '').trim();
+    if (personId) return Boolean(studentId) && personId === studentId;
+    return Boolean(username) && String(item.username || '').trim().toLowerCase() === username;
+  });
+}
+
 function parseQr(value) {
   let payload;
   try { payload = JSON.parse(value); } catch { throw new Error('Kode QR tidak terbaca. Arahkan kamera ke QR presensi yang benar.'); }
@@ -155,27 +196,11 @@ export default function EmployeeAttendancePage() {
   const currentDate = fmtDate(now);
   const dateKey = localDateValue(now);
   const schoolTarget = hasDualAttendanceIdentity ? attendanceIdentityTarget : (isStudent ? 'SISWA' : 'GURU');
-  const schoolTargets = schoolTarget === 'GURU' ? ['GURU', 'DINAS'] : ['SISWA', 'MAPEL', 'PKL'];
-  const accountEventsForUser = accountEvents.filter((item) => {
-    const target = String(item.target || '').toUpperCase();
-    if (!schoolTargets.includes(target)) return false;
-    const personType = String(item.personType || '').toUpperCase();
-    if (schoolTarget === 'GURU') {
-      if (personType && !['GURU', 'PEGAWAI', 'DINAS'].includes(personType)) return false;
-      if (user?.userId && String(item.personId || '') === String(user.userId)) return true;
-      // Fallback hanya untuk catatan pegawai lama yang belum menyimpan personId.
-      return !item.personId && Boolean(user?.username) &&
-        String(item.username || '').trim().toLowerCase() === String(user.username).trim().toLowerCase();
-    }
-    if (personType && personType !== 'SISWA') return false;
-    if (studentProfile?.studentId && String(item.personId || '') === String(studentProfile.studentId)) return true;
-    // NIS/username hanya menjadi fallback untuk data lama tanpa personId.
-    return !item.personId && (
-      (studentProfile?.nis && String(item.nis || '').trim().toLowerCase() === String(studentProfile.nis).trim().toLowerCase()) ||
-      (user?.username && String(item.username || '').trim().toLowerCase() === String(user.username).trim().toLowerCase())
-    );
-  });
+  const studentAccountEventsForUser = filterAttendanceEventsForIdentity(accountEvents, 'SISWA', user, studentProfile);
+  const employeeAccountEventsForUser = filterAttendanceEventsForIdentity(accountEvents, 'GURU', user, studentProfile);
+  const accountEventsForUser = schoolTarget === 'GURU' ? employeeAccountEventsForUser : studentAccountEventsForUser;
   const todayRecords = accountEventsForUser.filter((item) => String(item.date || '').slice(0, 10) === dateKey);
+  const studentTodayRecords = studentAccountEventsForUser.filter((item) => String(item.date || '').slice(0, 10) === dateKey);
   const schoolRecord = todayRecords.find((item) => {
     const target = String(item.target || '').toUpperCase();
     return target !== 'PKL' && schoolTargets.includes(target) &&
@@ -187,11 +212,13 @@ export default function EmployeeAttendancePage() {
     return target !== 'PKL' && schoolTargets.includes(target) &&
       ['PULANG', 'PULANG_AWAL'].includes(String(item.action || '').toUpperCase());
   });
-  const pklRecord = todayRecords.find((item) => String(item.target || '').toUpperCase() === 'PKL');
+  const pklRecord = studentTodayRecords.find((item) => String(item.target || '').toUpperCase() === 'PKL');
   const status = leaveRecord ? 'Sudah pulang' : schoolRecord ? (schoolRecord.status === 'TERLAMBAT' ? 'Terlambat' : 'Sudah masuk') : 'Belum presensi';
+  const requestIdentityTarget = hasDualAttendanceIdentity ? requestPersonType : (isStudent ? 'SISWA' : 'PEGAWAI');
+  const myPklRequests = filterStudentPklRequests(requestRecords, studentProfile, user);
   const myRequestsForUser = requestRecords.filter((item) => {
     const requestPersonType = String(item.personType || '').toUpperCase();
-    const expectedType = schoolTarget === 'GURU' ? 'PEGAWAI' : 'SISWA';
+    const expectedType = requestIdentityTarget;
     if (requestPersonType && requestPersonType !== expectedType) return false;
     if (schoolTarget === 'GURU') {
       if (user?.userId && String(item.personId || '') === String(user.userId)) return true;
@@ -513,8 +540,8 @@ export default function EmployeeAttendancePage() {
             <div className="sm:col-span-2"><button type="submit" disabled={requestBusy} className="button-primary inline-flex min-h-10 items-center gap-2 disabled:opacity-50"><FileCheck2 size={15}/>{requestBusy ? 'Mengirim…' : 'Ajukan Verifikasi PKL'}</button></div>
           </form>
           <div className="mt-4 border-t border-line pt-4"><h3 className="text-xs font-bold text-ink">Status verifikasi PKL</h3><div className="mt-2 space-y-2">
-            {myRequests.filter((item) => item.type === 'Verifikasi PKL').slice(0,5).map((item)=><div key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-canvas p-3"><div><p className="text-xs font-semibold text-ink">{item.dateFrom}{item.dateTo!==item.dateFrom?' – '+item.dateTo:''}</p><p className="mt-1 text-[10px] text-muted">{item.reason}</p></div><span className={'badge '+(item.status==='Disetujui'?'rz-badge-soft':item.status==='Ditolak'?'rz-badge-coral':'rz-badge-highlight')}>{item.status}</span></div>)}
-            {!myRequests.some((item) => item.type === 'Verifikasi PKL') && <p className="py-4 text-center text-xs text-muted">Belum ada pengajuan verifikasi.</p>}
+            {myPklRequests.slice(0,5).map((item)=><div key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-canvas p-3"><div><p className="text-xs font-semibold text-ink">{item.dateFrom}{item.dateTo!==item.dateFrom?' – '+item.dateTo:''}</p><p className="mt-1 text-[10px] text-muted">{item.reason}</p></div><span className={'badge '+(item.status==='Disetujui'?'rz-badge-soft':item.status==='Ditolak'?'rz-badge-coral':'rz-badge-highlight')}>{item.status}</span></div>)}
+            {!myPklRequests.length && <p className="py-4 text-center text-xs text-muted">Belum ada pengajuan verifikasi.</p>}
           </div></div>
         </section>
       </div>
