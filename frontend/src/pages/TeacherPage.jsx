@@ -920,7 +920,7 @@ export default function TeacherPage() {
       const headerNames = Object.keys(parsed[0]).map((value) => String(value).trim());
       const headerMap = Object.fromEntries(headerNames.map((value) => [value.toLowerCase(), value]));
       const headers = Object.keys(headerMap);
-      const formativeColumns = headers.filter((value) => /^f\\d+$/.test(value)).sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)));
+      const formativeColumns = headers.filter((value) => /^f\d+$/.test(value)).sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)));
        const summativeColumns = headers.filter((value) => /^[su][0-9]+$/.test(value)).sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)));
       const astsColumn = headers.includes('asts') ? 'asts' : (headers.includes('asat') ? 'asat' : '');
       const hasFormative = formativeColumns.length > 0 || headers.includes('formatif');
