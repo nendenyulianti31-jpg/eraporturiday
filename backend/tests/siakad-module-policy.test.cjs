@@ -2505,3 +2505,40 @@ test('daftar presensi siswa dibatasi ke identitas sesi, bukan personId dari brow
   assert.match(listing, /isAttendanceRecordOwnedByUser_\(record, attendanceOwnerScope\)/);
 });
 
+
+
+test('cakupan baca audit presensi dipisah menurut jenis kejadian dan role pemeriksa', () => {
+  const visible = new Function(
+    extractFunction('isPresensiAuditRecordVisibleToRoles_') + '; return isPresensiAuditRecordVisibleToRoles_;'
+  )();
+  const studentAudit = { target: 'SISWA', personType: 'SISWA', type: 'Verifikasi Kehadiran' };
+  const employeeAudit = { target: 'GURU', personType: 'PEGAWAI', type: 'Presensi Pegawai' };
+  const pklAudit = { target: 'PKL', personType: 'SISWA', type: 'Verifikasi PKL' };
+
+  for (const role of ['STAF_TU', 'KEPALA_TU', 'KEPALA_SEKOLAH', 'WAKA_KESISWAAN']) {
+    assert.equal(visible(studentAudit, [role]), true, role + ' dapat membaca audit siswa');
+    assert.equal(visible(employeeAudit, [role]), true, role + ' dapat membaca audit pegawai');
+    assert.equal(visible(pklAudit, [role]), true, role + ' dapat membaca audit PKL');
+  }
+  assert.equal(visible(studentAudit, ['WAKA_KURIKULUM']), false);
+  assert.equal(visible(employeeAudit, ['WAKA_KURIKULUM']), true);
+  assert.equal(visible(pklAudit, ['WAKA_KURIKULUM']), false);
+  assert.equal(visible(studentAudit, ['WAKASEK_HUBIN']), false);
+  assert.equal(visible(employeeAudit, ['WAKASEK_HUBIN']), false);
+  assert.equal(visible(pklAudit, ['WAKASEK_HUBIN']), true);
+  for (const role of ['ADMIN', 'GURU_MAPEL', 'WALI_KELAS', 'KAPROG', 'GURU_BK', 'SISWA', 'BENDAHARA']) {
+    assert.equal(visible(studentAudit, [role]), false, role + ' tidak mendapat audit siswa secara otomatis');
+  }
+});
+
+test('koreksi presensi hanya dapat dilakukan Waka Kurikulum dan audit tidak dapat ditulis atau dihapus manual', () => {
+  const save = extractFunction('saveSIAKADRecord_');
+  const remove = extractFunction('deleteSIAKADRecord_');
+  const policy = source.match(/'presensi\.records': \{[^\n]+\}/);
+  assert.ok(policy);
+  assert.match(policy[0], /write: \['WAKA_KURIKULUM', 'STAF_TU'\]/);
+  assert.match(save, /if \(access\.key === 'presensi\.records'\)\s*\{[\s\S]*?if \(roles\.indexOf\('WAKA_KURIKULUM'\) === -1\)/);
+  assert.match(save, /if \(access\.key === 'presensi\.audit'\)\s*\{\s*throw apiError_\('FORBIDDEN'/);
+  assert.match(remove, /if \(access\.key === 'presensi\.audit'\)\s*\{\s*throw apiError_\('FORBIDDEN'/);
+  assert.match(remove, /if \(access\.key === 'presensi\.records' && roles\.indexOf\('ADMIN'\) === -1\)/);
+});
