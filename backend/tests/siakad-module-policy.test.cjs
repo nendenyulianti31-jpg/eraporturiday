@@ -1022,9 +1022,10 @@ function createAttendanceListFixture(rows, classes) {
   return new Function(
     'getSIAKADModulePolicy_', 'getAttendanceOwnerScope_', 'getRows_', 'parseSIAKADPayload_',
     'hasUnscopedKaprogModuleAccess_', 'getStudentRecordForAccount_', 'isAttendanceRecordOwnedByUser_',
-    'isPresensiAuditRecordVisibleToRoles_', 'SIAKAD_MODULE_ACCESS',
+    'isPresensiAuditRecordVisibleToRoles_', 'isBendaharaEmployeeAttendanceRecord_', 'SIAKAD_MODULE_ACCESS',
     extractFunction('isAttendanceRecordOwnedByUser_') +
       extractFunction('isPresensiAuditRecordVisibleToRoles_') +
+      extractFunction('isBendaharaEmployeeAttendanceRecord_') +
       extractFunction('listSIAKADRecords_') +
       '; return listSIAKADRecords_;'
   )(
@@ -1033,6 +1034,8 @@ function createAttendanceListFixture(rows, classes) {
       extractFunction('isAttendanceRecordOwnedByUser_') + '; return isAttendanceRecordOwnedByUser_;'
     )(), new Function(
       extractFunction('isPresensiAuditRecordVisibleToRoles_') + '; return isPresensiAuditRecordVisibleToRoles_;'
+    )(), new Function(
+      extractFunction('isBendaharaEmployeeAttendanceRecord_') + '; return isBendaharaEmployeeAttendanceRecord_;'
     )(),
     {
       'presensi.records': { read: roles },
@@ -1124,6 +1127,46 @@ test('Bendahara hanya melihat presensi pegawai pada catatan kehadiran dan pengaj
   assert.deepEqual(
     list({ moduleKey: 'presensi.requests' }, user).records.map((item) => item.id),
     ['Q-EMP-OWN']
+  );
+});
+
+test('Bendahara hanya menerima catatan kehadiran dengan identitas pegawai yang konsisten', () => {
+  const isEmployee = new Function(
+    extractFunction('isBendaharaEmployeeAttendanceRecord_') + '; return isBendaharaEmployeeAttendanceRecord_;'
+  )();
+  assert.equal(isEmployee({ personType: 'GURU', target: 'GURU' }), true);
+  assert.equal(isEmployee({ personType: 'DINAS', target: 'DINAS' }), true);
+  assert.equal(isEmployee({ personType: 'PEGAWAI', target: '' }), true);
+  assert.equal(isEmployee({ personType: '', target: 'GURU' }), true, 'legacy pegawai eksplisit tetap terbaca');
+  assert.equal(isEmployee({ personType: 'SISWA', target: 'DINAS' }), false);
+  assert.equal(isEmployee({ personType: 'MYSTERY', target: 'GURU' }), false);
+  assert.equal(isEmployee({ personType: '', target: 'SISWA' }), false);
+  assert.equal(isEmployee({ personType: 'SISWA', target: 'SISWA' }), false);
+});
+
+test('gabungan Bendahara dan Wali Kelas menggabungkan cakupan pegawai dan kelas binaan tanpa lintas kelas', () => {
+  const rows = createAttendanceListRows();
+  const extraRecords = [
+    { id: 'R-EMP-LEGACY', personType: '', target: 'GURU' },
+    { id: 'R-EMP-MISMATCH', personType: 'SISWA', target: 'DINAS' },
+    { id: 'R-EMP-UNKNOWN', personType: 'MYSTERY', target: 'GURU' }
+  ].map((record) => ({
+    moduleKey: 'presensi.records',
+    recordId: 'presensi.records::' + record.id,
+    payloadJson: JSON.stringify(record)
+  }));
+  const list = createAttendanceListFixture(rows.records.concat(extraRecords, rows.requests), [
+    { classId: 'C-1', className: 'X-RPL.1', homeroomTeacherId: 'U-1' }
+  ]);
+  const combined = { userId: 'U-1', username: 'wali-bendahara', roles: ['BENDAHARA', 'WALI_KELAS'] };
+
+  assert.deepEqual(
+    list({ moduleKey: 'presensi.records' }, combined).records.map((item) => item.id).sort(),
+    ['R-EMP-OTHER', 'R-DINAS-OTHER', 'R-EMP-OWN', 'R-EMP-LEGACY', 'R-STU-OWN', 'R-STU-CLASS'].sort()
+  );
+  assert.deepEqual(
+    list({ moduleKey: 'presensi.requests' }, combined).records.map((item) => item.id).sort(),
+    ['Q-EMP-OWN', 'Q-STU-OWN', 'Q-STU-CLASS'].sort()
   );
 });
 
