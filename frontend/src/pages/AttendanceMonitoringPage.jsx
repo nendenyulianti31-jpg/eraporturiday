@@ -71,6 +71,7 @@ export default function AttendanceMonitoringPage() {
   const [correctionId, setCorrectionId] = useState('');
   const [correctionStatus, setCorrectionStatus] = useState('HADIR');
   const [correctionReason, setCorrectionReason] = useState('');
+  const [savingCorrection, setSavingCorrection] = useState(false);
   const [reviewNote, setReviewNote] = useState('');
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
@@ -154,6 +155,7 @@ export default function AttendanceMonitoringPage() {
 
   async function saveCorrection(event) {
     event.preventDefault();
+    if (savingCorrection) return;
     setError('');
     setMessage('');
     if (!correctionId || !correctionReason.trim()) {
@@ -165,6 +167,7 @@ export default function AttendanceMonitoringPage() {
       setError('Catatan presensi tidak ditemukan di sistem.');
       return;
     }
+    setSavingCorrection(true);
     try {
       const eventResult = await setEvents((items) => items.map((item) => String(item.id) === String(correctionId) ? {
         ...item,
@@ -185,6 +188,8 @@ export default function AttendanceMonitoringPage() {
       }
     } catch (failure) {
       setError(failure.message || 'Koreksi presensi gagal disimpan.');
+    } finally {
+      setSavingCorrection(false);
     }
   }
 
@@ -275,7 +280,7 @@ export default function AttendanceMonitoringPage() {
         <label className="mt-4 block"><span className="form-label">Catatan presensi</span><select value={correctionId} onChange={(event)=>setCorrectionId(event.target.value)} className="field-control form-select"><option value="">Pilih catatan</option>{visibleEvents.filter((item)=>item.date===date).map((item)=><option key={item.id} value={item.id}>{item.personName || item.fullName} · {item.action} · {fmtTime(item.at||item.timestamp)}</option>)}</select></label>
         <label className="mt-3 block"><span className="form-label">Status baru</span><select value={correctionStatus} onChange={(event)=>setCorrectionStatus(event.target.value)} className="field-control form-select">{['HADIR','TERLAMBAT','SAKIT','IZIN','ALPA','DISPENSASI'].map((item)=><option key={item} value={item}>{STATUS_LABELS[item]}</option>)}</select></label>
         <label className="mt-3 block"><span className="form-label">Alasan koreksi wajib</span><textarea value={correctionReason} onChange={(event)=>setCorrectionReason(event.target.value)} rows={3} className="field-control" placeholder="Contoh: bukti surat izin telah diverifikasi."/></label>
-        <button type="submit" className="button-primary mt-4 min-h-10 w-full">Simpan Koreksi</button>
+        <button type="submit" disabled={savingCorrection} className="button-primary mt-4 min-h-10 w-full">{savingCorrection ? 'Menyimpan...' : 'Simpan Koreksi'}</button>
       </form>
       <div className="rounded-2xl border border-line bg-white p-4 shadow-sm"><h2 className="text-sm font-bold text-ink">Riwayat koreksi</h2><div className="mt-3 space-y-2">{store.audit.filter((item)=>item.action==='Koreksi presensi').slice(0,12).map((item)=><div key={item.id} className="rounded-lg bg-canvas p-3"><p className="text-xs font-semibold text-ink">{item.actor || item.performedBy || item.reviewedBy}</p><p className="mt-1 text-[10px] leading-5 text-muted">{item.detail}</p><p className="mt-1 text-[10px] text-muted">{fmtTime(item.at)}</p></div>)}{!store.audit.some((item)=>item.action==='Koreksi presensi')&&<p className="py-8 text-center text-xs text-muted">Belum ada koreksi.</p>}</div></div>
     </div>}
