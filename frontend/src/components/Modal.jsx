@@ -11,7 +11,7 @@ function initialValues(fields, record = {}) {
   }, {});
 }
 
-function FieldControl({ field, value, onChange, choices = [] }) {
+function FieldControl({ field, value, onChange, choices = [], invalid = false }) {
   const configuredOptions = field.source ? choices : field.options || [];
   const options = field.name === 'roles'
     ? (() => {
@@ -34,7 +34,8 @@ function FieldControl({ field, value, onChange, choices = [] }) {
             }));
             onChange(field.multiple ? files : (files[0] || null));
           }}
-          className="field-control form-control file:mr-3 file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-brand-700"
+          className={'field-control form-control file:mr-3 file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-brand-700 ' + (invalid ? 'rz-field-invalid' : '')}
+          aria-invalid={invalid || undefined}
           aria-label={field.label}
         />
         {value && (Array.isArray(value) ? value.length > 0 : value.name) && (
@@ -47,8 +48,8 @@ function FieldControl({ field, value, onChange, choices = [] }) {
   }
   if (field.type === 'checkbox') {
     return (
-      <label className="rz-check-card modal-checkbox-control text-sm text-ink">
-        <input type="checkbox" checked={Boolean(value)} onChange={(event) => onChange(event.target.checked)} className="form-check-input h-4 w-4 rounded border-line text-brand-600 focus:ring-brand-500" />
+      <label className={'rz-check-card modal-checkbox-control text-sm text-ink' + (invalid ? ' rz-field-invalid' : '')}>
+        <input type="checkbox" checked={Boolean(value)} onChange={(event) => onChange(event.target.checked)} aria-invalid={invalid || undefined} className="form-check-input h-4 w-4 rounded border-line text-brand-600 focus:ring-brand-500" />
         {field.label}
       </label>
     );
@@ -56,12 +57,12 @@ function FieldControl({ field, value, onChange, choices = [] }) {
   if (field.type === 'multicheck') {
     const selected = Array.isArray(value) ? value : [];
     return (
-      <div className="rz-well p-3">
+      <div className={'rz-well p-3' + (invalid ? ' rz-field-invalid' : '')} role="group" aria-invalid={invalid || undefined}>
         <p className="mb-2 text-xs font-semibold text-muted">{field.label}</p>
         <div className="grid gap-2 sm:grid-cols-2">
           {options.map((option) => (
             <label key={option.value} className="rz-check-card flex items-center text-sm text-ink">
-              <input type="checkbox" checked={selected.includes(option.value)} onChange={(event) => {
+              <input type="checkbox" checked={selected.includes(option.value)} aria-invalid={invalid || undefined} onChange={(event) => {
                 onChange(event.target.checked ? [...selected, option.value] : selected.filter((item) => item !== option.value));
               }} className="form-check-input h-4 w-4 rounded border-line text-brand-600 focus:ring-brand-500" />
               {option.label}
@@ -82,14 +83,15 @@ function FieldControl({ field, value, onChange, choices = [] }) {
         onChange={(event) => onChange(event.target.value.replace(/[^0-9]/g, ''))}
         required={field.required}
         placeholder={field.placeholder || '0'}
-        className="field-control form-control"
+        className={'field-control form-control ' + (invalid ? 'rz-field-invalid' : '')}
+        aria-invalid={invalid || undefined}
         aria-label={field.label}
       />
     );
   }
   if (field.type === 'select') {
     return (
-      <select value={value ?? ''} onChange={(event) => onChange(event.target.value)} required={field.required} className="field-control form-select">
+      <select value={value ?? ''} onChange={(event) => onChange(event.target.value)} required={field.required} aria-invalid={invalid || undefined} className={'field-control form-select ' + (invalid ? 'rz-field-invalid' : '')}>
         {field.allowEmpty && <option value="">Tidak ditentukan</option>}
         {!field.allowEmpty && <option value="">Pilih {field.label.toLowerCase()}</option>}
         {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
@@ -97,7 +99,7 @@ function FieldControl({ field, value, onChange, choices = [] }) {
     );
   }
   if (field.type === 'textarea') {
-    return <textarea value={value ?? ''} onChange={(event) => onChange(event.target.value)} required={field.required} rows={3} className="field-control form-control min-h-24 resize-y" />;
+    return <textarea value={value ?? ''} onChange={(event) => onChange(event.target.value)} required={field.required} aria-invalid={invalid || undefined} rows={3} className={'field-control form-control min-h-24 resize-y ' + (invalid ? 'rz-field-invalid' : '')} />;
   }
   return (
     <input
@@ -105,9 +107,10 @@ function FieldControl({ field, value, onChange, choices = [] }) {
       value={value ?? ''}
       onChange={(event) => onChange(field.type === 'number' ? event.target.value : event.target.value)}
       required={field.required}
+      aria-invalid={invalid || undefined}
       min={field.min}
       max={field.max}
-      className="field-control form-control"
+      className={'field-control form-control ' + (invalid ? 'rz-field-invalid' : '')}
     />
   );
 }
@@ -115,6 +118,7 @@ function FieldControl({ field, value, onChange, choices = [] }) {
 export default function Modal({ title, description, fields, record, choices = {}, submitLabel = 'Simpan', onClose, onSubmit, busy = false, extra = null }) {
   const [values, setValues] = useState(() => initialValues(fields, record));
   const [formError, setFormError] = useState('');
+  const [invalidField, setInvalidField] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const panelRef = useRef(null);
   const submittingRef = useRef(false);
@@ -126,6 +130,7 @@ export default function Modal({ title, description, fields, record, choices = {}
   useEffect(() => {
     setValues(initialValues(fields, record));
     setFormError('');
+    setInvalidField('');
   }, [fieldsKey, recordKey]);
 
   useEffect(() => {
@@ -169,6 +174,7 @@ export default function Modal({ title, description, fields, record, choices = {}
     submittingRef.current = true;
     setSubmitting(true);
     setFormError('');
+    setInvalidField('');
     try {
       const missing = fields.find((field) => field.required && (
         field.type === 'file'
@@ -176,6 +182,7 @@ export default function Modal({ title, description, fields, record, choices = {}
           : !String(values[field.name] ?? '').trim()
       ));
       if (missing) {
+        setInvalidField(missing.name);
         setFormError('Lengkapi ' + missing.label + ' terlebih dahulu.');
         return;
       }
@@ -215,7 +222,9 @@ export default function Modal({ title, description, fields, record, choices = {}
                 <FieldControl
                   field={field}
                   value={values[field.name]}
-                  onChange={(nextValue) => setValues((current) => {
+                  onChange={(nextValue) => {
+                  setInvalidField((current) => current === field.name ? '' : current);
+                  setValues((current) => {
                     const next = { ...current, [field.name]: nextValue };
                     const subjectField = fields.find((item) => item.name === 'subjectId' && item.filterBy === 'classId');
                     if (subjectField && ['classId', 'academicYear', 'semester'].includes(field.name) && current[subjectField.name]) {
@@ -231,7 +240,9 @@ export default function Modal({ title, description, fields, record, choices = {}
                       if (wrongMajor || alreadyAssigned) next[subjectField.name] = '';
                     }
                     return next;
-                  })}
+                  });
+                }}
+                  invalid={invalidField === field.name}
                   choices={(() => {
                     const options = choices[field.source] || [];
                     if (!field.filterBy) return options;
@@ -248,6 +259,7 @@ export default function Modal({ title, description, fields, record, choices = {}
                     return filtered;
                   })()}
                 />
+                {invalidField === field.name && <p className="rz-field-error" role="alert">Kolom ini wajib diisi.</p>}
               </div>
             ))}
             {extra}
