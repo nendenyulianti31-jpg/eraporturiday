@@ -67,6 +67,9 @@ export default function TeacherLearningMaterialsPage() {
   const [filter, setFilter] = useState('SEMUA');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const saveSubmitLock = useRef(false);
+  const [deletingIds, setDeletingIds] = useState([]);
+  const deleteLocks = useRef(new Set());
   const [showForm, setShowForm] = useState(false);
   const [error, setError] = useState('');
   const [formError, setFormError] = useState('');
@@ -205,7 +208,7 @@ export default function TeacherLearningMaterialsPage() {
 
   async function handleSave(event) {
     event.preventDefault();
-    if (saving) return;
+    if (saveSubmitLock.current) return;
     if (!selectedAssignment) {
       setFormError('Pilih penugasan kelas dan mata pelajaran terlebih dahulu.');
       return;
@@ -218,6 +221,7 @@ export default function TeacherLearningMaterialsPage() {
       setFormError('Tenggat tugas tidak boleh di tanggal yang sudah lewat.');
       return;
     }
+    saveSubmitLock.current = true;
     setSaving(true);
     setFormError('');
     setError('');
@@ -258,16 +262,31 @@ export default function TeacherLearningMaterialsPage() {
     } catch (failure) {
       setFormError(failure.message || 'Materi/tugas belum dapat disimpan.');
     } finally {
+      saveSubmitLock.current = false;
       setSaving(false);
     }
   }
 
   async function handleDelete(item) {
-    if (!window.confirm('Hapus materi/tugas "' + item.title + '"?')) return;
-    const result = await setMaterials((items) => items.filter((entry) => entry.id !== item.id));
-    if (!result?.ok) return;
-    setNotice('Materi/tugas berhasil dihapus.');
-    setError('');
+    const itemId = String(item.id || '');
+    if (!itemId || deleteLocks.current.has(itemId)) return;
+    deleteLocks.current.add(itemId);
+    setDeletingIds((current) => [...current, itemId]);
+    try {
+      if (!window.confirm('Hapus materi/tugas "' + item.title + '"?')) return;
+      const result = await setMaterials((items) => items.filter((entry) => entry.id !== item.id));
+      if (!result?.ok) {
+        setError(result?.error || 'Materi/tugas belum berhasil dihapus.');
+        return;
+      }
+      setNotice('Materi/tugas berhasil dihapus.');
+      setError('');
+    } catch (failure) {
+      setError(failure.message || 'Materi/tugas belum berhasil dihapus.');
+    } finally {
+      deleteLocks.current.delete(itemId);
+      setDeletingIds((current) => current.filter((id) => id !== itemId));
+    }
   }
 
   function countSubmissions(itemId) {
@@ -471,7 +490,7 @@ export default function TeacherLearningMaterialsPage() {
                 <div className="flex shrink-0 items-center gap-2">
                   {item.type === 'TUGAS' && <span className="rounded-lg bg-canvas px-2.5 py-1.5 text-[11px] text-muted">{countSubmissions(item.id)} jawaban</span>}
                   <button type="button" onClick={() => beginEdit(item)} className="rounded-lg border border-line p-2 text-slate-600 hover:bg-canvas" title="Edit"><Pencil size={15}/></button>
-                  <button type="button" onClick={() => handleDelete(item)} className="rounded-lg border border-line p-2 text-red-600 hover:bg-red-50" title="Hapus"><Trash2 size={15}/></button>
+                  <button type="button" onClick={() => handleDelete(item)} disabled={deletingIds.includes(String(item.id))} className="rounded-lg border border-line p-2 text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50" title="Hapus" aria-label={deletingIds.includes(String(item.id)) ? 'Menghapus materi atau tugas' : 'Hapus'}>{deletingIds.includes(String(item.id)) ? <LoaderCircle size={15} className="animate-spin"/> : <Trash2 size={15}/>}</button>
                 </div>
               </div>
               {item.type === 'TUGAS' && countSubmissions(item.id) > 0 && (
