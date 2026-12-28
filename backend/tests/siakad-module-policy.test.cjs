@@ -818,11 +818,15 @@ test('verifikasi hanya menerima versi pengajuan terbaru dan status Menunggu Veri
   assert.match(review, /return withWriteLock_\(function \(\) \{/);
 });
 
-test('pengiriman ulang pemilik mengganti versi server dan tidak mempertahankan versi lama', () => {
+test('pengiriman ulang pemilik mengganti versi server dan melindunginya dari payload klien', () => {
   const save = extractFunction('saveSIAKADRecord_');
   assert.match(save, /record\.submittedAt = nowIso_\(\);/);
   assert.match(save, /record\.submittedAt = record\.createdAt;/);
-  assert.match(save, /const immutableRequestFields = \[[^\]]*'submittedAt'/);
+  assert.doesNotMatch(save, /const immutableRequestFields = \[[^\]]*'submittedAt'/);
+  const ownerBranch = save.indexOf("if (access.key === 'presensi.requests' && !isAdmin)");
+  const validation = save.indexOf("const immutableRequestFields =", ownerBranch);
+  assert.ok(ownerBranch >= 0 && validation > ownerBranch);
+  assert.match(save.slice(ownerBranch, validation), /record\.submittedAt = nowIso_\(\)/);
 });
 
 test('frontend mengirim versi pengajuan dan mencegah aksi pemeriksa ganda', () => {
