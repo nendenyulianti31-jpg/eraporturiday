@@ -57,13 +57,15 @@ function dateLabel(value) {
 
 function Status({ value }) {
   const tone = ['Selesai', 'Aktif', 'Diterima', 'Daftar Ulang', 'Disetujui'].includes(value)
-    ? 'bg-emerald-50 text-emerald-700'
+    ? 'success'
     : ['Perlu Tindak Lanjut', 'Menunggu Keputusan', 'Menunggu Dokumen TU', 'Persiapan', 'Menunggu Persetujuan Waka Kesiswaan', 'Perlu Revisi'].includes(value)
-      ? 'bg-amber-50 text-amber-800'
+      ? 'warning'
       : ['Ditolak', 'Tidak Diterima', 'Tidak Aktif'].includes(value)
-        ? 'bg-rose-50 text-rose-700'
-        : 'bg-blue-50 text-blue-700';
-  return <span className={'badge rz-badge-soft inline-flex max-w-full rounded-full px-2.5 py-1 text-[10px] font-semibold ' + tone}>{value}</span>;
+        ? 'danger'
+        : value === 'Cadangan'
+          ? 'info'
+          : 'neutral';
+  return <span className={'rz-status-badge rz-status-badge--' + tone}>{value || '—'}</span>;
 }
 
 function SortButton({ label, column, sort, onSort }) {
