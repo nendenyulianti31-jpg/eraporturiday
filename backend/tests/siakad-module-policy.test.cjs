@@ -1022,18 +1022,22 @@ function createAttendanceListFixture(rows, classes) {
   return new Function(
     'getSIAKADModulePolicy_', 'getAttendanceOwnerScope_', 'getRows_', 'parseSIAKADPayload_',
     'hasUnscopedKaprogModuleAccess_', 'getStudentRecordForAccount_', 'isAttendanceRecordOwnedByUser_',
-    'SIAKAD_MODULE_ACCESS',
+    'isPresensiAuditRecordVisibleToRoles_', 'SIAKAD_MODULE_ACCESS',
     extractFunction('isAttendanceRecordOwnedByUser_') +
+      extractFunction('isPresensiAuditRecordVisibleToRoles_') +
       extractFunction('listSIAKADRecords_') +
       '; return listSIAKADRecords_;'
   )(
     policy, ownerScope, getRows, (row) => JSON.parse(row.payloadJson || '{}'),
     () => false, studentForAccount, new Function(
       extractFunction('isAttendanceRecordOwnedByUser_') + '; return isAttendanceRecordOwnedByUser_;'
+    )(), new Function(
+      extractFunction('isPresensiAuditRecordVisibleToRoles_') + '; return isPresensiAuditRecordVisibleToRoles_;'
     )(),
     {
       'presensi.records': { read: roles },
-      'presensi.requests': { read: roles }
+      'presensi.requests': { read: roles },
+      'presensi.audit': { read: roles }
     }
   );
 }
@@ -1141,6 +1145,30 @@ test('Waka Kurikulum dan role administrasi mendapat cakupan baca sesuai kebijaka
   assert.equal(list({ moduleKey: 'presensi.records' }, staffTu).records.length, rows.records.length);
 });
 
+
+test('backend membatasi log audit sesuai lingkup role Waka Kurikulum dan Hubin', () => {
+  const auditRows = [
+    { id: 'A-EMP', action: 'Koreksi presensi', target: 'GURU', personType: 'GURU', detail: 'SAKIT → HADIR' },
+    { id: 'A-STUDENT', action: 'Koreksi presensi', target: 'SISWA', personType: 'SISWA', detail: 'ALPA → HADIR' },
+    { id: 'A-PKL', action: 'Koreksi presensi', target: 'PKL', personType: 'SISWA', detail: 'IZIN → HADIR' },
+    { id: 'A-STAFF-REQUEST', action: 'Verifikasi pengajuan presensi', target: 'GURU', personType: 'PEGAWAI', type: 'Izin', detail: 'Pegawai · Izin · Disetujui' },
+    { id: 'A-PKL-REQUEST', action: 'Verifikasi pengajuan presensi', target: 'PKL', personType: 'SISWA', type: 'Verifikasi PKL', detail: 'Siswa · Verifikasi PKL · Disetujui' },
+    { id: 'A-PIKET', action: 'Perubahan jadwal', target: 'SISWA', detail: 'Penugasan Guru Piket harian' }
+  ].map((record) => ({
+    moduleKey: 'presensi.audit',
+    recordId: 'presensi.audit::' + record.id,
+    payloadJson: JSON.stringify(record)
+  }));
+  const list = createAttendanceListFixture(auditRows, []);
+  const ids = (roles) => list({ moduleKey: 'presensi.audit' }, { roles }).records.map((item) => item.id).sort();
+
+  assert.deepEqual(ids(['WAKA_KURIKULUM']), ['A-EMP', 'A-PIKET', 'A-STAFF-REQUEST'].sort());
+  assert.deepEqual(ids(['WAKASEK_HUBIN']), ['A-PKL', 'A-PKL-REQUEST'].sort());
+  assert.deepEqual(ids(['WAKA_KURIKULUM', 'WAKASEK_HUBIN']),
+    ['A-EMP', 'A-PIKET', 'A-STAFF-REQUEST', 'A-PKL', 'A-PKL-REQUEST'].sort());
+  assert.deepEqual(ids(['WAKA_KESISWAAN']), auditRows.map((row) => JSON.parse(row.payloadJson).id).sort());
+  assert.deepEqual(ids(['STAF_TU']), auditRows.map((row) => JSON.parse(row.payloadJson).id).sort());
+});
 
 test('koreksi riwayat presensi selalu dibatasi untuk Waka Kurikulum termasuk akun multi-role Admin', () => {
   const save = extractFunction('saveSIAKADRecord_');
