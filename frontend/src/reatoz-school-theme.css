@@ -1720,3 +1720,17 @@ table button:disabled {
     padding-inline: 12px;
   }
 }
+
+
+/* Modal close controls remain easy to reach on phones without changing desktop sizing. */
+@media (max-width: 640px) {
+  .modal-header > .icon-button,
+  .spmb-form-header > .icon-button,
+  .rz-shared-modal-close,
+  .confirm-action-close {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+  }
+}
