@@ -3767,18 +3767,33 @@ function reviewPresensiRequest_(data, user) {
     writeRecord_('DataSIAKAD', row._rowNumber, Object.assign({}, row, {
       payloadJson: JSON.stringify(request), updatedAt: nowIso_(), updatedBy: user.userId
     }));
+    const auditId = makeId_();
     try {
       appendRecords_('DataSIAKAD', [{
-        recordId: 'presensi.audit::' + makeId_(), moduleKey: 'presensi.audit',
+        recordId: 'presensi.audit::' + auditId, moduleKey: 'presensi.audit',
         payloadJson: JSON.stringify({
-          id: makeId_(), action: 'Verifikasi pengajuan presensi', requestId: requestId,
+          id: auditId, action: 'Verifikasi pengajuan presensi', requestId: requestId,
           status: nextStatus, performedBy: user.fullName || user.username,
           date: Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd'),
           detail: request.personName + ' · ' + request.type + ' · ' + nextStatus
         }),
         createdAt: nowIso_(), createdBy: user.userId, updatedAt: nowIso_(), updatedBy: user.userId
       }]);
-    } catch (error) { console.warn('Audit verifikasi pengajuan presensi gagal ditulis: ' + error.message); }
+    } catch (auditError) {
+      // Do not report a decision as successful without its permanent audit row.
+      // Restore the original request payload and metadata before returning failure.
+      try {
+        writeRecord_('DataSIAKAD', row._rowNumber, Object.assign({}, row, {
+          payloadJson: String(row.payloadJson || '{}'),
+          updatedAt: String(row.updatedAt || ''),
+          updatedBy: String(row.updatedBy || '')
+        }));
+      } catch (rollbackError) {
+        console.error('Gagal menulis audit dan gagal memulihkan status pengajuan presensi. Perlu pemeriksaan operator.');
+        throw apiError_('AUDIT_ROLLBACK_FAILED', 'Audit verifikasi gagal dan status pengajuan belum dapat dipastikan. Hubungi operator sebelum mengulangi tindakan.');
+      }
+      throw apiError_('AUDIT_LOG_FAILED', 'Keputusan tidak disimpan karena jejak audit gagal ditulis. Silakan ulangi.');
+    }
     return { id: requestId, request: request };
   });
 }
