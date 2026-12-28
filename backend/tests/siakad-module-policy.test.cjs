@@ -724,7 +724,7 @@ function createPresensiRequestSaveHarness(initialRows, actor, studentProfile) {
     'isPklPartnerReferenced_', 'isPklPlacementReferencedByAttendance_',
     'isPklPlacementReferencedByMonitoring_', 'isPklSiteReferencedByAttendance_',
     'recoverPresensiCorrectionAuditFailure_', 'staffTuFindStudentDocumentArchiveRows_',
-    'validateAdminPresensiQrSession_', 'validatePklSiteRecord_', 'withWriteLock_',
+    'validateAdminPresensiQrSession_', 'validatePklSiteRecord_',
     extractFunction('saveSIAKADRecord_') + '; return saveSIAKADRecord_;'
   )(
     (moduleKey, user, permission) => {
@@ -740,7 +740,7 @@ function createPresensiRequestSaveHarness(initialRows, actor, studentProfile) {
     (value) => Boolean(value), (value) => Array.isArray(value) ? value : JSON.parse(value || '[]'),
     noOp, noOp, () => null, () => null, () => null, () => [],
     () => false, () => false, () => false, () => false, () => false, () => false,
-    () => false, () => false, noOp, () => [], noOp, noOp, noOp, noOp
+    () => false, () => false, noOp, () => [], noOp, noOp, noOp
   );
   return {
     rows,
