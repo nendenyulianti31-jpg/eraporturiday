@@ -1518,3 +1518,12 @@ table button:disabled {
   border-color: var(--bs-border-color);
 }
 
+/* Long status labels may wrap on phones without widening table columns. */
+@media (max-width: 640px) {
+  .rz-status-badge {
+    white-space: normal;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+}
+
