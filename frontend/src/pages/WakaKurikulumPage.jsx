@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import Modal from '../components/Modal.jsx';
 import AcademicCalendar from '../components/AcademicCalendar.jsx';
@@ -92,6 +92,10 @@ export default function WakaKurikulumPage() {
   const [staffQrAction, setStaffQrAction] = useState('MASUK');
   const [staffQrSession, setStaffQrSession] = useState(null);
   const [staffQrSaving, setStaffQrSaving] = useState(false);
+  const staffQrSavingLock = useRef(false);
+  const attendanceRulesSavingLock = useRef(false);
+  const [attendanceRulesSaving, setAttendanceRulesSaving] = useState(false);
+  const scheduleSavingLock = useRef(false);
   const [staffQrNow, setStaffQrNow] = useState(Date.now());
   const selected = useMemo(() => MODULES.find((item) => item.id === activeModule), [activeModule]);
   const { token, user } = useAuth();
@@ -226,7 +230,7 @@ export default function WakaKurikulumPage() {
   }
 
   async function startStaffQrSession() {
-    if (staffQrSaving || staffQrSession) return;
+    if (staffQrSavingLock.current || staffQrSession) return;
     const bytes = new Uint8Array(16);
     if (!globalThis.crypto?.getRandomValues) {
       notify('Perangkat tidak mendukung pembuat kunci QR yang aman.');
@@ -241,6 +245,7 @@ export default function WakaKurikulumPage() {
       expiresAt: Date.now() + (2 * 60 * 60 * 1000),
       createdBy: user?.userId || ''
     };
+    staffQrSavingLock.current = true;
     setStaffQrSaving(true);
     try {
       await api.siakadRecordsSave('presensi.sessions', session, token);
@@ -250,12 +255,14 @@ export default function WakaKurikulumPage() {
     } catch (error) {
       notify(error.message || 'Sesi QR gagal disimpan.');
     } finally {
+      staffQrSavingLock.current = false;
       setStaffQrSaving(false);
     }
   }
 
   async function endStaffQrSession() {
-    if (!staffQrSession || staffQrSaving) return;
+    if (!staffQrSession || staffQrSavingLock.current) return;
+    staffQrSavingLock.current = true;
     setStaffQrSaving(true);
     try {
       await api.siakadRecordsSave('presensi.sessions', { ...staffQrSession, status: 'DITUTUP', closedAt: new Date().toISOString() }, token);
@@ -264,6 +271,7 @@ export default function WakaKurikulumPage() {
     } catch (error) {
       notify(error.message || 'Sesi QR belum dapat ditutup.');
     } finally {
+      staffQrSavingLock.current = false;
       setStaffQrSaving(false);
     }
   }
@@ -301,6 +309,7 @@ export default function WakaKurikulumPage() {
   }
 
   async function saveScheduleValues(values, editingId = null) {
+    if (scheduleSavingLock.current) return 'Jadwal sedang disimpan.';
     const clean = Object.fromEntries(Object.entries(values).map(([key, value]) => [key, String(value ?? '').trim()]));
     if (!clean.assignmentId || !clean.room || !clean.day || !clean.start || !clean.end) {
       return 'Pilih penugasan guru dan lengkapi hari, waktu, serta ruang.';
@@ -308,6 +317,7 @@ export default function WakaKurikulumPage() {
     if (timeMinutes(clean.end) <= timeMinutes(clean.start)) return 'Jam selesai harus lebih besar daripada jam mulai.';
     const assignment = scheduleAssignments.find((entry) => entry.assignmentId === clean.assignmentId);
     if (!assignment) return 'Penugasan tidak ditemukan. Muat ulang data jadwal.';
+    scheduleSavingLock.current = true;
     setScheduleSaving(true);
     try {
       const result = await api.saveTeachingSchedule({
@@ -331,6 +341,7 @@ export default function WakaKurikulumPage() {
     } catch (error) {
       return error.message || 'Jadwal gagal disimpan.';
     } finally {
+      scheduleSavingLock.current = false;
       setScheduleSaving(false);
     }
   }
@@ -464,6 +475,7 @@ export default function WakaKurikulumPage() {
 
   async function saveAttendanceRuleForm(event) {
     event.preventDefault();
+    if (attendanceRulesSavingLock.current) return;
     const clean = {
       schoolStartTime: attendanceRules.schoolStartTime,
       lateToleranceMinutes: Number(attendanceRules.lateToleranceMinutes),
@@ -478,9 +490,16 @@ export default function WakaKurikulumPage() {
       notify('Periksa kembali angka toleransi, akurasi GPS, dan radius lokasi.');
       return;
     }
-    const result = await setAttendanceRules({ ...clean, qrRotationSeconds: 15 });
-    if (!result?.ok) return;
-    notify('Aturan presensi berhasil disimpan.');
+    attendanceRulesSavingLock.current = true;
+    setAttendanceRulesSaving(true);
+    try {
+      const result = await setAttendanceRules({ ...clean, qrRotationSeconds: 15 });
+      if (!result?.ok) return;
+      notify('Aturan presensi berhasil disimpan.');
+    } finally {
+      attendanceRulesSavingLock.current = false;
+      setAttendanceRulesSaving(false);
+    }
   }
 
   function renderAttendanceRules() {
@@ -497,7 +516,7 @@ export default function WakaKurikulumPage() {
         </div>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
           <p className="max-w-xl text-[10px] leading-5 text-muted">Penentuan terlambat: waktu scan melewati jam masuk ditambah toleransi. Contoh 07.00 + toleransi 10 menit, status terlambat mulai 07.11.</p>
-          <button type="submit" className="button-primary min-h-10">Simpan Aturan</button>
+          <button type="submit" disabled={attendanceRulesSaving} className="button-primary min-h-10 disabled:opacity-50">{attendanceRulesSaving ? 'Menyimpan…' : 'Simpan Aturan'}</button>
         </div>
         <p className="mt-3 rounded-lg bg-amber-50 p-3 text-[10px] leading-5 text-amber-800">Aturan presensi disimpan pada sistem dan digunakan lintas perangkat.</p>
       </form>
