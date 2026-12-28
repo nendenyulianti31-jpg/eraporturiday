@@ -1357,10 +1357,10 @@ test('riwayat pengajuan umum multi-role mengikuti identitas Ajukan sebagai dan m
 });
 
 test('form Verifikasi PKL memiliki alasan, tanggal, dan lampiran terpisah dari izin biasa', () => {
-  assert.match(employeeAttendancePageSource, /const pklRequestDateFrom =/);
-  assert.match(employeeAttendancePageSource, /const pklRequestDateTo =/);
-  assert.match(employeeAttendancePageSource, /const pklRequestReason =/);
-  assert.match(employeeAttendancePageSource, /const pklRequestAttachment =/);
+  assert.match(employeeAttendancePageSource, /\\[pklRequestDateFrom, setPklRequestDateFrom\\] = useState/);
+  assert.match(employeeAttendancePageSource, /\\[pklRequestDateTo, setPklRequestDateTo\\] = useState/);
+  assert.match(employeeAttendancePageSource, /\\[pklRequestReason, setPklRequestReason\\] = useState/);
+  assert.match(employeeAttendancePageSource, /\\[pklRequestAttachment, setPklRequestAttachment\\] = useState/);
   assert.match(employeeAttendancePageSource, /const selectedReason = isPklVerification \? pklRequestReason : requestReason/);
   const pklSectionStart = employeeAttendancePageSource.indexOf('<h2 className="text-sm font-bold text-ink">Verifikasi PKL</h2>');
   const pklSectionEnd = employeeAttendancePageSource.indexOf('</section>', pklSectionStart);
