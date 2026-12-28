@@ -1176,7 +1176,8 @@ test('Waka Kurikulum tidak menerima pengajuan dengan identitas ambigu atau tidak
     { id: 'Q-LEGACY-EMP', personType: '', target: 'GURU', type: 'Izin' },
     { id: 'Q-LEGACY-STUDENT', personType: '', target: 'SISWA', type: 'Izin' },
     { id: 'Q-AMBIGUOUS', personType: '', target: '', type: 'Izin' },
-    { id: 'Q-INVALID-TYPE', personType: 'MYSTERY', target: '', type: 'Izin' }
+    { id: 'Q-INVALID-TYPE', personType: 'MYSTERY', target: 'GURU', type: 'Izin' },
+    { id: 'Q-MISMATCH-STUDENT', personType: 'SISWA', target: 'DINAS', type: 'Izin' }
   ].map((record) => ({
     moduleKey: 'presensi.requests',
     recordId: 'presensi.requests::' + record.id,
