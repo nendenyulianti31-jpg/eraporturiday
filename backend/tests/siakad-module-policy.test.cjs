@@ -1334,3 +1334,39 @@ test('riwayat pengajuan umum mengikuti identitas pengajuan, sedangkan PKL selalu
   assert.match(employeeAttendancePageSource, /myPklRequests(?:\.slice\(0,5\))?\.map\(/);
   assert.match(employeeAttendancePageSource, /!myPklRequests\.length/);
 });
+
+
+test('riwayat pengajuan umum multi-role mengikuti identitas Ajukan sebagai dan menolak legacy ambigu', () => {
+  const filter = new Function(
+    extractEmployeeAttendanceFunction('filterAttendanceRequestsForIdentity') +
+    '; return filterAttendanceRequestsForIdentity;'
+  )();
+  const user = { userId: 'U-7', username: 'multi' };
+  const student = { studentId: 'S-7', nis: '1007' };
+  const rows = [
+    { id: 'S-OWN', personType: 'SISWA', personId: 'S-7', username: 'multi' },
+    { id: 'S-LEGACY', personType: 'SISWA', username: 'multi' },
+    { id: 'E-OWN', personType: 'PEGAWAI', personId: 'U-7', username: 'multi' },
+    { id: 'E-LEGACY', personType: 'PEGAWAI', username: 'multi' },
+    { id: 'OTHER', personType: 'SISWA', personId: 'S-8', username: 'multi' },
+    { id: 'AMBIGUOUS', username: 'multi' }
+  ];
+  assert.deepEqual(filter(rows, 'SISWA', user, student, true).map((item) => item.id), ['S-OWN', 'S-LEGACY']);
+  assert.deepEqual(filter(rows, 'PEGAWAI', user, student, true).map((item) => item.id), ['E-OWN', 'E-LEGACY']);
+  assert.deepEqual(filter(rows, 'SISWA', user, student, false).map((item) => item.id), ['S-OWN', 'S-LEGACY', 'AMBIGUOUS']);
+});
+
+test('form Verifikasi PKL memiliki alasan, tanggal, dan lampiran terpisah dari izin biasa', () => {
+  assert.match(employeeAttendancePageSource, /const pklRequestDateFrom =/);
+  assert.match(employeeAttendancePageSource, /const pklRequestDateTo =/);
+  assert.match(employeeAttendancePageSource, /const pklRequestReason =/);
+  assert.match(employeeAttendancePageSource, /const pklRequestAttachment =/);
+  assert.match(employeeAttendancePageSource, /const selectedReason = isPklVerification \? pklRequestReason : requestReason/);
+  const pklSectionStart = employeeAttendancePageSource.indexOf('<h2 className="text-sm font-bold text-ink">Verifikasi PKL</h2>');
+  const pklSectionEnd = employeeAttendancePageSource.indexOf('</section>', pklSectionStart);
+  const pklSection = employeeAttendancePageSource.slice(pklSectionStart, pklSectionEnd);
+  assert.match(pklSection, /value=\{pklRequestReason\}/);
+  assert.doesNotMatch(pklSection, /value=\{requestReason\}/);
+  assert.match(pklSection, /setPklRequestDateFrom/);
+  assert.match(pklSection, /setPklRequestDateTo/);
+});
