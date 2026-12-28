@@ -6,6 +6,17 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const source = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+const attendancePageSource = fs.readFileSync(
+  path.join(__dirname, '..', '..', 'frontend', 'src', 'pages', 'AttendanceMonitoringPage.jsx'),
+  'utf8'
+);
+
+function extractFrontendFunction(name) {
+  const start = attendancePageSource.indexOf('function ' + name + '(');
+  assert.notEqual(start, -1, 'Missing frontend helper: ' + name);
+  const end = attendancePageSource.indexOf('\nfunction ', start + 10);
+  return attendancePageSource.slice(start, end === -1 ? attendancePageSource.length : end);
+}
 
 function extractFunction(name) {
   const start = source.indexOf('function ' + name + '(');
@@ -972,6 +983,52 @@ test('koreksi berulang memakai status terkini dari sheet dan menolak submit kore
   assert.match(save, /if \(String\(previousAttendance\.status \|\| ''\)\.trim\(\)\.toUpperCase\(\) === record\.status\)\s*\{\s*throw apiError_\('CONFLICT'/);
   assert.match(save, /record\.previousStatus = String\(previousAttendance\.status \|\| ''\)/);
   assert.match(save, /return withWriteLock_\(function \(\) \{[\s\S]*?const previousAttendance = parseSIAKADPayload_\(existing\)/);
+});
+
+
+test('audit role Waka Kurikulum dan Hubin membaca jenis orang dan target, bukan hanya teks detail', () => {
+  const filter = new Function(
+    extractFrontendFunction('filterVisibleAttendanceAudit') + '; return filterVisibleAttendanceAudit;'
+  )();
+  const rows = [
+    { id: 'A-EMP', action: 'Koreksi presensi', target: 'GURU', personType: 'GURU', detail: 'SAKIT → HADIR' },
+    { id: 'A-STUDENT', action: 'Koreksi presensi', target: 'SISWA', personType: 'SISWA', detail: 'ALPA → HADIR' },
+    { id: 'A-PKL', action: 'Koreksi presensi', target: 'PKL', personType: 'SISWA', detail: 'IZIN → HADIR' },
+    { id: 'A-STAFF-REQUEST', action: 'Verifikasi pengajuan presensi', target: 'GURU', personType: 'PEGAWAI', type: 'Izin', detail: 'Dewi · Izin · Disetujui' },
+    { id: 'A-PKL-REQUEST', action: 'Verifikasi pengajuan presensi', target: 'PKL', personType: 'SISWA', type: 'Verifikasi PKL', detail: 'Rina · Verifikasi PKL · Disetujui' },
+    { id: 'A-PIKET', action: 'Perubahan jadwal', target: 'SISWA', detail: 'Penugasan Guru Piket harian' }
+  ];
+
+  assert.deepEqual(filter(rows, ['WAKA_KURIKULUM']).map((item) => item.id).sort(),
+    ['A-EMP', 'A-PIKET', 'A-STAFF-REQUEST'].sort());
+  assert.deepEqual(filter(rows, ['WAKASEK_HUBIN']).map((item) => item.id).sort(),
+    ['A-PKL', 'A-PKL-REQUEST'].sort());
+  assert.deepEqual(filter(rows, ['WAKA_KURIKULUM', 'WAKASEK_HUBIN']).map((item) => item.id).sort(),
+    ['A-EMP', 'A-PIKET', 'A-STAFF-REQUEST', 'A-PKL', 'A-PKL-REQUEST'].sort());
+});
+
+test('Staf TU dapat melihat rekap presensi yang memang diizinkan oleh backend', () => {
+  const filter = new Function(
+    extractFrontendFunction('filterVisibleAttendanceEvents') + '; return filterVisibleAttendanceEvents;'
+  )();
+  const rows = [{ id: 'E1', personType: 'SISWA', target: 'SISWA' }, { id: 'E2', personType: 'GURU', target: 'GURU' }];
+  assert.deepEqual(filter(rows, ['STAF_TU']), rows);
+  assert.deepEqual(filter(rows, ['KEPALA_TU']), rows);
+  assert.deepEqual(filter(rows, ['WAKA_KURIKULUM']), rows);
+});
+
+test('audit verifikasi pengajuan menyimpan metadata pemilik untuk penyaringan role', () => {
+  const review = extractFunction('reviewPresensiRequest_');
+  assert.match(review, /personType: String\(request\.personType \|\| ''\)\.trim\(\)\.toUpperCase\(\)/);
+  assert.match(review, /target: String\(request\.type \|\| ''\) === 'Verifikasi PKL'[\s\S]*?'PKL'[\s\S]*?'GURU' : 'SISWA'/);
+  assert.match(review, /type: String\(request\.type \|\| ''\)/);
+  const save = extractFunction('saveSIAKADRecord_');
+  assert.match(save, /personType: String\(record\.personType \|\| ''\)\.trim\(\)\.toUpperCase\(\)/);
+});
+
+test('tampilan audit memakai fallback nama pemeriksa dan waktu untuk audit koreksi baru', () => {
+  assert.match(attendancePageSource, /item\.actor \|\| item\.performedBy \|\| item\.actorUserId/);
+  assert.match(attendancePageSource, /fmtTime\(item\.at \|\| item\.createdAt\)/);
 });
 
 test('layar koreksi tidak mengirim perubahan riwayat dan audit melalui dua permintaan terpisah', () => {
