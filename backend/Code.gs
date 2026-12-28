@@ -5120,7 +5120,7 @@ function saveSIAKADRecord_(data, user) {
         record.attachment = null;
       }
     }
-    if (access.key === 'presensi.records' && !isAdmin) {
+    if (access.key === 'presensi.records') {
       // Staf TU mencatat kehadiran melalui endpoint presensi.manual.submit,
       // bukan dengan mengubah payload riwayat melalui CRUD generik.
       if (roles.indexOf('WAKA_KURIKULUM') === -1) {
@@ -5164,7 +5164,7 @@ function saveSIAKADRecord_(data, user) {
         createdAt: record.correctedAt
       };
     }
-    if (access.key === 'presensi.audit' && !isAdmin) {
+    if (access.key === 'presensi.audit') {
       throw apiError_('FORBIDDEN', 'Jejak audit koreksi dibuat otomatis bersama penyimpanan riwayat presensi dan tidak dapat dikirim terpisah.');
     }
     if (access.key === 'presensi.requests' && !isAdmin) {
