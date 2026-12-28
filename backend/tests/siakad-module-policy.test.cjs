@@ -1087,7 +1087,7 @@ function createHomeroomDashboardFixture(dataRows, classes, completeness) {
   const rowsBySheet = dataRows || {};
   return new Function(
     'getActiveTerm_', 'getHomeroomClassRecords_', 'getGradeCompleteness_',
-    'getRows_', 'roundNumber_',
+    'getRows_', 'roundNumber_', 'toBoolean_',
     extractFunction('isHomeroomRecordForCurrentStudent_') +
       extractFunction('getHomeroomDashboard_') +
       '; return getHomeroomDashboard_;'
@@ -1099,7 +1099,8 @@ function createHomeroomDashboardFixture(dataRows, classes, completeness) {
     (value, decimals) => {
       const factor = Math.pow(10, decimals);
       return Math.round((value + Number.EPSILON) * factor) / factor;
-    }
+    },
+    (value) => value === true || String(value).toLowerCase() === 'true' || String(value) === '1'
   );
 }
 
