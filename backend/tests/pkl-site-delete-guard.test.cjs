@@ -588,3 +588,26 @@ test('PKL account binding matches NIS case-insensitively and supports stable stu
   assert.equal(resolve({ studentId: 'student-2' }).studentId, 'student-2');
   assert.equal(resolve({ username: 'unknown' }), null);
 });
+
+
+test('DUDI partner save rejects duplicate names case-insensitively but permits its own record', () => {
+  const partners = [
+    { id: 'partner-1', name: 'PT Industri Jaya' },
+    { id: 'partner-2', name: 'CV Mitra Teknik' }
+  ];
+  const hasDuplicate = new Function(
+    'getPresensiModuleRows_',
+    extractFunction('hasDuplicatePklPartnerName_') + '; return hasDuplicatePklPartnerName_;'
+  )((key) => key === 'hubin.partners' ? partners : []);
+  assert.equal(hasDuplicate(' pt industri jaya ', ''), true);
+  assert.equal(hasDuplicate('PT INDUSTRI JAYA', 'partner-1'), false);
+  assert.equal(hasDuplicate('cv mitra teknik', 'partner-1'), true);
+  assert.equal(hasDuplicate('Mitra Baru', ''), false);
+  assert.equal(hasDuplicate('', ''), false);
+
+  const start = source.indexOf("if (access.key === 'hubin.partners') {", source.indexOf('function saveSIAKADRecord_('));
+  const end = source.indexOf("\n    if (access.key === 'hubin.placements')", start);
+  const validation = source.slice(start, end);
+  assert.match(validation, /hasDuplicatePklPartnerName_\(record\.name, record\.id\)/);
+  assert.match(validation, /Nama mitra DUDI sudah terdaftar/);
+});
