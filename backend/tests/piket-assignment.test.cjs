@@ -180,7 +180,7 @@ test('active Guru Piket assignment is recognized using username, userId, and dat
   assert.equal(fixture.hasActivePiketAssignment('guru.piket', at), false);
 });
 
-test('student QR accepts a valid session created by an actively assigned Guru Piket', () => {
+test('student QR accepts only server-signed current tokens for an actively assigned Guru Piket', () => {
   const fixture = createPiketFixture();
   const lookup = createSessionLookup(fixture);
 
@@ -188,6 +188,18 @@ test('student QR accepts a valid session created by an actively assigned Guru Pi
 
   assert.equal(resolved.id, 'session-1');
   assert.equal(resolved.createdBy, 'teacher-17');
+  assert.throws(
+    () => lookup.findActivePresensiSession({ ...lookup.payload, signature: 'forged-signature' }),
+    (error) => error && error.code === 'INVALID_QR'
+  );
+  assert.throws(
+    () => lookup.findActivePresensiSession({ ...lookup.payload, signature: '' }),
+    (error) => error && error.code === 'INVALID_QR'
+  );
+  assert.throws(
+    () => lookup.findActivePresensiSession({ ...lookup.payload, slot: lookup.payload.slot - 1 }),
+    (error) => error && error.code === 'INVALID_QR'
+  );
 });
 
 test('student QR rejects a session when its creator no longer has active piket duty', () => {
