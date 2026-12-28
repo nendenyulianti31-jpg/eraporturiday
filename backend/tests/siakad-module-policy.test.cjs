@@ -1135,6 +1135,25 @@ test('daftar modul Kaprog dibatasi pada semua Program Keahlian aktif yang diteta
   );
 });
 
+
+test('Kaprog create dan update tetap memeriksa program baru serta program asli yang sedang diubah', () => {
+  const save = extractFunction('saveSIAKADRecord_');
+  assert.match(save, /const kaprogWritableModules = \['hubin\.placements', 'hubin\.proposals'\]/);
+  assert.match(save, /allowedCodes\.indexOf\(String\(record\.program \|\| ''\)\.trim\(\)\.toUpperCase\(\)\) === -1/);
+  assert.match(save, /const previousProgram = String\(parseSIAKADPayload_\(existing\)\.program \|\| ''\)\.trim\(\)\.toUpperCase\(\)/);
+  assert.match(save, /allowedCodes\.indexOf\(previousProgram\) === -1/);
+  for (const moduleKey of [
+    'kaprog.workshopAssets', 'kaprog.procurements', 'kaprog.sops',
+    'kaprog.maintenance', 'kaprog.orders', 'hubin.placements', 'hubin.proposals'
+  ]) {
+    assert.throws(
+      () => check(moduleKey, { roles: ['KAPROG'] }, 'delete'),
+      (error) => error && error.code === 'FORBIDDEN',
+      moduleKey + ' tidak memberikan hak hapus kepada Kaprog'
+    );
+  }
+});
+
 test('kombinasi role Guru Mapel tidak memperlebar cakupan Kaprog ke jurusan lain', () => {
   const majors = [
     { jurusanId: 'J-RPL', code: 'RPL', isActive: true },
