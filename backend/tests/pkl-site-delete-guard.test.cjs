@@ -627,7 +627,7 @@ test('PKL geofence radius enforcement matches the site configuration limits', ()
 });
 
 
-test('dynamic QR signature binds session identity, target, action, nonce and 15-second slot', () => {
+test('dynamic QR signature binds session identity, target, action, nonce, expiry and 15-second slot', () => {
   const helpers = [
     'buildPresensiQrSignatureMessage_',
     'createPresensiQrSignature_',
@@ -642,7 +642,7 @@ test('dynamic QR signature binds session identity, target, action, nonce and 15-
     base64EncodeWebSafe: (value) => String(value)
   }, () => 'test-secret');
   const session = {
-    id: 'session-1', nonce: 'a'.repeat(32), target: 'SISWA', action: 'MASUK'
+    id: 'session-1', nonce: 'a'.repeat(32), target: 'SISWA', action: 'MASUK', expiresAt: 1800000000000
   };
   const payload = {
     slot: 12345,
@@ -654,6 +654,7 @@ test('dynamic QR signature binds session identity, target, action, nonce and 15-
     ...payload, signature: functions.createPresensiQrSignature_({ ...session, nonce: 'b'.repeat(32) }, 12345)
   }), false);
   assert.equal(functions.isPresensiQrSignatureValid_({ ...session, target: 'GURU' }, payload), false);
+  assert.equal(functions.isPresensiQrSignatureValid_({ ...session, expiresAt: session.expiresAt + 60000 }, payload), false);
   assert.equal(functions.isPresensiQrSignatureValid_(session, { slot: 12345 }), false);
 });
 
@@ -669,6 +670,16 @@ test('QR scan endpoint requires a server signature and token issuance checks ses
   const issuer = source.slice(issueStart, issueEnd === -1 ? source.length : issueEnd);
   assert.match(issuer, /session\.createdBy/);
   assert.match(issuer, /canManageAll/);
-  assert.match(issuer, /hasActivePiketAssignment_/);
+  assert.match(issuer, /isPresensiQrSessionCreatorAllowed_\(session\)/);
   assert.match(issuer, /Math\.floor\(Date\.now\(\) \/ 15000\)/);
+});
+
+
+test('QR scan rejects missing or expired session expiry and rechecks creator authorization', () => {
+  const find = extractFunction('findActivePresensiSession_');
+  assert.match(find, /!Number\.isFinite\(expiresAt\) \|\| expiresAt <= 0 \|\| Date\.now\(\) >= expiresAt/);
+  assert.match(find, /isPresensiQrSessionCreatorAllowed_\(session\)/);
+  const save = extractFunction('savePresensiRecord_');
+  assert.match(save, /const matchingSessions = getPresensiModuleRows_\('presensi\.sessions'\)/);
+  assert.match(save, /matchingSessions\.length !== 1/);
 });
