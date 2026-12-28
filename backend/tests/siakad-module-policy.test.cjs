@@ -2465,3 +2465,43 @@ test('pratinjau portal siswa hanya dapat dipanggil Admin; akun Siswa selalu mema
   assert.doesNotMatch(selfPortal, /data\.studentId/);
 });
 
+test('presensi QR mandiri tidak dapat memilih siswa atau pegawai lain', () => {
+  const attendancePerson = extractFunction('getAttendancePerson_');
+  assert.match(attendancePerson, /const mayManageOthers = !selfOnly/);
+  assert.match(attendancePerson, /if \(!data\.personId \|\| String\(data\.personId\) === String\(student\.studentId\)\)/);
+  assert.match(attendancePerson, /Akun siswa hanya dapat mengisi presensi dirinya sendiri/);
+  const qrSubmit = extractFunction('submitPresensiQr_');
+  assert.match(qrSubmit, /getAttendancePerson_\(data, user, target, true\)/);
+  assert.match(qrSubmit, /if \(target === 'PKL'\) throw apiError_\('USE_PKL_CHECKIN'/);
+});
+
+test('presensi PKL hanya untuk identitas akun siswa kelas XII', () => {
+  const selfPkl = extractFunction('getSelfPklStudent_');
+  assert.match(selfPkl, /roles\.indexOf\('SISWA'\) === -1 \|\| roles\.indexOf\('ADMIN'\) !== -1/);
+  assert.match(selfPkl, /getStudentRecordForAccount_\(user\)/);
+  assert.match(selfPkl, /data\.personId && String\(data\.personId\) !== String\(student\.studentId\)/);
+  assert.match(selfPkl, /isGradeTwelveStudent_\(\{ classId: student\.classId \}\)/);
+});
+
+test('unggahan selfie PKL harus dimiliki akun dan identitas siswa yang sama serta masih berlaku', () => {
+  const upload = extractFunction('uploadPresensiSelfie_');
+  const submit = extractFunction('submitPklPresensi_');
+  assert.match(upload, /getSelfPklStudent_\(data, user\)/);
+  assert.match(upload, /TH_PRESENSI_PKL_SELFIE\|user=' \+ String\(user\.userId\) \+ '\|person=' \+ String\(student\.studentId\)/);
+  assert.match(submit, /getSelfPklStudent_\(data, user\)/);
+  assert.match(submit, /getActivePklPlacementsForNis_\(studentNis\)/);
+  assert.match(submit, /assignedCompany !== String\(site\.name \|\| ''\)\.trim\(\)\.toLowerCase\(\)/);
+  assert.match(submit, /expectedDescription = 'TH_PRESENSI_PKL_SELFIE\|user='/);
+  assert.match(submit, /selfieAgeMs > 30 \* 60 \* 1000/);
+  assert.match(submit, /hasPklAttendanceForDate_\(/);
+});
+
+test('daftar presensi siswa dibatasi ke identitas sesi, bukan personId dari browser', () => {
+  const owner = extractFunction('getAttendanceOwnerScope_');
+  const owned = extractFunction('isAttendanceRecordOwnedByUser_');
+  assert.match(owner, /getStudentRecordForAccount_\(user\)/);
+  assert.match(owned, /personType === 'SISWA'.*owner\.studentId.*personId === owner\.studentId/);
+  const listing = extractFunction('listSIAKADRecords_');
+  assert.match(listing, /isAttendanceRecordOwnedByUser_\(record, attendanceOwnerScope\)/);
+});
+
