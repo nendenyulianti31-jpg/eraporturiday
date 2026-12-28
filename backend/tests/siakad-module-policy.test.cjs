@@ -695,6 +695,17 @@ test('pemilik pengajuan tidak dapat mengubah identitas, status, atau metadata ke
   assert.match(save, /const immutableRequestFields = \['personType', 'personId', 'personName', 'nis', 'classId', 'className', 'type', 'date', 'dateFrom', 'dateTo', 'createdAt', 'submittedAt', 'createdBy'\]/);
 });
 
+test('verifikasi pengajuan harus mempunyai audit record yang konsisten dan membatalkan status bila audit gagal', () => {
+  const review = extractFunction('reviewPresensiRequest_');
+  assert.match(review, /const auditId = makeId_\(\)/);
+  assert.match(review, /recordId: 'presensi\.audit::' \+ auditId/);
+  assert.match(review, /id: auditId, action: 'Verifikasi pengajuan presensi'/);
+  assert.match(review, /catch \(auditError\) \{[\s\S]*?writeRecord_\('DataSIAKAD', row\._rowNumber, Object\.assign\(\{\}, row, \{[\s\S]*?payloadJson: String\(row\.payloadJson \|\| '\{\}'\)/);
+  assert.match(review, /throw apiError_\('AUDIT_ROLLBACK_FAILED'/);
+  assert.match(review, /throw apiError_\('AUDIT_LOG_FAILED'/);
+  assert.doesNotMatch(review, /catch \(error\) \{ console\.warn\('Audit verifikasi pengajuan presensi gagal ditulis:/);
+});
+
 test('verifikasi pengajuan menolak pemeriksaan mandiri lewat username, pembuat, atau ID subjek', () => {
   const review = extractFunction('reviewPresensiRequest_');
   assert.match(review, /sameUsername\s*=\s*Boolean\(requestUsername && reviewerUsername && requestUsername === reviewerUsername\)/);
