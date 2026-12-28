@@ -1696,3 +1696,27 @@ table button:disabled {
   .rz-table-sort-direction,
   .rz-table-reset { transition: none !important; }
 }
+
+
+/* Phone touch targets: enlarge secondary shell and notification actions only on mobile. */
+@media (max-width: 640px) {
+  .siakad-reference-topbar .mobile-header-left > button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .siakad-reference-mobile-drawer > .absolute button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .rz-toast-close {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+  }
+  .rz-delete-undo {
+    min-width: 44px;
+    min-height: 44px;
+    padding-inline: 12px;
+  }
+}
