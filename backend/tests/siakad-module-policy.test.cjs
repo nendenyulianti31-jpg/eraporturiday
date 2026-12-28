@@ -868,11 +868,12 @@ function createPresensiRequestReviewHarness(request, reviewer, options = {}) {
     'apiError_', 'requiredString_', 'withWriteLock_', 'getRows_', 'parseSIAKADPayload_',
     'normalizeRoleList_', 'getStudentRecordForAccount_', 'isPresensiRequestReviewAllowed_',
     'nowIso_', 'makeId_', 'writeRecord_', 'appendRecords_', 'recoverPresensiRequestReviewFailure_',
-    extractFunction('reviewPresensiRequest_') + '; return reviewPresensiRequest_;'
+    'Utilities', 'Session', extractFunction('reviewPresensiRequest_') + '; return reviewPresensiRequest_;'
   )(
     apiError, requiredString, (callback) => callback(), getRows, parsePayload,
     normalizeRoles, getStudent, allowed, () => '2026-12-28T12:30:00.000Z',
-    () => 'AUD-REVIEW-1', writeRecord, appendRecords, () => ({ status: 'rolled_back' })
+    () => 'AUD-REVIEW-1', writeRecord, appendRecords, () => ({ status: 'rolled_back' }),
+    { formatDate: () => '2026-12-28' }, { getScriptTimeZone: () => 'Asia/Jakarta' }
   );
   return {
     rows,
