@@ -874,3 +874,10 @@ test('Admin can display student QR without receiving Guru Piket assignment contr
   assert.match(page, /const canAlwaysDisplay = canManage \|\| roles\.includes\('ADMIN'\);/);
   assert.match(page, /\{canManage && <section[^>]*>[\s\S]*?Jadwal Guru Piket/);
 });
+
+
+test('QR camera startup failure releases acquired media tracks', () => {
+  const page = fs.readFileSync(path.join(__dirname, '..', '..', 'frontend', 'src', 'pages', 'EmployeeAttendancePage.jsx'), 'utf8');
+  assert.match(page, /if \(!video\) \{\s*stream\.getTracks\(\)\.forEach\(\(track\) => track\.stop\(\)\);\s*stream = null;/);
+  assert.match(page, /catch \(cameraError\) \{\s*stream\?\.getTracks\(\)\.forEach\(\(track\) => track\.stop\(\)\);\s*stream = null;\s*if \(videoRef\.current\) videoRef\.current\.srcObject = null;/);
+});
