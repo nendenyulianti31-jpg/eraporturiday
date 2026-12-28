@@ -171,6 +171,7 @@ export default function AdminPage() {
   const [busy, setBusy] = useState(false);
   const adminSaveLock = useRef(false);
   const [studentAccountsBusy, setStudentAccountsBusy] = useState(false);
+  const studentProvisionLock = useRef(false);
   const userAccountView = searchParams.get('account') === 'students' ? 'students' : 'staff';
   const [studentAccountsPage, setStudentAccountsPage] = useState(1);
   const [search, setSearch] = useState('');
@@ -185,6 +186,7 @@ export default function AdminPage() {
   const [resetSecret, setResetSecret] = useState(null);
   const [csvClassId, setCsvClassId] = useState('');
   const [csvBusy, setCsvBusy] = useState(false);
+  const csvImportLock = useRef(false);
   const [csvResult, setCsvResult] = useState('');
   const [switchTargetId, setSwitchTargetId] = useState('');
   const [switchToken, setSwitchToken] = useState(['', '', '', '', '', '']);
@@ -698,30 +700,33 @@ export default function AdminPage() {
   }
 
   async function handleProvisionStudentAccounts() {
-    const candidates = records.Siswa.filter((student) =>
-      isActive(student.isActive) && String(student.nis || '').trim() && String(student.studentId || '').trim()
-    );
-    const existingStudentUsernames = new Set(users.filter((user) => user.roles?.includes('SISWA')).map((user) => String(user.username || '').trim().toLowerCase()));
-    const pending = candidates.filter((student) => !existingStudentUsernames.has(String(student.nis).trim().toLowerCase()));
-    if (!pending.length) {
-      showNotice('Semua siswa aktif yang memiliki NIS sudah mempunyai akun.', 'success');
-      return;
-    }
-    if (!window.confirm(`Buat akun untuk ${pending.length} siswa aktif yang memiliki NIS? Username menggunakan NIS dan semua akun wajib mengganti password saat login pertama.`)) return;
-    const password = window.prompt('Masukkan password awal akun siswa (minimal 10 karakter):');
-    if (password === null) return;
-    if (String(password).length < 10 || String(password).length > 128) {
-      showNotice('Password awal harus 10–128 karakter.', 'error');
-      return;
-    }
-    setStudentAccountsBusy(true);
+    if (studentProvisionLock.current) return;
+    studentProvisionLock.current = true;
     try {
+      const candidates = records.Siswa.filter((student) =>
+        isActive(student.isActive) && String(student.nis || '').trim() && String(student.studentId || '').trim()
+      );
+      const existingStudentUsernames = new Set(users.filter((user) => user.roles?.includes('SISWA')).map((user) => String(user.username || '').trim().toLowerCase()));
+      const pending = candidates.filter((student) => !existingStudentUsernames.has(String(student.nis).trim().toLowerCase()));
+      if (!pending.length) {
+        showNotice('Semua siswa aktif yang memiliki NIS sudah mempunyai akun.', 'success');
+        return;
+      }
+      if (!window.confirm(`Buat akun untuk ${pending.length} siswa aktif yang memiliki NIS? Username menggunakan NIS dan semua akun wajib mengganti password saat login pertama.`)) return;
+      const password = window.prompt('Masukkan password awal akun siswa (minimal 10 karakter):');
+      if (password === null) return;
+      if (String(password).length < 10 || String(password).length > 128) {
+        showNotice('Password awal harus 10–128 karakter.', 'error');
+        return;
+      }
+      setStudentAccountsBusy(true);
       const result = await api.provisionStudentAccounts(pending, password, token);
       await refreshAll(false);
       showNotice(`Berhasil membuat ${result.createdCount} akun siswa. ${result.skippedCount} akun dilewati karena sudah ada.`);
     } catch (error) {
       showNotice(error.message || 'Akun siswa belum berhasil dibuat.', 'error');
     } finally {
+      studentProvisionLock.current = false;
       setStudentAccountsBusy(false);
     }
   }
@@ -1019,12 +1024,14 @@ export default function AdminPage() {
 
   async function handleCsv(event) {
     const file = event.target.files?.[0];
-    if (!file) return;
+    if (!file || csvImportLock.current) return;
     if (file.size > 10 * 1024 * 1024) {
       setCsvResult('Ukuran file maksimal 10 MB.');
       event.target.value = '';
       return;
     }
+    csvImportLock.current = true;
+    setCsvBusy(true);
     setCsvResult('');
     try {
       const extension = file.name.split('.').pop().toLowerCase();
@@ -1060,7 +1067,6 @@ export default function AdminPage() {
       if (!parsed.length) throw new Error('Tidak ada baris siswa yang berisi data.');
       if (parsed.length > 1000) throw new Error('Maksimal 1.000 siswa per impor. Pisahkan file menjadi beberapa bagian.');
       if (parsed.some((row) => !String(row.kelas || '').trim())) throw new Error('Kolom kelas wajib diisi pada setiap baris siswa.');
-      setCsvBusy(true);
       const result = await api.importStudents(parsed, '', token);
       setCsvResult(`${result.imported} siswa berhasil diimpor.`);
       showNotice(`${result.imported} siswa berhasil diimpor.`);
@@ -1069,6 +1075,7 @@ export default function AdminPage() {
       setCsvResult(error.message || 'File belum dapat diproses.');
       showNotice(error.message || 'Impor siswa gagal.', 'error');
     } finally {
+      csvImportLock.current = false;
       setCsvBusy(false);
       event.target.value = '';
     }
