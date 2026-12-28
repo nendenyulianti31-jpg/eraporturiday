@@ -3319,6 +3319,16 @@ function savePresensiRecord_(record, user) {
       return String(row.moduleKey || '') === 'presensi.records';
     });
     const selfieFileId = String(record.selfieFileId || '').trim();
+    // Recheck file availability under the same write lock used for insertion.
+    // This prevents a concurrent failed request cleanup from racing a valid save.
+    if (qrTarget === 'PKL' && selfieFileId) {
+      let selfie;
+      try { selfie = DriveApp.getFileById(selfieFileId); }
+      catch (error) { throw apiError_('NOT_FOUND', 'Berkas selfie PKL tidak lagi tersedia.'); }
+      if (selfie.isTrashed()) {
+        throw apiError_('SELFIE_EXPIRED', 'Berkas selfie PKL tidak lagi tersedia. Ambil selfie baru.');
+      }
+    }
     if (selfieFileId && attendanceRows.some(function (row) {
       const existing = parseSIAKADPayload_(row);
       return String(existing.selfieFileId || '').trim() === selfieFileId;
@@ -4009,17 +4019,19 @@ function cleanupUnusedPresensiSelfie_(fileId, user, personId) {
   const selfieId = String(fileId || '').trim();
   if (!selfieId) return false;
   try {
-    const alreadyUsed = getPresensiModuleRows_('presensi.records').some(function (record) {
-      return String(record.selfieFileId || '').trim() === selfieId;
+    return withWriteLock_(function () {
+      const alreadyUsed = getPresensiModuleRows_('presensi.records').some(function (record) {
+        return String(record.selfieFileId || '').trim() === selfieId;
+      });
+      if (alreadyUsed) return false;
+      const file = DriveApp.getFileById(selfieId);
+      if (file.isTrashed()) return false;
+      const expectedDescription = 'TH_PRESENSI_PKL_SELFIE|user=' +
+        String(user && user.userId || '') + '|person=' + String(personId || '') + '|';
+      if (String(file.getDescription() || '').indexOf(expectedDescription) !== 0) return false;
+      file.setTrashed(true);
+      return true;
     });
-    if (alreadyUsed) return false;
-    const file = DriveApp.getFileById(selfieId);
-    if (file.isTrashed()) return false;
-    const expectedDescription = 'TH_PRESENSI_PKL_SELFIE|user=' +
-      String(user && user.userId || '') + '|person=' + String(personId || '') + '|';
-    if (String(file.getDescription() || '').indexOf(expectedDescription) !== 0) return false;
-    file.setTrashed(true);
-    return true;
   } catch (error) {
     // Cleanup is best-effort: preserve the original attendance save error.
     console.warn('Selfie PKL yang tidak terpakai belum dapat dibersihkan.');
