@@ -84,13 +84,13 @@ function formatDate(value) {
 
 function Badge({ value }) {
   const tone = ['Baik', 'Berlaku', 'Selesai'].includes(value)
-    ? 'bg-emerald-50 text-emerald-700'
+    ? 'success'
     : ['Perlu Perawatan', 'Rusak Ringan', 'Perlu Pembaruan', 'Terjadwal', 'Menunggu Bendahara', 'Dalam Produksi', 'Pemeriksaan Kualitas', 'Dalam Perbaikan', 'Menunggu Suku Cadang'].includes(value)
-      ? 'bg-amber-50 text-amber-800'
+      ? 'warning'
       : ['Rusak Berat', 'Ditolak'].includes(value)
-        ? 'bg-rose-50 text-rose-700'
-        : 'bg-blue-50 text-blue-700';
-  return <span className={'badge rz-badge-soft inline-flex rounded-full px-2.5 py-1 text-[10px] font-semibold ' + tone}>{value || '—'}</span>;
+        ? 'danger'
+        : 'neutral';
+  return <span className={'rz-status-badge rz-status-badge--' + tone}>{value || '—'}</span>;
 }
 
 function SortButton({ label, column, sort, onSort }) {
