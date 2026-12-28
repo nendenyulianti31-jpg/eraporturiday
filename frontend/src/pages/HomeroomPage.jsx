@@ -96,6 +96,9 @@ export default function HomeroomPage() {
   const [savingProfile, setSavingProfile] = useState(false);
   const classDataRequestRef = useRef(0);
   const reportRequestRef = useRef(0);
+  const profileSaveLock = useRef(false);
+  const formSaveLock = useRef(false);
+  const printClassLock = useRef(false);
 
   const selectedClass = useMemo(() => classes.find((item) => String(item.classId) === String(classId)) || null, [classes, classId]);
   const selectedSection = TABS.find((tab) => tab.id === activeTab) || TABS[0];
@@ -205,6 +208,8 @@ export default function HomeroomPage() {
 
   async function saveProfile(event) {
     event.preventDefault();
+    if (profileSaveLock.current) return;
+    profileSaveLock.current = true;
     setSavingProfile(true); setError(''); setNotice('');
     try {
       const result = await api.homeroomProfileSave(profile, token);
@@ -213,60 +218,80 @@ export default function HomeroomPage() {
       if (studentId && classId) await loadReport(studentId, classId);
     } catch (saveError) {
       setError(saveError.message || 'Identitas wali kelas belum dapat disimpan.');
-    } finally { setSavingProfile(false); }
+    } finally {
+      profileSaveLock.current = false;
+      setSavingProfile(false);
+    }
   }
 
   async function saveAttendance(event) {
     event.preventDefault();
-    if (!selectedStudent || !selectedClass) return;
+    if (formSaveLock.current || !selectedStudent || !selectedClass) return;
+    formSaveLock.current = true;
     setSaving(true); setError(''); setNotice('');
     try {
       await api.homeroomAttendanceSave({ studentId, classId, ...term, sakitDays: Number(attendance.sakitDays), izinDays: Number(attendance.izinDays), alphaDays: Number(attendance.alphaDays) }, token);
       setNotice('Ketidakhadiran berhasil disimpan.');
       await reloadReport();
     } catch (saveError) { setError(saveError.message || 'Ketidakhadiran belum dapat disimpan.'); }
-    finally { setSaving(false); }
+    finally {
+      formSaveLock.current = false;
+      setSaving(false);
+    }
   }
 
   async function saveExtra(event) {
     event.preventDefault();
-    if (!selectedStudent) return;
+    if (formSaveLock.current || !selectedStudent) return;
+    formSaveLock.current = true;
     setSaving(true); setError(''); setNotice('');
     try {
       await api.homeroomExtracurricularSave({ ...extraForm, studentId, classId, ...term }, token);
       setNotice('Data ekstrakurikuler berhasil disimpan.');
       await reloadReport();
     } catch (saveError) { setError(saveError.message || 'Data ekstrakurikuler belum dapat disimpan.'); }
-    finally { setSaving(false); }
+    finally {
+      formSaveLock.current = false;
+      setSaving(false);
+    }
   }
 
   async function saveP5(event) {
     event.preventDefault();
-    if (!selectedStudent) return;
+    if (formSaveLock.current || !selectedStudent) return;
     if (!p5Form.p5Id && (report?.p5 || []).length >= 2) { setError('Maksimal dua tema/topik kokurikuler per siswa setiap semester.'); return; }
+    formSaveLock.current = true;
     setSaving(true); setError(''); setNotice('');
     try {
       await api.homeroomP5Save({ p5Id: p5Form.p5Id, theme: p5Form.theme, mainDimension: p5Form.mainDimension, growthDimension: p5Form.growthDimension, achievementLevel: p5Form.achievementLevel, specialNote: p5Form.specialNote, studentName: selectedStudent.fullName, studentId, classId, ...term }, token);
       setNotice('Data kokurikuler berhasil disimpan.');
       await reloadReport();
     } catch (saveError) { setError(saveError.message || 'Data kokurikuler belum dapat disimpan.'); }
-    finally { setSaving(false); }
+    finally {
+      formSaveLock.current = false;
+      setSaving(false);
+    }
   }
 
   async function saveNote(event) {
     event.preventDefault();
-    if (!selectedStudent) return;
+    if (formSaveLock.current || !selectedStudent) return;
+    formSaveLock.current = true;
     setSaving(true); setError(''); setNotice('');
     try {
       await api.homeroomNoteSave({ studentId, classId, ...term, note }, token);
       setNotice('Catatan wali kelas berhasil disimpan.');
       await reloadReport();
     } catch (saveError) { setError(saveError.message || 'Catatan belum dapat disimpan.'); }
-    finally { setSaving(false); }
+    finally {
+      formSaveLock.current = false;
+      setSaving(false);
+    }
   }
 
   async function prepareClassReports() {
-    if (!students.length || !classId || !term) return;
+    if (printClassLock.current || !students.length || !classId || !term) return;
+    printClassLock.current = true;
     setPrintingClass(true); setError(''); setNotice('');
     try {
       const reports = [];
@@ -281,7 +306,10 @@ export default function HomeroomPage() {
       setActiveTab('rapor');
     } catch (loadError) {
       setError(loadError.message || 'Rapor kelas belum dapat disiapkan.');
-    } finally { setPrintingClass(false); }
+    } finally {
+      printClassLock.current = false;
+      setPrintingClass(false);
+    }
   }
 
   function startEditExtra(item) {
