@@ -1734,3 +1734,21 @@ table button:disabled {
     min-height: 44px;
   }
 }
+
+
+/* Feedback actions remain comfortably tappable on small screens. */
+@media (max-width: 640px) {
+  .rz-empty .button-secondary,
+  .rz-well[role="alert"] .button-secondary {
+    min-height: 44px;
+  }
+  .save-confirmation .rz-feedback-success-dismiss {
+    display: inline-flex;
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+  }
+}
