@@ -19,7 +19,9 @@ export default function StudentAttendanceQrPage() {
   const { user, token } = useAuth();
   const roles = Array.isArray(user?.roles) ? user.roles : [];
   const canManage = roles.includes('WAKA_KURIKULUM');
-  const canAlwaysDisplay = canManage;
+  // Admin may display and operate the QR session, but only Waka Kurikulum
+  // receives the separate Guru Piket assignment-management panel.
+  const canAlwaysDisplay = canManage || roles.includes('ADMIN');
   const username = String(user?.username || '').trim().toLowerCase();
   const today = localDateValue();
   const [teacherName, setTeacherName] = useState('');
