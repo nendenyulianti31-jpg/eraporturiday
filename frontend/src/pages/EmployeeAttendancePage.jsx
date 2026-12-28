@@ -54,6 +54,29 @@ function filterAttendanceEventsForIdentity(items, identityTarget, user, studentP
   });
 }
 
+function filterAttendanceRequestsForIdentity(items, identityTarget, user, studentProfile, hasDualIdentity) {
+  const studentId = String(studentProfile?.studentId || '').trim();
+  const nis = String(studentProfile?.nis || '').trim().toLowerCase();
+  const userId = String(user?.userId || '').trim();
+  const username = String(user?.username || '').trim().toLowerCase();
+  return (Array.isArray(items) ? items : []).filter((item) => {
+    const personType = String(item.personType || '').trim().toUpperCase();
+    if (personType && personType !== identityTarget) return false;
+    const personId = String(item.personId || '').trim();
+    if (personId) {
+      const expectedId = identityTarget === 'PEGAWAI' ? userId : studentId;
+      return Boolean(expectedId) && personId === expectedId;
+    }
+    if (identityTarget === 'SISWA' && nis && String(item.nis || '').trim()) {
+      return String(item.nis).trim().toLowerCase() === nis;
+    }
+    if (!username || String(item.username || '').trim().toLowerCase() !== username) return false;
+    // For multi-role accounts, ambiguous legacy requests without personType
+    // cannot safely be attributed to either the student or employee identity.
+    return Boolean(personType) || !hasDualIdentity;
+  });
+}
+
 function filterStudentPklRequests(items, studentProfile, user) {
   const studentId = String(studentProfile?.studentId || '').trim();
   const username = String(user?.username || '').trim().toLowerCase();
@@ -130,6 +153,10 @@ export default function EmployeeAttendancePage() {
   const [requestDateTo, setRequestDateTo] = useState(localDateValue());
   const [requestReason, setRequestReason] = useState('');
   const [requestAttachment, setRequestAttachment] = useState(null);
+  const [pklRequestDateFrom, setPklRequestDateFrom] = useState(localDateValue());
+  const [pklRequestDateTo, setPklRequestDateTo] = useState(localDateValue());
+  const [pklRequestReason, setPklRequestReason] = useState('');
+  const [pklRequestAttachment, setPklRequestAttachment] = useState(null);
   const [requestBusy, setRequestBusy] = useState(false);
   const [pklPhoto, setPklPhoto] = useState('');
   const [pklBusy, setPklBusy] = useState(false);
@@ -216,19 +243,9 @@ export default function EmployeeAttendancePage() {
   const status = leaveRecord ? 'Sudah pulang' : schoolRecord ? (schoolRecord.status === 'TERLAMBAT' ? 'Terlambat' : 'Sudah masuk') : 'Belum presensi';
   const requestIdentityTarget = hasDualAttendanceIdentity ? requestPersonType : (isStudent ? 'SISWA' : 'PEGAWAI');
   const myPklRequests = filterStudentPklRequests(requestRecords, studentProfile, user);
-  const myRequestsForUser = requestRecords.filter((item) => {
-    const requestPersonType = String(item.personType || '').toUpperCase();
-    const expectedType = requestIdentityTarget;
-    if (requestPersonType && requestPersonType !== expectedType) return false;
-    if (schoolTarget === 'GURU') {
-      if (user?.userId && String(item.personId || '') === String(user.userId)) return true;
-    } else if (studentProfile?.studentId && String(item.personId || '') === String(studentProfile.studentId)) {
-      return true;
-    }
-    // Kompatibilitas untuk pengajuan lama yang belum menyimpan personId/personType.
-    return !item.personId && !requestPersonType && Boolean(user?.username) &&
-      String(item.username || '').trim().toLowerCase() === String(user.username).trim().toLowerCase();
-  });
+  const myRequestsForUser = filterAttendanceRequestsForIdentity(
+    requestRecords, requestIdentityTarget, user, studentProfile, hasDualAttendanceIdentity
+  );
   const myRequests = myRequestsForUser;
   const pklAttendanceDone = Boolean(pklRecord);
   const fmtRecent = accountEventsForUser
@@ -330,13 +347,13 @@ export default function EmployeeAttendancePage() {
     }
   }
 
-  async function handleRequestAttachment(event) {
+  async function handleRequestAttachment(event, setAttachment = setRequestAttachment) {
     const file = event.target.files?.[0];
     event.target.value = '';
     if (!file) return;
     try {
       await readImage(file, 1024 * 1024);
-      setRequestAttachment({ name: file.name });
+      setAttachment({ name: file.name });
       setMessage('Nama berkas pendukung dicatat. Unggahan file belum diaktifkan untuk pengajuan ini.');
       setError('');
     } catch (failure) { setError(failure.message); }
@@ -346,17 +363,22 @@ export default function EmployeeAttendancePage() {
     event.preventDefault();
     setError('');
     setMessage('');
-    if (!requestReason.trim() || requestReason.trim().length < 5) {
-      setError('Alasan pengajuan minimal 5 karakter.');
+    const isPklVerification = typeOverride === 'Verifikasi PKL';
+    const selectedDateFrom = isPklVerification ? pklRequestDateFrom : requestDateFrom;
+    const selectedDateTo = isPklVerification ? pklRequestDateTo : requestDateTo;
+    const selectedReason = isPklVerification ? pklRequestReason : requestReason;
+    const selectedAttachment = isPklVerification ? pklRequestAttachment : requestAttachment;
+    if (!selectedReason.trim() || selectedReason.trim().length < 5) {
+      setError(isPklVerification ? 'Keterangan kendala minimal 5 karakter.' : 'Alasan pengajuan minimal 5 karakter.');
       return;
     }
-    if (!requestDateFrom || !requestDateTo || requestDateTo < requestDateFrom) {
+    if (!selectedDateFrom || !selectedDateTo || selectedDateTo < selectedDateFrom) {
       setError('Tanggal selesai harus sama atau setelah tanggal mulai.');
       return;
     }
     setRequestBusy(true);
     try {
-      const requestIdentity = typeOverride === 'Verifikasi PKL' ? 'SISWA' : requestPersonType;
+      const requestIdentity = isPklVerification ? 'SISWA' : requestPersonType;
       const record = {
         id: 'REQ-' + String(Date.now()),
         username: user?.username || '',
@@ -368,17 +390,22 @@ export default function EmployeeAttendancePage() {
         classId: requestIdentity === 'SISWA' ? (studentProfile?.classId || user?.classId || '') : '',
         className: requestIdentity === 'SISWA' ? (studentProfile?.className || user?.className || user?.class || user?.kelas || '') : '',
         type: typeOverride || requestType,
-        dateFrom: requestDateFrom,
-        dateTo: requestDateTo,
-        reason: requestReason.trim(),
-        attachmentName: requestAttachment?.name || '',
+        dateFrom: selectedDateFrom,
+        dateTo: selectedDateTo,
+        reason: selectedReason.trim(),
+        attachmentName: selectedAttachment?.name || '',
         status: 'Menunggu Verifikasi',
         createdAt: new Date().toISOString()
       };
       const result = await setMyRequests((items) => [record, ...items]);
       if (!result?.ok) throw new Error(result?.error || 'Pengajuan belum dapat disimpan.');
-      setRequestReason('');
-      setRequestAttachment(null);
+      if (isPklVerification) {
+        setPklRequestReason('');
+        setPklRequestAttachment(null);
+      } else {
+        setRequestReason('');
+        setRequestAttachment(null);
+      }
       setMessage('Pengajuan berhasil dikirim dan berhasil disimpan.');
     } catch (failure) {
       setError(failure.message || 'Pengajuan belum dapat disimpan.');
@@ -533,10 +560,10 @@ export default function EmployeeAttendancePage() {
         <section data-attendance-reveal className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
           <div className="flex items-center gap-2"><FileCheck2 size={17} className="text-brand-700"/><h2 className="text-sm font-bold text-ink">Verifikasi PKL</h2></div>
           <form onSubmit={(event) => submitLeaveRequest(event, 'Verifikasi PKL')} className="mt-4 grid gap-3 sm:grid-cols-2">
-            <label className="block"><span className="form-label">Tanggal mulai</span><input type="date" required min={dateKey} value={requestDateFrom} onChange={(event)=>{setRequestDateFrom(event.target.value);if(requestDateTo<event.target.value)setRequestDateTo(event.target.value);}} className="field-control"/></label>
-            <label className="block"><span className="form-label">Tanggal selesai</span><input type="date" required min={requestDateFrom} value={requestDateTo} onChange={(event)=>setRequestDateTo(event.target.value)} className="field-control"/></label>
-            <label className="block"><span className="form-label">Bukti pendukung</span><input type="file" accept="image/*" onChange={handleRequestAttachment} className="field-control min-h-10 text-xs"/></label>
-            <label className="block sm:col-span-2"><span className="form-label">Kendala GPS / lokasi</span><textarea required minLength={5} rows={3} value={requestReason} onChange={(event)=>setRequestReason(event.target.value)} className="field-control" placeholder="Jelaskan kendala saat presensi PKL…"/></label>
+            <label className="block"><span className="form-label">Tanggal mulai</span><input type="date" required min={dateKey} value={pklRequestDateFrom} onChange={(event)=>{setPklRequestDateFrom(event.target.value);if(pklRequestDateTo<event.target.value)setPklRequestDateTo(event.target.value);}} className="field-control"/></label>
+            <label className="block"><span className="form-label">Tanggal selesai</span><input type="date" required min={pklRequestDateFrom} value={pklRequestDateTo} onChange={(event)=>setPklRequestDateTo(event.target.value)} className="field-control"/></label>
+            <label className="block"><span className="form-label">Bukti pendukung</span><input type="file" accept="image/*" onChange={(event)=>handleRequestAttachment(event, setPklRequestAttachment)} className="field-control min-h-10 text-xs"/></label>
+            <label className="block sm:col-span-2"><span className="form-label">Kendala GPS / lokasi</span><textarea required minLength={5} rows={3} value={pklRequestReason} onChange={(event)=>setPklRequestReason(event.target.value)} className="field-control" placeholder="Jelaskan kendala saat presensi PKL…"/></label>
             <div className="sm:col-span-2"><button type="submit" disabled={requestBusy} className="button-primary inline-flex min-h-10 items-center gap-2 disabled:opacity-50"><FileCheck2 size={15}/>{requestBusy ? 'Mengirim…' : 'Ajukan Verifikasi PKL'}</button></div>
           </form>
           <div className="mt-4 border-t border-line pt-4"><h3 className="text-xs font-bold text-ink">Status verifikasi PKL</h3><div className="mt-2 space-y-2">
