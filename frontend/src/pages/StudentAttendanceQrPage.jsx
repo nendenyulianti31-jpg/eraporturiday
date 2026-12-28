@@ -29,6 +29,7 @@ export default function StudentAttendanceQrPage() {
   const [dutyEnd, setDutyEnd] = useState('15:30');
   const [action, setAction] = useState('MASUK');
   const [now, setNow] = useState(Date.now());
+  const [qrToken, setQrToken] = useState(null);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -58,20 +59,57 @@ export default function StudentAttendanceQrPage() {
   ).sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
   const session = activeSessions[0] || null;
   const slot = Math.floor(now / QR_ROTATION_MS);
-  const qrValue = useMemo(() => session ? JSON.stringify({
-    app: 'TH-PRESENSI',
-    sessionId: session.sessionId || session.id,
-    nonce: session.nonce,
-    target: 'SISWA',
-    action: session.action,
-    slot
-  }) : '', [session, slot]);
+  const qrValue = useMemo(() => session && qrToken &&
+    String(qrToken.sessionId) === String(session.sessionId || session.id)
+    ? JSON.stringify({
+      app: 'TH-PRESENSI',
+      sessionId: session.sessionId || session.id,
+      nonce: session.nonce,
+      target: 'SISWA',
+      action: session.action,
+      slot: qrToken.slot,
+      signature: qrToken.signature
+    }) : '', [session, qrToken]);
   const remaining = Math.max(1, Math.ceil(((slot + 1) * QR_ROTATION_MS - now) / 1000));
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), session ? 250 : 30000);
     return () => window.clearInterval(timer);
   }, [session]);
+
+  useEffect(() => {
+    const sessionId = session && (session.sessionId || session.id);
+    if (!sessionId) {
+      setQrToken(null);
+      return undefined;
+    }
+    let cancelled = false;
+    let inFlight = false;
+    const refreshToken = async () => {
+      if (inFlight) return;
+      inFlight = true;
+      try {
+        const issued = await api.presensiQrToken(sessionId, token);
+        if (!cancelled) {
+          setQrToken(issued);
+          setError('');
+        }
+      } catch (failure) {
+        if (!cancelled) {
+          setQrToken(null);
+          setError(failure.message || 'Token QR aman belum dapat diterbitkan server.');
+        }
+      } finally {
+        inFlight = false;
+      }
+    };
+    refreshToken();
+    const timer = window.setInterval(refreshToken, 10000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [session && (session.sessionId || session.id), token]);
 
   async function saveAssignments(next) {
     const result = await setAssignments(next);
@@ -222,7 +260,7 @@ export default function StudentAttendanceQrPage() {
         </div>
         <div className="mt-4 flex min-h-[300px] flex-col items-center justify-center rounded-xl bg-canvas p-4 text-center">
           {session ? <>
-            <div className="rounded-2xl border border-line bg-white p-4 shadow-sm"><QRCodeSVG value={qrValue} size={240} level="M" title="QR dinamis presensi siswa"/></div>
+            <div className="rounded-2xl border border-line bg-white p-4 shadow-sm">{qrValue ? <QRCodeSVG value={qrValue} size={240} level="M" title="QR dinamis presensi siswa"/> : <p className="py-16 text-center text-xs text-muted">Menyiapkan token QR terverifikasi server…</p>}</div>
             <p className="mt-3 text-sm font-bold text-ink">Presensi Siswa · {session.action === 'MASUK' ? 'Masuk' : 'Pulang'}</p>
             <p className="mt-1 text-xs text-muted">QR diperbarui otomatis dalam <strong className="tabular-nums text-brand-700">{remaining} detik</strong>.</p>
           </> : <>
