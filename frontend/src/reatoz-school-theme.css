@@ -1300,6 +1300,33 @@ table button:disabled {
   background-color: var(--rz-surface-muted);
   color: var(--bs-secondary-color);
 }
+
+/* Inline validation state for shared forms; dimensions and layout stay unchanged. */
+.field-control.rz-field-invalid,
+.field-control[aria-invalid="true"],
+.modal-content .form-control[aria-invalid="true"],
+.modal-content .form-select[aria-invalid="true"] {
+  border-color: var(--bs-danger);
+  background-color: var(--bs-danger-bg-subtle);
+}
+.field-control.rz-field-invalid:focus,
+.field-control[aria-invalid="true"]:focus,
+.modal-content .form-control[aria-invalid="true"]:focus,
+.modal-content .form-select[aria-invalid="true"]:focus {
+  border-color: var(--bs-danger);
+  box-shadow: 0 0 0 .2rem color-mix(in srgb, var(--bs-danger) 16%, transparent);
+}
+.rz-check-card.rz-field-invalid,
+.rz-well.rz-field-invalid {
+  border-color: var(--bs-danger-border-subtle);
+  background: var(--bs-danger-bg-subtle);
+}
+.rz-field-error {
+  margin-top: 5px;
+  color: var(--bs-danger-text-emphasis);
+  font-size: 11px;
+  line-height: 1.4;
+}
 .form-label { color: var(--bs-secondary-color); }
 
 /* Toast icon tones use semantic theme tokens rather than fixed light-mode colors. */
