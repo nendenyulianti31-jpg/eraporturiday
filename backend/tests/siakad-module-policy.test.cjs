@@ -878,10 +878,15 @@ test('koreksi presensi dan jejak audit disimpan atomik di bawah satu write lock'
   assert.match(save, /action: 'Koreksi presensi'/);
   assert.match(save, /recordId: String\(record\.id\)/);
   assert.match(save, /writeRecord_\('DataSIAKAD', existing\._rowNumber, next\)/);
-  assert.match(save, /if \(presensiCorrectionAudit\)\s*\{\s*try\s*\{\s*appendRecords_\('DataSIAKAD'/);
+  assert.match(save, /if \(presensiCorrectionAudit\)\s*\{\s*const auditPayloadJson = JSON\.stringify\(presensiCorrectionAudit\);\s*try\s*\{\s*appendRecords_\('DataSIAKAD'/);
   assert.match(save, /recordId: 'presensi\.audit::' \+ presensiCorrectionAudit\.id/);
-  assert.match(save, /catch \(auditError\) \{[\s\S]*?writeRecord_\('DataSIAKAD', existing\._rowNumber, existing\)/);
-  assert.match(save, /throw apiError_\('AUDIT_LOG_FAILED'/);
+  assert.match(save, /catch \(auditError\) \{\s*const recovery = recoverPresensiCorrectionAuditFailure_/);
+  assert.match(save, /if \(recovery\.status === 'persisted'\)/);
+  assert.match(save, /recovery\.status === 'rolled_back'[\s\S]*?throw apiError_\('AUDIT_LOG_FAILED'/);
+  assert.match(save, /throw apiError_\('AUDIT_ROLLBACK_FAILED'/);
+  const recover = extractFunction('recoverPresensiCorrectionAuditFailure_');
+  assert.match(recover, /moduleKey \|\| ''\) === 'presensi\.audit'/);
+  assert.match(recover, /payloadJson \|\| ''\) === expectedPayloadJson/);
   assert.match(save, /Jejak audit koreksi dibuat otomatis bersama penyimpanan riwayat presensi/);
 });
 
@@ -914,6 +919,12 @@ function createCorrectionAuditRecoveryFixture(initialRows, options) {
   )(getRows, writeRecord, deleteRecord);
   return { recover, rows, writes, deletes };
 }
+
+test('kegagalan cache tidak mengubah hasil tulis sheet yang sudah berhasil', () => {
+  const invalidate = extractFunction('invalidateReferenceCache_');
+  assert.match(invalidate, /try\s*\{[\s\S]*?cache\.remove\('ref:' \+ sheetName\)[\s\S]*?catch \(cacheError\)/);
+  assert.match(invalidate, /data utama tetap tersimpan/);
+});
 
 test('audit koreksi yang sebenarnya sudah tersimpan tetap dianggap berhasil setelah error pasca-tulis', () => {
   const existing = { recordId: 'presensi.records::R-1', moduleKey: 'presensi.records', payloadJson: '{"id":"R-1","status":"SAKIT"}', _rowNumber: 2 };
