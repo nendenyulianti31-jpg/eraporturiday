@@ -544,3 +544,16 @@ test('PKL duplicate guard normalizes identity, date and target inside the write 
     { target: 'SISWA', personId: 'student-9', date: '2026-12-27', action: 'HARIAN' }
   ), false);
 });
+
+test('PKL placement date range rejects impossible calendar dates', () => {
+  const withinRange = new Function(
+    extractFunction('isValidPklIsoDate_') + '\\n' +
+    extractFunction('isPklPlacementWithinDateRange_') + '; return isPklPlacementWithinDateRange_;'
+  )();
+  const placement = { startDate: '2026-02-01', endDate: '2026-03-31' };
+  assert.equal(withinRange(placement, '2026-02-28'), true);
+  assert.equal(withinRange(placement, '2026-02-30'), false);
+  assert.equal(withinRange({ startDate: '2026-02-29', endDate: '2026-03-31' }, '2026-03-01'), false);
+  assert.equal(withinRange({ startDate: '2024-02-29', endDate: '2024-03-31' }, '2024-02-29'), true);
+  assert.equal(withinRange({ startDate: '2026-04-31', endDate: '2026-05-31' }, '2026-05-01'), false);
+});
