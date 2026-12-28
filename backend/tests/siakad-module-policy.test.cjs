@@ -881,3 +881,13 @@ test('QR camera startup failure releases acquired media tracks', () => {
   assert.match(page, /if \(!video\) \{\s*stream\.getTracks\(\)\.forEach\(\(track\) => track\.stop\(\)\);\s*stream = null;/);
   assert.match(page, /catch \(cameraError\) \{\s*stream\?\.getTracks\(\)\.forEach\(\(track\) => track\.stop\(\)\);\s*stream = null;\s*if \(videoRef\.current\) videoRef\.current\.srcObject = null;/);
 });
+
+
+test('Employee QR scanner uses signed-payload parsing and leaves clock freshness to server', () => {
+  const page = fs.readFileSync(path.join(root, 'frontend/src/pages/EmployeeAttendancePage.jsx'), 'utf8');
+  assert.match(page, /const payload = parseQr\(scanValue\.trim\(\)\)/);
+  assert.match(page, /!payload\.sessionId \|\| !payload\.nonce \|\| !payload\.signature/);
+  assert.match(page, /Number\.isSafeInteger\(slot\)/);
+  assert.doesNotMatch(page, /currentSlot - slot > 1/);
+  assert.match(page, /api\.presensiQrSubmit\(scanValue\.trim\(\)/);
+});
