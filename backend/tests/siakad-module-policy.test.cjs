@@ -850,14 +850,19 @@ test('Waka Kurikulum dan role administrasi mendapat cakupan baca sesuai kebijaka
 });
 
 
-test('koreksi riwayat presensi hanya untuk Waka Kurikulum dan tidak boleh membuat record baru', () => {
+test('koreksi riwayat presensi selalu dibatasi untuk Waka Kurikulum termasuk akun multi-role Admin', () => {
   const save = extractFunction('saveSIAKADRecord_');
-  assert.match(save, /if \(access\.key === 'presensi\.records' && !isAdmin\)\s*\{[\s\S]*?if \(roles\.indexOf\('WAKA_KURIKULUM'\) === -1\)/);
+  assert.match(save, /if \(access\.key === 'presensi\.records'\)\s*\{[\s\S]*?if \(roles\.indexOf\('WAKA_KURIKULUM'\) === -1\)/);
+  assert.doesNotMatch(save, /if \(access\.key === 'presensi\.records' && !isAdmin\)/);
   assert.match(save, /if \(!existing\)\s*\{\s*throw apiError_\('FORBIDDEN', 'Koreksi tidak dapat membuat catatan presensi baru\.'/);
   assert.match(save, /const editableFields = \['status', 'correctedBy', 'correctionReason', 'correctedAt', 'previousStatus'\]/);
   assert.match(save, /const allowedCorrectionStatuses = \['HADIR', 'TERLAMBAT', 'SAKIT', 'IZIN', 'ALPA', 'DISPENSASI', 'PULANG_AWAL'\]/);
   assert.match(save, /record\.previousStatus = String\(previousAttendance\.status \|\| ''\)/);
   assert.match(save, /record\.correctionReason = requiredString_\(record\.correctionReason, 'Alasan koreksi', 1000\)/);
+  const adminWithWaka = { roles: ['ADMIN', 'WAKA_KURIKULUM'] };
+  assert.doesNotThrow(() => check('presensi.records', adminWithWaka, 'update'));
+  assert.match(save, /if \(access\.key === 'presensi\.audit'\)\s*\{\s*throw apiError_\('FORBIDDEN'/);
+  assert.doesNotMatch(save, /if \(access\.key === 'presensi\.audit' && !isAdmin\)/);
 });
 
 test('koreksi presensi dan jejak audit disimpan atomik di bawah satu write lock', () => {
