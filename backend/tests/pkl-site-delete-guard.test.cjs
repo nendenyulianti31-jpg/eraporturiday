@@ -547,7 +547,6 @@ test('PKL duplicate guard normalizes identity, date and target inside the write 
 
 test('PKL placement date range rejects impossible calendar dates', () => {
   const withinRange = new Function(
-    extractFunction('isValidPklIsoDate_') + '\\n' +
     extractFunction('isPklPlacementWithinDateRange_') + '; return isPklPlacementWithinDateRange_;'
   )();
   const placement = { startDate: '2026-02-01', endDate: '2026-03-31' };
