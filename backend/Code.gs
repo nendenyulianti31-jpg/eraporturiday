@@ -3780,6 +3780,12 @@ function reviewPresensiRequest_(data, user) {
         payloadJson: JSON.stringify({
           id: auditId, action: 'Verifikasi pengajuan presensi', requestId: requestId,
           status: nextStatus, performedBy: user.fullName || user.username,
+          personName: String(request.personName || ''),
+          personType: String(request.personType || '').trim().toUpperCase(),
+          target: String(request.type || '') === 'Verifikasi PKL'
+            ? 'PKL'
+            : (String(request.personType || '').trim().toUpperCase() === 'PEGAWAI' ? 'GURU' : 'SISWA'),
+          type: String(request.type || ''),
           date: Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd'),
           detail: request.personName + ' · ' + request.type + ' · ' + nextStatus
         }),
@@ -5203,6 +5209,7 @@ function saveSIAKADRecord_(data, user) {
         performedBy: record.correctedBy,
         date: String(record.date || ''),
         personName: String(record.personName || record.fullName || record.username || ''),
+        personType: String(record.personType || '').trim().toUpperCase(),
         detail: String(record.previousStatus || '—') + ' → ' + String(record.status || '') +
           ' · ' + String(record.correctionReason || ''),
         recordId: String(record.id),
