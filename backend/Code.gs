@@ -5879,7 +5879,7 @@ function saveSIAKADRecord_(data, user) {
         });
         // Username mengikuti akun yang terautentikasi. Identitas subjek dan
         // cakupan pengajuan tetap immutable; perubahan username tidak memindahkan pemilik.
-        const immutableRequestFields = ['personType', 'personId', 'personName', 'nis', 'classId', 'className', 'type', 'date', 'dateFrom', 'dateTo', 'createdAt', 'submittedAt', 'createdBy'];
+        const immutableRequestFields = ['personType', 'personId', 'personName', 'nis', 'classId', 'className', 'type', 'date', 'dateFrom', 'dateTo', 'createdAt', 'createdBy'];
         const changedIdentityOrScope = immutableRequestFields.some(function (field) {
           return Object.prototype.hasOwnProperty.call(record, field) &&
             JSON.stringify(record[field]) !== JSON.stringify(previousRequest[field]);
