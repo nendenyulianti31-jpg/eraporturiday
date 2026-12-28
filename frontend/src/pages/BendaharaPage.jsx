@@ -151,21 +151,25 @@ function billStatus(bill, payments) {
   return Number(bill.paidAmount || 0) > 0 ? 'Sebagian Dibayar' : 'Belum Dibayar';
 }
 
-const TONES = {
-  'Aktif': 'badge rz-badge-soft',
-  'Lunas': 'badge rz-badge-soft',
-  'Terverifikasi': 'badge rz-badge-soft',
-  'Belum Dibayar': 'badge rz-badge-highlight',
-  'Sebagian Dibayar': 'badge rz-badge-outline',
-  'Sebagian Dibayar · Terlambat': 'badge rz-badge-coral',
-  'Terlambat': 'badge rz-badge-coral',
-  'Menunggu Verifikasi': 'badge rz-badge-highlight',
-  'Nonaktif': 'badge rz-badge-outline',
-  'Ditolak': 'badge rz-badge-coral'
+const STATUS_TONES = {
+  'Aktif': 'success',
+  'Lunas': 'success',
+  'Terverifikasi': 'success',
+  'Layak Dibayar': 'success',
+  'Belum Dibayar': 'warning',
+  'Menunggu Verifikasi': 'warning',
+  'Perlu Verifikasi': 'warning',
+  'Sebagian Dibayar': 'info',
+  'Sebagian Dibayar · Terlambat': 'danger',
+  'Terlambat': 'danger',
+  'Tidak Layak': 'danger',
+  'Ditolak': 'danger',
+  'Nonaktif': 'neutral'
 };
 
 function Status({ value }) {
-  return <span className={'inline-flex whitespace-nowrap ' + (TONES[value] || 'badge rz-badge-outline')}>{value || '—'}</span>;
+  const tone = STATUS_TONES[value] || 'neutral';
+  return <span className={'rz-status-badge rz-status-badge--' + tone}>{value || '—'}</span>;
 }
 
 function StatCard({ label, value, helper, icon: Icon, tone = 'blue' }) {
