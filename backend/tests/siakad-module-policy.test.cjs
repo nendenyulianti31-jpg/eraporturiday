@@ -824,6 +824,62 @@ test('verifikasi pengajuan menyimpan audit otomatis dan memulihkan status setela
 });
 
 
+function createPresensiRequestReviewHarness(request, reviewer, options = {}) {
+  const rows = [{
+    moduleKey: 'presensi.requests',
+    recordId: 'presensi.requests::' + request.id,
+    payloadJson: JSON.stringify(request),
+    createdBy: options.requestCreatedBy || 'U-REQUEST-OWNER',
+    updatedBy: options.requestCreatedBy || 'U-REQUEST-OWNER',
+    createdAt: request.createdAt || '2026-12-26T08:00:00.000Z',
+    updatedAt: request.submittedAt || request.createdAt || '2026-12-26T08:00:00.000Z',
+    _rowNumber: 2
+  }];
+  const apiError = (code, message) => Object.assign(new Error(message), { code });
+  const requiredString = (value, label, maxLength) => {
+    const result = String(value || '').trim();
+    if (!result) throw apiError('VALIDATION_ERROR', label + ' wajib diisi.');
+    return maxLength ? result.slice(0, maxLength) : result;
+  };
+  const parsePayload = (row) => JSON.parse(row.payloadJson || '{}');
+  const normalizeRoles = (value) => Array.isArray(value) ? value : JSON.parse(value || '[]');
+  const getRows = (sheet) => {
+    if (sheet === 'DataSIAKAD') return rows;
+    if (sheet === 'Kelas') return options.classes || [];
+    return [];
+  };
+  const getStudent = (user) => user && (user.roles || []).includes('SISWA')
+    ? (options.reviewerStudent || null)
+    : null;
+  const writeRecord = (sheet, rowNumber, record) => {
+    assert.equal(sheet, 'DataSIAKAD');
+    const index = rows.findIndex((row) => row._rowNumber === rowNumber);
+    if (index < 0) throw new Error('Review test row not found.');
+    rows[index] = { ...record, _rowNumber: rowNumber };
+  };
+  const appendRecords = (sheet, records) => {
+    assert.equal(sheet, 'DataSIAKAD');
+    records.forEach((record) => rows.push({ ...record, _rowNumber: rows.length + 2 }));
+  };
+  const allowed = new Function(
+    extractFunction('isPresensiRequestReviewAllowed_') + '; return isPresensiRequestReviewAllowed_;'
+  )();
+  const review = new Function(
+    'apiError_', 'requiredString_', 'withWriteLock_', 'getRows_', 'parseSIAKADPayload_',
+    'normalizeRoleList_', 'getStudentRecordForAccount_', 'isPresensiRequestReviewAllowed_',
+    'nowIso_', 'makeId_', 'writeRecord_', 'appendRecords_', 'recoverPresensiRequestReviewFailure_',
+    extractFunction('reviewPresensiRequest_') + '; return reviewPresensiRequest_;'
+  )(
+    apiError, requiredString, (callback) => callback(), getRows, parsePayload,
+    normalizeRoles, getStudent, allowed, () => '2026-12-28T12:30:00.000Z',
+    () => 'AUD-REVIEW-1', writeRecord, appendRecords, () => ({ status: 'rolled_back' })
+  );
+  return {
+    rows,
+    review: (data) => review(data, reviewer)
+  };
+}
+
 function createPresensiRequestAuditRecoveryFixture(initialRows, options) {
   const rows = initialRows.map((row, index) => ({ ...row, _rowNumber: row._rowNumber || index + 2 }));
   const writes = [];
@@ -1594,4 +1650,110 @@ test('backend menolak perubahan pengajuan yang sudah Disetujui atau Ditolak', ()
     assert.throws(() => harness.save({ ...original, reason: 'Coba ubah keputusan akhir' }),
       (error) => error && error.code === 'FORBIDDEN');
   }
+});
+
+
+test('review endpoint menolak pemilik multi-role yang mencoba memeriksa pengajuan PKL miliknya sendiri', () => {
+  const request = {
+    id: 'REQ-SELF-PKL', username: 'pemilik', personType: 'SISWA', personId: 'S-7',
+    personName: 'Siswa Multi', classId: 'C-7', className: 'XII-RPL.1',
+    type: 'Verifikasi PKL', status: 'Menunggu Verifikasi',
+    createdAt: '2026-12-26T08:00:00.000Z', submittedAt: '2026-12-27T08:00:00.000Z'
+  };
+  const reviewer = { userId: 'U-7', username: 'akun-petugas', fullName: 'Pegawai Multi',
+    roles: ['SISWA', 'WAKASEK_HUBIN'] };
+  const harness = createPresensiRequestReviewHarness(request, reviewer, {
+    requestCreatedBy: 'U-OTHER',
+    reviewerStudent: { studentId: 'S-7', nis: '1007', classId: 'C-7' }
+  });
+  assert.throws(
+    () => harness.review({ id: request.id, status: 'Disetujui', expectedSubmittedAt: request.submittedAt }),
+    (error) => error && error.code === 'FORBIDDEN'
+  );
+  assert.equal(JSON.parse(harness.rows[0].payloadJson).status, 'Menunggu Verifikasi');
+  assert.equal(harness.rows.length, 1, 'audit tidak boleh dibuat untuk keputusan yang ditolak');
+});
+
+test('review Hubin dapat memutuskan Verifikasi PKL milik siswa lain dan menulis audit PKL', () => {
+  const request = {
+    id: 'REQ-PKL-OTHER', username: 'siswa-lain', personType: 'SISWA', personId: 'S-8',
+    personName: 'Siswa Lain', classId: 'C-8', className: 'XII-TKR.1',
+    type: 'Verifikasi PKL', status: 'Menunggu Verifikasi',
+    createdAt: '2026-12-26T08:00:00.000Z', submittedAt: '2026-12-27T08:00:00.000Z'
+  };
+  const reviewer = { userId: 'U-HUBIN', username: 'hubin', fullName: 'Petugas Hubin', roles: ['WAKASEK_HUBIN'] };
+  const harness = createPresensiRequestReviewHarness(request, reviewer);
+  const result = harness.review({
+    id: request.id, status: 'Disetujui', note: 'Bukti lokasi sudah diperiksa.',
+    expectedSubmittedAt: request.submittedAt
+  });
+  const saved = JSON.parse(harness.rows[0].payloadJson);
+  const audit = JSON.parse(harness.rows[1].payloadJson);
+  assert.equal(result.request.status, 'Disetujui');
+  assert.equal(saved.reviewedBy, 'Petugas Hubin');
+  assert.equal(saved.reviewNote, 'Bukti lokasi sudah diperiksa.');
+  assert.equal(audit.target, 'PKL');
+  assert.equal(audit.personType, 'SISWA');
+  assert.equal(audit.status, 'Disetujui');
+  assert.equal(harness.rows[1].moduleKey, 'presensi.audit');
+});
+
+test('review endpoint membatasi keputusan berdasarkan peran dan identitas pengajuan', () => {
+  const studentRequest = {
+    id: 'REQ-STUDENT', username: 'siswa', personType: 'SISWA', personId: 'S-8',
+    personName: 'Siswa', classId: 'C-8', className: 'X-RPL.1', type: 'Izin',
+    status: 'Menunggu Verifikasi', createdAt: '2026-12-26T08:00:00.000Z',
+    submittedAt: '2026-12-27T08:00:00.000Z'
+  };
+  const hubin = { userId: 'U-H', username: 'hubin', fullName: 'Hubin', roles: ['WAKASEK_HUBIN'] };
+  const kesiswaan = { userId: 'U-K', username: 'kesiswaan', fullName: 'Kesiswaan', roles: ['WAKA_KESISWAAN'] };
+  const hubinHarness = createPresensiRequestReviewHarness(studentRequest, hubin);
+  assert.throws(
+    () => hubinHarness.review({ id: studentRequest.id, status: 'Disetujui', expectedSubmittedAt: studentRequest.submittedAt }),
+    (error) => error && error.code === 'FORBIDDEN'
+  );
+  const kesiswaanHarness = createPresensiRequestReviewHarness(studentRequest, kesiswaan);
+  assert.equal(kesiswaanHarness.review({
+    id: studentRequest.id, status: 'Disetujui', expectedSubmittedAt: studentRequest.submittedAt
+  }).request.status, 'Disetujui');
+
+  const employeeRequest = {
+    ...studentRequest, id: 'REQ-EMP', username: 'pegawai', personType: 'PEGAWAI',
+    personId: 'U-EMP', classId: undefined, className: undefined
+  };
+  const kesiswaanEmployee = createPresensiRequestReviewHarness(employeeRequest, kesiswaan);
+  assert.throws(
+    () => kesiswaanEmployee.review({ id: employeeRequest.id, status: 'Disetujui', expectedSubmittedAt: employeeRequest.submittedAt }),
+    (error) => error && error.code === 'FORBIDDEN'
+  );
+  const kurikulum = { userId: 'U-KUR', username: 'kurikulum', fullName: 'Kurikulum', roles: ['WAKA_KURIKULUM'] };
+  const kurikulumEmployee = createPresensiRequestReviewHarness(employeeRequest, kurikulum);
+  assert.equal(kurikulumEmployee.review({
+    id: employeeRequest.id, status: 'Disetujui', expectedSubmittedAt: employeeRequest.submittedAt
+  }).request.status, 'Disetujui');
+});
+
+test('review endpoint menolak versi usang, status yang sudah dikembalikan, dan catatan pengembalian kosong', () => {
+  const base = {
+    id: 'REQ-VERSION', username: 'siswa', personType: 'SISWA', personId: 'S-8',
+    personName: 'Siswa', classId: 'C-8', className: 'X-RPL.1', type: 'Izin',
+    status: 'Menunggu Verifikasi', createdAt: '2026-12-26T08:00:00.000Z',
+    submittedAt: '2026-12-27T08:00:00.000Z'
+  };
+  const reviewer = { userId: 'U-K', username: 'kesiswaan', fullName: 'Kesiswaan', roles: ['WAKA_KESISWAAN'] };
+  const stale = createPresensiRequestReviewHarness(base, reviewer);
+  assert.throws(
+    () => stale.review({ id: base.id, status: 'Disetujui', expectedSubmittedAt: '2026-12-26T08:00:00.000Z' }),
+    (error) => error && error.code === 'CONFLICT'
+  );
+  const returned = createPresensiRequestReviewHarness({ ...base, status: 'Perlu Dilengkapi' }, reviewer);
+  assert.throws(
+    () => returned.review({ id: base.id, status: 'Disetujui', expectedSubmittedAt: base.submittedAt }),
+    (error) => error && error.code === 'CONFLICT'
+  );
+  const noNote = createPresensiRequestReviewHarness(base, reviewer);
+  assert.throws(
+    () => noNote.review({ id: base.id, status: 'Perlu Dilengkapi', expectedSubmittedAt: base.submittedAt }),
+    (error) => error && error.code === 'VALIDATION_ERROR'
+  );
 });
