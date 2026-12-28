@@ -14,18 +14,18 @@ function Section({ icon: Icon, title, note, children }) {
   </section>;
 }
 
-function Field({ field, value, onChange, invalid = false }) {
+function Field({ field, value, onChange, onInvalid, invalid = false }) {
   const cls = 'form-control w-full min-h-11 rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm text-ink outline-none transition focus:border-brand-600 focus:ring-4 focus:ring-brand-100' + (invalid ? ' rz-field-invalid' : '');
-  if (field.type === 'select') return <select className={cls + ' form-select'} value={value ?? ''} required={field.required} aria-invalid={invalid || undefined} onChange={e => onChange(e.target.value)}><option value="">Pilih {field.label.toLowerCase()}</option>{(field.options || []).map(x => <option key={x.value} value={x.value}>{x.label}</option>)}</select>;
-  if (field.type === 'textarea') return <textarea className={cls + ' min-h-24 resize-y'} rows={3} value={value ?? ''} required={field.required} aria-invalid={invalid || undefined} placeholder="Tuliskan alamat lengkap" onChange={e => onChange(e.target.value)}/>;
-  return <input className={cls} type={field.type || 'text'} value={value ?? ''} required={field.required} aria-invalid={invalid || undefined} autoComplete={field.name === 'phone' ? 'tel' : field.name === 'fullName' ? 'name' : 'off'} onChange={e => onChange(e.target.value)}/>;
+  if (field.type === 'select') return <select className={cls + ' form-select'} value={value ?? ''} required={field.required} onInvalid={onInvalid} aria-invalid={invalid || undefined} onChange={e => onChange(e.target.value)}><option value="">Pilih {field.label.toLowerCase()}</option>{(field.options || []).map(x => <option key={x.value} value={x.value}>{x.label}</option>)}</select>;
+  if (field.type === 'textarea') return <textarea className={cls + ' min-h-24 resize-y'} rows={3} value={value ?? ''} required={field.required} onInvalid={onInvalid} aria-invalid={invalid || undefined} placeholder="Tuliskan alamat lengkap" onChange={e => onChange(e.target.value)}/>;
+  return <input className={cls} type={field.type || 'text'} value={value ?? ''} required={field.required} onInvalid={onInvalid} aria-invalid={invalid || undefined} autoComplete={field.name === 'phone' ? 'tel' : field.name === 'fullName' ? 'name' : 'off'} onChange={e => onChange(e.target.value)}/>;
 }
 
-function InputField({ name, fields, values, update, invalidField = '' }) {
+function InputField({ name, fields, values, update, invalidField = '', onInvalid }) {
   const field = fields[name];
   if (!field) return null;
   const invalid = invalidField === name;
-  return <label className="block min-w-0"><span className="form-label rz-form-label">{field.label}{field.required ? ' *' : ''}</span><Field field={field} value={values[name]} invalid={invalid} onChange={value => update(name, value)}/>{invalid && <span className="rz-field-error" role="alert">Kolom ini wajib diisi.</span>}</label>;
+  return <label className="block min-w-0"><span className="form-label rz-form-label">{field.label}{field.required ? ' *' : ''}</span><Field field={field} value={values[name]} invalid={invalid} onInvalid={onInvalid} onChange={value => update(name, value)}/>{invalid && <span className="rz-field-error" role="alert">Kolom ini wajib diisi.</span>}</label>;
 }
 
 function DocumentCard({ title, note, file, accept, checked, onFile, onChecked, hasCheckbox = true }) {
@@ -71,6 +71,7 @@ export default function ApplicantFormModal({ title, fields, record, onClose, onS
 
   const update = (key, value) => {
     setInvalidField(current => current === key ? '' : current);
+    setError('');
     setValues(current => ({ ...current, [key]: value }));
   };
   async function submit(event) {
@@ -101,13 +102,13 @@ export default function ApplicantFormModal({ title, fields, record, onClose, onS
       <div className="spmb-form-content">
         <div className="mb-4 grid gap-3 rounded-2xl border border-brand-100 bg-brand-50/60 p-3.5 sm:grid-cols-[minmax(0,1fr)_minmax(220px,.55fr)] sm:items-center sm:px-4">
           <div className="flex items-start gap-2.5"><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white text-brand-700"><CalendarDays size={16} aria-hidden="true"/></span><div><p className="text-xs font-bold text-ink">Informasi pendaftaran</p><p className="mt-0.5 text-[11px] leading-4 text-muted">Tanggal pendaftaran calon peserta didik.</p></div></div>
-          <InputField name="date" fields={map} values={values} update={update} invalidField={invalidField}/>
+          <InputField name="date" fields={map} values={values} update={update} invalidField={invalidField} onInvalid={() => { setInvalidField('date'); setError('Lengkapi ' + map.date.label + ' terlebih dahulu.'); }}/>
         </div>
 
         <div className="space-y-4">
-          <Section icon={UserRound} title="Biodata calon peserta didik" note="Identitas utama sesuai dokumen resmi."><div className="grid gap-3 sm:grid-cols-2">{['fullName','nisn','gender','birthPlace','birthDate','religion'].map(name => <InputField key={name} name={name} fields={map} values={values} update={update} invalidField={invalidField}/>)}</div></Section>
-          <Section icon={GraduationCap} title="Asal sekolah dan pilihan program" note="Informasi sekolah sebelumnya dan jurusan yang dipilih."><div className="grid gap-3 sm:grid-cols-2">{['origin','major'].map(name => <InputField key={name} name={name} fields={map} values={values} update={update} invalidField={invalidField}/>)}</div></Section>
-          <Section icon={Users} title="Orang tua / wali dan kontak" note="Kontak yang dapat dihubungi selama proses penerimaan."><div className="grid gap-3 sm:grid-cols-2">{['fatherName','motherName','phone','address'].map(name => <div key={name} className={name === 'address' ? 'sm:col-span-2' : ''}><InputField name={name} fields={map} values={values} update={update} invalidField={invalidField}/></div>)}</div></Section>
+          <Section icon={UserRound} title="Biodata calon peserta didik" note="Identitas utama sesuai dokumen resmi."><div className="grid gap-3 sm:grid-cols-2">{['fullName','nisn','gender','birthPlace','birthDate','religion'].map(name => <InputField key={name} name={name} fields={map} values={values} update={update} invalidField={invalidField} onInvalid={() => { setInvalidField(name); setError("Lengkapi " + map[name].label + " terlebih dahulu."); }}/>)}</div></Section>
+          <Section icon={GraduationCap} title="Asal sekolah dan pilihan program" note="Informasi sekolah sebelumnya dan jurusan yang dipilih."><div className="grid gap-3 sm:grid-cols-2">{['origin','major'].map(name => <InputField key={name} name={name} fields={map} values={values} update={update} invalidField={invalidField} onInvalid={() => { setInvalidField(name); setError("Lengkapi " + map[name].label + " terlebih dahulu."); }}/>)}</div></Section>
+          <Section icon={Users} title="Orang tua / wali dan kontak" note="Kontak yang dapat dihubungi selama proses penerimaan."><div className="grid gap-3 sm:grid-cols-2">{['fatherName','motherName','phone','address'].map(name => <div key={name} className={name === 'address' ? 'sm:col-span-2' : ''}><InputField name={name} fields={map} values={values} update={update} invalidField={invalidField} onInvalid={() => { setInvalidField(name); setError("Lengkapi " + map[name].label + " terlebih dahulu."); }}/></div>)}</div></Section>
           <Section icon={FileCheck2} title="Kelengkapan berkas" note="Tandai dokumen yang sudah diterima dan unggah hasil pindai jika tersedia."><div className="grid gap-3 sm:grid-cols-2">{docs.map(item => <DocumentCard key={item.file} title={item.title} note={item.note} file={values[item.file]} accept={map[item.file]?.accept} checked={item.key ? values[item.key] : undefined} hasCheckbox={item.hasCheckbox !== false} onChecked={checked => update(item.key, checked)} onFile={file => { update(item.file, file); if (file && item.key) update(item.key, true); }}/>)}</div></Section>
         </div>
         {error && <p role="alert" className="alert alert--danger mt-4 rounded-xl border border-red-200 bg-red-50 px-3.5 py-3 text-xs leading-5 text-red-700">{error}</p>}
