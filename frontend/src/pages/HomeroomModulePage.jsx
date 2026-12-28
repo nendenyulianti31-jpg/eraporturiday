@@ -135,6 +135,7 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
   const [loadingStudents, setLoadingStudents] = useState(false);
   const [loadingTableReports, setLoadingTableReports] = useState(false);
   const [savingRows, setSavingRows] = useState({});
+  const savingRowLocks = useRef(new Set());
   const [attendanceDrafts, setAttendanceDrafts] = useState({});
   const [p5Drafts, setP5Drafts] = useState({});
   const [extraDrafts, setExtraDrafts] = useState({});
@@ -144,6 +145,7 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
   const [themeInput, setThemeInput] = useState('');
   const [themeLoading, setThemeLoading] = useState(false);
   const [savingThemes, setSavingThemes] = useState(false);
+  const savingThemesLock = useRef(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
@@ -301,7 +303,8 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
   }
 
   async function saveRow(key, operation, successMessage, studentId, clearDraft) {
-    if (locked || savingRows[key]) return;
+    if (locked || savingRowLocks.current.has(key)) return;
+    savingRowLocks.current.add(key);
     setRowSaving(key, true);
     setError('');
     setNotice('');
@@ -313,12 +316,14 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
     } catch (saveError) {
       setError(saveError.message || 'Data belum dapat disimpan. Periksa kembali isian baris tersebut.');
     } finally {
+      savingRowLocks.current.delete(key);
       setRowSaving(key, false);
     }
   }
 
   async function saveThemes() {
-    if (!classId || !term || !p5Themes.length || locked || savingThemes) return;
+    if (!classId || !term || !p5Themes.length || locked || savingThemesLock.current) return;
+    savingThemesLock.current = true;
     setSavingThemes(true);
     setError('');
     setNotice('');
@@ -330,6 +335,7 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
     } catch (saveError) {
       setError(saveError.message || 'Daftar tema kokurikuler belum dapat disimpan.');
     } finally {
+      savingThemesLock.current = false;
       setSavingThemes(false);
     }
   }
