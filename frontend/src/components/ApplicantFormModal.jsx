@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { CalendarDays, CheckCircle2, FileCheck2, FileText, GraduationCap, Upload, UserRound, Users, X } from 'lucide-react';
+import { CalendarDays, CheckCircle2, FileCheck2, FileText, GraduationCap, LoaderCircle, Upload, UserRound, Users, X } from 'lucide-react';
 
 const emptyValues = (fields, record = {}) => fields.reduce((out, field) => {
   out[field.name] = record[field.name] !== undefined ? record[field.name] : field.defaultValue !== undefined ? field.defaultValue : field.type === 'checkbox' ? true : '';
@@ -113,7 +113,7 @@ export default function ApplicantFormModal({ title, fields, record, onClose, onS
         {error && <p role="alert" className="alert alert--danger mt-4 rounded-xl border border-red-200 bg-red-50 px-3.5 py-3 text-xs leading-5 text-red-700">{error}</p>}
       </div>
 
-      <footer className="spmb-form-footer"><p className="hidden text-[11px] text-muted sm:block"><strong className="text-ink">*</strong> Wajib diisi</p><div className="flex gap-2"><button type="button" onClick={onClose} disabled={saving} className="button-secondary min-h-10">Batal</button><button type="submit" disabled={saving} className="button-primary min-h-10 min-w-36">{saving ? 'Menyimpan…' : editing ? 'Simpan Perubahan' : submitLabel}</button></div></footer>
+      <footer className="spmb-form-footer"><p className="hidden text-[11px] text-muted sm:block"><strong className="text-ink">*</strong> Wajib diisi</p><div className="flex gap-2"><button type="button" onClick={onClose} disabled={saving} className="button-secondary min-h-10">Batal</button><button type="submit" disabled={saving} className="button-primary min-h-10 min-w-36">{saving ? <><LoaderCircle size={15} className="animate-spin" aria-hidden="true"/><span>Menyimpan…</span></> : editing ? 'Simpan Perubahan' : submitLabel}</button></div></footer>
     </form>
   </div>, document.body);
 }
