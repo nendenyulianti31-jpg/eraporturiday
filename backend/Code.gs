@@ -4571,6 +4571,17 @@ function isPresensiAuditRecordVisibleToRoles_(record, roles) {
     (has('WAKASEK_HUBIN') && isPklAudit);
 }
 
+function isBendaharaEmployeeAttendanceRecord_(record) {
+  const personType = String(record && record.personType || '').trim().toUpperCase();
+  const target = String(record && record.target || '').trim().toUpperCase();
+  const employeeTypes = ['GURU', 'PEGAWAI', 'DINAS'];
+
+  // Legacy entries without personType may still be recognized by an explicit employee target.
+  if (!personType) return employeeTypes.indexOf(target) !== -1;
+  if (employeeTypes.indexOf(personType) === -1) return false;
+  return !target || employeeTypes.indexOf(target) !== -1;
+}
+
 function listSIAKADRecords_(data, user) {
   const access = getSIAKADModulePolicy_(data.moduleKey, user, 'read');
   const roles = access.roles;
@@ -4794,7 +4805,7 @@ function listSIAKADRecords_(data, user) {
             ));
         }
         if (access.key === 'presensi.records') {
-          return (roles.indexOf('BENDAHARA') !== -1 && ['GURU', 'DINAS'].indexOf(String(record.target || '').toUpperCase()) !== -1) ||
+          return (roles.indexOf('BENDAHARA') !== -1 && isBendaharaEmployeeAttendanceRecord_(record)) ||
             (roles.indexOf('WAKA_KESISWAAN') !== -1 && (personType === 'SISWA' || String(record.target || '') === 'PKL')) ||
             (roles.indexOf('WAKASEK_HUBIN') !== -1 && String(record.target || '') === 'PKL') ||
             (roles.indexOf('WALI_KELAS') !== -1 && personType === 'SISWA' && (
@@ -4828,7 +4839,7 @@ function listSIAKADRecords_(data, user) {
         roles.indexOf('WAKASEK_HUBIN') === -1 && roles.indexOf('WALI_KELAS') === -1) {
       records = records.filter(function (record) {
         const own = isAttendanceRecordOwnedByUser_(record, attendanceOwnerScope);
-        return own || ['GURU', 'DINAS'].indexOf(String(record.target || '').toUpperCase()) !== -1;
+        return own || isBendaharaEmployeeAttendanceRecord_(record);
       });
     }
     if (roles.indexOf('BENDAHARA') !== -1 && access.key === 'presensi.requests' &&
