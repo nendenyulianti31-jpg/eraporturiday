@@ -2542,3 +2542,23 @@ test('koreksi presensi hanya dapat dilakukan Waka Kurikulum dan audit tidak dapa
   assert.match(remove, /if \(access\.key === 'presensi\.audit'\)\s*\{\s*throw apiError_\('FORBIDDEN'/);
   assert.match(remove, /if \(access\.key === 'presensi\.records' && roles\.indexOf\('ADMIN'\) === -1\)/);
 });
+
+
+test('riwayat presensi Wali Kelas dibatasi ke siswa pada kelas binaannya', () => {
+  const list = extractFunction('listSIAKADRecords_');
+  assert.match(list, /homeroomClasses = roles\.indexOf\('WALI_KELAS'\)[\s\S]*?homeroomTeacherId/);
+  assert.match(list, /roles\.indexOf\('WALI_KELAS'\) !== -1 && personType === 'SISWA'[\s\S]*?homeroomClassIds\.indexOf\(String\(record\.classId \|\| ''\)\)/);
+  assert.match(list, /access\.key === 'presensi\.requests'[\s\S]*?homeroomClassNames\.indexOf/);
+  assert.match(list, /access\.key === 'presensi\.records'[\s\S]*?homeroomClassNames\.indexOf/);
+});
+
+test('KaproG dan Guru BK tidak otomatis memperoleh riwayat presensi seluruh siswa atau pegawai', () => {
+  const list = extractFunction('listSIAKADRecords_');
+  const policy = source.match(/'presensi\.records': \{[^\n]+\}/);
+  assert.ok(policy);
+  assert.match(policy[0], /'KAPROG'/);
+  assert.match(policy[0], /'GURU_BK'/);
+  assert.match(list, /const privileged = roles\.some\(function \(role\) \{[\s\S]*?return \['ADMIN', 'STAF_TU', 'KEPALA_TU', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM'\]/);
+  assert.match(list, /if \(!privileged && \(access\.key === 'presensi\.records'[\s\S]*?const own = isAttendanceRecordOwnedByUser_\(record, attendanceOwnerScope\)/);
+  assert.match(list, /return false;\s*\}\);/);
+});
