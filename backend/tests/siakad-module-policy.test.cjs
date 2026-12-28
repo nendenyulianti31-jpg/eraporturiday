@@ -883,6 +883,45 @@ test('QR camera startup failure releases acquired media tracks', () => {
 });
 
 
+test('failed PKL attendance cleanup trashes only an unused selfie owned by the same student account', () => {
+  const cleanupSource = extractFunction('cleanupUnusedPresensiSelfie_');
+  function resolve(rows, description) {
+    const state = { trashed: false };
+    const file = {
+      isTrashed: () => state.trashed,
+      getDescription: () => description,
+      setTrashed: (value) => { state.trashed = Boolean(value); }
+    };
+    const cleanup = new Function(
+      'getPresensiModuleRows_', 'DriveApp', 'console',
+      cleanupSource + '; return cleanupUnusedPresensiSelfie_;'
+    )(
+      () => rows,
+      { getFileById: () => file },
+      { warn: () => {} }
+    );
+    return { cleanup, state };
+  }
+
+  const ownerDescription = 'TH_PRESENSI_PKL_SELFIE|user=student-user|person=student-12|created=2026-12-28T00:00:00.000Z';
+  const unused = resolve([], ownerDescription);
+  assert.equal(unused.cleanup('selfie-1', { userId: 'student-user' }, 'student-12'), true);
+  assert.equal(unused.state.trashed, true);
+
+  const referenced = resolve([{ selfieFileId: 'selfie-2' }], ownerDescription);
+  assert.equal(referenced.cleanup('selfie-2', { userId: 'student-user' }, 'student-12'), false);
+  assert.equal(referenced.state.trashed, false);
+
+  const wrongOwner = resolve([], ownerDescription);
+  assert.equal(wrongOwner.cleanup('selfie-3', { userId: 'other-user' }, 'student-12'), false);
+  assert.equal(wrongOwner.state.trashed, false);
+});
+
+test('PKL submission preserves the original save error after attempting safe selfie cleanup', () => {
+  const submit = extractFunction('submitPklPresensi_');
+  assert.match(submit, /try\\s*\\{\\s*return savePresensiRecord_\\(record, user\\);\\s*\\} catch \\(saveError\\) \\{[\\s\\S]*?cleanupUnusedPresensiSelfie_\\(selfieFileId, user, person\\.personId\\);[\\s\\S]*?throw saveError;/);
+});
+
 test('Employee QR scanner uses signed-payload parsing and leaves clock freshness to server', () => {
   const page = fs.readFileSync(path.join(__dirname, '..', '..', 'frontend', 'src', 'pages', 'EmployeeAttendancePage.jsx'), 'utf8');
   assert.match(page, /const payload = parseQr\(scanValue\.trim\(\)\)/);
