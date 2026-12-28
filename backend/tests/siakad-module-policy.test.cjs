@@ -2430,3 +2430,38 @@ test('siklus lengkap pengajuan Perlu Dilengkapi, dikirim ulang pemilik, lalu dip
   assert.equal(audit.status, 'Disetujui');
   assert.equal(reviewHarness.rows[1].moduleKey, 'presensi.audit');
 });
+
+test('portal Siswa mengikat akun ke satu identitas Master Siswa dan menolak tautan ganda', () => {
+  const apiError = (code, message) => Object.assign(new Error(message), { code });
+  const resolve = (students, user) => new Function(
+    'getRows_', 'apiError_', extractFunction('getStudentRecordForAccount_') +
+    '; return getStudentRecordForAccount_;'
+  )((sheet) => sheet === 'Siswa' ? students : [], apiError)(user);
+
+  const own = { studentId: 'S-7', nis: '1007', fullName: 'Siswa A' };
+  assert.equal(resolve([own], { username: '1007', studentId: 'S-7' }).studentId, 'S-7');
+  assert.equal(resolve([own], { username: '1007' }).studentId, 'S-7');
+  assert.equal(resolve([own], { username: 'unknown' }), null);
+  assert.throws(
+    () => resolve([own, { studentId: 'S-8', nis: '1008' }], { username: '1007', studentId: 'S-8' }),
+    (error) => error && error.code === 'DATA_INCONSISTENT'
+  );
+});
+
+test('portal Siswa hanya mengambil nilai berdasarkan studentId akun dan tagihan berdasarkan NIS akun', () => {
+  const portal = extractFunction('buildStudentPortalData_');
+  assert.match(portal, /String\(item\.studentId\) === String\(student\.studentId\)/);
+  assert.match(portal, /String\(item\.nis \|\| ''\)\.trim\(\) === studentNis/);
+  assert.match(portal, /String\(item\.classId\) === String\(student\.classId\)/);
+  assert.match(portal, /assignments\.some\(function \(assignment\) \{ return String\(assignment\.assignmentId\) === String\(item\.assignmentId\); \}\)/);
+});
+
+test('pratinjau portal siswa hanya dapat dipanggil Admin; akun Siswa selalu memakai identitas sesi', () => {
+  const dispatcher = extractFunction('dispatchAuthenticated_');
+  assert.match(dispatcher, /case 'student\.portal\.data':\s*requireRole_\(user, \['ADMIN', 'SISWA'\]\);\s*return getStudentPortalData_\(user\);/);
+  assert.match(dispatcher, /case 'student\.portal\.preview':\s*requireRole_\(user, \['ADMIN'\]\);\s*return getStudentPortalPreviewData_\(data, user\);/);
+  const selfPortal = extractFunction('getStudentPortalData_');
+  assert.match(selfPortal, /getStudentRecordForAccount_\(user\)/);
+  assert.doesNotMatch(selfPortal, /data\.studentId/);
+});
+
