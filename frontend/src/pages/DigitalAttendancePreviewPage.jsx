@@ -189,6 +189,7 @@ export default function DigitalAttendancePreviewPage() {
   const [selectedTeacher, setSelectedTeacher] = useState('');
   const [scanValue, setScanValue] = useState('');
   const [qrSession, setQrSession] = useState(null);
+  const [qrToken, setQrToken] = useState(null);
   const [scanBusy, setScanBusy] = useState(false);
   const [scanCameraOpen, setScanCameraOpen] = useState(false);
   const [scannerStatus, setScannerStatus] = useState('');
@@ -269,6 +270,40 @@ export default function DigitalAttendancePreviewPage() {
     const timer = window.setInterval(() => setClock(Date.now()), 1000);
     return () => window.clearInterval(timer);
   }, []);
+
+  useEffect(() => {
+    const sessionId = qrSession && qrSession.sessionId;
+    if (!sessionId) {
+      setQrToken(null);
+      return undefined;
+    }
+    let cancelled = false;
+    let inFlight = false;
+    const refreshToken = async () => {
+      if (inFlight) return;
+      inFlight = true;
+      try {
+        const issued = await api.presensiQrToken(sessionId, token);
+        if (!cancelled) {
+          setQrToken(issued);
+          setError('');
+        }
+      } catch (failure) {
+        if (!cancelled) {
+          setQrToken(null);
+          setError(failure.message || 'Token QR aman belum dapat diterbitkan server.');
+        }
+      } finally {
+        inFlight = false;
+      }
+    };
+    refreshToken();
+    const timer = window.setInterval(refreshToken, 10000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [qrSession && qrSession.sessionId, token]);
 
   useEffect(() => {
     const root = document.querySelector('.attendance-premium');
@@ -367,13 +402,15 @@ export default function DigitalAttendancePreviewPage() {
   const assignmentRecord = assignmentChoices.find((item) => String(item.assignmentId) === String(selectedAssignment)) || assignmentChoices[0] || null;
   const nowSlot = Math.floor(clock / (QR_ROTATION_SECONDS * 1000));
   const secondsRemaining = QR_ROTATION_SECONDS - Math.floor((clock / 1000) % QR_ROTATION_SECONDS);
-  const activeQrValue = qrSession ? JSON.stringify({
+  const activeQrValue = qrSession && qrToken &&
+    String(qrToken.sessionId) === String(qrSession.sessionId) ? JSON.stringify({
     app: 'TH-PRESENSI',
     sessionId: qrSession.sessionId,
-    slot: nowSlot,
+    slot: qrToken.slot,
     nonce: qrSession.nonce,
     target: qrSession.target,
     action: qrSession.action,
+    signature: qrToken.signature,
     classId: qrSession.classId || ''
   }) : '';
   const todayRecords = records.filter((item) => item.date === date);
@@ -810,7 +847,7 @@ export default function DigitalAttendancePreviewPage() {
           <SectionCard title="QR aktif" description="QR dinamis yang diterbitkan server. Siswa atau pegawai memindai dengan akun masing-masing.">
             {qrSession && qrSession.target !== 'MAPEL' ? (
               <div className="flex flex-col items-center text-center">
-                <div className="attendance-qr-frame"><QRCodeSVG value={activeQrValue} size={220} level="M" title="QR presensi dinamis sekolah"/></div>
+                <div className="attendance-qr-frame">{activeQrValue ? <QRCodeSVG value={activeQrValue} size={220} level="M" title="QR presensi dinamis sekolah"/> : <span className="px-8 py-16 text-center text-xs text-muted">Menyiapkan token QR terverifikasi server…</span>}</div>
                 <p className="mt-3 text-sm font-semibold text-ink">Presensi {qrSession.target === 'GURU' ? 'Pegawai' : 'Siswa'} · {qrSession.action === 'MASUK' ? 'Masuk' : 'Pulang'}</p>
                 <p className="mt-1 text-xs text-muted">Berubah dalam <strong className="tabular-nums text-brand-700">{qrExpiredText}</strong></p>
                 <div className="mt-3 w-full rounded-lg bg-canvas p-2 text-left"><p className="text-[10px] font-semibold uppercase tracking-wide text-muted">Kode sesi</p><code className="mt-1 block break-all text-[10px] text-ink">{activeQrValue}</code></div>
@@ -868,7 +905,7 @@ export default function DigitalAttendancePreviewPage() {
           <SectionCard title="QR sesi pelajaran" description="QR berisi identitas sesi dan penugasan. Token berubah tiap 15 detik, sedangkan validitas sesi diperiksa server.">
             {qrSession?.target === 'MAPEL' ? (
               <div className="flex flex-col items-center text-center">
-                <div className="attendance-qr-frame"><QRCodeSVG value={activeQrValue} size={220} level="M" title="QR sesi mata pelajaran"/></div>
+                <div className="attendance-qr-frame">{activeQrValue ? <QRCodeSVG value={activeQrValue} size={220} level="M" title="QR sesi mata pelajaran"/> : <span className="px-8 py-16 text-center text-xs text-muted">Menyiapkan token QR terverifikasi server…</span>}</div>
                 <p className="mt-3 text-sm font-semibold text-ink">{qrSession.className} · {qrSession.subjectName}</p>
                 <p className="mt-1 text-xs text-muted">Guru: {qrSession.teacherName} · QR berganti dalam {qrExpiredText}</p>
               </div>
