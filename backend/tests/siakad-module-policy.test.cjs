@@ -822,6 +822,8 @@ test('pemilik hanya dapat mengubah status melalui transisi pengiriman ulang dari
   const save = extractFunction('saveSIAKADRecord_');
   assert.match(save, /const isOwnerResubmission =\s*String\(previousRequest\.status \|\| ''\)\.trim\(\) === 'Perlu Dilengkapi' &&\s*String\(record\.status \|\| ''\)\.trim\(\) === 'Menunggu Verifikasi'/);
   assert.match(save, /&& !isOwnerResubmission\)\s*\{\s*throw apiError_\('FORBIDDEN'/);
+  assert.match(save, /const isOwnerReturnedResubmission =\s*String\(previousRequest\.status \|\| ''\)\.trim\(\) === 'Perlu Dilengkapi' &&\s*String\(record\.status \|\| ''\)\.trim\(\) === 'Menunggu Verifikasi'/);
+  assert.match(save, /if \(changedReviewMetadata && !isOwnerReturnedResubmission\)/);
   assert.match(save, /record\.status = resubmission\.status/);
 });
 
