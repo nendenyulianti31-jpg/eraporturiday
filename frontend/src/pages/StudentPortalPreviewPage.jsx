@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../AuthContext.jsx';
 import { api } from '../api.js';
 import { useSheetCollection } from '../utils/useSheetCollection.js';
@@ -153,6 +153,9 @@ export default function StudentPortalPreviewPage() {
   const [pklJournalForm, setPklJournalForm] = useState({ date: new Date().toLocaleDateString('en-CA'), activity: '', competency: '', hours: '8', reflection: '' });
   const [pklJournalNotice, setPklJournalNotice] = useState('');
   const [pklJournalError, setPklJournalError] = useState('');
+  const [pklJournalBusy, setPklJournalBusy] = useState(false);
+  const pklJournalLock = useRef(false);
+  const pklAttendanceLock = useRef(false);
   const [pklSelfie, setPklSelfie] = useState('');
   const [pklSiteId, setPklSiteId] = useState('');
   const [pklAttendanceBusy, setPklAttendanceBusy] = useState(false);
@@ -306,7 +309,7 @@ export default function StudentPortalPreviewPage() {
 
   async function submitPklJournal(event) {
     event.preventDefault();
-    if (isAdminPreview) return;
+    if (pklJournalLock.current || isAdminPreview) return;
     const activity = pklJournalForm.activity.trim();
     const competency = pklJournalForm.competency.trim();
     if (!pklJournalForm.date || activity.length < 5 || competency.length < 3 || Number(pklJournalForm.hours) <= 0) {
@@ -328,20 +331,31 @@ export default function StudentPortalPreviewPage() {
       reflection: pklJournalForm.reflection.trim(),
       createdAt: new Date().toISOString()
     };
-    const result = await setPklJournalEntries((rows) => [entry, ...rows]);
-    if (!result?.ok) {
-      setPklJournalError(result?.error || 'Jurnal PKL belum berhasil disimpan.');
+    pklJournalLock.current = true;
+    setPklJournalBusy(true);
+    try {
+      const result = await setPklJournalEntries((rows) => [entry, ...rows]);
+      if (!result?.ok) {
+        setPklJournalError(result?.error || 'Jurnal PKL belum berhasil disimpan.');
+        setPklJournalNotice('');
+        return;
+      }
+      setPklJournalForm((current) => ({ ...current, activity: '', competency: '', reflection: '' }));
+      setPklJournalError('');
+      setPklJournalNotice('Jurnal kegiatan PKL berhasil disimpan.');
+    } catch (failure) {
+      setPklJournalError(failure.message || 'Jurnal PKL belum berhasil disimpan.');
       setPklJournalNotice('');
-      return;
+    } finally {
+      pklJournalLock.current = false;
+      setPklJournalBusy(false);
     }
-    setPklJournalForm((current) => ({ ...current, activity: '', competency: '', reflection: '' }));
-    setPklJournalError('');
-    setPklJournalNotice('Jurnal kegiatan PKL berhasil disimpan.');
   }
 
 
   async function submitPklAttendance(event) {
     event.preventDefault();
+    if (pklAttendanceLock.current) return;
     setPklAttendanceError('');
     setPklAttendanceNotice('');
     if (isAdminPreview) {
@@ -356,6 +370,7 @@ export default function StudentPortalPreviewPage() {
       setPklAttendanceError('Pilih lokasi mitra dan lampirkan selfie terlebih dahulu.');
       return;
     }
+    pklAttendanceLock.current = true;
     setPklAttendanceBusy(true);
     try {
       if (!navigator.geolocation) throw new Error('Perangkat tidak menyediakan layanan GPS.');
@@ -385,6 +400,7 @@ export default function StudentPortalPreviewPage() {
     } catch (failure) {
       setPklAttendanceError(failure.message || 'Presensi PKL belum berhasil dicatat.');
     } finally {
+      pklAttendanceLock.current = false;
       setPklAttendanceBusy(false);
     }
   }
@@ -443,7 +459,7 @@ export default function StudentPortalPreviewPage() {
           <label className="block sm:col-span-2"><span className="form-label">Kegiatan yang dilakukan</span><textarea required rows={3} value={pklJournalForm.activity} onChange={(event) => setPklJournalForm((current) => ({ ...current, activity: event.target.value }))} className="field-control" placeholder="Uraikan pekerjaan atau kegiatan hari ini."/></label>
           <label className="block sm:col-span-2"><span className="form-label">Kompetensi yang dipelajari</span><textarea required rows={2} value={pklJournalForm.competency} onChange={(event) => setPklJournalForm((current) => ({ ...current, competency: event.target.value }))} className="field-control" placeholder="Tuliskan keterampilan atau pengetahuan yang diperoleh."/></label>
           <label className="block sm:col-span-2"><span className="form-label">Refleksi / kendala (opsional)</span><textarea rows={2} value={pklJournalForm.reflection} onChange={(event) => setPklJournalForm((current) => ({ ...current, reflection: event.target.value }))} className="field-control" placeholder="Catatan singkat untuk pembimbing."/></label>
-          <div className="flex justify-end sm:col-span-2"><button type="submit" className="button-primary min-h-10 gap-2"><Send size={15}/>Simpan Jurnal</button></div>
+          <div className="flex justify-end sm:col-span-2"><button type="submit" disabled={pklJournalBusy} className="button-primary min-h-10 gap-2 disabled:opacity-50"><Send size={15}/>{pklJournalBusy ? 'Menyimpan…' : 'Simpan Jurnal'}</button></div>
         </form>}
       </section>
       <section className="overflow-hidden rounded-2xl border border-line bg-white shadow-card">
