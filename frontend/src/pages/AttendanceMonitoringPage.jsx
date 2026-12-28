@@ -12,16 +12,16 @@ const STATUS_LABELS = {
   ALPA: 'Alpa', DISPENSASI: 'Dispensasi', PULANG_AWAL: 'Pulang Awal', 'MENUNGGU VERIFIKASI': 'Menunggu Verifikasi', 'PERLU DILENGKAPI': 'Perlu Dilengkapi', 'Perlu Dilengkapi': 'Perlu Dilengkapi'
 };
 const statusTone = (status) => ({
-  HADIR: 'badge rz-badge-soft',
-  TERLAMBAT: 'badge rz-badge-highlight',
-  SAKIT: 'badge rz-badge-outline',
-  IZIN: 'badge rz-badge-violet',
-  ALPA: 'badge rz-badge-coral',
-  DISPENSASI: 'badge rz-badge-outline',
-  PULANG_AWAL: 'badge rz-badge-highlight',
-  'Menunggu Verifikasi': 'badge rz-badge-highlight',
-  'Perlu Dilengkapi': 'badge rz-badge-violet'
-}[status] || 'badge rz-badge-outline');
+  HADIR: 'success',
+  TERLAMBAT: 'warning',
+  SAKIT: 'info',
+  IZIN: 'info',
+  ALPA: 'danger',
+  DISPENSASI: 'neutral',
+  PULANG_AWAL: 'warning',
+  'Menunggu Verifikasi': 'warning',
+  'Perlu Dilengkapi': 'info'
+}[status] || 'neutral');
 const localDateValue = (date = new Date()) => [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
 const fmtDate = (value) => value ? new Intl.DateTimeFormat('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(value + 'T00:00:00')) : '—';
 const fmtTime = (value) => value ? new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit' }).format(new Date(value)) : '—';
@@ -46,7 +46,7 @@ function Metric({ label, value, detail, icon: Icon, tone = 'blue' }) {
 }
 
 function StatusPill({ value }) {
-  return <span className={'badge rz-badge-soft inline-flex whitespace-nowrap ' + statusTone(value)}>{STATUS_LABELS[value] || value}</span>;
+  return <span className={'rz-status-badge rz-status-badge--' + statusTone(value)}>{STATUS_LABELS[value] || value}</span>;
 }
 
 function filterVisibleAttendanceEvents(records, roles) {
