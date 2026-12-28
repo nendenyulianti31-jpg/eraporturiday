@@ -1644,9 +1644,15 @@ function getReferenceRows_(sheetName) {
 }
 
 function invalidateReferenceCache_(sheetName) {
-  const cache = CacheService.getScriptCache();
-  cache.remove('ref:' + sheetName);
-  if (sheetName === 'Users') cache.remove('users:rows:v1');
+  // Cache is an optimization, not part of the spreadsheet transaction. A cache
+  // outage must never make a committed sheet write look like a failed write.
+  try {
+    const cache = CacheService.getScriptCache();
+    cache.remove('ref:' + sheetName);
+    if (sheetName === 'Users') cache.remove('users:rows:v1');
+  } catch (cacheError) {
+    console.warn('Cache ' + sheetName + ' tidak berhasil dibersihkan; data utama tetap tersimpan.');
+  }
 }
 
 function findUniqueUserByField_(fieldName, value, caseInsensitive) {
@@ -4847,6 +4853,43 @@ function validatePresensiRequestFields_(record) {
   return record;
 }
 
+
+function recoverPresensiCorrectionAuditFailure_(existing, audit, expectedPayloadJson) {
+  const auditRecordId = 'presensi.audit::' + String(audit && audit.id || '');
+  let auditRows;
+  try {
+    auditRows = getRows_('DataSIAKAD').filter(function (row) {
+      return String(row.moduleKey || '') === 'presensi.audit' &&
+        String(row.recordId || '') === auditRecordId;
+    });
+  } catch (verificationError) {
+    try {
+      writeRecord_('DataSIAKAD', existing._rowNumber, existing);
+      return { status: 'unverified', attendanceRestored: true, error: verificationError };
+    } catch (rollbackError) {
+      return { status: 'rollback_failed', error: rollbackError, verificationError: verificationError };
+    }
+  }
+
+  if (auditRows.length === 1 && String(auditRows[0].payloadJson || '') === expectedPayloadJson) {
+    // Sheets may commit setValues before a later Apps Script operation reports
+    // an error. A matching row means the logical attendance+audit write won.
+    return { status: 'persisted' };
+  }
+
+  try {
+    auditRows.sort(function (left, right) {
+      return Number(right._rowNumber || 0) - Number(left._rowNumber || 0);
+    }).forEach(function (row) {
+      deleteRecord_('DataSIAKAD', row._rowNumber);
+    });
+    writeRecord_('DataSIAKAD', existing._rowNumber, existing);
+    return { status: 'rolled_back' };
+  } catch (rollbackError) {
+    return { status: 'rollback_failed', error: rollbackError };
+  }
+}
+
 function saveSIAKADRecord_(data, user) {
   const input = data.record;
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw apiError_('VALIDATION_ERROR', 'Data yang disimpan tidak valid.');
@@ -5146,6 +5189,9 @@ function saveSIAKADRecord_(data, user) {
         throw apiError_('VALIDATION_ERROR', 'Status koreksi presensi tidak dikenal.');
       }
       record.status = String(record.status || '').toUpperCase();
+      if (String(previousAttendance.status || '').trim().toUpperCase() === record.status) {
+        throw apiError_('CONFLICT', 'Status presensi sudah sama. Muat ulang riwayat sebelum mengirim koreksi berikutnya.');
+      }
       record.previousStatus = String(previousAttendance.status || '');
       record.correctedBy = String(user.fullName || user.username || 'Waka Kurikulum').slice(0, 160);
       record.correctedAt = nowIso_();
@@ -5996,26 +6042,29 @@ function saveSIAKADRecord_(data, user) {
       }]);
     }
     if (presensiCorrectionAudit) {
+      const auditPayloadJson = JSON.stringify(presensiCorrectionAudit);
       try {
         appendRecords_('DataSIAKAD', [{
           recordId: 'presensi.audit::' + presensiCorrectionAudit.id,
           moduleKey: 'presensi.audit',
-          payloadJson: JSON.stringify(presensiCorrectionAudit),
+          payloadJson: auditPayloadJson,
           createdAt: presensiCorrectionAudit.createdAt,
           createdBy: user.userId,
           updatedAt: presensiCorrectionAudit.createdAt,
           updatedBy: user.userId
         }]);
       } catch (auditError) {
-        // The attendance change and its audit entry are one logical operation.
-        // Restore the original row if the audit append cannot be completed.
-        try {
-          writeRecord_('DataSIAKAD', existing._rowNumber, existing);
-        } catch (rollbackError) {
-          console.error('Audit koreksi gagal dan riwayat presensi gagal dipulihkan.');
-          throw apiError_('AUDIT_ROLLBACK_FAILED', 'Jejak audit gagal dibuat dan status riwayat belum dapat dipastikan. Hubungi operator sebelum mengulangi koreksi.');
+        const recovery = recoverPresensiCorrectionAuditFailure_(
+          existing, presensiCorrectionAudit, auditPayloadJson
+        );
+        if (recovery.status === 'persisted') {
+          console.warn('Penulisan audit mengembalikan error, tetapi baris audit yang tepat sudah tersimpan.');
+        } else if (recovery.status === 'rolled_back') {
+          throw apiError_('AUDIT_LOG_FAILED', 'Koreksi dibatalkan karena jejak audit gagal disimpan. Audit parsial dibersihkan dan status sebelumnya telah dipulihkan.');
+        } else {
+          console.error('Status koreksi/audit tidak dapat dipastikan setelah kegagalan penulisan audit.');
+          throw apiError_('AUDIT_ROLLBACK_FAILED', 'Status koreksi atau jejak audit belum dapat dipastikan. Jangan ulangi koreksi sebelum operator memeriksa riwayat dan audit.');
         }
-        throw apiError_('AUDIT_LOG_FAILED', 'Koreksi dibatalkan karena jejak audit gagal disimpan. Status sebelumnya telah dipulihkan.');
       }
     }
     try { addLog_(user, existing ? 'UPDATE' : 'CREATE', 'DataSIAKAD:' + access.key, record.id, {}); } catch (error) { console.warn('Audit log DataSIAKAD tidak berhasil ditulis.'); }
