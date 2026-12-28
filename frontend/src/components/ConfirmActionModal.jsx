@@ -105,6 +105,7 @@ export default function ConfirmActionModal({
         ref={panelRef}
         role="alertdialog"
         aria-modal="true"
+        aria-busy={busy || undefined}
         aria-labelledby={titleId}
         aria-describedby={describedBy}
         inert={closing}
