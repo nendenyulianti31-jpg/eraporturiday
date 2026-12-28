@@ -3768,8 +3768,8 @@ function getPresensiPklGeofenceRadius_(site) {
   const rawRadius = site && site.radius;
   if (rawRadius === null || rawRadius === undefined || String(rawRadius).trim() === '') return 120;
   const radius = Number(rawRadius);
-  if (!Number.isFinite(radius) || radius <= 0 || radius > 5000) {
-    throw apiError_('DATA_INCONSISTENT', 'Radius geofence lokasi mitra PKL tidak valid. Hubungi administrator.');
+  if (!Number.isFinite(radius) || radius < 20 || radius > 1000) {
+    throw apiError_('DATA_INCONSISTENT', 'Radius geofence lokasi mitra PKL harus antara 20 sampai 1.000 meter. Periksa konfigurasi lokasi.');
   }
   return radius;
 }
