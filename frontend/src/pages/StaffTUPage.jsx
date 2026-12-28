@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { api } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
 import { useSearchParams } from 'react-router-dom';
@@ -345,6 +345,8 @@ export default function StaffTUPage() {
   const [modal, setModal] = useState(null);
   const [detail, setDetail] = useState(null);
   const [notice, setNotice] = useState('');
+  const [attendanceImporting, setAttendanceImporting] = useState(false);
+  const attendanceImportLock = useRef(false);
   const [assetCategory, setAssetCategory] = useState('Semua');
   const [applicantFilter, setApplicantFilter] = useState('Semua');
   const studentFormFields = useMemo(() => MASTER_FIELDS.siswa.map((field) => {
@@ -717,47 +719,70 @@ export default function StaffTUPage() {
 
   function handleAttendanceImport(event) {
     const file = event.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = async () => {
-      const lines = String(reader.result || '').split(/\r?\n/).filter(Boolean);
-      if (lines.length < 2) { showNotice('File CSV tidak berisi baris data.'); return; }
-      const delimiter = lines[0].includes(';') ? ';' : ',';
-      const split = (line) => {
-        const values = []; let value = ''; let quoted = false;
-        for (let i = 0; i < line.length; i += 1) {
-          const char = line[i];
-          if (char === '"' && line[i + 1] === '"') { value += '"'; i += 1; }
-          else if (char === '"') quoted = !quoted;
-          else if (char === delimiter && !quoted) { values.push(value.trim()); value = ''; }
-          else value += char;
-        }
-        values.push(value.trim()); return values;
-      };
-      const headers = split(lines[0]).map((header) => header.toLowerCase().replace(/[^a-z0-9]/g, ''));
-      const indexOf = (...names) => headers.findIndex((header) => names.includes(header));
-      const idx = {
-        date: indexOf('tanggal', 'date'), name: indexOf('nama', 'name', 'pegawai', 'siswa'),
-        group: indexOf('kategori', 'jenis', 'group', 'role'), className: indexOf('kelas', 'class', 'unit'),
-        status: indexOf('status', 'kehadiran', 'keterangan'), time: indexOf('jammasuk', 'checkin', 'time', 'waktu')
-      };
-      const imported = lines.slice(1).map((line, i) => {
-        const cols = split(line);
-        const get = (key) => idx[key] >= 0 ? cols[idx[key]] || '' : '';
-        return {
-          id: 'IMP-' + Date.now() + '-' + i, date: get('date'), name: get('name'),
-          group: get('group') || 'Guru', className: get('className'), status: get('status') || 'Hadir',
-          time: get('time'), source: 'Impor mesin'
-        };
-      }).filter((row) => row.date && row.name);
-      if (!imported.length) { showNotice('Kolom tanggal dan nama tidak ditemukan. Periksa format CSV mesin.'); return; }
-      const result = await setAttendanceRecords((items) => [...imported, ...items]);
-      if (!result?.ok) return;
-      showNotice(imported.length + ' baris presensi berhasil disimpan.');
-    };
-    reader.onerror = () => showNotice('File CSV gagal dibaca.');
-    reader.readAsText(file);
     event.target.value = '';
+    if (!file || attendanceImportLock.current) return;
+    attendanceImportLock.current = true;
+    setAttendanceImporting(true);
+    const releaseImport = () => {
+      attendanceImportLock.current = false;
+      setAttendanceImporting(false);
+    };
+    try {
+      const reader = new FileReader();
+      reader.onload = async () => {
+        try {
+          const lines = String(reader.result || '').split(/\\r?\\n/).filter(Boolean);
+          if (lines.length < 2) { showNotice('File CSV tidak berisi baris data.'); return; }
+          const delimiter = lines[0].includes(';') ? ';' : ',';
+          const split = (line) => {
+            const values = []; let value = ''; let quoted = false;
+            for (let i = 0; i < line.length; i += 1) {
+              const char = line[i];
+              if (char === '"' && line[i + 1] === '"') { value += '"'; i += 1; }
+              else if (char === '"') quoted = !quoted;
+              else if (char === delimiter && !quoted) { values.push(value.trim()); value = ''; }
+              else value += char;
+            }
+            values.push(value.trim()); return values;
+          };
+          const headers = split(lines[0]).map((header) => header.toLowerCase().replace(/[^a-z0-9]/g, ''));
+          const indexOf = (...names) => headers.findIndex((header) => names.includes(header));
+          const idx = {
+            date: indexOf('tanggal', 'date'), name: indexOf('nama', 'name', 'pegawai', 'siswa'),
+            group: indexOf('kategori', 'jenis', 'group', 'role'), className: indexOf('kelas', 'class', 'unit'),
+            status: indexOf('status', 'kehadiran', 'keterangan'), time: indexOf('jammasuk', 'checkin', 'time', 'waktu')
+          };
+          const imported = lines.slice(1).map((line, i) => {
+            const cols = split(line);
+            const get = (key) => idx[key] >= 0 ? cols[idx[key]] || '' : '';
+            return {
+              id: 'IMP-' + Date.now() + '-' + i, date: get('date'), name: get('name'),
+              group: get('group') || 'Guru', className: get('className'), status: get('status') || 'Hadir',
+              time: get('time'), source: 'Impor mesin'
+            };
+          }).filter((row) => row.date && row.name);
+          if (!imported.length) { showNotice('Kolom tanggal dan nama tidak ditemukan. Periksa format CSV mesin.'); return; }
+          const result = await setAttendanceRecords((items) => [...imported, ...items]);
+          if (!result?.ok) {
+            showNotice(result?.error || 'Data presensi dari CSV belum berhasil disimpan.');
+            return;
+          }
+          showNotice(imported.length + ' baris presensi berhasil disimpan.');
+        } catch (error) {
+          showNotice(error.message || 'File CSV gagal diproses.');
+        } finally {
+          releaseImport();
+        }
+      };
+      reader.onerror = () => {
+        showNotice('File CSV gagal dibaca.');
+        releaseImport();
+      };
+      reader.readAsText(file);
+    } catch (error) {
+      showNotice(error.message || 'File CSV tidak dapat dibuka.');
+      releaseImport();
+    }
   }
 
   async function submitApplicantForApproval(record) {
@@ -966,7 +991,7 @@ export default function StaffTUPage() {
           <div><h2 className="text-base font-bold text-ink">Rekap Presensi Harian dan Bulanan</h2></div>
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={() => startCreate('attendance')} className="button-primary min-h-10 gap-2"><Plus size={15}/>Input Keterangan</button>
-            <label className="button-secondary min-h-10 cursor-pointer gap-2"><Download size={15}/>Impor CSV Mesin<input type="file" accept=".csv,text/csv" className="sr-only" onChange={handleAttendanceImport}/></label>
+            <label className={'button-secondary min-h-10 gap-2 ' + (attendanceImporting ? 'cursor-not-allowed opacity-60' : 'cursor-pointer')}><Download size={15}/>{attendanceImporting ? 'Mengimpor…' : 'Impor CSV Mesin'}<input type="file" accept=".csv,text/csv" className="sr-only" disabled={attendanceImporting} onChange={handleAttendanceImport}/></label>
             <button type="button" onClick={() => window.print()} className="button-secondary min-h-10 gap-2"><FileText size={15}/>Cetak Bulanan</button>
             <button type="button" onClick={() => exportRows('rekap-presensi-' + attendanceMonth + '.csv', rows)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button>
           </div>
