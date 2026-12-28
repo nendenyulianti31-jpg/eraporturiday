@@ -1290,7 +1290,7 @@ test('presensi PKL tidak mengubah status masuk atau pulang presensi sekolah sisw
   const page = fs.readFileSync(path.join(__dirname, '..', '..', 'frontend', 'src', 'pages', 'EmployeeAttendancePage.jsx'), 'utf8');
   assert.match(page, /const schoolRecord = todayRecords\.find\(\(item\) => \{[\s\S]*?target !== 'PKL'/);
   assert.match(page, /const leaveRecord = todayRecords\.find\(\(item\) => \{[\s\S]*?target !== 'PKL'/);
-  assert.match(page, /const pklRecord = todayRecords\.find\(\(item\) => String\(item\.target \|\| ''\)\.toUpperCase\(\) === 'PKL'\)/);
+  assert.match(page, /const pklRecord = studentTodayRecords\.find\(\(item\) => String\(item\.target \|\| ''\)\.toUpperCase\(\) === 'PKL'\)/);
 });
 
 
