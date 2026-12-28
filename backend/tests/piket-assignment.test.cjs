@@ -84,10 +84,33 @@ function createSessionLookup(fixture) {
     key === 'presensi.sessions' ? [activeSession] : [];
   const apiError = (code, message) => Object.assign(new Error(message), { code });
 
+  const qrUtilities = {
+    computeHmacSha256Signature: (message, secret) => secret + '|' + message,
+    base64EncodeWebSafe: (value) => String(value)
+  };
+  const signatureHelpers = [
+    'buildPresensiQrSignatureMessage_',
+    'createPresensiQrSignature_',
+    'securePresensiQrStringEquals_',
+    'isPresensiQrSignatureValid_'
+  ].map(extractFunction).join('\\n');
+  const signatureTools = new Function(
+    'Utilities', 'getPresensiQrSigningSecret_',
+    signatureHelpers + '; return { createPresensiQrSignature_, isPresensiQrSignatureValid_ };'
+  )(qrUtilities, () => 'fixture-secret');
+  const payload = {
+    sessionId: activeSession.sessionId,
+    nonce: activeSession.nonce,
+    target: activeSession.target,
+    action: activeSession.action,
+    slot: Math.floor(Date.now() / 15_000)
+  };
+  payload.signature = signatureTools.createPresensiQrSignature_(activeSession, payload.slot);
+
   const findActivePresensiSession = new Function(
     'getPresensiModuleRows_', 'getRows_', 'toBoolean_',
     'normalizeRoleList_', 'hasActivePiketAssignment_', 'apiError_',
-    'parseSIAKADPayload_',
+    'parseSIAKADPayload_', 'isPresensiQrSignatureValid_',
     extractFunction('findActivePresensiSession_') +
       '; return findActivePresensiSession_;'
   )(
@@ -97,19 +120,14 @@ function createSessionLookup(fixture) {
     fixture.normalizeRoleList,
     fixture.hasActivePiketAssignment,
     apiError,
-    fixture.parsePayload
+    fixture.parsePayload,
+    signatureTools.isPresensiQrSignatureValid_
   );
 
   return {
     activeSession,
     findActivePresensiSession,
-    payload: {
-      sessionId: activeSession.sessionId,
-      nonce: activeSession.nonce,
-      target: activeSession.target,
-      action: activeSession.action,
-      slot: Math.floor(Date.now() / 15_000)
-    }
+    payload
   };
 }
 
@@ -190,7 +208,7 @@ test('every production caller passes the Guru Piket userId before the timestamp'
       !line.startsWith('function ')
     );
 
-  assert.equal(callLines.length, 3);
+  assert.equal(callLines.length, 4);
   assert.ok(callLines.some((line) =>
     line.includes('hasActivePiketAssignment_(creator.username, creator.userId, new Date())')
   ));
