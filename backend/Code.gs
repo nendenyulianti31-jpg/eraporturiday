@@ -3321,12 +3321,14 @@ function savePresensiRecord_(record, user) {
   });
 }
 
-function getAttendancePerson_(data, user, target) {
+function getAttendancePerson_(data, user, target, selfOnly) {
   const roles = normalizeRoleList_(user.roles);
   const userIsAdmin = roles.indexOf('ADMIN') !== -1;
-  const mayManageOthers = userIsAdmin ||
+  // QR adalah presensi mandiri: hak petugas memilih orang lain hanya berlaku
+  // pada alur input manual, bukan pada pemindaian QR dinamis.
+  const mayManageOthers = !selfOnly && (userIsAdmin ||
     roles.indexOf('WAKA_KURIKULUM') !== -1 ||
-    roles.indexOf('STAF_TU') !== -1;
+    roles.indexOf('STAF_TU') !== -1);
   const attendanceTarget = String(target || '').toUpperCase();
   if (['SISWA', 'MAPEL', 'PKL', 'GURU', 'DINAS'].indexOf(attendanceTarget) === -1) {
     throw apiError_('VALIDATION_ERROR', 'Jenis presensi tidak dikenal.');
@@ -3334,7 +3336,8 @@ function getAttendancePerson_(data, user, target) {
 
   // Employee sessions must resolve the authenticated employee first, including
   // accounts that also carry a SISWA role.
-  if (['GURU', 'DINAS'].indexOf(attendanceTarget) !== -1 && !data.personId) {
+  if (['GURU', 'DINAS'].indexOf(attendanceTarget) !== -1 &&
+      (!data.personId || (selfOnly && String(data.personId) === String(user.userId)))) {
     const employeeRoles = [
       'ADMIN', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'STAF_TU', 'KEPALA_TU',
       'BENDAHARA', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN',
@@ -3566,7 +3569,7 @@ function submitPresensiQr_(data, user) {
   if (!payload || payload.app !== 'TH-PRESENSI') throw apiError_('INVALID_QR', 'QR bukan kode presensi sekolah.');
   const session = findActivePresensiSession_(payload);
   const target = String(session.target || '');
-  const person = getAttendancePerson_(data, user, target);
+  const person = getAttendancePerson_(data, user, target, true);
   if (target === 'MAPEL' && String(person.classId || '') !== String(session.classId || '')) {
     throw apiError_('FORBIDDEN', 'Siswa bukan anggota kelas pada sesi mata pelajaran.');
   }
