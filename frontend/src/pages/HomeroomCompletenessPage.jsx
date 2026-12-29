@@ -323,7 +323,7 @@ export default function HomeroomCompletenessPage() {
     <div className="space-y-5">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-ink">Monitoring Kelengkapan Rapor</h1>
+          <h1 className="text-xl font-semibold tracking-tight text-ink">Monitoring Kelengkapan Rapor</h1>
           <p className="mt-1 text-xs text-muted">{periodLabel}</p>
         </div>
         <button type="button" onClick={() => setReloadVersion((value) => value + 1)} disabled={loadingStudents || loadingReports || !students.length}
@@ -332,7 +332,7 @@ export default function HomeroomCompletenessPage() {
         </button>
       </div>
 
-      <section className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
+      <section className="rounded-xl border border-line bg-white p-4 shadow-card sm:p-5">
         <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(240px,320px)]">
           <label className="block min-w-0">
             <span className="form-label">Kelas</span>
@@ -362,14 +362,14 @@ export default function HomeroomCompletenessPage() {
       ) : !students.length ? (
         <EmptyState icon={BookOpen} title="Belum ada siswa aktif pada kelas ini"/>
       ) : (
-        <section className="overflow-hidden rounded-2xl border border-line bg-white shadow-card">
+        <section className="overflow-hidden rounded-xl border border-line bg-white shadow-card">
           <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
             <h2 className="text-sm font-semibold text-ink">Status per siswa</h2>
-            <span className="text-[10px] text-muted">{filteredRows.length} dari {rows.length} siswa</span>
+            <span className="text-xs text-muted">{filteredRows.length} dari {rows.length} siswa</span>
           </div>
-          {loadingReports && <div className="flex items-center gap-2 border-b border-line bg-slate-50 px-4 py-2 text-[11px] text-muted" role="status"><LoaderCircle size={14} className="animate-spin"/> Memeriksa nilai tiap siswa…</div>}
+          {loadingReports && <div className="flex items-center gap-2 border-b border-line bg-slate-50 px-4 py-2 text-xs text-muted" role="status"><LoaderCircle size={14} className="animate-spin"/> Memeriksa nilai tiap siswa…</div>}
           <div className="overflow-x-auto">
-            <table className="mobile-card-table w-full min-w-[760px] border-collapse text-left text-xs">
+            <table className="w-full min-w-[760px] border-collapse text-left text-xs">
               <thead className="bg-slate-50 text-muted"><tr>
                 <th className="w-12 px-3 py-3 text-center font-semibold">No.</th>
                 <th className="px-3 py-3 font-semibold">Nama siswa</th>
@@ -386,20 +386,20 @@ export default function HomeroomCompletenessPage() {
                         <td data-label="No." className="px-3 py-3 text-center tabular-nums text-muted">{index + 1}</td>
                         <td data-label="Nama siswa" className="px-3 py-3">
                           <p className="font-semibold text-ink">{row.student.fullName}</p>
-                          <p className="mt-1 text-[10px] text-muted">NIS {row.student.nis || '—'}</p>
+                          <p className="mt-1 text-xs text-muted">NIS {row.student.nis || '—'}</p>
                         </td>
                         <td data-label="Mapel final" className="px-3 py-3 text-center font-semibold tabular-nums text-ink">
                           {isLoading ? '…' : row.reportLoaded ? row.finalized + '/' + row.subjects.length : '—'}
                         </td>
                         <td data-label="Kelengkapan" className="px-3 py-3">
                           {isLoading ? <span className="text-muted">Memuat…</span> : row.reportError ? <span className="text-rose-700">Gagal dimuat</span> : row.reportLoaded && !row.subjects.length ? <span className="text-muted">Belum ada mapel</span> : (
-                            <span className={'inline-flex rounded-full px-2.5 py-1 text-[10px] font-semibold ' + (complete ? 'badge rz-badge-soft' : 'badge rz-badge-highlight')}>
+                            <span className={'inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ' + (complete ? 'badge rz-badge-soft' : 'badge rz-badge-highlight')}>
                               {complete ? 'Lengkap' : row.pending.length + ' belum FINAL'}
                             </span>
                           )}
                         </td>
                         <td data-label="Detail" className="px-3 py-3 text-right">
-                          <button type="button" disabled={!row.reportLoaded} onClick={() => setSelectedStudentId(row.id)} className="button-secondary min-h-9 gap-1 px-3 text-[11px] disabled:opacity-50">
+                          <button type="button" disabled={!row.reportLoaded} onClick={() => setSelectedStudentId(row.id)} className="button-secondary min-h-9 gap-1 px-3 text-xs disabled:opacity-50">
                             <BookOpen size={13}/> Lihat mapel
                           </button>
                         </td>
@@ -410,7 +410,7 @@ export default function HomeroomCompletenessPage() {
               </tbody>
             </table>
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-3 text-[10px] text-muted">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-3 text-xs text-muted">
             <span>{incompleteCount} siswa belum lengkap</span>
             <span>{completeCount} siswa lengkap</span>
           </div>
