@@ -97,6 +97,7 @@ export default function AttendanceMonitoringPage() {
   const isKurikulum = roles.includes('WAKA_KURIKULUM');
   const isKesiswaan = roles.includes('WAKA_KESISWAAN');
   const isPrincipal = roles.includes('KEPALA_SEKOLAH') || roles.includes('KEPALA_TU');
+  // Staff TU has read-only access to requests; review decisions stay with the assigned roles.
   const isStaffTu = roles.includes('STAF_TU');
   const isHomeroom = roles.includes('WALI_KELAS');
   const isHubin = roles.includes('WAKASEK_HUBIN');
