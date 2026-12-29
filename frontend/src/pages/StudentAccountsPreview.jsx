@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useAuth } from '../AuthContext.jsx';
 import { api } from '../api.js';
 import {
@@ -55,6 +55,7 @@ export default function StudentAccountsPreview({ students = [], classes = [], us
   const [createModal, setCreateModal] = useState(false);
   const [initialPassword, setInitialPassword] = useState('');
   const [saving, setSaving] = useState(false);
+  const provisionLock = useRef(false);
 
   const classNames = useMemo(
     () => Object.fromEntries(classes.map((item) => [String(item.classId), item.className || item.classId])),
@@ -108,6 +109,8 @@ export default function StudentAccountsPreview({ students = [], classes = [], us
 
   async function provisionAccounts(event) {
     event.preventDefault();
+    if (provisionLock.current) return;
+    provisionLock.current = true;
     setError('');
     setNotice('');
     if (initialPassword.length < 8) {
@@ -135,6 +138,7 @@ export default function StudentAccountsPreview({ students = [], classes = [], us
     } catch (failure) {
       setError(failure.message || 'Akun siswa belum dapat dibuat.');
     } finally {
+      provisionLock.current = false;
       setSaving(false);
     }
   }
