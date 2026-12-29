@@ -43,7 +43,7 @@ function SummaryCard({ label, value, note, icon: Icon, tone = 'blue' }) {
     violet: 'bg-violet-50 text-violet-700'
   };
   return (
-    <div className="rounded-2xl border border-line bg-white p-4 shadow-card">
+    <div className="rounded-xl border border-line bg-white p-4 shadow-card">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-xs font-medium text-muted">{label}</p>
@@ -272,7 +272,7 @@ export default function StudentPortalPreviewPage() {
       {learningError && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-800">{learningError}</div>}
       {learningMessage && <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-800">{learningMessage}</div>}
       {!studentLearningItems.length ? (
-        <section className="rounded-2xl border border-line bg-white p-6 text-center shadow-card">
+        <section className="rounded-xl border border-line bg-white p-6 text-center shadow-card">
           <ClipboardList size={28} className="mx-auto text-slate-300" />
           <p className="mt-3 text-sm font-semibold text-ink">Belum ada materi atau tugas</p>
           <p className="mx-auto mt-1 max-w-md text-xs leading-5 text-muted">
@@ -287,12 +287,12 @@ export default function StudentPortalPreviewPage() {
             const submission = studentSubmissions.find((entry) => entry.itemId === item.id);
             const overdue = item.type === 'TUGAS' && item.dueDate && item.dueDate < new Date().toISOString().slice(0, 10);
             return (
-              <section key={item.id} className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
+              <section key={item.id} className="rounded-xl border border-line bg-white p-4 shadow-card sm:p-5">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className={'badge rz-badge-soft rounded-full px-2.5 py-1 text-[10px] font-bold ' + (item.type === 'TUGAS' ? 'bg-amber-50 text-amber-800' : 'bg-blue-50 text-blue-800')}>{item.type === 'TUGAS' ? 'TUGAS' : 'MATERI'}</span>
-                  <span className="text-[11px] text-muted">{item.subjectName} · {item.teacherName}</span>
-                  {submission && <span className="badge rz-badge-soft rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold text-emerald-700">Sudah dikumpulkan</span>}
-                  {overdue && !submission && <span className="badge rz-badge-soft rounded-full bg-red-50 px-2.5 py-1 text-[10px] font-semibold text-red-700">Melewati tenggat</span>}
+                  <span className={'badge rz-badge-soft rounded-full px-2.5 py-1 text-xs font-bold ' + (item.type === 'TUGAS' ? 'bg-amber-50 text-amber-800' : 'bg-blue-50 text-blue-800')}>{item.type === 'TUGAS' ? 'TUGAS' : 'MATERI'}</span>
+                  <span className="text-xs text-muted">{item.subjectName} · {item.teacherName}</span>
+                  {submission && <span className="badge rz-badge-soft rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">Sudah dikumpulkan</span>}
+                  {overdue && !submission && <span className="badge rz-badge-soft rounded-full bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-700">Melewati tenggat</span>}
                 </div>
                 <h3 className="mt-2 text-sm font-bold text-ink">{item.title}</h3>
                 {item.description && <p className="mt-1 whitespace-pre-wrap text-xs leading-5 text-slate-600">{item.description}</p>}
@@ -306,7 +306,7 @@ export default function StudentPortalPreviewPage() {
                       <textarea className="form-input form-control min-h-24 w-full resize-y text-sm" rows={3} value={learningAnswers[item.id] ?? submission?.answer ?? ''} onChange={(event) => setLearningAnswers((current) => ({ ...current, [item.id]: event.target.value }))} placeholder="Tulis jawaban atau keterangan pengumpulan tugas…" />
                     </label>
                     <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-                      <p className="text-[10px] text-muted">{submission ? 'Terakhir dikirim: ' + new Date(submission.submittedAt).toLocaleString('id-ID') : 'Belum mengirim jawaban'}</p>
+                      <p className="text-xs text-muted">{submission ? 'Terakhir dikirim: ' + new Date(submission.submittedAt).toLocaleString('id-ID') : 'Belum mengirim jawaban'}</p>
                       <button type="submit" disabled={learningSubmittingIds.includes(String(item.id))} className="button-primary min-h-9 gap-2 px-3 text-xs disabled:cursor-not-allowed disabled:opacity-50"><Send size={14}/>{learningSubmittingIds.includes(String(item.id)) ? 'Mengirim…' : submission ? 'Perbarui Jawaban' : 'Kirim Jawaban'}</button>
                     </div>
                   </form>
@@ -316,7 +316,7 @@ export default function StudentPortalPreviewPage() {
           })}
         </div>
       )}
-      <p className="text-[10px] leading-5 text-muted">Materi dan jawaban berhasil disimpan. Lampiran dibuka dari penyimpanan sekolah.</p>
+      <p className="text-xs leading-5 text-muted">Materi dan jawaban berhasil disimpan. Lampiran dibuka dari penyimpanan sekolah.</p>
     </div>
   );
 
@@ -441,28 +441,28 @@ export default function StudentPortalPreviewPage() {
 
   const renderPklJournal = () => (
     <div className="space-y-4">
-      <section className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
+      <section className="rounded-xl border border-line bg-white p-4 shadow-card sm:p-5">
         <SectionTitle title="Presensi PKL" description="Satu kali setiap hari kerja dari lokasi mitra. Validasi menggunakan GPS, geofence, dan selfie." />
         {(pklAttendanceError || pklSitesError) && <p role="alert" className="mb-3 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-800">{pklAttendanceError || pklSitesError}</p>}
         {pklAttendanceNotice && <p role="status" className="mb-3 rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-800">{pklAttendanceNotice}</p>}
         {isAdminPreview && <p className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">Mode pratinjau. Presensi hanya dapat dikirim oleh akun siswa kelas XII yang bersangkutan.</p>}
         <form onSubmit={submitPklAttendance} className="grid gap-3 sm:grid-cols-2">
-          <label className="block sm:col-span-2"><span className="form-label">Lokasi mitra PKL</span><select required value={pklSiteId} onChange={(event) => setPklSiteId(event.target.value)} className="field-control form-select" disabled={!activePklSites.length || isAdminPreview}><option value="">Pilih lokasi mitra</option>{activePklSites.map((site) => <option key={site.id} value={site.id}>{site.name}</option>)}</select>{!activePklSites.length && <span className="mt-1 block text-[10px] text-muted">Lokasi mitra aktif belum tersedia. Hubungi pembimbing PKL/Hubin.</span>}</label>
+          <label className="block sm:col-span-2"><span className="form-label">Lokasi mitra PKL</span><select required value={pklSiteId} onChange={(event) => setPklSiteId(event.target.value)} className="field-control form-select" disabled={!activePklSites.length || isAdminPreview}><option value="">Pilih lokasi mitra</option>{activePklSites.map((site) => <option key={site.id} value={site.id}>{site.name}</option>)}</select>{!activePklSites.length && <span className="mt-1 block text-xs text-muted">Lokasi mitra aktif belum tersedia. Hubungi pembimbing PKL/Hubin.</span>}</label>
           <div className="sm:col-span-2">
             <label className="flex min-h-28 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 bg-canvas p-3 text-center hover:border-brand-300">
               {pklSelfie ? <img src={pklSelfie} alt="Pratinjau selfie PKL" className="max-h-36 rounded-lg object-cover"/> : <Camera size={22} className="text-brand-700"/>}
               <span className="text-xs font-semibold text-ink">{pklSelfie ? 'Ganti selfie' : 'Ambil selfie di lokasi mitra'}</span>
-              <span className="text-[10px] text-muted">JPG / PNG / WebP · maksimal 1,2 MB</span>
+              <span className="text-xs text-muted">JPG / PNG / WebP · maksimal 1,2 MB</span>
               <input type="file" accept="image/jpeg,image/png,image/webp" capture="user" onChange={handlePklSelfie} className="sr-only" disabled={isAdminPreview}/>
             </label>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2 sm:col-span-2">
-            <p className="flex items-center gap-1.5 text-[10px] leading-5 text-muted"><LocateFixed size={13}/> GPS harus berada dalam radius lokasi mitra.</p>
+            <p className="flex items-center gap-1.5 text-xs leading-5 text-muted"><LocateFixed size={13}/> GPS harus berada dalam radius lokasi mitra.</p>
             <button type="submit" disabled={pklAttendanceBusy || !pklSiteId || !pklSelfie || isAdminPreview} className="button-primary inline-flex min-h-10 items-center gap-2 disabled:opacity-50">{pklAttendanceBusy ? 'Memverifikasi…' : 'Kirim Presensi PKL'}</button>
           </div>
         </form>
       </section>
-      <section className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
+      <section className="rounded-xl border border-line bg-white p-4 shadow-card sm:p-5">
         <SectionTitle title="Jurnal Harian PKL" description="Catat kegiatan, kompetensi yang dipelajari, dan durasi kegiatan di tempat PKL." />
         {(pklJournalError || pklJournalErrorFromServer) && <p role="alert" className="mb-3 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-800">{pklJournalError || pklJournalErrorFromServer}</p>}
         {pklJournalNotice && <p role="status" className="mb-3 rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-800">{pklJournalNotice}</p>}
@@ -475,11 +475,11 @@ export default function StudentPortalPreviewPage() {
           <div className="flex justify-end sm:col-span-2"><button type="submit" disabled={pklJournalBusy} className="button-primary min-h-10 gap-2 disabled:opacity-50"><Send size={15}/>{pklJournalBusy ? 'Menyimpan…' : 'Simpan Jurnal'}</button></div>
         </form>}
       </section>
-      <section className="overflow-hidden rounded-2xl border border-line bg-white shadow-card">
+      <section className="overflow-hidden rounded-xl border border-line bg-white shadow-card">
         <div className="border-b border-line p-4"><h3 className="text-sm font-bold text-ink">Riwayat Jurnal Saya</h3></div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[850px] text-left text-sm">
-            <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-muted"><tr>{['Tanggal','Kegiatan','Kompetensi','Durasi','Refleksi'].map((label) => <th key={label} className="px-4 py-3">{label}</th>)}</tr></thead>
+            <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-muted"><tr>{['Tanggal','Kegiatan','Kompetensi','Durasi','Refleksi'].map((label) => <th key={label} className="px-4 py-3">{label}</th>)}</tr></thead>
             <tbody className="divide-y divide-line">
               {studentPklJournal.map((item) => <tr key={item.id} className="align-top hover:bg-slate-50/70"><td className="whitespace-nowrap px-4 py-3">{item.date}</td><td className="max-w-[260px] whitespace-normal px-4 py-3">{item.activity}</td><td className="max-w-[240px] whitespace-normal px-4 py-3">{item.competency}</td><td className="px-4 py-3 tabular-nums">{item.hours} jam</td><td className="max-w-[220px] whitespace-normal px-4 py-3">{item.reflection || '—'}</td></tr>)}
               {!studentPklJournal.length && <tr><td colSpan={5} className="px-4 py-10 text-center text-xs text-muted">Belum ada jurnal PKL yang dicatat.</td></tr>}
@@ -498,7 +498,7 @@ export default function StudentPortalPreviewPage() {
       <div className="overflow-hidden rounded-3xl bg-[#14325C] p-5 text-white shadow-soft sm:p-7">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="max-w-2xl">
-            <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[11px] font-semibold text-blue-100">
+            <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold text-blue-100">
               <GraduationCap size={14} /> Portal Siswa · Tahun Pelajaran {portalData.term?.academicYear || '—'}
             </div>
             <h2 className="mt-4 text-2xl font-bold tracking-tight sm:text-3xl">Selamat belajar, {studentName}!</h2>
@@ -523,7 +523,7 @@ export default function StudentPortalPreviewPage() {
       </div>
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.3fr)_minmax(300px,.7fr)]">
-        <section className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
+        <section className="rounded-xl border border-line bg-white p-4 shadow-card sm:p-5">
           <div className="mb-4 flex items-center justify-between gap-3">
             <div>
               <h3 className="font-semibold text-ink">Jadwal Pelajaran</h3>
@@ -545,7 +545,7 @@ export default function StudentPortalPreviewPage() {
           </div>
         </section>
 
-        <section className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
+        <section className="rounded-xl border border-line bg-white p-4 shadow-card sm:p-5">
           <div className="mb-4 flex items-center justify-between gap-3">
             <div>
               <h3 className="font-semibold text-ink">Agenda Terbaru</h3>
@@ -556,7 +556,7 @@ export default function StudentPortalPreviewPage() {
           <div className="space-y-3">
             {announcements.slice(0, 2).map((item) => (
               <button type="button" key={item.id} onClick={() => { setSelectedAnnouncement(item.id); setActiveSection('pengumuman'); }} className="block w-full rounded-xl border border-line p-3 text-left transition hover:border-brand-200 hover:bg-blue-50/40">
-                <p className="text-[11px] font-semibold text-brand-700">{item.category} · {item.date}</p>
+                <p className="text-xs font-semibold text-brand-700">{item.category} · {item.date}</p>
                 <p className="mt-1 text-sm font-semibold text-ink">{item.title}</p>
                 <p className="mt-1 whitespace-normal break-words text-xs leading-5 text-muted">{item.summary}</p>
               </button>
@@ -569,10 +569,10 @@ export default function StudentPortalPreviewPage() {
 
   const renderProfile = () => (
     <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.1fr)_minmax(300px,.9fr)]">
-      <section className="rounded-2xl border border-line bg-white p-5 shadow-card">
+      <section className="rounded-xl border border-line bg-white p-5 shadow-card">
         <SectionTitle eyebrow="Identitas peserta didik" title="Profil Saya" description="Informasi identitas yang tercatat di sekolah." />
-        <div className="mb-5 flex items-center gap-4 rounded-2xl bg-canvas p-4">
-          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-100 text-brand-700"><UserRound size={28} /></div>
+        <div className="mb-5 flex items-center gap-4 rounded-xl bg-canvas p-4">
+          <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-blue-100 text-brand-700"><UserRound size={28} /></div>
           <div><p className="font-semibold text-ink">{studentName}</p><p className="mt-1 text-xs text-muted">Siswa · {studentClass}</p></div>
         </div>
         <DataRow label="NIS" value={studentNis} />
@@ -582,7 +582,7 @@ export default function StudentPortalPreviewPage() {
         <DataRow label="Program Keahlian" value={studentProgram} />
         <DataRow label="Wali Kelas" value={homeroomTeacher} />
       </section>
-      <section className="rounded-2xl border border-line bg-white p-5 shadow-card">
+      <section className="rounded-xl border border-line bg-white p-5 shadow-card">
         <SectionTitle title="Informasi Akademik" description="Penempatan dan periode belajar saat ini." />
         <DataRow label="Kelas" value={studentClass} />
         <DataRow label="Fase" value={phaseLabel} />
@@ -595,7 +595,7 @@ export default function StudentPortalPreviewPage() {
   );
 
   const renderSchedule = () => (
-    <section className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
+    <section className="rounded-xl border border-line bg-white p-4 shadow-card sm:p-5">
       <SectionTitle eyebrow="Kegiatan belajar mengajar" title="Jadwal Pelajaran" description={`Jadwal KBM resmi untuk ${studentClass}.`} />
       <div className="mb-5 flex gap-2 overflow-x-auto pb-1">
         {weekDays.map((day) => (
@@ -620,7 +620,7 @@ export default function StudentPortalPreviewPage() {
 
   const renderAttendance = () => (
     <div className="space-y-5">
-      <section className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
+      <section className="rounded-xl border border-line bg-white p-4 shadow-card sm:p-5">
         <SectionTitle title="Riwayat Kehadiran" description="Rekaman presensi yang tersimpan untuk akun siswa ini." />
         <div className="overflow-x-auto">
           <table className="w-full min-w-[520px] text-left text-sm">
@@ -645,7 +645,7 @@ export default function StudentPortalPreviewPage() {
 
   const renderGrades = () => (
     <div className="space-y-5">
-      <section className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
+      <section className="rounded-xl border border-line bg-white p-4 shadow-card sm:p-5">
         <SectionTitle title="Hasil Belajar" description="Nilai yang telah disimpan guru pada semester aktif." />
         <div className="overflow-x-auto">
           <table className="w-full min-w-[480px] text-left text-sm">
@@ -671,7 +671,7 @@ export default function StudentPortalPreviewPage() {
 
   const renderPayments = () => (
     <div className="space-y-5">
-      <section className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
+      <section className="rounded-xl border border-line bg-white p-4 shadow-card sm:p-5">
         <SectionTitle title="Tagihan Saya" description="Informasi tagihan yang tercatat oleh Bendahara." action={<button type="button" onClick={() => setShowPaymentDetails((value) => !value)} className="min-h-9 rounded-lg border border-line px-3 text-xs font-semibold text-slate-600 hover:bg-canvas">{showPaymentDetails ? 'Sembunyikan rincian' : 'Lihat rincian'}</button>} />
         <div className="space-y-3">
           {payments.map((item) => (
@@ -694,19 +694,19 @@ export default function StudentPortalPreviewPage() {
     const selected = announcements.find((item) => item.id === selectedAnnouncement);
     return (
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(280px,.7fr)]">
-        <section className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
+        <section className="rounded-xl border border-line bg-white p-4 shadow-card sm:p-5">
           <SectionTitle title="Pengumuman Sekolah" description="Informasi akademik dan kegiatan untuk siswa." />
           <div className="space-y-3">
             {announcements.map((item) => (
               <button type="button" key={item.id} onClick={() => setSelectedAnnouncement(item.id)} className={`block w-full rounded-xl border p-4 text-left transition ${selectedAnnouncement === item.id ? 'border-brand-300 bg-blue-50/60' : 'border-line hover:border-brand-200 hover:bg-canvas'}`}>
-                <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold"><span className="badge rz-badge-soft rounded-full bg-blue-100 px-2.5 py-1 text-brand-700">{item.category}</span><span className="text-muted">{item.date}</span></div>
+                <div className="flex flex-wrap items-center gap-2 text-xs font-semibold"><span className="badge rz-badge-soft rounded-full bg-blue-100 px-2.5 py-1 text-brand-700">{item.category}</span><span className="text-muted">{item.date}</span></div>
                 <p className="mt-2 text-sm font-semibold text-ink">{item.title}</p>
                 <p className="mt-1 text-xs leading-5 text-muted">{item.summary}</p>
               </button>
             ))}
           </div>
         </section>
-        <aside className="rounded-2xl border border-line bg-white p-5 shadow-card">
+        <aside className="rounded-xl border border-line bg-white p-5 shadow-card">
           {selected ? (
             <>
               <p className="text-xs font-semibold uppercase tracking-[0.12em] text-brand-700">{selected.category} · {selected.date}</p>
@@ -749,7 +749,7 @@ export default function StudentPortalPreviewPage() {
     <div className="space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-ink">Portal Siswa</h1>
+          <h1 className="text-xl font-bold tracking-tight text-ink">Portal Siswa</h1>
           <p className="mt-1 text-sm text-muted">Informasi akademik dan layanan siswa.</p>
           {isAdminPreview && <select value={previewStudentId} onChange={(event) => setPreviewStudentId(event.target.value)} className="field-control form-select mt-2 min-h-10 min-w-[260px] text-xs" aria-label="Pilih siswa untuk pratinjau">
             <option value="" disabled>Pilih siswa</option>
@@ -761,7 +761,7 @@ export default function StudentPortalPreviewPage() {
         </div>
       </div>
 
-      <div className="rounded-2xl border border-line bg-white p-2 shadow-card">
+      <div className="rounded-xl border border-line bg-white p-2 shadow-card">
         <div className="flex gap-1 overflow-x-auto pb-1" role="tablist" aria-label="Menu portal siswa">
           {visibleNavItems.map((item) => {
             const Icon = item.icon;
