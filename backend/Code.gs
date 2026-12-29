@@ -281,6 +281,8 @@ function dispatchAuthenticated_(action, data, user) {
       return getKepalaTULetterForPrint_(data, user);
     case 'bendahara.receipt.print':
       return getBendaharaReceiptForPrint_(data, user);
+    case 'bendahara.payment.decide':
+      return decideBendaharaPayment_(data, user);
     case 'siakad.records.list':
       return listSIAKADRecords_(data, user);
     case 'siakad.records.save':
@@ -4998,6 +5000,249 @@ function recoverPresensiCorrectionAuditFailure_(existing, audit, expectedPayload
   }
 }
 
+
+function assertBendaharaFinanceGenericWrite_(record, existing) {
+  const recordType = String(record && record.recordType || '').trim();
+  if (['tariff', 'bill', 'payment', 'receipt'].indexOf(recordType) === -1) {
+    throw apiError_('VALIDATION_ERROR', 'Jenis data keuangan tidak dikenal.');
+  }
+
+  const previous = existing ? parseSIAKADPayload_(existing) : null;
+  if (previous && String(previous.recordType || '') !== recordType) {
+    throw apiError_('FORBIDDEN', 'Jenis catatan keuangan tidak dapat diubah setelah dibuat.');
+  }
+
+  if (recordType === 'receipt' || (previous && ['payment', 'receipt'].indexOf(recordType) !== -1)) {
+    throw apiError_('FORBIDDEN', 'Kuitansi dan riwayat pembayaran hanya dapat diubah melalui verifikasi pembayaran resmi.');
+  }
+
+  if (recordType === 'payment') {
+    const amount = Number(record.amount);
+    if (!Number.isFinite(amount) || amount <= 0) {
+      throw apiError_('VALIDATION_ERROR', 'Nominal pembayaran harus lebih dari nol.');
+    }
+    if (String(record.status || '') !== 'Menunggu Verifikasi' ||
+        record.verifiedAt || record.verifiedBy || record.decisionAt || record.decisionNote) {
+      throw apiError_('FORBIDDEN', 'Pembayaran baru harus berstatus Menunggu Verifikasi. Status keputusan hanya dapat ditetapkan melalui verifikasi resmi.');
+    }
+  }
+
+  if (recordType === 'bill') {
+    const amount = Number(record.amount);
+    const paidAmount = Number(record.paidAmount || 0);
+    if (!Number.isFinite(amount) || amount <= 0 ||
+        !Number.isFinite(paidAmount) || paidAmount < 0) {
+      throw apiError_('VALIDATION_ERROR', 'Nominal tagihan atau jumlah terbayar tidak valid.');
+    }
+    if (previous && Math.abs(paidAmount - Number(previous.paidAmount || 0)) > 0.000001) {
+      throw apiError_('FORBIDDEN', 'Jumlah terbayar hanya dapat berubah melalui verifikasi pembayaran resmi.');
+    }
+    if (!previous && Math.abs(paidAmount) > 0.000001) {
+      throw apiError_('FORBIDDEN', 'Tagihan baru harus dimulai dengan jumlah terbayar nol.');
+    }
+    if (amount + 0.000001 < paidAmount) {
+      throw apiError_('CONFLICT', 'Nominal tagihan tidak boleh lebih kecil daripada pembayaran yang sudah diverifikasi.');
+    }
+  }
+}
+
+function buildBendaharaPaymentDecision_(payment, bill, approved, decisionNote, user, timestamp, receiptId) {
+  if (!payment || String(payment.recordType || '') !== 'payment') {
+    throw apiError_('VALIDATION_ERROR', 'Catatan pembayaran tidak valid.');
+  }
+  if (String(payment.status || '') !== 'Menunggu Verifikasi') {
+    throw apiError_('CONFLICT', 'Pembayaran ini sudah diproses atau tidak lagi menunggu verifikasi.');
+  }
+  const amount = Number(payment.amount);
+  if (!Number.isFinite(amount) || amount <= 0) {
+    throw apiError_('DATA_INCONSISTENT', 'Nominal pembayaran tidak valid. Periksa data transaksi.');
+  }
+
+  const nextPayment = Object.assign({}, payment, {
+    status: approved ? 'Terverifikasi' : 'Ditolak',
+    decisionNote: approved ? '' : String(decisionNote || '').trim().slice(0, 500),
+    verifiedAt: approved ? timestamp : '',
+    verifiedBy: approved ? String(user && (user.fullName || user.username || user.userId) || '') : '',
+    decisionAt: timestamp
+  });
+  if (!approved) {
+    if (!nextPayment.decisionNote) {
+      throw apiError_('VALIDATION_ERROR', 'Alasan penolakan pembayaran wajib diisi.');
+    }
+    return { payment: nextPayment, bill: null, receipt: null };
+  }
+
+  if (!bill || String(bill.recordType || '') !== 'bill' ||
+      String(payment.billId || '') !== String(bill.id || '')) {
+    throw apiError_('DATA_INCONSISTENT', 'Tagihan yang terhubung dengan pembayaran tidak ditemukan atau tidak cocok.');
+  }
+  const total = Number(bill.amount);
+  const paid = Number(bill.paidAmount || 0);
+  if (!Number.isFinite(total) || total <= 0 || !Number.isFinite(paid) || paid < 0 || paid > total + 0.000001) {
+    throw apiError_('DATA_INCONSISTENT', 'Saldo tagihan tidak valid. Periksa data tagihan sebelum menyetujui pembayaran.');
+  }
+  if (amount > total - paid + 0.000001) {
+    throw apiError_('CONFLICT', 'Pembayaran tidak dapat disetujui karena nominalnya melebihi sisa tagihan terbaru.');
+  }
+  if (!receiptId) throw apiError_('VALIDATION_ERROR', 'Nomor kuitansi belum dibuat.');
+
+  const nextBill = Object.assign({}, bill, { paidAmount: paid + amount });
+  const receipt = {
+    id: receiptId,
+    recordType: 'receipt',
+    paymentId: payment.id,
+    billId: bill.id,
+    student: payment.student,
+    nis: payment.nis,
+    className: payment.className,
+    item: payment.item,
+    amount: amount,
+    date: payment.date,
+    method: payment.method
+  };
+  return { payment: nextPayment, bill: nextBill, receipt: receipt };
+}
+
+function decideBendaharaPayment_(data, user) {
+  requireRole_(user, ['ADMIN', 'BENDAHARA']);
+  const paymentId = requiredString_(data && data.paymentId, 'ID pembayaran', 160);
+  if (!data || typeof data.approved !== 'boolean') {
+    throw apiError_('VALIDATION_ERROR', 'Keputusan pembayaran tidak valid.');
+  }
+  const approved = data.approved;
+  const decisionNote = String(data.decisionNote || '').trim().slice(0, 500);
+
+  return withWriteLock_(function () {
+    // Semua data dibaca ulang setelah lock diperoleh. Ini mencegah dua petugas
+    // memakai saldo tagihan lama secara bersamaan.
+    const rows = getRows_('DataSIAKAD').filter(function (row) {
+      return String(row.moduleKey || '') === 'bendahara.finance';
+    });
+    const records = rows.map(function (row) {
+      return { row: row, record: parseSIAKADPayload_(row) };
+    });
+    const paymentMatches = records.filter(function (item) {
+      return String(item.record.recordType || '') === 'payment' &&
+        String(item.record.id || '') === paymentId;
+    });
+    if (paymentMatches.length > 1) throw apiError_('DATA_INCONSISTENT', 'ID pembayaran terduplikasi. Periksa DataSIAKAD.');
+    if (!paymentMatches.length) throw apiError_('NOT_FOUND', 'Pembayaran tidak ditemukan.');
+    const paymentEntry = paymentMatches[0];
+    const payment = paymentEntry.record;
+
+    let bill = null;
+    let billRow = null;
+    if (approved) {
+      const billMatches = records.filter(function (item) {
+        return String(item.record.recordType || '') === 'bill' &&
+          String(item.record.id || '') === String(payment.billId || '');
+      });
+      if (billMatches.length > 1) throw apiError_('DATA_INCONSISTENT', 'ID tagihan terduplikasi. Periksa DataSIAKAD.');
+      if (!billMatches.length) throw apiError_('NOT_FOUND', 'Tagihan pembayaran tidak ditemukan.');
+      bill = billMatches[0].record;
+      billRow = billMatches[0].row;
+    }
+
+    const existingReceipts = records.filter(function (item) {
+      return String(item.record.recordType || '') === 'receipt' &&
+        String(item.record.paymentId || '') === paymentId;
+    });
+    if (existingReceipts.length) {
+      throw apiError_('DATA_INCONSISTENT', 'Pembayaran ini sudah memiliki kuitansi. Periksa status transaksi sebelum mengulang keputusan.');
+    }
+
+    const timestamp = nowIso_();
+    let receiptId = '';
+    if (approved) {
+      const year = String(payment.date || timestamp).slice(0, 4);
+      const suffix = makeId_().replace(/-/g, '').slice(0, 8).toUpperCase();
+      receiptId = 'KWT-' + (/^\\d{4}$/.test(year) ? year : timestamp.slice(0, 4)) + '-' + suffix;
+      if (records.some(function (item) { return String(item.record.id || '') === receiptId; })) {
+        throw apiError_('CONFLICT', 'Nomor kuitansi sudah digunakan. Silakan ulangi proses.');
+      }
+    }
+
+    const decision = buildBendaharaPaymentDecision_(
+      payment, bill, approved, decisionNote, user, timestamp, receiptId
+    );
+    const originalPaymentRow = Object.assign({}, paymentEntry.row);
+    const originalBillRow = billRow ? Object.assign({}, billRow) : null;
+    const paymentWrite = Object.assign({}, paymentEntry.row, {
+      payloadJson: JSON.stringify(decision.payment),
+      updatedAt: timestamp,
+      updatedBy: user.userId
+    });
+    const billWrite = billRow ? Object.assign({}, billRow, {
+      payloadJson: JSON.stringify(decision.bill),
+      updatedAt: timestamp,
+      updatedBy: user.userId
+    }) : null;
+    if (paymentWrite.payloadJson.length > 40000 ||
+        (billWrite && billWrite.payloadJson.length > 40000)) {
+      throw apiError_('PAYLOAD_TOO_LARGE', 'Data transaksi terlalu besar untuk disimpan.');
+    }
+
+    try {
+      writeRecord_('DataSIAKAD', paymentEntry.row._rowNumber, paymentWrite);
+      if (approved) {
+        writeRecord_('DataSIAKAD', billRow._rowNumber, billWrite);
+        appendRecords_('DataSIAKAD', [{
+          recordId: 'bendahara.finance::' + decision.receipt.id,
+          moduleKey: 'bendahara.finance',
+          payloadJson: JSON.stringify(decision.receipt),
+          createdAt: timestamp,
+          createdBy: user.userId,
+          updatedAt: timestamp,
+          updatedBy: user.userId
+        }]);
+      }
+    } catch (writeError) {
+      // Jika salah satu penulisan gagal, pulihkan baris sebelumnya dan bersihkan
+      // kuitansi yang mungkin sudah sempat ditambahkan.
+      try {
+        if (approved) {
+          const freshRows = getRows_('DataSIAKAD');
+          const receiptRows = freshRows.filter(function (row) {
+            return String(row.moduleKey || '') === 'bendahara.finance' &&
+              String(row.recordId || '') === 'bendahara.finance::' + receiptId;
+          });
+          receiptRows.sort(function (left, right) { return right._rowNumber - left._rowNumber; });
+          receiptRows.forEach(function (row) { deleteRecord_('DataSIAKAD', row._rowNumber); });
+          const currentBill = getRows_('DataSIAKAD').find(function (row) {
+            return String(row.moduleKey || '') === 'bendahara.finance' &&
+              String(row.recordId || '') === String(originalBillRow.recordId || '');
+          });
+          if (currentBill) writeRecord_('DataSIAKAD', currentBill._rowNumber, originalBillRow);
+        }
+        const currentPayment = getRows_('DataSIAKAD').find(function (row) {
+          return String(row.moduleKey || '') === 'bendahara.finance' &&
+            String(row.recordId || '') === String(originalPaymentRow.recordId || '');
+        });
+        if (currentPayment) writeRecord_('DataSIAKAD', currentPayment._rowNumber, originalPaymentRow);
+      } catch (rollbackError) {
+        console.error('Pemulihan transaksi pembayaran gagal: ' + rollbackError.message);
+        throw apiError_('TRANSACTION_ROLLBACK_FAILED', 'Penyimpanan transaksi gagal dan pemulihan otomatis belum dapat dipastikan. Jangan mengulangi verifikasi sebelum data diperiksa Admin.');
+      }
+      throw apiError_('TRANSACTION_FAILED', 'Verifikasi pembayaran gagal. Perubahan yang sempat tersimpan telah dipulihkan; muat ulang data sebelum mencoba kembali.');
+    }
+
+    try {
+      addLog_(user, approved ? 'VERIFY_PAYMENT' : 'REJECT_PAYMENT', 'bendahara.finance', paymentId, {
+        billId: payment.billId, amount: Number(payment.amount), status: decision.payment.status
+      });
+    } catch (auditError) {
+      console.warn('Keputusan pembayaran tersimpan, tetapi log audit tidak berhasil ditulis.');
+    }
+
+    return {
+      payment: decision.payment,
+      bill: decision.bill || bill,
+      receipt: decision.receipt,
+      alreadyProcessed: false
+    };
+  });
+}
+
 function saveSIAKADRecord_(data, user) {
   const input = data.record;
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw apiError_('VALIDATION_ERROR', 'Data yang disimpan tidak valid.');
@@ -5204,6 +5449,7 @@ function saveSIAKADRecord_(data, user) {
     if (Boolean(existing) !== isExistingAtStart) {
       throw apiError_('CONFLICT', 'Data berubah saat disimpan. Muat ulang data sebelum mencoba kembali.');
     }
+    if (access.key === 'bendahara.finance') assertBendaharaFinanceGenericWrite_(record, existing);
     if (existing && access.key === 'hubin.mentorAssignments') {
       const previousAssignment = parseSIAKADPayload_(existing);
       const assignmentIdentityChanged =
