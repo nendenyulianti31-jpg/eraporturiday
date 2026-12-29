@@ -260,7 +260,7 @@ function StatCard({ label, value, helper, icon: Icon, tone = 'blue' }) {
     rose: 'bg-rose-50 text-rose-700'
   };
   return (
-    <div className="rz-kpi-card rounded-2xl border border-line bg-white p-4 shadow-sm">
+    <div className="rz-kpi-card rounded-xl border border-line bg-white p-4 shadow-sm">
       <div className="flex items-start justify-between gap-3">
         <p className="rz-kpi-label text-xs font-medium text-muted">{label}</p>
         <span className={'rz-kpi-icon rounded-xl p-2 ' + tones[tone]}><Icon size={17}/></span>
@@ -893,7 +893,6 @@ export default function StaffTUPage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <h2 className="text-base font-bold text-ink">{title}</h2>
-          <p className="mt-1 text-xs leading-5 text-muted">{description}</p>
         </div>
         {actionLabel && <button type="button" onClick={onAction} className="button-primary min-h-10 shrink-0 gap-2">
           <Icon size={16}/>{actionLabel}
@@ -934,13 +933,13 @@ export default function StaffTUPage() {
           </div>
           <button type="button" onClick={() => exportRows(masterTab === 'siswa' ? 'data-siswa.csv' : 'data-guru-preview.csv', current)} className="button-secondary min-h-9 gap-2"><Download size={15}/>Ekspor CSV</button>
         </div>
-        <div className="rounded-2xl border border-line bg-white p-4 shadow-sm">
+        <div className="rounded-xl border border-line bg-white p-4 shadow-sm">
           <div className="mb-3 flex flex-col gap-2 sm:flex-row">{searchBar(masterTab === 'siswa' ? 'Cari nama, NIS, NISN, atau kelas...' : 'Cari nama, NIP, atau tugas...')}<select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="field-control form-select min-h-10 sm:w-40"><option>Semua</option><option>Aktif</option><option>Nonaktif</option></select></div>
           <TableWrap>
-            <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr>{(masterTab === 'siswa' ? ['NIS', 'Nama siswa', 'Kelas', 'Jurusan', 'Status'] : ['NIP / NUPTK', 'Nama guru', 'Jabatan / tugas', 'No. HP', 'Status']).map((label) => <th key={label} className="px-4 py-3">{label}</th>)}<th className="px-4 py-3 text-right">Aksi</th></tr></thead>
+            <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500"><tr>{(masterTab === 'siswa' ? ['NIS', 'Nama siswa', 'Kelas', 'Jurusan', 'Status'] : ['NIP / NUPTK', 'Nama guru', 'Jabatan / tugas', 'No. HP', 'Status']).map((label) => <th key={label} className="px-4 py-3">{label}</th>)}<th className="px-4 py-3 text-right">Aksi</th></tr></thead>
             <tbody className="divide-y divide-line">
               {current.map((item) => <tr key={item.id} className="hover:bg-slate-50/70">
-                {masterTab === 'siswa' ? <><td className="px-4 py-3 text-xs font-medium tabular-nums text-slate-500">{item.nis}</td><td className="px-4 py-3 font-semibold text-ink">{item.fullName}<p className="mt-0.5 text-[11px] font-normal text-muted">NISN {item.nisn || '—'}</p></td><td className="px-4 py-3">{item.className}</td><td className="px-4 py-3">{item.major}</td><td className="px-4 py-3"><StatusPill value={item.status}/></td></> : <><td className="px-4 py-3 text-xs tabular-nums text-slate-500">{item.nip || '—'}</td><td className="px-4 py-3 font-semibold text-ink">{item.fullName}</td><td className="px-4 py-3">{item.role}</td><td className="px-4 py-3">{item.phone || '—'}</td><td className="px-4 py-3"><StatusPill value={item.status}/></td></>}
+                {masterTab === 'siswa' ? <><td className="px-4 py-3 text-xs font-medium tabular-nums text-slate-500">{item.nis}</td><td className="px-4 py-3 font-semibold text-ink">{item.fullName}<p className="mt-0.5 text-xs font-normal text-muted">NISN {item.nisn || '—'}</p></td><td className="px-4 py-3">{item.className}</td><td className="px-4 py-3">{item.major}</td><td className="px-4 py-3"><StatusPill value={item.status}/></td></> : <><td className="px-4 py-3 text-xs tabular-nums text-slate-500">{item.nip || '—'}</td><td className="px-4 py-3 font-semibold text-ink">{item.fullName}</td><td className="px-4 py-3">{item.role}</td><td className="px-4 py-3">{item.phone || '—'}</td><td className="px-4 py-3"><StatusPill value={item.status}/></td></>}
                 <td className="px-4 py-3"><div className="flex justify-end gap-1"><button type="button" onClick={() => setDetail({ kind: masterTab, record: item })} className="icon-button" title="Lihat detail"><Eye size={16}/></button><button type="button" onClick={() => editRecord(masterTab, item)} className="icon-button" title="Edit"><Pencil size={16}/></button></div></td>
               </tr>)}
             </tbody>
@@ -957,14 +956,14 @@ export default function StaffTUPage() {
       <div className="space-y-4">
         {moduleHeader('Data GTK', 'Data induk guru dan tenaga kependidikan.', 'Tambah GTK', () => startCreate('gtk'), Users)}
         {gtkStatus === 'loading' ? <div className="space-y-2">{[1,2,3,4].map((n) => <div key={n} className="h-12 animate-pulse rounded-lg bg-slate-100"/> )}</div> : gtkStatus === 'error' ? <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">{gtkError}</div> : null}
-        <div className="rounded-2xl border border-line bg-white p-4 shadow-sm">
+        <div className="rounded-xl border border-line bg-white p-4 shadow-sm">
           <div className="mb-3 flex flex-col gap-2 sm:flex-row">
             {searchBar('Cari nama, NIK, NIP, NUPTK, atau jabatan...')}
             <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="field-control form-select min-h-10 sm:w-40"><option>Semua</option><option>Aktif</option><option>Nonaktif</option></select>
             <button type="button" onClick={() => exportRows('data-gtk-preview.csv', teachers)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button>
           </div>
           <TableWrap>
-            <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr>{['Nama GTK','NIP / NUPTK','Jabatan / Tugas','Akun Login','Status','Aksi'].map((x) => <th key={x} className="px-4 py-3">{x}</th>)}</tr></thead>
+            <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500"><tr>{['Nama GTK','NIP / NUPTK','Jabatan / Tugas','Akun Login','Status','Aksi'].map((x) => <th key={x} className="px-4 py-3">{x}</th>)}</tr></thead>
             <tbody className="divide-y divide-line">{teachers.filter((item) => [item.username,item.fullName,item.nik,item.nip,item.nuptk,item.role].join(' ').toLowerCase().includes(query.toLowerCase()) && (statusFilter === 'Semua' || item.status === statusFilter)).map((item) => <tr key={item.id} className="hover:bg-slate-50/70">
               <td className="px-4 py-3"><div className="font-semibold text-ink">{item.fullName}</div><div className="text-xs text-muted">{item.nik || 'NIK belum diisi'}</div></td>
               <td className="px-4 py-3 text-xs">{[item.nip, item.nuptk].filter(Boolean).join(' / ') || '—'}</td>
@@ -996,13 +995,13 @@ export default function StaffTUPage() {
             <button type="button" onClick={() => exportRows('rekap-presensi-' + attendanceMonth + '.csv', rows)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button>
           </div>
         </div>
-        <div className="rounded-2xl border border-line bg-white p-4 shadow-sm">
+        <div className="rounded-xl border border-line bg-white p-4 shadow-sm">
           <div className="mb-3 grid gap-2 sm:grid-cols-[180px_180px_1fr]">
             <label className="block"><span className="form-label">Bulan rekap</span><input type="month" value={attendanceMonth} onChange={(event) => setAttendanceMonth(event.target.value)} className="field-control min-h-10"/></label>
             <label className="block"><span className="form-label">Kategori</span><select value={attendanceCategory} onChange={(event) => setAttendanceCategory(event.target.value)} className="field-control form-select min-h-10"><option>Semua</option><option>Siswa</option><option>Guru</option><option>Staf</option></select></label>
             {searchBar('Cari nama, kelas, status, atau sumber...')}
           </div>
-          <TableWrap><thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr>{['Tanggal','Nama','Kategori','Kelas / Unit','Keterangan','Jam','Sumber'].map((x) => <th key={x} className="px-4 py-3">{x}</th>)}</tr></thead>
+          <TableWrap><thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500"><tr>{['Tanggal','Nama','Kategori','Kelas / Unit','Keterangan','Jam','Sumber'].map((x) => <th key={x} className="px-4 py-3">{x}</th>)}</tr></thead>
             <tbody className="divide-y divide-line">{rows.map((item) => <tr key={item.id} className="hover:bg-slate-50/70"><td className="px-4 py-3 whitespace-nowrap">{formatDate(item.date)}</td><td className="px-4 py-3 font-semibold text-ink">{item.name}</td><td className="px-4 py-3">{item.group}</td><td className="px-4 py-3">{item.className || '—'}</td><td className="px-4 py-3"><StatusPill value={item.status}/></td><td className="px-4 py-3">{item.time || '—'}</td><td className="px-4 py-3 text-xs text-muted">{item.source || 'Input TU'}</td></tr>)}</tbody>
           </TableWrap>
           {!rows.length && <EmptyRows title="Tidak ada presensi pada periode ini"/>}
@@ -1017,9 +1016,9 @@ export default function StaffTUPage() {
     return (
       <div className="space-y-4">
         {moduleHeader('Peminjaman Ruangan', 'Catat pemakaian aula, ruang rapat, dan laboratorium agar jadwal tidak bertabrakan.', 'Jadwalkan Ruangan', () => startCreate('roomBooking'), Building2)}
-        <div className="rounded-2xl border border-line bg-white p-4 shadow-sm">
+        <div className="rounded-xl border border-line bg-white p-4 shadow-sm">
           <div className="mb-3 flex flex-col gap-2 sm:flex-row">{searchBar('Cari ruangan, peminjam, kegiatan...')}<select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="field-control form-select min-h-10 sm:w-52"><option>Semua</option><option>Menunggu Persetujuan</option><option>Disetujui</option><option>Ditolak</option></select><button type="button" onClick={() => exportRows('peminjaman-ruangan-preview.csv', rows)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button></div>
-          <TableWrap><thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr>{['Tanggal','Ruangan','Peminjam','Kegiatan','Waktu','Status','Aksi'].map((x) => <th key={x} className="px-4 py-3">{x}</th>)}</tr></thead><tbody className="divide-y divide-line">{rows.map((item) => <tr key={item.id}><td className="px-4 py-3 whitespace-nowrap">{formatDate(item.date)}</td><td className="px-4 py-3 font-semibold">{item.room}</td><td className="px-4 py-3">{item.requester}</td><td className="px-4 py-3">{item.activity}</td><td className="px-4 py-3 whitespace-nowrap">{item.startTime}–{item.endTime}</td><td className="px-4 py-3"><StatusPill value={item.status}/></td><td className="px-4 py-3 text-right"><button type="button" onClick={() => editRecord('roomBooking', item)} className="icon-button" title="Edit jadwal"><Pencil size={16}/></button></td></tr>)}</tbody></TableWrap>
+          <TableWrap><thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500"><tr>{['Tanggal','Ruangan','Peminjam','Kegiatan','Waktu','Status','Aksi'].map((x) => <th key={x} className="px-4 py-3">{x}</th>)}</tr></thead><tbody className="divide-y divide-line">{rows.map((item) => <tr key={item.id}><td className="px-4 py-3 whitespace-nowrap">{formatDate(item.date)}</td><td className="px-4 py-3 font-semibold">{item.room}</td><td className="px-4 py-3">{item.requester}</td><td className="px-4 py-3">{item.activity}</td><td className="px-4 py-3 whitespace-nowrap">{item.startTime}–{item.endTime}</td><td className="px-4 py-3"><StatusPill value={item.status}/></td><td className="px-4 py-3 text-right"><button type="button" onClick={() => editRecord('roomBooking', item)} className="icon-button" title="Edit jadwal"><Pencil size={16}/></button></td></tr>)}</tbody></TableWrap>
           {!rows.length && <EmptyRows/>}
         </div>
       </div>
@@ -1033,13 +1032,13 @@ export default function StaffTUPage() {
     return (
       <div className="space-y-4">
         {moduleHeader('Rekap Buku Pelajaran', 'Kelola koleksi, distribusi, dan ketersediaan buku pelajaran.', 'Tambah Buku', () => openForm({ kind: 'book', prefix: 'BKU', title: 'Tambah Buku Pelajaran', mode: 'create', fields: BOOK_FIELDS }), BookOpen)}
-        <section className="rounded-2xl border border-line bg-white p-4 shadow-sm">
+        <section className="rounded-xl border border-line bg-white p-4 shadow-sm">
           <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             {searchBar('Cari judul, penulis, mata pelajaran, atau kode buku...')}
             <button type="button" onClick={() => exportRows('rekap-buku-pelajaran.csv', rows)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button>
           </div>
           <TableWrap>
-            <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr>{['Kode Buku','Judul Buku','Mata Pelajaran','Penulis','Jumlah','Kondisi','Lokasi','Aksi'].map((key)=><th key={key} className="px-4 py-3">{key}</th>)}</tr></thead>
+            <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500"><tr>{['Kode Buku','Judul Buku','Mata Pelajaran','Penulis','Jumlah','Kondisi','Lokasi','Aksi'].map((key)=><th key={key} className="px-4 py-3">{key}</th>)}</tr></thead>
             <tbody className="divide-y divide-line">
               {rows.map((item) => <tr key={item.id} className="hover:bg-slate-50/70">
                 <td className="px-4 py-3 text-xs font-semibold text-muted">{item.code}</td>
@@ -1089,21 +1088,21 @@ export default function StaffTUPage() {
       .filter((item) => [item.id, item.title, item.unit, item.priority, item.status].join(' ').toLowerCase().includes(query.toLowerCase()));
     return (
       <div className="space-y-4">
-        <div className="rounded-2xl border border-line bg-white p-4 shadow-sm">
+        <div className="rounded-xl border border-line bg-white p-4 shadow-sm">
           <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             {searchBar('Cari tugas, unit, atau status...')}
             <button type="button" onClick={() => exportRows('tugas-kepala-tu-preview.csv', rows)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button>
           </div>
           <TableWrap>
-            <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr>{['ID Tugas','Pekerjaan','Unit','Tenggat','Prioritas','Status','Aksi'].map((label)=><th key={label} className="px-4 py-3">{label}</th>)}</tr></thead>
+            <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500"><tr>{['ID Tugas','Pekerjaan','Unit','Tenggat','Prioritas','Status','Aksi'].map((label)=><th key={label} className="px-4 py-3">{label}</th>)}</tr></thead>
             <tbody className="divide-y divide-line">{rows.map((item)=><tr key={item.id} className="hover:bg-slate-50/70">
               <td className="px-4 py-3 text-xs font-semibold text-muted">{item.id}</td>
-              <td className="min-w-64 px-4 py-3 font-semibold text-ink">{item.title}<p className="mt-1 text-[11px] font-normal text-muted">{item.detail || 'Tidak ada instruksi tambahan.'}</p></td>
+              <td className="min-w-64 px-4 py-3 font-semibold text-ink">{item.title}<p className="mt-1 text-xs font-normal text-muted">{item.detail || 'Tidak ada instruksi tambahan.'}</p></td>
               <td className="px-4 py-3">{item.unit}</td>
               <td className="px-4 py-3 whitespace-nowrap">{formatDate(item.due)}</td>
               <td className="px-4 py-3">{item.priority}</td>
               <td className="px-4 py-3"><StatusPill value={item.status}/></td>
-              <td className="px-4 py-3"><div className="flex flex-wrap gap-1">{item.status === 'Ditugaskan' && <button type="button" onClick={() => updateTuTaskStatus(item,'Berjalan')} disabled={tuTaskBusyIds.includes(String(item.id))} aria-busy={tuTaskBusyIds.includes(String(item.id)) || undefined} className="button-primary min-h-8 px-2.5 text-xs disabled:cursor-not-allowed disabled:opacity-50">{tuTaskBusyIds.includes(String(item.id)) ? 'Menyimpan…' : 'Mulai'}</button>}{['Berjalan','Revisi'].includes(item.status) && <button type="button" onClick={() => updateTuTaskStatus(item,'Menunggu Pemeriksaan')} disabled={tuTaskBusyIds.includes(String(item.id))} aria-busy={tuTaskBusyIds.includes(String(item.id)) || undefined} className="button-primary min-h-8 px-2.5 text-xs disabled:cursor-not-allowed disabled:opacity-50">{tuTaskBusyIds.includes(String(item.id)) ? 'Mengirim…' : 'Kirim pemeriksaan'}</button>}{item.status === 'Menunggu Pemeriksaan' && <span className="self-center text-[11px] text-amber-700">Menunggu Kepala TU</span>}{item.status === 'Selesai' && <StatusPill value="Selesai"/>}{item.status === 'Dibatalkan' && <StatusPill value="Dibatalkan"/>}</div></td>
+              <td className="px-4 py-3"><div className="flex flex-wrap gap-1">{item.status === 'Ditugaskan' && <button type="button" onClick={() => updateTuTaskStatus(item,'Berjalan')} disabled={tuTaskBusyIds.includes(String(item.id))} aria-busy={tuTaskBusyIds.includes(String(item.id)) || undefined} className="button-primary min-h-8 px-2.5 text-xs disabled:cursor-not-allowed disabled:opacity-50">{tuTaskBusyIds.includes(String(item.id)) ? 'Menyimpan…' : 'Mulai'}</button>}{['Berjalan','Revisi'].includes(item.status) && <button type="button" onClick={() => updateTuTaskStatus(item,'Menunggu Pemeriksaan')} disabled={tuTaskBusyIds.includes(String(item.id))} aria-busy={tuTaskBusyIds.includes(String(item.id)) || undefined} className="button-primary min-h-8 px-2.5 text-xs disabled:cursor-not-allowed disabled:opacity-50">{tuTaskBusyIds.includes(String(item.id)) ? 'Mengirim…' : 'Kirim pemeriksaan'}</button>}{item.status === 'Menunggu Pemeriksaan' && <span className="self-center text-xs text-amber-700">Menunggu Kepala TU</span>}{item.status === 'Selesai' && <StatusPill value="Selesai"/>}{item.status === 'Dibatalkan' && <StatusPill value="Dibatalkan"/>}</div></td>
             </tr>)}</tbody>
           </TableWrap>
           {!rows.length && <EmptyRows/>}
@@ -1117,10 +1116,10 @@ export default function StaffTUPage() {
       <div className="space-y-4">
         {moduleHeader('Mutasi Siswa', 'Catat murid baru, pindah masuk, pindah keluar, dan keluar sekolah.', 'Tambah Data', () => startCreate('mutation'), ArrowLeftRight)}
         {mutationsError && <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">{mutationsError}</div>}
-        <div className="rounded-2xl border border-line bg-white p-4 shadow-sm">
+        <div className="rounded-xl border border-line bg-white p-4 shadow-sm">
           <div className="mb-3">{searchBar('Cari nama, NIS, tanggal, atau jenis pencatatan...')}</div>
           <TableWrap>
-            <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+            <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
               <tr>{['Tanggal', 'Nama Siswa', 'NIS', 'Kelas', 'Jenis', 'Sekolah Asal / Tujuan', 'Keterangan', 'Aksi'].map((label) => <th key={label} className="px-4 py-3">{label}</th>)}</tr>
             </thead>
             <tbody className="divide-y divide-line">
@@ -1159,7 +1158,7 @@ export default function StaffTUPage() {
       <div className="space-y-4">
         {moduleHeader('Surat Menyurat', 'Pencatatan surat masuk, surat keluar, dan status pengiriman.', 'Tambah Surat', () => { const today = todayDateInput(); openForm({ kind: 'letter', prefix: letterTab === 'Masuk' ? 'SM' : 'SK', title: letterTab === 'Masuk' ? 'Catat surat masuk' : 'Buat surat keluar', mode: 'create', fields: LETTER_FIELDS, record: { direction: letterTab, date: today, number: '', status: letterTab === 'Masuk' ? 'Diterima' : 'Draft' } }); }, Mail)}
         <div className="flex flex-wrap items-center justify-between gap-3"><div className="inline-flex rounded-xl border border-line bg-slate-50 p-1">{['Masuk', 'Keluar'].map((tab) => <button key={tab} type="button" onClick={() => { setLetterTab(tab); setQuery(''); setStatusFilter('Semua'); }} className={'rounded-lg px-4 py-2 text-xs font-semibold ' + (letterTab === tab ? 'bg-white text-brand-700 shadow-sm' : 'text-muted')}>Surat {tab}</button>)}</div><button type="button" onClick={() => exportRows('arsip-surat-' + letterTab.toLowerCase() + '.csv', visibleLetters)} className="button-secondary min-h-9 gap-2"><Download size={15}/>Ekspor CSV</button></div>
-        <div className="rounded-2xl border border-line bg-white p-4 shadow-sm"><div className="mb-3 flex flex-col gap-2 sm:flex-row">{searchBar('Cari nomor surat, pengirim, atau perihal...')}<select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="field-control form-select min-h-10 sm:w-40"><option>Semua</option><option>Draft</option><option>Diterima</option><option>Terkirim</option></select></div><TableWrap><thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr>{['Nomor surat', 'Tanggal', 'Jenis', letterTab === 'Masuk' ? 'Pengirim' : 'Tujuan', 'Perihal', 'Status', 'Aksi'].map((x) => <th key={x} className="px-4 py-3">{x}</th>)}</tr></thead><tbody className="divide-y divide-line">{visibleLetters.map((item) => <tr key={item.id} className="hover:bg-slate-50/70"><td className="px-4 py-3 text-xs font-semibold text-ink">{item.number}</td><td className="px-4 py-3 whitespace-nowrap">{formatDate(item.date)}</td><td className="px-4 py-3">{item.category}</td><td className="px-4 py-3">{item.sender}</td><td className="px-4 py-3 font-medium text-ink">{item.subject}</td><td className="px-4 py-3"><StatusPill value={item.status}/></td><td className="px-4 py-3 text-right"><div className="flex justify-end gap-1"><button type="button" onClick={() => setDetail({ kind: 'letter', record: item })} className="icon-button" title="Lihat surat"><Eye size={16}/></button><button type="button" onClick={() => editRecord('letter', item)} className="icon-button" title="Edit surat"><Pencil size={16}/></button></div></td></tr>)}</tbody></TableWrap>{!visibleLetters.length && <EmptyRows/>}</div>
+        <div className="rounded-xl border border-line bg-white p-4 shadow-sm"><div className="mb-3 flex flex-col gap-2 sm:flex-row">{searchBar('Cari nomor surat, pengirim, atau perihal...')}<select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="field-control form-select min-h-10 sm:w-40"><option>Semua</option><option>Draft</option><option>Diterima</option><option>Terkirim</option></select></div><TableWrap><thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500"><tr>{['Nomor surat', 'Tanggal', 'Jenis', letterTab === 'Masuk' ? 'Pengirim' : 'Tujuan', 'Perihal', 'Status', 'Aksi'].map((x) => <th key={x} className="px-4 py-3">{x}</th>)}</tr></thead><tbody className="divide-y divide-line">{visibleLetters.map((item) => <tr key={item.id} className="hover:bg-slate-50/70"><td className="px-4 py-3 text-xs font-semibold text-ink">{item.number}</td><td className="px-4 py-3 whitespace-nowrap">{formatDate(item.date)}</td><td className="px-4 py-3">{item.category}</td><td className="px-4 py-3">{item.sender}</td><td className="px-4 py-3 font-medium text-ink">{item.subject}</td><td className="px-4 py-3"><StatusPill value={item.status}/></td><td className="px-4 py-3 text-right"><div className="flex justify-end gap-1"><button type="button" onClick={() => setDetail({ kind: 'letter', record: item })} className="icon-button" title="Lihat surat"><Eye size={16}/></button><button type="button" onClick={() => editRecord('letter', item)} className="icon-button" title="Edit surat"><Pencil size={16}/></button></div></td></tr>)}</tbody></TableWrap>{!visibleLetters.length && <EmptyRows/>}</div>
       </div>
     );
   }
@@ -1168,7 +1167,7 @@ export default function StaffTUPage() {
     return (
       <div className="space-y-4">
         {moduleHeader('Inventaris Sarpras', 'Catat barang masuk, asal barang, lokasi, jumlah, dan kondisi alat praktik.', 'Tambah Barang', () => startCreate('asset'), BriefcaseBusiness)}
-        <div className="rounded-2xl border border-line bg-white p-4 shadow-sm"><div className="mb-3 flex flex-col gap-2 sm:flex-row">{searchBar('Cari kode, nama barang, atau lokasi...')}<select value={assetCategory} onChange={(event) => setAssetCategory(event.target.value)} className="field-control form-select min-h-10 sm:w-48"><option>Semua</option>{['Komputer', 'Alat praktik', 'Mesin', 'Perangkat kantor', 'Perlengkapan'].map((v) => <option key={v}>{v}</option>)}</select><select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="field-control form-select min-h-10 sm:w-48"><option>Semua</option><option>Baik</option><option>Perlu Perbaikan</option><option>Rusak</option></select></div><TableWrap><thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr>{['Kode', 'Nama barang', 'Kategori', 'Lokasi', 'Tanggal masuk', 'Sumber', 'Jumlah', 'Kondisi', 'Aksi'].map((x) => <th key={x} className="px-4 py-3">{x}</th>)}</tr></thead><tbody className="divide-y divide-line">{visibleAssets.map((item) => <tr key={item.id} className="hover:bg-slate-50/70"><td className="px-4 py-3 text-xs font-semibold text-slate-500">{item.code}</td><td className="px-4 py-3 font-semibold text-ink">{item.name}</td><td className="px-4 py-3">{item.category}</td><td className="px-4 py-3">{item.workshop}</td><td className="px-4 py-3 whitespace-nowrap">{formatDate(item.receivedAt)}</td><td className="px-4 py-3">{item.source || '—'}</td><td className="px-4 py-3 tabular-nums">{item.quantity} {item.unit}</td><td className="px-4 py-3"><StatusPill value={item.condition}/></td><td className="px-4 py-3 text-right"><div className="flex justify-end gap-1"><button type="button" onClick={() => setDetail({ kind: 'asset', record: item })} className="icon-button" title="Detail barang"><Eye size={16}/></button><button type="button" onClick={() => editRecord('asset', item)} className="icon-button" title="Edit barang"><Pencil size={16}/></button></div></td></tr>)}</tbody></TableWrap>{!visibleAssets.length && <EmptyRows/>}</div>
+        <div className="rounded-xl border border-line bg-white p-4 shadow-sm"><div className="mb-3 flex flex-col gap-2 sm:flex-row">{searchBar('Cari kode, nama barang, atau lokasi...')}<select value={assetCategory} onChange={(event) => setAssetCategory(event.target.value)} className="field-control form-select min-h-10 sm:w-48"><option>Semua</option>{['Komputer', 'Alat praktik', 'Mesin', 'Perangkat kantor', 'Perlengkapan'].map((v) => <option key={v}>{v}</option>)}</select><select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="field-control form-select min-h-10 sm:w-48"><option>Semua</option><option>Baik</option><option>Perlu Perbaikan</option><option>Rusak</option></select></div><TableWrap><thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500"><tr>{['Kode', 'Nama barang', 'Kategori', 'Lokasi', 'Tanggal masuk', 'Sumber', 'Jumlah', 'Kondisi', 'Aksi'].map((x) => <th key={x} className="px-4 py-3">{x}</th>)}</tr></thead><tbody className="divide-y divide-line">{visibleAssets.map((item) => <tr key={item.id} className="hover:bg-slate-50/70"><td className="px-4 py-3 text-xs font-semibold text-slate-500">{item.code}</td><td className="px-4 py-3 font-semibold text-ink">{item.name}</td><td className="px-4 py-3">{item.category}</td><td className="px-4 py-3">{item.workshop}</td><td className="px-4 py-3 whitespace-nowrap">{formatDate(item.receivedAt)}</td><td className="px-4 py-3">{item.source || '—'}</td><td className="px-4 py-3 tabular-nums">{item.quantity} {item.unit}</td><td className="px-4 py-3"><StatusPill value={item.condition}/></td><td className="px-4 py-3 text-right"><div className="flex justify-end gap-1"><button type="button" onClick={() => setDetail({ kind: 'asset', record: item })} className="icon-button" title="Detail barang"><Eye size={16}/></button><button type="button" onClick={() => editRecord('asset', item)} className="icon-button" title="Edit barang"><Pencil size={16}/></button></div></td></tr>)}</tbody></TableWrap>{!visibleAssets.length && <EmptyRows/>}</div>
       </div>
     );
   }
@@ -1177,7 +1176,7 @@ export default function StaffTUPage() {
     return (
       <div className="space-y-4">
         {moduleHeader('Verifikasi SPMB/SPMB', 'Periksa kelengkapan dokumen dan hasil verifikasi pendaftar.', 'Tambah Pendaftar', () => startCreate('applicant'), FileCheck2)}
-        <div className="rounded-2xl border border-line bg-white p-4 shadow-sm"><div className="mb-3 flex flex-col gap-2 sm:flex-row">{searchBar('Cari nama, nomor daftar, NISN, atau asal sekolah...')}<select value={applicantFilter} onChange={(event) => setApplicantFilter(event.target.value)} className="field-control form-select min-h-10 sm:w-52"><option>Semua</option><option>Perlu Dilengkapi</option><option>Siap Diajukan</option><option>Menunggu Persetujuan Kepala TU</option><option>Disetujui</option><option>Diterima</option><option>Ditolak</option><option>Terverifikasi</option><option>Menunggu Verifikasi</option></select></div><TableWrap><thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr>{['Nomor daftar', 'Calon siswa', 'Asal sekolah', 'Jurusan', 'Dokumen', 'Status', 'Aksi'].map((x) => <th key={x} className="px-4 py-3">{x}</th>)}</tr></thead><tbody className="divide-y divide-line">{visibleApplicants.map((item) => <tr key={item.id} className="hover:bg-slate-50/70"><td className="px-4 py-3 text-xs font-semibold text-slate-500">{item.id}<p className="mt-0.5 font-normal">{formatDate(item.date)}</p></td><td className="px-4 py-3 font-semibold text-ink">{item.fullName}<p className="text-[11px] font-normal text-muted">NISN {item.nisn}</p></td><td className="px-4 py-3">{item.origin}</td><td className="px-4 py-3">{item.major}</td><td className="px-4 py-3 text-xs">{Object.values(item.docs).filter(Boolean).length}/4 berkas{item.generatedNis && <p className="mt-0.5 font-semibold text-emerald-700">NIS {item.generatedNis}</p>}</td><td className="px-4 py-3"><StatusPill value={item.status}/></td><td className="px-4 py-3 text-right"><button type="button" onClick={() => setDetail({ kind: 'applicant', record: item })} className="button-secondary min-h-8 gap-1 px-2.5 text-xs">Verifikasi <ChevronRight size={13}/></button></td></tr>)}</tbody></TableWrap>{!visibleApplicants.length && <EmptyRows/>}</div>
+        <div className="rounded-xl border border-line bg-white p-4 shadow-sm"><div className="mb-3 flex flex-col gap-2 sm:flex-row">{searchBar('Cari nama, nomor daftar, NISN, atau asal sekolah...')}<select value={applicantFilter} onChange={(event) => setApplicantFilter(event.target.value)} className="field-control form-select min-h-10 sm:w-52"><option>Semua</option><option>Perlu Dilengkapi</option><option>Siap Diajukan</option><option>Menunggu Persetujuan Kepala TU</option><option>Disetujui</option><option>Diterima</option><option>Ditolak</option><option>Terverifikasi</option><option>Menunggu Verifikasi</option></select></div><TableWrap><thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500"><tr>{['Nomor daftar', 'Calon siswa', 'Asal sekolah', 'Jurusan', 'Dokumen', 'Status', 'Aksi'].map((x) => <th key={x} className="px-4 py-3">{x}</th>)}</tr></thead><tbody className="divide-y divide-line">{visibleApplicants.map((item) => <tr key={item.id} className="hover:bg-slate-50/70"><td className="px-4 py-3 text-xs font-semibold text-slate-500">{item.id}<p className="mt-0.5 font-normal">{formatDate(item.date)}</p></td><td className="px-4 py-3 font-semibold text-ink">{item.fullName}<p className="text-xs font-normal text-muted">NISN {item.nisn}</p></td><td className="px-4 py-3">{item.origin}</td><td className="px-4 py-3">{item.major}</td><td className="px-4 py-3 text-xs">{Object.values(item.docs).filter(Boolean).length}/4 berkas{item.generatedNis && <p className="mt-0.5 font-semibold text-emerald-700">NIS {item.generatedNis}</p>}</td><td className="px-4 py-3"><StatusPill value={item.status}/></td><td className="px-4 py-3 text-right"><button type="button" onClick={() => setDetail({ kind: 'applicant', record: item })} className="button-secondary min-h-8 gap-1 px-2.5 text-xs">Verifikasi <ChevronRight size={13}/></button></td></tr>)}</tbody></TableWrap>{!visibleApplicants.length && <EmptyRows/>}</div>
       </div>
     );
   }
@@ -1232,18 +1231,18 @@ export default function StaffTUPage() {
           <button type="button" onClick={() => exportRows(archived ? 'arsip-dokumen-siswa.csv' : 'dokumen-siswa.csv', rows.map((item) => ({ ...item, documentChecklist: documentRecord(item).documents || {} })))} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button>
         </div>
         {documentsError && <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">{documentsError}</div>}
-        <div className="rounded-2xl border border-line bg-white p-4 shadow-sm">
+        <div className="rounded-xl border border-line bg-white p-4 shadow-sm">
           <div className="mb-3">{searchBar('Cari nama siswa, NIS, kelas, atau jurusan...')}</div>
           <TableWrap>
-            <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr>{['NIS','Nama Siswa','Kelas',...documentKeys.map((item)=>item.label),'Status'].map((label) => <th key={label} className="px-4 py-3">{label}</th>)}</tr></thead>
+            <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500"><tr>{['NIS','Nama Siswa','Kelas',...documentKeys.map((item)=>item.label),'Status'].map((label) => <th key={label} className="px-4 py-3">{label}</th>)}</tr></thead>
             <tbody className="divide-y divide-line">
               {rows.map((item) => {
                 const docs = documentRecord(item).documents || {};
                 return <tr key={item.id} className="hover:bg-slate-50/70">
                   <td className="px-4 py-3 text-xs tabular-nums text-muted">{item.nis || '—'}</td>
-                  <td className="px-4 py-3 font-semibold text-ink">{item.fullName}<span className="mt-0.5 block text-[10px] font-normal text-muted">NISN {item.nisn || '—'}</span></td>
+                  <td className="px-4 py-3 font-semibold text-ink">{item.fullName}<span className="mt-0.5 block text-xs font-normal text-muted">NISN {item.nisn || '—'}</span></td>
                   <td className="px-4 py-3">{item.className || 'Belum ditempatkan'}</td>
-                  {documentKeys.map((doc) => { const file = documentRecord(item).files?.[doc.key]; return <td key={doc.key} className="px-4 py-3 text-center"><div className="flex flex-col items-center gap-1"><label className="inline-flex items-center gap-2 text-xs"><input type="checkbox" checked={Boolean(docs[doc.key])} disabled={documentsStatus !== 'ready'} onChange={(event) => updateStudentDocument(item, doc.key, event.target.checked)} className="h-4 w-4 rounded border-line text-brand-600 rz-form-checkbox"/><span>{docs[doc.key] ? 'Lengkap' : 'Belum'}</span></label>{file?.url && <a href={file.url} target="_blank" rel="noreferrer" className="text-[10px] font-semibold text-brand-700 underline">Buka berkas</a>}</div></td>; })}
+                  {documentKeys.map((doc) => { const file = documentRecord(item).files?.[doc.key]; return <td key={doc.key} className="px-4 py-3 text-center"><div className="flex flex-col items-center gap-1"><label className="inline-flex items-center gap-2 text-xs"><input type="checkbox" checked={Boolean(docs[doc.key])} disabled={documentsStatus !== 'ready'} onChange={(event) => updateStudentDocument(item, doc.key, event.target.checked)} className="h-4 w-4 rounded border-line text-brand-600 rz-form-checkbox"/><span>{docs[doc.key] ? 'Lengkap' : 'Belum'}</span></label>{file?.url && <a href={file.url} target="_blank" rel="noreferrer" className="text-xs font-semibold text-brand-700 underline">Buka berkas</a>}</div></td>; })}
                   <td className="px-4 py-3"><StatusPill value={item.status}/></td>
                 </tr>;
               })}
@@ -1272,27 +1271,30 @@ export default function StaffTUPage() {
 
   return (
     <div className="rz-staff-tu-page mx-auto w-full max-w-7xl space-y-5">
-      <header><h1 className="text-2xl font-bold tracking-tight text-ink">{selected?.title || 'Administrasi TU'}</h1></header>
-
-      <div className="rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-xs leading-5 text-blue-800">
-        Data administrasi dibaca dan disimpan melalui sistem. Daftar tanpa catatan ditampilkan kosong, bukan diisi data contoh.
-      </div>
+      <header><h1 className="text-xl font-bold tracking-tight text-ink">{selected?.title || 'Administrasi TU'}</h1></header>
 
       {notice && <div role="status" className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"><CheckCircle2 size={16}/>{notice}</div>}
       {[tasksError, mutationsError, lettersError, applicantsError, documentsError, booksError, attendanceError, assetsError, roomBookingsError].filter(Boolean).length > 0 && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800">{[tasksError, mutationsError, lettersError, applicantsError, documentsError, booksError, attendanceError, assetsError, roomBookingsError].filter(Boolean).join(' · ')}</div>}
 
       {!selected ? (
         <div className="space-y-5">
-          <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <section className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-4">
             <StatCard label="Data siswa & guru" value={allCount} helper={students.length + ' siswa · ' + teachers.length + ' guru'} icon={Users}/>
             <StatCard label="Berkas SPMB belum lengkap" value={unfinishedApplicants} helper="Perlu pemeriksaan Staf TU" icon={FileCheck2} tone="amber"/>
             <StatCard label="Dokumen siswa aktif" value={students.filter((item) => item.status === 'Aktif').length} helper="Data induk dikelola Staf TU" icon={Archive} tone="violet"/>
             <StatCard label="Tugas belum selesai" value={tuTasks.filter((item) => !['Selesai','Dibatalkan'].includes(item.status)).length} helper="Tugas dari Kepala TU" icon={ClipboardList} tone="rose"/>
           </section>
-          <section className="grid gap-4">
-            <div className="rounded-2xl border border-line bg-white p-4 shadow-sm"><div className="mb-3 flex items-center gap-2"><ClipboardList size={18} className="text-brand-700"/><h2 className="text-sm font-bold text-ink">Perlu ditindaklanjuti</h2></div><div className="space-y-3">{unfinishedApplicants > 0 && <QuickTask title={unfinishedApplicants + ' pendaftar perlu pemeriksaan dokumen'} description="Lengkapi checklist dokumen SPMB."/>}</div></div>
-
-          </section>
+          {unfinishedApplicants > 0 && (
+            <section className="grid gap-4">
+              <div className="rounded-xl border border-line bg-white p-4 shadow-sm">
+                <div className="mb-3 flex items-center gap-2">
+                  <ClipboardList size={18} className="text-brand-700"/>
+                  <h2 className="text-sm font-bold text-ink">Perlu ditindaklanjuti</h2>
+                </div>
+                <QuickTask title={unfinishedApplicants + ' pendaftar perlu pemeriksaan dokumen'} description="Lengkapi checklist dokumen SPMB."/>
+              </div>
+            </section>
+          )}
         </div>
       ) : (
         <section>
@@ -1321,5 +1323,5 @@ function DetailLine({ label, value }) {
 }
 
 function QuickTask({ title, description }) {
-  return <div className="flex w-full items-center gap-3 rounded-xl border border-line p-3"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-amber-700"><ClipboardCheck size={17}/></span><span className="min-w-0 flex-1"><span className="block text-xs font-semibold text-ink">{title}</span><span className="mt-0.5 block text-[11px] text-muted">{description}</span></span></div>;
+  return <div className="flex w-full items-center gap-3 rounded-xl border border-line p-3"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-amber-700"><ClipboardCheck size={17}/></span><span className="min-w-0 flex-1"><span className="block text-xs font-semibold text-ink">{title}</span><span className="mt-0.5 block text-xs text-muted">{description}</span></span></div>;
 }
