@@ -79,6 +79,52 @@ function createAdminQrSessionValidator() {
   )(apiError, requiredString, parsePayload, nowIso);
 }
 
+
+function createAdminSwitchPinHarness(initial = {}) {
+  const store = Object.assign({}, initial);
+  let now = 1_798_500_000_000;
+  const properties = {
+    getProperty(key) {
+      return Object.prototype.hasOwnProperty.call(store, key) ? String(store[key]) : null;
+    },
+    setProperty(key, value) {
+      store[key] = String(value);
+    },
+    setProperties(values) {
+      Object.keys(values).forEach((key) => { store[key] = String(values[key]); });
+    },
+    deleteProperty(key) {
+      delete store[key];
+    }
+  };
+  const PropertiesService = { getScriptProperties: () => properties };
+  const randomHex = () => '0123456789abcdef0123456789abcdef';
+  const hashPassword = (password, salt, iterations) =>
+    'test-hash:' + String(salt) + ':' + String(iterations) + ':' + String(password);
+  const constantTimeEquals = (left, right) => String(left) === String(right);
+  const apiError = (code, message) => Object.assign(new Error(message), { code });
+  class MockDate extends Date {
+    static now() { return now; }
+  }
+  const mockConsole = { log() {} };
+  const configure = new Function(
+    'PropertiesService', 'randomHex_', 'hashPassword_', 'console',
+    extractFunction('configureAdminSwitchTokenFromProperties') + '; return configureAdminSwitchTokenFromProperties;'
+  )(PropertiesService, randomHex, hashPassword, mockConsole);
+  const verify = new Function(
+    'PropertiesService', 'apiError_', 'hashPassword_', 'constantTimeEquals_', 'Date', 'console',
+    extractFunction('verifyAdminSwitchPin_') + '; return verifyAdminSwitchPin_;'
+  )(PropertiesService, apiError, hashPassword, constantTimeEquals, MockDate, mockConsole);
+  return {
+    store,
+    configure,
+    verify,
+    setNow(value) { now = value; },
+    advance(ms) { now += ms; },
+    expectedHash(pin) { return hashPassword(pin, store.ADMIN_SWITCH_PIN_SALT, Number(store.ADMIN_SWITCH_PIN_ITERATIONS)); }
+  };
+}
+
 function createPrintActions(rows, user) {
   const apiError = (code, message) => Object.assign(new Error(message), { code });
   const requireRole = (actor, allowed) => {
@@ -2796,6 +2842,61 @@ test('student provisioning routes audit failure through the batch rollback helpe
   assert.match(provision, /rollbackAppendedRecordsAfterAuditFailure_\(\s*'Users',\s*'userId',\s*records/);
 });
 
+
+
+
+test('Admin switch PIN setup stores only salted hash parameters and deletes plaintext setup properties', () => {
+  const harness = createAdminSwitchPinHarness({
+    ADMIN_SWITCH_TOKEN_SETUP: '482619',
+    ADMIN_SWITCH_PIN_SETUP: 'legacy-plaintext',
+    ADMIN_SWITCH_PIN_FAILURES: '{"failedAttempts":4}'
+  });
+  assert.deepEqual(harness.configure(), { configured: true });
+  assert.equal(harness.store.ADMIN_SWITCH_PIN_SALT, '0123456789abcdef0123456789abcdef');
+  assert.equal(harness.store.ADMIN_SWITCH_PIN_HASH, harness.expectedHash('482619'));
+  assert.equal(harness.store.ADMIN_SWITCH_PIN_ITERATIONS, '10000');
+  assert.equal(Object.hasOwn(harness.store, 'ADMIN_SWITCH_TOKEN_SETUP'), false);
+  assert.equal(Object.hasOwn(harness.store, 'ADMIN_SWITCH_PIN_SETUP'), false);
+  assert.equal(Object.hasOwn(harness.store, 'ADMIN_SWITCH_PIN_FAILURES'), false);
+  assert.equal(Object.values(harness.store).includes('482619'), false);
+});
+
+test('Admin switch PIN locks after five failed attempts and unlocks after fifteen minutes', () => {
+  const harness = createAdminSwitchPinHarness({
+    ADMIN_SWITCH_PIN_SALT: 'test-salt',
+    ADMIN_SWITCH_PIN_HASH: 'test-hash:test-salt:10000:482619',
+    ADMIN_SWITCH_PIN_ITERATIONS: '10000'
+  });
+  const failureKey = 'ADMIN_SWITCH_PIN_FAILURES_ADMIN-1';
+  for (let attempt = 1; attempt <= 4; attempt += 1) {
+    assert.throws(() => harness.verify('000000', 'ADMIN-1'), (error) => error.code === 'INVALID_TOKEN');
+    assert.equal(JSON.parse(harness.store[failureKey]).failedAttempts, attempt);
+  }
+  const lockedAt = Date.now();
+  assert.throws(
+    () => harness.verify('000000', 'ADMIN-1'),
+    (error) => error.code === 'TOKEN_LOCKED' && error.message.includes('15 menit')
+  );
+  const lock = JSON.parse(harness.store[failureKey]);
+  assert.equal(lock.failedAttempts, 0);
+  assert.equal(lock.lockUntil, lockedAt + 15 * 60 * 1000);
+  assert.throws(() => harness.verify('482619', 'ADMIN-1'), (error) => error.code === 'TOKEN_LOCKED');
+  harness.advance(15 * 60 * 1000);
+  assert.doesNotThrow(() => harness.verify('482619', 'ADMIN-1'));
+  assert.equal(Object.hasOwn(harness.store, failureKey), false);
+});
+
+test('Admin switch PIN failure counters are isolated per Admin account', () => {
+  const harness = createAdminSwitchPinHarness({
+    ADMIN_SWITCH_PIN_SALT: 'test-salt',
+    ADMIN_SWITCH_PIN_HASH: 'test-hash:test-salt:10000:482619',
+    ADMIN_SWITCH_PIN_ITERATIONS: '10000'
+  });
+  assert.throws(() => harness.verify('000000', 'ADMIN-1'), (error) => error.code === 'INVALID_TOKEN');
+  assert.doesNotThrow(() => harness.verify('482619', 'ADMIN-2'));
+  assert.equal(JSON.parse(harness.store.ADMIN_SWITCH_PIN_FAILURES_ADMIN-1).failedAttempts, 1);
+  assert.equal(Object.hasOwn(harness.store, 'ADMIN_SWITCH_PIN_FAILURES_ADMIN-2'), false);
+});
 
 
 test('Admin switch-access sessions retain target roles and are revoked when either account changes', () => {
