@@ -177,10 +177,14 @@ export default function DigitalAttendancePreviewPage() {
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const [schoolFence, setSchoolFence] = useState(null);
+  const [schoolFenceBusy, setSchoolFenceBusy] = useState(false);
+  const schoolFenceLock = useRef(false);
   const [schoolRadius, setSchoolRadius] = useState(DEFAULT_RADIUS_METERS);
   const [partnerName, setPartnerName] = useState('');
   const [partnerAddress, setPartnerAddress] = useState('');
   const [partnerFence, setPartnerFence] = useState(null);
+  const [partnerFenceBusy, setPartnerFenceBusy] = useState(false);
+  const partnerFenceLock = useRef(false);
   const [partnerRadius, setPartnerRadius] = useState(DEFAULT_ATTENDANCE_RULES.defaultGeofenceRadius);
   const [schoolQrTarget, setSchoolQrTarget] = useState('SISWA');
   const [schoolQrAction, setSchoolQrAction] = useState('MASUK');
@@ -454,6 +458,7 @@ export default function DigitalAttendancePreviewPage() {
   }, []);
 
   async function configureSchoolFence() {
+    if (schoolFenceLock.current) return;
     if (!lastPosition) {
       setError('Ambil lokasi perangkat terlebih dahulu, lalu simpan sebagai titik sekolah.');
       return;
@@ -465,14 +470,24 @@ export default function DigitalAttendancePreviewPage() {
       updatedAt: new Date().toISOString()
     };
     const current = attendanceConfig[0] || { id: 'attendance-rules', rules };
-    const result = await setAttendanceConfig([{ ...current, id: 'attendance-rules', rules: current.rules || rules, schoolFence: fence, updatedAt: new Date().toISOString() }]);
-    if (!result?.ok) return;
-    setSchoolFence(fence);
-    setNotice('Titik geofence sekolah berhasil disimpan.');
-    setError('');
+    schoolFenceLock.current = true;
+    setSchoolFenceBusy(true);
+    try {
+      const result = await setAttendanceConfig([{ ...current, id: 'attendance-rules', rules: current.rules || rules, schoolFence: fence, updatedAt: new Date().toISOString() }]);
+      if (!result?.ok) throw new Error(result?.error || 'Titik geofence sekolah belum berhasil disimpan.');
+      setSchoolFence(fence);
+      setNotice('Titik geofence sekolah berhasil disimpan.');
+      setError('');
+    } catch (saveError) {
+      setError(saveError.message || 'Titik geofence sekolah gagal disimpan.');
+    } finally {
+      schoolFenceLock.current = false;
+      setSchoolFenceBusy(false);
+    }
   }
 
   async function configurePartnerFence() {
+    if (partnerFenceLock.current) return;
     if (!partnerName.trim()) {
       setError('Nama perusahaan atau lokasi mitra PKL wajib diisi.');
       return;
@@ -493,16 +508,26 @@ export default function DigitalAttendancePreviewPage() {
       updatedAt: new Date().toISOString(),
       updatedBy: user?.fullName || user?.username || ''
     };
-    const result = await setPklSites((items) => existing
-      ? items.map((item) => item.id === existing.id ? site : item)
-      : [site, ...items]);
-    if (!result?.ok) return;
-    setPartnerFence(site);
-    setNotice('Lokasi mitra PKL berhasil disimpan.');
-    setError('');
+    partnerFenceLock.current = true;
+    setPartnerFenceBusy(true);
+    try {
+      const result = await setPklSites((items) => existing
+        ? items.map((item) => item.id === existing.id ? site : item)
+        : [site, ...items]);
+      if (!result?.ok) throw new Error(result?.error || 'Lokasi mitra PKL belum berhasil disimpan.');
+      setPartnerFence(site);
+      setNotice('Lokasi mitra PKL berhasil disimpan.');
+      setError('');
+    } catch (saveError) {
+      setError(saveError.message || 'Lokasi mitra PKL gagal disimpan.');
+    } finally {
+      partnerFenceLock.current = false;
+      setPartnerFenceBusy(false);
+    }
   }
 
   function selectPartnerFence(site) {
+    if (partnerFenceLock.current) return;
     setPartnerName(site.name || '');
     setPartnerAddress(site.address || '');
     setPartnerRadius(Number(site.radius) || Number(rules.defaultGeofenceRadius) || 120);
@@ -518,15 +543,27 @@ export default function DigitalAttendancePreviewPage() {
   }
 
   async function deletePartnerFence(site) {
-    if (!window.confirm('Hapus titik lokasi mitra ' + site.name + '?')) return;
-    const result = await setPklSites((items) => items.filter((item) => item.id !== site.id));
-    if (!result?.ok) return;
-    setPartnerFence(null);
-    setPartnerName('');
-    setPartnerAddress('');
-    setPartnerRadius(Number(rules.defaultGeofenceRadius) || 120);
-    setLastPosition(null);
-    setNotice('Lokasi mitra berhasil dihapus.');
+    if (partnerFenceLock.current || !window.confirm('Hapus titik lokasi mitra ' + site.name + '?')) return;
+    partnerFenceLock.current = true;
+    setPartnerFenceBusy(true);
+    try {
+      const result = await setPklSites((items) => items.filter((item) => item.id !== site.id));
+      if (!result?.ok) throw new Error(result?.error || 'Lokasi mitra belum berhasil dihapus.');
+      if (String(partnerFence?.id || '') === String(site.id)) {
+        setPartnerFence(null);
+        setPartnerName('');
+        setPartnerAddress('');
+        setPartnerRadius(Number(rules.defaultGeofenceRadius) || 120);
+        setLastPosition(null);
+      }
+      setNotice('Lokasi mitra berhasil dihapus.');
+      setError('');
+    } catch (deleteError) {
+      setError(deleteError.message || 'Lokasi mitra belum dapat dihapus.');
+    } finally {
+      partnerFenceLock.current = false;
+      setPartnerFenceBusy(false);
+    }
   }
 
   async function openQrSession(target, action, classId = '', extra = {}) {
@@ -919,7 +956,7 @@ export default function DigitalAttendancePreviewPage() {
           )}
 
           <SectionCard title="Lokasi sekolah" description="Ambil titik dari perangkat saat berada di gerbang sekolah. Koordinat berhasil disimpan dan diperiksa server.">
-            <div className="flex flex-wrap items-center gap-2"><button type="button" disabled={locationBusy} onClick={() => captureLocation('titik sekolah').catch(() => {})} className="button-secondary inline-flex min-h-10 items-center gap-2"><LocateFixed size={15}/>{locationBusy ? 'Membaca GPS…' : 'Ambil GPS perangkat'}</button><button type="button" disabled={!lastPosition} onClick={configureSchoolFence} className="button-primary inline-flex min-h-10 items-center gap-2">Jadikan titik sekolah</button></div>
+            <div className="flex flex-wrap items-center gap-2"><button type="button" disabled={locationBusy} onClick={() => captureLocation('titik sekolah').catch(() => {})} className="button-secondary inline-flex min-h-10 items-center gap-2"><LocateFixed size={15}/>{locationBusy ? 'Membaca GPS…' : 'Ambil GPS perangkat'}</button><button type="button" disabled={!lastPosition || schoolFenceBusy} onClick={configureSchoolFence} className="button-primary inline-flex min-h-10 items-center gap-2 disabled:opacity-60">{schoolFenceBusy ? 'Menyimpan…' : 'Jadikan titik sekolah'}</button></div>
             {schoolFence ? <div className="mt-3 rounded-lg bg-emerald-50 p-3 text-xs text-emerald-800"><p className="font-semibold">Geofence sekolah tersimpan</p><p className="mt-1 tabular-nums">{schoolFence.latitude.toFixed(6)}, {schoolFence.longitude.toFixed(6)} · radius {schoolRadius} m</p></div> : <p className="mt-3 text-xs text-muted">Belum ada titik sekolah yang ditetapkan.</p>}
             {lastPosition && <p className="mt-2 text-[10px] text-muted">GPS terakhir: {lastPosition.latitude.toFixed(6)}, {lastPosition.longitude.toFixed(6)} · akurasi ±{Math.round(lastPosition.accuracy)} m</p>}
           </SectionCard>
@@ -982,11 +1019,11 @@ export default function DigitalAttendancePreviewPage() {
               <label className="block sm:col-span-2"><span className="form-label">Alamat (opsional)</span><input value={partnerAddress} onChange={(event) => setPartnerAddress(event.target.value)} className="field-control form-control" placeholder="Alamat lokasi PKL"/></label>
               <label className="block"><span className="form-label">Radius geofence (meter)</span><input type="number" min="20" max="1000" value={partnerRadius} onChange={(event) => setPartnerRadius(Number(event.target.value))} className="field-control form-control"/></label>
             </div>
-            <div className="mt-3 flex flex-wrap gap-2"><button type="button" disabled={locationBusy} onClick={() => captureLocation('lokasi mitra PKL').catch(() => {})} className="button-secondary inline-flex min-h-10 items-center gap-2"><LocateFixed size={15}/>Ambil GPS di mitra</button><button type="button" disabled={!lastPosition || !partnerName.trim()} onClick={configurePartnerFence} className="button-primary inline-flex min-h-10 items-center gap-2">Simpan titik mitra</button></div>
+            <div className="mt-3 flex flex-wrap gap-2"><button type="button" disabled={locationBusy} onClick={() => captureLocation('lokasi mitra PKL').catch(() => {})} className="button-secondary inline-flex min-h-10 items-center gap-2"><LocateFixed size={15}/>Ambil GPS di mitra</button><button type="button" disabled={!lastPosition || !partnerName.trim() || partnerFenceBusy} onClick={configurePartnerFence} className="button-primary inline-flex min-h-10 items-center gap-2 disabled:opacity-60">{partnerFenceBusy ? 'Menyimpan…' : 'Simpan titik mitra'}</button></div>
             {partnerFence && <div className="mt-3 rounded-lg bg-emerald-50 p-3 text-xs text-emerald-800"><p className="font-semibold">{partnerFence.name}</p><p className="mt-1 tabular-nums">{partnerFence.latitude.toFixed(6)}, {partnerFence.longitude.toFixed(6)} · radius {partnerRadius} m</p></div>}
             <div className="mt-4 border-t border-line pt-3">
               <div className="mb-2 flex items-center justify-between gap-2"><h3 className="text-xs font-bold text-ink">Lokasi mitra tersimpan</h3><span className="text-[10px] text-muted">{pklSites.length} lokasi</span></div>
-              {pklSites.length ? <div className="space-y-2">{pklSites.map((site) => <div key={site.name} className="flex items-center gap-2 rounded-lg border border-line p-2"><button type="button" onClick={() => selectPartnerFence(site)} className="min-w-0 flex-1 text-left"><span className="block truncate text-xs font-semibold text-ink">{site.name}</span><span className="mt-1 block truncate text-[10px] text-muted">{site.address || 'Alamat belum diisi'} · radius {site.radius} m</span></button><button type="button" onClick={() => deletePartnerFence(site)} className="icon-button text-rose-700" aria-label={'Hapus lokasi ' + site.name}><Trash2 size={14}/></button></div>)}</div> : <p className="rounded-lg bg-canvas p-3 text-center text-[10px] text-muted">Belum ada lokasi mitra tersimpan.</p>}
+              {pklSites.length ? <div className="space-y-2">{pklSites.map((site) => <div key={site.name} className="flex items-center gap-2 rounded-lg border border-line p-2"><button type="button" onClick={() => selectPartnerFence(site)} className="min-w-0 flex-1 text-left"><span className="block truncate text-xs font-semibold text-ink">{site.name}</span><span className="mt-1 block truncate text-[10px] text-muted">{site.address || 'Alamat belum diisi'} · radius {site.radius} m</span></button><button type="button" onClick={() => deletePartnerFence(site)} disabled={partnerFenceBusy} className="icon-button text-rose-700 disabled:opacity-50" aria-label={'Hapus lokasi ' + site.name}><Trash2 size={14}/></button></div>)}</div> : <p className="rounded-lg bg-canvas p-3 text-center text-[10px] text-muted">Belum ada lokasi mitra tersimpan.</p>}
             </div>
           </SectionCard>
 
