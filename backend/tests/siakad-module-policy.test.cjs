@@ -1879,6 +1879,36 @@ test('koreksi riwayat presensi selalu dibatasi untuk Waka Kurikulum termasuk aku
   assert.doesNotMatch(save, /if \(access\.key === 'presensi\.audit' && !isAdmin\)/);
 });
 
+test('write lock menolak koreksi bersamaan dan selalu dilepas setelah transaksi', () => {
+  const withWriteLock = new Function(
+    'LockService', 'apiError_',
+    extractFunction('withWriteLock_') + '; return withWriteLock_;'
+  );
+  let released = 0;
+  const acquired = withWriteLock({
+    getScriptLock: () => ({
+      tryLock: (timeout) => timeout === 15000,
+      releaseLock: () => { released += 1; }
+    })
+  }, (code, message) => Object.assign(new Error(message), { code }));
+
+  assert.equal(acquired(() => 'saved'), 'saved');
+  assert.equal(released, 1);
+
+  const busy = withWriteLock({
+    getScriptLock: () => ({
+      tryLock: () => false,
+      releaseLock: () => { released += 1; }
+    })
+  }, (code, message) => Object.assign(new Error(message), { code }));
+
+  assert.throws(
+    () => busy(() => 'must not run'),
+    (error) => error && error.code === 'BUSY'
+  );
+  assert.equal(released, 1, 'lock yang tidak didapat tidak boleh dilepas');
+});
+
 test('koreksi presensi dan jejak audit disimpan atomik di bawah satu write lock', () => {
   const save = extractFunction('saveSIAKADRecord_');
   assert.match(save, /return withWriteLock_\(function \(\) \{/);
