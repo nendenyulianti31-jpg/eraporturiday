@@ -2619,46 +2619,42 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 
 /* Dashboard layout: content gets the flexible track; calendar stays in a fixed right rail. */
 .siakad-dashboard-layout {
-  display: grid !important;
-  direction: ltr !important;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-areas: "calendar" "content";
-  align-items: start;
-  gap: 16px;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: flex-start;
+  gap: 24px;
   width: 100%;
   max-width: 100%;
   min-width: 0;
   box-sizing: border-box;
 }
-.siakad-dashboard-content,
+.siakad-dashboard-content {
+  flex: 1 1 0% !important;
+  width: auto !important;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
 .siakad-dashboard-calendar {
-  width: 100%;
-  min-width: 0;
-  max-width: 100%;
+  flex: 0 0 230px !important;
+  width: 230px !important;
+  min-width: 230px;
+  max-width: 230px;
   box-sizing: border-box;
-}
-.siakad-dashboard-content { grid-area: content; direction: ltr !important; }
-.siakad-dashboard-calendar { grid-area: calendar; direction: ltr !important; }
-@media (min-width: 1024px) {
-  .siakad-dashboard-layout {
-    grid-template-columns: minmax(0, 1fr) 230px !important;
-    grid-template-areas: "content calendar" !important;
-    column-gap: 24px;
-    row-gap: 0;
-  }
-  .siakad-dashboard-content { grid-column: 1 !important; grid-row: 1 !important; }
-  .siakad-dashboard-calendar { grid-column: 2 !important; grid-row: 1 !important; }
 }
 @media (max-width: 1023px) {
-  .siakad-dashboard-calendar {
-    grid-row: 1;
+  .siakad-dashboard-layout {
+    flex-direction: column !important;
+    gap: 16px;
   }
-  .siakad-dashboard-content {
-    grid-row: 2;
+  .siakad-dashboard-content,
+  .siakad-dashboard-calendar {
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    min-width: 0;
+    max-width: 100%;
   }
 }
-
-/* Flexible page content: keep grid tracks shrinkable and tables inside their own scroll area. */
 .siakad-reference-main :where(.grid > *) {
   min-width: 0;
 }
