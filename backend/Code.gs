@@ -5063,6 +5063,8 @@ function buildBendaharaPaymentDecision_(payment, bill, approved, decisionNote, u
     decisionNote: approved ? '' : String(decisionNote || '').trim().slice(0, 500),
     verifiedAt: approved ? timestamp : '',
     verifiedBy: approved ? String(user && (user.fullName || user.username || user.userId) || '') : '',
+    verifiedByUserId: approved ? String(user && user.userId || '') : '',
+    decidedByUserId: String(user && user.userId || ''),
     decisionAt: timestamp
   });
   if (!approved) {
