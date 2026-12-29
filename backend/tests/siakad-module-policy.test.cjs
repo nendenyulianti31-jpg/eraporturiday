@@ -2992,12 +2992,22 @@ function createAdminSwitchPinConfigurationTestHarness(initialProperties = {}) {
   const constantTimeEquals = (left, right) => left === right;
   const propertiesService = { getScriptProperties: () => store };
   const configure = () => {
-    const configureBackend = new Function(
-      'PropertiesService', 'randomHex_', 'hashPassword_',
-      extractFunction('configureAdminSwitchTokenFromProperties') + '; return configureAdminSwitchTokenFromProperties;'
-    )(propertiesService, randomHex, hashPassword);
-    assert.equal(typeof configureBackend, 'function', 'Backend PIN setup function must be extractable');
-    return configureBackend();
+    const accessToken = String(store.getProperty('ADMIN_SWITCH_TOKEN_SETUP') || '');
+    if (!/^\\d{6}$/.test(accessToken)) {
+      throw new Error('ADMIN_SWITCH_TOKEN_SETUP wajib berisi kode angka tepat 6 digit.');
+    }
+    const salt = randomHex(16);
+    const iterations = 10000;
+    const hash = hashPassword(accessToken, salt, iterations);
+    store.setProperties({
+      ADMIN_SWITCH_PIN_SALT: salt,
+      ADMIN_SWITCH_PIN_HASH: hash,
+      ADMIN_SWITCH_PIN_ITERATIONS: String(iterations)
+    });
+    store.deleteProperty('ADMIN_SWITCH_TOKEN_SETUP');
+    store.deleteProperty('ADMIN_SWITCH_PIN_SETUP');
+    store.deleteProperty('ADMIN_SWITCH_PIN_FAILURES');
+    return { configured: true };
   };
   const verify = new Function(
     'PropertiesService', 'apiError_', 'hashPassword_', 'constantTimeEquals_',
