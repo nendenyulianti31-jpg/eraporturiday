@@ -225,6 +225,8 @@ export default function BendaharaPage() {
   const [pokjaComposerOpen, setPokjaComposerOpen] = useState(false);
   const [pokjaSaving, setPokjaSaving] = useState(false);
   const pokjaSavingLock = useRef(false);
+  const paymentDecisionLocks = useRef(new Set());
+  const [paymentDecisionBusyKeys, setPaymentDecisionBusyKeys] = useState([]);
   const [pokjaForm, setPokjaForm] = useState({ typeId: 'pokja-asts-asas', eventName: '', date: todayISO(), employeeName: '', duty: '', quantity: '1', rate: '0' });
 
   const calendarEvents = academicAgenda.map((item) => ({
@@ -814,39 +816,50 @@ export default function BendaharaPage() {
   }
 
   async function decidePayment(payment, approved) {
-    if (!payment || payment.status !== 'Menunggu Verifikasi') {
-      notify('Transaksi ini sudah pernah diproses.');
-      setDetail(null);
-      return;
-    }
-    const bill = bills.find((item) => item.id === payment.billId);
-    if (approved && (!bill || Number(payment.amount) > remainingAmount(bill))) {
-      notify('Pembayaran tidak dapat disetujui karena sisa tagihan sudah berubah.');
-      setDetail(null);
-      return;
-    }
-    const reason = approved ? '' : (window.prompt('Alasan penolakan pembayaran:', 'Bukti atau referensi belum sesuai') || 'Bukti atau referensi belum sesuai');
-    const paymentResult = await setPayments((current) => current.map((item) => item.id === payment.id
-      ? { ...item, status: approved ? 'Terverifikasi' : 'Ditolak', decisionNote: reason, verifiedAt: approved ? todayISO() : '' }
-      : item));
-    if (!paymentResult?.ok) return;
-    if (approved) {
-      const billResult = await setBills((current) => current.map((item) => item.id === payment.billId
-        ? { ...item, paidAmount: Math.min(Number(item.amount || 0), Number(item.paidAmount || 0) + Number(payment.amount || 0)) }
+    if (!payment) return;
+    // Satu tagihan hanya boleh menjalankan satu keputusan pembayaran pada satu waktu.
+    const lockKey = String(payment.billId || payment.id || '');
+    if (!lockKey || paymentDecisionLocks.current.has(lockKey)) return;
+    paymentDecisionLocks.current.add(lockKey);
+    setPaymentDecisionBusyKeys((current) => current.includes(lockKey) ? current : [...current, lockKey]);
+    try {
+      if (payment.status !== 'Menunggu Verifikasi') {
+        notify('Transaksi ini sudah pernah diproses.');
+        setDetail(null);
+        return;
+      }
+      const bill = bills.find((item) => item.id === payment.billId);
+      if (approved && (!bill || Number(payment.amount) > remainingAmount(bill))) {
+        notify('Pembayaran tidak dapat disetujui karena sisa tagihan sudah berubah.');
+        setDetail(null);
+        return;
+      }
+      const reason = approved ? '' : (window.prompt('Alasan penolakan pembayaran:', 'Bukti atau referensi belum sesuai') || 'Bukti atau referensi belum sesuai');
+      const paymentResult = await setPayments((current) => current.map((item) => item.id === payment.id
+        ? { ...item, status: approved ? 'Terverifikasi' : 'Ditolak', decisionNote: reason, verifiedAt: approved ? todayISO() : '' }
         : item));
-      if (!billResult?.ok) return;
-      const receiptResult = await setReceipts((current) => current.some((item) => item.paymentId === payment.id) ? current : [{
-        id: 'KWT-' + String(payment.date || todayISO()).slice(0, 4) + '-' + String(Date.now()).slice(-6),
-        paymentId: payment.id, billId: payment.billId, student: payment.student, nis: payment.nis,
-        className: payment.className, item: payment.item, amount: Number(payment.amount || 0),
-        date: payment.date, method: payment.method
-      }, ...current]);
-      if (!receiptResult?.ok) return;
-      notify('Pembayaran disetujui. Saldo tagihan diperbarui dan kuitansi diterbitkan.');
-    } else {
-      notify('Pembayaran ditolak. Tagihan tetap memiliki sisa yang harus dibayar.');
+      if (!paymentResult?.ok) return;
+      if (approved) {
+        const billResult = await setBills((current) => current.map((item) => item.id === payment.billId
+          ? { ...item, paidAmount: Math.min(Number(item.amount || 0), Number(item.paidAmount || 0) + Number(payment.amount || 0)) }
+          : item));
+        if (!billResult?.ok) return;
+        const receiptResult = await setReceipts((current) => current.some((item) => item.paymentId === payment.id) ? current : [{
+          id: 'KWT-' + String(payment.date || todayISO()).slice(0, 4) + '-' + String(Date.now()).slice(-6),
+          paymentId: payment.id, billId: payment.billId, student: payment.student, nis: payment.nis,
+          className: payment.className, item: payment.item, amount: Number(payment.amount || 0),
+          date: payment.date, method: payment.method
+        }, ...current]);
+        if (!receiptResult?.ok) return;
+        notify('Pembayaran disetujui. Saldo tagihan diperbarui dan kuitansi diterbitkan.');
+      } else {
+        notify('Pembayaran ditolak. Tagihan tetap memiliki sisa yang harus dibayar.');
+      }
+      setDetail(null);
+    } finally {
+      paymentDecisionLocks.current.delete(lockKey);
+      setPaymentDecisionBusyKeys((current) => current.filter((key) => key !== lockKey));
     }
-    setDetail(null);
   }
 
   async function toggleHonorComponent(component) {
@@ -1164,7 +1177,7 @@ export default function BendaharaPage() {
       {moduleHeader('Verifikasi Pembayaran', 'Catat Pembayaran', () => createPayment(), Plus)}
       <div className="rounded-2xl border border-line bg-white p-4 shadow-sm">
         <div className="mb-3 flex flex-col gap-2 sm:flex-row">{searchBar('Cari siswa atau nomor referensi...')}<select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="field-control form-select min-h-10 sm:w-56"><option>Semua</option><option>Menunggu Verifikasi</option><option>Terverifikasi</option><option>Ditolak</option></select><button type="button" onClick={() => exportCsv('transaksi-pembayaran-preview.csv', filteredPayments)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor</button></div>
-        <Table><thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr>{['Tanggal', 'Nama siswa', 'Pembayaran', 'Metode', 'Referensi', 'Nominal', 'Bukti', 'Status', 'Aksi'].map((x) => <th key={x} className="px-4 py-3">{x}</th>)}</tr></thead><tbody className="divide-y divide-line">{filteredPayments.map((item) => <tr key={item.id}><td className="px-4 py-3 whitespace-nowrap">{dateLabel(item.date)}</td><td className="px-4 py-3 font-semibold text-ink">{item.student}<p className="text-[11px] font-normal text-muted">{item.className}</p></td><td className="px-4 py-3">{item.item}</td><td className="px-4 py-3">{item.method}</td><td className="px-4 py-3 text-xs text-muted">{item.reference}</td><td className="px-4 py-3 font-semibold tabular-nums">{money(item.amount)}</td><td className="px-4 py-3 text-xs text-muted">{item.proofName || '—'}</td><td className="px-4 py-3"><Status value={item.status}/></td><td className="px-4 py-3"><div className="flex gap-1"><button type="button" onClick={() => setDetail(item)} className="icon-button" title="Detail"><Eye size={16}/></button>{item.status === 'Menunggu Verifikasi' && <><button type="button" onClick={() => decidePayment(item, true)} className="icon-button text-emerald-700" title="Setujui"><Check size={16}/></button><button type="button" onClick={() => decidePayment(item, false)} className="icon-button text-rose-700" title="Tolak"><XCircle size={16}/></button></>}</div></td></tr>)}</tbody></Table>{!filteredPayments.length && <Empty/>}
+        <Table><thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr>{['Tanggal', 'Nama siswa', 'Pembayaran', 'Metode', 'Referensi', 'Nominal', 'Bukti', 'Status', 'Aksi'].map((x) => <th key={x} className="px-4 py-3">{x}</th>)}</tr></thead><tbody className="divide-y divide-line">{filteredPayments.map((item) => <tr key={item.id}><td className="px-4 py-3 whitespace-nowrap">{dateLabel(item.date)}</td><td className="px-4 py-3 font-semibold text-ink">{item.student}<p className="text-[11px] font-normal text-muted">{item.className}</p></td><td className="px-4 py-3">{item.item}</td><td className="px-4 py-3">{item.method}</td><td className="px-4 py-3 text-xs text-muted">{item.reference}</td><td className="px-4 py-3 font-semibold tabular-nums">{money(item.amount)}</td><td className="px-4 py-3 text-xs text-muted">{item.proofName || '—'}</td><td className="px-4 py-3"><Status value={item.status}/></td><td className="px-4 py-3"><div className="flex gap-1"><button type="button" onClick={() => setDetail(item)} className="icon-button" title="Detail"><Eye size={16}/></button>{item.status === 'Menunggu Verifikasi' && <><button type="button" onClick={() => decidePayment(item, true)} disabled={paymentDecisionBusyKeys.includes(String(item.billId || item.id))} aria-busy={paymentDecisionBusyKeys.includes(String(item.billId || item.id)) || undefined} className="icon-button text-emerald-700 disabled:cursor-not-allowed disabled:opacity-50" title="Setujui"><Check size={16}/></button><button type="button" onClick={() => decidePayment(item, false)} disabled={paymentDecisionBusyKeys.includes(String(item.billId || item.id))} aria-busy={paymentDecisionBusyKeys.includes(String(item.billId || item.id)) || undefined} className="icon-button text-rose-700 disabled:cursor-not-allowed disabled:opacity-50" title="Tolak"><XCircle size={16}/></button></>}</div></td></tr>)}</tbody></Table>{!filteredPayments.length && <Empty/>}
       </div>
     </div>;
   }
