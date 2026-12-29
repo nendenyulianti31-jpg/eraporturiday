@@ -2496,7 +2496,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 .academic-calendar-mini {
   width: 100%;
-  max-width: 260px;
+  max-width: 420px;
   padding: 10px !important;
   border-radius: 10px !important;
 }
@@ -2642,6 +2642,14 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   min-width: 230px;
   max-width: 230px;
   box-sizing: border-box;
+}
+@media (min-width: 1280px) {
+  .siakad-dashboard-calendar {
+    flex-basis: 420px !important;
+    width: 420px !important;
+    min-width: 420px;
+    max-width: 420px;
+  }
 }
 @media (max-width: 1023px) {
   .siakad-dashboard-layout {
