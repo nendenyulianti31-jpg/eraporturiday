@@ -1800,6 +1800,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     max-width: 100%;
   }
 
+  .mobile-header-title { display: block; }
+
   .mobile-header-left {
     flex: 1 1 auto;
     min-width: 0;
