@@ -2295,7 +2295,7 @@ svg.rz-wave-svg {
   fill: var(--bs-secondary-color);
   stroke: none;
   font-family: var(--rz-font-mono);
-  font-size: 9px;
+  font-size: 12px;
 }
 
 /* Row 2, Col 2: Semi-Circular Arc Gauge Card (Earnings 80% style) */
