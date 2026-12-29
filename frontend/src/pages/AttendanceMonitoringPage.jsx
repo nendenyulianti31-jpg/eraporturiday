@@ -52,7 +52,8 @@ function StatusPill({ value }) {
 function filterVisibleAttendanceEvents(records, roles) {
   const activeRoles = Array.isArray(roles) ? roles : [];
   const has = (role) => activeRoles.includes(role);
-  if (['ADMIN', 'STAF_TU', 'KEPALA_TU', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM'].some(has)) return records;
+  if (has('ADMIN')) return [];
+  if (['STAF_TU', 'KEPALA_TU', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM'].some(has)) return records;
 
   return records.filter((item) => {
     const personType = String(item.personType || '').trim().toUpperCase();
@@ -67,7 +68,8 @@ function filterVisibleAttendanceEvents(records, roles) {
 function filterVisibleAttendanceAudit(records, roles) {
   const activeRoles = Array.isArray(roles) ? roles : [];
   const has = (role) => activeRoles.includes(role);
-  if (['ADMIN', 'STAF_TU', 'KEPALA_TU', 'KEPALA_SEKOLAH', 'WAKA_KESISWAAN'].some(has)) return records;
+  if (has('ADMIN')) return [];
+  if (['STAF_TU', 'KEPALA_TU', 'KEPALA_SEKOLAH', 'WAKA_KESISWAAN'].some(has)) return records;
 
   return records.filter((item) => {
     const target = String(item.target || '').trim().toUpperCase();
@@ -96,7 +98,7 @@ export default function AttendanceMonitoringPage() {
   const isPrincipal = roles.includes('KEPALA_SEKOLAH') || roles.includes('KEPALA_TU');
   const isHomeroom = roles.includes('WALI_KELAS');
   const isHubin = roles.includes('WAKASEK_HUBIN');
-  const canReadAttendanceAudit = roles.some((role) => ['STAF_TU', 'KEPALA_TU', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'KEPALA_SEKOLAH'].includes(role));
+  const canReadAttendanceAudit = !isAdmin && roles.some((role) => ['STAF_TU', 'KEPALA_TU', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'KEPALA_SEKOLAH'].includes(role));
   const { items: events, setItems: setEvents, refresh: refreshEvents, error: eventsError } = useSheetCollection('presensi.records', token);
   const { items: requests, refresh: refreshRequests, error: requestsError } = useSheetCollection('presensi.requests', token);
   const { items: audit, refresh: refreshAudit, error: auditError } = useSheetCollection('presensi.audit', token, canReadAttendanceAudit);
@@ -129,7 +131,7 @@ export default function AttendanceMonitoringPage() {
       .join(' ').toLowerCase().includes(query.toLowerCase())
   ), [dayEvents, query]);
   const visibleRequests = useMemo(() => store.requests.filter((item) => {
-    if (isAdmin || isPrincipal || isKurikulum) return true;
+    if (!isAdmin && (isPrincipal || isKurikulum)) return true;
     const belongsToKesiswaan = isKesiswaan && item.personType === 'SISWA' && item.type !== 'Verifikasi PKL';
     const belongsToHubin = isHubin && item.type === 'Verifikasi PKL';
     const belongsToHomeroom = isHomeroom;
@@ -156,8 +158,7 @@ export default function AttendanceMonitoringPage() {
     return [...rows.values()].sort((a,b)=>a.className.localeCompare(b.className,'id'));
   }, [dayEvents]);
 
-  const heading = isAdmin ? 'Monitoring Presensi · Admin'
-    : isPrincipal ? 'Ringkasan Presensi Sekolah'
+  const heading = isPrincipal ? 'Ringkasan Presensi Sekolah'
       : isKesiswaan ? 'Monitoring Presensi Siswa'
         : isKurikulum ? 'Monitoring Presensi Guru & Pegawai'
           : isHubin ? 'Monitoring Presensi PKL'
@@ -171,10 +172,9 @@ export default function AttendanceMonitoringPage() {
 
   function canReview(request) {
     const isOwnRequest = String(request.username || '').trim().toLowerCase() === String(user?.username || '').trim().toLowerCase();
-    if (!isAdmin && isOwnRequest) return false;
+    if (isAdmin || isOwnRequest) return false;
     const isPklVerification = request.type === 'Verifikasi PKL';
-    return isAdmin ||
-      (isKesiswaan && request.personType === 'SISWA' && !isPklVerification) ||
+    return (isKesiswaan && request.personType === 'SISWA' && !isPklVerification) ||
       (isKurikulum && request.personType !== 'SISWA') ||
       (isHubin && isPklVerification) ||
       (isHomeroom && !isPklVerification);
@@ -267,10 +267,10 @@ export default function AttendanceMonitoringPage() {
     else setMessage('CSV rekap presensi berhasil diekspor.');
   }
 
-  const showRequests = isAdmin || isPrincipal || isKesiswaan || isKurikulum || isHomeroom || isHubin;
-  const showAudit = isAdmin || isPrincipal || roles.includes('STAF_TU') || isKurikulum || isKesiswaan || isHubin;
-  const showCorrections = isAdmin || isKurikulum;
-  const canSeeAllEvents = isAdmin || isPrincipal;
+  const showRequests = !isAdmin && (isPrincipal || isKesiswaan || isKurikulum || isHomeroom || isHubin);
+  const showAudit = !isAdmin && (isPrincipal || roles.includes('STAF_TU') || isKurikulum || isKesiswaan || isHubin);
+  const showCorrections = !isAdmin && isKurikulum;
+  const canSeeAllEvents = !isAdmin && isPrincipal;
   const visibleAudit = useMemo(
     () => filterVisibleAttendanceAudit(store.audit, roles),
     [store.audit, roles]
@@ -286,7 +286,7 @@ export default function AttendanceMonitoringPage() {
     {error && <div role="alert" className="flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800"><AlertCircle size={15}/>{error}</div>}
 
     <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      <Metric label={periodMode==='month'?'Presensi tercatat bulan ini':'Presensi tercatat hari ini'} value={dayEvents.length} detail={isPrincipal || isAdmin ? 'Seluruh aktivitas pada periode' : 'Sesuai kewenangan akun'} icon={CalendarDays}/>
+      <Metric label={periodMode==='month'?'Presensi tercatat bulan ini':'Presensi tercatat hari ini'} value={dayEvents.length} detail={isPrincipal && !isAdmin ? 'Seluruh aktivitas pada periode' : 'Sesuai kewenangan akun'} icon={CalendarDays}/>
       <Metric label="Terlambat" value={dayEvents.filter((item)=>item.status==='TERLAMBAT').length} detail="Berdasarkan jam dan toleransi" icon={FileClock} tone="amber"/>
       <Metric label="Pengajuan menunggu" value={absentRequests} detail="Perlu verifikasi petugas" icon={ClipboardList} tone="violet"/>
       <Metric label="Pengajuan disetujui" value={approvedRequests} detail="Status keputusan dari sistem" icon={ShieldCheck} tone="green"/>
