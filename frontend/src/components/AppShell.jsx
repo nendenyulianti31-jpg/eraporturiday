@@ -530,7 +530,7 @@ export default function AppShell() {
     // Gabungkan seluruh kelompok menu dari semua role yang dimiliki akun.
     // Dua menu umum selalu berada di urutan pertama untuk setiap role.
     const definitions = [
-      { label: 'Ringkasan', match: (item) => item.to === '/dashboard' || item.to === '/siswa' },
+      { label: 'Ringkasan', match: (item) => item.to === '/dashboard' },
       { label: 'Presensi Online', match: (item) => item.to === '/presensi-online' }
     ];
 
