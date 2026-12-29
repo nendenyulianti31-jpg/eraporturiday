@@ -3549,3 +3549,23 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     animation: none !important;
   }
 }
+
+/* Mobile-only: show complete navigation labels in the drawer instead of truncating them. */
+@media (max-width: 640px) {
+  .siakad-reference-mobile-drawer .sidebar-scroll-area nav a {
+    height: auto;
+    min-height: 44px;
+    max-height: none;
+    align-items: flex-start;
+    white-space: normal !important;
+    overflow: visible;
+  }
+  .siakad-reference-mobile-drawer .sidebar-scroll-area nav a > span {
+    display: block;
+    overflow: visible;
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+    text-overflow: clip;
+    line-height: 1.35;
+  }
+}
