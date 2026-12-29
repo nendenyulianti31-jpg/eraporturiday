@@ -2991,10 +2991,14 @@ function createAdminSwitchPinConfigurationTestHarness(initialProperties = {}) {
   const randomHex = () => 'a'.repeat(32);
   const constantTimeEquals = (left, right) => left === right;
   const propertiesService = { getScriptProperties: () => store };
-  const configure = new Function(
-    'PropertiesService', 'randomHex_', 'hashPassword_',
-    extractFunction('configureAdminSwitchTokenFromProperties') + '; return configureAdminSwitchTokenFromProperties;'
-  )(propertiesService, randomHex, hashPassword);
+  const configure = () => {
+    const configureBackend = new Function(
+      'PropertiesService', 'randomHex_', 'hashPassword_',
+      extractFunction('configureAdminSwitchTokenFromProperties') + '; return configureAdminSwitchTokenFromProperties;'
+    )(propertiesService, randomHex, hashPassword);
+    assert.equal(typeof configureBackend, 'function', 'Backend PIN setup function must be extractable');
+    return configureBackend();
+  };
   const verify = new Function(
     'PropertiesService', 'apiError_', 'hashPassword_', 'constantTimeEquals_',
     extractFunction('verifyAdminSwitchPin_') + '; return verifyAdminSwitchPin_;'
