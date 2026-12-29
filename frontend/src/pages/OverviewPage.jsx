@@ -47,11 +47,11 @@ function MetricCard({ icon: Icon, label, value, hint, tone = 'blue' }) {
     <div data-kpi className="min-w-0 border-b border-line/80 py-3 sm:py-4">
       <div className="flex min-w-0 items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[11px] font-semibold leading-4 text-muted">{label}</p>
+          <p className="text-xs font-semibold leading-5 text-muted">{label}</p>
           <p className="mt-1 text-2xl font-bold leading-none tracking-tight tabular-nums text-ink sm:text-[28px]">
             <AnimatedNumber value={value} fallback={value === null || value === undefined ? '—' : String(value)} />
           </p>
-          <p className="mt-1.5 whitespace-normal break-words text-[10px] leading-4 text-muted">{hint}</p>
+          <p className="mt-1.5 whitespace-normal break-words text-xs leading-5 text-muted">{hint}</p>
         </div>
         <span className={`mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-canvas ${iconTone}`}>
           <Icon size={17} strokeWidth={1.9} />
@@ -68,8 +68,7 @@ function Panel({ title, icon: Icon, subtitle, action, children, className = '' }
         <div className="flex min-w-0 items-start gap-2.5">
           {Icon && <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700"><Icon size={17}/></span>}
           <div className="min-w-0">
-            <h2 className="text-sm font-bold text-ink sm:text-base">{title}</h2>
-            {subtitle && <p className="mt-1 text-[11px] leading-5 text-muted">{subtitle}</p>}
+            <h2 className="text-[15px] font-bold leading-6 text-ink sm:text-base">{title}</h2>
           </div>
         </div>
         {action}
@@ -588,7 +587,7 @@ export default function OverviewPage() {
             <section data-dashboard-enter className="space-y-4">
               <div className="flex flex-wrap items-end justify-between gap-3">
                 <div>
-                  <h2 className="text-sm font-bold text-ink">{roleSummaryGroups.length > 1 ? 'Statistik per peran' : roleSummaryGroups[0].label}</h2>
+                  <h2 className="text-[15px] font-bold leading-6 text-ink">{roleSummaryGroups.length > 1 ? 'Statistik per peran' : roleSummaryGroups[0].label}</h2>
                   {roleSummaryGroups.length > 1 && <p className="mt-1 text-[11px] text-muted">Seluruh indikator sesuai hak akses akun.</p>}
                 </div>
                 <span className="text-[11px] text-muted">{roles.length} role aktif</span>
@@ -619,7 +618,7 @@ export default function OverviewPage() {
           {isTeacher && (
             <section data-dashboard-enter className="rounded-xl border border-line bg-white px-4 py-3.5 shadow-card">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-sm font-bold text-ink">Detail penilaian guru</h2>
+                <h2 className="text-[15px] font-bold leading-6 text-ink">Detail penilaian guru</h2>
                 <span className="text-[10px] text-muted">{teacherAssignments.length} penugasan aktif · {fmt(teacherStats.uniqueStudents)} siswa</span>
               </div>
               <div className="grid siakad-auto-grid-compact divide-x-0 sm:divide-x divide-line">
