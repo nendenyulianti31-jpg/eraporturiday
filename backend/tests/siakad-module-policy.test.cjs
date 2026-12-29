@@ -6,6 +6,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const source = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+const appShellSource = fs.readFileSync(path.join(__dirname, '..', '..', 'frontend', 'src', 'components', 'AppShell.jsx'), 'utf8');
+const appSource = fs.readFileSync(path.join(__dirname, '..', '..', 'frontend', 'src', 'App.jsx'), 'utf8');
 const attendancePageSource = fs.readFileSync(
   path.join(__dirname, '..', '..', 'frontend', 'src', 'pages', 'AttendanceMonitoringPage.jsx'),
   'utf8'
@@ -2665,4 +2667,31 @@ test('shared ISO date validator accepts real calendar dates and rejects malforme
 
   assert.match(source, /isValidIsoDateOnly_\(record\.mouUntil\)/);
   assert.match(source, /isValidIsoDateOnly_\(monitoringDate\)/);
+});
+
+
+
+test('every operational role keeps Ringkasan then Presensi Online in desktop and mobile navigation', () => {
+  const iconMapStart = appShellSource.indexOf('const iconMap = {');
+  const iconMapEnd = appShellSource.indexOf('\n};', iconMapStart);
+  assert.notEqual(iconMapStart, -1);
+  assert.notEqual(iconMapEnd, -1);
+  const iconMap = appShellSource.slice(iconMapStart, iconMapEnd);
+
+  for (const role of roles.filter((value) => value !== 'ADMIN')) {
+    const roleEntry = iconMap.match(new RegExp('\\b' + role + ':\\s*\\[([\\s\\S]*?)\\n\\s*\\],'));
+    assert.ok(roleEntry, 'Missing navigation entry for ' + role);
+    const entries = roleEntry[1];
+    assert.match(
+      entries.trimStart(),
+      /^\\{\\s*to:\s*'\\/dashboard',\\s*label:\s*'Ringkasan'[\\s\\S]*?\\},\\s*\\{\\s*to:\s*'\\/presensi-online',\\s*label:\s*'Presensi Online'/,
+      role + ' must show Ringkasan immediately before Presensi Online'
+    );
+  }
+
+  assert.match(appShellSource, /\\{ label: 'Ringkasan', items: \\[\\s*\\{ id: 'overview'/);
+  assert.match(appShellSource, /\\{ label: 'Presensi Online', items: \\[\\s*\\{ id: 'presensiOnline'/);
+  assert.match(appShellSource, /const presence = navItems\\.find\\(\\(item\\) => item\\.to === '\\/presensi-online'\\)/);
+  assert.match(appShellSource, /return \\[home, presence, \.\.\.primary\\]/);
+  assert.match(appSource, /<Route element=\\{<ProtectedLayout roles=\\{\\['STAF_TU', 'KEPALA_TU', 'BENDAHARA', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'KAPROG', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'SISWA'\\]\\} denyAdmin \/>\\}>/);
 });
