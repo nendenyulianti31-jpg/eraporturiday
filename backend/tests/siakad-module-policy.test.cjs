@@ -1879,6 +1879,18 @@ test('koreksi riwayat presensi selalu dibatasi untuk Waka Kurikulum termasuk aku
   assert.doesNotMatch(save, /if \(access\.key === 'presensi\.audit' && !isAdmin\)/);
 });
 
+
+test('monitoring presensi tidak menampilkan hak Admin yang ditolak backend', () => {
+  assert.match(attendancePageSource, /if \(has\('ADMIN'\)\) return \[\]/);
+  assert.match(attendancePageSource, /const canReadAttendanceAudit = !isAdmin && roles\.some/);
+  assert.match(attendancePageSource, /const showRequests = !isAdmin &&/);
+  assert.match(attendancePageSource, /const showAudit = !isAdmin &&/);
+  assert.match(attendancePageSource, /const showCorrections = !isAdmin && isKurikulum/);
+  assert.match(attendancePageSource, /const canSeeAllEvents = !isAdmin && isPrincipal/);
+  assert.match(attendancePageSource, /if \(isAdmin \|\| isOwnRequest\) return false/);
+  assert.doesNotMatch(attendancePageSource, /return isAdmin \|\|/);
+});
+
 test('write lock menolak koreksi bersamaan dan selalu dilepas setelah transaksi', () => {
   const withWriteLock = new Function(
     'LockService', 'apiError_',
