@@ -1329,7 +1329,7 @@ table button:disabled {
 .rz-field-error {
   margin-top: 5px;
   color: var(--bs-danger-text-emphasis);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.4;
 }
 .form-label { color: var(--bs-secondary-color); }
@@ -1519,7 +1519,7 @@ table button:disabled {
   padding: 3px 10px;
   border: 1px solid transparent;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 650;
   line-height: 1.35;
   white-space: nowrap;
@@ -1582,7 +1582,7 @@ table button:disabled {
 }
 .rz-table-toolbar-label {
   color: var(--bs-secondary-color);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 650;
   line-height: 1.3;
 }
@@ -1624,7 +1624,7 @@ table button:disabled {
   border-radius: 9px;
   background: var(--rz-surface);
   color: var(--bs-secondary-color);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 650;
   transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, transform 140ms ease;
 }
