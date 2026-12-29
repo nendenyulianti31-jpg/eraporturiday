@@ -79,7 +79,7 @@ function Status({ value }) {
 
 function StatCard({ label, value, helper, icon: Icon, tone = 'blue' }) {
   const tones = { blue: 'bg-blue-50 text-blue-700', violet: 'bg-violet-50 text-violet-700', emerald: 'bg-emerald-50 text-emerald-700', amber: 'bg-amber-50 text-amber-700' };
-  return <div className="rz-kpi-card rounded-2xl border border-line bg-white p-4 shadow-sm"><div className="flex items-start justify-between gap-3"><p className="rz-kpi-label text-xs font-medium text-muted">{label}</p><span className={'rz-kpi-icon rounded-xl p-2 ' + tones[tone]}><Icon size={17}/></span></div><p className="rz-kpi-num mt-3 text-2xl font-bold tracking-tight text-ink tabular-nums">{value}</p><p className="rz-card-sub mt-1 text-xs text-muted">{helper}</p></div>;
+  return <div className="rz-kpi-card rounded-xl border border-line bg-white p-4 shadow-sm"><div className="flex items-start justify-between gap-3"><p className="rz-kpi-label text-xs font-medium text-muted">{label}</p><span className={'rz-kpi-icon rounded-xl p-2 ' + tones[tone]}><Icon size={17}/></span></div><p className="rz-kpi-num mt-3 text-2xl font-bold tracking-tight text-ink tabular-nums">{value}</p><p className="rz-card-sub mt-1 text-xs text-muted">{helper}</p></div>;
 }
 
 function Empty({ text = 'Tidak ada data yang sesuai.' }) {
@@ -401,28 +401,28 @@ export default function WakaKurikulumPage() {
 
   function renderDashboard() {
     return <div className="space-y-5">
-      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <section className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-4">
         <StatCard label="Jadwal terisi" value="92%" helper="Slot KBM contoh" icon={CalendarDays}/>
         <StatCard label="Jam mengajar terjadwal" value={plannedJp + ' JP'} helper="Akumulasi jadwal yang berhasil disimpan" icon={Users} tone="violet"/>
         <StatCard label="Kelas lengkap input e-Rapor" value={classesReady + '/' + reportProgress.length} helper="Seluruh mapel sudah mulai diinput" icon={BookOpen} tone="emerald"/>
         <StatCard label="Progres finalisasi e-Rapor" value={finalProgress + '%'} helper="Rata-rata progres per kelas" icon={ShieldCheck} tone="amber"/>
       </section>
-      <section className="grid gap-4 xl:grid-cols-[1.2fr_1fr]">
-        <div className="rounded-2xl border border-line bg-white p-4 shadow-sm sm:p-5">
+      <section className="grid gap-4 2xl:grid-cols-[1.2fr_1fr]">
+        <div className="rounded-xl border border-line bg-white p-4 shadow-sm sm:p-5">
           <div className="flex items-center justify-between gap-2"><div><h2 className="text-sm font-bold text-ink">Progres e-Rapor per kelas</h2><p className="mt-1 text-xs text-muted">Jumlah mapel final dibandingkan total penugasan dari sistem</p></div></div>
           <div className="mt-4 space-y-3">{reportLoading ? <Empty text="Memuat progres e-Rapor dari sistem…"/> : reportProgress.slice(0,4).map((item) => { const percent = item.subjectCount ? Math.round(item.final / item.subjectCount * 100) : 0; return <div key={item.id}><div className="mb-1 flex justify-between gap-2 text-xs"><span className="font-semibold text-ink">{item.className}</span><span className="tabular-nums text-muted">{item.final}/{item.subjectCount} mapel final</span></div><div className="h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-brand-600" style={{ width: percent + '%' }}/></div></div>; })}</div>
         </div>
-        <div className="rounded-2xl border border-line bg-white p-4 shadow-sm sm:p-5">
+        <div className="rounded-xl border border-line bg-white p-4 shadow-sm sm:p-5">
           <div className="flex items-center gap-2"><AlertCircleIcon/><h2 className="text-sm font-bold text-ink">Perlu tindak lanjut</h2></div>
           <div className="mt-4 space-y-3">
-            <div className="flex w-full items-center gap-3 rounded-xl border border-line p-3"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-50 text-amber-700"><Users size={17}/></span><span className="min-w-0 flex-1"><strong className="block text-xs text-ink">{scheduleLoading ? 'Memuat pembagian jam…' : `${unplannedAssignmentCount} pembagian jam belum terjadwal`}</strong><span className="mt-0.5 block text-[11px] text-muted">{scheduleLoading ? 'Mengambil penugasan dan jadwal dari sistem.' : unplannedAssignmentCount ? 'Periksa jadwal untuk penugasan yang belum memiliki jam KBM.' : 'Semua penugasan yang tersedia sudah memiliki jadwal KBM.'}</span></span></div>
-            <div className="flex w-full items-center gap-3 rounded-xl border border-line p-3"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-rose-50 text-rose-700"><BookOpen size={17}/></span><span className="min-w-0 flex-1"><strong className="block text-xs text-ink">{reportLoading ? 'Memuat progres finalisasi…' : reportError ? 'Progres e-Rapor belum tersedia' : `${incompleteFinalizationCount} kelas belum menyelesaikan finalisasi`}</strong><span className="mt-0.5 block text-[11px] text-muted">{reportLoading ? 'Mengambil status nilai dari sistem.' : reportError ? reportError : incompleteFinalizationCount ? 'Tinjau mapel yang belum final pada kelas terkait.' : 'Semua kelas dengan penugasan mapel sudah final.'}</span></span></div>
+            <div className="flex w-full items-center gap-3 rounded-xl border border-line p-3"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-50 text-amber-700"><Users size={17}/></span><span className="min-w-0 flex-1"><strong className="block text-xs text-ink">{scheduleLoading ? 'Memuat pembagian jam…' : `${unplannedAssignmentCount} pembagian jam belum terjadwal`}</strong><span className="mt-0.5 block text-xs text-muted">{scheduleLoading ? 'Mengambil penugasan dan jadwal dari sistem.' : unplannedAssignmentCount ? 'Periksa jadwal untuk penugasan yang belum memiliki jam KBM.' : 'Semua penugasan yang tersedia sudah memiliki jadwal KBM.'}</span></span></div>
+            <div className="flex w-full items-center gap-3 rounded-xl border border-line p-3"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-rose-50 text-rose-700"><BookOpen size={17}/></span><span className="min-w-0 flex-1"><strong className="block text-xs text-ink">{reportLoading ? 'Memuat progres finalisasi…' : reportError ? 'Progres e-Rapor belum tersedia' : `${incompleteFinalizationCount} kelas belum menyelesaikan finalisasi`}</strong><span className="mt-0.5 block text-xs text-muted">{reportLoading ? 'Mengambil status nilai dari sistem.' : reportError ? reportError : incompleteFinalizationCount ? 'Tinjau mapel yang belum final pada kelas terkait.' : 'Semua kelas dengan penugasan mapel sudah final.'}</span></span></div>
           </div>
         </div>
       </section>
-      <section className="rounded-2xl border border-line bg-white p-4 shadow-sm">
+      <section className="rounded-xl border border-line bg-white p-4 shadow-sm">
         <div className="mb-3 flex items-center justify-between gap-2"><div><h2 className="text-sm font-bold text-ink">Agenda akademik terdekat</h2><p className="mt-1 text-xs text-muted">Agenda dari sistem</p></div></div>
-        <div className="grid gap-2 sm:grid-cols-2">{agenda.slice(0,4).map((item) => <div key={item.id} className="flex items-start gap-3 rounded-xl border border-line p-3"><span className="flex h-10 w-10 shrink-0 flex-col items-center justify-center rounded-lg bg-brand-50 text-brand-700"><strong className="text-sm leading-4">{new Date(item.date + 'T00:00:00').getDate()}</strong><small className="text-[9px] uppercase">{new Intl.DateTimeFormat('id-ID',{month:'short'}).format(new Date(item.date+'T00:00:00'))}</small></span><span className="min-w-0"><strong className="block text-xs text-ink">{item.title}</strong><small className="mt-1 block text-[11px] text-muted">{item.category} · {dateLabel(item.date)}</small></span></div>)}</div>
+        <div className="grid gap-2 sm:grid-cols-2">{agenda.slice(0,4).map((item) => <div key={item.id} className="flex items-start gap-3 rounded-xl border border-line p-3"><span className="flex h-10 w-10 shrink-0 flex-col items-center justify-center rounded-lg bg-brand-50 text-brand-700"><strong className="text-sm leading-4">{new Date(item.date + 'T00:00:00').getDate()}</strong><small className="text-[9px] uppercase">{new Intl.DateTimeFormat('id-ID',{month:'short'}).format(new Date(item.date+'T00:00:00'))}</small></span><span className="min-w-0"><strong className="block text-xs text-ink">{item.title}</strong><small className="mt-1 block text-xs text-muted">{item.category} · {dateLabel(item.date)}</small></span></div>)}</div>
       </section>
     </div>;
   }
@@ -430,7 +430,7 @@ export default function WakaKurikulumPage() {
   function renderSchedule() {
     return <div className="space-y-4">
       <div><h2 className="text-base font-bold text-ink">Jadwal KBM & Bengkel</h2><p className="mt-1 text-xs text-muted">Pantau keterisian jadwal, ruang teori, laboratorium, dan bengkel.</p></div>
-      <div className="rounded-2xl border border-line bg-white p-4 shadow-sm">
+      <div className="rounded-xl border border-line bg-white p-4 shadow-sm">
         <div className="mb-3 flex flex-col gap-2 sm:flex-row">
           <select value={day} onChange={(event) => setDay(event.target.value)} className="field-control form-select min-h-10 sm:w-44">{DAYS.map((x) => <option key={x}>{x}</option>)}</select>
           <select value={classFilter} onChange={(event) => setClassFilter(event.target.value)} className="field-control form-select min-h-10 sm:w-44">{CLASSES.map((x) => <option key={x}>{x}</option>)}</select>
@@ -438,7 +438,7 @@ export default function WakaKurikulumPage() {
           <button type="button" onClick={() => openScheduleForm()} className="button-primary min-h-10 gap-2" disabled={!scheduleAssignments.length}><Plus size={15}/>Tambah Jadwal</button>
         </div>
         {scheduleFormOpen && <form onSubmit={saveSchedule} className="mb-4 rounded-xl border border-brand-200 bg-brand-50/30 p-4">
-          <div className="mb-3 flex items-center justify-between gap-2"><div><h3 className="text-sm font-bold text-ink">{scheduleEditingId ? 'Edit Jadwal KBM' : 'Tambah Jadwal KBM'}</h3><p className="mt-0.5 text-[11px] text-muted">Bentrok guru, kelas, dan ruang diperiksa otomatis.</p></div><button type="button" onClick={() => setScheduleFormOpen(false)} className="icon-button" aria-label="Tutup formulir"><X size={16}/></button></div>
+          <div className="mb-3 flex items-center justify-between gap-2"><div><h3 className="text-sm font-bold text-ink">{scheduleEditingId ? 'Edit Jadwal KBM' : 'Tambah Jadwal KBM'}</h3><p className="mt-0.5 text-xs text-muted">Bentrok guru, kelas, dan ruang diperiksa otomatis.</p></div><button type="button" onClick={() => setScheduleFormOpen(false)} className="icon-button" aria-label="Tutup formulir"><X size={16}/></button></div>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <label className="block"><span className="mb-1 block text-xs font-semibold text-muted">Hari</span><select value={scheduleForm.day} onChange={(e) => setScheduleForm((v) => ({...v,day:e.target.value}))} className="field-control form-select min-h-10">{DAYS.filter((x) => x !== 'Semua Hari').map((x) => <option key={x}>{x}</option>)}</select></label>
             <label className="block"><span className="mb-1 block text-xs font-semibold text-muted">Jam mulai</span><input type="time" required value={scheduleForm.start} onChange={(e) => setScheduleForm((v) => ({...v,start:e.target.value}))} className="field-control min-h-10"/></label>
@@ -449,7 +449,7 @@ export default function WakaKurikulumPage() {
           </div>
           <div className="mt-3 flex flex-wrap justify-end gap-2"><button type="button" onClick={() => setScheduleFormOpen(false)} className="button-secondary min-h-10">Batal</button><button type="submit" className="button-primary min-h-10 gap-2" disabled={scheduleSaving}><CheckCircle2 size={15}/>{scheduleSaving ? 'Menyimpan…' : 'Simpan Jadwal'}</button></div>
         </form>}
-        {scheduleLoading ? <div className="py-10 text-center text-sm text-muted">Memuat jadwal dari sistem…</div> : !scheduleAssignments.length ? <Empty text="Belum ada penugasan guru aktif pada tahun ajaran dan semester ini. Lengkapi Penugasan Guru terlebih dahulu."/> : <div className="overflow-x-auto"><table className="w-full min-w-[790px] text-left text-sm"><thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr>{['Hari / Waktu', 'Kelas', 'Mata Pelajaran', 'Guru', 'Lokasi', 'Jenis', 'Aksi'].map((x) => <th key={x} className="px-4 py-3">{x}</th>)}</tr></thead><tbody className="divide-y divide-line">{filteredSchedule.map((rawItem) => { const item = scheduleView(rawItem); return <tr key={item.id}><td className="px-4 py-3 whitespace-nowrap"><strong className="block text-xs text-ink">{item.day}</strong><span className="text-[11px] text-muted">{timeLabel(item.start)}–{timeLabel(item.end)}</span></td><td className="px-4 py-3 font-semibold text-ink">{item.className}</td><td className="px-4 py-3">{item.subject}</td><td className="px-4 py-3">{item.teacher}</td><td className="px-4 py-3">{item.room}</td><td className="px-4 py-3"><span className="rounded-full bg-slate-100 px-2 py-1 text-[11px]">{item.type}</span></td><td className="px-4 py-3"><div className="flex gap-1"><button type="button" onClick={() => openScheduleForm(item)} className="icon-button" aria-label="Edit jadwal"><Pencil size={15}/></button><button type="button" onClick={() => deleteSchedule(item)} disabled={scheduleDeleting} aria-busy={scheduleDeleting} className="icon-button text-rose-700 disabled:cursor-not-allowed disabled:opacity-50" aria-label="Hapus jadwal"><Trash2 size={15}/></button></div></td></tr>; })}</tbody></table>{!filteredSchedule.length && <Empty/>}</div>}
+        {scheduleLoading ? <div className="py-10 text-center text-sm text-muted">Memuat jadwal dari sistem…</div> : !scheduleAssignments.length ? <Empty text="Belum ada penugasan guru aktif pada tahun ajaran dan semester ini. Lengkapi Penugasan Guru terlebih dahulu."/> : <div className="overflow-x-auto"><table className="w-full min-w-[790px] text-left text-sm"><thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500"><tr>{['Hari / Waktu', 'Kelas', 'Mata Pelajaran', 'Guru', 'Lokasi', 'Jenis', 'Aksi'].map((x) => <th key={x} className="px-4 py-3">{x}</th>)}</tr></thead><tbody className="divide-y divide-line">{filteredSchedule.map((rawItem) => { const item = scheduleView(rawItem); return <tr key={item.id}><td className="px-4 py-3 whitespace-nowrap"><strong className="block text-xs text-ink">{item.day}</strong><span className="text-xs text-muted">{timeLabel(item.start)}–{timeLabel(item.end)}</span></td><td className="px-4 py-3 font-semibold text-ink">{item.className}</td><td className="px-4 py-3">{item.subject}</td><td className="px-4 py-3">{item.teacher}</td><td className="px-4 py-3">{item.room}</td><td className="px-4 py-3"><span className="rounded-full bg-slate-100 px-2 py-1 text-xs">{item.type}</span></td><td className="px-4 py-3"><div className="flex gap-1"><button type="button" onClick={() => openScheduleForm(item)} className="icon-button" aria-label="Edit jadwal"><Pencil size={15}/></button><button type="button" onClick={() => deleteSchedule(item)} disabled={scheduleDeleting} aria-busy={scheduleDeleting} className="icon-button text-rose-700 disabled:cursor-not-allowed disabled:opacity-50" aria-label="Hapus jadwal"><Trash2 size={15}/></button></div></td></tr>; })}</tbody></table>{!filteredSchedule.length && <Empty/>}</div>}
       </div>
     </div>;
   }
@@ -457,12 +457,12 @@ export default function WakaKurikulumPage() {
   function renderTeacherLoad() {
     return <div className="space-y-4">
       <div><h2 className="text-base font-bold text-ink">Pembagian Jam Mengajar</h2><p className="mt-1 text-xs text-muted">Ringkasan jam yang sudah tercantum pada Jadwal KBM aktif. Penugasan dasarnya berasal dari sistem.</p></div>
-      <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm">
+      <div className="overflow-hidden rounded-xl border border-line bg-white shadow-sm">
         <div className="flex flex-col gap-2 border-b border-line p-4 sm:flex-row sm:items-center sm:justify-between">
           <label className="relative min-w-0 flex-1"><Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/><input value={loadQuery} onChange={(event) => setLoadQuery(event.target.value)} className="field-control min-h-10 pl-9" placeholder="Cari nama guru, mapel, atau kelas..."/></label>
           <button type="button" onClick={() => exportCsv('pembagian-jam-mengajar.csv', filteredLoads)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button>
         </div>
-        {scheduleLoading ? <Empty text="Memuat penugasan dan jadwal dari sistem…"/> : <div className="overflow-x-auto"><table className="w-full min-w-[760px] text-left text-sm"><thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr>{['Nama guru','Mata pelajaran','Program','Kelas','JP terjadwal','Status'].map((x)=><th key={x} className="px-4 py-3">{x}</th>)}</tr></thead><tbody className="divide-y divide-line">{filteredLoads.map((item)=><tr key={item.id}><td className="px-4 py-3 font-semibold text-ink">{item.teacher}</td><td className="px-4 py-3">{item.subject}</td><td className="px-4 py-3">{item.major}</td><td className="px-4 py-3 text-xs">{item.classes}</td><td className="px-4 py-3 font-bold tabular-nums">{item.jp} JP</td><td className="px-4 py-3"><Status value={item.status}/></td></tr>)}</tbody></table>{!filteredLoads.length&&<Empty text="Belum ada jadwal yang terhubung dengan penugasan aktif."/>}</div>}
+        {scheduleLoading ? <Empty text="Memuat penugasan dan jadwal dari sistem…"/> : <div className="overflow-x-auto"><table className="w-full min-w-[760px] text-left text-sm"><thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500"><tr>{['Nama guru','Mata pelajaran','Program','Kelas','JP terjadwal','Status'].map((x)=><th key={x} className="px-4 py-3">{x}</th>)}</tr></thead><tbody className="divide-y divide-line">{filteredLoads.map((item)=><tr key={item.id}><td className="px-4 py-3 font-semibold text-ink">{item.teacher}</td><td className="px-4 py-3">{item.subject}</td><td className="px-4 py-3">{item.major}</td><td className="px-4 py-3 text-xs">{item.classes}</td><td className="px-4 py-3 font-bold tabular-nums">{item.jp} JP</td><td className="px-4 py-3"><Status value={item.status}/></td></tr>)}</tbody></table>{!filteredLoads.length&&<Empty text="Belum ada jadwal yang terhubung dengan penugasan aktif."/>}</div>}
       </div>
     </div>;
   }
@@ -470,9 +470,9 @@ export default function WakaKurikulumPage() {
   function renderRapor() {
     return <div className="space-y-4">
       <div><h2 className="text-base font-bold text-ink">Monitoring e-Rapor</h2><p className="mt-1 text-xs text-muted">Pantau jumlah mapel yang sudah input, masih draft, dan sudah final per kelas.</p></div>
-      <div className="rounded-2xl border border-line bg-white p-4 shadow-sm">
+      <div className="rounded-xl border border-line bg-white p-4 shadow-sm">
         <div className="mb-3 flex flex-col gap-2 sm:flex-row"><label className="relative min-w-0 flex-1"><Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/><input value={progressQuery} onChange={(event) => setProgressQuery(event.target.value)} className="field-control min-h-10 pl-9" placeholder="Cari kelas atau guru..."/></label><button type="button" onClick={() => exportCsv('monitoring-erapor.csv', filteredProgress)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button></div>
-        <div className="space-y-3">{reportLoading ? <Empty text="Memuat progres e-Rapor dari sistem…"/> : filteredProgress.map((item) => { const percent = item.subjectCount ? Math.round(item.final / item.subjectCount * 100) : 0; return <div key={item.id} className="rounded-xl border border-line p-3"><div className="flex flex-wrap items-center justify-between gap-2"><div><strong className="text-sm text-ink">{item.className}</strong><p className="mt-0.5 text-[11px] text-muted">Wali kelas: {item.teacher || 'Belum ditetapkan'} · Pembaruan {dateLabel(item.lastUpdate)}</p></div><strong className="text-sm tabular-nums text-ink">{percent}% final</strong></div><div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-brand-600" style={{width:percent+'%'}}/></div><div className="mt-2 flex flex-wrap gap-2 text-[11px] text-muted"><span>{item.input}/{item.subjectCount} mapel mulai diinput</span><span>·</span><span>{item.draft} draft</span><span>·</span><span>{item.final} final</span></div></div>; })}{!reportLoading && !filteredProgress.length && <Empty text={reportError || 'Belum ada data penilaian pada periode aktif.'}/>}</div>
+        <div className="space-y-3">{reportLoading ? <Empty text="Memuat progres e-Rapor dari sistem…"/> : filteredProgress.map((item) => { const percent = item.subjectCount ? Math.round(item.final / item.subjectCount * 100) : 0; return <div key={item.id} className="rounded-xl border border-line p-3"><div className="flex flex-wrap items-center justify-between gap-2"><div><strong className="text-sm text-ink">{item.className}</strong><p className="mt-0.5 text-xs text-muted">Wali kelas: {item.teacher || 'Belum ditetapkan'} · Pembaruan {dateLabel(item.lastUpdate)}</p></div><strong className="text-sm tabular-nums text-ink">{percent}% final</strong></div><div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-brand-600" style={{width:percent+'%'}}/></div><div className="mt-2 flex flex-wrap gap-2 text-xs text-muted"><span>{item.input}/{item.subjectCount} mapel mulai diinput</span><span>·</span><span>{item.draft} draft</span><span>·</span><span>{item.final} final</span></div></div>; })}{!reportLoading && !filteredProgress.length && <Empty text={reportError || 'Belum ada data penilaian pada periode aktif.'}/>}</div>
       </div>
     </div>;
   }
@@ -513,20 +513,20 @@ export default function WakaKurikulumPage() {
   function renderAttendanceRules() {
     return <div className="space-y-4">
       <div><h2 className="text-base font-bold text-ink">Aturan Presensi Sekolah</h2><p className="mt-1 text-xs text-muted">Waka Kurikulum mengatur jam acuan dan batas toleransi. Aturan ikut disisipkan ke QR preview yang baru diterbitkan.</p></div>
-      <form onSubmit={saveAttendanceRuleForm} className="rounded-2xl border border-line bg-white p-4 shadow-sm sm:p-5">
+      <form onSubmit={saveAttendanceRuleForm} className="rounded-xl border border-line bg-white p-4 shadow-sm sm:p-5">
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           <label className="block"><span className="form-label">Jam masuk sekolah</span><input type="time" required value={attendanceRules.schoolStartTime} onChange={(event) => setAttendanceRules((current) => ({ ...current, schoolStartTime: event.target.value }))} className="field-control"/></label>
           <label className="block"><span className="form-label">Toleransi keterlambatan (menit)</span><input type="number" min="0" max="120" required value={attendanceRules.lateToleranceMinutes} onChange={(event) => setAttendanceRules((current) => ({ ...current, lateToleranceMinutes: event.target.value }))} className="field-control"/></label>
           <label className="block"><span className="form-label">Jam pulang sekolah</span><input type="time" required value={attendanceRules.schoolEndTime} onChange={(event) => setAttendanceRules((current) => ({ ...current, schoolEndTime: event.target.value }))} className="field-control"/></label>
           <label className="block"><span className="form-label">Maksimal akurasi GPS PKL (meter)</span><input type="number" min="10" max="500" required value={attendanceRules.pklGpsMaxAccuracy} onChange={(event) => setAttendanceRules((current) => ({ ...current, pklGpsMaxAccuracy: event.target.value }))} className="field-control"/></label>
           <label className="block"><span className="form-label">Radius default mitra PKL (meter)</span><input type="number" min="20" max="1000" required value={attendanceRules.defaultGeofenceRadius} onChange={(event) => setAttendanceRules((current) => ({ ...current, defaultGeofenceRadius: event.target.value }))} className="field-control"/></label>
-          <div className="rounded-xl bg-canvas p-3"><p className="text-[10px] font-semibold uppercase text-muted">Rotasi QR</p><p className="mt-1 text-lg font-bold text-ink">15 detik</p><p className="text-[10px] text-muted">Rotasi dan kedaluwarsa diperiksa server.</p></div>
+          <div className="rounded-xl bg-canvas p-3"><p className="text-xs font-semibold uppercase text-muted">Rotasi QR</p><p className="mt-1 text-lg font-bold text-ink">15 detik</p><p className="text-xs text-muted">Rotasi dan kedaluwarsa diperiksa server.</p></div>
         </div>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-          <p className="max-w-xl text-[10px] leading-5 text-muted">Penentuan terlambat: waktu scan melewati jam masuk ditambah toleransi. Contoh 07.00 + toleransi 10 menit, status terlambat mulai 07.11.</p>
+          <p className="max-w-xl text-xs leading-5 text-muted">Penentuan terlambat: waktu scan melewati jam masuk ditambah toleransi. Contoh 07.00 + toleransi 10 menit, status terlambat mulai 07.11.</p>
           <button type="submit" disabled={attendanceRulesSaving} className="button-primary min-h-10 disabled:opacity-50">{attendanceRulesSaving ? 'Menyimpan…' : 'Simpan Aturan'}</button>
         </div>
-        <p className="mt-3 rounded-lg bg-amber-50 p-3 text-[10px] leading-5 text-amber-800">Aturan presensi disimpan pada sistem dan digunakan lintas perangkat.</p>
+        <p className="mt-3 rounded-lg bg-amber-50 p-3 text-xs leading-5 text-amber-800">Aturan presensi disimpan pada sistem dan digunakan lintas perangkat.</p>
       </form>
     </div>;
   }
@@ -535,7 +535,7 @@ export default function WakaKurikulumPage() {
     return <div className="space-y-4">
       <div><h2 className="text-base font-bold text-ink">QR Presensi Guru & Pegawai</h2><p className="mt-1 text-xs text-muted">Waka Kurikulum menampilkan satu QR dinamis untuk presensi masuk atau pulang. Guru dan pegawai memindai dari akun masing-masing.</p></div>
       <div className="grid gap-4 xl:grid-cols-2">
-        <section className="rounded-2xl border border-line bg-white p-4 shadow-sm sm:p-5">
+        <section className="rounded-xl border border-line bg-white p-4 shadow-sm sm:p-5">
           <h3 className="text-sm font-bold text-ink">Atur sesi presensi</h3>
           <p className="mt-1 text-xs leading-5 text-muted">QR ini khusus guru dan seluruh pegawai sekolah. Presensi siswa dan PKL tidak menggunakan QR pegawai.</p>
           <label className="mt-4 block"><span className="mb-1 block text-xs font-semibold text-muted">Jenis presensi</span><select value={staffQrAction} onChange={(event) => setStaffQrAction(event.target.value)} className="field-control form-select min-h-10" disabled={Boolean(staffQrSession) || staffQrSaving}><option value="MASUK">Masuk</option><option value="PULANG">Pulang</option></select></label>
@@ -544,16 +544,16 @@ export default function WakaKurikulumPage() {
             <button type="button" onClick={endStaffQrSession} disabled={!staffQrSession || staffQrSaving} className="button-secondary min-h-10 disabled:opacity-50">{staffQrSaving && staffQrSession ? 'Mengakhiri sesi…' : 'Akhiri sesi'}</button>
           </div>
           <div className="mt-4 rounded-xl bg-slate-50 p-3 text-xs leading-5 text-muted"><strong className="text-ink">Cara menggunakan</strong><ol className="mt-1 list-decimal space-y-1 pl-4"><li>Waka Kurikulum membuka QR ini di layar sekolah.</li><li>Guru atau pegawai login dari HP masing-masing.</li><li>Buka menu Presensi Online, pindai QR, lalu verifikasi.</li></ol></div>
-          <p className="mt-3 text-[10px] leading-5 text-muted">Sesi QR, masa aktif, dan validasi presensi diproses oleh server GAS dan sistem.</p>
+          <p className="mt-3 text-xs leading-5 text-muted">Sesi QR, masa aktif, dan validasi presensi diproses oleh server GAS dan sistem.</p>
         </section>
-        <section className="flex min-h-[360px] flex-col items-center justify-center rounded-2xl border border-line bg-white p-5 text-center shadow-sm">
+        <section className="flex min-h-[360px] flex-col items-center justify-center rounded-xl border border-line bg-white p-5 text-center shadow-sm">
           {staffQrSession ? <>
-            <div className="mb-3 flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1.5 text-[10px] font-semibold text-emerald-700"><Fingerprint size={13}/>QR PRESENSI PEGAWAI AKTIF</div>
-            <div className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm"><QRCodeSVG value={staffQrValue} size={240} level="M" title="QR dinamis presensi guru dan pegawai"/></div>
+            <div className="mb-3 flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700"><Fingerprint size={13}/>QR PRESENSI PEGAWAI AKTIF</div>
+            <div className="rounded-xl border border-slate-100 bg-white p-4 shadow-sm"><QRCodeSVG value={staffQrValue} size={240} level="M" title="QR dinamis presensi guru dan pegawai"/></div>
             <p className="mt-4 text-sm font-bold text-ink">Presensi {staffQrSession.action === 'MASUK' ? 'Masuk' : 'Pulang'} Guru & Pegawai</p>
             <p className="mt-1 text-xs text-muted">Kode diperbarui otomatis dalam <strong className="tabular-nums text-brand-700">{staffQrRemaining} detik</strong>.</p>
           </> : <>
-            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50 text-brand-700"><QrCode size={26}/></div>
+            <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-blue-50 text-brand-700"><QrCode size={26}/></div>
             <p className="mt-3 text-sm font-bold text-ink">Belum ada QR aktif</p>
             <p className="mt-1 max-w-xs text-xs leading-5 text-muted">Pilih Masuk atau Pulang, lalu tampilkan QR untuk digunakan oleh guru dan pegawai.</p>
           </>}
@@ -563,7 +563,7 @@ export default function WakaKurikulumPage() {
   }
 
   return <div className="mx-auto w-full max-w-7xl space-y-5">
-    <header><h1 className="text-2xl font-bold tracking-tight text-ink">{selected?.title || 'Ringkasan Kurikulum'}</h1></header>
+    <header><h1 className="text-xl font-bold tracking-tight text-ink">{selected?.title || 'Ringkasan Kurikulum'}</h1></header>
     <div className="rounded-xl border border-line bg-white px-4 py-3 text-xs leading-5 text-muted"><strong className="text-ink">Koneksi data:</strong> Jadwal, pembagian jam terjadwal, progres e-Rapor, agenda, dan aturan presensi tersedia.</div>
     {notice && <div role="status" className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"><CheckCircle2 size={16}/>{notice}</div>}
     {[agendaError,attendanceConfigError,reportError].filter(Boolean).length>0&&<div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800">{[agendaError,attendanceConfigError,reportError].filter(Boolean).join(' · ')}</div>}
