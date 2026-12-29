@@ -2999,12 +2999,12 @@ function createAdminSwitchPinConfigurationTestHarness(initialProperties = {}) {
     'PropertiesService', 'apiError_', 'hashPassword_', 'constantTimeEquals_',
     extractFunction('verifyAdminSwitchPin_') + '; return verifyAdminSwitchPin_;'
   )(propertiesService, apiError, hashPassword, constantTimeEquals);
-  return { properties, configurePin: configure, verify };
+  return { properties, configure, verify };
 }
 
 test('Admin switch PIN setup stores only salted hash and removes the plaintext setup property', () => {
   const harness = createAdminSwitchPinConfigurationTestHarness({ ADMIN_SWITCH_TOKEN_SETUP: '123456' });
-  assert.deepEqual(harness.configurePin(), { configured: true });
+  assert.deepEqual(harness.configure(), { configured: true });
   assert.equal(harness.properties.ADMIN_SWITCH_PIN_SALT, 'a'.repeat(32));
   assert.equal(harness.properties.ADMIN_SWITCH_PIN_HASH, 'hash:123456:' + 'a'.repeat(32) + ':10000');
   assert.equal(harness.properties.ADMIN_SWITCH_PIN_ITERATIONS, '10000');
