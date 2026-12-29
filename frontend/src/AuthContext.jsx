@@ -103,18 +103,20 @@ export function AuthProvider({ children }) {
         const result = await api.endAdminSwitchAccess(token);
         if (!result?.token) throw new Error('Server tidak mengembalikan sesi Admin yang baru.');
 
-        // Jangan mengganti sesi dan menghapus token cadangan sebelum token baru
-        // benar-benar dapat dipakai dan identitas yang dikembalikan adalah Admin.
-        const verified = await api.me(result.token);
-        if (!verified?.user?.roles?.includes('ADMIN') || verified.user.isSwitchedAccess) {
+        // Endpoint auth.switchAccess.end membuat token Admin dan mengembalikan
+        // identitas Admin dalam respons yang sama. Validasi respons ini agar tidak
+        // perlu satu permintaan auth.me tambahan hanya untuk memverifikasi token
+        // yang baru saja diterbitkan oleh server.
+        const restoredAdmin = result.user;
+        if (!restoredAdmin?.roles?.includes('ADMIN') || restoredAdmin.isSwitchedAccess) {
           throw new Error('Sesi yang dikembalikan bukan sesi Admin yang valid.');
         }
 
         storeToken(result.token);
         sessionStorage.removeItem(ADMIN_BACKUP_KEY);
-        setUser(verified.user);
+        setUser(restoredAdmin);
         setToken(result.token);
-        return verified.user;
+        return restoredAdmin;
       } catch (switchError) {
         // Jika endpoint pengembalian gagal atau token barunya tidak valid,
         // verifikasi kembali token Admin asli yang disimpan sebelum Tukar Akses.
