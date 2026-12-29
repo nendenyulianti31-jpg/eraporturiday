@@ -12,7 +12,7 @@ const WRITE_ACTIONS = new Set([
   'auth.switchAccess.end',
   'admin.settings.update', 'admin.loginImage.upload', 'admin.loginImage.delete', 'admin.users.create', 'admin.users.update', 'admin.users.resetPassword', 'admin.students.accounts.provision',
   'admin.switchAccess.start', 'admin.crud.create', 'admin.crud.update', 'admin.crud.delete',
-  'stafftu.students.create', 'stafftu.students.update', 'stafftu.document.upload', 'stafftu.document.delete', 'stafftu.applicants.accept', 'siakad.records.save', 'siakad.records.delete', 'kepalatu.workspace.letterBranding.upload', 'kepalatu.workspace.letterBranding.delete', 'learning.attachment.upload', 'presensi.qr.submit', 'presensi.manual.submit', 'presensi.selfie.upload', 'presensi.pkl.submit', 'presensi.request.review', 'schedule.save', 'schedule.delete',
+  'stafftu.students.create', 'stafftu.students.update', 'stafftu.document.upload', 'stafftu.document.delete', 'stafftu.applicants.accept', 'siakad.records.save', 'siakad.records.delete', 'kepalatu.workspace.letterBranding.upload', 'kepalatu.workspace.letterBranding.delete', 'learning.attachment.upload', 'presensi.qr.submit', 'presensi.manual.submit', 'presensi.selfie.upload', 'presensi.pkl.submit', 'presensi.request.review', 'bendahara.payment.decide', 'schedule.save', 'schedule.delete',
   'admin.students.importCsv', 'admin.semester.setLock', 'admin.elective.groups.save', 'admin.elective.groups.delete',
   'teacher.grade.save', 'teacher.grade.save.bulk', 'teacher.grade.finalize', 'teacher.tp.save', 'teacher.tp.assess', 'teacher.tp.assess.bulk',
   'homeroom.profile.update', 'homeroom.pkl.save', 'homeroom.attendance.save', 'homeroom.extracurricular.save', 'homeroom.p5.save', 'homeroom.note.save'
@@ -243,6 +243,7 @@ export const api = {
   saveStaffTuGtkProfile: (record, token) => apiCall('siakad.records.save', { moduleKey: 'stafftu.gtkProfiles', record }, token),
   bendaharaStudents: (token) => apiCall('bendahara.students.list', {}, token),
   bendaharaGtk: (token) => apiCall('bendahara.gtk.list', {}, token),
+  decideBendaharaPayment: (paymentId, approved, decisionNote, token) => apiCall('bendahara.payment.decide', { paymentId, approved, decisionNote }, token),
   studentPortalData: (token) => apiCall('student.portal.data', {}, token),
   studentPortalPreview: (studentId, token) => apiCall('student.portal.preview', { studentId }, token),
   operatorDapodikSnapshot: (token) => apiCall('operator.dapodik.snapshot', {}, token),
