@@ -2872,7 +2872,7 @@ test('Admin switch PIN locks after five failed attempts and unlocks after fiftee
     assert.throws(() => harness.verify('000000', 'ADMIN-1'), (error) => error.code === 'INVALID_TOKEN');
     assert.equal(JSON.parse(harness.store[failureKey]).failedAttempts, attempt);
   }
-  const lockedAt = Date.now();
+  const lockedAt = 1_798_500_000_000;
   assert.throws(
     () => harness.verify('000000', 'ADMIN-1'),
     (error) => error.code === 'TOKEN_LOCKED' && error.message.includes('15 menit')
@@ -2894,7 +2894,7 @@ test('Admin switch PIN failure counters are isolated per Admin account', () => {
   });
   assert.throws(() => harness.verify('000000', 'ADMIN-1'), (error) => error.code === 'INVALID_TOKEN');
   assert.doesNotThrow(() => harness.verify('482619', 'ADMIN-2'));
-  assert.equal(JSON.parse(harness.store.ADMIN_SWITCH_PIN_FAILURES_ADMIN-1).failedAttempts, 1);
+  assert.equal(JSON.parse(harness.store['ADMIN_SWITCH_PIN_FAILURES_ADMIN-1']).failedAttempts, 1);
   assert.equal(Object.hasOwn(harness.store, 'ADMIN_SWITCH_PIN_FAILURES_ADMIN-2'), false);
 });
 
