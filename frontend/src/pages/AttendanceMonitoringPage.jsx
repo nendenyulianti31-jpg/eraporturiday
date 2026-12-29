@@ -97,6 +97,7 @@ export default function AttendanceMonitoringPage() {
   const isKurikulum = roles.includes('WAKA_KURIKULUM');
   const isKesiswaan = roles.includes('WAKA_KESISWAAN');
   const isPrincipal = roles.includes('KEPALA_SEKOLAH') || roles.includes('KEPALA_TU');
+  const isStaffTu = roles.includes('STAF_TU');
   const isHomeroom = roles.includes('WALI_KELAS');
   const isHubin = roles.includes('WAKASEK_HUBIN');
   const canReadAttendanceAudit = !isAdmin && roles.some((role) => ['STAF_TU', 'KEPALA_TU', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'KEPALA_SEKOLAH'].includes(role));
@@ -133,7 +134,7 @@ export default function AttendanceMonitoringPage() {
   ), [dayEvents, query]);
   const visibleRequests = useMemo(() => store.requests.filter((item) => {
     if (isAdmin) return false;
-    if (isPrincipal || isKurikulum) return true;
+    if (isPrincipal || isKurikulum || isStaffTu) return true;
     const belongsToKesiswaan = isKesiswaan && item.personType === 'SISWA' && item.type !== 'Verifikasi PKL';
     const belongsToHubin = isHubin && item.type === 'Verifikasi PKL';
     const belongsToHomeroom = isHomeroom;
@@ -270,7 +271,7 @@ export default function AttendanceMonitoringPage() {
     else setMessage('CSV rekap presensi berhasil diekspor.');
   }
 
-  const showRequests = !isAdmin && (isPrincipal || isKesiswaan || isKurikulum || isHomeroom || isHubin);
+  const showRequests = !isAdmin && (isPrincipal || isStaffTu || isKesiswaan || isKurikulum || isHomeroom || isHubin);
   const showAudit = !isAdmin && (isPrincipal || roles.includes('STAF_TU') || isKurikulum || isKesiswaan || isHubin);
   const showCorrections = !isAdmin && isKurikulum;
   const canSeeAllEvents = !isAdmin && isPrincipal;
