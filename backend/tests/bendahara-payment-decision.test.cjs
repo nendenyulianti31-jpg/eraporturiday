@@ -15,7 +15,7 @@ const bendaharaPage = fs.readFileSync(
 function extractFunction(name) {
   const start = backend.indexOf('function ' + name + '(');
   assert.notEqual(start, -1, 'Missing backend function: ' + name);
-  const end = backend.indexOf('\\nfunction ', start + 10);
+  const end = backend.indexOf('\nfunction ', start + 10);
   return backend.slice(start, end === -1 ? backend.length : end);
 }
 
@@ -141,23 +141,23 @@ test('generic finance writes cannot alter paid totals or reduce a bill below the
 
 test('payment decision endpoint checks role, reads current rows under ScriptLock, and restores failed writes', () => {
   const endpoint = extractFunction('decideBendaharaPayment_');
-  assert.match(endpoint, /requireRole_\(user, \\['ADMIN', 'BENDAHARA'\\]\)/);
-  assert.match(endpoint, /return withWriteLock_\\(function \\(\\) \\{/);
-  assert.match(endpoint, /getRows_\\('DataSIAKAD'\\)/);
+  assert.match(endpoint, /requireRole_\(user, \['ADMIN', 'BENDAHARA'\]\)/);
+  assert.match(endpoint, /return withWriteLock_\(function \(\) \{/);
+  assert.match(endpoint, /getRows_\('DataSIAKAD'\)/);
   assert.match(endpoint, /buildBendaharaPaymentDecision_/);
   assert.match(endpoint, /TRANSACTION_ROLLBACK_FAILED/);
   assert.match(endpoint, /TRANSACTION_FAILED/);
-  assert.match(backend, /case 'bendahara\\.payment\\.decide'/);
+  assert.match(backend, /case 'bendahara\.payment\.decide'/);
 });
 
 test('frontend routes approval and rejection through the backend decision action', () => {
-  assert.match(api, /'bendahara\\.payment\\.decide'/);
-  assert.match(api, /decideBendaharaPayment: \\(paymentId, approved, decisionNote, token\\)/);
+  assert.match(api, /'bendahara\.payment\.decide'/);
+  assert.match(api, /decideBendaharaPayment: \(paymentId, approved, decisionNote, token\)/);
   const start = bendaharaPage.indexOf('async function decidePayment(payment, approved)');
   const end = bendaharaPage.indexOf('async function toggleHonorComponent', start);
   assert.notEqual(start, -1);
   const handler = bendaharaPage.slice(start, end);
-  assert.match(handler, /api\\.decideBendaharaPayment/);
-  assert.match(handler, /refreshFinance\\(\\)/);
+  assert.match(handler, /api\.decideBendaharaPayment/);
+  assert.match(handler, /refreshFinance\(\)/);
   assert.doesNotMatch(handler, /setPayments|setBills|setReceipts/);
 });
