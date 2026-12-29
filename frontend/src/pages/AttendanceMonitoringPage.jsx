@@ -267,7 +267,7 @@ export default function AttendanceMonitoringPage() {
     else setMessage('CSV rekap presensi berhasil diekspor.');
   }
 
-  const showRequests = isAdmin || isKesiswaan || isKurikulum || isHomeroom || isHubin;
+  const showRequests = isAdmin || isPrincipal || isKesiswaan || isKurikulum || isHomeroom || isHubin;
   const showAudit = isAdmin || isPrincipal || roles.includes('STAF_TU') || isKurikulum || isKesiswaan || isHubin;
   const showCorrections = isAdmin || isKurikulum;
   const canSeeAllEvents = isAdmin || isPrincipal;
