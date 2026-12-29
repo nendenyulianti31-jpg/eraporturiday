@@ -176,6 +176,7 @@ export default function AttendanceMonitoringPage() {
     const isOwnRequest = String(request.username || '').trim().toLowerCase() === String(user?.username || '').trim().toLowerCase();
     if (isAdmin || isOwnRequest) return false;
     const isPklVerification = request.type === 'Verifikasi PKL';
+    // Wali Kelas may review student requests only; GAS rechecks assigned-class scope.
     return (isKesiswaan && request.personType === 'SISWA' && !isPklVerification) ||
       (isKurikulum && request.personType !== 'SISWA') ||
       (isHubin && isPklVerification) ||
