@@ -408,7 +408,7 @@ button:disabled { cursor: not-allowed; opacity: .58; }
   display:grid; grid-template-columns:minmax(180px,1.5fr) repeat(3,minmax(130px,1fr)) auto;
   align-items:end; gap:10px; width:100%;
 }
-.advanced-search,.advanced-control,.advanced-direction { display:flex; min-width:0; flex-direction:column; gap:5px; color:var(--bs-secondary-color); font-size:10px; font-weight:650; }
+.advanced-search,.advanced-control,.advanced-direction { display:flex; min-width:0; flex-direction:column; gap:5px; color:var(--bs-secondary-color); font-size: 12px; font-weight:650; }
 .advanced-search { position:relative; justify-content:flex-end; }
 .advanced-search > svg { position:absolute; left:11px; top:12px; color:var(--bs-secondary-color); }
 .advanced-search input,.advanced-control input,.advanced-control select,.advanced-direction select {
@@ -420,7 +420,7 @@ button:disabled { cursor: not-allowed; opacity: .58; }
 .advanced-search input:focus,.advanced-control input:focus,.advanced-control select:focus,.advanced-direction select:focus {
   border-color:var(--rz-brand); box-shadow:0 0 0 .2rem var(--bs-focus-ring-color);
 }
-.advanced-reset { display:inline-flex; height:38px; align-items:center; justify-content:center; gap:6px; padding:0 12px; border:1px solid var(--bs-border-color); border-radius:9px; background:var(--rz-surface); color:var(--bs-secondary-color); font-size:11px; font-weight:650; transition:background 150ms ease,transform 150ms ease; }
+.advanced-reset { display:inline-flex; height:38px; align-items:center; justify-content:center; gap:6px; padding:0 12px; border:1px solid var(--bs-border-color); border-radius:9px; background:var(--rz-surface); color:var(--bs-secondary-color); font-size: 12px; font-weight:650; transition:background 150ms ease,transform 150ms ease; }
 .advanced-reset:hover { background:var(--rz-row-hover); color:var(--rz-brand); }
 .advanced-reset:active { transform:scale(.97); }
 @media(max-width:900px) { .advanced-filter-panel { grid-template-columns:repeat(2,minmax(0,1fr)); } .advanced-search { grid-column:1/-1; } }
@@ -530,7 +530,7 @@ button:focus-visible, a:focus-visible { outline-color: var(--rz-brand-light, #6B
   background: #F8FAFC;
   padding: 3px 6px;
   color: #64748B;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: .06em;
 }
@@ -540,7 +540,7 @@ button:focus-visible, a:focus-visible { outline-color: var(--rz-brand-light, #6B
   justify-content: space-between;
   padding: 13px 18px 7px;
   color: #64748B;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: .09em;
   text-transform: uppercase;
@@ -592,7 +592,7 @@ button:focus-visible, a:focus-visible { outline-color: var(--rz-brand-light, #6B
   background: var(--rz-surface-muted);
   padding: 11px 17px;
   color: #64748B;
-  font-size: 10px;
+  font-size: 12px;
 }
 .command-palette-footer span { display: inline-flex; align-items: center; gap: 4px; }
 .command-palette-footer kbd {
@@ -606,7 +606,7 @@ button:focus-visible, a:focus-visible { outline-color: var(--rz-brand-light, #6B
   background: #FFFFFF;
   padding: 0 4px;
   color: var(--bs-secondary-color);
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 700;
 }
 @media (min-width: 640px) {
@@ -653,7 +653,7 @@ button:focus-visible, a:focus-visible { outline-color: var(--rz-brand-light, #6B
   border-radius: 9px;
   background: var(--rz-surface);
   color: var(--bs-secondary-color);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   transition: transform 150ms ease, border-color 150ms ease, background 150ms ease, color 150ms ease, box-shadow 150ms ease;
 }
@@ -804,7 +804,7 @@ button:focus-visible, a:focus-visible { outline-color: var(--rz-brand-light, #6B
     justify-content: center;
     padding-left: 8px;
     padding-right: 8px;
-    font-size: 11px;
+    font-size: 12px;
   }
   .pkl-assessment-modal-body {
     padding: 12px !important;
@@ -818,7 +818,7 @@ button:focus-visible, a:focus-visible { outline-color: var(--rz-brand-light, #6B
     border-radius: 0 0 17px 17px;
   }
   .pkl-assessment-modal > footer > div:first-child {
-    font-size: 10px;
+    font-size: 12px;
     line-height: 1.35;
   }
   .pkl-assessment-modal > footer > div:last-child {
@@ -839,7 +839,7 @@ button:focus-visible, a:focus-visible { outline-color: var(--rz-brand-light, #6B
     padding-left: 8px;
     padding-right: 8px;
     white-space: nowrap;
-    font-size: 11px;
+    font-size: 12px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -858,7 +858,7 @@ button:focus-visible, a:focus-visible { outline-color: var(--rz-brand-light, #6B
   text-align: left;
 }
 .sidebar-section-label {
-  @apply flex min-w-0 max-w-full items-center rounded-full border border-line bg-white px-2 text-[9px] font-bold uppercase text-slate-500;
+  @apply flex min-w-0 max-w-full items-center rounded-full border border-line bg-white px-2 text-xs font-bold uppercase text-slate-500;
   height: 26px;
   line-height: 1;
   letter-spacing: .035em;
@@ -1189,7 +1189,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   gap: 12px;
   margin-top: 14px;
   color: #666;
-  font-size: 11px;
+  font-size: 12px;
 }
 .login-remember {
   display: inline-flex;
@@ -1206,7 +1206,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 .login-help-text {
   color: #777;
-  font-size: 11px;
+  font-size: 12px;
   white-space: nowrap;
 }
 .login-submit {
@@ -1249,7 +1249,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .login-footer {
   margin: 88px 0 0;
   color: #777;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
 }
 .login-illustration-panel {
@@ -1312,8 +1312,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .login-welcome p { font-size: 12px; }
   .login-input { height: 46px; min-height: 46px; font-size: 16px; }
   .login-illustration-panel { height: 270px; min-height: 270px; }
-  .login-options { font-size: 10px; }
-  .login-help-text { font-size: 10px; }
+  .login-options { font-size: 12px; }
+  .login-help-text { font-size: 12px; }
   .login-submit { width: 100%; min-height: 46px; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1389,7 +1389,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 .login-brand-school {
   color: #77839a;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 500;
   line-height: 1.2;
 }
@@ -1498,7 +1498,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 .login-help-text {
   color: #748096;
-  font-size: 11px;
+  font-size: 12px;
   white-space: nowrap;
 }
 .login-submit {
@@ -1611,10 +1611,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .login-welcome p { font-size: 12px; }
   .login-input { height: 54px; min-height: 54px; font-size: 16px; }
   .login-password-toggle { height: 54px; }
-  .login-options { font-size: 11px; }
-  .login-help-text { font-size: 10px; }
+  .login-options { font-size: 12px; }
+  .login-help-text { font-size: 12px; }
   .login-submit { min-height: 54px; font-size: 15px; }
-  .login-footer { margin-top: 30px; font-size: 11px; }
+  .login-footer { margin-top: 30px; font-size: 12px; }
   .login-illustration-panel { aspect-ratio: 1.15 / 1; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1820,7 +1820,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     gap: 6px;
   }
 
-  .mobile-term-pill { min-width: max-content; max-width: none; flex: 0 0 auto; flex-wrap: nowrap; white-space: nowrap; font-size: 10px; }
+  .mobile-term-pill { min-width: max-content; max-width: none; flex: 0 0 auto; flex-wrap: nowrap; white-space: nowrap; font-size: 12px; }
 
   .mobile-network-indicator {
     gap: 0;
@@ -1863,7 +1863,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     white-space: normal;
     overflow-wrap: anywhere;
     text-align: center;
-    font-size: 9px;
+    font-size: 12px;
     line-height: 1.1;
   }
 
@@ -1921,7 +1921,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     content: attr(data-label);
     display: block;
     color: #738096;
-    font-size: 9px;
+    font-size: 12px;
     font-weight: 700;
     line-height: 1.3;
     letter-spacing: .045em;
@@ -2040,7 +2040,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     grid-column: 1 / -1;
     padding-top: 0 !important;
     color: #78869a;
-    font-size: 10px;
+    font-size: 12px;
   }
 
   .mobile-card-table-grade td[data-label="Nama siswa"] {
@@ -2106,7 +2106,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .mobile-header-left { max-width: 58%; }
   .mobile-header-meta { max-width: 42%; }
   .mobile-network-label { display: none; }
-  .mobile-bottom-nav button > span:last-child { max-width: 56px; font-size: 9px; }
+  .mobile-bottom-nav button > span:last-child { max-width: 56px; font-size: 12px; }
 }
 
 
@@ -2227,7 +2227,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     flex-direction: column;
     gap: 8px;
     margin-top: 16px;
-    font-size: 11px;
+    font-size: 12px;
   }
 
   .login-remember {
@@ -2244,7 +2244,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 
   .login-help-text {
     max-width: 100%;
-    font-size: 11px;
+    font-size: 12px;
     line-height: 1.5;
     white-space: normal;
     overflow-wrap: anywhere;
@@ -2292,11 +2292,11 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 @media (max-width: 640px) {
   .text-xs { font-size: 13px !important; line-height: 1.35rem !important; }
   [class~="text-[11px]"] { font-size: 12px !important; line-height: 1.2rem !important; }
-  [class~="text-[10px]"] { font-size: 11px !important; line-height: 1.15rem !important; }
-  [class~="text-[9px]"] { font-size: 10px !important; line-height: 1.1rem !important; }
+  [class~="text-[10px]"] { font-size: 12px !important; line-height: 1.15rem !important; }
+  [class~="text-xs"] { font-size: 12px !important; line-height: 1.1rem !important; }
 
-  .mobile-term-pill { min-width: max-content !important; max-width: none !important; flex: 0 0 auto !important; flex-wrap: nowrap !important; white-space: nowrap !important; font-size: 10px !important; }
-  .mobile-bottom-nav button > span:last-child { font-size: 11px !important; line-height: 1.2 !important; }
+  .mobile-term-pill { min-width: max-content !important; max-width: none !important; flex: 0 0 auto !important; flex-wrap: nowrap !important; white-space: nowrap !important; font-size: 12px !important; }
+  .mobile-bottom-nav button > span:last-child { font-size: 12px !important; line-height: 1.2 !important; }
 
   .mobile-card-table {
     display: table !important;
@@ -2339,7 +2339,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .mobile-card-table > thead > tr > th {
     background: #F2F5F9 !important;
     color: #526071;
-    font-size: 11px !important;
+    font-size: 12px !important;
     font-weight: 700;
     letter-spacing: .02em;
   }
@@ -2379,7 +2379,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .data-table tbody tr:last-child td { border-bottom: 0; }
 @media (max-width: 640px) {
   .data-table { font-size: 13px; }
-  .data-table thead th { padding: 10px 12px; font-size: 11px; }
+  .data-table thead th { padding: 10px 12px; font-size: 12px; }
   .data-table tbody td { padding: 10px 12px; font-size: 13px; }
 }
 
@@ -2397,7 +2397,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .siakad-reference-sidebar .sidebar-section-label,
 .siakad-reference-mobile-drawer .sidebar-section-label {
   color: #687487 !important;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   line-height: 1.35;
   letter-spacing: .08em;
@@ -2457,7 +2457,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .siakad-reference-mobile-drawer .sidebar-scroll-area section > button {
   min-width: 0;
   color: #687487;
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.35;
 }
 .siakad-reference-sidebar .sidebar-scroll-area section > button > span:first-child,
@@ -2827,7 +2827,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .confirm-action-mark-neutral { background: #e8a317; }
 .confirm-action-eyebrow {
   margin-bottom: 8px;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: .16em;
 }
@@ -2870,7 +2870,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .confirm-action-context-caption {
   margin-bottom: 3px;
   color: #94a3b8;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: .1em;
   text-transform: uppercase;
@@ -2887,7 +2887,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   padding: 11px 13px;
   border: 1px solid transparent;
   border-radius: 12px;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.6;
   text-align: left;
 }
@@ -3148,7 +3148,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .kepalatu-modal-header { padding-inline: 13px; }
   .kepalatu-modal-content { padding-inline: 13px; }
   .kepalatu-modal-footer { padding-inline: 12px; gap: 7px; }
-  .kepalatu-modal-footer > button { font-size: 11px; }
+  .kepalatu-modal-footer > button { font-size: 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .kepalatu-modal-overlay,
@@ -3442,7 +3442,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .confirm-action-icon-mark { display: none; }
 .confirm-action-eyebrow {
   margin-bottom: 6px;
-  font-size: 9px;
+  font-size: 12px;
   letter-spacing: .12em;
 }
 .confirm-action-eyebrow-danger { color: #a84b4b; }
@@ -3484,7 +3484,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 .confirm-action-context-label {
   color: #273244;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 650;
 }
 .confirm-action-note {
@@ -3494,7 +3494,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   border-radius: 0;
   background: transparent;
   color: #818b99;
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.55;
 }
 .confirm-action-note-danger,
@@ -3515,7 +3515,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   min-height: 39px;
   padding: 8px 14px;
   border-radius: 8px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   box-shadow: none;
 }
