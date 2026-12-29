@@ -2681,7 +2681,7 @@ test('every operational role keeps Ringkasan then Presensi Online in desktop and
   const iconMap = appShellSource.slice(iconMapStart, iconMapEnd);
 
   for (const role of roles.filter((value) => value !== 'ADMIN')) {
-    const roleEntry = iconMap.match(new RegExp('\\b' + role + ':\\s*\\[([\\s\\S]*?)\\n\\s*\\](?:,|\\s*\\}')));
+    const roleEntry = iconMap.match(new RegExp('\\b' + role + ':\\s*\\[([\\s\\S]*?)\\n\\s*\\](?:,|$)'));
     assert.ok(roleEntry, 'Missing navigation entry for ' + role);
     const firstTwoEntries = roleEntry[1].split('\n').map((line) => line.trim()).filter(Boolean);
     assert.ok(firstTwoEntries[0].startsWith("{ to: '/dashboard', label: 'Ringkasan'"),
