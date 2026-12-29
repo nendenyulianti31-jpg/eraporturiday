@@ -30,6 +30,14 @@ function createPaymentIdentityValidator() {
 
 const assertPaymentMatchesBill = createPaymentIdentityValidator();
 
+function createPaymentCreationValidator() {
+  return new Function('apiError_', 'assertBendaharaPaymentMatchesBill_',
+    extractFunction('assertBendaharaPaymentCreation_') +
+    '; return assertBendaharaPaymentCreation_;')(apiError, assertPaymentMatchesBill);
+}
+
+const assertPaymentCreation = createPaymentCreationValidator();
+
 function createDecisionBuilder() {
   return new Function('apiError_', 'assertBendaharaPaymentMatchesBill_',
     extractFunction('buildBendaharaPaymentDecision_') +
@@ -177,11 +185,29 @@ test('approval rejects payment when the linked bill belongs to another student o
   );
 });
 
-test('generic finance payment creation checks linked bill and identity before persistence', () => {
+test('payment creation validates the linked bill identity and unique transfer reference', () => {
+  const bill = sampleBill();
+  assert.doesNotThrow(() => assertPaymentCreation(samplePayment(), [bill]));
+  assert.throws(
+    () => assertPaymentCreation(samplePayment({ nis: '9009' }), [bill]),
+    (error) => error.code === 'DATA_INCONSISTENT'
+  );
+  assert.throws(
+    () => assertPaymentCreation(samplePayment({ reference: 'TRF-1' }), [
+      bill, samplePayment({ id: 'BYR-OLD', reference: 'trf-1' })
+    ]),
+    (error) => error.code === 'CONFLICT'
+  );
+  assert.throws(
+    () => assertPaymentCreation(samplePayment(), []),
+    (error) => error.code === 'NOT_FOUND'
+  );
+});
+
+test('generic finance payment creation calls the backend bill and duplicate-reference guard', () => {
   const save = extractFunction('saveSIAKADRecord_');
-  assert.match(save, /matchingBills\.length > 1/);
-  assert.match(save, /matchingBills\.length\)/);
-  assert.match(save, /assertBendaharaPaymentMatchesBill_\(record, matchingBills\[0\]\)/);
+  assert.match(save, /assertBendaharaPaymentCreation_\(record, financeRecords\)/);
+  assert.match(backend, /function assertBendaharaPaymentCreation_/);
 });
 
 test('approval rejects an amount above the latest remaining balance', () => {
