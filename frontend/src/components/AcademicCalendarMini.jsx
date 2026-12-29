@@ -106,7 +106,7 @@ export default function AcademicCalendarMini() {
   }
 
   return (
-    <section className="academic-calendar-mini w-full rounded-xl border border-line bg-white p-2.5 shadow-sm xl:max-w-[420px]" aria-label="Kalender akademik ringkas">
+    <section className="academic-calendar-mini w-full rounded-xl border border-line bg-white p-2.5 shadow-sm 2xl:max-w-[420px]" aria-label="Kalender akademik ringkas">
       <div className="lg:hidden">
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
@@ -187,8 +187,8 @@ export default function AcademicCalendarMini() {
         </div>
       </div>
 
-      <div className="hidden lg:grid lg:grid-cols-1 lg:gap-3 xl:grid-cols-2 xl:gap-4">
-        <div className="order-2 min-w-0 xl:order-1">
+      <div className="hidden lg:grid lg:grid-cols-1 lg:gap-3 2xl:grid-cols-2 2xl:gap-4">
+        <div className="order-2 min-w-0 2xl:order-1">
           <div className="mb-2 flex items-center justify-between gap-2">
             <span className="flex min-w-0 items-center gap-2 text-xs font-semibold text-ink"><CalendarDays size={15} className="shrink-0 text-brand-700" aria-hidden="true"/>Kalender Akademik</span>
             <button type="button" onClick={goToday} className="rounded-md px-2 py-1 text-xs font-semibold text-brand-700 hover:bg-brand-50">Hari ini</button>
@@ -219,7 +219,7 @@ export default function AcademicCalendarMini() {
             })}
           </div>
         </div>
-        <div className="order-1 min-w-0 space-y-3 xl:order-2 xl:border-l xl:border-line xl:pl-4">
+        <div className="order-1 min-w-0 space-y-3 2xl:order-2 2xl:border-l 2xl:border-line 2xl:pl-4">
           <div aria-live="polite">
             <div className="mb-2 flex items-start justify-between gap-2">
               <div className="min-w-0">
