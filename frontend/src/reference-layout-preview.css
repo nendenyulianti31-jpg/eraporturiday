@@ -78,7 +78,7 @@
   /* Shared cards across role dashboards and operational screens. */
   .siakad-reference-main [class*="rounded-2xl"][class*="border"][class*="bg-white"],
   .siakad-reference-main [class*="shadow-card"] {
-    border-radius: 17px;
+    border-radius: 14px;
     box-shadow: var(--rz-shadow-card);
   }
 
