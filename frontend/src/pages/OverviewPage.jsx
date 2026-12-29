@@ -42,22 +42,22 @@ function AnimatedNumber({ value, fallback = '—' }) {
 }
 
 function MetricCard({ icon: Icon, label, value, hint, tone = 'blue' }) {
-  const iconTone = tone === 'amber' || tone === 'red' ? 'rz-kpi-circle--sand' : 'rz-kpi-circle--sage';
+  const iconTone = tone === 'amber' || tone === 'red' ? 'text-amber-700' : 'text-brand-700';
   return (
-    <section data-kpi className="rz-kpi-card min-w-0">
-      <div className="rz-kpi-card-left">
+    <div data-kpi className="min-w-0 border-b border-line/80 py-3 sm:py-4">
+      <div className="flex min-w-0 items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="rz-kpi-label">{label}</p>
-          <p className="rz-kpi-num">
+          <p className="text-[11px] font-semibold leading-4 text-muted">{label}</p>
+          <p className="mt-1 text-2xl font-bold leading-none tracking-tight tabular-nums text-ink sm:text-[28px]">
             <AnimatedNumber value={value} fallback={value === null || value === undefined ? '—' : String(value)} />
           </p>
-          <p className="rz-card-sub whitespace-normal break-words">{hint}</p>
+          <p className="mt-1.5 whitespace-normal break-words text-[10px] leading-4 text-muted">{hint}</p>
         </div>
+        <span className={`mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-canvas ${iconTone}`}>
+          <Icon size={17} strokeWidth={1.9} />
+        </span>
       </div>
-      <span className={`rz-kpi-circle ${iconTone}`}>
-        <Icon size={19} strokeWidth={1.9} />
-      </span>
-    </section>
+    </div>
   );
 }
 
@@ -554,7 +554,7 @@ export default function OverviewPage() {
       ) : (
         <>
           {overviewMetrics.length > 0 && (
-            <section data-dashboard-enter className="rz-bento-kpis min-w-0">
+            <section data-dashboard-enter className="grid min-w-0 grid-cols-2 gap-x-5 gap-y-1 xl:grid-cols-4">
               {overviewMetrics.map((item) => (
                 <MetricCard key={item.key || item.label} icon={item.icon} label={item.label} value={item.value} hint={item.hint} tone={item.tone}/>
               ))}
@@ -601,7 +601,7 @@ export default function OverviewPage() {
                     <section key={group.role} className="space-y-2.5">
                       {roleSummaryGroups.length > 1 && <h3 className="text-xs font-bold text-slate-600">{group.label}</h3>}
                       {group.scopeLabel && <p className="text-[11px] text-muted">{group.scopeLabel}</p>}
-                      <div data-dashboard-enter className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+                      <div data-dashboard-enter className="grid grid-cols-2 gap-x-5 gap-y-1 xl:grid-cols-4">
                         {visibleStats.map((item) => (
                           <MetricCard key={item.label} icon={item.icon} label={item.label} value={item.value} hint={item.hint} tone={item.tone}/>
                         ))}
