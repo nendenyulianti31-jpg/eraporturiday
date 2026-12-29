@@ -553,7 +553,7 @@ export default function OverviewPage() {
       ) : (
         <>
           {overviewMetrics.length > 0 && (
-            <section data-dashboard-enter className="grid min-w-0 grid-cols-2 gap-x-5 gap-y-1 xl:grid-cols-4">
+            <section data-dashboard-enter className="grid min-w-0 grid-cols-2 gap-x-5 gap-y-1 2xl:grid-cols-4">
               {overviewMetrics.map((item) => (
                 <MetricCard key={item.key || item.label} icon={item.icon} label={item.label} value={item.value} hint={item.hint} tone={item.tone}/>
               ))}
@@ -599,7 +599,7 @@ export default function OverviewPage() {
                     <section key={group.role} className="space-y-2.5">
                       {roleSummaryGroups.length > 1 && <h3 className="text-xs font-bold text-slate-600">{group.label}</h3>}
                       {group.scopeLabel && <p className="text-xs text-muted">{group.scopeLabel}</p>}
-                      <div data-dashboard-enter className="grid grid-cols-2 gap-x-5 gap-y-1 xl:grid-cols-4">
+                      <div data-dashboard-enter className="grid grid-cols-2 gap-x-5 gap-y-1 2xl:grid-cols-4">
                         {visibleStats.map((item) => (
                           <MetricCard key={item.label} icon={item.icon} label={item.label} value={item.value} hint={item.hint} tone={item.tone}/>
                         ))}
@@ -639,7 +639,7 @@ export default function OverviewPage() {
           {(isTeacher || (isHomeroom && homeroom)) && (
             <section className="space-y-3">
               <h2 className="px-1 text-sm font-bold text-ink">Analisis penilaian</h2>
-              <div data-dashboard-enter className="grid gap-4 xl:grid-cols-2">
+              <div data-dashboard-enter className="grid gap-4 2xl:grid-cols-2">
               <Panel title="Distribusi nilai final" icon={BarChart3} subtitle="Sebaran nilai berdasarkan entri yang sudah berstatus FINAL.">
               <HorizontalBars items={distribution} emptyText="Belum ada nilai FINAL untuk dibuat grafik."/>
               <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-canvas px-3.5 py-3">
@@ -691,7 +691,7 @@ export default function OverviewPage() {
             <section className="space-y-3">
               <h2 className="px-1 text-sm font-bold text-ink">Analisis kelas dan pengembangan</h2>
               <>
-              <div data-dashboard-enter className="grid gap-4 xl:grid-cols-2">
+              <div data-dashboard-enter className="grid gap-4 2xl:grid-cols-2">
                 <Panel title="Rekap ketidakhadiran" icon={CalendarDays} subtitle="Akumulasi hari sakit, izin, dan tanpa keterangan seluruh kelas wali.">
                   <div className="grid siakad-auto-grid-compact gap-2">
                     {[
@@ -717,7 +717,7 @@ export default function OverviewPage() {
                 </Panel>
               </div>
 
-              <div data-dashboard-enter className="grid gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(280px,.65fr)]">
+              <div data-dashboard-enter className="grid gap-4 2xl:grid-cols-[minmax(0,1.35fr)_minmax(280px,.65fr)]">
                 <Panel title="Kelengkapan per kelas" icon={Users} subtitle="Progres nilai dan daftar mata pelajaran pada setiap kelas tanggung jawab.">
                   {homeroomData.classes?.length ? (
                     <div className="space-y-4">
