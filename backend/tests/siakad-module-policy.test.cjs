@@ -99,8 +99,10 @@ function createAdminSwitchPinHarness(initial = {}) {
   };
   const PropertiesService = { getScriptProperties: () => properties };
   const randomHex = () => '0123456789abcdef0123456789abcdef';
-  const hashPassword = (password, salt, iterations) =>
-    'test-hash:' + String(salt) + ':' + String(iterations) + ':' + String(password);
+  const hashPassword = (password, salt, iterations) => {
+    const encoded = Array.from(String(password)).map((character) => character.charCodeAt(0).toString(16)).join('');
+    return 'test-hash:' + String(salt) + ':' + String(iterations) + ':' + encoded;
+  };
   const constantTimeEquals = (left, right) => String(left) === String(right);
   const apiError = (code, message) => Object.assign(new Error(message), { code });
   class MockDate extends Date {
@@ -2858,13 +2860,13 @@ test('Admin switch PIN setup stores only salted hash parameters and deletes plai
   assert.equal(Object.hasOwn(harness.store, 'ADMIN_SWITCH_TOKEN_SETUP'), false);
   assert.equal(Object.hasOwn(harness.store, 'ADMIN_SWITCH_PIN_SETUP'), false);
   assert.equal(Object.hasOwn(harness.store, 'ADMIN_SWITCH_PIN_FAILURES'), false);
-  assert.equal(Object.values(harness.store).includes('482619'), false);
+  assert.equal(Object.values(harness.store).some((value) => String(value).includes('482619')), false);
 });
 
 test('Admin switch PIN locks after five failed attempts and unlocks after fifteen minutes', () => {
   const harness = createAdminSwitchPinHarness({
     ADMIN_SWITCH_PIN_SALT: 'test-salt',
-    ADMIN_SWITCH_PIN_HASH: 'test-hash:test-salt:10000:482619',
+    ADMIN_SWITCH_PIN_HASH: 'test-hash:test-salt:10000:343832363139',
     ADMIN_SWITCH_PIN_ITERATIONS: '10000'
   });
   const failureKey = 'ADMIN_SWITCH_PIN_FAILURES_ADMIN-1';
@@ -2889,7 +2891,7 @@ test('Admin switch PIN locks after five failed attempts and unlocks after fiftee
 test('Admin switch PIN failure counters are isolated per Admin account', () => {
   const harness = createAdminSwitchPinHarness({
     ADMIN_SWITCH_PIN_SALT: 'test-salt',
-    ADMIN_SWITCH_PIN_HASH: 'test-hash:test-salt:10000:482619',
+    ADMIN_SWITCH_PIN_HASH: 'test-hash:test-salt:10000:343832363139',
     ADMIN_SWITCH_PIN_ITERATIONS: '10000'
   });
   assert.throws(() => harness.verify('000000', 'ADMIN-1'), (error) => error.code === 'INVALID_TOKEN');
