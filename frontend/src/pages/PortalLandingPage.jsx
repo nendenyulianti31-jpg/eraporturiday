@@ -116,6 +116,7 @@ export default function PortalLandingPage() {
   const [publicCheckResult, setPublicCheckResult] = useState('');
   const [publicCheckValue, setPublicCheckValue] = useState('');
   const loginInputRef = useRef(null);
+  const loginSubmitLock = useRef(false);
 
   useEffect(() => {
     const updateScroll = () => {
@@ -261,6 +262,8 @@ export default function PortalLandingPage() {
 
   async function submitLogin(event) {
     event.preventDefault();
+    if (loginSubmitLock.current) return;
+    loginSubmitLock.current = true;
     setLoginError('');
     setBusy(true);
     try {
@@ -274,6 +277,7 @@ export default function PortalLandingPage() {
     } catch (error) {
       setLoginError(error?.message || 'Tidak dapat masuk. Periksa kembali akun dan kata sandi Anda.');
     } finally {
+      loginSubmitLock.current = false;
       setBusy(false);
     }
   }
