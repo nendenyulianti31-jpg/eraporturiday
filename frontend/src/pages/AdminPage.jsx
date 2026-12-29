@@ -66,9 +66,9 @@ function StatCard({ label, value, helper, icon: Icon, tone = 'blue' }) {
   }, [value]);
   return (
     <div className="rz-kpi-card min-w-0 rounded-xl border border-line bg-white p-3.5 shadow-sm sm:p-4">
-      <div className="flex min-w-0 items-start justify-between gap-2"><p className="rz-kpi-label min-w-0 text-[11px] font-semibold leading-4 text-muted sm:text-xs">{label}</p><span className={`rz-kpi-icon shrink-0 rounded-lg p-2 ${tones[tone]}`}><Icon size={16} /></span></div>
+      <div className="flex min-w-0 items-start justify-between gap-2"><p className="rz-kpi-label min-w-0 text-xs font-semibold leading-4 text-muted sm:text-xs">{label}</p><span className={`rz-kpi-icon shrink-0 rounded-lg p-2 ${tones[tone]}`}><Icon size={16} /></span></div>
       <p className="rz-kpi-num mt-2 text-2xl font-bold tabular-nums tracking-tight text-ink"><span ref={numberRef}>{value}</span></p>
-      <p className="rz-card-sub mt-1 whitespace-normal break-words text-[10px] leading-4 text-muted">{helper}</p>
+      <p className="rz-card-sub mt-1 whitespace-normal break-words text-xs leading-4 text-muted">{helper}</p>
     </div>
   );
 }
@@ -97,7 +97,7 @@ function CompletionDonut({ finalized = 0, drafts = 0, missing = 0, total = 0, pe
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center">
           <span className="text-3xl font-bold tabular-nums tracking-tight text-ink">{percent}%</span>
-          <span className="text-[10px] font-semibold uppercase tracking-wide text-muted">FINAL</span>
+          <span className="text-xs font-semibold uppercase tracking-wide text-muted">FINAL</span>
         </div>
       </div>
       <div className="grid w-full grid-cols-1 gap-2.5">
@@ -107,7 +107,7 @@ function CompletionDonut({ finalized = 0, drafts = 0, missing = 0, total = 0, pe
             <strong className="shrink-0 text-sm tabular-nums text-ink">{segment.value.toLocaleString('id-ID')}</strong>
           </div>
         ))}
-        <div className="mt-1 border-t border-line pt-2 text-[10px] text-muted">
+        <div className="mt-1 border-t border-line pt-2 text-xs text-muted">
           {total.toLocaleString('id-ID')} total entri penilaian
         </div>
       </div>
@@ -138,7 +138,7 @@ function AdminBarList({ items, emptyLabel = 'Belum ada data distribusi.' }) {
 }
 
 function EmptyState({ title, description }) {
-  return <div className="px-5 py-14 text-center"><div className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-canvas text-slate-400"><CircleHelp size={20} /></div><p className="mt-3 text-sm font-semibold text-ink">{title}</p><p className="mx-auto mt-1 max-w-sm text-xs leading-5 text-muted">{description}</p></div>;
+  return <div className="px-5 py-14 text-center"><div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-canvas text-slate-400"><CircleHelp size={20} /></div><p className="mt-3 text-sm font-semibold text-ink">{title}</p><p className="mx-auto mt-1 max-w-sm text-xs leading-5 text-muted">{description}</p></div>;
 }
 
 function TableCell({ children, dataLabel }) {
@@ -1132,7 +1132,7 @@ export default function AdminPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div><h1 className="text-2xl font-semibold tracking-tight text-ink">{titleForSection}</h1></div>
+        <div><h1 className="text-xl font-semibold tracking-tight text-ink">{titleForSection}</h1></div>
         <button type="button" onClick={() => refreshAll()} disabled={refreshing} title={refreshing ? 'Pembaruan sedang berlangsung' : 'Muat ulang data administrasi'} className="button-secondary inline-flex items-center justify-center gap-2 self-start sm:self-auto"><RefreshCw size={15} className={refreshing ? 'animate-spin' : ''} />Perbarui data</button>
       </div>
 
@@ -1143,7 +1143,7 @@ export default function AdminPage() {
       <div className="space-y-5">
           {section === 'overview' && (
         <section className="min-w-0 space-y-5">
-          <div className="grid min-w-0 grid-cols-2 gap-3 xl:grid-cols-5">
+          <div className="grid min-w-0 grid-cols-2 gap-3 2xl:grid-cols-5">
             <StatCard label="Siswa aktif" value={adminOverview.activeStudents} helper="Peserta didik terdaftar" icon={Users}/>
             <StatCard label="Kelas aktif" value={adminOverview.activeClasses} helper="Rombongan belajar" icon={School} tone="green"/>
             <StatCard label="Guru mapel" value={adminOverview.activeTeachers} helper="Akun guru aktif" icon={GraduationCap} tone="slate"/>
@@ -1151,12 +1151,12 @@ export default function AdminPage() {
             <StatCard label="Penugasan" value={adminOverview.activeAssignments} helper={<><span className="whitespace-nowrap">{activeYear}</span> · {activeSemester === 'GANJIL' ? 'Ganjil' : 'Genap'}</>} icon={ClipboardList}/>
           </div>
 
-          <div className="grid min-w-0 gap-4 xl:grid-cols-[11fr_9fr]">
+          <div className="grid min-w-0 gap-4 2xl:grid-cols-[11fr_9fr]">
             <section className="min-w-0 rounded-xl border border-line bg-white p-4 shadow-sm sm:p-5">
               <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h2 className="text-sm font-bold text-ink">Kelengkapan e-Rapor</h2>
-                  <p className="mt-1 text-[11px] text-muted"><span className="whitespace-nowrap">{activeYear}</span> · Semester {activeSemester === 'GANJIL' ? 'Ganjil' : 'Genap'}</p>
+                  <p className="mt-1 text-xs text-muted"><span className="whitespace-nowrap">{activeYear}</span> · Semester {activeSemester === 'GANJIL' ? 'Ganjil' : 'Genap'}</p>
                 </div>
                 <button type="button" onClick={refreshCompleteness} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-brand-700 transition hover:bg-brand-50">
                   <RefreshCw size={13}/> Perbarui
@@ -1181,16 +1181,16 @@ export default function AdminPage() {
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-700"><Activity size={17}/></span>
                 <div className="min-w-0">
                   <h2 className="text-sm font-bold text-ink">Periode aktif</h2>
-                  <p className="text-[11px] text-muted">Pengaturan akademik saat ini</p>
+                  <p className="text-xs text-muted">Pengaturan akademik saat ini</p>
                 </div>
               </div>
               <div className="mt-4 grid grid-cols-2 gap-2">
                 <div className="rounded-lg bg-canvas p-3">
-                  <p className="text-[10px] font-semibold uppercase tracking-wide text-muted">Tahun ajaran</p>
+                  <p className="text-xs font-semibold uppercase tracking-wide text-muted">Tahun ajaran</p>
                   <p className="mt-1 whitespace-nowrap text-lg font-bold tabular-nums text-ink">{activeYear}</p>
                 </div>
                 <div className="rounded-lg bg-canvas p-3">
-                  <p className="text-[10px] font-semibold uppercase tracking-wide text-muted">Semester</p>
+                  <p className="text-xs font-semibold uppercase tracking-wide text-muted">Semester</p>
                   <p className="mt-1 text-lg font-bold text-ink">{activeSemester === 'GANJIL' ? 'Ganjil' : 'Genap'}</p>
                 </div>
               </div>
@@ -1202,9 +1202,9 @@ export default function AdminPage() {
                 <button type="button" onClick={() => setSection('lock')} className="text-xs font-semibold text-brand-700 hover:underline">Pengaturan</button>
               </div>
               <div className="mt-4 grid siakad-auto-grid-compact gap-2 border-t border-line pt-4">
-                <div><p className="text-[10px] text-muted">Jurusan</p><p className="mt-1 text-lg font-bold tabular-nums text-ink">{adminOverview.activeMajors}</p></div>
-                <div><p className="text-[10px] text-muted">Pengguna</p><p className="mt-1 text-lg font-bold tabular-nums text-ink">{adminOverview.activeUsers}</p></div>
-                <div><p className="text-[10px] text-muted">Penugasan</p><p className="mt-1 text-lg font-bold tabular-nums text-ink">{adminOverview.activeAssignments}</p></div>
+                <div><p className="text-xs text-muted">Jurusan</p><p className="mt-1 text-lg font-bold tabular-nums text-ink">{adminOverview.activeMajors}</p></div>
+                <div><p className="text-xs text-muted">Pengguna</p><p className="mt-1 text-lg font-bold tabular-nums text-ink">{adminOverview.activeUsers}</p></div>
+                <div><p className="text-xs text-muted">Penugasan</p><p className="mt-1 text-lg font-bold tabular-nums text-ink">{adminOverview.activeAssignments}</p></div>
               </div>
             </section>
           </div>
@@ -1214,9 +1214,9 @@ export default function AdminPage() {
               <div className="mb-4 flex items-center justify-between gap-3">
                 <div>
                   <h2 className="text-sm font-bold text-ink">Sebaran siswa per tingkat</h2>
-                  <p className="mt-1 text-[11px] text-muted">Berdasarkan kelas aktif</p>
+                  <p className="mt-1 text-xs text-muted">Berdasarkan kelas aktif</p>
                 </div>
-                <span className="text-[10px] text-muted">{adminOverview.gradeLevels.reduce((sum, item) => sum + item.classes, 0)} kelas</span>
+                <span className="text-xs text-muted">{adminOverview.gradeLevels.reduce((sum, item) => sum + item.classes, 0)} kelas</span>
               </div>
               <AdminBarList items={adminOverview.gradeLevels} emptyLabel="Data tingkat kelas belum tersedia."/>
             </section>
@@ -1225,7 +1225,7 @@ export default function AdminPage() {
               <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h2 className="text-sm font-bold text-ink">Perlu perhatian</h2>
-                  <p className="mt-1 text-[11px] text-muted">Kelas dengan nilai belum lengkap</p>
+                  <p className="mt-1 text-xs text-muted">Kelas dengan nilai belum lengkap</p>
                 </div>
                 <button type="button" onClick={() => setSection('Pengampu')} className="text-xs font-semibold text-brand-700 hover:underline">Penugasan guru</button>
               </div>
@@ -1235,11 +1235,11 @@ export default function AdminPage() {
                     <div key={item.classId} className="flex min-w-0 items-center gap-3 py-2.5 first:pt-0 last:pb-0">
                       <div className="min-w-0 flex-1">
                         <p className="whitespace-normal break-words text-xs font-semibold leading-4 text-ink">{item.className}</p>
-                        <p className="mt-1 text-[10px] text-muted">{Number(item.missing) || 0} belum diisi · {Number(item.drafts) || 0} draft</p>
+                        <p className="mt-1 text-xs text-muted">{Number(item.missing) || 0} belum diisi · {Number(item.drafts) || 0} draft</p>
                       </div>
                       <div className="w-24 shrink-0">
                         <div className="h-1.5 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-[#E8A317]" style={{width:`${Math.max(0,Math.min(100,Number(item.completionPercent)||0))}%`}}/></div>
-                        <p className="mt-1 text-right text-[10px] font-semibold tabular-nums text-ink">{Number(item.completionPercent)||0}%</p>
+                        <p className="mt-1 text-right text-xs font-semibold tabular-nums text-ink">{Number(item.completionPercent)||0}%</p>
                       </div>
                     </div>
                   ))}
@@ -1256,7 +1256,7 @@ export default function AdminPage() {
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-4 sm:px-5">
               <div className="min-w-0">
                 <h2 className="text-sm font-bold text-ink">Kelengkapan nilai per kelas</h2>
-                <p className="mt-1 text-[11px] text-muted">{adminOverview.classRows.length} kelas · {adminOverview.totalExpected.toLocaleString('id-ID')} entri penilaian</p>
+                <p className="mt-1 text-xs text-muted">{adminOverview.classRows.length} kelas · {adminOverview.totalExpected.toLocaleString('id-ID')} entri penilaian</p>
               </div>
               <button type="button" onClick={refreshCompleteness} className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-brand-700 transition hover:bg-brand-50">
                 <RefreshCw size={13}/> Muat ulang
@@ -1269,8 +1269,8 @@ export default function AdminPage() {
             ) : (
               <>
                 <div className="w-full max-w-full overflow-x-auto" role="region" aria-label="Kelengkapan nilai per kelas" tabIndex={0}>
-                  <table className="mobile-card-table mobile-card-table-admin-completeness w-full min-w-[620px] table-auto text-left">
-                    <thead className="bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  <table className="-admin-completeness w-full min-w-[620px] table-auto text-left">
+                    <thead className="bg-slate-50 text-xs font-bold uppercase tracking-wider text-slate-400">
                       <tr>
                         <th className="px-4 py-3">Kelas</th>
                         <th className="px-4 py-3">Siswa</th>
@@ -1286,7 +1286,7 @@ export default function AdminPage() {
                           <TableCell dataLabel="Siswa">{item.studentCount}</TableCell>
                           <TableCell dataLabel="Mapel">{item.subjectCount}</TableCell>
                           <TableCell dataLabel="Nilai final"><span className="font-semibold text-ink">{item.finalized}</span><span className="text-xs text-muted"> / {item.expected}</span></TableCell>
-                          <td data-label="Kelengkapan" className="px-4 py-3"><div className="flex min-w-0 flex-wrap items-center gap-3"><div className="h-1.5 w-24 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-brand-500" style={{width:`${Math.max(0,Math.min(100,Number(item.completionPercent)||0))}%`}}/></div><span className="text-xs font-semibold tabular-nums text-ink">{Number(item.completionPercent)||0}%</span></div><p className="mt-1 whitespace-normal text-[10px] leading-4 text-muted">{item.missing} belum diisi · {item.drafts} draft</p></td>
+                          <td data-label="Kelengkapan" className="px-4 py-3"><div className="flex min-w-0 flex-wrap items-center gap-3"><div className="h-1.5 w-24 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-brand-500" style={{width:`${Math.max(0,Math.min(100,Number(item.completionPercent)||0))}%`}}/></div><span className="text-xs font-semibold tabular-nums text-ink">{Number(item.completionPercent)||0}%</span></div><p className="mt-1 whitespace-normal text-xs leading-4 text-muted">{item.missing} belum diisi · {item.drafts} draft</p></td>
                         </tr>
                       ))}
                     </tbody>
@@ -1360,10 +1360,10 @@ export default function AdminPage() {
                     </div>
                     <div className="min-w-0 flex-1">
                       <input type="file" accept="image/png,image/jpeg,image/webp" onChange={handleLogoUpload} className="block w-full max-w-full text-xs text-muted file:mr-2 file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-brand-700"/>
-                      <p className="mt-2 text-[10px] text-muted">PNG, JPG, WebP · Maksimal 8 MB</p>
+                      <p className="mt-2 text-xs text-muted">PNG, JPG, WebP · Maksimal 8 MB</p>
                       <div className="mt-2 flex flex-wrap items-center gap-2">
                         {logoData && <button type="button" onClick={requestLogoRemoval} className="button-secondary min-h-8 px-3 text-xs">Hapus logo</button>}
-                        {logoBusy && <span role="status" className="text-[10px] text-muted">Mengoptimalkan…</span>}
+                        {logoBusy && <span role="status" className="text-xs text-muted">Mengoptimalkan…</span>}
                       </div>
                     </div>
                   </div>
@@ -1375,7 +1375,7 @@ export default function AdminPage() {
                     <div className="mb-3 flex min-h-28 items-center justify-center overflow-hidden rounded-lg border border-line bg-white">
                       {(loginImagePreview || loginImageUrl)
                         ? <img src={loginImagePreview || loginImageUrl} alt="Pratinjau gambar halaman login" className="max-h-44 w-full object-cover"/>
-                        : <div className="px-4 py-7 text-center"><School size={24} className="mx-auto text-slate-300"/><p className="mt-2 text-[11px] text-muted">Belum ada gambar</p></div>}
+                        : <div className="px-4 py-7 text-center"><School size={24} className="mx-auto text-slate-300"/><p className="mt-2 text-xs text-muted">Belum ada gambar</p></div>}
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                       <label className={`inline-flex min-h-9 max-w-full cursor-pointer items-center gap-2 rounded-lg bg-brand-50 px-3 py-2 text-xs font-semibold text-brand-700 transition hover:bg-brand-100 ${loginImageBusy ? 'pointer-events-none opacity-60' : ''}`}>
@@ -1386,9 +1386,9 @@ export default function AdminPage() {
                       {loginImageUrl && !loginImagePreview && <button type="button" onClick={removeLoginImage} disabled={loginImageBusy} className="button-secondary min-h-9 px-3 text-xs">Hapus</button>}
                       {loginImagePreview && <button type="button" onClick={() => {setLoginImagePreview('');setLoginImageError('');}} disabled={loginImageBusy} className="button-secondary min-h-9 px-3 text-xs">Batalkan</button>}
                     </div>
-                    {loginImagePreview && <p className="mt-2 whitespace-normal break-words text-[10px] leading-4 text-amber-800">{loginImageBusy ? 'Gambar sedang diunggah.' : 'Pratinjau belum tersimpan. Pilih ulang gambar untuk mengunggah.'}</p>}
+                    {loginImagePreview && <p className="mt-2 whitespace-normal break-words text-xs leading-4 text-amber-800">{loginImageBusy ? 'Gambar sedang diunggah.' : 'Pratinjau belum tersimpan. Pilih ulang gambar untuk mengunggah.'}</p>}
                     {loginImageError && <p role="alert" className="mt-2 whitespace-normal break-words text-xs text-rose-700">{loginImageError}</p>}
-                    <p className="mt-2 text-[10px] text-muted">PNG, JPG, WebP · Maksimal 8 MB</p>
+                    <p className="mt-2 text-xs text-muted">PNG, JPG, WebP · Maksimal 8 MB</p>
                   </div>
                 </div>
               </div>
@@ -1400,7 +1400,7 @@ export default function AdminPage() {
                 <div className="min-w-0 sm:col-span-2">
                   <label className="form-label">Daftar tahun ajaran</label>
                   <input name="academicYears" defaultValue={(settings?.academicYears || [activeYear]).join(', ')} className="field-control form-control"/>
-                  <p className="mt-1 text-[10px] text-muted">Pisahkan dengan koma.</p>
+                  <p className="mt-1 text-xs text-muted">Pisahkan dengan koma.</p>
                 </div>
                 <div className="min-w-0">
                   <label className="form-label">Tahun ajaran aktif</label>
@@ -1439,10 +1439,10 @@ export default function AdminPage() {
 
       {section === 'switch' && (
         <section className="max-w-3xl space-y-5">
-          <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm">
+          <div className="overflow-hidden rounded-xl border border-line bg-white shadow-sm">
             <div className="border-b border-line bg-gradient-to-r from-brand-50/90 via-white to-white p-5 sm:p-6">
               <div className="flex items-start gap-3">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-brand-100 text-brand-700 shadow-sm"><KeyRound size={21}/></div>
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-100 text-brand-700 shadow-sm"><KeyRound size={21}/></div>
                 <div>
                   <h2 className="text-sm font-semibold text-ink">Tukar Akses Pengguna</h2>
                   <p className="mt-1 text-xs leading-5 text-muted">Buka tampilan sesuai role pengguna untuk membantu pemeriksaan. Kode verifikasi Admin diperiksa langsung oleh Apps Script.</p>
@@ -1458,12 +1458,12 @@ export default function AdminPage() {
                     <option key={item.userId} value={item.userId}>{item.fullName} · @{item.username} · {item.roles.map((role) => ({ GURU_MAPEL: 'Guru Mapel', WALI_KELAS: 'Wali Kelas', STAF_TU: 'Staf TU', BENDAHARA: 'Bendahara' }[role] || role)).join(' + ')}</option>
                   ))}
                 </select>
-                <p className="mt-1 text-[11px] text-muted">Hanya akun aktif Guru Mapel atau Wali Kelas yang dapat dipilih.</p>
+                <p className="mt-1 text-xs text-muted">Hanya akun aktif Guru Mapel atau Wali Kelas yang dapat dipilih.</p>
               </div>
               <div>
                 <div className="flex flex-wrap items-end justify-between gap-2">
                   <label className="form-label mb-0" htmlFor="switch-token-0">Kode verifikasi Admin</label>
-                  <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">6 digit</span>
+                  <span className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">6 digit</span>
                 </div>
                 <div className={`mt-2 flex flex-wrap gap-2.5 sm:gap-3 ${switchErrorShake ? 'token-error-shake' : switchToken.every(Boolean) ? 'token-ready-pop' : ''}`} onPaste={handleSwitchTokenPaste}>
                   {switchToken.map((digit, index) => (
@@ -1485,10 +1485,10 @@ export default function AdminPage() {
                     />
                   ))}
                 </div>
-                <p className={`mt-2 min-h-5 text-[11px] leading-5 ${switchTokenError ? 'font-semibold text-red-600' : 'text-muted'}`} role={switchTokenError ? 'alert' : 'status'}>
+                <p className={`mt-2 min-h-5 text-xs leading-5 ${switchTokenError ? 'font-semibold text-red-600' : 'text-muted'}`} role={switchTokenError ? 'alert' : 'status'}>
                   {switchTokenError || 'Masukkan 6 angka kode verifikasi. Anda dapat menempelkan seluruh kode sekaligus.'}
                 </p>
-                <p className="text-[11px] text-muted">Kode diverifikasi di Google Apps Script dan tidak disimpan di browser atau sistem. Lima percobaan salah mengunci fitur selama 15 menit.</p>
+                <p className="text-xs text-muted">Kode diverifikasi di Google Apps Script dan tidak disimpan di browser atau sistem. Lima percobaan salah mengunci fitur selama 15 menit.</p>
               </div>
               <div className="rounded-xl border border-amber-100 bg-amber-50/70 p-3 text-xs leading-5 text-amber-900">
                 Akses sementara berlaku maksimal 1 jam. Aktivitas dicatat atas Admin yang memulai Tukar Akses dan akun yang sedang digunakan. Klik "Kembali ke Admin" untuk mengakhiri lebih awal.
@@ -1510,18 +1510,18 @@ export default function AdminPage() {
       {section === 'users' && (
         <div className="space-y-4">
           {userAccountView === 'staff' && (
-            <section className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm">
+            <section className="overflow-hidden rounded-xl border border-line bg-white shadow-sm">
               <div className="flex flex-col gap-3 border-b border-line p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5"><div><h2 className="text-sm font-semibold text-ink">Akun Guru & Staf</h2></div><button type="button" onClick={() => openUserModal()} className="button-primary inline-flex items-center justify-center gap-2"><Plus size={16} />Tambah akun</button></div>
               <div className="border-b border-line px-4 py-3 sm:px-5"><AdvancedTableToolbar search={search} onSearch={(v)=>{setSearch(v);setPage(1);setStudentAccountsPage(1);}} columns={userFilterColumns} filterKey={filterKey} onFilterKey={(v)=>{setFilterKey(v);setPage(1);setStudentAccountsPage(1);}} filterValue={filterValue} onFilterValue={(v)=>{setFilterValue(v);setPage(1);setStudentAccountsPage(1);}} sortKey={sortKey} onSortKey={(v)=>{setSortKey(v);setPage(1);setStudentAccountsPage(1);}} sortDirection={sortDirection} onSortDirection={setSortDirection} onReset={()=>{setSearch('');setFilterKey('');setFilterValue('');setSortKey('');setSortDirection('asc');setPage(1);setStudentAccountsPage(1);}} /></div>
-              <div className="w-full max-w-full overflow-x-auto" role="region" aria-label="Daftar akun guru dan staf" tabIndex={0}><table className="mobile-card-table mobile-card-table-admin-users w-full min-w-[700px] table-auto text-left"><thead className="bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-400"><tr><th className="px-5 py-3">Nama</th><th className="px-4 py-3">Username</th><th className="px-4 py-3">Hak akses</th><th className="px-4 py-3">Status</th><th className="px-5 py-3 text-right">Aksi</th></tr></thead><tbody key={page} className="divide-y divide-line pagination-content-enter">{userPageRows.map((item) => <tr key={item.userId} className="hover:bg-slate-50/70"><td data-label="Nama" className="px-5 py-3"><p className="text-sm font-semibold text-ink">{item.fullName}</p>{item.roles?.includes('KAPROG') && <p className="mt-1 text-[10px] text-brand-700">Program: {(item.jurusanIds || []).map((id) => lookups.jurusan[id] || id).join(', ') || 'Belum ditetapkan'}</p>}</td><td data-label="Username" className="px-4 py-3 text-xs text-muted">{item.username || '—'}</td><td data-label="Hak akses" className="px-4 py-3"><div className="flex flex-wrap gap-1">{item.roles?.map((role) => <span key={role} className="badge rz-badge-outline">{{ ADMIN: 'Admin', STAF_TU: 'Staf Tata Usaha', BENDAHARA: 'Bendahara', KEPALA_TU: 'Kepala TU', KEPALA_SEKOLAH: 'Kepala Sekolah', WAKA_KURIKULUM: 'Waka Kurikulum', WAKA_KESISWAAN: 'Waka Kesiswaan', WAKASEK_HUBIN: 'Wakasek Hubungan Industri', KAPROG: 'Kepala Program Keahlian (Kaprog)', WAKA_HUMASTRI_KAPROG: 'Kepala Program Keahlian (Kaprog)', GURU_MAPEL: 'Guru Mapel / Produktif', WALI_KELAS: 'Wali Kelas', GURU_BK: 'Guru BK' }[role] || role}</span>)}</div></td><td data-label="Status" className="px-4 py-3"><span className={'rz-status-badge ' + (isActive(item.isActive) ? 'rz-status-badge--success' : 'rz-status-badge--neutral')}>{displayBoolean(item.isActive)}</span></td><td data-label="Aksi" className="px-5 py-3"><div className="flex justify-end gap-1"><button type="button" title="Edit akun" onClick={() => openUserModal(item)} className="icon-button"><Pencil size={15} /></button><button type="button" title="Reset password" onClick={() => handleResetPassword(item)} disabled={resettingUserIds.includes(String(item.userId))} className="icon-button disabled:cursor-not-allowed disabled:opacity-50"><KeyRound size={15} /></button></div></td></tr>)}</tbody></table></div>
+              <div className="w-full max-w-full overflow-x-auto" role="region" aria-label="Daftar akun guru dan staf" tabIndex={0}><table className="-admin-users w-full min-w-[700px] table-auto text-left"><thead className="bg-slate-50 text-xs font-bold uppercase tracking-wider text-slate-400"><tr><th className="px-5 py-3">Nama</th><th className="px-4 py-3">Username</th><th className="px-4 py-3">Hak akses</th><th className="px-4 py-3">Status</th><th className="px-5 py-3 text-right">Aksi</th></tr></thead><tbody key={page} className="divide-y divide-line pagination-content-enter">{userPageRows.map((item) => <tr key={item.userId} className="hover:bg-slate-50/70"><td data-label="Nama" className="px-5 py-3"><p className="text-sm font-semibold text-ink">{item.fullName}</p>{item.roles?.includes('KAPROG') && <p className="mt-1 text-xs text-brand-700">Program: {(item.jurusanIds || []).map((id) => lookups.jurusan[id] || id).join(', ') || 'Belum ditetapkan'}</p>}</td><td data-label="Username" className="px-4 py-3 text-xs text-muted">{item.username || '—'}</td><td data-label="Hak akses" className="px-4 py-3"><div className="flex flex-wrap gap-1">{item.roles?.map((role) => <span key={role} className="badge rz-badge-outline">{{ ADMIN: 'Admin', STAF_TU: 'Staf Tata Usaha', BENDAHARA: 'Bendahara', KEPALA_TU: 'Kepala TU', KEPALA_SEKOLAH: 'Kepala Sekolah', WAKA_KURIKULUM: 'Waka Kurikulum', WAKA_KESISWAAN: 'Waka Kesiswaan', WAKASEK_HUBIN: 'Wakasek Hubungan Industri', KAPROG: 'Kepala Program Keahlian (Kaprog)', WAKA_HUMASTRI_KAPROG: 'Kepala Program Keahlian (Kaprog)', GURU_MAPEL: 'Guru Mapel / Produktif', WALI_KELAS: 'Wali Kelas', GURU_BK: 'Guru BK' }[role] || role}</span>)}</div></td><td data-label="Status" className="px-4 py-3"><span className={'rz-status-badge ' + (isActive(item.isActive) ? 'rz-status-badge--success' : 'rz-status-badge--neutral')}>{displayBoolean(item.isActive)}</span></td><td data-label="Aksi" className="px-5 py-3"><div className="flex justify-end gap-1"><button type="button" title="Edit akun" onClick={() => openUserModal(item)} className="icon-button"><Pencil size={15} /></button><button type="button" title="Reset password" onClick={() => handleResetPassword(item)} disabled={resettingUserIds.includes(String(item.userId))} className="icon-button disabled:cursor-not-allowed disabled:opacity-50"><KeyRound size={15} /></button></div></td></tr>)}</tbody></table></div>
               <Pagination page={page} pageSize={pageSize} total={filteredUsers.length} onPageChange={setPage} onPageSizeChange={(size) => { setPageSize(size); setPage(1); setStudentAccountsPage(1); }} />
               {filteredUsers.length === 0 && <EmptyState title="Belum ada akun guru atau staf" description="Tambahkan akun tenaga pendidik atau kependidikan." />}
             </section>
           )}
           {userAccountView === 'students' && (
-            <section className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm">
+            <section className="overflow-hidden rounded-xl border border-line bg-white shadow-sm">
               <div className="flex flex-col gap-3 border-b border-line p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5"><div><h2 className="text-sm font-semibold text-ink">Akun Siswa</h2><p className="mt-1 text-xs text-muted">Nama dan NIS diambil otomatis dari Master Siswa.</p></div><button type="button" onClick={handleProvisionStudentAccounts} disabled={studentAccountsBusy || loading} className="button-secondary inline-flex items-center justify-center gap-2 disabled:opacity-60"><GraduationCap size={16} />{studentAccountsBusy ? 'Membuat akun…' : 'Buat akun siswa'}</button></div>
-              <div className="w-full max-w-full overflow-x-auto" role="region" aria-label="Daftar akun siswa" tabIndex={0}><table className="mobile-card-table mobile-card-table-admin-users w-full min-w-[620px] table-auto text-left"><thead className="bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-400"><tr><th className="px-5 py-3">Nama siswa</th><th className="px-4 py-3">NIS / Username</th><th className="px-4 py-3">Status akun</th><th className="px-5 py-3 text-right">Aksi</th></tr></thead><tbody key={studentAccountsPage} className="divide-y divide-line pagination-content-enter">{studentUserPageRows.map((item) => <tr key={item.userId} className="hover:bg-slate-50/70"><td data-label="Nama siswa" className="px-5 py-3"><p className="text-sm font-semibold text-ink">{item.displayStudentName}</p>{!item.masterStudent && <p className="text-[10px] text-amber-700">Tidak ditemukan di Master Siswa</p>}</td><td data-label="NIS / Username" className="px-4 py-3 text-xs tabular-nums text-muted">{item.displayStudentNis}</td><td data-label="Status akun" className="px-4 py-3"><span className={'rz-status-badge ' + (isActive(item.isActive) ? 'rz-status-badge--success' : 'rz-status-badge--neutral')}>{displayBoolean(item.isActive)}</span></td><td data-label="Aksi" className="px-5 py-3"><div className="flex justify-end gap-1"><button type="button" title="Edit akun siswa" onClick={() => openUserModal(item)} className="icon-button"><Pencil size={15}/></button><button type="button" title="Reset password" onClick={() => handleResetPassword(item)} disabled={resettingUserIds.includes(String(item.userId))} className="icon-button disabled:cursor-not-allowed disabled:opacity-50"><KeyRound size={15}/></button></div></td></tr>)}</tbody></table></div>
+              <div className="w-full max-w-full overflow-x-auto" role="region" aria-label="Daftar akun siswa" tabIndex={0}><table className="-admin-users w-full min-w-[620px] table-auto text-left"><thead className="bg-slate-50 text-xs font-bold uppercase tracking-wider text-slate-400"><tr><th className="px-5 py-3">Nama siswa</th><th className="px-4 py-3">NIS / Username</th><th className="px-4 py-3">Status akun</th><th className="px-5 py-3 text-right">Aksi</th></tr></thead><tbody key={studentAccountsPage} className="divide-y divide-line pagination-content-enter">{studentUserPageRows.map((item) => <tr key={item.userId} className="hover:bg-slate-50/70"><td data-label="Nama siswa" className="px-5 py-3"><p className="text-sm font-semibold text-ink">{item.displayStudentName}</p>{!item.masterStudent && <p className="text-xs text-amber-700">Tidak ditemukan di Master Siswa</p>}</td><td data-label="NIS / Username" className="px-4 py-3 text-xs tabular-nums text-muted">{item.displayStudentNis}</td><td data-label="Status akun" className="px-4 py-3"><span className={'rz-status-badge ' + (isActive(item.isActive) ? 'rz-status-badge--success' : 'rz-status-badge--neutral')}>{displayBoolean(item.isActive)}</span></td><td data-label="Aksi" className="px-5 py-3"><div className="flex justify-end gap-1"><button type="button" title="Edit akun siswa" onClick={() => openUserModal(item)} className="icon-button"><Pencil size={15}/></button><button type="button" title="Reset password" onClick={() => handleResetPassword(item)} disabled={resettingUserIds.includes(String(item.userId))} className="icon-button disabled:cursor-not-allowed disabled:opacity-50"><KeyRound size={15}/></button></div></td></tr>)}</tbody></table></div>
               <Pagination page={studentAccountsPage} pageSize={pageSize} total={filteredStudentUsers.length} onPageChange={setStudentAccountsPage} onPageSizeChange={(size) => { setPageSize(size); setPage(1); setStudentAccountsPage(1); }} />
               {filteredStudentUsers.length === 0 && <EmptyState title="Belum ada akun siswa" description="Buat akun dari data siswa aktif yang memiliki NIS." />}
             </section>
@@ -1567,8 +1567,8 @@ export default function AdminPage() {
             ) : (
               <>
                 <div className="w-full max-w-full overflow-x-auto" role="region" aria-label="Daftar program keahlian" tabIndex={0}>
-                  <table className="mobile-card-table mobile-card-table-admin-entity w-full min-w-[760px] table-auto text-left">
-                    <thead className="bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  <table className="-admin-entity w-full min-w-[760px] table-auto text-left">
+                    <thead className="bg-slate-50 text-xs font-bold uppercase tracking-wider text-slate-400">
                       <tr>
                         <th className="px-4 py-3">Program Keahlian</th>
                         <th className="px-4 py-3">Kode</th>
@@ -1595,7 +1595,7 @@ export default function AdminPage() {
                             <td data-label="Kaprog" className="px-4 py-3">
                               {assignedKaprog.length ? (
                                 <div className="flex flex-wrap gap-1">
-                                  {assignedKaprog.map((item) => <span key={item.userId} className="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-medium text-slate-600">{item.fullName}</span>)}
+                                  {assignedKaprog.map((item) => <span key={item.userId} className="rounded-full bg-slate-100 px-2 py-1 text-xs font-medium text-slate-600">{item.fullName}</span>)}
                                 </div>
                               ) : <span className="text-xs text-muted">Belum ditetapkan</span>}
                             </td>
@@ -1659,8 +1659,8 @@ export default function AdminPage() {
             ) : (
               <>
                 <div className="w-full max-w-full overflow-x-auto" role="region" aria-label="Daftar kelas dan wali kelas" tabIndex={0}>
-                  <table className="mobile-card-table mobile-card-table-admin-entity w-full min-w-[900px] table-auto text-left">
-                    <thead className="bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  <table className="-admin-entity w-full min-w-[900px] table-auto text-left">
+                    <thead className="bg-slate-50 text-xs font-bold uppercase tracking-wider text-slate-400">
                       <tr>
                         <th className="px-4 py-3">Nama Kelas</th>
                         <th className="px-4 py-3">Tingkat</th>
@@ -1689,7 +1689,7 @@ export default function AdminPage() {
                               {validHomeroom ? (
                                 <div className="min-w-0">
                                   <p className="whitespace-normal break-words text-xs font-semibold leading-4 text-ink">{homeroom.fullName}</p>
-                                  <p className="mt-1 text-[10px] text-muted">@{homeroom.username}</p>
+                                  <p className="mt-1 text-xs text-muted">@{homeroom.username}</p>
                                 </div>
                               ) : <span className="text-xs font-medium text-amber-700">Belum ditetapkan</span>}
                             </td>
@@ -1719,14 +1719,14 @@ export default function AdminPage() {
       )}
 
       {ENTITY_KEYS.includes(section) && section !== 'Jurusan' && section !== 'Kelas' && (
-        <section className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm">
+        <section className="overflow-hidden rounded-xl border border-line bg-white shadow-sm">
           <div className="flex flex-col gap-3 border-b border-line p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5"><div><h2 className="text-sm font-semibold text-ink">{ENTITY_CONFIG[section].title}</h2><p className="mt-1 text-xs text-muted">{ENTITY_CONFIG[section].description}</p></div><div className="flex flex-col gap-2 sm:flex-row">
               {section === 'Siswa' ? <><button type="button" onClick={() => openCreate('Siswa')} className="button-secondary inline-flex items-center justify-center gap-2"><Plus size={15} />Tambah Siswa Manual</button><button type="button" onClick={() => setModal({ kind: 'student-tools' })} className="button-primary inline-flex items-center justify-center gap-2"><FileSpreadsheet size={15} />Impor / Unduh Excel</button></> : <button type="button" onClick={() => openCreate(section)} className="button-primary inline-flex items-center justify-center gap-2"><Plus size={16} />Tambah data</button>}
             </div></div>
           <div className="border-b border-line px-4 py-3 sm:px-5"><AdvancedTableToolbar search={search} onSearch={(v)=>{setSearch(v);setPage(1);}} columns={entityFilterColumns} filterKey={filterKey} onFilterKey={(v)=>{setFilterKey(v);setPage(1);}} filterValue={filterValue} onFilterValue={(v)=>{setFilterValue(v);setPage(1);}} sortKey={sortKey} onSortKey={(v)=>{setSortKey(v);setPage(1);}} sortDirection={sortDirection} onSortDirection={(v)=>{setSortDirection(v);setPage(1);}} onReset={()=>{setSearch('');setFilterKey('');setFilterValue('');setSortKey('');setSortDirection('asc');setPage(1);}} /></div>
           <div className="w-full max-w-full overflow-x-auto" role="region" aria-label="Daftar data administrasi" tabIndex={0}>
-            <table className="mobile-card-table mobile-card-table-admin-entity w-full min-w-[720px] table-auto text-left">
-              <thead className="bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+            <table className="-admin-entity w-full min-w-[720px] table-auto text-left">
+              <thead className="bg-slate-50 text-xs font-bold uppercase tracking-wider text-slate-400">
                 <tr>
                   {ENTITY_CONFIG[section].columns.map((column) => (
                     <th key={column} className="px-4 py-3">{columnLabel(column)}</th>
@@ -1742,7 +1742,7 @@ export default function AdminPage() {
                     ))}
                     <td data-label="Aksi" className="whitespace-nowrap px-4 py-3 align-middle">
                       <div className="flex justify-end gap-1">
-                        {section === 'Kelas' && record.homeroomTeacherId && <button type="button" onClick={() => openHomeroomProfile(record)} title={'Kelola NIP/NUPTK wali kelas ' + (lookups.teachers[record.homeroomTeacherId] || '')} aria-label="Kelola NIP/NUPTK wali kelas" className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-brand-100 px-2 text-[11px] font-semibold text-brand-700 transition hover:bg-brand-50"><UserRound size={14}/>NIP/NUPTK</button>}
+                        {section === 'Kelas' && record.homeroomTeacherId && <button type="button" onClick={() => openHomeroomProfile(record)} title={'Kelola NIP/NUPTK wali kelas ' + (lookups.teachers[record.homeroomTeacherId] || '')} aria-label="Kelola NIP/NUPTK wali kelas" className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-brand-100 px-2 text-xs font-semibold text-brand-700 transition hover:bg-brand-50"><UserRound size={14}/>NIP/NUPTK</button>}
                         <button type="button" onClick={() => openEdit(section, record)} title="Edit" className="icon-button"><Pencil size={15} /></button>
                         <button type="button" onClick={() => deleteEntity(section, record)} title="Hapus" className="icon-button text-slate-400 hover:bg-red-50 hover:text-red-600"><Trash2 size={15} /></button>
                       </div>
@@ -1759,9 +1759,9 @@ export default function AdminPage() {
       )}
 
       {section === 'lock' && (
-        <section className="max-w-3xl rounded-2xl border border-line bg-white p-5 shadow-sm sm:p-6">
-          <div className="flex items-start gap-3"><div className={`rounded-2xl p-3 ${completeness?.locked ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700'}`}>{completeness?.locked ? <Lock size={20} /> : <Unlock size={20} />}</div><div><h2 className="text-sm font-semibold text-ink">Status input nilai</h2><p className="mt-1 text-xs leading-5 text-muted">Status ini diperiksa oleh server. Saat semester dikunci, Formatif dan Capaian Kompetensi dibatasi; Sumatif, ASTS, dan ASAS tetap mengikuti aturan pengisian yang berlaku.</p></div></div>
-          <div className="mt-6 grid gap-3 rounded-2xl bg-canvas p-4 sm:grid-cols-2"><div><p className="text-[10px] font-bold uppercase tracking-wider text-muted">Tahun ajaran</p><p className="mt-1 text-lg font-semibold text-ink">{activeYear}</p></div><div><p className="text-[10px] font-bold uppercase tracking-wider text-muted">Semester</p><p className="mt-1 text-lg font-semibold text-ink">{activeSemester === 'GANJIL' ? 'Ganjil' : 'Genap'}</p></div></div>
+        <section className="max-w-3xl rounded-xl border border-line bg-white p-5 shadow-sm sm:p-6">
+          <div className="flex items-start gap-3"><div className={`rounded-xl p-3 ${completeness?.locked ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700'}`}>{completeness?.locked ? <Lock size={20} /> : <Unlock size={20} />}</div><div><h2 className="text-sm font-semibold text-ink">Status input nilai</h2><p className="mt-1 text-xs leading-5 text-muted">Status ini diperiksa oleh server. Saat semester dikunci, Formatif dan Capaian Kompetensi dibatasi; Sumatif, ASTS, dan ASAS tetap mengikuti aturan pengisian yang berlaku.</p></div></div>
+          <div className="mt-6 grid gap-3 rounded-xl bg-canvas p-4 sm:grid-cols-2"><div><p className="text-xs font-bold uppercase tracking-wider text-muted">Tahun ajaran</p><p className="mt-1 text-lg font-semibold text-ink">{activeYear}</p></div><div><p className="text-xs font-bold uppercase tracking-wider text-muted">Semester</p><p className="mt-1 text-lg font-semibold text-ink">{activeSemester === 'GANJIL' ? 'Ganjil' : 'Genap'}</p></div></div>
           <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><p className="text-sm font-semibold text-ink">{completeness?.locked ? 'Semester sedang dikunci' : 'Input nilai masih terbuka'}</p><p className="mt-1 text-xs text-muted">{completeness?.locked ? 'Formatif dan Capaian Kompetensi terkunci. Sumatif, ASTS, dan ASAS tetap dapat diisi; finalisasi baru mengikuti aturan periode.' : 'Guru dapat menyimpan draft dan finalisasi nilai.'}</p></div><button type="button" disabled={busy || !completeness} title={!completeness ? 'Status kelengkapan semester belum tersedia.' : busy ? 'Perubahan status semester sedang diproses.' : completeness?.locked ? 'Buka kunci input nilai untuk semester aktif.' : 'Kunci input nilai untuk semester aktif.'} onClick={toggleSemesterLock} className={completeness?.locked ? 'button-secondary inline-flex items-center justify-center gap-2' : 'button-primary inline-flex items-center justify-center gap-2'}>{completeness?.locked ? <Lock size={16} /> : <Unlock size={16} />}{busy ? 'Memproses…' : completeness?.locked ? 'Buka kunci semester' : 'Kunci semester'}</button></div>
           <div className="mt-5 rounded-xl border border-amber-100 bg-amber-50/70 p-3 text-xs leading-5 text-amber-800"><ShieldCheck size={15} className="mr-1 inline-block" />Penguncian diterapkan oleh server pada endpoint penilaian. Perubahan status tercatat pada log aktivitas.</div>
         </section>
@@ -1800,7 +1800,7 @@ export default function AdminPage() {
                       <span className="form-label">{modal.idType || 'NIP'}</span>
                       <input className="field-control form-control" value={modal.idNumber || ''} maxLength={30} disabled={busy} placeholder="Masukkan nomor identitas" onChange={(event) => setModal((current) => ({ ...current, idNumber: event.target.value }))}/>
                     </label>
-                    <p className="rounded-lg bg-brand-50 px-3 py-2 text-[11px] leading-5 text-brand-800">Data lama tetap digunakan. Simpan akan memperbarui profil guru yang sama dan otomatis berlaku pada semua kelas yang menggunakan akun wali kelas ini.</p>
+                    <p className="rounded-lg bg-brand-50 px-3 py-2 text-xs leading-5 text-brand-800">Data lama tetap digunakan. Simpan akan memperbarui profil guru yang sama dan otomatis berlaku pada semua kelas yang menggunakan akun wali kelas ini.</p>
                   </>
                 )}
               </div>
