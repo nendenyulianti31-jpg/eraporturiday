@@ -2617,6 +2617,45 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 
 
+/* Dashboard layout: content gets the flexible track; calendar stays in a fixed right rail. */
+.siakad-dashboard-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+  width: 100%;
+  min-width: 0;
+}
+.siakad-dashboard-content,
+.siakad-dashboard-calendar {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+@media (min-width: 1024px) {
+  .siakad-dashboard-layout {
+    grid-template-columns: minmax(0, 1fr) 230px;
+    column-gap: 24px;
+    row-gap: 0;
+  }
+  .siakad-dashboard-content {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .siakad-dashboard-calendar {
+    grid-column: 2;
+    grid-row: 1;
+  }
+}
+@media (max-width: 1023px) {
+  .siakad-dashboard-calendar {
+    grid-row: 1;
+  }
+  .siakad-dashboard-content {
+    grid-row: 2;
+  }
+}
+
 /* Flexible page content: keep grid tracks shrinkable and tables inside their own scroll area. */
 .siakad-reference-main :where(.grid > *) {
   min-width: 0;
