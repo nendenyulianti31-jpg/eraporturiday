@@ -38,6 +38,83 @@ function createGenericWriteGuard() {
 const buildDecision = createDecisionBuilder();
 const guardGenericWrite = createGenericWriteGuard();
 
+function createDecisionEndpointHarness(initialRecords, options = {}) {
+  const records = initialRecords.map((record) => ({
+    recordId: 'bendahara.finance::' + record.id,
+    moduleKey: 'bendahara.finance',
+    payloadJson: JSON.stringify(record),
+    createdAt: '2026-12-28T00:00:00.000Z',
+    createdBy: 'seed',
+    updatedAt: '2026-12-28T00:00:00.000Z',
+    updatedBy: 'seed'
+  }));
+  let writeCount = 0;
+  let flushCount = 0;
+  let idCount = 0;
+  let logCount = 0;
+
+  const getRows = (sheetName) => sheetName === 'DataSIAKAD'
+    ? records.map((row, index) => ({ ...row, _rowNumber: index + 2 }))
+    : [];
+  const writeRecord = (sheetName, rowNumber, record) => {
+    assert.equal(sheetName, 'DataSIAKAD');
+    writeCount += 1;
+    if (options.failWriteAt === writeCount) throw new Error('Simulated write failure');
+    const index = rowNumber - 2;
+    assert.ok(records[index], 'row must exist when writing');
+    records[index] = { ...record };
+  };
+  const appendRecords = (sheetName, newRecords) => {
+    assert.equal(sheetName, 'DataSIAKAD');
+    newRecords.forEach((record) => records.push({ ...record }));
+    if (options.failAfterReceiptAppend) throw new Error('Simulated append response failure');
+  };
+  const deleteRecord = (sheetName, rowNumber) => {
+    assert.equal(sheetName, 'DataSIAKAD');
+    records.splice(rowNumber - 2, 1);
+  };
+  const endpoint = new Function(
+    'requireRole_', 'requiredString_', 'withWriteLock_', 'getRows_',
+    'parseSIAKADPayload_', 'apiError_', 'nowIso_', 'makeId_',
+    'buildBendaharaPaymentDecision_', 'writeRecord_', 'appendRecords_',
+    'deleteRecord_', 'addLog_', 'SpreadsheetApp',
+    extractFunction('decideBendaharaPayment_') + '; return decideBendaharaPayment_;'
+  )(
+    (user, allowed) => {
+      if (!(user.roles || []).some((role) => allowed.includes(role))) {
+        throw apiError('FORBIDDEN', 'Role tidak diizinkan.');
+      }
+    },
+    (value, label) => {
+      const text = String(value || '').trim();
+      if (!text) throw apiError('VALIDATION_ERROR', label + ' wajib diisi.');
+      return text;
+    },
+    (callback) => callback(),
+    getRows,
+    (row) => JSON.parse(row.payloadJson || '{}'),
+    apiError,
+    () => '2026-12-29T01:00:00.000Z',
+    () => 'id-' + (++idCount),
+    buildDecision,
+    writeRecord,
+    appendRecords,
+    deleteRecord,
+    () => { logCount += 1; },
+    { flush: () => { flushCount += 1; } }
+  );
+
+  return {
+    decide: (data, user = { userId: 'bendahara-1', roles: ['BENDAHARA'] }) => endpoint(data, user),
+    records,
+    get state() { return { writeCount, flushCount, logCount }; }
+  };
+}
+
+function readHarnessRecords(harness) {
+  return harness.records.map((row) => JSON.parse(row.payloadJson));
+}
+
 function samplePayment(overrides = {}) {
   return {
     id: 'BYR-1', recordType: 'payment', status: 'Menunggu Verifikasi',
@@ -153,6 +230,70 @@ test('payment decision endpoint checks role, reads current rows under ScriptLock
   assert.match(endpoint, /TRANSACTION_ROLLBACK_FAILED/);
   assert.match(endpoint, /TRANSACTION_FAILED/);
   assert.match(backend, /case 'bendahara\.payment\.decide'/);
+});
+
+
+test('decision endpoint commits payment, tagihan, and receipt together under one action', () => {
+  const harness = createDecisionEndpointHarness([samplePayment(), sampleBill()]);
+  const result = harness.decide({ paymentId: 'BYR-1', approved: true });
+
+  assert.equal(result.payment.status, 'Terverifikasi');
+  assert.equal(result.bill.paidAmount, 600000);
+  assert.equal(result.receipt.paymentId, 'BYR-1');
+  const persisted = readHarnessRecords(harness);
+  assert.equal(persisted.find((item) => item.id === 'BYR-1').status, 'Terverifikasi');
+  assert.equal(persisted.find((item) => item.id === 'TAG-1').paidAmount, 600000);
+  assert.equal(persisted.filter((item) => item.recordType === 'receipt').length, 1);
+});
+
+test('decision endpoint rejects a second decision for the same payment', () => {
+  const harness = createDecisionEndpointHarness([samplePayment(), sampleBill()]);
+  harness.decide({ paymentId: 'BYR-1', approved: true });
+  assert.throws(
+    () => harness.decide({ paymentId: 'BYR-1', approved: true }),
+    (error) => error.code === 'CONFLICT'
+  );
+  assert.equal(readHarnessRecords(harness).filter((item) => item.recordType === 'receipt').length, 1);
+});
+
+test('decision endpoint rolls back payment and bill if the bill write fails', () => {
+  const harness = createDecisionEndpointHarness([samplePayment(), sampleBill()], { failWriteAt: 2 });
+  assert.throws(
+    () => harness.decide({ paymentId: 'BYR-1', approved: true }),
+    (error) => error.code === 'TRANSACTION_FAILED'
+  );
+  const persisted = readHarnessRecords(harness);
+  assert.equal(persisted.find((item) => item.id === 'BYR-1').status, 'Menunggu Verifikasi');
+  assert.equal(persisted.find((item) => item.id === 'TAG-1').paidAmount, 200000);
+  assert.equal(persisted.filter((item) => item.recordType === 'receipt').length, 0);
+});
+
+test('decision endpoint removes a partially appended receipt and restores rows on append failure', () => {
+  const harness = createDecisionEndpointHarness([samplePayment(), sampleBill()], { failAfterReceiptAppend: true });
+  assert.throws(
+    () => harness.decide({ paymentId: 'BYR-1', approved: true }),
+    (error) => error.code === 'TRANSACTION_FAILED'
+  );
+  const persisted = readHarnessRecords(harness);
+  assert.equal(persisted.find((item) => item.id === 'BYR-1').status, 'Menunggu Verifikasi');
+  assert.equal(persisted.find((item) => item.id === 'TAG-1').paidAmount, 200000);
+  assert.equal(persisted.filter((item) => item.recordType === 'receipt').length, 0);
+});
+
+test('decision endpoint denies other roles and rejection does not issue a receipt', () => {
+  const denied = createDecisionEndpointHarness([samplePayment(), sampleBill()]);
+  assert.throws(
+    () => denied.decide({ paymentId: 'BYR-1', approved: false, decisionNote: 'Tidak sesuai' },
+      { userId: 'teacher-1', roles: ['GURU_MAPEL'] }),
+    (error) => error.code === 'FORBIDDEN'
+  );
+
+  const rejected = createDecisionEndpointHarness([samplePayment(), sampleBill()]);
+  rejected.decide({ paymentId: 'BYR-1', approved: false, decisionNote: 'Bukti tidak sesuai' });
+  const persisted = readHarnessRecords(rejected);
+  assert.equal(persisted.find((item) => item.id === 'BYR-1').status, 'Ditolak');
+  assert.equal(persisted.find((item) => item.id === 'TAG-1').paidAmount, 200000);
+  assert.equal(persisted.filter((item) => item.recordType === 'receipt').length, 0);
 });
 
 test('frontend routes approval and rejection through the backend decision action', () => {
