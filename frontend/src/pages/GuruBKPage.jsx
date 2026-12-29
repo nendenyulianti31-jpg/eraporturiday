@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useAuth } from '../AuthContext.jsx';
 import { useSheetCollection } from '../utils/useSheetCollection.js';
 import { useSearchParams } from 'react-router-dom';
@@ -112,6 +112,8 @@ export default function GuruBKPage() {
   const [modal, setModal] = useState(null);
   const [editingId, setEditingId] = useState(null);
   const [notice, setNotice] = useState('');
+  const warningSendLocks = useRef(new Set());
+  const [sendingWarningIds, setSendingWarningIds] = useState([]);
 
 
 
@@ -330,10 +332,20 @@ export default function GuruBKPage() {
   }
 
   async function sendWarningForApproval(id) {
-    const next = warnings.map((item) => item.id === id ? { ...item, status: 'Menunggu Persetujuan Waka Kesiswaan' } : item);
-    const result = await setWarnings(next);
-    if (!result?.ok) return;
-    notify('Rekomendasi dikirim ke sistem untuk ditinjau Waka Kesiswaan. Surat resmi tetap diterbitkan Kepala TU.');
+    if (warningSendLocks.current.has(id)) return;
+    warningSendLocks.current.add(id);
+    setSendingWarningIds((current) => [...current, id]);
+    try {
+      const next = warnings.map((item) => item.id === id ? { ...item, status: 'Menunggu Persetujuan Waka Kesiswaan' } : item);
+      const result = await setWarnings(next);
+      if (!result?.ok) return;
+      notify('Rekomendasi dikirim ke sistem untuk ditinjau Waka Kesiswaan. Surat resmi tetap diterbitkan Kepala TU.');
+    } catch (error) {
+      notify(error?.message || 'Rekomendasi gagal dikirim. Silakan coba kembali.');
+    } finally {
+      warningSendLocks.current.delete(id);
+      setSendingWarningIds((current) => current.filter((itemId) => itemId !== id));
+    }
   }
 
   function renderWarnings() {
@@ -346,7 +358,7 @@ export default function GuruBKPage() {
         {tools('Cari nomor rekomendasi, nama siswa, NIS, atau alasan...', ['Draft', 'Menunggu Persetujuan Waka Kesiswaan', 'Disetujui', 'Disampaikan', 'Dibatalkan'])}
         <DataTable label="Tabel rekomendasi peringatan" minWidth="1150px">
           <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr><th className="px-3 py-3">No.</th><th className="px-3 py-3">Nomor Rekomendasi</th><th className="px-3 py-3">Tanggal</th><th className="px-3 py-3">Peserta Didik</th><th className="px-3 py-3">NIS / Kelas</th><th className="px-3 py-3">Jenis</th><th className="px-3 py-3">Dasar Rekomendasi</th><th className="px-3 py-3">Status</th><th className="px-3 py-3">Aksi</th></tr></thead>
-          <tbody className="divide-y divide-line">{filteredWarnings.map((item,index)=><tr key={item.id} className="align-top hover:bg-slate-50/70"><td className="px-3 py-3 text-muted">{index+1}</td><td className="px-3 py-3 font-semibold text-ink">{item.letterNo}</td><td className="px-3 py-3 whitespace-nowrap">{dateLabel(item.date)}</td><td className="px-3 py-3">{item.student}</td><td className="px-3 py-3">{item.nis}<span className="block text-[10px] text-muted">{item.className}</span></td><td className="px-3 py-3">{item.level}</td><td className="max-w-[200px] whitespace-normal px-3 py-3">{item.reason}</td><td className="px-3 py-3"><Status value={item.status}/></td><td className="px-3 py-3 whitespace-nowrap"><button type="button" onClick={() => openEdit('warning',item)} className="font-semibold text-brand-700 hover:underline">Edit</button>{item.status === 'Draft' && <button type="button" onClick={() => sendWarningForApproval(item.id)} className="ml-3 font-semibold text-emerald-700 hover:underline">Kirim persetujuan</button>}</td></tr>)}{!filteredWarnings.length&&<EmptyRow colSpan={9}>Rekomendasi peringatan tidak ditemukan.</EmptyRow>}</tbody>
+          <tbody className="divide-y divide-line">{filteredWarnings.map((item,index)=><tr key={item.id} className="align-top hover:bg-slate-50/70"><td className="px-3 py-3 text-muted">{index+1}</td><td className="px-3 py-3 font-semibold text-ink">{item.letterNo}</td><td className="px-3 py-3 whitespace-nowrap">{dateLabel(item.date)}</td><td className="px-3 py-3">{item.student}</td><td className="px-3 py-3">{item.nis}<span className="block text-[10px] text-muted">{item.className}</span></td><td className="px-3 py-3">{item.level}</td><td className="max-w-[200px] whitespace-normal px-3 py-3">{item.reason}</td><td className="px-3 py-3"><Status value={item.status}/></td><td className="px-3 py-3 whitespace-nowrap"><button type="button" onClick={() => openEdit('warning',item)} className="font-semibold text-brand-700 hover:underline">Edit</button>{item.status === 'Draft' && <button type="button" disabled={sendingWarningIds.includes(item.id)} onClick={() => sendWarningForApproval(item.id)} className="ml-3 font-semibold text-emerald-700 hover:underline disabled:cursor-not-allowed disabled:opacity-50">{sendingWarningIds.includes(item.id) ? 'Mengirim…' : 'Kirim persetujuan'}</button>}</td></tr>)}{!filteredWarnings.length&&<EmptyRow colSpan={9}>Rekomendasi peringatan tidak ditemukan.</EmptyRow>}</tbody>
         </DataTable>
       </div>
     );
