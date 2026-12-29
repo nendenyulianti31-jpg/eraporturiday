@@ -99,8 +99,8 @@ export default function AttendanceMonitoringPage() {
   const isHomeroom = roles.includes('WALI_KELAS');
   const isHubin = roles.includes('WAKASEK_HUBIN');
   const canReadAttendanceAudit = !isAdmin && roles.some((role) => ['STAF_TU', 'KEPALA_TU', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'KEPALA_SEKOLAH'].includes(role));
-  const { items: events, setItems: setEvents, refresh: refreshEvents, error: eventsError } = useSheetCollection('presensi.records', token);
-  const { items: requests, refresh: refreshRequests, error: requestsError } = useSheetCollection('presensi.requests', token);
+  const { items: events, setItems: setEvents, refresh: refreshEvents, error: eventsError } = useSheetCollection('presensi.records', token, !isAdmin);
+  const { items: requests, refresh: refreshRequests, error: requestsError } = useSheetCollection('presensi.requests', token, !isAdmin);
   const { items: audit, refresh: refreshAudit, error: auditError } = useSheetCollection('presensi.audit', token, canReadAttendanceAudit);
   const store = { events, requests, audit };
   const [date, setDate] = useState(localDateValue());
@@ -131,7 +131,8 @@ export default function AttendanceMonitoringPage() {
       .join(' ').toLowerCase().includes(query.toLowerCase())
   ), [dayEvents, query]);
   const visibleRequests = useMemo(() => store.requests.filter((item) => {
-    if (!isAdmin && (isPrincipal || isKurikulum)) return true;
+    if (isAdmin) return false;
+    if (isPrincipal || isKurikulum) return true;
     const belongsToKesiswaan = isKesiswaan && item.personType === 'SISWA' && item.type !== 'Verifikasi PKL';
     const belongsToHubin = isHubin && item.type === 'Verifikasi PKL';
     const belongsToHomeroom = isHomeroom;
