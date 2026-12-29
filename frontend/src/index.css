@@ -2620,6 +2620,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 /* Dashboard layout: content gets the flexible track; calendar stays in a fixed right rail. */
 .siakad-dashboard-layout {
   display: flex !important;
+  direction: ltr !important;
   flex-direction: row !important;
   align-items: flex-start;
   gap: 24px;
