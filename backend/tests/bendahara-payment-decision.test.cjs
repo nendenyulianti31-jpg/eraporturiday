@@ -23,9 +23,17 @@ function apiError(code, message) {
   return Object.assign(new Error(message), { code });
 }
 
+function createPaymentIdentityValidator() {
+  return new Function('apiError_', extractFunction('assertBendaharaPaymentMatchesBill_') +
+    '; return assertBendaharaPaymentMatchesBill_;')(apiError);
+}
+
+const assertPaymentMatchesBill = createPaymentIdentityValidator();
+
 function createDecisionBuilder() {
-  return new Function('apiError_', extractFunction('buildBendaharaPaymentDecision_') +
-    '; return buildBendaharaPaymentDecision_;')(apiError);
+  return new Function('apiError_', 'assertBendaharaPaymentMatchesBill_',
+    extractFunction('buildBendaharaPaymentDecision_') +
+    '; return buildBendaharaPaymentDecision_;')(apiError, assertPaymentMatchesBill);
 }
 
 function createGenericWriteGuard() {
@@ -128,6 +136,7 @@ function samplePayment(overrides = {}) {
 function sampleBill(overrides = {}) {
   return {
     id: 'TAG-1', recordType: 'bill', student: 'Siswa A', nis: '1001',
+    className: 'X-RPL.1', item: 'SPP',
     amount: 1000000, paidAmount: 200000, ...overrides
   };
 }
@@ -148,6 +157,31 @@ test('approval updates payment, adds exact amount to bill, and prepares linked r
   assert.equal(result.receipt.billId, bill.id);
   assert.equal(result.receipt.amount, payment.amount);
   assert.equal(result.receipt.recordType, 'receipt');
+});
+
+test('approval rejects payment when the linked bill belongs to another student or class', () => {
+  assert.throws(
+    () => buildDecision(samplePayment({ nis: '9009' }), sampleBill(), true,
+      '', { userId: 'bendahara-1' }, '2026-12-29T01:00:00.000Z', 'KWT-1'),
+    (error) => error.code === 'DATA_INCONSISTENT'
+  );
+  assert.throws(
+    () => buildDecision(samplePayment({ student: 'Siswa B' }), sampleBill(), true,
+      '', { userId: 'bendahara-1' }, '2026-12-29T01:00:00.000Z', 'KWT-1'),
+    (error) => error.code === 'DATA_INCONSISTENT'
+  );
+  assert.throws(
+    () => buildDecision(samplePayment({ className: 'XI-RPL.1' }), sampleBill(), true,
+      '', { userId: 'bendahara-1' }, '2026-12-29T01:00:00.000Z', 'KWT-1'),
+    (error) => error.code === 'DATA_INCONSISTENT'
+  );
+});
+
+test('generic finance payment creation checks linked bill and identity before persistence', () => {
+  const save = extractFunction('saveSIAKADRecord_');
+  assert.match(save, /matchingBills\.length > 1/);
+  assert.match(save, /matchingBills\.length\)/);
+  assert.match(save, /assertBendaharaPaymentMatchesBill_\(record, matchingBills\[0\]\)/);
 });
 
 test('approval rejects an amount above the latest remaining balance', () => {
