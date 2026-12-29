@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { BookOpen, Check, Plus, RefreshCw, Save, Search, Trash2, Users, X } from 'lucide-react';
 import { api } from '../api.js';
 import { useDeleteManager } from '../components/DeleteManager.jsx';
@@ -13,6 +13,7 @@ export default function ElectiveGroupsPage({ token }) {
   const [settings, setSettings] = useState({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const saveLock = useRef(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [query, setQuery] = useState('');
@@ -71,14 +72,20 @@ export default function ElectiveGroupsPage({ token }) {
     setForm((current) => ({ ...current, studentIds: allSelected ? current.studentIds.map(String).filter((id) => !ids.includes(id)) : [...new Set([...current.studentIds.map(String), ...ids])] }));
   }
   async function save(event) {
-    event.preventDefault(); setSaving(true); setError(''); setNotice('');
+    event.preventDefault();
+    if (saveLock.current) return;
+    saveLock.current = true;
+    setSaving(true); setError(''); setNotice('');
     try {
       await api.saveElectiveGroup({ ...form, isActive: true }, token);
       setNotice('Kelompok mapel pilihan berhasil disimpan. Daftar peserta sudah diperbarui.');
       setForm((current) => ({ ...current, groupId: '' }));
       await load();
     } catch (e) { setError(e.message || 'Kelompok belum berhasil disimpan.'); }
-    finally { setSaving(false); }
+    finally {
+      saveLock.current = false;
+      setSaving(false);
+    }
   }
   function remove(group) {
     const previousIndex = groups.findIndex((item) => String(item.groupId) === String(group.groupId));
