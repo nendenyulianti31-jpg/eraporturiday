@@ -188,6 +188,7 @@ test('approval rejects payment when the linked bill belongs to another student o
 test('payment creation validates the linked bill identity and unique transfer reference', () => {
   const bill = sampleBill();
   assert.doesNotThrow(() => assertPaymentCreation(samplePayment(), [bill]));
+  assert.doesNotThrow(() => assertPaymentCreation(samplePayment({ student: 'Siswa   A' }), [bill]));
   assert.throws(
     () => assertPaymentCreation(samplePayment({ nis: '9009' }), [bill]),
     (error) => error.code === 'DATA_INCONSISTENT'
