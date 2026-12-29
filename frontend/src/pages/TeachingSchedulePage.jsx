@@ -38,13 +38,13 @@ export default function TeachingSchedulePage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-50 text-brand-700"><CalendarDays size={19}/></span>
-          <div><h1 className="text-lg font-semibold text-ink">Jadwal KBM</h1><p className="text-xs text-muted">Jadwal aktif sesuai penugasan dan kelas yang menjadi kewenangan akun.</p></div>
+          <div><h1 className="text-xl font-bold tracking-tight text-ink">Jadwal KBM</h1></div>
         </div>
         <button type="button" className="button-secondary min-h-10 gap-2" onClick={load} disabled={loading}><RefreshCw size={14} className={loading ? 'animate-spin' : ''}/>Muat ulang</button>
       </div>
 
       {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
-      <section className="overflow-hidden rounded-2xl border border-line bg-white shadow-card">
+      <section className="overflow-hidden rounded-xl border border-line bg-white shadow-card">
         <div className="flex items-center justify-between border-b border-line px-4 py-3">
           <span className="text-sm font-semibold text-ink">Daftar jadwal</span>
           <span className="text-xs text-muted">{loading ? 'Memuat…' : `${schedules.length} jadwal`}</span>
