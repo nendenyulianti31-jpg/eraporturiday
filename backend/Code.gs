@@ -5046,6 +5046,32 @@ function assertBendaharaFinanceGenericWrite_(record, existing) {
   }
 }
 
+function assertBendaharaPaymentMatchesBill_(payment, bill) {
+  if (!payment || !bill ||
+      String(payment.recordType || '') !== 'payment' ||
+      String(bill.recordType || '') !== 'bill' ||
+      String(payment.billId || '') !== String(bill.id || '')) {
+    throw apiError_('DATA_INCONSISTENT', 'Pembayaran tidak terhubung dengan tagihan yang valid.');
+  }
+
+  const identityFields = [
+    { key: 'nis', label: 'NIS' },
+    { key: 'student', label: 'nama siswa' },
+    { key: 'className', label: 'kelas' },
+    { key: 'item', label: 'jenis tagihan' }
+  ];
+  identityFields.forEach(function (field) {
+    const paymentValue = String(payment[field.key] || '').trim().replace(/\\s+/g, ' ').toLowerCase();
+    const billValue = String(bill[field.key] || '').trim().replace(/\\s+/g, ' ').toLowerCase();
+    if (field.key === 'nis' && Boolean(paymentValue || billValue) && paymentValue !== billValue) {
+      throw apiError_('DATA_INCONSISTENT', 'NIS pembayaran tidak sesuai dengan NIS pada tagihan.');
+    }
+    if (paymentValue && billValue && paymentValue !== billValue) {
+      throw apiError_('DATA_INCONSISTENT', 'Identitas ' + field.label + ' pada pembayaran tidak sesuai dengan tagihan.');
+    }
+  });
+}
+
 function buildBendaharaPaymentDecision_(payment, bill, approved, decisionNote, user, timestamp, receiptId) {
   if (!payment || String(payment.recordType || '') !== 'payment') {
     throw apiError_('VALIDATION_ERROR', 'Catatan pembayaran tidak valid.');
@@ -5074,10 +5100,7 @@ function buildBendaharaPaymentDecision_(payment, bill, approved, decisionNote, u
     return { payment: nextPayment, bill: null, receipt: null };
   }
 
-  if (!bill || String(bill.recordType || '') !== 'bill' ||
-      String(payment.billId || '') !== String(bill.id || '')) {
-    throw apiError_('DATA_INCONSISTENT', 'Tagihan yang terhubung dengan pembayaran tidak ditemukan atau tidak cocok.');
-  }
+  assertBendaharaPaymentMatchesBill_(payment, bill);
   const total = Number(bill.amount);
   const paid = Number(bill.paidAmount || 0);
   if (!Number.isFinite(total) || total <= 0 || !Number.isFinite(paid) || paid < 0 || paid > total + 0.000001) {
@@ -5459,7 +5482,20 @@ function saveSIAKADRecord_(data, user) {
     if (Boolean(existing) !== isExistingAtStart) {
       throw apiError_('CONFLICT', 'Data berubah saat disimpan. Muat ulang data sebelum mencoba kembali.');
     }
-    if (access.key === 'bendahara.finance') assertBendaharaFinanceGenericWrite_(record, existing);
+    if (access.key === 'bendahara.finance') {
+      assertBendaharaFinanceGenericWrite_(record, existing);
+      if (String(record.recordType || '') === 'payment' && !existing) {
+        const matchingBills = getRows_('DataSIAKAD').filter(function (row) {
+          return String(row.moduleKey || '') === 'bendahara.finance';
+        }).map(parseSIAKADPayload_).filter(function (item) {
+          return String(item.recordType || '') === 'bill' &&
+            String(item.id || '') === String(record.billId || '');
+        });
+        if (matchingBills.length > 1) throw apiError_('DATA_INCONSISTENT', 'ID tagihan terduplikasi. Periksa DataSIAKAD.');
+        if (!matchingBills.length) throw apiError_('NOT_FOUND', 'Tagihan untuk pembayaran tidak ditemukan.');
+        assertBendaharaPaymentMatchesBill_(record, matchingBills[0]);
+      }
+    }
     if (existing && access.key === 'hubin.mentorAssignments') {
       const previousAssignment = parseSIAKADPayload_(existing);
       const assignmentIdentityChanged =
