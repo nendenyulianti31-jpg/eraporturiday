@@ -167,6 +167,8 @@ export default function KepalaTUPage() {
   const decisionSaveLock=useRef(false);
   const taskSaveLock=useRef(false);
   const letterSaveLock=useRef(false);
+  const brandingActionLocks=useRef(new Set());
+  const [brandingBusyFields,setBrandingBusyFields]=useState([]);
   const [taskModal,setTaskModal]=useState(false);
   const [taskForm,setTaskForm]=useState({ title:'', assignee:'Staf TU', unit:'Data Master', due:'', priority:'Normal', detail:'' });
   const [letterModal,setLetterModal]=useState(false);
@@ -309,8 +311,14 @@ export default function KepalaTUPage() {
   };
 
   const open=(key)=>{setQuery('');setStatus('Semua');setParams(key?{module:key}:{});};
+  const finishBrandingAction = (field) => {
+    brandingActionLocks.current.delete(field);
+    setBrandingBusyFields((current) => current.filter((item) => item !== field));
+  };
   const saveBrandingAsset = async (field, file) => {
     if (!file) return;
+    if (!['letterhead','principalSignature','schoolStamp'].includes(field)) return;
+    if (brandingActionLocks.current.has(field)) return;
     if (!['image/png','image/jpeg','image/webp'].includes(file.type)) {
       window.alert('Gunakan file gambar PNG, JPG, atau WebP.');
       return;
@@ -319,8 +327,13 @@ export default function KepalaTUPage() {
       window.alert('Ukuran gambar maksimal 600 KB.');
       return;
     }
+    brandingActionLocks.current.add(field);
+    setBrandingBusyFields((current) => [...current, field]);
     const reader = new FileReader();
-    reader.onerror = () => window.alert('Berkas gambar gagal dibaca.');
+    reader.onerror = () => {
+      finishBrandingAction(field);
+      window.alert('Berkas gambar gagal dibaca.');
+    };
     reader.onload = async () => {
       try {
         const previousFileId = letterBranding[field]?.fileId || '';
@@ -328,16 +341,28 @@ export default function KepalaTUPage() {
         setLetterBranding((current) => ({ ...current, [field]: saved }));
       } catch (error) {
         window.alert(error.message || 'Gambar gagal disimpan ke penyimpanan.');
+      } finally {
+        finishBrandingAction(field);
       }
     };
-    reader.readAsDataURL(file);
+    try {
+      reader.readAsDataURL(file);
+    } catch (error) {
+      finishBrandingAction(field);
+      window.alert(error.message || 'Berkas gambar gagal dibaca.');
+    }
   };
   const removeBrandingAsset = async (field) => {
+    if (!['letterhead','principalSignature','schoolStamp'].includes(field) || brandingActionLocks.current.has(field)) return;
+    brandingActionLocks.current.add(field);
+    setBrandingBusyFields((current) => [...current, field]);
     try {
       await api.deleteKepalaTULetterBranding(field, token);
       setLetterBranding((current) => ({ ...current, [field]: null }));
     } catch (error) {
       window.alert(error.message || 'Gambar gagal dihapus dari penyimpanan.');
+    } finally {
+      finishBrandingAction(field);
     }
   };
   const openLetterComposer = () => {
@@ -449,8 +474,9 @@ export default function KepalaTUPage() {
             <div className="text-sm font-semibold text-ink">{label}</div><p className="mt-1 min-h-8 text-[11px] text-muted">{hint}</p>
             {letterBranding[field]?.url?<div className="mt-2 flex min-h-24 items-center justify-center rounded-lg bg-slate-50 p-2"><img src={letterBranding[field].url} alt={label} className="max-h-24 max-w-full object-contain"/></div>:<div className="mt-2 flex min-h-24 items-center justify-center rounded-lg border border-dashed border-slate-300 bg-slate-50 text-xs text-muted">Belum diunggah</div>}
             {letterBranding[field]?.name&&<p className="mt-2 truncate text-[11px] text-muted" title={letterBranding[field].name}>{letterBranding[field].name}</p>}
-            <input type="file" accept="image/png,image/jpeg,image/webp" onChange={(event)=>{saveBrandingAsset(field,event.target.files?.[0]);event.target.value='';}} className="mt-3 block w-full text-xs file:mr-2 file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:font-semibold file:text-brand-700" aria-label={'Unggah '+label}/>
-            {letterBranding[field]?.url&&<button type="button" onClick={()=>removeBrandingAsset(field)} className="mt-2 text-xs font-semibold text-red-600">Hapus gambar</button>}
+            <input type="file" accept="image/png,image/jpeg,image/webp" disabled={brandingBusyFields.includes(field)} onChange={(event)=>{saveBrandingAsset(field,event.target.files?.[0]);event.target.value='';}} className="mt-3 block w-full text-xs file:mr-2 file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:font-semibold file:text-brand-700 disabled:cursor-not-allowed disabled:opacity-50" aria-label={'Unggah '+label} aria-busy={brandingBusyFields.includes(field) || undefined}/>
+            {brandingBusyFields.includes(field)&&<p role="status" className="mt-2 text-xs font-medium text-brand-700">{letterBranding[field]?.url?'Memproses perubahan…':'Mengunggah…'}</p>}
+            {letterBranding[field]?.url&&<button type="button" disabled={brandingBusyFields.includes(field)} onClick={()=>removeBrandingAsset(field)} className="mt-2 text-xs font-semibold text-red-600 disabled:cursor-not-allowed disabled:opacity-50">{brandingBusyFields.includes(field)?'Memproses…':'Hapus gambar'}</button>}
           </div>)}
         </div>
       </section>}
