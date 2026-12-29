@@ -50,7 +50,7 @@ function formatBytes(value) {
 }
 
 function Panel({ children, className = '' }) {
-  return <section className={'rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5 ' + className}>{children}</section>;
+  return <section className={'rounded-xl border border-line bg-white p-4 shadow-card sm:p-5 ' + className}>{children}</section>;
 }
 
 export default function TeacherLearningMaterialsPage() {
@@ -298,7 +298,7 @@ export default function TeacherLearningMaterialsPage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-700">Guru Mapel / Guru Produktif</p>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-ink">Materi &amp; Tugas</h1>
+          <h1 className="mt-1 text-xl font-bold tracking-tight text-ink">Materi &amp; Tugas</h1>
         </div>
         <button ref={createButtonRef} type="button" onClick={openCreateForm} className="button-primary min-h-11 gap-2">
           <Plus size={16}/> Buat Materi / Tugas
@@ -349,7 +349,7 @@ export default function TeacherLearningMaterialsPage() {
           >
             <div className="modal-header">
               <div className="min-w-0">
-                <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-brand-700">
+                <p className="text-xs font-bold uppercase tracking-[0.14em] text-brand-700">
                   {editingId ? 'Perbarui konten kelas' : 'Konten pembelajaran'}
                 </p>
                 <h2 id="learning-item-modal-title" className="mt-1 text-lg font-bold tracking-tight text-ink">
@@ -374,13 +374,13 @@ export default function TeacherLearningMaterialsPage() {
               )}
 
               <div className="rounded-xl border border-blue-100 bg-blue-50/70 p-3">
-                <p className="text-[10px] font-bold uppercase tracking-wide text-blue-800">Dibagikan ke</p>
+                <p className="text-xs font-bold uppercase tracking-wide text-blue-800">Dibagikan ke</p>
                 <p className="mt-1 text-sm font-semibold text-blue-950">
                   {selectedAssignment
                     ? (selectedAssignment.class.className || selectedAssignment.class.name) + ' · ' + (selectedAssignment.subject.subjectName || selectedAssignment.subject.name)
                     : 'Belum ada penugasan aktif'}
                 </p>
-                <p className="mt-1 text-[11px] leading-5 text-blue-800">Konten hanya ditujukan untuk siswa pada kelas penugasan ini.</p>
+                <p className="mt-1 text-xs leading-5 text-blue-800">Konten hanya ditujukan untuk siswa pada kelas penugasan ini.</p>
               </div>
 
               <div className="grid gap-3 sm:grid-cols-2">
@@ -399,7 +399,7 @@ export default function TeacherLearningMaterialsPage() {
                 ) : (
                   <div className="flex flex-col justify-end rounded-xl bg-canvas px-3 py-3">
                     <p className="text-xs font-semibold text-slate-700">Materi pembelajaran</p>
-                    <p className="mt-1 text-[11px] text-muted">Siswa dapat membaca dan mengunduh bahan belajar.</p>
+                    <p className="mt-1 text-xs text-muted">Siswa dapat membaca dan mengunduh bahan belajar.</p>
                   </div>
                 )}
               </div>
@@ -412,7 +412,7 @@ export default function TeacherLearningMaterialsPage() {
               <label className="block">
                 <span className="form-label">{form.type === 'TUGAS' ? 'Petunjuk pengerjaan' : 'Ringkasan materi'} </span>
                 <textarea className="field-control min-h-32 w-full resize-y" rows={5} value={form.description} onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))} placeholder={form.type === 'MATERI' ? 'Tuliskan pokok bahasan, tujuan pembelajaran, atau catatan untuk siswa…' : 'Tuliskan instruksi, langkah pengerjaan, dan ketentuan pengumpulan…'} maxLength={4000}/>
-                <span className="mt-1 block text-right text-[10px] text-muted">{form.description.length}/4000 karakter</span>
+                <span className="mt-1 block text-right text-xs text-muted">{form.description.length}/4000 karakter</span>
               </label>
 
               <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50/70 p-3">
@@ -429,10 +429,10 @@ export default function TeacherLearningMaterialsPage() {
                     <button type="button" onClick={() => setAttachment(null)} className="icon-button h-9 w-9 shrink-0 text-red-600" aria-label="Hapus lampiran"><X size={15}/></button>
                   </div>
                 ) : (
-                  <p className="mt-2 text-center text-[10px] leading-5 text-muted">PDF, Word, gambar, atau TXT · maksimal 1,5 MB per file</p>
+                  <p className="mt-2 text-center text-xs leading-5 text-muted">PDF, Word, gambar, atau TXT · maksimal 1,5 MB per file</p>
                 )}
               </div>
-              <p className="text-[10px] leading-5 text-muted">Formulir ini fleksibel dan dapat digulir. Judul dan petunjuk akan tetap tersimpan saat guru berpindah bagian formulir.</p>
+              <p className="text-xs leading-5 text-muted">Formulir ini fleksibel dan dapat digulir. Judul dan petunjuk akan tetap tersimpan saat guru berpindah bagian formulir.</p>
             </div>
 
             <div className="modal-footer">
@@ -480,7 +480,7 @@ export default function TeacherLearningMaterialsPage() {
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className={'badge ' + (item.type === 'TUGAS' ? 'rz-badge-highlight' : 'rz-badge-outline')}>{item.type === 'TUGAS' ? 'TUGAS' : 'MATERI'}</span>
-                    <span className="text-[11px] text-muted">{item.className} · {item.subjectName}</span>
+                    <span className="text-xs text-muted">{item.className} · {item.subjectName}</span>
                   </div>
                   <h3 className="mt-2 text-sm font-bold text-ink">{item.title}</h3>
                   {item.description && <p className="mt-1 whitespace-pre-wrap text-xs leading-5 text-slate-600">{item.description}</p>}
@@ -488,7 +488,7 @@ export default function TeacherLearningMaterialsPage() {
                   {item.attachment && <a href={item.attachment.dataUrl} download={item.attachment.name} className="mt-3 inline-flex items-center gap-2 text-xs font-semibold text-brand-700 hover:text-brand-900"><Download size={14}/>{item.attachment.name} <span className="font-normal text-muted">({formatBytes(item.attachment.size)})</span></a>}
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
-                  {item.type === 'TUGAS' && <span className="rounded-lg bg-canvas px-2.5 py-1.5 text-[11px] text-muted">{countSubmissions(item.id)} jawaban</span>}
+                  {item.type === 'TUGAS' && <span className="rounded-lg bg-canvas px-2.5 py-1.5 text-xs text-muted">{countSubmissions(item.id)} jawaban</span>}
                   <button type="button" onClick={() => beginEdit(item)} className="rounded-lg border border-line p-2 text-slate-600 hover:bg-canvas" title="Edit"><Pencil size={15}/></button>
                   <button type="button" onClick={() => handleDelete(item)} disabled={deletingIds.includes(String(item.id))} className="rounded-lg border border-line p-2 text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50" title="Hapus" aria-label={deletingIds.includes(String(item.id)) ? 'Menghapus materi atau tugas' : 'Hapus'}>{deletingIds.includes(String(item.id)) ? <LoaderCircle size={15} className="animate-spin"/> : <Trash2 size={15}/>}</button>
                 </div>
@@ -501,7 +501,7 @@ export default function TeacherLearningMaterialsPage() {
                       <div key={submission.id} className="rounded-xl bg-canvas p-3">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <p className="text-xs font-semibold text-ink">{submission.studentName || submission.username || 'Siswa'}</p>
-                          <p className="text-[10px] text-muted">{new Date(submission.submittedAt).toLocaleString('id-ID')}</p>
+                          <p className="text-xs text-muted">{new Date(submission.submittedAt).toLocaleString('id-ID')}</p>
                         </div>
                         <p className="mt-1 whitespace-pre-wrap text-xs leading-5 text-slate-600">{submission.answer || 'Tidak ada teks jawaban.'}</p>
                       </div>
