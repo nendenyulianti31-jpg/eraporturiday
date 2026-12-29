@@ -114,7 +114,7 @@ function Field({ label, children }) {
 }
 
 function SummaryCard({ label, value, helper, icon: Icon }) {
-  return <div className="rz-kpi-card rounded-xl border border-line bg-white p-3"><div className="flex items-center justify-between gap-2"><span className="rz-kpi-label text-[11px] text-muted">{label}</span><Icon size={16} className="rz-kpi-icon text-brand-700"/></div><p className="rz-kpi-num mt-2 text-xl font-bold tabular-nums text-ink">{value}</p><p className="rz-card-sub mt-1 text-[10px] text-muted">{helper}</p></div>;
+  return <div className="rz-kpi-card rounded-xl border border-line bg-white p-3"><div className="flex items-center justify-between gap-2"><span className="rz-kpi-label text-xs text-muted">{label}</span><Icon size={16} className="rz-kpi-icon text-brand-700"/></div><p className="rz-kpi-num mt-2 text-xl font-bold tabular-nums text-ink">{value}</p><p className="rz-card-sub mt-1 text-xs text-muted">{helper}</p></div>;
 }
 
 export default function HomeroomModulePage({ section = 'absensi' }) {
@@ -356,15 +356,15 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
     ? term.academicYear + ' · ' + (String(term.semester).toUpperCase() === 'GENAP' ? 'Genap' : 'Ganjil')
     : 'Periode aktif';
 
-  if (loadingInitial) return <div className="space-y-4"><div className="rounded-2xl border border-line bg-white p-5"><div className="skeleton-shimmer h-3 w-32 rounded"/><div className="skeleton-shimmer mt-3 h-6 w-48 rounded"/><div className="skeleton-shimmer mt-2 h-3 w-64 max-w-full rounded"/></div><TableSkeleton rows={7} columns={section === 'p5' ? 8 : 6}/></div>;
+  if (loadingInitial) return <div className="space-y-4"><div className="rounded-xl border border-line bg-white p-5"><div className="skeleton-shimmer h-3 w-32 rounded"/><div className="skeleton-shimmer mt-3 h-6 w-48 rounded"/><div className="skeleton-shimmer mt-2 h-3 w-64 max-w-full rounded"/></div><TableSkeleton rows={7} columns={section === 'p5' ? 8 : 6}/></div>;
 
   return (
     <div className="space-y-5">
       <div className="flex flex-col gap-3 xl:flex-row xl:items-end xl:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">{config.title}</h1>
+          <h1 className="text-xl font-semibold tracking-tight text-ink sm:text-[22px]">{config.title}</h1>
         </div>
-        <span className="rounded-full border border-line bg-white px-3 py-2 text-[11px] text-muted">{termLabel}</span>
+        <span className="rounded-full border border-line bg-white px-3 py-2 text-xs text-muted">{termLabel}</span>
       </div>
 
       {error && <ErrorState title="Data atau perubahan belum berhasil" message={error} description="Periksa koneksi dan isian. Data tabel yang sudah pernah tampil tetap dipertahankan saat jaringan terputus."/>}
@@ -373,7 +373,7 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
       {classes.length === 0 ? (
         <EmptyState icon={Users} title="Belum ada kelas tanggung jawab" description="Langkah berikutnya: hubungi Admin agar akun Anda ditetapkan sebagai Wali Kelas pada menu Kelas & Wali."/>
       ) : <>
-        <section className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
+        <section className="rounded-xl border border-line bg-white p-4 shadow-card sm:p-5">
           <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto] md:items-end">
             <Field label="Pilih kelas yang dikelola">
               <select className="field-control form-select" value={classId} onChange={(event) => setClassId(event.target.value)}>
@@ -391,13 +391,13 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
         ) : students.length === 0 ? (
           <EmptyState icon={Users} title="Belum ada siswa aktif pada kelas ini" description="Langkah berikutnya: periksa menu Siswa di Admin dan pastikan peserta didik pada kelas ini berstatus aktif."/>
         ) : section === 'absensi' ? (
-          <section className="overflow-hidden rounded-2xl border border-line bg-white shadow-card">
+          <section className="overflow-hidden rounded-xl border border-line bg-white shadow-card">
             <div className="flex flex-col gap-2 border-b border-line p-4 sm:flex-row sm:items-center sm:justify-between">
-              <div><h2 className="text-sm font-semibold text-ink">Tabel absensi siswa</h2><p className="mt-1 text-[11px] text-muted">Ubah angka langsung pada baris siswa, kemudian tekan Simpan pada baris yang sama.</p></div>
+              <div><h2 className="text-sm font-semibold text-ink">Tabel absensi siswa</h2><p className="mt-1 text-xs text-muted">Ubah angka langsung pada baris siswa, kemudian tekan Simpan pada baris yang sama.</p></div>
               <div className="relative w-full sm:max-w-xs"><Search size={15} className="pointer-events-none absolute left-3 top-3.5 text-slate-400"/><input className="field-control pl-9" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Cari nama siswa atau NIS…"/></div>
             </div>
             <div className="overflow-x-auto">
-              <table className="mobile-card-table mobile-card-table-attendance w-full min-w-[850px] border-collapse text-left text-xs">
+              <table className="w-full min-w-[850px] border-collapse text-left text-xs">
                 <thead className="bg-slate-50 text-muted"><tr><th className="px-3 py-3 text-center font-semibold">No.</th><th className="px-3 py-3 font-semibold">Nama siswa</th><th className="px-3 py-3 font-semibold">NIS</th><th className="px-3 py-3 text-center font-semibold">Sakit</th><th className="px-3 py-3 text-center font-semibold">Izin</th><th className="px-3 py-3 text-center font-semibold">Tanpa keterangan</th><th className="px-3 py-3 text-center font-semibold">Total</th><th className="px-3 py-3 text-right font-semibold">Aksi</th></tr></thead>
                 <tbody>
                   {filteredStudents.map((student, index) => {
@@ -414,7 +414,7 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
                       <td data-label="Total" className="px-3 py-2.5 text-center font-semibold tabular-nums text-ink">{total}</td>
                       <td data-label="Aksi" className="px-3 py-2.5 text-right"><button type="button" disabled={locked || saving} title={locked ? 'Semester sedang dikunci oleh Admin. Minta Admin membuka kunci sebelum mengubah absensi.' : saving ? 'Absensi sedang disimpan.' : 'Simpan absensi siswa ini'} onClick={() => saveRow('attendance:' + id, async () => {
                         await api.homeroomAttendanceSave({ studentId: id, classId, ...term, sakitDays: Number(draft.sakitDays), izinDays: Number(draft.izinDays), alphaDays: Number(draft.alphaDays) }, token);
-                      }, 'Absensi ' + student.fullName + ' berhasil disimpan.', id, () => setAttendanceDrafts((current) => { const next = { ...current }; delete next[id]; return next; }))} className="button-primary min-h-9 px-3 text-[11px]"><Save size={13} className="mr-1 inline"/>{saving ? 'Menyimpan…' : 'Simpan'}</button></td>
+                      }, 'Absensi ' + student.fullName + ' berhasil disimpan.', id, () => setAttendanceDrafts((current) => { const next = { ...current }; delete next[id]; return next; }))} className="button-primary min-h-9 px-3 text-xs"><Save size={13} className="mr-1 inline"/>{saving ? 'Menyimpan…' : 'Simpan'}</button></td>
                     </tr>;
                   })}
                 </tbody>
@@ -423,31 +423,31 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
           </section>
         ) : section === 'p5' ? (
           <div className="space-y-4">
-            <section className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
+            <section className="rounded-xl border border-line bg-white p-4 shadow-card sm:p-5">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                <div><p className="text-[10px] font-bold uppercase tracking-[0.13em] text-brand-700">Tema bersama</p><h2 className="mt-1 text-sm font-semibold text-ink">Tema kokurikuler untuk seluruh siswa</h2><p className="mt-1 text-[11px] leading-5 text-muted">Boleh lebih dari satu tema. Setiap tema akan dibuatkan penilaian terpisah untuk setiap siswa.</p></div>
-                <span className="rounded-full bg-brand-50 px-3 py-1.5 text-[10px] font-semibold text-brand-700">Maksimal 10 tema</span>
+                <div><p className="text-xs font-bold uppercase tracking-[0.13em] text-brand-700">Tema bersama</p><h2 className="mt-1 text-sm font-semibold text-ink">Tema kokurikuler untuk seluruh siswa</h2><p className="mt-1 text-xs leading-5 text-muted">Boleh lebih dari satu tema. Setiap tema akan dibuatkan penilaian terpisah untuk setiap siswa.</p></div>
+                <span className="rounded-full bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-700">Maksimal 10 tema</span>
               </div>
               <div className="mt-3 flex flex-col gap-2 sm:flex-row">
                 <input className="field-control min-w-0 flex-1" value={themeInput} maxLength={150} placeholder="Masukkan nama tema, lalu klik Tambah tema" onChange={(event) => setThemeInput(event.target.value)} disabled={locked || themeLoading}/>
                 <button type="button" className="button-secondary min-h-10 gap-2" disabled={locked || themeLoading || !themeInput.trim()} onClick={addTheme}><Plus size={14}/>Tambah tema</button>
               </div>
               <div className="mt-3 flex flex-wrap gap-2">
-                {p5Themes.length ? p5Themes.map((theme, index) => <span key={theme} className="inline-flex items-center gap-2 rounded-full border border-brand-100 bg-brand-50 px-3 py-1.5 text-[11px] font-medium text-brand-800"><strong>{index + 1}.</strong>{theme}</span>) : <p className="text-xs text-muted">Belum ada tema. Tambahkan setidaknya satu tema untuk membuka tabel nilai kokurikuler.</p>}
+                {p5Themes.length ? p5Themes.map((theme, index) => <span key={theme} className="inline-flex items-center gap-2 rounded-full border border-brand-100 bg-brand-50 px-3 py-1.5 text-xs font-medium text-brand-800"><strong>{index + 1}.</strong>{theme}</span>) : <p className="text-xs text-muted">Belum ada tema. Tambahkan setidaknya satu tema untuk membuka tabel nilai kokurikuler.</p>}
               </div>
               <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
-                <p className="text-[10px] text-muted">Tema berlaku sama untuk semua siswa di kelas dan semester yang dipilih.</p>
+                <p className="text-xs text-muted">Tema berlaku sama untuk semua siswa di kelas dan semester yang dipilih.</p>
                 <button type="button" className="button-primary min-h-10 gap-2" disabled={locked || savingThemes || !p5Themes.length} onClick={saveThemes}><Save size={14}/>{savingThemes ? 'Menyimpan tema…' : 'Simpan daftar tema'}</button>
               </div>
             </section>
 
-            {p5Themes.length ? <section className="overflow-hidden rounded-2xl border border-line bg-white shadow-card">
+            {p5Themes.length ? <section className="overflow-hidden rounded-xl border border-line bg-white shadow-card">
               <div className="flex flex-col gap-2 border-b border-line p-4 sm:flex-row sm:items-center sm:justify-between">
-                <div><h2 className="text-sm font-semibold text-ink">Tabel nilai dan deskripsi kokurikuler</h2><p className="mt-1 text-[11px] text-muted">Satu baris untuk setiap pasangan siswa dan tema. Nilai akhir dihitung otomatis.</p></div>
+                <div><h2 className="text-sm font-semibold text-ink">Tabel nilai dan deskripsi kokurikuler</h2><p className="mt-1 text-xs text-muted">Satu baris untuk setiap pasangan siswa dan tema. Nilai akhir dihitung otomatis.</p></div>
                 <div className="relative w-full sm:max-w-xs"><Search size={15} className="pointer-events-none absolute left-3 top-3.5 text-slate-400"/><input className="field-control pl-9" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Cari nama siswa atau NIS…"/></div>
               </div>
               <div className="overflow-x-auto">
-                <table className="mobile-card-table mobile-card-table-p5 w-full min-w-[1360px] border-collapse text-left text-[11px]">
+                <table className="w-full min-w-[1360px] border-collapse text-left text-xs">
                   <thead className="bg-slate-50 text-muted"><tr><th className="px-3 py-3 text-center font-semibold">No.</th><th className="px-3 py-3 font-semibold">Nama siswa</th><th className="min-w-[180px] px-3 py-3 font-semibold">Tema</th><th className="px-3 py-3 text-center font-semibold">Proses (40%)</th><th className="px-3 py-3 text-center font-semibold">Produk/Karya (35%)</th><th className="px-3 py-3 text-center font-semibold">Refleksi (25%)</th><th className="px-3 py-3 text-center font-semibold">Nilai akhir</th><th className="px-3 py-3 font-semibold">Predikat</th><th className="min-w-[260px] px-3 py-3 font-semibold">Deskripsi kokurikuler</th><th className="px-3 py-3 text-right font-semibold">Aksi</th></tr></thead>
                   <tbody>
                     {filteredStudents.flatMap((student, studentIndex) => p5Themes.map((theme, themeIndex) => {
@@ -462,13 +462,13 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
                       const saving = Boolean(savingRows['p5:' + rowKey]);
                       return <tr key={rowKey} className="border-t border-line align-top hover:bg-slate-50">
                         <td data-label="No." className="px-3 py-3 text-center tabular-nums text-muted">{studentIndex + 1}.{themeIndex + 1}</td>
-                        <td data-label="Nama siswa" className="px-3 py-3 font-semibold text-ink">{student.fullName}<span className="mt-1 block text-[10px] font-normal text-muted">NIS {student.nis || '—'}</span></td>
+                        <td data-label="Nama siswa" className="px-3 py-3 font-semibold text-ink">{student.fullName}<span className="mt-1 block text-xs font-normal text-muted">NIS {student.nis || '—'}</span></td>
                         <td data-label="Tema" className="px-3 py-3 font-medium text-ink">{theme}</td>
                         {['processScore', 'productScore', 'reflectionScore'].map((field) => <td key={field} data-label={field === 'processScore' ? 'Proses (40%)' : field === 'productScore' ? 'Produk/Karya (35%)' : 'Refleksi (25%)'} className="px-2 py-2 text-center"><input type="number" min="0" max="100" step="0.01" inputMode="decimal" aria-label={field + ' ' + student.fullName + ' ' + theme} placeholder="—" value={draft[field]} disabled={locked || saving} onChange={(event) => setP5Drafts((current) => ({ ...current, [rowKey]: { ...(current[rowKey] || {}), [field]: event.target.value } }))} className="min-h-10 w-[84px] rounded-md border border-[#dce3ef] bg-white px-2 text-center text-xs font-semibold tabular-nums text-ink outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-50 disabled:bg-slate-50"/></td>)}
                         <td data-label="Nilai akhir" className="px-3 py-3 text-center font-bold tabular-nums text-brand-700">{finalScore === null ? '—' : numberLabel(finalScore)}</td>
-                        <td data-label="Predikat" className="px-3 py-2"><select className="field-control form-select min-h-10 min-w-[120px] text-[11px]" value={draft.achievementLevel} disabled={locked || saving} onChange={(event) => setP5Drafts((current) => ({ ...current, [rowKey]: { ...(current[rowKey] || {}), achievementLevel: event.target.value } }))}><option>Sangat Baik</option><option>Baik</option><option>Cukup</option><option>Kurang</option></select></td>
+                        <td data-label="Predikat" className="px-3 py-2"><select className="field-control form-select min-h-10 min-w-[120px] text-xs" value={draft.achievementLevel} disabled={locked || saving} onChange={(event) => setP5Drafts((current) => ({ ...current, [rowKey]: { ...(current[rowKey] || {}), achievementLevel: event.target.value } }))}><option>Sangat Baik</option><option>Baik</option><option>Cukup</option><option>Kurang</option></select></td>
                         <td data-label="Deskripsi" className="max-w-[360px] whitespace-normal px-3 py-3 leading-5 text-muted">{description}</td>
-                        <td data-label="Aksi" className="px-3 py-3 text-right"><button type="button" className="button-primary min-h-9 whitespace-nowrap px-3 text-[11px]" disabled={locked || saving || finalScore === null} title={locked ? 'Semester sedang dikunci oleh Admin.' : finalScore === null ? 'Lengkapi nilai Proses, Produk/Karya, dan Refleksi terlebih dahulu.' : saving ? 'Penilaian sedang disimpan.' : 'Simpan penilaian tema ini'} onClick={() => saveRow('p5:' + rowKey, async () => {
+                        <td data-label="Aksi" className="px-3 py-3 text-right"><button type="button" className="button-primary min-h-9 whitespace-nowrap px-3 text-xs" disabled={locked || saving || finalScore === null} title={locked ? 'Semester sedang dikunci oleh Admin.' : finalScore === null ? 'Lengkapi nilai Proses, Produk/Karya, dan Refleksi terlebih dahulu.' : saving ? 'Penilaian sedang disimpan.' : 'Simpan penilaian tema ini'} onClick={() => saveRow('p5:' + rowKey, async () => {
                           await api.homeroomP5Save({ p5Id: existing?.p5Id || '', studentId: id, studentName: student.fullName, classId, ...term, theme, processScore: Number(draft.processScore), productScore: Number(draft.productScore), reflectionScore: Number(draft.reflectionScore), finalScore, achievementLevel: draft.achievementLevel }, token);
                         }, 'Kokurikuler ' + theme + ' untuk ' + student.fullName + ' berhasil disimpan.', id, () => setP5Drafts((current) => { const next = { ...current }; delete next[rowKey]; return next; }))}><Save size={13} className="mr-1 inline"/>{saving ? 'Menyimpan…' : 'Simpan'}</button></td>
                       </tr>;
@@ -479,13 +479,13 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
             </section> : null}
           </div>
         ) : section === 'ekskul' ? (
-          <section className="overflow-hidden rounded-2xl border border-line bg-white shadow-card">
+          <section className="overflow-hidden rounded-xl border border-line bg-white shadow-card">
             <div className="flex flex-col gap-2 border-b border-line p-4 sm:flex-row sm:items-center sm:justify-between">
-              <div><h2 className="text-sm font-semibold text-ink">Tabel ekstrakurikuler siswa</h2><p className="mt-1 text-[11px] text-muted">Setiap kegiatan memiliki baris tersendiri. Baris kosong tersedia untuk menambahkan kegiatan baru.</p></div>
+              <div><h2 className="text-sm font-semibold text-ink">Tabel ekstrakurikuler siswa</h2><p className="mt-1 text-xs text-muted">Setiap kegiatan memiliki baris tersendiri. Baris kosong tersedia untuk menambahkan kegiatan baru.</p></div>
               <div className="relative w-full sm:max-w-xs"><Search size={15} className="pointer-events-none absolute left-3 top-3.5 text-slate-400"/><input className="field-control pl-9" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Cari nama siswa atau NIS…"/></div>
             </div>
             <div className="overflow-x-auto">
-              <table className="mobile-card-table mobile-card-table-extra w-full min-w-[1120px] border-collapse text-left text-xs">
+              <table className="w-full min-w-[1120px] border-collapse text-left text-xs">
                 <thead className="bg-slate-50 text-muted"><tr><th className="px-3 py-3 text-center font-semibold">No.</th><th className="px-3 py-3 font-semibold">Nama siswa</th><th className="min-w-[180px] px-3 py-3 font-semibold">Nama kegiatan</th><th className="min-w-[180px] px-3 py-3 font-semibold">Predikat / pencapaian</th><th className="min-w-[300px] px-3 py-3 font-semibold">Keterangan</th><th className="px-3 py-3 text-right font-semibold">Aksi</th></tr></thead>
                 <tbody>
                   {filteredStudents.flatMap((student, studentIndex) => {
@@ -498,11 +498,11 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
                       const saving = Boolean(savingRows['extra:' + rowKey]);
                       return <tr key={rowKey} className="border-t border-line align-top hover:bg-slate-50">
                         <td data-label="No." className="px-3 py-3 text-center tabular-nums text-muted">{rowIndex === 0 ? studentIndex + 1 : ''}</td>
-                        <td data-label="Nama siswa" className="px-3 py-3 font-semibold text-ink">{rowIndex === 0 ? student.fullName : <span className="text-muted">↳ {student.fullName}</span>}<span className="mt-1 block text-[10px] font-normal text-muted">NIS {student.nis || '—'}</span></td>
+                        <td data-label="Nama siswa" className="px-3 py-3 font-semibold text-ink">{rowIndex === 0 ? student.fullName : <span className="text-muted">↳ {student.fullName}</span>}<span className="mt-1 block text-xs font-normal text-muted">NIS {student.nis || '—'}</span></td>
                         <td data-label="Nama kegiatan" className="px-2 py-2"><input className="field-control min-h-10 text-xs" value={draft.activityName} maxLength={150} placeholder="Nama kegiatan" disabled={locked || saving} onChange={(event) => setExtraDrafts((current) => ({ ...current, [rowKey]: { ...(current[rowKey] || {}), activityName: event.target.value } }))}/></td>
                         <td data-label="Predikat" className="px-2 py-2"><select className="field-control form-select min-h-10 text-xs" value={draft.achievement} disabled={locked || saving} aria-label={'Predikat ekstrakurikuler ' + student.fullName} onChange={(event) => setExtraDrafts((current) => ({ ...current, [rowKey]: { ...(current[rowKey] || {}), achievement: event.target.value } }))}><option value="">Pilih predikat</option>{draft.achievement && !EXTRACURRICULAR_PREDICATES.includes(draft.achievement) && <option value={draft.achievement}>Data lama: {draft.achievement}</option>}{EXTRACURRICULAR_PREDICATES.map((predicate) => <option key={predicate} value={predicate}>{predicate}</option>)}</select></td>
                         <td data-label="Keterangan" className="px-2 py-2"><textarea className="field-control min-h-10 text-xs" rows={2} value={draft.description} placeholder="Keterangan kegiatan" disabled={locked || saving} onChange={(event) => setExtraDrafts((current) => ({ ...current, [rowKey]: { ...(current[rowKey] || {}), description: event.target.value } }))}/></td>
-                        <td data-label="Aksi" className="px-3 py-3 text-right"><button type="button" className="button-primary min-h-9 whitespace-nowrap px-3 text-[11px]" disabled={locked || saving || !draft.activityName.trim() || (isNew && !EXTRACURRICULAR_PREDICATES.includes(draft.achievement))} title={locked ? 'Semester sedang dikunci oleh Admin.' : !draft.activityName.trim() ? 'Isi nama kegiatan terlebih dahulu.' : (isNew && !EXTRACURRICULAR_PREDICATES.includes(draft.achievement)) ? 'Pilih predikat ekstrakurikuler terlebih dahulu.' : 'Simpan kegiatan ekstrakurikuler'} onClick={() => saveRow('extra:' + rowKey, async () => {
+                        <td data-label="Aksi" className="px-3 py-3 text-right"><button type="button" className="button-primary min-h-9 whitespace-nowrap px-3 text-xs" disabled={locked || saving || !draft.activityName.trim() || (isNew && !EXTRACURRICULAR_PREDICATES.includes(draft.achievement))} title={locked ? 'Semester sedang dikunci oleh Admin.' : !draft.activityName.trim() ? 'Isi nama kegiatan terlebih dahulu.' : (isNew && !EXTRACURRICULAR_PREDICATES.includes(draft.achievement)) ? 'Pilih predikat ekstrakurikuler terlebih dahulu.' : 'Simpan kegiatan ekstrakurikuler'} onClick={() => saveRow('extra:' + rowKey, async () => {
                           await api.homeroomExtracurricularSave({ extracurricularId: isNew ? '' : item.extracurricularId, studentId: id, classId, ...term, activityName: draft.activityName.trim(), achievement: draft.achievement, description: draft.description }, token);
                         }, (isNew ? 'Kegiatan baru' : 'Kegiatan') + ' ekstrakurikuler ' + student.fullName + ' berhasil disimpan.', id, () => setExtraDrafts((current) => { const next = { ...current }; delete next[rowKey]; return next; }))}><Save size={13} className="mr-1 inline"/>{saving ? 'Menyimpan…' : isNew ? 'Tambah' : 'Simpan'}</button></td>
                       </tr>;
@@ -513,13 +513,13 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
             </div>
           </section>
         ) : (
-          <section className="overflow-hidden rounded-2xl border border-line bg-white shadow-card">
+          <section className="overflow-hidden rounded-xl border border-line bg-white shadow-card">
             <div className="flex flex-col gap-2 border-b border-line p-4 sm:flex-row sm:items-center sm:justify-between">
-              <div><h2 className="text-sm font-semibold text-ink">Tabel catatan wali kelas</h2><p className="mt-1 text-[11px] text-muted">Catatan otomatis berdasarkan rerata nilai FINAL, alpa, dan predikat semua tema kokurikuler. Dapat disunting langsung.</p></div>
+              <div><h2 className="text-sm font-semibold text-ink">Tabel catatan wali kelas</h2><p className="mt-1 text-xs text-muted">Catatan otomatis berdasarkan rerata nilai FINAL, alpa, dan predikat semua tema kokurikuler. Dapat disunting langsung.</p></div>
               <div className="relative w-full sm:max-w-xs"><Search size={15} className="pointer-events-none absolute left-3 top-3.5 text-slate-400"/><input className="field-control pl-9" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Cari nama siswa atau NIS…"/></div>
             </div>
             <div className="overflow-x-auto">
-              <table className="mobile-card-table mobile-card-table-notes w-full min-w-[1250px] border-collapse text-left text-[11px]">
+              <table className="w-full min-w-[1250px] border-collapse text-left text-xs">
                 <thead className="bg-slate-50 text-muted"><tr><th className="px-3 py-3 text-center font-semibold">No.</th><th className="px-3 py-3 font-semibold">Nama siswa</th><th className="px-3 py-3 text-center font-semibold">Rerata nilai rapor</th><th className="px-3 py-3 text-center font-semibold">Tanpa keterangan</th><th className="px-3 py-3 font-semibold">Predikat kokurikuler</th><th className="min-w-[430px] px-3 py-3 font-semibold">Catatan wali kelas otomatis</th><th className="px-3 py-3 text-right font-semibold">Aksi</th></tr></thead>
                 <tbody>
                   {filteredStudents.map((student, index) => {
@@ -534,12 +534,12 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
                     const saving = Boolean(savingRows['note:' + id]);
                     return <tr key={id} className="border-t border-line align-top hover:bg-slate-50">
                       <td data-label="No." className="px-3 py-3 text-center tabular-nums text-muted">{index + 1}</td>
-                      <td data-label="Nama siswa" className="px-3 py-3 font-semibold text-ink">{student.fullName}<span className="mt-1 block text-[10px] font-normal text-muted">NIS {student.nis || '—'}</span></td>
+                      <td data-label="Nama siswa" className="px-3 py-3 font-semibold text-ink">{student.fullName}<span className="mt-1 block text-xs font-normal text-muted">NIS {student.nis || '—'}</span></td>
                       <td data-label="Rerata nilai rapor" className="px-3 py-3 text-center font-semibold tabular-nums">{average === null ? '—' : numberLabel(average)}</td>
                       <td data-label="Tanpa keterangan" className="px-3 py-3 text-center tabular-nums">{numberLabel(alpha)}</td>
                       <td data-label="Predikat kokurikuler" className="px-3 py-3">{predicates.length ? predicates.join(', ') : 'Belum dinilai'}</td>
-                      <td data-label="Catatan wali kelas" className="px-2 py-2"><textarea className="field-control min-h-24 text-[11px] leading-5" rows={3} maxLength={2000} value={draft} disabled={locked || saving} onChange={(event) => setNoteDrafts((current) => ({ ...current, [id]: event.target.value }))}/><span className="mt-1 block text-right text-[9px] text-muted">{draft.length}/2000</span></td>
-                      <td data-label="Aksi" className="px-3 py-3 text-right"><button type="button" className="button-primary min-h-9 whitespace-nowrap px-3 text-[11px]" disabled={locked || saving || !draft.trim()} title={locked ? 'Semester sedang dikunci oleh Admin.' : !draft.trim() ? 'Tulis catatan wali kelas sebelum menyimpan.' : 'Simpan catatan wali kelas'} onClick={() => saveRow('note:' + id, async () => {
+                      <td data-label="Catatan wali kelas" className="px-2 py-2"><textarea className="field-control min-h-24 text-xs leading-5" rows={3} maxLength={2000} value={draft} disabled={locked || saving} onChange={(event) => setNoteDrafts((current) => ({ ...current, [id]: event.target.value }))}/><span className="mt-1 block text-right text-xs text-muted">{draft.length}/2000</span></td>
+                      <td data-label="Aksi" className="px-3 py-3 text-right"><button type="button" className="button-primary min-h-9 whitespace-nowrap px-3 text-xs" disabled={locked || saving || !draft.trim()} title={locked ? 'Semester sedang dikunci oleh Admin.' : !draft.trim() ? 'Tulis catatan wali kelas sebelum menyimpan.' : 'Simpan catatan wali kelas'} onClick={() => saveRow('note:' + id, async () => {
                         await api.homeroomNoteSave({ studentId: id, classId, ...term, note: draft }, token);
                       }, 'Catatan wali kelas ' + student.fullName + ' berhasil disimpan.', id, () => setNoteDrafts((current) => { const next = { ...current }; delete next[id]; return next; }))}><Save size={13} className="mr-1 inline"/>{saving ? 'Menyimpan…' : 'Simpan'}</button></td>
                     </tr>;
