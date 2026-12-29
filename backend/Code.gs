@@ -2345,10 +2345,16 @@ function provisionStudentAccounts_(data, actor) {
       // Authentication reads cached Users rows; clear the cache so newly
       // provisioned students can sign in immediately after the batch completes.
       invalidateReferenceCache_('Users');
-      addLog_(actor, 'PROVISION_STUDENT_ACCOUNTS', 'Users', '', {
-        created: records.length,
-        skipped: skipped.length
-      });
+      try {
+        addLog_(actor, 'PROVISION_STUDENT_ACCOUNTS', 'Users', '', {
+          created: records.length,
+          skipped: skipped.length
+        });
+      } catch (auditError) {
+        rollbackAppendedRecordsAfterAuditFailure_(
+          'Users', 'userId', records, auditError, 'Pembuatan akun siswa massal'
+        );
+      }
     }
     return { created: records.length, skipped: skipped };
   });
@@ -9370,6 +9376,45 @@ function rollbackSingleRecordAfterAuditFailure_(sheetName, primaryKey, saved, pr
       (rollbackError && rollbackError.message ? rollbackError.message : String(rollbackError)));
   }
   throw apiError_('AUDIT_LOG_FAILED', label + ' dibatalkan karena audit log gagal. Data sebelumnya telah dipulihkan.');
+}
+
+function rollbackAppendedRecordsAfterAuditFailure_(sheetName, primaryKey, savedRecords, auditError, label) {
+  try {
+    const expectedIds = Object.create(null);
+    savedRecords.forEach(function (record) {
+      const id = String(record && record[primaryKey] || '').trim();
+      if (!id || expectedIds[id]) {
+        throw new Error('Identitas batch yang akan dipulihkan kosong atau duplikat.');
+      }
+      expectedIds[id] = true;
+    });
+
+    const matches = getRows_(sheetName).filter(function (row) {
+      return Boolean(expectedIds[String(row[primaryKey] || '').trim()]);
+    });
+    const matchCounts = Object.create(null);
+    matches.forEach(function (row) {
+      const id = String(row[primaryKey] || '').trim();
+      matchCounts[id] = (matchCounts[id] || 0) + 1;
+    });
+    if (matches.length !== savedRecords.length || Object.keys(expectedIds).some(function (id) {
+      return matchCounts[id] !== 1;
+    })) {
+      throw new Error('Jumlah akun hasil batch tidak sama dengan jumlah akun yang harus dipulihkan.');
+    }
+
+    matches.sort(function (left, right) {
+      return Number(right._rowNumber || 0) - Number(left._rowNumber || 0);
+    }).forEach(function (row) {
+      deleteRecord_(sheetName, row._rowNumber);
+    });
+    invalidateReferenceCache_(sheetName);
+  } catch (rollbackError) {
+    throw apiError_('SAVE_INCONSISTENT', label + ' gagal mencatat audit dan pemulihan seluruh akun tidak berhasil. Periksa sheet ' + sheetName + ' sebelum mengulangi proses. Detail: ' +
+      (auditError && auditError.message ? auditError.message : String(auditError)) + ' / Pemulihan: ' +
+      (rollbackError && rollbackError.message ? rollbackError.message : String(rollbackError)));
+  }
+  throw apiError_('AUDIT_LOG_FAILED', label + ' dibatalkan karena audit log gagal. Seluruh akun baru telah dipulihkan.');
 }
 
 function upsertStudentRecord_(sheetName, primaryKey, uniqueFields, record) {
