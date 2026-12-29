@@ -5156,7 +5156,8 @@ function decideBendaharaPayment_(data, user) {
     if (approved) {
       const year = String(payment.date || timestamp).slice(0, 4);
       const suffix = makeId_().replace(/-/g, '').slice(0, 8).toUpperCase();
-      receiptId = 'KWT-' + (/^\\d{4}$/.test(year) ? year : timestamp.slice(0, 4)) + '-' + suffix;
+      const receiptYear = year.length === 4 && Number.isFinite(Number(year)) ? year : timestamp.slice(0, 4);
+      receiptId = 'KWT-' + receiptYear + '-' + suffix;
       if (records.some(function (item) { return String(item.record.id || '') === receiptId; })) {
         throw apiError_('CONFLICT', 'Nomor kuitansi sudah digunakan. Silakan ulangi proses.');
       }
@@ -5212,13 +5213,15 @@ function decideBendaharaPayment_(data, user) {
             return String(row.moduleKey || '') === 'bendahara.finance' &&
               String(row.recordId || '') === String(originalBillRow.recordId || '');
           });
-          if (currentBill) writeRecord_('DataSIAKAD', currentBill._rowNumber, originalBillRow);
+          if (!currentBill) throw new Error('Baris tagihan tidak ditemukan saat pemulihan.');
+          writeRecord_('DataSIAKAD', currentBill._rowNumber, originalBillRow);
         }
         const currentPayment = getRows_('DataSIAKAD').find(function (row) {
           return String(row.moduleKey || '') === 'bendahara.finance' &&
             String(row.recordId || '') === String(originalPaymentRow.recordId || '');
         });
-        if (currentPayment) writeRecord_('DataSIAKAD', currentPayment._rowNumber, originalPaymentRow);
+        if (!currentPayment) throw new Error('Baris pembayaran tidak ditemukan saat pemulihan.');
+        writeRecord_('DataSIAKAD', currentPayment._rowNumber, originalPaymentRow);
       } catch (rollbackError) {
         console.error('Pemulihan transaksi pembayaran gagal: ' + rollbackError.message);
         throw apiError_('TRANSACTION_ROLLBACK_FAILED', 'Penyimpanan transaksi gagal dan pemulihan otomatis belum dapat dipastikan. Jangan mengulangi verifikasi sebelum data diperiksa Admin.');
