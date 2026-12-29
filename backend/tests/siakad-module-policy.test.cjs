@@ -2844,7 +2844,7 @@ test('student provisioning routes audit failure through the batch rollback helpe
 
 test('Admin switch PIN setup stores salted hash parameters and deletes plaintext setup properties', () => {
   const setup = extractFunction('configureAdminSwitchTokenFromProperties');
-  assert.match(setup, /!\/=\\d\{6\}\$\/.test\(accessToken\)/);
+  assert.match(setup, /!\\/\\^\\\\d\\{6\\}\\$\\/\\.test\\(accessToken\\)/);
   assert.match(setup, /const hash = hashPassword_\(accessToken, salt, iterations\)/);
   assert.match(setup, /ADMIN_SWITCH_PIN_SALT:\s*salt/);
   assert.match(setup, /ADMIN_SWITCH_PIN_HASH:\s*hash/);
