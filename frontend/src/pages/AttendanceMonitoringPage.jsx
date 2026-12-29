@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity, AlertCircle, CalendarDays, Check, CheckCircle2, ClipboardList,
   Download, FileClock, Search, ShieldCheck, X
@@ -113,6 +113,8 @@ export default function AttendanceMonitoringPage() {
   const [savingCorrection, setSavingCorrection] = useState(false);
   const [reviewNote, setReviewNote] = useState('');
   const [reviewingRequestId, setReviewingRequestId] = useState('');
+  const reviewRequestLock = useRef(false);
+  const correctionLock = useRef(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
@@ -179,7 +181,7 @@ export default function AttendanceMonitoringPage() {
   }
 
   async function handleReview(request, status) {
-    if (!canReview(request) || reviewingRequestId) return;
+    if (!canReview(request) || reviewingRequestId || reviewRequestLock.current) return;
     const submittedAt = String(request.submittedAt || request.createdAt || '');
     if (!submittedAt) {
       setError('Versi pengajuan tidak tersedia. Muat ulang daftar sebelum memprosesnya.');
@@ -189,6 +191,7 @@ export default function AttendanceMonitoringPage() {
       setError('Isi catatan pemeriksa sebelum mengembalikan pengajuan untuk dilengkapi.');
       return;
     }
+    reviewRequestLock.current = true;
     setReviewingRequestId(String(request.id));
     try {
       await api.presensiRequestReview(request.id, status, reviewNote, submittedAt, token);
@@ -204,13 +207,14 @@ export default function AttendanceMonitoringPage() {
     } catch (failure) {
       setError(failure.message || 'Keputusan belum dapat disimpan.');
     } finally {
+      reviewRequestLock.current = false;
       setReviewingRequestId('');
     }
   }
 
   async function saveCorrection(event) {
     event.preventDefault();
-    if (savingCorrection) return;
+    if (savingCorrection || correctionLock.current) return;
     setError('');
     setMessage('');
     if (!correctionId || !correctionReason.trim()) {
@@ -222,6 +226,7 @@ export default function AttendanceMonitoringPage() {
       setError('Catatan presensi tidak ditemukan di sistem.');
       return;
     }
+    correctionLock.current = true;
     setSavingCorrection(true);
     try {
       const eventResult = await setEvents((items) => items.map((item) => String(item.id) === String(correctionId) ? {
@@ -244,6 +249,7 @@ export default function AttendanceMonitoringPage() {
     } catch (failure) {
       setError(failure.message || 'Koreksi presensi gagal disimpan.');
     } finally {
+      correctionLock.current = false;
       setSavingCorrection(false);
     }
   }
