@@ -743,7 +743,7 @@ export default function AppShell() {
             </div>
             <div className="min-w-0 flex-1">
               <p className="whitespace-normal break-words text-sm font-semibold leading-4 tracking-tight text-ink">{schoolBranding.systemName}</p>
-              <p className="whitespace-normal break-words text-[11px] leading-4 text-muted">{schoolBranding.schoolName}</p>
+              <p className="whitespace-normal break-words text-xs leading-4 text-muted">{schoolBranding.schoolName}</p>
             </div>
             {!mobileDrawer && (
               <button
@@ -979,7 +979,7 @@ export default function AppShell() {
               <div className="h-9 w-9 shrink-0 overflow-hidden rounded-full bg-white"><ProfileAvatar gender={user?.gender} roles={user?.roles} className="h-9 w-9"/></div>
               <div className="min-w-0 flex-1">
                 <p className="whitespace-normal break-words text-xs font-semibold leading-4 text-ink">{user?.fullName}</p>
-                <p className="whitespace-normal break-words text-[11px] leading-4 text-muted">{roleLabel(user?.roles)}</p>
+                <p className="whitespace-normal break-words text-xs leading-4 text-muted">{roleLabel(user?.roles)}</p>
               </div>
             </div>
             <button type="button" onClick={() => setLogoutConfirmOpen(true)} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-slate-600 transition hover:bg-red-50 hover:text-red-700"><LogOut size={17}/>Keluar</button>
@@ -1014,7 +1014,7 @@ export default function AppShell() {
             </button>
           </div>
           <div className="mobile-header-meta flex items-center gap-2">
-            {activeTerm.academicYear && <div className="mobile-term-pill inline-flex min-w-max shrink-0 flex-nowrap items-center whitespace-nowrap rounded-full border border-line bg-white px-2 py-1.5 text-[10px] text-muted sm:px-3 sm:text-xs"><span className="shrink-0 whitespace-nowrap font-semibold text-ink">{activeTerm.academicYear}</span><span className="mx-1 text-slate-300">·</span>{activeTerm.semester === "GANJIL" ? "Ganjil" : activeTerm.semester === "GENAP" ? "Genap" : activeTerm.semester}</div>}
+            {activeTerm.academicYear && <div className="mobile-term-pill inline-flex min-w-max shrink-0 flex-nowrap items-center whitespace-nowrap rounded-full border border-line bg-white px-2 py-1.5 text-xs text-muted sm:px-3 sm:text-xs"><span className="shrink-0 whitespace-nowrap font-semibold text-ink">{activeTerm.academicYear}</span><span className="mx-1 text-slate-300">·</span>{activeTerm.semester === "GANJIL" ? "Ganjil" : activeTerm.semester === "GENAP" ? "Genap" : activeTerm.semester}</div>}
             <div className={`mobile-network-indicator flex shrink-0 items-center gap-2 rounded-full border px-3 py-1.5 text-xs ${networkOnline ? 'border-line bg-white text-muted' : 'border-amber-200 bg-amber-50 text-amber-800'}`}>
               {networkOnline ? <Wifi size={13} className="text-emerald-600"/> : <WifiOff size={13} className="text-amber-700"/>}
               <span className="mobile-network-label">{networkOnline ? 'Terhubung' : 'Offline'}</span>
@@ -1068,14 +1068,14 @@ export default function AppShell() {
             return (
               <button key={item.id || item.to} type="button" aria-current={active ? 'page' : undefined}
                 onClick={() => { navigate(to, { viewTransition: true }); setMobileOpen(false); }}
-                className={"mobile-bottom-link relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-lg px-1 py-1.5 text-[10px] font-semibold transition-colors " + (active ? "text-brand-700" : "text-slate-500 hover:bg-canvas")}>
+                className={"mobile-bottom-link relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-lg px-1 py-1.5 text-xs font-semibold transition-colors " + (active ? "text-brand-700" : "text-slate-500 hover:bg-canvas")}>
                 {active && <span aria-hidden="true" className="nav-bottom-shared-pill" style={{ viewTransitionName: "active-bottom-nav" }} />}
                 <span className="relative z-10 flex flex-col items-center justify-center gap-1"><Icon size={19} strokeWidth={active ? 2.2 : 1.8} /><span className="max-w-full whitespace-normal break-words text-center leading-3">{item.label}</span></span>
               </button>
             );
           })}
           <button type="button" onClick={() => setMobileOpen(true)} aria-label="Buka semua menu" aria-expanded={mobileOpen} aria-controls="mobile-navigation-drawer"
-            className="mobile-bottom-menu flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-lg px-1 py-1.5 text-[10px] font-semibold text-slate-500 transition-colors hover:bg-canvas">
+            className="mobile-bottom-menu flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-lg px-1 py-1.5 text-xs font-semibold text-slate-500 transition-colors hover:bg-canvas">
             <Menu size={19} aria-hidden="true" /><span>Menu</span>
           </button>
         </div>
@@ -1105,7 +1105,7 @@ export default function AppShell() {
             <p id="password-change-description" className="mt-2 text-sm leading-6 text-muted">Akun ini menggunakan password awal atau password sementara dari administrator. Buat password baru sebelum melanjutkan.</p>
             <div className="mt-5 space-y-3">
               <div><label htmlFor="password-change-current" className="form-label">Password saat ini</label><input id="password-change-current" type="password" required autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} className="field-control form-control" /></div>
-              <div><label htmlFor="password-change-new" className="form-label">Password baru</label><input id="password-change-new" type="password" required minLength={10} autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} className="field-control" /><p className="mt-1 text-[11px] text-muted">Minimal 10 karakter.</p></div>
+              <div><label htmlFor="password-change-new" className="form-label">Password baru</label><input id="password-change-new" type="password" required minLength={10} autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} className="field-control" /><p className="mt-1 text-xs text-muted">Minimal 10 karakter.</p></div>
               <div><label htmlFor="password-change-confirm" className="form-label">Ulangi password baru</label><input id="password-change-confirm" type="password" required minLength={10} autoComplete="new-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} className="field-control" /></div>
             </div>
             {passwordError && <p role="alert" className="alert alert--danger mt-4 rounded-xl bg-red-50 px-3 py-2 text-xs text-red-700">{passwordError}</p>}
@@ -1183,7 +1183,7 @@ export default function AppShell() {
                   <span className="command-result-icon"><Icon size={17}/></span>
                   <span className="min-w-0 flex-1 text-left">
                     <span className="block whitespace-normal break-words text-sm leading-4 font-semibold">{item.label}</span>
-                    <span className="mt-0.5 block whitespace-normal break-words text-[11px] leading-4 text-muted">{item.description}</span>
+                    <span className="mt-0.5 block whitespace-normal break-words text-xs leading-4 text-muted">{item.description}</span>
                   </span>
                   {commandActiveIndex === index && <CornerDownLeft size={15} className="text-brand-600"/>}
                 </button>
