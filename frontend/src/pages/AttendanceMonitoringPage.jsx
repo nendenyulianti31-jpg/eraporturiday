@@ -179,7 +179,7 @@ export default function AttendanceMonitoringPage() {
     return (isKesiswaan && request.personType === 'SISWA' && !isPklVerification) ||
       (isKurikulum && request.personType !== 'SISWA') ||
       (isHubin && isPklVerification) ||
-      (isHomeroom && !isPklVerification);
+      (isHomeroom && request.personType === 'SISWA' && !isPklVerification);
   }
 
   async function handleReview(request, status) {
