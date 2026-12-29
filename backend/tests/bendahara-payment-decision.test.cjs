@@ -59,7 +59,8 @@ function createDecisionEndpointHarness(initialRecords, options = {}) {
   const writeRecord = (sheetName, rowNumber, record) => {
     assert.equal(sheetName, 'DataSIAKAD');
     writeCount += 1;
-    if (options.failWriteAt === writeCount) throw new Error('Simulated write failure');
+    const failures = Array.isArray(options.failWriteAt) ? options.failWriteAt : [options.failWriteAt];
+    if (failures.includes(writeCount)) throw new Error('Simulated write failure');
     const index = rowNumber - 2;
     assert.ok(records[index], 'row must exist when writing');
     records[index] = { ...record };
@@ -264,6 +265,18 @@ test('decision endpoint rolls back payment and bill if the bill write fails', ()
   );
   const persisted = readHarnessRecords(harness);
   assert.equal(persisted.find((item) => item.id === 'BYR-1').status, 'Menunggu Verifikasi');
+  assert.equal(persisted.find((item) => item.id === 'TAG-1').paidAmount, 200000);
+  assert.equal(persisted.filter((item) => item.recordType === 'receipt').length, 0);
+});
+
+test('decision endpoint reports uncertain state when rollback itself fails', () => {
+  const harness = createDecisionEndpointHarness([samplePayment(), sampleBill()], { failWriteAt: [2, 3] });
+  assert.throws(
+    () => harness.decide({ paymentId: 'BYR-1', approved: true }),
+    (error) => error.code === 'TRANSACTION_ROLLBACK_FAILED'
+  );
+  const persisted = readHarnessRecords(harness);
+  assert.equal(persisted.find((item) => item.id === 'BYR-1').status, 'Terverifikasi');
   assert.equal(persisted.find((item) => item.id === 'TAG-1').paidAmount, 200000);
   assert.equal(persisted.filter((item) => item.recordType === 'receipt').length, 0);
 });
