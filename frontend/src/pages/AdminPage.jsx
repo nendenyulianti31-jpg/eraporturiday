@@ -170,6 +170,9 @@ export default function AdminPage() {
   const [modal, setModal] = useState(null);
   const [busy, setBusy] = useState(false);
   const adminSaveLock = useRef(false);
+  const switchAccessLock = useRef(false);
+  const logoUploadLock = useRef(false);
+  const loginImageLock = useRef(false);
   const [studentAccountsBusy, setStudentAccountsBusy] = useState(false);
   const studentProvisionLock = useRef(false);
   const userAccountView = searchParams.get('account') === 'students' ? 'students' : 'staff';
@@ -667,6 +670,7 @@ export default function AdminPage() {
 
   async function handleSwitchAccess(event) {
     event.preventDefault();
+    if (switchAccessLock.current) return;
     const verificationCode = switchToken.join('');
     if (!switchTargetId || !/^\d{6}$/.test(verificationCode)) {
       setSwitchTokenError('Pilih akun tujuan dan masukkan seluruh 6 digit kode verifikasi.');
@@ -679,6 +683,7 @@ export default function AdminPage() {
       setSwitchTokenError('Akun tujuan tidak tersedia untuk Tukar Akses.');
       return;
     }
+    switchAccessLock.current = true;
     setSwitchBusy(true);
     setNotice(null);
     setSwitchTokenError('');
@@ -697,6 +702,7 @@ export default function AdminPage() {
         switchTokenInputRefs.current[0]?.focus();
       }, 460);
     } finally {
+      switchAccessLock.current = false;
       setSwitchBusy(false);
     }
   }
@@ -761,6 +767,7 @@ export default function AdminPage() {
   }
 
   async function handleLogoUpload(event) {
+    if (logoUploadLock.current) return;
     const file = event.target.files?.[0];
     if (!file) return;
     event.target.value = '';
@@ -770,6 +777,7 @@ export default function AdminPage() {
     if (file.size > 8 * 1024 * 1024) {
       showNotice('Ukuran logo maksimal 8 MB sebelum diproses.', 'error'); return;
     }
+    logoUploadLock.current = true;
     setLogoBusy(true);
     try {
       const source = await new Promise((resolve, reject) => {
@@ -826,11 +834,15 @@ export default function AdminPage() {
       showNotice('Logo berhasil dimuat dengan transparansi tetap terjaga. Klik Simpan Pengaturan agar digunakan.');
     } catch (error) {
       showNotice(error.message || 'Logo gagal diproses.', 'error');
-    } finally { setLogoBusy(false); }
+    } finally {
+      logoUploadLock.current = false;
+      setLogoBusy(false);
+    }
   }
 
 
   async function handleLoginImageUpload(event) {
+    if (loginImageLock.current) return;
     const file = event.target.files?.[0];
     if (!file) return;
     event.target.value = '';
@@ -849,6 +861,7 @@ export default function AdminPage() {
       return;
     }
 
+    loginImageLock.current = true;
     setLoginImageBusy(true);
     const previewUrl = URL.createObjectURL(file);
     setLoginImagePreview(previewUrl);
@@ -906,12 +919,14 @@ export default function AdminPage() {
       setLoginImageError(message);
       showNotice(message, 'error');
     } finally {
+      loginImageLock.current = false;
       setLoginImageBusy(false);
     }
   }
 
   async function removeLoginImage() {
-    if (!loginImageUrl || !window.confirm('Hapus gambar sisi kanan halaman login? Area kanan akan kembali menggunakan latar biru.')) return;
+    if (loginImageLock.current || !loginImageUrl || !window.confirm('Hapus gambar sisi kanan halaman login? Area kanan akan kembali menggunakan latar biru.')) return;
+    loginImageLock.current = true;
     setLoginImageBusy(true);
     try {
       await api.deleteLoginImage(token);
@@ -922,12 +937,15 @@ export default function AdminPage() {
     } catch (error) {
       showNotice(error.message || 'Gambar login belum dapat dihapus.', 'error');
     } finally {
+      loginImageLock.current = false;
       setLoginImageBusy(false);
     }
   }
 
   async function saveSettings(event) {
     event.preventDefault();
+    if (adminSaveLock.current) return;
+    adminSaveLock.current = true;
     const form = new FormData(event.currentTarget);
     const years = String(form.get('academicYears') || '').split(',').map((item) => item.trim()).filter(Boolean);
     const payload = {
@@ -960,11 +978,13 @@ export default function AdminPage() {
     } catch (error) {
       showNotice(error.message || 'Pengaturan belum dapat disimpan.', 'error');
     } finally {
+      adminSaveLock.current = false;
       setBusy(false);
     }
   }
 
   async function toggleSemesterLock() {
+    if (adminSaveLock.current) return;
     const currentlyLocked = Boolean(completeness?.locked);
     const nextLocked = !currentlyLocked;
     const classes = Array.isArray(completeness?.classes) ? completeness.classes : [];
@@ -985,6 +1005,7 @@ export default function AdminPage() {
         : '\\n\\nSemua nilai sudah FINAL. Kunci input nilai sekarang?')
       : 'Buka kembali input nilai pada semester aktif?';
     if (!window.confirm(message)) return;
+    adminSaveLock.current = true;
     setBusy(true);
     try {
       await api.setSemesterLock(activeYear, activeSemester, nextLocked, token, incomplete);
@@ -993,6 +1014,7 @@ export default function AdminPage() {
     } catch (error) {
       showNotice(error.message || 'Status semester belum dapat diubah.', 'error');
     } finally {
+      adminSaveLock.current = false;
       setBusy(false);
     }
   }
