@@ -139,6 +139,11 @@ test('generic finance writes cannot alter paid totals or reduce a bill below the
   );
 });
 
+test('finance payment records and issued receipts cannot be deleted through the generic API', () => {
+  const deletion = extractFunction('deleteSIAKADRecord_');
+  assert.match(deletion, /Riwayat pembayaran, kuitansi, dan tagihan yang sudah dibayar tidak dapat dihapus/);
+});
+
 test('payment decision endpoint checks role, reads current rows under ScriptLock, and restores failed writes', () => {
   const endpoint = extractFunction('decideBendaharaPayment_');
   assert.match(endpoint, /requireRole_\(user, \['ADMIN', 'BENDAHARA'\]\)/);
