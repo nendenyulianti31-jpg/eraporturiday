@@ -5063,13 +5063,39 @@ function assertBendaharaPaymentMatchesBill_(payment, bill) {
   identityFields.forEach(function (field) {
     const paymentValue = String(payment[field.key] || '').trim().replace(/\\s+/g, ' ').toLowerCase();
     const billValue = String(bill[field.key] || '').trim().replace(/\\s+/g, ' ').toLowerCase();
-    if (field.key === 'nis' && Boolean(paymentValue || billValue) && paymentValue !== billValue) {
-      throw apiError_('DATA_INCONSISTENT', 'NIS pembayaran tidak sesuai dengan NIS pada tagihan.');
-    }
-    if (paymentValue && billValue && paymentValue !== billValue) {
-      throw apiError_('DATA_INCONSISTENT', 'Identitas ' + field.label + ' pada pembayaran tidak sesuai dengan tagihan.');
+    if (Boolean(paymentValue || billValue) && paymentValue !== billValue) {
+      throw apiError_('DATA_INCONSISTENT',
+        (field.key === 'nis' ? 'NIS' : 'Identitas ' + field.label) +
+        ' pada pembayaran tidak sesuai dengan tagihan.');
     }
   });
+}
+
+function assertBendaharaPaymentCreation_(payment, financeRecords) {
+  const records = Array.isArray(financeRecords) ? financeRecords : [];
+  const billMatches = records.filter(function (item) {
+    return String(item.recordType || '') === 'bill' &&
+      String(item.id || '') === String(payment && payment.billId || '');
+  });
+  if (billMatches.length > 1) {
+    throw apiError_('DATA_INCONSISTENT', 'ID tagihan terduplikasi. Periksa DataSIAKAD.');
+  }
+  if (!billMatches.length) {
+    throw apiError_('NOT_FOUND', 'Tagihan untuk pembayaran tidak ditemukan.');
+  }
+  assertBendaharaPaymentMatchesBill_(payment, billMatches[0]);
+
+  const reference = String(payment.reference || '').trim().toLowerCase();
+  if (reference) {
+    const duplicateReference = records.some(function (item) {
+      return String(item.recordType || '') === 'payment' &&
+        String(item.id || '') !== String(payment.id || '') &&
+        String(item.reference || '').trim().toLowerCase() === reference;
+    });
+    if (duplicateReference) {
+      throw apiError_('CONFLICT', 'Nomor referensi transaksi sudah pernah digunakan.');
+    }
+  }
 }
 
 function buildBendaharaPaymentDecision_(payment, bill, approved, decisionNote, user, timestamp, receiptId) {
@@ -5485,15 +5511,10 @@ function saveSIAKADRecord_(data, user) {
     if (access.key === 'bendahara.finance') {
       assertBendaharaFinanceGenericWrite_(record, existing);
       if (String(record.recordType || '') === 'payment' && !existing) {
-        const matchingBills = getRows_('DataSIAKAD').filter(function (row) {
+        const financeRecords = getRows_('DataSIAKAD').filter(function (row) {
           return String(row.moduleKey || '') === 'bendahara.finance';
-        }).map(parseSIAKADPayload_).filter(function (item) {
-          return String(item.recordType || '') === 'bill' &&
-            String(item.id || '') === String(record.billId || '');
-        });
-        if (matchingBills.length > 1) throw apiError_('DATA_INCONSISTENT', 'ID tagihan terduplikasi. Periksa DataSIAKAD.');
-        if (!matchingBills.length) throw apiError_('NOT_FOUND', 'Tagihan untuk pembayaran tidak ditemukan.');
-        assertBendaharaPaymentMatchesBill_(record, matchingBills[0]);
+        }).map(parseSIAKADPayload_);
+        assertBendaharaPaymentCreation_(record, financeRecords);
       }
     }
     if (existing && access.key === 'hubin.mentorAssignments') {
