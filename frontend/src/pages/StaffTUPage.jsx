@@ -345,6 +345,8 @@ export default function StaffTUPage() {
   const [notice, setNotice] = useState('');
   const [attendanceImporting, setAttendanceImporting] = useState(false);
   const attendanceImportLock = useRef(false);
+  const tuTaskActionLocks = useRef(new Set());
+  const [tuTaskBusyIds, setTuTaskBusyIds] = useState([]);
   const [assetCategory, setAssetCategory] = useState('Semua');
   const [applicantFilter, setApplicantFilter] = useState('Semua');
   const studentFormFields = useMemo(() => MASTER_FIELDS.siswa.map((field) => {
@@ -1058,12 +1060,26 @@ export default function StaffTUPage() {
   }
 
   async function updateTuTaskStatus(task, nextStatus) {
-    const updated = tuTasks.map((item) => item.id === task.id
-      ? { ...item, status: nextStatus, updatedAt: new Date().toISOString(), lastUpdatedBy: user?.fullName || user?.name || user?.username || 'Staf TU' }
-      : item);
-    const result = await setTuTasks(updated);
-    if (!result?.ok) return;
-    showNotice(nextStatus === 'Berjalan' ? 'Tugas berhasil diperbarui.' : 'Pekerjaan dikirim untuk pemeriksaan Kepala TU melalui sistem.');
+    const taskId = String(task?.id || '');
+    if (!taskId || tuTaskActionLocks.current.has(taskId)) return;
+    tuTaskActionLocks.current.add(taskId);
+    setTuTaskBusyIds((current) => current.includes(taskId) ? current : [...current, taskId]);
+    try {
+      const latestTask = tuTasks.find((item) => String(item.id) === taskId);
+      if (!latestTask || latestTask.status === nextStatus) return;
+      const allowedTransition = (latestTask.status === 'Ditugaskan' && nextStatus === 'Berjalan') ||
+        (['Berjalan', 'Revisi'].includes(latestTask.status) && nextStatus === 'Menunggu Pemeriksaan');
+      if (!allowedTransition) return;
+      const updated = tuTasks.map((item) => String(item.id) === taskId
+        ? { ...item, status: nextStatus, updatedAt: new Date().toISOString(), lastUpdatedBy: user?.fullName || user?.name || user?.username || 'Staf TU' }
+        : item);
+      const result = await setTuTasks(updated);
+      if (!result?.ok) return;
+      showNotice(nextStatus === 'Berjalan' ? 'Tugas berhasil diperbarui.' : 'Pekerjaan dikirim untuk pemeriksaan Kepala TU melalui sistem.');
+    } finally {
+      tuTaskActionLocks.current.delete(taskId);
+      setTuTaskBusyIds((current) => current.filter((id) => id !== taskId));
+    }
   }
 
   function renderTuTasks() {
@@ -1087,7 +1103,7 @@ export default function StaffTUPage() {
               <td className="px-4 py-3 whitespace-nowrap">{formatDate(item.due)}</td>
               <td className="px-4 py-3">{item.priority}</td>
               <td className="px-4 py-3"><StatusPill value={item.status}/></td>
-              <td className="px-4 py-3"><div className="flex flex-wrap gap-1">{item.status === 'Ditugaskan' && <button type="button" onClick={() => updateTuTaskStatus(item,'Berjalan')} className="button-primary min-h-8 px-2.5 text-xs">Mulai</button>}{['Berjalan','Revisi'].includes(item.status) && <button type="button" onClick={() => updateTuTaskStatus(item,'Menunggu Pemeriksaan')} className="button-primary min-h-8 px-2.5 text-xs">Kirim pemeriksaan</button>}{item.status === 'Menunggu Pemeriksaan' && <span className="self-center text-[11px] text-amber-700">Menunggu Kepala TU</span>}{item.status === 'Selesai' && <StatusPill value="Selesai"/>}{item.status === 'Dibatalkan' && <StatusPill value="Dibatalkan"/>}</div></td>
+              <td className="px-4 py-3"><div className="flex flex-wrap gap-1">{item.status === 'Ditugaskan' && <button type="button" onClick={() => updateTuTaskStatus(item,'Berjalan')} disabled={tuTaskBusyIds.includes(String(item.id))} aria-busy={tuTaskBusyIds.includes(String(item.id)) || undefined} className="button-primary min-h-8 px-2.5 text-xs disabled:cursor-not-allowed disabled:opacity-50">{tuTaskBusyIds.includes(String(item.id)) ? 'Menyimpan…' : 'Mulai'}</button>}{['Berjalan','Revisi'].includes(item.status) && <button type="button" onClick={() => updateTuTaskStatus(item,'Menunggu Pemeriksaan')} disabled={tuTaskBusyIds.includes(String(item.id))} aria-busy={tuTaskBusyIds.includes(String(item.id)) || undefined} className="button-primary min-h-8 px-2.5 text-xs disabled:cursor-not-allowed disabled:opacity-50">{tuTaskBusyIds.includes(String(item.id)) ? 'Mengirim…' : 'Kirim pemeriksaan'}</button>}{item.status === 'Menunggu Pemeriksaan' && <span className="self-center text-[11px] text-amber-700">Menunggu Kepala TU</span>}{item.status === 'Selesai' && <StatusPill value="Selesai"/>}{item.status === 'Dibatalkan' && <StatusPill value="Dibatalkan"/>}</div></td>
             </tr>)}</tbody>
           </TableWrap>
           {!rows.length && <EmptyRows/>}
