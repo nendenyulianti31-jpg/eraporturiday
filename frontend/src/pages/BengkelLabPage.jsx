@@ -235,7 +235,7 @@ export default function BengkelLabPage() {
     }
     if (!result?.ok) return;
     notify(editingId
-      ? (modal.kind === 'procurement' ? 'Usulan kebutuhan berhasil diperbarui.' : 'Data berhasil berhasil diperbarui.')
+      ? (modal.kind === 'procurement' ? 'Usulan kebutuhan berhasil diperbarui.' : 'Data berhasil diperbarui.')
       : (modal.kind === 'procurement' ? 'Usulan berhasil disimpan dan tersedia untuk Bendahara.' : 'Data baru berhasil disimpan.'));
     setModal(null);
     setEditingId(null);
