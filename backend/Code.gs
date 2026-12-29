@@ -5129,6 +5129,9 @@ function decideBendaharaPayment_(data, user) {
     if (!paymentMatches.length) throw apiError_('NOT_FOUND', 'Pembayaran tidak ditemukan.');
     const paymentEntry = paymentMatches[0];
     const payment = paymentEntry.record;
+    if (String(payment.status || '') !== 'Menunggu Verifikasi') {
+      throw apiError_('CONFLICT', 'Pembayaran ini sudah diproses atau tidak lagi menunggu verifikasi.');
+    }
 
     let bill = null;
     let billRow = null;
@@ -5197,6 +5200,7 @@ function decideBendaharaPayment_(data, user) {
           updatedBy: user.userId
         }]);
       }
+      SpreadsheetApp.flush();
     } catch (writeError) {
       // Jika salah satu penulisan gagal, pulihkan baris sebelumnya dan bersihkan
       // kuitansi yang mungkin sudah sempat ditambahkan.
@@ -5222,6 +5226,7 @@ function decideBendaharaPayment_(data, user) {
         });
         if (!currentPayment) throw new Error('Baris pembayaran tidak ditemukan saat pemulihan.');
         writeRecord_('DataSIAKAD', currentPayment._rowNumber, originalPaymentRow);
+        SpreadsheetApp.flush();
       } catch (rollbackError) {
         console.error('Pemulihan transaksi pembayaran gagal: ' + rollbackError.message);
         throw apiError_('TRANSACTION_ROLLBACK_FAILED', 'Penyimpanan transaksi gagal dan pemulihan otomatis belum dapat dipastikan. Jangan mengulangi verifikasi sebelum data diperiksa Admin.');
