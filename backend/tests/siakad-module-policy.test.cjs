@@ -2908,6 +2908,15 @@ test('returning from Admin switch access trusts and validates the Admin identity
   assert.doesNotMatch(returnBlock.slice(0, returnBlock.indexOf('} catch (switchError)')), /api\.me\(result\.token\)/);
 });
 
+test('returning from Admin switch access trusts and validates the Admin identity returned with the newly issued token', () => {
+  const authContextSource = fs.readFileSync(path.join(__dirname, '..', '..', 'frontend', 'src', 'AuthContext.jsx'), 'utf8');
+  assert.match(authContextSource, /const restoredAdmin = result\.user/);
+  assert.match(authContextSource, /restoredAdmin\?\.roles\?\.includes\('ADMIN'\)/);
+  assert.match(authContextSource, /setUser\(restoredAdmin\)/);
+  const returnBlock = authContextSource.slice(authContextSource.indexOf('const returnToAdmin'), authContextSource.indexOf('const changePassword'));
+  assert.doesNotMatch(returnBlock.slice(0, returnBlock.indexOf('} catch (switchError)')), /api\.me\(result\.token\)/);
+});
+
 test('Admin switch-access sessions retain target roles and are revoked when either account changes', () => {
   const requireRole = extractFunction('requireRole_');
   const authenticate = extractFunction('authenticate_');
