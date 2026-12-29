@@ -106,7 +106,7 @@ export default function AcademicCalendarMini() {
   }
 
   return (
-    <section className="academic-calendar-mini w-full rounded-xl border border-line bg-white p-2.5 shadow-sm lg:max-w-[230px]" aria-label="Kalender akademik ringkas">
+    <section className="academic-calendar-mini w-full rounded-xl border border-line bg-white p-2.5 shadow-sm xl:max-w-[420px]" aria-label="Kalender akademik ringkas">
       <div className="lg:hidden">
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
@@ -187,80 +187,82 @@ export default function AcademicCalendarMini() {
         </div>
       </div>
 
-      <div className="hidden lg:block">
-        <div className="mb-2 flex items-center justify-between gap-2">
-          <span className="flex min-w-0 items-center gap-2 text-xs font-semibold text-ink"><CalendarDays size={15} className="shrink-0 text-brand-700" aria-hidden="true"/>Kalender Akademik</span>
-          <button type="button" onClick={goToday} className="rounded-md px-2 py-1 text-xs font-semibold text-brand-700 hover:bg-brand-50">Hari ini</button>
-        </div>
-
-        <div className="mb-2 flex items-center justify-between">
-          <button type="button" onClick={() => changeMonth(-1)} className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100" aria-label="Bulan sebelumnya"><ChevronLeft size={16} aria-hidden="true"/></button>
-          <h2 aria-live="polite" aria-atomic="true" className="text-xs font-semibold capitalize text-slate-800">{monthLabel}</h2>
-          <button type="button" onClick={() => changeMonth(1)} className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100" aria-label="Bulan berikutnya"><ChevronRight size={16} aria-hidden="true"/></button>
-        </div>
-
-        <div className="grid grid-cols-7 gap-y-0.5 text-center">
-          {WEEKDAYS.map((day) => <span key={day} className="pb-1 text-xs font-medium text-slate-400">{day}</span>)}
-          {monthDays.map((date) => {
-            const key = dateKey(date);
-            const inMonth = date.getMonth() === month.getMonth();
-            const isSelected = key === selectedKey;
-            const isToday = key === todayKey;
-            const hasEvents = events.some((event) => eventOccursOn(event, key));
-            return (
-              <button key={key} type="button" onClick={() => setSelectedDate(date)} aria-pressed={isSelected}
-                aria-label={dateLabel(date) + (hasEvents ? ', ada agenda' : '')}
-                className={'relative mx-auto flex h-6 w-6 flex-col items-center justify-center rounded-md text-xs tabular-nums transition ' +
-                  (isSelected ? 'bg-[#14325C] font-semibold text-white shadow-sm ' : inMonth ? 'text-slate-700 hover:bg-slate-100 ' : 'text-slate-300 hover:bg-slate-50 ') +
-                  (isToday && !isSelected ? 'ring-1 ring-inset ring-[#E8A317] ' : '')}>
-                <span className="leading-none">{date.getDate()}</span>
-                {hasEvents && <span className={'absolute bottom-[2px] h-1 w-1 rounded-full ' + (isSelected ? 'bg-white/90' : 'bg-[#E8A317]')}/>}
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="mt-3 border-t border-line pt-2.5" aria-live="polite">
-          <p className="mb-2 text-xs font-semibold text-slate-600">{dateLabel(selectedDate)}</p>
-          {selectedEvents.length ? (
-            <div className="space-y-2">
-              {selectedEvents.slice(0, 3).map((event) => (
-                <article key={event.id} className="flex min-w-0 items-start gap-2">
-                  <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-brand-600"/>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-xs font-semibold leading-4 text-ink">{event.title}</p>
-                    <span className={'mt-1 inline-flex rounded-full px-1.5 py-0.5 text-xs font-semibold ' + sourceTone(event.source)}>{sourceLabel(event.source)}{event.tentative ? ' · Perkiraan' : ''}</span>
-                    {event.description && <p className="mt-1 text-xs leading-4 text-muted">{event.description}</p>}
-                  </div>
-                </article>
-              ))}
-              {selectedEvents.length > 3 && <p className="pl-3.5 text-xs font-medium text-brand-700">+{selectedEvents.length - 3} agenda lainnya</p>}
-            </div>
-          ) : (
-            <p className="py-1 text-xs text-muted">Tidak ada agenda pada tanggal ini.</p>
-          )}
-        </div>
-
-        <div className="mt-3 border-t border-line pt-2.5">
+      <div className="hidden lg:grid lg:grid-cols-1 lg:gap-3 xl:grid-cols-2 xl:gap-4">
+        <div className="order-2 min-w-0 xl:order-1">
           <div className="mb-2 flex items-center justify-between gap-2">
-            <h3 className="text-xs font-bold uppercase tracking-wide text-slate-500">Agenda Mendatang</h3>
-            <span className="text-xs text-muted">4 terdekat</span>
+            <span className="flex min-w-0 items-center gap-2 text-xs font-semibold text-ink"><CalendarDays size={15} className="shrink-0 text-brand-700" aria-hidden="true"/>Kalender Akademik</span>
+            <button type="button" onClick={goToday} className="rounded-md px-2 py-1 text-xs font-semibold text-brand-700 hover:bg-brand-50">Hari ini</button>
           </div>
-          {upcomingEvents.length ? (
-            <div className="space-y-2">
-              {upcomingEvents.map((event) => (
-                <article key={event.id} className="flex min-w-0 items-start gap-2">
-                  <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-[#E8A317]"/>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-xs font-semibold leading-4 text-ink">{event.title}</p>
-                    <p className="mt-0.5 text-xs text-muted">{eventDateLabel(event)} · {sourceLabel(event.source)}{event.tentative ? ' · Perkiraan' : ''}</p>
-                  </div>
-                </article>
-              ))}
+          <div className="mb-2 flex items-center justify-between">
+            <button type="button" onClick={() => changeMonth(-1)} className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100" aria-label="Bulan sebelumnya"><ChevronLeft size={16} aria-hidden="true"/></button>
+            <h2 aria-live="polite" aria-atomic="true" className="text-xs font-semibold capitalize text-slate-800">{monthLabel}</h2>
+            <button type="button" onClick={() => changeMonth(1)} className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100" aria-label="Bulan berikutnya"><ChevronRight size={16} aria-hidden="true"/></button>
+          </div>
+          <div className="grid grid-cols-7 gap-y-0.5 text-center">
+            {WEEKDAYS.map((day) => <span key={day} className="pb-1 text-xs font-medium text-slate-400">{day}</span>)}
+            {monthDays.map((date) => {
+              const key = dateKey(date);
+              const inMonth = date.getMonth() === month.getMonth();
+              const isSelected = key === selectedKey;
+              const isToday = key === todayKey;
+              const hasEvents = events.some((event) => eventOccursOn(event, key));
+              return (
+                <button key={key} type="button" onClick={() => setSelectedDate(date)} aria-pressed={isSelected}
+                  aria-label={dateLabel(date) + (hasEvents ? ', ada agenda' : '')}
+                  className={'relative mx-auto flex h-7 w-7 flex-col items-center justify-center rounded-md text-xs tabular-nums transition ' +
+                    (isSelected ? 'bg-[#14325C] font-semibold text-white shadow-sm ' : inMonth ? 'text-slate-700 hover:bg-slate-100 ' : 'text-slate-300 hover:bg-slate-50 ') +
+                    (isToday && !isSelected ? 'ring-1 ring-inset ring-[#E8A317] ' : '')}>
+                  <span className="leading-none">{date.getDate()}</span>
+                  {hasEvents && <span className={'absolute bottom-[2px] h-1 w-1 rounded-full ' + (isSelected ? 'bg-white/90' : 'bg-[#E8A317]')}/>}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+        <div className="order-1 min-w-0 space-y-3 xl:order-2 xl:border-l xl:border-line xl:pl-4">
+          <div aria-live="polite">
+            <div className="mb-2 flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <h3 className="text-xs font-bold text-slate-600">{selectedKey === todayKey ? 'Agenda Hari Ini' : 'Agenda ' + dateLabel(selectedDate, { day: 'numeric', month: 'short' })}</h3>
+                <p className="mt-0.5 text-xs text-muted">{dateLabel(selectedDate)}</p>
+              </div>
+              <span className="shrink-0 text-xs text-muted">{selectedEvents.length} agenda</span>
             </div>
-          ) : (
-            <p className="text-xs text-muted">Belum ada agenda mendatang.</p>
-          )}
+            {selectedEvents.length ? (
+              <div className="space-y-2">
+                {selectedEvents.slice(0, 3).map((event) => (
+                  <article key={event.id} className="flex min-w-0 items-start gap-2">
+                    <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-brand-600"/>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-semibold leading-4 text-ink">{event.title}</p>
+                      <span className={'mt-1 inline-flex rounded-full px-1.5 py-0.5 text-xs font-semibold ' + sourceTone(event.source)}>{sourceLabel(event.source)}{event.tentative ? ' · Perkiraan' : ''}</span>
+                      {event.description && <p className="mt-1 text-xs leading-4 text-muted">{event.description}</p>}
+                    </div>
+                  </article>
+                ))}
+                {selectedEvents.length > 3 && <p className="pl-3.5 text-xs font-medium text-brand-700">+{selectedEvents.length - 3} agenda lainnya</p>}
+              </div>
+            ) : <p className="py-1 text-xs text-muted">Tidak ada agenda pada tanggal ini.</p>}
+          </div>
+          <div className="border-t border-line pt-3">
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <h3 className="text-xs font-bold uppercase tracking-wide text-slate-500">Agenda Mendatang</h3>
+              <span className="text-xs text-muted">4 terdekat</span>
+            </div>
+            {upcomingEvents.length ? (
+              <div className="space-y-2">
+                {upcomingEvents.map((event) => (
+                  <article key={event.id} className="flex min-w-0 items-start gap-2">
+                    <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-[#E8A317]"/>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-semibold leading-4 text-ink">{event.title}</p>
+                      <p className="mt-0.5 text-xs text-muted">{eventDateLabel(event)} · {sourceLabel(event.source)}{event.tentative ? ' · Perkiraan' : ''}</p>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            ) : <p className="text-xs text-muted">Belum ada agenda mendatang.</p>}
+          </div>
         </div>
       </div>
     </section>
