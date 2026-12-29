@@ -2620,8 +2620,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 /* Dashboard layout: content gets the flexible track; calendar stays in a fixed right rail. */
 .siakad-dashboard-layout {
   display: grid;
-  direction: ltr;
+  direction: ltr !important;
   grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "calendar" "content";
   align-items: start;
   gap: 16px;
   width: 100%;
@@ -2636,21 +2637,14 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   max-width: 100%;
   box-sizing: border-box;
 }
-.siakad-dashboard-content { direction: ltr; }
-.siakad-dashboard-calendar { direction: ltr; }
+.siakad-dashboard-content { grid-area: content; direction: ltr !important; }
+.siakad-dashboard-calendar { grid-area: calendar; direction: ltr !important; }
 @media (min-width: 1024px) {
   .siakad-dashboard-layout {
     grid-template-columns: minmax(0, 1fr) 230px;
+    grid-template-areas: "content calendar";
     column-gap: 24px;
     row-gap: 0;
-  }
-  .siakad-dashboard-content {
-    grid-column: 1;
-    grid-row: 1;
-  }
-  .siakad-dashboard-calendar {
-    grid-column: 2;
-    grid-row: 1;
   }
 }
 @media (max-width: 1023px) {
