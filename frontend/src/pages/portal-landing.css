@@ -83,13 +83,13 @@
 .portal-hero-copy > p { max-width: 590px; margin: 0; color: rgba(255,255,255,.83); font-size: 14px; line-height: 1.8; }
 .portal-hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
 .portal-program-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; margin-top: 23px; color: rgba(255,255,255,.75); font-size: 12px; }
-.portal-program-chips a { padding: 3px 9px; border: 1px solid rgba(255,255,255,.25); border-radius: 4px; color: white; background: rgba(255,255,255,.08); 600 12px 'Plus Jakarta Sans', monospace; text-decoration: none; }
+.portal-program-chips a { padding: 3px 9px; border: 1px solid rgba(255,255,255,.25); border-radius: 4px; color: white; background: rgba(255,255,255,.08); font: 600 12px 'Plus Jakarta Sans', monospace; text-decoration: none; }
 .portal-program-chips a:hover { color: var(--p-gold); border-color: var(--p-gold); }
 .portal-login-card { min-width: 0; border-top: 4px solid var(--p-gold); border-radius: 12px; padding: 23px; color: var(--p-ink); background: white; box-shadow: 0 20px 52px rgba(0,0,0,.22); }
 .portal-login-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--p-border); }
 .portal-login-heading h2 { margin: 0; color: var(--p-ink); font-size: 20px; font-weight: 800; letter-spacing: -.02em; }
 .portal-login-heading p { margin: 4px 0 0; color: var(--p-muted); font-size: 12px; line-height: 1.6; }
-.portal-login-heading > span { flex-shrink: 0; border: 1px solid var(--p-gold-border); border-radius: 4px; padding: 2px 8px; color: var(--p-gold-hover); background: var(--p-gold-soft); 700 12px 'Plus Jakarta Sans', monospace; }
+.portal-login-heading > span { flex-shrink: 0; border: 1px solid var(--p-gold-border); border-radius: 4px; padding: 2px 8px; color: var(--p-gold-hover); background: var(--p-gold-soft); font: 700 12px 'Plus Jakarta Sans', monospace; }
 .portal-login-form { display: grid; gap: 14px; padding-top: 15px; }
 .portal-field { display: grid; min-width: 0; gap: 6px; }
 .portal-field label, .portal-label-row { color: var(--p-ink); font-size: 12px; font-weight: 750; }
@@ -120,7 +120,7 @@
 .portal-stat > div { display: grid; min-width: 0; gap: 3px; }
 .portal-stat strong { color: var(--p-ink); font: 700 23px/1.15 'Plus Jakarta Sans', monospace; letter-spacing: -.04em; }
 .portal-stat span:last-child { color: var(--p-muted); font-size: 12px; line-height: 1.4; }
-.portal-semester-note { padding: 10px 0 0; color: var(--p-muted); text-align: right; 500 12px 'Plus Jakarta Sans', monospace; }
+.portal-semester-note { padding: 10px 0 0; color: var(--p-muted); text-align: right; font: 500 12px 'Plus Jakarta Sans', monospace; }
 
 .portal-announcement-section { padding-top: 34px; padding-bottom: 48px; }
 .portal-announcement-layout { display: grid; grid-template-columns: minmax(0,1.5fr) minmax(320px,1fr); gap: 24px; align-items: start; }
@@ -131,21 +131,21 @@
 .portal-announcement-box, .portal-calendar-card, .portal-guide-panel, .portal-contact-card { border: 1px solid var(--p-border); border-radius: 11px; background: white; box-shadow: 0 2px 10px rgba(20,50,92,.04); }
 .portal-announcement-box { padding: 18px; }
 .portal-card-topline { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 13px; color: var(--p-ink); font-size: 12px; font-weight: 800; letter-spacing: .02em; }
-.portal-status-dot { color: #16805D; 700 12px 'Plus Jakarta Sans', monospace; letter-spacing: .08em; }
+.portal-status-dot { color: #16805D; font: 700 12px 'Plus Jakarta Sans', monospace; letter-spacing: .08em; }
 .portal-announcement-list { display: grid; gap: 9px; }
 .portal-announcement-item { display: flex; width: 100%; min-width: 0; align-items: center; gap: 11px; border: 1px solid var(--p-border); border-radius: 6px; padding: 12px; color: var(--p-ink); background: var(--p-bg); text-align: left; cursor: pointer; transition: background .16s,border .16s,transform .16s; }
 .portal-announcement-item:hover { border-color: var(--p-gold-border); background: var(--p-gold-soft); transform: translateY(-1px); }
 .portal-announcement-important { border-color: #FDE68A; background: rgba(254,243,199,.55); }
-.portal-announcement-badge { display: inline-flex; flex-shrink: 0; align-items: center; border: 1px solid var(--p-border); border-radius: 4px; padding: 3px 6px; color: var(--p-ink); background: var(--p-subtle); 700 12px 'Plus Jakarta Sans', monospace; letter-spacing: .05em; }
+.portal-announcement-badge { display: inline-flex; flex-shrink: 0; align-items: center; border: 1px solid var(--p-border); border-radius: 4px; padding: 3px 6px; color: var(--p-ink); background: var(--p-subtle); font: 700 12px 'Plus Jakarta Sans', monospace; letter-spacing: .05em; }
 .badge-penting { border-color: #FDE68A; color: #92400E; background: #FEF3C7; }
 .badge-akademik { border-color: var(--p-gold-border); color: var(--p-gold-hover); background: var(--p-gold-soft); }
 .badge-pkl { border-color: var(--p-border); color: var(--p-ink); background: var(--p-subtle); }
 .portal-announcement-content { display: grid; min-width: 0; flex: 1; gap: 4px; }
 .portal-announcement-content strong { font-size: 12px; line-height: 1.45; }
 .portal-announcement-content small { color: var(--p-muted); font-size: 12px; line-height: 1.4; }
-.portal-announcement-date { flex-shrink: 0; color: var(--p-gold-hover); 700 12px 'Plus Jakarta Sans', monospace; }
+.portal-announcement-date { flex-shrink: 0; color: var(--p-gold-hover); font: 700 12px 'Plus Jakarta Sans', monospace; }
 .portal-calendar-card { padding: 18px; }
-.portal-countdown-tag { color: var(--p-gold-hover); 700 12px 'Plus Jakarta Sans', monospace; letter-spacing: .1em; }
+.portal-countdown-tag { color: var(--p-gold-hover); font: 700 12px 'Plus Jakarta Sans', monospace; letter-spacing: .1em; }
 .portal-countdown-title { margin-top: 5px; color: var(--p-ink); font-size: 14px; font-weight: 800; }
 .portal-countdown-date { margin-top: 3px; color: var(--p-muted); font-size: 12px; }
 .portal-countdown-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 7px; margin: 15px 0 19px; }
@@ -157,7 +157,7 @@
 .portal-agenda-list { display: grid; }
 .portal-agenda-item { display: grid; grid-template-columns: 82px minmax(0,1fr); gap: 3px 8px; border-bottom: 1px solid var(--p-border); padding: 10px 0; }
 .portal-agenda-item:last-child { border-bottom: 0; padding-bottom: 0; }
-.portal-agenda-date { grid-row: span 2; color: var(--p-gold-hover); 600 12px 'Plus Jakarta Sans', monospace; }
+.portal-agenda-date { grid-row: span 2; color: var(--p-gold-hover); font: 600 12px 'Plus Jakarta Sans', monospace; }
 .portal-agenda-item strong { color: var(--p-ink); font-size: 12px; line-height: 1.4; }
 .portal-agenda-item small { color: var(--p-muted); font-size: 12px; }
 
@@ -165,7 +165,7 @@
 .portal-program-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 16px; }
 .portal-program-card { display: flex; min-width: 0; min-height: 245px; flex-direction: column; border: 1px solid var(--p-border); border-radius: 11px; padding: 19px; background: white; box-shadow: 0 2px 10px rgba(20,50,92,.035); transition: transform .2s,border .2s,box-shadow .2s; }
 .portal-program-card:hover { transform: translateY(-3px); border-color: var(--p-gold-border); box-shadow: 0 10px 26px rgba(20,50,92,.08); }
-.portal-program-top { display: flex; align-items: center; justify-content: space-between; color: var(--p-gold-hover); 700 12px 'Plus Jakarta Sans', monospace; }
+.portal-program-top { display: flex; align-items: center; justify-content: space-between; color: var(--p-gold-hover); font: 700 12px 'Plus Jakarta Sans', monospace; }
 .portal-program-top span:last-child { color: var(--p-muted); font-weight: 500; }
 .portal-program-icon { display: grid; width: 43px; height: 43px; place-items: center; margin-top: 18px; border-radius: 9px; color: var(--p-ink); background: var(--p-subtle); }
 .portal-program-card h3 { margin: 13px 0 6px; color: var(--p-ink); font-size: 17px; font-weight: 750; line-height: 1.25; }
@@ -194,7 +194,7 @@
 .portal-download-item small { color: var(--p-muted); font-size: 12px; }
 .portal-download-item em { flex-shrink: 0; color: var(--p-muted); font-size: 12px; font-style: normal; }
 .portal-faq-wrap { margin-top: 19px; border-top: 1px solid var(--p-border); padding-top: 15px; }
-.portal-faq-wrap h3 { margin: 0 0 7px; color: var(--p-muted); 800 12px 'Plus Jakarta Sans',sans-serif; letter-spacing: .08em; text-transform: uppercase; }
+.portal-faq-wrap h3 { margin: 0 0 7px; color: var(--p-muted); font: 800 12px 'Plus Jakarta Sans',sans-serif; letter-spacing: .08em; text-transform: uppercase; }
 .portal-faq-item { border-bottom: 1px solid var(--p-border); }
 .portal-faq-item > button { display: flex; width: 100%; min-height: 43px; align-items: center; justify-content: space-between; gap: 12px; border: 0; padding: 9px 0; color: var(--p-ink); background: transparent; text-align: left; font-size: 12px; font-weight: 750; cursor: pointer; }
 .portal-faq-item > button svg { flex-shrink: 0; color: var(--p-muted); transition: transform .2s; }
@@ -226,7 +226,7 @@
 .portal-footer-brand-line > span:last-child { display: grid; gap: 2px; line-height: 1.25; }
 .portal-footer-brand-line small { color: var(--p-gold); font-size: 12px; font-weight: 800; letter-spacing: .14em; }
 .portal-footer-brand-line strong { color: white; font: 700 13px 'Plus Jakarta Sans',system-ui,sans-serif; }
-.portal-footer-grid h3 { margin: 0 0 2px; color: var(--p-gold); 800 12px 'Plus Jakarta Sans',sans-serif; letter-spacing: .1em; text-transform: uppercase; }
+.portal-footer-grid h3 { margin: 0 0 2px; color: var(--p-gold); font: 800 12px 'Plus Jakarta Sans',sans-serif; letter-spacing: .1em; text-transform: uppercase; }
 .portal-footer-grid p, .portal-footer-grid a, .portal-footer-grid button { margin: 0; color: rgba(255,255,255,.72); font-size: 12px; line-height: 1.7; text-align: left; text-decoration: none; }
 .portal-footer-grid a:hover, .portal-footer-grid button:hover { color: white; }
 .portal-footer-grid button { border: 0; padding: 0; background: transparent; cursor: pointer; }
@@ -261,7 +261,7 @@
 .portal-reset-note svg { flex-shrink: 0; color: var(--p-gold-hover); }
 .portal-modal-action { margin-top: 17px; }
 .portal-modal-date { display: flex; align-items: center; gap: 7px; margin: 12px 0; color: var(--p-gold-hover); font-size: 12px; font-weight: 700; }
-.portal-program-modal-code { color: var(--p-gold-hover); 700 12px 'Plus Jakarta Sans',monospace; }
+.portal-program-modal-code { color: var(--p-gold-hover); font: 700 12px 'Plus Jakarta Sans',monospace; }
 .portal-modal-content h3 { margin: 15px 0 8px; color: var(--p-ink); font-size: 14px; font-weight: 800; }
 .portal-skill-list { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; }
 .portal-skill-list li { display: flex; align-items: flex-start; gap: 8px; }
