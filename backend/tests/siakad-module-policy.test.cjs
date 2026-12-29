@@ -80,7 +80,7 @@ function createAdminQrSessionValidator() {
 }
 
 
-function createAdminSwitchPinHarness(initial = {}) {
+function createAdminSwitchPinExtraHarness(initial = {}) {
   const store = Object.assign({}, initial);
   let now = 1_798_500_000_000;
   const properties = {
@@ -2855,7 +2855,7 @@ test('Admin switch PIN setup stores salted hash parameters and deletes plaintext
 });
 
 test('Admin switch PIN locks after five failed attempts and unlocks after fifteen minutes', () => {
-  const harness = createAdminSwitchPinHarness({
+  const harness = createAdminSwitchPinExtraHarness({
     ADMIN_SWITCH_PIN_SALT: 'test-salt',
     ADMIN_SWITCH_PIN_HASH: 'test-hash:test-salt:10000:343832363139',
     ADMIN_SWITCH_PIN_ITERATIONS: '10000'
@@ -2880,7 +2880,7 @@ test('Admin switch PIN locks after five failed attempts and unlocks after fiftee
 });
 
 test('Admin switch PIN failure counters are isolated per Admin account', () => {
-  const harness = createAdminSwitchPinHarness({
+  const harness = createAdminSwitchPinExtraHarness({
     ADMIN_SWITCH_PIN_SALT: 'test-salt',
     ADMIN_SWITCH_PIN_HASH: 'test-hash:test-salt:10000:343832363139',
     ADMIN_SWITCH_PIN_ITERATIONS: '10000'
@@ -2978,7 +2978,7 @@ test('QR token issuance enforces creator scope and reserves employee QR for Admi
 });
 
 
-function createAdminSwitchPinHarness(initialProperties = {}) {
+function createAdminSwitchPinExtraHarness(initialProperties = {}) {
   const properties = { ...initialProperties };
   const apiError = (code, message) => Object.assign(new Error(message), { apiCode: code });
   const store = {
@@ -3003,7 +3003,7 @@ function createAdminSwitchPinHarness(initialProperties = {}) {
 }
 
 test('Admin switch PIN setup stores only salted hash and removes the plaintext setup property', () => {
-  const harness = createAdminSwitchPinHarness({ ADMIN_SWITCH_TOKEN_SETUP: '123456' });
+  const harness = createAdminSwitchPinExtraHarness({ ADMIN_SWITCH_TOKEN_SETUP: '123456' });
   assert.deepEqual(harness.configure(), { configured: true });
   assert.equal(harness.properties.ADMIN_SWITCH_PIN_SALT, 'a'.repeat(32));
   assert.equal(harness.properties.ADMIN_SWITCH_PIN_HASH, 'hash:123456:' + 'a'.repeat(32) + ':10000');
@@ -3013,7 +3013,7 @@ test('Admin switch PIN setup stores only salted hash and removes the plaintext s
 });
 
 test('Admin switch PIN locks after five failures and blocks even the correct PIN during lockout', () => {
-  const harness = createAdminSwitchPinHarness({
+  const harness = createAdminSwitchPinExtraHarness({
     ADMIN_SWITCH_PIN_SALT: 'salt',
     ADMIN_SWITCH_PIN_HASH: 'hash:123456:salt:10000',
     ADMIN_SWITCH_PIN_ITERATIONS: '10000'
@@ -3035,7 +3035,7 @@ test('Admin switch PIN locks after five failures and blocks even the correct PIN
 });
 
 test('Admin switch PIN success clears the per-admin failed-attempt counter', () => {
-  const harness = createAdminSwitchPinHarness({
+  const harness = createAdminSwitchPinExtraHarness({
     ADMIN_SWITCH_PIN_SALT: 'salt',
     ADMIN_SWITCH_PIN_HASH: 'hash:123456:salt:10000',
     ADMIN_SWITCH_PIN_ITERATIONS: '10000',
