@@ -36,9 +36,9 @@ export default function RoleAccessPage() {
   return (
     <div className="min-h-screen bg-canvas px-4 py-8 sm:px-6 sm:py-12">
       <div className="mx-auto max-w-4xl">
-        <header className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-6">
+        <header className="flex flex-col gap-4 rounded-xl border border-line bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-6">
           <div className="flex min-w-0 items-center gap-3">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-brand-600 text-white"><BookOpen size={22}/></div>
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-brand-600 text-white"><BookOpen size={22}/></div>
             <div className="min-w-0">
               <p className="text-xs font-semibold text-brand-700">SMK Tutwuri Handayani · Cimahi</p>
               <h1 className="mt-1 whitespace-normal break-words text-lg font-bold tracking-tight text-ink">Ruang akses SIAKAD</h1>
@@ -49,7 +49,7 @@ export default function RoleAccessPage() {
           </button>
         </header>
 
-        <section className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 sm:p-5">
+        <section className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 sm:p-5">
           <div className="flex items-start gap-3">
             <div className="mt-0.5 rounded-xl bg-white p-2 text-amber-700"><ShieldCheck size={19}/></div>
             <div>
@@ -59,7 +59,7 @@ export default function RoleAccessPage() {
           </div>
         </section>
 
-        <section className="mt-5 rounded-2xl border border-line bg-white p-5 shadow-sm sm:p-6">
+        <section className="mt-5 rounded-xl border border-line bg-white p-5 shadow-sm sm:p-6">
           <div className="flex items-center gap-2">
             <Users size={18} className="text-brand-700"/>
             <h2 className="text-sm font-bold text-ink">Identitas akun</h2>
@@ -67,29 +67,29 @@ export default function RoleAccessPage() {
           <p className="mt-3 text-base font-semibold text-ink">{user.fullName}</p>
           <p className="mt-0.5 text-xs text-muted">@{user.username}</p>
           <div className="mt-3 flex flex-wrap gap-2">
-            {roles.map((role) => <span key={role} className="badge rz-badge-soft rounded-full bg-brand-50 px-3 py-1.5 text-[11px] font-semibold text-brand-800">{USER_ROLE_LABELS[role] || role}</span>)}
+            {roles.map((role) => <span key={role} className="badge rz-badge-soft rounded-full bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-800">{USER_ROLE_LABELS[role] || role}</span>)}
           </div>
         </section>
 
         <section className="mt-5 space-y-4">
           {assignedRoles.length ? assignedRoles.map((group) => (
-            <div key={group.label} className="rounded-2xl border border-line bg-white p-5 shadow-sm sm:p-6">
+            <div key={group.label} className="rounded-xl border border-line bg-white p-5 shadow-sm sm:p-6">
               <h2 className="text-sm font-bold text-ink">{group.label}</h2>
               <p className="mt-1 text-xs leading-5 text-muted">{group.description}</p>
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
                 {group.roles.map((role) => (
                   <div key={role.value} className="rounded-xl border border-line bg-slate-50/70 p-3">
                     <p className="text-xs font-semibold text-ink">{role.label}</p>
-                    <p className="mt-1 text-[11px] leading-5 text-muted">{role.description}</p>
+                    <p className="mt-1 text-xs leading-5 text-muted">{role.description}</p>
                   </div>
                 ))}
               </div>
             </div>
           )) : (
-            <div className="rounded-2xl border border-line bg-white p-5 text-sm text-muted">Role akun belum terdaftar pada daftar akses SIAKAD.</div>
+            <div className="rounded-xl border border-line bg-white p-5 text-sm text-muted">Role akun belum terdaftar pada daftar akses SIAKAD.</div>
           )}
         </section>
-        <p className="mt-5 text-center text-[11px] leading-5 text-muted">Hak akses API tetap diperiksa di server. Menu operasional akan ditambahkan bertahap sesuai modul dan cakupan data setiap role.</p>
+        <p className="mt-5 text-center text-xs leading-5 text-muted">Hak akses API tetap diperiksa di server. Menu operasional akan ditambahkan bertahap sesuai modul dan cakupan data setiap role.</p>
       </div>
     </div>
   );
