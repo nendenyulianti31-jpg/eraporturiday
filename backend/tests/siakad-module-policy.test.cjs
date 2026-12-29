@@ -2795,3 +2795,35 @@ test('student provisioning routes audit failure through the batch rollback helpe
   assert.match(provision, /try\s*\{\s*addLog_/);
   assert.match(provision, /rollbackAppendedRecordsAfterAuditFailure_\(\s*'Users',\s*'userId',\s*records/);
 });
+
+
+
+test('Admin switch-access sessions retain target roles and are revoked when either account changes', () => {
+  const requireRole = extractFunction('requireRole_');
+  const authenticate = extractFunction('authenticate_');
+  const startSwitch = extractFunction('startAdminSwitchAccess_');
+  const endSwitch = extractFunction('endAdminSwitchAccess_');
+  const dispatcher = source.slice(source.indexOf('function dispatchAuthenticated_'), source.indexOf('\nfunction ', source.indexOf('function dispatchAuthenticated_') + 10));
+
+  assert.match(requireRole, /normalizeRoleList_\(user\.roles\)/,
+    'Authorization must use the active target user roles, not the acting Admin roles.');
+  assert.match(startSwitch, /adminUser\._isSwitchedAccess/,
+    'A switched session must not start another nested switch.');
+  assert.match(startSwitch, /targetRoles\.indexOf\('ADMIN'\) !== -1/,
+    'An Admin account must never be accepted as a switch target.');
+  assert.match(startSwitch, /role === 'GURU_MAPEL' \|\| role === 'WALI_KELAS'/,
+    'Switch targets must remain limited to Guru Mapel or Wali Kelas.');
+  assert.match(startSwitch, /isSwitchedAccess: true/);
+  assert.match(startSwitch, /actingAdminUserId: adminUser\.userId/);
+  assert.match(startSwitch, /actingAdminUpdatedAt: String\(adminUser\.updatedAt \|\| ''\)/);
+  assert.match(authenticate, /session\.userUpdatedAt[\s\S]*user\.updatedAt/,
+    'Changing the target account must invalidate its switched session.');
+  assert.match(authenticate, /session\.actingAdminUserId/);
+  assert.match(authenticate, /adminUser\.isActive/);
+  assert.match(authenticate, /parseJsonArray_\(adminUser\.roles\)\.indexOf\('ADMIN'\)/);
+  assert.match(authenticate, /session\.actingAdminUpdatedAt[\s\S]*adminUser\.updatedAt/,
+    'Changing or disabling the acting Admin must invalidate the switched session.');
+  assert.match(endSwitch, /originalAdminUpdatedAt[\s\S]*admin\.updatedAt/);
+  assert.match(endSwitch, /CacheService\.getScriptCache\(\)\.remove\(sessionCacheKey_\(switchedToken\)\)/);
+  assert.match(dispatcher, /case 'admin\.switchAccess\.start':[\s\S]*?requireRole_\(user, \['ADMIN'\]\)/);
+});
