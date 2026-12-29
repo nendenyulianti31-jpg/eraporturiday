@@ -96,6 +96,8 @@ export default function WakaKurikulumPage() {
   const attendanceRulesSavingLock = useRef(false);
   const [attendanceRulesSaving, setAttendanceRulesSaving] = useState(false);
   const scheduleSavingLock = useRef(false);
+  const scheduleDeletingLock = useRef(false);
+  const [scheduleDeleting, setScheduleDeleting] = useState(false);
   const [staffQrNow, setStaffQrNow] = useState(Date.now());
   const selected = useMemo(() => MODULES.find((item) => item.id === activeModule), [activeModule]);
   const { token, user } = useAuth();
@@ -333,7 +335,7 @@ export default function WakaKurikulumPage() {
       setSchedules((current) => editingId
         ? current.map((item) => item.id === editingId ? next : item)
         : [next, ...current]);
-      notify(editingId ? 'Jadwal berhasil berhasil diperbarui.' : 'Jadwal berhasil berhasil disimpan.');
+      notify(editingId ? 'Jadwal berhasil diperbarui.' : 'Jadwal berhasil disimpan.');
       setScheduleEditModal(null);
       setScheduleFormOpen(false);
       setScheduleEditingId(null);
@@ -358,13 +360,19 @@ export default function WakaKurikulumPage() {
   }
 
   async function deleteSchedule(item) {
-    if (!window.confirm('Hapus jadwal ' + item.className + ' · ' + item.subject + '?')) return;
+    if (scheduleDeletingLock.current) return;
+    scheduleDeletingLock.current = true;
+    setScheduleDeleting(true);
     try {
+      if (!window.confirm('Hapus jadwal ' + item.className + ' · ' + item.subject + '?')) return;
       await api.deleteTeachingSchedule(item.id, token);
       setSchedules((current) => current.filter((entry) => entry.id !== item.id));
-      notify('Jadwal berhasil berhasil dihapus.');
+      notify('Jadwal berhasil dihapus.');
     } catch (error) {
       notify(error.message || 'Jadwal gagal dihapus.');
+    } finally {
+      scheduleDeletingLock.current = false;
+      setScheduleDeleting(false);
     }
   }
 
@@ -441,7 +449,7 @@ export default function WakaKurikulumPage() {
           </div>
           <div className="mt-3 flex flex-wrap justify-end gap-2"><button type="button" onClick={() => setScheduleFormOpen(false)} className="button-secondary min-h-10">Batal</button><button type="submit" className="button-primary min-h-10 gap-2" disabled={scheduleSaving}><CheckCircle2 size={15}/>{scheduleSaving ? 'Menyimpan…' : 'Simpan Jadwal'}</button></div>
         </form>}
-        {scheduleLoading ? <div className="py-10 text-center text-sm text-muted">Memuat jadwal dari sistem…</div> : !scheduleAssignments.length ? <Empty text="Belum ada penugasan guru aktif pada tahun ajaran dan semester ini. Lengkapi Penugasan Guru terlebih dahulu."/> : <div className="overflow-x-auto"><table className="w-full min-w-[790px] text-left text-sm"><thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr>{['Hari / Waktu', 'Kelas', 'Mata Pelajaran', 'Guru', 'Lokasi', 'Jenis', 'Aksi'].map((x) => <th key={x} className="px-4 py-3">{x}</th>)}</tr></thead><tbody className="divide-y divide-line">{filteredSchedule.map((rawItem) => { const item = scheduleView(rawItem); return <tr key={item.id}><td className="px-4 py-3 whitespace-nowrap"><strong className="block text-xs text-ink">{item.day}</strong><span className="text-[11px] text-muted">{timeLabel(item.start)}–{timeLabel(item.end)}</span></td><td className="px-4 py-3 font-semibold text-ink">{item.className}</td><td className="px-4 py-3">{item.subject}</td><td className="px-4 py-3">{item.teacher}</td><td className="px-4 py-3">{item.room}</td><td className="px-4 py-3"><span className="rounded-full bg-slate-100 px-2 py-1 text-[11px]">{item.type}</span></td><td className="px-4 py-3"><div className="flex gap-1"><button type="button" onClick={() => openScheduleForm(item)} className="icon-button" aria-label="Edit jadwal"><Pencil size={15}/></button><button type="button" onClick={() => deleteSchedule(item)} className="icon-button text-rose-700" aria-label="Hapus jadwal"><Trash2 size={15}/></button></div></td></tr>; })}</tbody></table>{!filteredSchedule.length && <Empty/>}</div>}
+        {scheduleLoading ? <div className="py-10 text-center text-sm text-muted">Memuat jadwal dari sistem…</div> : !scheduleAssignments.length ? <Empty text="Belum ada penugasan guru aktif pada tahun ajaran dan semester ini. Lengkapi Penugasan Guru terlebih dahulu."/> : <div className="overflow-x-auto"><table className="w-full min-w-[790px] text-left text-sm"><thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><tr>{['Hari / Waktu', 'Kelas', 'Mata Pelajaran', 'Guru', 'Lokasi', 'Jenis', 'Aksi'].map((x) => <th key={x} className="px-4 py-3">{x}</th>)}</tr></thead><tbody className="divide-y divide-line">{filteredSchedule.map((rawItem) => { const item = scheduleView(rawItem); return <tr key={item.id}><td className="px-4 py-3 whitespace-nowrap"><strong className="block text-xs text-ink">{item.day}</strong><span className="text-[11px] text-muted">{timeLabel(item.start)}–{timeLabel(item.end)}</span></td><td className="px-4 py-3 font-semibold text-ink">{item.className}</td><td className="px-4 py-3">{item.subject}</td><td className="px-4 py-3">{item.teacher}</td><td className="px-4 py-3">{item.room}</td><td className="px-4 py-3"><span className="rounded-full bg-slate-100 px-2 py-1 text-[11px]">{item.type}</span></td><td className="px-4 py-3"><div className="flex gap-1"><button type="button" onClick={() => openScheduleForm(item)} className="icon-button" aria-label="Edit jadwal"><Pencil size={15}/></button><button type="button" onClick={() => deleteSchedule(item)} disabled={scheduleDeleting} aria-busy={scheduleDeleting} className="icon-button text-rose-700 disabled:cursor-not-allowed disabled:opacity-50" aria-label="Hapus jadwal"><Trash2 size={15}/></button></div></td></tr>; })}</tbody></table>{!filteredSchedule.length && <Empty/>}</div>}
       </div>
     </div>;
   }
