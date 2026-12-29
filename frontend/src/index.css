@@ -2496,37 +2496,36 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 .academic-calendar-mini {
   width: 100%;
-  max-width: 420px;
-  padding: 10px !important;
-  border-radius: 10px !important;
+  max-width: 100%;
+  padding: 12px !important;
+  border-radius: 12px !important;
+  box-sizing: border-box;
 }
 .academic-calendar-mini .grid.grid-cols-7 button {
   min-width: 0;
 }
 .academic-calendar-mini .hidden.lg\\:block button.h-7.w-7 {
-  width: 25px;
-  height: 25px;
+  width: 28px;
+  height: 28px;
 }
 .academic-calendar-mini .hidden.lg\\:block .grid.grid-cols-7 button {
   width: 26px;
   height: 26px;
+  min-width: 26px;
   font-size: 12px;
 }
 .academic-calendar-mini .hidden.lg\\:block .mt-3 {
-  margin-top: 9px;
+  margin-top: 10px;
   padding-top: 8px;
 }
 .academic-calendar-mini .hidden.lg\\:block .space-y-2 {
-  gap: 6px;
+  gap: 8px;
 }
 @media (max-width: 640px) {
   .siakad-reference-sidebar .sidebar-scroll-area nav a,
   .siakad-reference-mobile-drawer .sidebar-scroll-area nav a {
     min-height: 44px;
     font-size: 13px;
-  }
-  .academic-calendar-mini {
-    max-width: 100%;
   }
 }
 
@@ -2563,30 +2562,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.academic-calendar-mini {
-  max-width: 230px;
-  padding: 8px !important;
-}
-.academic-calendar-mini .hidden.lg\\:block .grid.grid-cols-7 button {
-  width: 21px;
-  height: 21px;
-  font-size: 9px;
-}
-.academic-calendar-mini .hidden.lg\\:block button.h-7.w-7 {
-  width: 23px;
-  height: 23px;
-}
-.academic-calendar-mini .hidden.lg\\:block .mt-3 {
-  margin-top: 7px;
-  padding-top: 7px;
-}
-.academic-calendar-mini .hidden.lg\\:block .space-y-2 {
-  gap: 5px;
-}
-.academic-calendar-mini .hidden.lg\\:block article p {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
+
 @media (max-width: 640px) {
   .siakad-reference-sidebar .sidebar-scroll-area nav a,
   .siakad-reference-mobile-drawer .sidebar-scroll-area nav a {
