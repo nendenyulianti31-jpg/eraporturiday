@@ -207,8 +207,8 @@ export default function AttendanceMonitoringPage() {
     } catch (failure) {
       setError(failure.message || 'Keputusan belum dapat disimpan.');
     } finally {
-      reviewRequestLock.current = false;
       setReviewingRequestId('');
+      reviewRequestLock.current = false;
     }
   }
 
