@@ -203,7 +203,7 @@ export default function BendaharaPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const activeModule = searchParams.get('module') || '';
   const selected = useMemo(() => MODULES.find((item) => item.id === activeModule), [activeModule]);
-  const { items: financeRows, setItems: setFinanceRows, status: financeStatus, error: financeError } = useSheetCollection('bendahara.finance', token);
+  const { items: financeRows, setItems: setFinanceRows, status: financeStatus, error: financeError, refresh: refreshFinance } = useSheetCollection('bendahara.finance', token);
   const { items: payrollRows, setItems: setPayrollRows, status: payrollStatus, error: payrollError } = useSheetCollection('bendahara.payroll', token);
   const { items: attendanceEvents, status: attendanceStatus, error: attendanceError } = useSheetCollection('presensi.records', token, !isAdminPreview);
   const { items: academicAgenda, error: agendaError } = useSheetCollection('wakakur.agenda', token);
@@ -828,34 +828,23 @@ export default function BendaharaPage() {
         setDetail(null);
         return;
       }
-      const bill = bills.find((item) => item.id === payment.billId);
-      if (approved && (!bill || Number(payment.amount) > remainingAmount(bill))) {
-        notify('Pembayaran tidak dapat disetujui karena sisa tagihan sudah berubah.');
+      const reason = approved ? '' : (window.prompt('Alasan penolakan pembayaran:', 'Bukti atau referensi belum sesuai') || 'Bukti atau referensi belum sesuai');
+      await api.decideBendaharaPayment(payment.id, approved, reason, token);
+      const refreshed = await refreshFinance();
+      if (!refreshed?.ok) {
+        notify('Keputusan pembayaran sudah diproses server, tetapi daftar keuangan belum berhasil dimuat ulang. Muat ulang halaman untuk memastikan status terbaru.');
         setDetail(null);
         return;
       }
-      const reason = approved ? '' : (window.prompt('Alasan penolakan pembayaran:', 'Bukti atau referensi belum sesuai') || 'Bukti atau referensi belum sesuai');
-      const paymentResult = await setPayments((current) => current.map((item) => item.id === payment.id
-        ? { ...item, status: approved ? 'Terverifikasi' : 'Ditolak', decisionNote: reason, verifiedAt: approved ? todayISO() : '' }
-        : item));
-      if (!paymentResult?.ok) return;
       if (approved) {
-        const billResult = await setBills((current) => current.map((item) => item.id === payment.billId
-          ? { ...item, paidAmount: Math.min(Number(item.amount || 0), Number(item.paidAmount || 0) + Number(payment.amount || 0)) }
-          : item));
-        if (!billResult?.ok) return;
-        const receiptResult = await setReceipts((current) => current.some((item) => item.paymentId === payment.id) ? current : [{
-          id: 'KWT-' + String(payment.date || todayISO()).slice(0, 4) + '-' + String(Date.now()).slice(-6),
-          paymentId: payment.id, billId: payment.billId, student: payment.student, nis: payment.nis,
-          className: payment.className, item: payment.item, amount: Number(payment.amount || 0),
-          date: payment.date, method: payment.method
-        }, ...current]);
-        if (!receiptResult?.ok) return;
         notify('Pembayaran disetujui. Saldo tagihan diperbarui dan kuitansi diterbitkan.');
       } else {
         notify('Pembayaran ditolak. Tagihan tetap memiliki sisa yang harus dibayar.');
       }
       setDetail(null);
+    } catch (error) {
+      notify(error?.message || 'Keputusan pembayaran gagal diproses. Periksa kembali status transaksi.');
+      await refreshFinance();
     } finally {
       paymentDecisionLocks.current.delete(lockKey);
       setPaymentDecisionBusyKeys((current) => current.filter((key) => key !== lockKey));
