@@ -588,7 +588,6 @@ export default function OverviewPage() {
               <div className="flex flex-wrap items-end justify-between gap-3">
                 <div>
                   <h2 className="text-[15px] font-bold leading-6 text-ink">{roleSummaryGroups.length > 1 ? 'Statistik per peran' : roleSummaryGroups[0].label}</h2>
-                  {roleSummaryGroups.length > 1 && <p className="mt-1 text-xs text-muted">Seluruh indikator sesuai hak akses akun.</p>}
                 </div>
                 <span className="text-xs text-muted">{roles.length} role aktif</span>
               </div>
@@ -609,9 +608,6 @@ export default function OverviewPage() {
                   );
                 })}
               </div>
-              {roleSummaryGroups.some((group) => ['STAF_TU','BENDAHARA','KEPALA_SEKOLAH','WAKA_KURIKULUM','WAKA_KESISWAAN','WAKASEK_HUBIN','KAPROG','GURU_BK'].includes(group.role)) && (
-                <p className="text-xs text-muted">Sebagian indikator belum memiliki catatan pada sistem.</p>
-              )}
             </section>
           )}
 
