@@ -2921,3 +2921,58 @@ test('Admin switch-access sessions retain target roles and are revoked when eith
   assert.match(endSwitch, /CacheService\.getScriptCache\(\)\.remove\(sessionCacheKey_\(switchedToken\)\)/);
   assert.match(dispatcher, /case 'admin\.switchAccess\.start':[\s\S]*?requireRole_\(user, \['ADMIN'\]\)/);
 });
+
+
+function createPresensiQrTokenHarness(session, user, creatorAllowed = true) {
+  const apiError = (code, message) => Object.assign(new Error(message), { apiCode: code });
+  const requiredString = (value, label) => {
+    const result = String(value || '').trim();
+    if (!result) throw apiError('VALIDATION_ERROR', label + ' wajib diisi.');
+    return result;
+  };
+  const getRows = () => [session];
+  const normalizeRoles = (value) => Array.isArray(value) ? value : [];
+  const signature = (_session, slot) => 'signed-slot-' + slot;
+  return new Function(
+    'requiredString_', 'getPresensiModuleRows_', 'apiError_', 'normalizeRoleList_',
+    'isPresensiQrSessionCreatorAllowed_', 'createPresensiQrSignature_',
+    extractFunction('issuePresensiQrToken_') + '; return issuePresensiQrToken_;'
+  )(requiredString, getRows, apiError, normalizeRoles, () => creatorAllowed, signature);
+}
+
+test('QR token issuance enforces creator scope and reserves employee QR for Admin or Waka Kurikulum', () => {
+  const future = Date.now() + 60_000;
+  const makeSession = (target, createdBy = 'teacher-1') => ({
+    id: 'SESSION-1', target, createdBy, status: 'AKTIF', expiresAt: future
+  });
+  const teacher = { userId: 'teacher-1', roles: ['GURU_MAPEL'] };
+  const admin = { userId: 'admin-1', roles: ['ADMIN'] };
+  const waka = { userId: 'waka-1', roles: ['WAKA_KURIKULUM'] };
+
+  const studentToken = createPresensiQrTokenHarness(makeSession('SISWA'), teacher)({ sessionId: 'SESSION-1' }, teacher);
+  assert.equal(studentToken.sessionId, 'SESSION-1');
+  assert.match(studentToken.signature, /^signed-slot-/);
+
+  assert.doesNotThrow(() => createPresensiQrTokenHarness(makeSession('GURU', 'other-user'), admin)({ sessionId: 'SESSION-1' }, admin));
+  assert.doesNotThrow(() => createPresensiQrTokenHarness(makeSession('GURU', 'other-user'), waka)({ sessionId: 'SESSION-1' }, waka));
+  assert.throws(
+    () => createPresensiQrTokenHarness(makeSession('GURU'), teacher)({ sessionId: 'SESSION-1' }, teacher),
+    (error) => error && error.apiCode === 'FORBIDDEN'
+  );
+  assert.throws(
+    () => createPresensiQrTokenHarness(makeSession('SISWA', 'other-user'), teacher)({ sessionId: 'SESSION-1' }, teacher),
+    (error) => error && error.apiCode === 'FORBIDDEN'
+  );
+  assert.throws(
+    () => createPresensiQrTokenHarness(makeSession('PKL'), admin)({ sessionId: 'SESSION-1' }, admin),
+    (error) => error && error.apiCode === 'FORBIDDEN'
+  );
+  assert.throws(
+    () => createPresensiQrTokenHarness({ ...makeSession('SISWA'), expiresAt: Date.now() - 1 }, teacher)({ sessionId: 'SESSION-1' }, teacher),
+    (error) => error && error.apiCode === 'SESSION_NOT_FOUND'
+  );
+  assert.throws(
+    () => createPresensiQrTokenHarness(makeSession('SISWA'), teacher, false)({ sessionId: 'SESSION-1' }, teacher),
+    (error) => error && error.apiCode === 'SESSION_NOT_ALLOWED'
+  );
+});
