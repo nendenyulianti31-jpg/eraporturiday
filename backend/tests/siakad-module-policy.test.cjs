@@ -1886,7 +1886,8 @@ test('monitoring presensi tidak menampilkan hak Admin yang ditolak backend', () 
   assert.match(attendancePageSource, /useSheetCollection\('presensi\.requests', token, !isAdmin\)/);
   assert.match(attendancePageSource, /const canReadAttendanceAudit = !isAdmin && roles\.some/);
   assert.match(attendancePageSource, /if \(isAdmin\) return false;/);
-  assert.match(attendancePageSource, /const showRequests = !isAdmin &&/);
+  assert.match(attendancePageSource, /const showRequests = !isAdmin && \(isPrincipal \|\| isStaffTu \|\|/);
+  assert.match(attendancePageSource, /if \(isPrincipal \|\| isKurikulum \|\| isStaffTu\) return true/);
   assert.match(attendancePageSource, /const showAudit = !isAdmin &&/);
   assert.match(attendancePageSource, /const showCorrections = !isAdmin && isKurikulum/);
   assert.match(attendancePageSource, /const canSeeAllEvents = !isAdmin && isPrincipal/);
