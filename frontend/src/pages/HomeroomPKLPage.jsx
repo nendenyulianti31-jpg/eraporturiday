@@ -290,7 +290,7 @@ export default function HomeroomPKLPage() {
 
   if (loadingInitial) {
     return <div className="space-y-4">
-      <div className="rounded-2xl border border-line bg-white p-5"><div className="skeleton-shimmer h-3 w-32 rounded"/><div className="skeleton-shimmer mt-3 h-6 w-48 rounded"/><div className="skeleton-shimmer mt-2 h-3 w-72 max-w-full rounded"/></div>
+      <div className="rounded-xl border border-line bg-white p-5"><div className="skeleton-shimmer h-3 w-32 rounded"/><div className="skeleton-shimmer mt-3 h-6 w-48 rounded"/><div className="skeleton-shimmer mt-2 h-3 w-72 max-w-full rounded"/></div>
       <TableSkeleton rows={8} columns={10}/>
     </div>;
   }
@@ -299,9 +299,9 @@ export default function HomeroomPKLPage() {
     <div className="space-y-5">
       <div className="flex flex-col gap-3 xl:flex-row xl:items-end xl:justify-between">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight text-ink sm:text-3xl"><BriefcaseBusiness size={25}/>Penilaian PKL</h1>
+          <h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-ink sm:text-[22px]"><BriefcaseBusiness size={25}/>Penilaian PKL</h1>
         </div>
-        <span className="rounded-full border border-line bg-white px-3 py-2 text-[11px] text-muted">{termLabel}</span>
+        <span className="rounded-full border border-line bg-white px-3 py-2 text-xs text-muted">{termLabel}</span>
       </div>
 
       {error && <ErrorState title="Penilaian PKL belum berhasil dimuat" message={error} description="Daftar siswa belum berhasil dibaca. Periksa deployment Apps Script dan sheet PenilaianPKL, lalu coba muat ulang." onRetry={loadRows} retryLabel="Muat ulang daftar siswa"/>}
@@ -311,7 +311,7 @@ export default function HomeroomPKLPage() {
         <EmptyState icon={Users} title="Belum ada kelas XII yang dikelola" description="Penilaian PKL hanya tersedia untuk kelas XII. Langkah berikutnya: minta Admin menetapkan akun Anda sebagai Wali Kelas pada kelas XII di menu Kelas & Wali."/>
       ) : (
         <>
-          <section className="grid gap-3 rounded-2xl border border-line bg-white p-4 shadow-card sm:grid-cols-3 sm:p-5">
+          <section className="grid gap-3 rounded-xl border border-line bg-white p-4 shadow-card sm:grid-cols-3 sm:p-5">
             <label className="block min-w-0 sm:col-span-1">
               <span className="form-label">Pilih kelas XII</span>
               <select className="field-control form-select" value={classId} onChange={(event) => setClassId(event.target.value)}>
@@ -319,18 +319,18 @@ export default function HomeroomPKLPage() {
               </select>
             </label>
             <div className="rounded-xl bg-canvas px-4 py-3">
-              <p className="text-[11px] text-muted">Jumlah siswa</p>
+              <p className="text-xs text-muted">Jumlah siswa</p>
               <p className="mt-1 text-xl font-bold tabular-nums text-ink">{loadingRows || error ? '—' : rows.length}</p>
             </div>
             <div className="rounded-xl bg-canvas px-4 py-3">
-              <p className="text-[11px] text-muted">Penilaian tersimpan</p>
+              <p className="text-xs text-muted">Penilaian tersimpan</p>
               <p className="mt-1 text-xl font-bold tabular-nums text-ink">{loadingRows || error ? '—' : completedCount} <span className="text-xs font-medium text-muted">/ {loadingRows || error ? '—' : rows.length}</span></p>
             </div>
           </section>
 
           {locked && <div role="status" className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-900"><LockKeyhole size={16} className="mt-0.5 shrink-0"/>Semester Ganjil sedang dikunci oleh Admin. Data PKL tetap dapat dilihat, tetapi tidak dapat diubah atau disimpan.</div>}
 
-          <section className="overflow-hidden rounded-2xl border border-line bg-white shadow-card">
+          <section className="overflow-hidden rounded-xl border border-line bg-white shadow-card">
             <div className="flex flex-col gap-3 border-b border-line p-4 sm:flex-row sm:items-center sm:justify-between">
               <div><h2 className="text-sm font-semibold text-ink">Tabel Penilaian Praktik Kerja Lapangan</h2><p className="mt-1 text-xs text-muted">Lengkapi seluruh aspek untuk memperoleh NA PKL dan predikat.</p></div>
               <label className="relative block w-full sm:max-w-xs">
@@ -347,7 +347,7 @@ export default function HomeroomPKLPage() {
               <div className="p-4"><EmptyState icon={Search} title="Siswa tidak ditemukan" description="Ubah kata kunci pencarian nama atau NIS."/></div>
             ) : (
               <div className="overflow-x-auto">
-                <table className="mobile-card-table mobile-card-table-pkl w-full min-w-[760px] border-collapse text-xs">
+                <table className="w-full min-w-[760px] border-collapse text-xs">
                   <thead className="bg-slate-50 text-slate-600">
                     <tr className="border-b border-line">
                       <th className="w-12 px-3 py-3 text-center font-semibold">No.</th>
@@ -377,7 +377,7 @@ export default function HomeroomPKLPage() {
                           <td data-label="No." className="px-3 py-3 text-center tabular-nums text-muted">{(safeCurrentPage - 1) * pageSize + rowIndex + 1}</td>
                           <td data-label="Nama siswa" className="px-3 py-3">
                             <div className="font-semibold text-ink">{row.student.fullName}</div>
-                            <div className="mt-1 flex flex-wrap items-center gap-2 text-[10px] text-muted">
+                            <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted">
                               <span className="tabular-nums">NIS {row.student.nis || '—'}</span>
                               {row.pkl?.nilaiAkhir !== undefined && row.pkl?.nilaiAkhir !== null && (
                                 <span className="rz-status-badge rz-status-badge--success inline-flex items-center gap-1"><CheckCircle2 size={10}/>Tersimpan</span>
@@ -387,11 +387,11 @@ export default function HomeroomPKLPage() {
                           </td>
                           <td data-label="Rerata industri" className="px-3 py-3 text-center">
                             <div className="font-semibold tabular-nums text-ink">{formatScore(industry.average)}</div>
-                            <div className="mt-0.5 text-[10px] text-muted">{industry.entered}/{industry.total} aspek</div>
+                            <div className="mt-0.5 text-xs text-muted">{industry.entered}/{industry.total} aspek</div>
                           </td>
                           <td data-label="Rerata sekolah" className="px-3 py-3 text-center">
                             <div className="font-semibold tabular-nums text-ink">{formatScore(school.average)}</div>
-                            <div className="mt-0.5 text-[10px] text-muted">{school.entered}/{school.total} aspek</div>
+                            <div className="mt-0.5 text-xs text-muted">{school.entered}/{school.total} aspek</div>
                           </td>
                           <td data-label="Nilai akhir PKL" className="bg-amber-50/40 px-3 py-3 text-center">
                             <span className="font-bold tabular-nums text-ink">{calculated ? formatScore(calculated.nilaiAkhir) : '—'}</span>
@@ -405,12 +405,12 @@ export default function HomeroomPKLPage() {
                             <button
                               type="button"
                               onClick={() => { setError(''); setNotice(''); setActiveStudentId(studentId); }}
-                              className="button-secondary inline-flex min-h-9 items-center gap-1.5 px-3 text-[11px]"
+                              className="button-secondary inline-flex min-h-9 items-center gap-1.5 px-3 text-xs"
                               title={locked ? 'Lihat rincian nilai PKL siswa' : isDirty ? 'Lanjutkan draft penilaian siswa' : 'Isi atau edit 12 aspek penilaian'}
                             >
                               <Eye size={13}/>{isDirty ? 'Lanjutkan' : row.pkl ? 'Edit' : 'Isi'}
                             </button>
-                            {isSaving && <span className="mt-1 block text-[10px] text-muted">Menyimpan…</span>}
+                            {isSaving && <span className="mt-1 block text-xs text-muted">Menyimpan…</span>}
                           </td>
                         </tr>
                       );
@@ -420,12 +420,12 @@ export default function HomeroomPKLPage() {
               </div>
             )}
             <div className="flex flex-col gap-3 border-t border-line bg-slate-50 px-4 py-3">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
                 <span>Menampilkan <strong className="font-semibold text-ink">{firstVisibleRow}–{lastVisibleRow}</strong> dari <strong className="font-semibold text-ink">{filteredRows.length}</strong> siswa · {completedCount} penilaian tersimpan</span>
                 <span>{dirtyCount} baris memiliki perubahan yang belum disimpan</span>
               </div>
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <label className="flex items-center gap-2 text-[11px] text-muted">
+                <label className="flex items-center gap-2 text-xs text-muted">
                   Baris per halaman
                   <select
                     value={pageSize}
@@ -450,7 +450,7 @@ export default function HomeroomPKLPage() {
                   ))}
                   <button type="button" onClick={() => setCurrentPage((page) => Math.min(totalPages, page + 1))} disabled={safeCurrentPage === totalPages} title="Halaman berikutnya" aria-label="Halaman berikutnya" className="pagination-control"><ChevronRight size={15}/></button>
                   <button type="button" onClick={() => setCurrentPage(totalPages)} disabled={safeCurrentPage === totalPages} title="Halaman terakhir" aria-label="Halaman terakhir" className="pagination-control"><ChevronsRight size={15}/></button>
-                  <span className="ml-1 whitespace-nowrap text-[10px] text-muted">Halaman {safeCurrentPage} / {totalPages}</span>
+                  <span className="ml-1 whitespace-nowrap text-xs text-muted">Halaman {safeCurrentPage} / {totalPages}</span>
                 </nav>
               </div>
             </div>
@@ -474,7 +474,7 @@ export default function HomeroomPKLPage() {
           >
             <header className="flex flex-col gap-3 border-b border-line bg-white px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
               <div className="min-w-0">
-                <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-brand-700">Penilaian PKL · {selectedClass?.className || 'Kelas XII'}</p>
+                <p className="text-xs font-bold uppercase tracking-[0.14em] text-brand-700">Penilaian PKL · {selectedClass?.className || 'Kelas XII'}</p>
                 <h2 id="pkl-modal-title" className="mt-1 whitespace-normal break-words text-lg font-semibold leading-5 text-ink">{activeStudentRow.student.fullName}</h2>
                 <p className="mt-0.5 text-xs text-muted">NIS {activeStudentRow.student.nis || '—'} · Siswa {activeStudentIndex + 1} dari {filteredRows.length}</p>
               </div>
@@ -500,24 +500,24 @@ export default function HomeroomPKLPage() {
             <div className="pkl-assessment-modal-body space-y-5 px-4 py-5 sm:px-6">
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 <div className="rounded-xl border border-line bg-canvas px-3 py-2.5">
-                  <p className="text-[10px] text-muted">Rerata Industri</p>
+                  <p className="text-xs text-muted">Rerata Industri</p>
                   <p className="mt-1 text-lg font-bold tabular-nums text-ink">{formatScore(activeIndustryAverage.average)}</p>
-                  <p className="text-[10px] text-muted">{activeIndustryAverage.entered}/{activeIndustryAverage.total} aspek terisi</p>
+                  <p className="text-xs text-muted">{activeIndustryAverage.entered}/{activeIndustryAverage.total} aspek terisi</p>
                 </div>
                 <div className="rounded-xl border border-line bg-canvas px-3 py-2.5">
-                  <p className="text-[10px] text-muted">Rerata Sekolah</p>
+                  <p className="text-xs text-muted">Rerata Sekolah</p>
                   <p className="mt-1 text-lg font-bold tabular-nums text-ink">{formatScore(activeSchoolAverage.average)}</p>
-                  <p className="text-[10px] text-muted">{activeSchoolAverage.entered}/{activeSchoolAverage.total} aspek terisi</p>
+                  <p className="text-xs text-muted">{activeSchoolAverage.entered}/{activeSchoolAverage.total} aspek terisi</p>
                 </div>
                 <div className="rounded-xl border border-amber-100 bg-amber-50/60 px-3 py-2.5">
-                  <p className="text-[10px] text-muted">Nilai Akhir PKL</p>
+                  <p className="text-xs text-muted">Nilai Akhir PKL</p>
                   <p className="mt-1 text-lg font-bold tabular-nums text-ink">{activeStudentCalculation ? formatScore(activeStudentCalculation.nilaiAkhir) : '—'}</p>
-                  <p className="text-[10px] text-muted">Rerata 12 aspek</p>
+                  <p className="text-xs text-muted">Rerata 12 aspek</p>
                 </div>
                 <div className="rounded-xl border border-line bg-canvas px-3 py-2.5">
-                  <p className="text-[10px] text-muted">Kelengkapan</p>
+                  <p className="text-xs text-muted">Kelengkapan</p>
                   <p className="mt-1 text-lg font-bold tabular-nums text-ink">{PKL_FIELDS.filter((field) => activeStudentDraft[field.key] !== '' && activeStudentDraft[field.key] !== null && activeStudentDraft[field.key] !== undefined).length}/12</p>
-                  <p className="text-[10px] text-muted">aspek terisi</p>
+                  <p className="text-xs text-muted">aspek terisi</p>
                 </div>
               </div>
 
@@ -537,7 +537,7 @@ export default function HomeroomPKLPage() {
                       <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
                         {group.fields.map((field) => (
                           <label key={field.key} className="block min-w-0">
-                            <span className="mb-1.5 block text-[11px] font-medium leading-4 text-slate-600">{field.label}</span>
+                            <span className="mb-1.5 block text-xs font-medium leading-4 text-slate-600">{field.label}</span>
                             <input
                               type="number"
                               min="0"
@@ -572,7 +572,7 @@ export default function HomeroomPKLPage() {
                       <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
                         {group.fields.map((field) => (
                           <label key={field.key} className="block min-w-0">
-                            <span className="mb-1.5 block text-[11px] font-medium leading-4 text-slate-600">{field.label}</span>
+                            <span className="mb-1.5 block text-xs font-medium leading-4 text-slate-600">{field.label}</span>
                             <input
                               type="number"
                               min="0"
@@ -598,7 +598,7 @@ export default function HomeroomPKLPage() {
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                   <div>
                     <h3 className="text-xs font-semibold text-ink">Predikat otomatis</h3>
-                    <p className="mt-1 text-[11px] leading-5 text-muted">Batas ketuntasan 78. Predikat baru ditetapkan setelah seluruh 12 aspek terisi.</p>
+                    <p className="mt-1 text-xs leading-5 text-muted">Batas ketuntasan 78. Predikat baru ditetapkan setelah seluruh 12 aspek terisi.</p>
                   </div>
                   <span className={'rz-status-badge ' + (activeStudentCalculation ? activeStudentCalculation.nilaiAkhir >= 78 ? 'rz-status-badge--success' : 'rz-status-badge--warning' : 'rz-status-badge--neutral')}>
                     {getShortPredicate(activeStudentCalculation)}
@@ -611,7 +611,7 @@ export default function HomeroomPKLPage() {
             </div>
 
             <footer className="pkl-modal-footer flex items-center justify-between gap-4 border-t border-line bg-white px-4 py-3 sm:px-6">
-              <div className="min-w-0 flex-1 whitespace-normal break-words text-[11px] leading-5 text-muted" aria-live="polite">
+              <div className="min-w-0 flex-1 whitespace-normal break-words text-xs leading-5 text-muted" aria-live="polite">
                 {activeStudentDraft.dirty ? 'Ada perubahan yang belum disimpan.' : activeStudentRow.pkl ? 'Penilaian terakhir sudah tersimpan.' : 'Belum ada penilaian tersimpan.'}
               </div>
               <div className="flex shrink-0 items-center justify-end gap-2">
