@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../AuthContext.jsx';
 import { useSheetCollection } from '../utils/useSheetCollection.js';
@@ -276,6 +276,8 @@ export default function WakaHumastriPage() {
   const [modal, setModal] = useState(null);
   const [editingId, setEditingId] = useState(null);
   const [notice, setNotice] = useState('');
+  const mentorRevokeLocks = useRef(new Set());
+  const [revokingMentorIds, setRevokingMentorIds] = useState([]);
 
   const activePlacements = placements.filter((item) => item.status === 'Berjalan').length;
   const placementFollowUp = placements.filter((item) => ['Menunggu Penempatan', 'Perlu Penempatan Ulang'].includes(item.status)).length;
@@ -636,10 +638,20 @@ export default function WakaHumastriPage() {
 
 
   async function revokeMentorAssignment(id) {
-    const nextAssignments = mentorAssignments.map((item) => item.id === id ? { ...item, status: 'Dicabut' } : item);
-    const result = await setMentorAssignments(nextAssignments);
-    if (!result?.ok) return;
-    notify('Akses tugas pembimbing PKL sudah dicabut di sistem.');
+    if (mentorRevokeLocks.current.has(id)) return;
+    mentorRevokeLocks.current.add(id);
+    setRevokingMentorIds((current) => [...current, id]);
+    try {
+      const nextAssignments = mentorAssignments.map((item) => item.id === id ? { ...item, status: 'Dicabut' } : item);
+      const result = await setMentorAssignments(nextAssignments);
+      if (!result?.ok) return;
+      notify('Akses tugas pembimbing PKL sudah dicabut di sistem.');
+    } catch (error) {
+      notify(error?.message || 'Akses pembimbing gagal dicabut. Silakan coba kembali.');
+    } finally {
+      mentorRevokeLocks.current.delete(id);
+      setRevokingMentorIds((current) => current.filter((itemId) => itemId !== id));
+    }
   }
 
   function renderMentorAssignments() {
@@ -672,7 +684,7 @@ export default function WakaHumastriPage() {
                 <td className="px-3 py-3"><Status value={item.status}/></td>
                 <td className="px-3 py-3 whitespace-nowrap">
                   <button type="button" onClick={() => openEdit('mentorAssignment',item)} className="font-semibold text-brand-700 hover:underline">Edit</button>
-                  {item.status === 'Aktif' && <button type="button" onClick={() => revokeMentorAssignment(item.id)} className="ml-3 font-semibold text-rose-700 hover:underline">Cabut</button>}
+                  {item.status === 'Aktif' && <button type="button" disabled={revokingMentorIds.includes(item.id)} onClick={() => revokeMentorAssignment(item.id)} className="ml-3 font-semibold text-rose-700 hover:underline disabled:cursor-not-allowed disabled:opacity-50">{revokingMentorIds.includes(item.id) ? 'Mencabut…' : 'Cabut'}</button>}
                 </td>
               </tr>
             ))}
