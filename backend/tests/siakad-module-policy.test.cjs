@@ -1882,7 +1882,10 @@ test('koreksi riwayat presensi selalu dibatasi untuk Waka Kurikulum termasuk aku
 
 test('monitoring presensi tidak menampilkan hak Admin yang ditolak backend', () => {
   assert.match(attendancePageSource, /if \(has\('ADMIN'\)\) return \[\]/);
+  assert.match(attendancePageSource, /useSheetCollection\('presensi\.records', token, !isAdmin\)/);
+  assert.match(attendancePageSource, /useSheetCollection\('presensi\.requests', token, !isAdmin\)/);
   assert.match(attendancePageSource, /const canReadAttendanceAudit = !isAdmin && roles\.some/);
+  assert.match(attendancePageSource, /if \(isAdmin\) return false;/);
   assert.match(attendancePageSource, /const showRequests = !isAdmin &&/);
   assert.match(attendancePageSource, /const showAudit = !isAdmin &&/);
   assert.match(attendancePageSource, /const showCorrections = !isAdmin && isKurikulum/);
