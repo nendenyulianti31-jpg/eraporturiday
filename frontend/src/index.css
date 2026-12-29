@@ -2620,18 +2620,24 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 /* Dashboard layout: content gets the flexible track; calendar stays in a fixed right rail. */
 .siakad-dashboard-layout {
   display: grid;
+  direction: ltr;
   grid-template-columns: minmax(0, 1fr);
   align-items: start;
   gap: 16px;
   width: 100%;
+  max-width: 100%;
   min-width: 0;
+  box-sizing: border-box;
 }
 .siakad-dashboard-content,
 .siakad-dashboard-calendar {
   width: 100%;
   min-width: 0;
   max-width: 100%;
+  box-sizing: border-box;
 }
+.siakad-dashboard-content { direction: ltr; }
+.siakad-dashboard-calendar { direction: ltr; }
 @media (min-width: 1024px) {
   .siakad-dashboard-layout {
     grid-template-columns: minmax(0, 1fr) 230px;
