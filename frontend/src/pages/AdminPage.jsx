@@ -1454,11 +1454,11 @@ export default function AdminPage() {
                 <label className="form-label" htmlFor="switch-target">Pilih akun tujuan</label>
                 <select id="switch-target" required value={switchTargetId} onChange={(event) => { setSwitchTargetId(event.target.value); setSwitchTokenError(''); }} className="field-control form-select">
                   <option value="">Pilih pengguna</option>
-                  {users.filter((item) => isActive(item.isActive) && !item.roles?.includes('ADMIN') && item.roles?.some((role) => ['GURU_MAPEL', 'WALI_KELAS', 'STAF_TU', 'BENDAHARA'].includes(role))).map((item) => (
+                  {users.filter((item) => isActive(item.isActive) && !item.roles?.includes('ADMIN') && item.roles?.some((role) => ['GURU_MAPEL', 'WALI_KELAS'].includes(role))).map((item) => (
                     <option key={item.userId} value={item.userId}>{item.fullName} · @{item.username} · {item.roles.map((role) => ({ GURU_MAPEL: 'Guru Mapel', WALI_KELAS: 'Wali Kelas', STAF_TU: 'Staf TU', BENDAHARA: 'Bendahara' }[role] || role)).join(' + ')}</option>
                   ))}
                 </select>
-                <p className="mt-1 text-[11px] text-muted">Akun aktif Guru Mapel, Wali Kelas, Staf TU, atau Bendahara dapat dipilih.</p>
+                <p className="mt-1 text-[11px] text-muted">Hanya akun aktif Guru Mapel atau Wali Kelas yang dapat dipilih.</p>
               </div>
               <div>
                 <div className="flex flex-wrap items-end justify-between gap-2">
