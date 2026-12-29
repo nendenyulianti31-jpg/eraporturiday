@@ -5302,6 +5302,13 @@ function decideBendaharaPayment_(data, user) {
   });
 }
 
+function isValidIsoDateOnly_(value) {
+  const dateValue = String(value || '').trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateValue)) return false;
+  const date = new Date(dateValue + 'T00:00:00Z');
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === dateValue;
+}
+
 function saveSIAKADRecord_(data, user) {
   const input = data.record;
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw apiError_('VALIDATION_ERROR', 'Data yang disimpan tidak valid.');
@@ -5742,9 +5749,7 @@ function saveSIAKADRecord_(data, user) {
       }
       record.status = partnerStatus;
       record.mouUntil = requiredString_(record.mouUntil, 'Masa berlaku kerja sama', 10);
-      const mouDate = new Date(record.mouUntil + 'T00:00:00Z');
-      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(record.mouUntil) ||
-          isNaN(mouDate.getTime()) || mouDate.toISOString().slice(0, 10) !== record.mouUntil) {
+      if (!isValidIsoDateOnly_(record.mouUntil)) {
         throw apiError_('VALIDATION_ERROR', 'Tanggal masa berlaku kerja sama tidak valid.');
       }
     }
@@ -5909,9 +5914,7 @@ function saveSIAKADRecord_(data, user) {
         throw apiError_('FORBIDDEN', 'Identitas siswa, kelas, program, dan mitra pada monitoring tidak dapat dialihkan oleh guru.');
       }
       const monitoringDate = requiredString_(record.date, 'Tanggal monitoring', 10);
-      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(monitoringDate) ||
-          isNaN(new Date(monitoringDate + 'T00:00:00Z').getTime()) ||
-          new Date(monitoringDate + 'T00:00:00Z').toISOString().slice(0, 10) !== monitoringDate) {
+      if (!isValidIsoDateOnly_(monitoringDate)) {
         throw apiError_('VALIDATION_ERROR', 'Tanggal monitoring PKL tidak valid.');
       }
       const matchingPlacements = getMatchingPklPlacementsForMonitoring_(record, monitoringDate);
