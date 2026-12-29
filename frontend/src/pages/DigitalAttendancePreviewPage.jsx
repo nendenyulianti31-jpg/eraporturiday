@@ -189,8 +189,11 @@ export default function DigitalAttendancePreviewPage() {
   const [selectedTeacher, setSelectedTeacher] = useState('');
   const [scanValue, setScanValue] = useState('');
   const [qrSession, setQrSession] = useState(null);
+  const [qrSessionBusy, setQrSessionBusy] = useState(false);
+  const qrSessionLock = useRef(false);
   const [qrToken, setQrToken] = useState(null);
   const [scanBusy, setScanBusy] = useState(false);
+  const scanSubmitLock = useRef(false);
   const [scanCameraOpen, setScanCameraOpen] = useState(false);
   const [scannerStatus, setScannerStatus] = useState('');
   const scanVideoRef = useRef(null);
@@ -199,10 +202,15 @@ export default function DigitalAttendancePreviewPage() {
   const [lastPosition, setLastPosition] = useState(null);
   const [tripDestination, setTripDestination] = useState('');
   const [tripPurpose, setTripPurpose] = useState('');
+  const [tripBusy, setTripBusy] = useState(false);
+  const tripSubmitLock = useRef(false);
   const [manualStudent, setManualStudent] = useState('');
   const [manualStatus, setManualStatus] = useState('SAKIT');
   const [manualReason, setManualReason] = useState('');
   const [manualPicket, setManualPicket] = useState('');
+  const [manualAttendanceBusy, setManualAttendanceBusy] = useState(false);
+  const manualAttendanceLock = useRef(false);
+  const locationLock = useRef(false);
   const [reportQuery, setReportQuery] = useState('');
   const [reportClass, setReportClass] = useState('ALL');
 
@@ -427,6 +435,8 @@ export default function DigitalAttendancePreviewPage() {
   }, [students, teachers, assignmentChoices, selectedStudent, manualStudent, selectedTeacher, manualPicket, selectedAssignment]);
 
   const captureLocation = useCallback(async (purpose = 'lokasi') => {
+    if (locationLock.current) throw new Error('Permintaan lokasi sedang diproses.');
+    locationLock.current = true;
     setLocationBusy(true);
     setError('');
     try {
@@ -438,6 +448,7 @@ export default function DigitalAttendancePreviewPage() {
       setError(positionError.message || 'Lokasi perangkat belum dapat dibaca.');
       throw positionError;
     } finally {
+      locationLock.current = false;
       setLocationBusy(false);
     }
   }, []);
@@ -519,6 +530,7 @@ export default function DigitalAttendancePreviewPage() {
   }
 
   async function openQrSession(target, action, classId = '', extra = {}) {
+    if (qrSessionLock.current) return;
     if (target === 'MAPEL' && !classId) {
       setError('Pilih penugasan kelas dan mata pelajaran terlebih dahulu.');
       return;
@@ -545,6 +557,8 @@ export default function DigitalAttendancePreviewPage() {
       expiresAt: Date.now() + (2 * 60 * 60 * 1000),
       createdBy: user?.userId || ''
     };
+    qrSessionLock.current = true;
+    setQrSessionBusy(true);
     try {
       await api.siakadRecordsSave('presensi.sessions', session, token);
       setQrSession(session);
@@ -555,21 +569,31 @@ export default function DigitalAttendancePreviewPage() {
       setModule(target === 'MAPEL' ? 'lesson' : target === 'PKL' ? 'pkl' : target === 'DINAS' ? 'dinas' : 'school');
     } catch (saveError) {
       setError(saveError.message || 'Sesi QR gagal dibuat.');
+    } finally {
+      qrSessionLock.current = false;
+      setQrSessionBusy(false);
     }
   }
 
   async function closeQrSession() {
-    if (!qrSession) return;
+    if (!qrSession || qrSessionLock.current) return;
+    qrSessionLock.current = true;
+    setQrSessionBusy(true);
     try {
       await api.siakadRecordsSave('presensi.sessions', { ...qrSession, status: 'DITUTUP', closedAt: new Date().toISOString() }, token);
       setQrSession(null);
       setNotice('Sesi QR ditutup dan dicatat di sistem.');
     } catch (closeError) {
       setError(closeError.message || 'Sesi QR belum dapat ditutup.');
+    } finally {
+      qrSessionLock.current = false;
+      setQrSessionBusy(false);
     }
   }
 
   async function saveQrAttendance() {
+    if (scanSubmitLock.current) return;
+    scanSubmitLock.current = true;
     setScanBusy(true);
     setScanError('');
     try {
@@ -598,6 +622,7 @@ export default function DigitalAttendancePreviewPage() {
     } catch (scanFailure) {
       setScanError(scanFailure.message || 'Presensi belum dapat dicatat.');
     } finally {
+      scanSubmitLock.current = false;
       setScanBusy(false);
     }
   }
@@ -613,7 +638,10 @@ export default function DigitalAttendancePreviewPage() {
       setError('Alasan wajib diisi untuk status selain Hadir.');
       return;
     }
+    if (manualAttendanceLock.current) return;
     const actor = selectedPicketRecord?.fullName || user?.fullName || 'Petugas Piket';
+    manualAttendanceLock.current = true;
+    setManualAttendanceBusy(true);
     try {
       await api.presensiManualSubmit({
         target: 'SISWA', personId: student.studentId, date,
@@ -626,11 +654,11 @@ export default function DigitalAttendancePreviewPage() {
       setManualReason('');
     } catch (saveError) {
       setError(saveError.message || 'Presensi manual belum dapat disimpan.');
+    } finally {
+      manualAttendanceLock.current = false;
+      setManualAttendanceBusy(false);
     }
   }
-
-
-
 
   async function recordTeacherTrip() {
     setError('');
@@ -642,6 +670,9 @@ export default function DigitalAttendancePreviewPage() {
       setError('Tujuan dan keperluan dinas luar wajib diisi.');
       return;
     }
+    if (tripSubmitLock.current) return;
+    tripSubmitLock.current = true;
+    setTripBusy(true);
     try {
       const position = await captureLocation('dinas luar');
       await api.presensiManualSubmit({
@@ -661,6 +692,9 @@ export default function DigitalAttendancePreviewPage() {
       setTripPurpose('');
     } catch (tripFailure) {
       setError(tripFailure.message || 'Catatan dinas luar belum dapat dibuat.');
+    } finally {
+      tripSubmitLock.current = false;
+      setTripBusy(false);
     }
   }
 
@@ -840,7 +874,7 @@ export default function DigitalAttendancePreviewPage() {
               <label className="block"><span className="form-label">Untuk siapa</span><select value={schoolQrTarget} onChange={(event) => setSchoolQrTarget(event.target.value)} className="field-control form-select"><option value="SISWA">Siswa</option><option value="GURU">Guru & Pegawai</option></select></label>
               <label className="block"><span className="form-label">Jenis presensi</span><select value={schoolQrAction} onChange={(event) => setSchoolQrAction(event.target.value)} className="field-control form-select"><option value="MASUK">Masuk</option><option value="PULANG">Pulang</option></select></label>
             </div>
-            <div className="mt-4 flex flex-wrap gap-2"><button type="button" onClick={() => openQrSession(schoolQrTarget, schoolQrAction)} className="button-primary inline-flex items-center gap-2"><QrCode size={16}/>Tampilkan QR dinamis</button><button type="button" onClick={() => { closeQrSession(); setScanValue(''); }} className="button-secondary">Akhiri sesi</button></div>
+            <div className="mt-4 flex flex-wrap gap-2"><button type="button" disabled={qrSessionBusy} onClick={() => openQrSession(schoolQrTarget, schoolQrAction)} className="button-primary inline-flex items-center gap-2 disabled:opacity-60"><QrCode size={16}/>{qrSessionBusy ? 'Memproses…' : 'Tampilkan QR dinamis'}</button><button type="button" disabled={qrSessionBusy || !qrSession} onClick={() => { closeQrSession(); setScanValue(''); }} className="button-secondary disabled:opacity-60">{qrSessionBusy ? 'Memproses…' : 'Akhiri sesi'}</button></div>
             <div className="mt-4 rounded-xl bg-canvas p-3 text-xs leading-5 text-muted"><p className="font-semibold text-ink">Aturan yang digunakan</p><p className="mt-1">QR berputar tiap {QR_ROTATION_SECONDS} detik · validasi sesi · identitas dari akun login · satu akun tidak boleh memakai sesi yang sama dua kali.</p></div>
           </SectionCard>
 
@@ -897,7 +931,7 @@ export default function DigitalAttendancePreviewPage() {
           <SectionCard title="Presensi per mata pelajaran / praktik bengkel" description="Guru membuka sesi sesuai penugasan. Siswa memindai QR pada jam pelajaran atau praktik.">
             <label className="block"><span className="form-label">Penugasan kelas · mapel · guru</span><select value={selectedAssignment} onChange={(event) => setSelectedAssignment(event.target.value)} className="field-control form-select">{assignmentChoices.map((item) => <option key={item.assignmentId} value={item.assignmentId}>{item.className} · {item.subjectName} · {item.teacherName}</option>)}</select></label>
             {assignmentRecord && <div className="mt-3 grid gap-2 rounded-xl bg-canvas p-3 text-xs sm:grid-cols-3"><div><p className="text-[10px] text-muted">Kelas</p><p className="mt-1 font-semibold text-ink">{assignmentRecord.className}</p></div><div><p className="text-[10px] text-muted">Mapel</p><p className="mt-1 font-semibold text-ink">{assignmentRecord.subjectName}</p></div><div><p className="text-[10px] text-muted">Guru</p><p className="mt-1 font-semibold text-ink">{assignmentRecord.teacherName}</p></div></div>}
-            <div className="mt-4 flex flex-wrap gap-2"><button type="button" disabled={!assignmentRecord} onClick={() => openQrSession('MAPEL', 'HADIR', assignmentRecord?.classId, { subjectId: assignmentRecord?.subjectId, subjectName: assignmentRecord?.subjectName, className: assignmentRecord?.className, teacherName: assignmentRecord?.teacherName })} className="button-primary inline-flex min-h-10 items-center gap-2"><QrCode size={15}/>Buka QR sesi pelajaran</button><button type="button" onClick={() => setQrSession(null)} className="button-secondary">Akhiri sesi</button></div>
+            <div className="mt-4 flex flex-wrap gap-2"><button type="button" disabled={!assignmentRecord || qrSessionBusy} onClick={() => openQrSession('MAPEL', 'HADIR', assignmentRecord?.classId, { subjectId: assignmentRecord?.subjectId, subjectName: assignmentRecord?.subjectName, className: assignmentRecord?.className, teacherName: assignmentRecord?.teacherName })} className="button-primary inline-flex min-h-10 items-center gap-2 disabled:opacity-60"><QrCode size={15}/>{qrSessionBusy ? 'Memproses…' : 'Buka QR sesi pelajaran'}</button><button type="button" disabled={!qrSession || qrSessionBusy} onClick={() => { closeQrSession(); setScanValue(''); }} className="button-secondary disabled:opacity-60">{qrSessionBusy ? 'Memproses…' : 'Akhiri sesi'}</button></div>
             {!assignments.length && <p className="mt-3 rounded-lg border border-amber-100 bg-amber-50 p-3 text-xs leading-5 text-amber-800">Data penugasan belum tersedia. Sesi mapel tidak dapat dibuat sampai penugasan kelas dan guru dibaca dari master.</p>}
             <p className="mt-3 text-[11px] leading-5 text-muted">Jadwal blok, jam ke-berapa, ruang, dan status praktik perlu diambil dari modul Jadwal KBM yang belum memiliki kontrak API terstruktur pada GAS saat ini.</p>
           </SectionCard>
@@ -989,7 +1023,7 @@ export default function DigitalAttendancePreviewPage() {
               <label className="block"><span className="form-label">Pegawai</span><select value={selectedTeacher} onChange={(event) => setSelectedTeacher(event.target.value)} className="field-control form-select">{teachers.map((item) => <option key={item.userId} value={item.userId}>{item.fullName}</option>)}</select></label>
               <label className="block"><span className="form-label">Tujuan / lokasi dinas</span><input value={tripDestination} onChange={(event) => setTripDestination(event.target.value)} className="field-control form-control" placeholder="Contoh: kunjungan industri / MGMP"/></label>
               <label className="block"><span className="form-label">Keperluan / agenda</span><textarea value={tripPurpose} onChange={(event) => setTripPurpose(event.target.value)} rows={3} className="field-control form-control" placeholder="Uraikan tugas dinas luar"/></label>
-              <button type="button" onClick={recordTeacherTrip} disabled={!selectedTeacherRecord || !tripDestination.trim() || !tripPurpose.trim()} className="button-primary inline-flex min-h-10 items-center gap-2 disabled:opacity-50"><MapPin size={15}/>Verifikasi GPS & catat dinas luar</button>
+              <button type="button" onClick={recordTeacherTrip} disabled={tripBusy || !selectedTeacherRecord || !tripDestination.trim() || !tripPurpose.trim()} className="button-primary inline-flex min-h-10 items-center gap-2 disabled:opacity-50"><MapPin size={15}/>{tripBusy ? 'Menyimpan…' : 'Verifikasi GPS & catat dinas luar'}</button>
             </div>
           </SectionCard>
           <SectionCard title="Riwayat dinas luar" description="Rekap kegiatan yang dikonfirmasi dengan pemindaian QR.">
@@ -1006,7 +1040,7 @@ export default function DigitalAttendancePreviewPage() {
               <label className="block"><span className="form-label">Siswa</span><select value={manualStudent} onChange={(event) => setManualStudent(event.target.value)} className="field-control form-select">{students.map((item) => <option key={item.studentId} value={item.studentId}>{item.fullName} · {item.nis || 'Tanpa NIS'} · {classNames[String(item.classId)] || '—'}</option>)}</select></label>
               <label className="block"><span className="form-label">Status</span><select value={manualStatus} onChange={(event) => setManualStatus(event.target.value)} className="field-control form-select">{STATUS_OPTIONS.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
               <label className="block"><span className="form-label">Alasan / catatan petugas</span><textarea rows={3} value={manualReason} onChange={(event) => setManualReason(event.target.value)} className="field-control form-control" placeholder="Contoh: HP siswa rusak, surat izin diserahkan ke piket"/></label>
-              <button type="button" onClick={addManualAttendance} className="button-primary inline-flex min-h-10 items-center gap-2"><UserCheck size={15}/>Catat presensi manual</button>
+              <button type="button" onClick={addManualAttendance} disabled={manualAttendanceBusy} className="button-primary inline-flex min-h-10 items-center gap-2 disabled:opacity-50"><UserCheck size={15}/>{manualAttendanceBusy ? 'Menyimpan…' : 'Catat presensi manual'}</button>
             </div>
           </SectionCard>
           <SectionCard title="Riwayat input petugas" description="Sumber dan petugas selalu ditampilkan untuk kebutuhan audit.">
