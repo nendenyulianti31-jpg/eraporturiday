@@ -2699,3 +2699,20 @@ test('every operational role keeps Ringkasan then Presensi Online in desktop and
   assert.ok(appSource.includes("roles={['STAF_TU', 'KEPALA_TU', 'BENDAHARA', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'KAPROG', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'SISWA']} denyAdmin"),
     'The Presensi Online route must include every operational role and exclude Admin');
 });
+
+
+
+test('student account provisioning invalidates cached Users before the new credentials are returned', () => {
+  const provision = extractFunction('provisionStudentAccounts_');
+  const accountLookup = extractFunction('findUniqueUserByField_');
+  const cacheInvalidation = extractFunction('invalidateReferenceCache_');
+  const appendIndex = provision.indexOf("appendRecords_('Users', records)");
+  const invalidateIndex = provision.indexOf("invalidateReferenceCache_('Users')", appendIndex);
+  const auditIndex = provision.indexOf("addLog_(actor, 'PROVISION_STUDENT_ACCOUNTS'", invalidateIndex);
+
+  assert.ok(appendIndex >= 0, 'Student accounts must be persisted.');
+  assert.ok(invalidateIndex > appendIndex, 'Users cache must be cleared after persistence.');
+  assert.ok(auditIndex > invalidateIndex, 'Cache must be cleared before the request reports completion.');
+  assert.match(accountLookup, /getCachedUserRows_\(\)/);
+  assert.match(cacheInvalidation, /sheetName === 'Users'.*users:rows:v1/);
+});
