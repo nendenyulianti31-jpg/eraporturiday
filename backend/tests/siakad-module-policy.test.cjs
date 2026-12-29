@@ -2993,7 +2993,7 @@ function createAdminSwitchPinConfigurationTestHarness(initialProperties = {}) {
   const propertiesService = { getScriptProperties: () => store };
   const configure = () => {
     const accessToken = String(store.getProperty('ADMIN_SWITCH_TOKEN_SETUP') || '');
-    if (!/^\\d{6}$/.test(accessToken)) {
+    if (!/^\d{6}$/.test(accessToken)) {
       throw new Error('ADMIN_SWITCH_TOKEN_SETUP wajib berisi kode angka tepat 6 digit.');
     }
     const salt = randomHex(16);
