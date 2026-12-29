@@ -63,7 +63,7 @@ function MetricCard({ icon: Icon, label, value, hint, tone = 'blue' }) {
 
 function Panel({ title, icon: Icon, subtitle, action, children, className = '' }) {
   return (
-    <section className={`min-w-0 rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5 ${className}`}>
+    <section className={`min-w-0 rounded-xl border border-line bg-white p-4 shadow-card sm:p-5 ${className}`}>
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 items-start gap-2.5">
           {Icon && <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700"><Icon size={17}/></span>}
@@ -113,7 +113,7 @@ function ProgressRing({ value = 0, label = 'Kelengkapan', detail = '' }) {
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center">
           <span className="text-2xl font-bold tabular-nums text-ink">{safe.toLocaleString('id-ID')}%</span>
-          <span className="text-[9px] font-semibold uppercase tracking-wider text-muted">Final</span>
+          <span className="text-xs font-semibold uppercase tracking-wider text-muted">Final</span>
         </div>
       </div>
       <div className="min-w-0 flex-1 text-center sm:text-left">
@@ -140,14 +140,14 @@ function DonutLegend({ values }) {
       <div className="relative h-32 w-32 shrink-0 rounded-full" style={{ background: `conic-gradient(${gradient})` }}>
         <div className="absolute inset-[18px] flex flex-col items-center justify-center rounded-full bg-white">
           <span className="text-2xl font-bold tabular-nums text-ink">{total}</span>
-          <span className="text-[9px] text-muted">Catatan</span>
+          <span className="text-xs text-muted">Catatan</span>
         </div>
       </div>
       <div className="grid w-full grid-cols-2 gap-3">
         {entries.map(([label, count], index) => (
           <div key={label} className="flex items-center gap-2">
             <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: colors[index % colors.length] }}/>
-            <div className="min-w-0"><p className="whitespace-normal break-words text-[11px] leading-4 text-muted">{label}</p><p className="text-sm font-bold tabular-nums text-ink">{count}</p></div>
+            <div className="min-w-0"><p className="whitespace-normal break-words text-xs leading-4 text-muted">{label}</p><p className="text-sm font-bold tabular-nums text-ink">{count}</p></div>
           </div>
         ))}
       </div>
@@ -564,14 +564,14 @@ export default function OverviewPage() {
             <section data-dashboard-enter className="rounded-xl border border-line bg-white p-4 shadow-card">
               <div className="mb-3 flex items-center justify-between gap-3">
                 <h2 className="text-sm font-bold text-ink">Perlu ditindaklanjuti</h2>
-                <span className="text-[10px] text-muted">{followUps.length} bagian</span>
+                <span className="text-xs text-muted">{followUps.length} bagian</span>
               </div>
               <div className="divide-y divide-line">
                 {followUps.map((item) => (
                   <Link key={item.key} to={item.to} className="group flex min-h-14 items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
                     <div className="min-w-0">
                       <p className="text-xs font-semibold text-ink group-hover:text-brand-700">{item.label}</p>
-                      <p className="mt-1 text-[11px] text-muted">{item.detail}</p>
+                      <p className="mt-1 text-xs text-muted">{item.detail}</p>
                     </div>
                     <span className="flex shrink-0 items-center gap-2">
                       <strong className="rounded-lg bg-amber-50 px-2.5 py-1.5 text-xs tabular-nums text-amber-800">{fmt(item.count)}</strong>
@@ -588,9 +588,9 @@ export default function OverviewPage() {
               <div className="flex flex-wrap items-end justify-between gap-3">
                 <div>
                   <h2 className="text-[15px] font-bold leading-6 text-ink">{roleSummaryGroups.length > 1 ? 'Statistik per peran' : roleSummaryGroups[0].label}</h2>
-                  {roleSummaryGroups.length > 1 && <p className="mt-1 text-[11px] text-muted">Seluruh indikator sesuai hak akses akun.</p>}
+                  {roleSummaryGroups.length > 1 && <p className="mt-1 text-xs text-muted">Seluruh indikator sesuai hak akses akun.</p>}
                 </div>
-                <span className="text-[11px] text-muted">{roles.length} role aktif</span>
+                <span className="text-xs text-muted">{roles.length} role aktif</span>
               </div>
               <div className="space-y-4">
                 {roleSummaryGroups.map((group) => {
@@ -599,7 +599,7 @@ export default function OverviewPage() {
                   return (
                     <section key={group.role} className="space-y-2.5">
                       {roleSummaryGroups.length > 1 && <h3 className="text-xs font-bold text-slate-600">{group.label}</h3>}
-                      {group.scopeLabel && <p className="text-[11px] text-muted">{group.scopeLabel}</p>}
+                      {group.scopeLabel && <p className="text-xs text-muted">{group.scopeLabel}</p>}
                       <div data-dashboard-enter className="grid grid-cols-2 gap-x-5 gap-y-1 xl:grid-cols-4">
                         {visibleStats.map((item) => (
                           <MetricCard key={item.label} icon={item.icon} label={item.label} value={item.value} hint={item.hint} tone={item.tone}/>
@@ -610,7 +610,7 @@ export default function OverviewPage() {
                 })}
               </div>
               {roleSummaryGroups.some((group) => ['STAF_TU','BENDAHARA','KEPALA_SEKOLAH','WAKA_KURIKULUM','WAKA_KESISWAAN','WAKASEK_HUBIN','KAPROG','GURU_BK'].includes(group.role)) && (
-                <p className="text-[10px] text-muted">Sebagian indikator belum memiliki catatan pada sistem.</p>
+                <p className="text-xs text-muted">Sebagian indikator belum memiliki catatan pada sistem.</p>
               )}
             </section>
           )}
@@ -619,7 +619,7 @@ export default function OverviewPage() {
             <section data-dashboard-enter className="rounded-xl border border-line bg-white px-4 py-3.5 shadow-card">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-[15px] font-bold leading-6 text-ink">Detail penilaian guru</h2>
-                <span className="text-[10px] text-muted">{teacherAssignments.length} penugasan aktif · {fmt(teacherStats.uniqueStudents)} siswa</span>
+                <span className="text-xs text-muted">{teacherAssignments.length} penugasan aktif · {fmt(teacherStats.uniqueStudents)} siswa</span>
               </div>
               <div className="grid siakad-auto-grid-compact divide-x-0 sm:divide-x divide-line">
                 {[
@@ -628,7 +628,7 @@ export default function OverviewPage() {
                   ['Terendah', teacherStats.lowest]
                 ].map(([label, value]) => (
                   <div key={label} className="min-w-0 px-2 first:pl-0 last:pr-0">
-                    <p className="whitespace-normal break-words text-[10px] leading-4 text-muted">{label}</p>
+                    <p className="whitespace-normal break-words text-xs leading-4 text-muted">{label}</p>
                     <p className="mt-1 text-lg font-bold tabular-nums text-ink">{fmt(value)}</p>
                   </div>
                 ))}
@@ -637,7 +637,7 @@ export default function OverviewPage() {
           )}
 
           {isHomeroom && homeroom && (
-            <p className="px-1 text-[11px] text-muted">Cakupan wali kelas: {fmt(homeroom.studentCount)} siswa · {fmt(homeroom.subjectAssignmentCount)} penugasan mapel.</p>
+            <p className="px-1 text-xs text-muted">Cakupan wali kelas: {fmt(homeroom.studentCount)} siswa · {fmt(homeroom.subjectAssignmentCount)} penugasan mapel.</p>
           )}
 
           {(isTeacher || (isHomeroom && homeroom)) && (
@@ -647,7 +647,7 @@ export default function OverviewPage() {
               <Panel title="Distribusi nilai final" icon={BarChart3} subtitle="Sebaran nilai berdasarkan entri yang sudah berstatus FINAL.">
               <HorizontalBars items={distribution} emptyText="Belum ada nilai FINAL untuk dibuat grafik."/>
               <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-canvas px-3.5 py-3">
-                <span className="text-[11px] text-muted">Total nilai final pada grafik</span>
+                <span className="text-xs text-muted">Total nilai final pada grafik</span>
                 <strong className="text-sm tabular-nums text-ink">{fmt(distributionTotal)}</strong>
               </div>
             </Panel>
@@ -664,7 +664,7 @@ export default function OverviewPage() {
                     ].map(([label, value, color, tone]) => (
                       <div key={label} className="flex min-w-0 flex-col items-center gap-1 rounded-xl bg-canvas px-2 py-2.5 text-center">
                         <span className={`h-2.5 w-2.5 rounded-full ${color}`}/>
-                        <span className="break-words text-[10px] leading-4 text-muted">{label}</span>
+                        <span className="break-words text-xs leading-4 text-muted">{label}</span>
                         <strong className={`max-w-full break-words text-sm tabular-nums ${tone}`}>{fmt(value)}</strong>
                       </div>
                     ))}
@@ -704,7 +704,7 @@ export default function OverviewPage() {
                       ['Alpa', attendance.alphaDays, 'bg-red-50 text-red-700']
                     ].map(([label, value, tone]) => (
                       <div key={label} className={`rounded-xl p-3 ${tone.split(' ').slice(0,1).join(' ')}`}>
-                        <p className="text-[11px] text-muted">{label}</p><p className={`mt-1 text-2xl font-bold tabular-nums ${tone.split(' ').slice(1).join(' ')}`}>{fmt(value)}</p><p className="text-[10px] text-muted">hari</p>
+                        <p className="text-xs text-muted">{label}</p><p className={`mt-1 text-2xl font-bold tabular-nums ${tone.split(' ').slice(1).join(' ')}`}>{fmt(value)}</p><p className="text-xs text-muted">hari</p>
                       </div>
                     ))}
                   </div>
@@ -714,7 +714,7 @@ export default function OverviewPage() {
                 </Panel>
                 <Panel title="Predikat kokurikuler" icon={GraduationCap} subtitle="Komposisi predikat berdasarkan catatan yang sudah disimpan.">
                   <DonutLegend values={kokurikulerPredicates}/>
-                  <div className="mt-4 flex flex-wrap justify-between gap-2 rounded-xl bg-canvas px-3.5 py-3 text-[11px]">
+                  <div className="mt-4 flex flex-wrap justify-between gap-2 rounded-xl bg-canvas px-3.5 py-3 text-xs">
                     <span className="text-muted">Siswa dengan data kokurikuler</span>
                     <strong className="tabular-nums text-ink">{homeroom.kokurikulerStudentCount || 0} siswa</strong>
                   </div>
@@ -728,13 +728,13 @@ export default function OverviewPage() {
                       {homeroomData.classes.map((item) => (
                         <div key={item.classId}>
                           <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-                            <div><p className="text-xs font-bold text-ink">{item.className}</p><p className="text-[10px] text-muted">{item.jurusan} · {item.studentCount} siswa · {item.subjects?.length ?? item.subjectCount} mapel</p></div>
+                            <div><p className="text-xs font-bold text-ink">{item.className}</p><p className="text-xs text-muted">{item.jurusan} · {item.studentCount} siswa · {item.subjects?.length ?? item.subjectCount} mapel</p></div>
                             <strong className="text-xs tabular-nums text-brand-700">{fmt(item.completionPercent)}%</strong>
                           </div>
                           <div className="h-2.5 overflow-hidden rounded-full bg-slate-100"><div data-chart-fill className="h-full origin-left rounded-full bg-gradient-to-r from-brand-700 to-cyan-500" style={{ width: `${Math.max(0, Math.min(100, Number(item.completionPercent || 0)))}%` }}/></div>
-                          <div className="mt-1 flex justify-between text-[10px] text-muted"><span>{item.finalized}/{item.expected} final</span><span>{item.missing} belum diisi · {item.drafts} draft</span></div>
+                          <div className="mt-1 flex justify-between text-xs text-muted"><span>{item.finalized}/{item.expected} final</span><span>{item.missing} belum diisi · {item.drafts} draft</span></div>
                           <div className="mt-3">
-                            <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wide text-muted">Mata pelajaran</p>
+                            <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted">Mata pelajaran</p>
                             {item.subjects?.length ? (
                               <div className="grid gap-1.5 sm:grid-cols-2">
                                 {item.subjects.map((subject) => {
@@ -748,8 +748,8 @@ export default function OverviewPage() {
                                   return (
                                     <div key={subject.subjectId} className="flex min-w-0 items-center justify-between gap-2 rounded-lg border border-line bg-white px-2.5 py-2">
                                       <div className="min-w-0">
-                                        <p className="break-words text-[11px] font-semibold leading-4 text-ink">{subject.subjectName}</p>
-                                        <p className="mt-0.5 text-[10px] leading-4 text-muted">Final {finalized} · Draft {drafts} · Belum {missing}</p>
+                                        <p className="break-words text-xs font-semibold leading-4 text-ink">{subject.subjectName}</p>
+                                        <p className="mt-0.5 text-xs leading-4 text-muted">Final {finalized} · Draft {drafts} · Belum {missing}</p>
                                       </div>
                                       <span className={'rz-status-badge shrink-0 ' + (complete ? 'rz-status-badge--success' : hasInput ? 'rz-status-badge--info' : 'rz-status-badge--neutral')}>
                                         {complete ? 'Lengkap' : hasInput ? 'Ada input' : 'Belum diinput'}
@@ -758,7 +758,7 @@ export default function OverviewPage() {
                                   );
                                 })}
                               </div>
-                            ) : <p className="text-[11px] text-muted">{Number(item.subjectCount || 0) > 0 ? 'Daftar mata pelajaran belum diterima dari backend. Perbarui deployment Apps Script agar nama mapel tampil.' : 'Belum ada mata pelajaran yang ditugaskan pada kelas ini.'}</p>}
+                            ) : <p className="text-xs text-muted">{Number(item.subjectCount || 0) > 0 ? 'Daftar mata pelajaran belum diterima dari backend. Perbarui deployment Apps Script agar nama mapel tampil.' : 'Belum ada mata pelajaran yang ditugaskan pada kelas ini.'}</p>}
                           </div>
                         </div>
                       ))}
@@ -767,9 +767,9 @@ export default function OverviewPage() {
                 </Panel>
                 <Panel title="Aktivitas pengembangan" icon={Award} subtitle="Rekap kegiatan kokurikuler dan ekstrakurikuler.">
                   <div className="space-y-3">
-                    <div className="flex items-center justify-between rounded-xl bg-brand-50 px-3.5 py-3"><div><p className="text-xs font-semibold text-brand-900">Kokurikuler</p><p className="mt-0.5 text-[10px] text-brand-700">Siswa terdata</p></div><strong className="text-xl tabular-nums text-brand-800">{fmt(homeroom.kokurikulerStudentCount)}</strong></div>
-                    <div className="flex items-center justify-between rounded-xl bg-emerald-50 px-3.5 py-3"><div><p className="text-xs font-semibold text-emerald-900">Ekstrakurikuler</p><p className="mt-0.5 text-[10px] text-emerald-700">Siswa mengikuti kegiatan</p></div><strong className="text-xl tabular-nums text-emerald-800">{fmt(homeroom.extracurricularStudentCount)}</strong></div>
-                    <p className="text-[10px] leading-5 text-muted">Jumlah peserta dihitung dari siswa berbeda yang sudah memiliki catatan pada semester aktif.</p>
+                    <div className="flex items-center justify-between rounded-xl bg-brand-50 px-3.5 py-3"><div><p className="text-xs font-semibold text-brand-900">Kokurikuler</p><p className="mt-0.5 text-xs text-brand-700">Siswa terdata</p></div><strong className="text-xl tabular-nums text-brand-800">{fmt(homeroom.kokurikulerStudentCount)}</strong></div>
+                    <div className="flex items-center justify-between rounded-xl bg-emerald-50 px-3.5 py-3"><div><p className="text-xs font-semibold text-emerald-900">Ekstrakurikuler</p><p className="mt-0.5 text-xs text-emerald-700">Siswa mengikuti kegiatan</p></div><strong className="text-xl tabular-nums text-emerald-800">{fmt(homeroom.extracurricularStudentCount)}</strong></div>
+                    <p className="text-xs leading-5 text-muted">Jumlah peserta dihitung dari siswa berbeda yang sudah memiliki catatan pada semester aktif.</p>
                   </div>
                 </Panel>
               </div>
@@ -780,7 +780,7 @@ export default function OverviewPage() {
           {isTeacher && (
             <Panel title="Ringkasan per mata pelajaran" icon={BookOpen} subtitle="Nilai dan progres finalisasi dari seluruh penugasan Guru.">
               <div className="overflow-x-auto">
-                <table className="data-table w-full min-w-[650px] text-left text-xs">
+                <table className="data-table w-full min-w-[650px] text-left text-sm">
                   <thead className="bg-slate-50 text-muted"><tr>{['Mata pelajaran', 'Kelas', 'Rata-rata', 'Tertinggi', 'Terendah', 'Progres'].map((label) => <th key={label} className="px-3 py-3 font-semibold">{label}</th>)}</tr></thead>
                   <tbody>
                     {teacherStats.bySubject.map((subject) => (
