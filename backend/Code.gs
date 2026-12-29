@@ -6602,6 +6602,11 @@ function deleteSIAKADRecord_(data, user) {
     if (rows.length > 1) throw apiError_('DATA_INCONSISTENT', 'ID data modul terduplikasi.');
     if (!rows.length) throw apiError_('NOT_FOUND', 'Data modul tidak ditemukan.');
     const record = parseSIAKADPayload_(rows[0]);
+    if (access.key === 'bendahara.finance' &&
+        (['payment', 'receipt'].indexOf(String(record.recordType || '')) !== -1 ||
+         (String(record.recordType || '') === 'bill' && Number(record.paidAmount || 0) > 0))) {
+      throw apiError_('FORBIDDEN', 'Riwayat pembayaran, kuitansi, dan tagihan yang sudah dibayar tidak dapat dihapus. Gunakan koreksi administratif dengan jejak audit.');
+    }
     if (access.key === 'hubin.mentorAssignments' && isHubinMentorAssignmentReferencedByMonitoring_(record)) {
       throw apiError_('CONFLICT', 'Penugasan guru sudah digunakan dalam riwayat monitoring. Ubah status menjadi Dicabut; jangan hapus riwayat penugasannya.');
     }
