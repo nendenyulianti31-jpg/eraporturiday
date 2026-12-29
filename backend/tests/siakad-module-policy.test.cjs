@@ -7,6 +7,7 @@ const path = require('node:path');
 
 const source = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
 const appShellSource = fs.readFileSync(path.join(__dirname, '..', '..', 'frontend', 'src', 'components', 'AppShell.jsx'), 'utf8');
+const adminPageSource = fs.readFileSync(path.join(__dirname, '..', '..', 'frontend', 'src', 'pages', 'AdminPage.jsx'), 'utf8');
 const appSource = fs.readFileSync(path.join(__dirname, '..', '..', 'frontend', 'src', 'App.jsx'), 'utf8');
 const attendancePageSource = fs.readFileSync(
   path.join(__dirname, '..', '..', 'frontend', 'src', 'pages', 'AttendanceMonitoringPage.jsx'),
@@ -2891,6 +2892,12 @@ test('Admin switch PIN failure counters are isolated per Admin account', () => {
   assert.equal(Object.hasOwn(harness.store, 'ADMIN_SWITCH_PIN_FAILURES_ADMIN-2'), false);
 });
 
+
+test('Admin switch-access dropdown exposes only active Guru Mapel and Wali Kelas targets', () => {
+  assert.match(adminPageSource, /\['GURU_MAPEL', 'WALI_KELAS'\]\.includes\(role\)/);
+  assert.doesNotMatch(adminPageSource, /\['GURU_MAPEL', 'WALI_KELAS', 'STAF_TU', 'BENDAHARA'\]/);
+  assert.match(adminPageSource, /Hanya akun aktif Guru Mapel atau Wali Kelas yang dapat dipilih/);
+});
 
 test('Admin switch-access sessions retain target roles and are revoked when either account changes', () => {
   const requireRole = extractFunction('requireRole_');
