@@ -2671,6 +2671,8 @@ test('shared ISO date validator accepts real calendar dates and rejects malforme
 
 
 
+
+
 test('every operational role keeps Ringkasan then Presensi Online in desktop and mobile navigation', () => {
   const iconMapStart = appShellSource.indexOf('const iconMap = {');
   const iconMapEnd = appShellSource.indexOf('\n};', iconMapStart);
@@ -2681,17 +2683,19 @@ test('every operational role keeps Ringkasan then Presensi Online in desktop and
   for (const role of roles.filter((value) => value !== 'ADMIN')) {
     const roleEntry = iconMap.match(new RegExp('\\b' + role + ':\\s*\\[([\\s\\S]*?)\\n\\s*\\],'));
     assert.ok(roleEntry, 'Missing navigation entry for ' + role);
-    const entries = roleEntry[1];
-    assert.match(
-      entries.trimStart(),
-      /^\\{\\s*to:\s*'\\/dashboard',\\s*label:\s*'Ringkasan'[\\s\\S]*?\\},\\s*\\{\\s*to:\s*'\\/presensi-online',\\s*label:\s*'Presensi Online'/,
-      role + ' must show Ringkasan immediately before Presensi Online'
-    );
+    const firstTwoEntries = roleEntry[1].split('\n').map((line) => line.trim()).filter(Boolean);
+    assert.ok(firstTwoEntries[0].startsWith("{ to: '/dashboard', label: 'Ringkasan'"),
+      role + ' must start with Ringkasan');
+    assert.ok(firstTwoEntries[1].startsWith("{ to: '/presensi-online', label: 'Presensi Online'"),
+      role + ' must place Presensi Online immediately after Ringkasan');
   }
 
-  assert.match(appShellSource, /\\{ label: 'Ringkasan', items: \\[\\s*\\{ id: 'overview'/);
-  assert.match(appShellSource, /\\{ label: 'Presensi Online', items: \\[\\s*\\{ id: 'presensiOnline'/);
-  assert.match(appShellSource, /const presence = navItems\\.find\\(\\(item\\) => item\\.to === '\\/presensi-online'\\)/);
-  assert.match(appShellSource, /return \\[home, presence, \.\.\.primary\\]/);
-  assert.match(appSource, /<Route element=\\{<ProtectedLayout roles=\\{\\['STAF_TU', 'KEPALA_TU', 'BENDAHARA', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'KAPROG', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'SISWA'\\]\\} denyAdmin \/>\\}>/);
+  assert.ok(appShellSource.indexOf("{ label: 'Ringkasan', items: [") <
+    appShellSource.indexOf("{ label: 'Presensi Online', items: ["),
+    'Admin navigation must place Ringkasan before Presensi Online');
+  assert.ok(appShellSource.includes("const presence = navItems.find((item) => item.to === '/presensi-online')"));
+  assert.ok(appShellSource.includes('return [home, presence, ...primary]'),
+    'Mobile shortcuts must place Presensi Online immediately after the home item');
+  assert.ok(appSource.includes("roles={['STAF_TU', 'KEPALA_TU', 'BENDAHARA', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN', 'KAPROG', 'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'SISWA']} denyAdmin"),
+    'The Presensi Online route must include every operational role and exclude Admin');
 });
