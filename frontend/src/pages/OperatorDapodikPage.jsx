@@ -362,7 +362,7 @@ export default function OperatorDapodikPage() {
     <div className="mx-auto w-full max-w-7xl space-y-5">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
-          <h1 className="text-2xl font-bold tracking-tight text-ink">Operator Dapodik</h1>
+          <h1 className="text-xl font-bold tracking-tight text-ink">Operator Dapodik</h1>
           <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 font-semibold text-blue-800"><Database size={13}/>Data master sistem</span>
             <span className="text-muted">Bridge Dapodik resmi belum terpasang</span>
@@ -393,7 +393,7 @@ export default function OperatorDapodikPage() {
       {activeModule === 'overview' ? (
         <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start">
           <div className="space-y-4">
-          <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <section className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-4">
             {[
               ['Peserta Didik', data.siswa.length],
               ['PTK', data.ptk.length],
@@ -406,8 +406,8 @@ export default function OperatorDapodikPage() {
               </div>
             ))}
           </section>
-          <section className="grid gap-4 lg:grid-cols-[1.2fr_.8fr]">
-            <div className="rounded-2xl border border-line bg-white p-4 shadow-sm sm:p-5">
+          <section className="grid gap-4 2xl:grid-cols-[1.2fr_.8fr]">
+            <div className="rounded-xl border border-line bg-white p-4 shadow-sm sm:p-5">
               <h2 className="text-sm font-semibold text-ink">Modul Operator Dapodik</h2>
               <div className="mt-3 divide-y divide-line">
                 {MODULES.filter((module) => module.id !== 'overview').map((module) => {
@@ -419,12 +419,12 @@ export default function OperatorDapodikPage() {
               </div>
             </div>
             <div className="space-y-3">
-              <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4">
+              <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-4">
                 <div className="flex items-center gap-2 text-amber-900"><AlertTriangle size={16}/><h2 className="text-sm font-semibold">Bridge Lokal belum terpasang</h2></div>
                 <p className="mt-2 text-xs leading-5 text-amber-900">Bridge lokal belum terpasang. Data siswa, GTK, rombel, penugasan, dan penempatan pada tabel ini berasal dari master SIAKAD di sistem, bukan dari server Dapodik.</p>
                 <button type="button" onClick={() => setModule('bridge')} className="mt-3 text-xs font-semibold text-amber-950 underline underline-offset-2">Siapkan koneksi Bridge</button>
               </div>
-              <div className="rounded-2xl border border-line bg-white p-4">
+              <div className="rounded-xl border border-line bg-white p-4">
                 <h2 className="text-sm font-semibold text-ink">Aktivitas terakhir</h2>
                 <p className="mt-2 text-xs text-muted">{data.riwayat[0]?.date || 'Belum ada aktivitas pemeriksaan atau sinkronisasi.'}</p>
                 <button type="button" onClick={() => setModule('riwayat')} className="mt-3 text-xs font-semibold text-brand-700">Lihat riwayat</button>
@@ -436,7 +436,7 @@ export default function OperatorDapodikPage() {
         </div>
       ) : activeModule === 'bridge' ? (
         <div className="space-y-4">
-          <section className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm">
+          <section className="overflow-hidden rounded-xl border border-line bg-white shadow-sm">
             <div className="flex flex-col gap-3 border-b border-line p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
               <div>
                 <h2 className="text-sm font-semibold text-ink">Bridge Lokal Sekolah</h2>
@@ -475,7 +475,7 @@ export default function OperatorDapodikPage() {
         </div>
       ) : activeModule === 'sinkronisasi' ? (
         <div className="space-y-4">
-          <section className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm">
+          <section className="overflow-hidden rounded-xl border border-line bg-white shadow-sm">
             <div className="border-b border-line p-4 sm:p-5">
               <h2 className="text-sm font-semibold text-ink">Pengaturan penarikan data</h2>
               <p className="mt-1 text-xs text-muted">Arah integrasi tahap awal: Dapodik lokal → Bridge Lokal → SIAKAD. Data Dapodik tidak akan diubah.</p>
@@ -517,11 +517,11 @@ export default function OperatorDapodikPage() {
         </div>
       ) : (
       <>
-      <section className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm">
+      <section className="overflow-hidden rounded-xl border border-line bg-white shadow-sm">
         <div className="flex flex-col gap-3 border-b border-line p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
           <div className="min-w-0">
             <h2 className="text-sm font-semibold text-ink">{title}</h2>
-            {activeModule === 'siswa' && <p className="mt-1 text-[11px] text-muted">Data bersumber dari Data Induk Staf TU. Operator tidak mengubah identitas siswa di halaman ini.</p>}
+            
           </div>
           <div className="flex flex-wrap gap-2">
             {activeModule === 'siswa' && <span className="inline-flex min-h-10 items-center rounded-lg border border-line bg-slate-50 px-3 text-xs text-muted">Sumber: Master siswa</span>}
@@ -540,8 +540,8 @@ export default function OperatorDapodikPage() {
         </div>
 
         <div className="w-full max-w-full overflow-x-auto" role="region" aria-label={'Tabel ' + title} tabIndex={0}>
-          <table className="mobile-card-table w-full min-w-[760px] table-auto text-left text-xs">
-            <thead className="bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+          <table className="w-full min-w-[760px] table-auto text-left text-sm">
+            <thead className="bg-slate-50 text-xs font-bold uppercase tracking-wider text-slate-400">
               <tr>
                 {columns.map((column) => (
                   <th key={column.key} className="whitespace-nowrap px-4 py-3">
@@ -558,7 +558,7 @@ export default function OperatorDapodikPage() {
                   {columns.map((column) => (
                     <td key={column.key} data-label={column.label} className="max-w-[280px] whitespace-normal break-words px-4 py-3 leading-5">
                       {column.key === 'status' || column.key === 'result'
-                        ? <span className={'inline-flex rounded-full border px-2 py-1 text-[10px] font-semibold ' + labelStatus(row[column.key])}>{row[column.key] || '—'}</span>
+                        ? <span className={'inline-flex rounded-full border px-2 py-1 text-xs font-semibold ' + labelStatus(row[column.key])}>{row[column.key] || '—'}</span>
                         : (row[column.key] || '—')}
                     </td>
                   ))}
@@ -568,7 +568,7 @@ export default function OperatorDapodikPage() {
             </tbody>
           </table>
         </div>
-        <div className="flex flex-col gap-2 border-t border-line px-4 py-3 text-[11px] text-muted sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-2 border-t border-line px-4 py-3 text-xs text-muted sm:flex-row sm:items-center sm:justify-between">
           <span>{filteredRows.length} baris ditampilkan</span>
           <span>Data baca-saja dari sistem · Sinkronisasi Dapodik menunggu Bridge lokal</span>
         </div>
