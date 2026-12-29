@@ -2342,6 +2342,9 @@ function provisionStudentAccounts_(data, actor) {
 
     if (records.length) {
       appendRecords_('Users', records);
+      // Authentication reads cached Users rows; clear the cache so newly
+      // provisioned students can sign in immediately after the batch completes.
+      invalidateReferenceCache_('Users');
       addLog_(actor, 'PROVISION_STUDENT_ACCOUNTS', 'Users', '', {
         created: records.length,
         skipped: skipped.length
