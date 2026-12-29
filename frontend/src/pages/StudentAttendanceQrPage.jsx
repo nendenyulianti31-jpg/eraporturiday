@@ -249,7 +249,6 @@ export default function StudentAttendanceQrPage() {
     <header>
       <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-brand-700"><Fingerprint size={15}/> Presensi Siswa</div>
       <h1 className="mt-2 text-2xl font-bold tracking-tight text-ink">QR Dinamis Siswa</h1>
-      <p className="mt-1 max-w-3xl text-sm leading-6 text-muted">QR ditampilkan oleh Admin, Waka Kurikulum, atau Guru Piket yang sedang bertugas. Siswa memindai dari akun masing-masing.</p>
       {myDuty && <p className="badge rz-badge-soft mt-3 inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1.5 text-[11px] font-semibold text-emerald-700"><CalendarDays size={13}/>Jadwal piket hari ini · {myDuty.startTime}–{myDuty.endTime}</p>}
     </header>
     {notice && <div role="status" className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"><CheckCircle2 size={16}/>{notice}</div>}
