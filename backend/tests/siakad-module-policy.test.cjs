@@ -1892,6 +1892,7 @@ test('monitoring presensi tidak menampilkan hak Admin yang ditolak backend', () 
   assert.match(attendancePageSource, /const canSeeAllEvents = !isAdmin && isPrincipal/);
   assert.match(attendancePageSource, /if \(isAdmin \|\| isOwnRequest\) return false/);
   assert.doesNotMatch(attendancePageSource, /return isAdmin \|\|/);
+  assert.match(attendancePageSource, /isHomeroom && request\.personType === 'SISWA' && !isPklVerification/);
 });
 
 test('write lock menolak koreksi bersamaan dan selalu dilepas setelah transaksi', () => {
