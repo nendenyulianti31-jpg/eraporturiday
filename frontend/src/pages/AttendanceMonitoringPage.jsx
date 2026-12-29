@@ -133,20 +133,24 @@ export default function AttendanceMonitoringPage() {
     [item.personName, item.fullName, item.username, item.nis, item.className, item.detail, item.target, item.action, item.status]
       .join(' ').toLowerCase().includes(query.toLowerCase())
   ), [dayEvents, query]);
-  const visibleRequests = useMemo(() => store.requests.filter((item) => {
+  const scopedRequests = useMemo(() => store.requests.filter((item) => {
     if (isAdmin) return false;
     if (isPrincipal || isKurikulum || isStaffTu) return true;
     const belongsToKesiswaan = isKesiswaan && item.personType === 'SISWA' && item.type !== 'Verifikasi PKL';
     const belongsToHubin = isHubin && item.type === 'Verifikasi PKL';
     const belongsToHomeroom = isHomeroom;
     return belongsToKesiswaan || belongsToHubin || belongsToHomeroom;
-  }).filter((item) => requestFilter === 'Semua Status' || item.status === requestFilter), [store.requests, isAdmin, isPrincipal, isKesiswaan, isKurikulum, isHubin, isHomeroom, requestFilter]);
+  }), [store.requests, isAdmin, isPrincipal, isKesiswaan, isKurikulum, isStaffTu, isHubin, isHomeroom]);
+  const visibleRequests = useMemo(
+    () => scopedRequests.filter((item) => requestFilter === 'Semua Status' || item.status === requestFilter),
+    [scopedRequests, requestFilter]
+  );
 
   const todayRows = visibleEvents.filter((item) => item.date === localDateValue());
   const totalRecorded = todayRows.length;
   const lateCount = todayRows.filter((item) => item.status === 'TERLAMBAT').length;
-  const absentRequests = visibleRequests.filter((item) => item.status === 'Menunggu Verifikasi').length;
-  const approvedRequests = store.requests.filter((item) => item.status === 'Disetujui').length;
+  const absentRequests = scopedRequests.filter((item) => item.status === 'Menunggu Verifikasi').length;
+  const approvedRequests = scopedRequests.filter((item) => item.status === 'Disetujui').length;
   const classCounts = useMemo(() => {
     const rows = new Map();
     dayEvents.filter((item) => item.personType === 'SISWA').forEach((item) => {
@@ -283,10 +287,9 @@ export default function AttendanceMonitoringPage() {
 
   return <div className="mx-auto w-full max-w-7xl space-y-5 pb-8">
     <header className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-      <div><div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-brand-700"><Activity size={15}/> Presensi Digital</div><h1 className="mt-1 text-2xl font-bold tracking-tight text-ink">{heading}</h1><p className="mt-1 text-xs text-muted">Data kehadiran, pengajuan, dan koreksi berhasil disimpan.</p></div>
+      <div><div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-brand-700"><Activity size={15}/> Presensi Digital</div><h1 className="mt-1 text-2xl font-bold tracking-tight text-ink">{heading}</h1></div>
       <div className="flex flex-wrap items-end gap-2"><div className="flex rounded-lg border border-line bg-white p-1"><button type="button" onClick={() => setPeriodMode('day')} className={'rounded-md px-3 py-2 text-xs font-semibold '+(periodMode==='day'?'bg-brand-700 text-white':'text-muted')}>Harian</button><button type="button" onClick={() => setPeriodMode('month')} className={'rounded-md px-3 py-2 text-xs font-semibold '+(periodMode==='month'?'bg-brand-700 text-white':'text-muted')}>Bulanan</button></div>{periodMode==='day'?<label className="block"><span className="form-label">Tanggal rekap</span><input type="date" value={date} onChange={(event) => setDate(event.target.value)} className="field-control min-h-10"/></label>:<label className="block"><span className="form-label">Bulan rekap</span><input type="month" value={month} onChange={(event) => setMonth(event.target.value)} className="field-control min-h-10"/></label>}</div>
     </header>
-    <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-900"><strong>Data tersambung.</strong> Presensi, pengajuan, koreksi, dan audit tersedia. Keputusan pengajuan diproses dan diperiksa oleh server GAS.</div>
     {message && <div role="status" className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-800"><CheckCircle2 size={15}/>{message}</div>}
     {error && <div role="alert" className="flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800"><AlertCircle size={15}/>{error}</div>}
 
