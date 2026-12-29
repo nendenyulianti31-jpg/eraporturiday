@@ -2716,3 +2716,82 @@ test('student account provisioning invalidates cached Users before the new crede
   assert.match(accountLookup, /getCachedUserRows_\(\)/);
   assert.match(cacheInvalidation, /sheetName === 'Users'.*users:rows:v1/);
 });
+
+
+
+function createBatchRollbackHarness(initialRows, options = {}) {
+  let rows = initialRows.map((row) => ({ ...row }));
+  const deleted = [];
+  const invalidated = [];
+  const apiError = (code, message) => Object.assign(new Error(message), { apiCode: code });
+  const deleteRecord = (sheetName, rowNumber) => {
+    if (options.failDeleteAt === rowNumber) throw new Error('simulated delete failure');
+    const index = rows.findIndex((row) => row._rowNumber === rowNumber);
+    if (index === -1) throw new Error('row not found');
+    deleted.push({ sheetName, rowNumber });
+    rows.splice(index, 1);
+  };
+  const invalidate = (sheetName) => invalidated.push(sheetName);
+  const rollback = new Function(
+    'apiError_', 'getRows_', 'deleteRecord_', 'invalidateReferenceCache_',
+    extractFunction('rollbackAppendedRecordsAfterAuditFailure_') +
+      '; return rollbackAppendedRecordsAfterAuditFailure_;'
+  )(
+    apiError,
+    (sheetName) => rows.map((row) => ({ ...row })),
+    deleteRecord,
+    invalidate
+  );
+  return {
+    rollback,
+    getRows: () => rows.map((row) => ({ ...row })),
+    deleted,
+    invalidated
+  };
+}
+
+test('student batch audit failure rolls back only the newly created Users rows', () => {
+  const harness = createBatchRollbackHarness([
+    { _rowNumber: 2, userId: 'existing', username: 'admin' },
+    { _rowNumber: 3, userId: 'new-a', username: '1001' },
+    { _rowNumber: 4, userId: 'existing-2', username: 'guru' },
+    { _rowNumber: 5, userId: 'new-b', username: '1002' }
+  ]);
+  assert.throws(
+    () => harness.rollback('Users', 'userId', [{ userId: 'new-a' }, { userId: 'new-b' }], new Error('audit offline'), 'Provisioning siswa'),
+    (error) => error && error.apiCode === 'AUDIT_LOG_FAILED'
+  );
+  assert.deepEqual(harness.getRows().map((row) => row.userId), ['existing', 'existing-2']);
+  assert.deepEqual(harness.deleted.map((item) => item.rowNumber), [5, 3]);
+  assert.deepEqual(harness.invalidated, ['Users']);
+});
+
+test('student batch audit failure reports inconsistent state when a new row is missing', () => {
+  const harness = createBatchRollbackHarness([
+    { _rowNumber: 2, userId: 'new-a', username: '1001' }
+  ]);
+  assert.throws(
+    () => harness.rollback('Users', 'userId', [{ userId: 'new-a' }, { userId: 'new-b' }], new Error('audit offline'), 'Provisioning siswa'),
+    (error) => error && error.apiCode === 'SAVE_INCONSISTENT'
+  );
+  assert.deepEqual(harness.getRows().map((row) => row.userId), ['new-a']);
+  assert.deepEqual(harness.deleted, []);
+});
+
+test('student batch audit failure reports partial rollback instead of claiming success', () => {
+  const harness = createBatchRollbackHarness([
+    { _rowNumber: 2, userId: 'new-a', username: '1001' },
+    { _rowNumber: 3, userId: 'new-b', username: '1002' }
+  ], { failDeleteAt: 2 });
+  assert.throws(
+    () => harness.rollback('Users', 'userId', [{ userId: 'new-a' }, { userId: 'new-b' }], new Error('audit offline'), 'Provisioning siswa'),
+    (error) => error && error.apiCode === 'SAVE_INCONSISTENT' && error.message.includes('simulated delete failure')
+  );
+  assert.deepEqual(harness.getRows().map((row) => row.userId), ['new-a']);
+});
+
+test('student provisioning routes audit failure through the batch rollback helper', () => {
+  const provision = extractFunction('provisionStudentAccounts_');
+  assert.match(provision, /try\s*\{\s*addLog_/);
+  assert.match(provision, /rollbackAppendedRecordsAfterAuditFailure_\(\s*'Users',\s*'userId',\s*records/);
+});
