@@ -2643,7 +2643,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   max-width: 230px;
   box-sizing: border-box;
 }
-@media (min-width: 1280px) {
+@media (min-width: 1536px) {
   .siakad-dashboard-calendar {
     flex-basis: 420px !important;
     width: 420px !important;
