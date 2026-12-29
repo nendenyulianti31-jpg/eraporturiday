@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../AuthContext.jsx';
 import { api } from '../api.js';
 import { useSheetCollection } from '../utils/useSheetCollection.js';
@@ -198,6 +198,8 @@ export default function OperatorDapodikPage() {
   const [statusFilter, setStatusFilter] = useState('Semua Status');
   const [sort, setSort] = useState({ key: '', direction: 'asc' });
   const [notice, setNotice] = useState('');
+  const [validating, setValidating] = useState(false);
+  const validationLock = useRef(false);
   const [bridgeHelpOpen, setBridgeHelpOpen] = useState(false);
   const [syncScope, setSyncScope] = useState(['sekolah', 'siswa', 'ptk', 'rombel', 'pembelajaran']);
   const [syncMode, setSyncMode] = useState('manual');
@@ -276,6 +278,10 @@ export default function OperatorDapodikPage() {
   }
 
   async function runValidation() {
+    if (validationLock.current) return;
+    validationLock.current = true;
+    setValidating(true);
+    try {
     const issues = [];
     const inspectedAt = new Date().toISOString();
     function check(module, moduleLabel, records, fields) {
@@ -313,9 +319,18 @@ export default function OperatorDapodikPage() {
     const stampedIssues = issues.map((issue) => ({ ...issue, checkedAt: completedAt }));
     setData((current) => ({ ...current, validasi: stampedIssues }));
     const result = await setDapodikHistory((current) => [historyEntry, ...current].slice(0, 100));
-    if (!result?.ok) return;
+    if (!result?.ok) {
+      setNotice(result?.error || 'Hasil pemeriksaan belum berhasil disimpan ke riwayat.');
+      return;
+    }
     setActiveModule('validasi');
     setNotice('Pemeriksaan kelengkapan data SIAKAD selesai. Hasil berhasil disimpan; ini bukan validasi resmi atau sinkronisasi Dapodik.');
+    } catch (failure) {
+      setNotice(failure?.message || 'Pemeriksaan data belum berhasil diselesaikan.');
+    } finally {
+      validationLock.current = false;
+      setValidating(false);
+    }
   }
 
   const statusOptions = useMemo(() => {
@@ -354,7 +369,7 @@ export default function OperatorDapodikPage() {
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={runValidation} className="button-primary min-h-10 gap-2"><ShieldCheck size={15}/>Validasi Data</button>
+          <button type="button" onClick={runValidation} disabled={validating} className="button-primary min-h-10 gap-2"><ShieldCheck size={15}/>{validating ? 'Memeriksa…' : 'Validasi Data'}</button>
           <button type="button" disabled title="Koneksi resmi Dapodik belum dikonfigurasi" className="button-secondary min-h-10 cursor-not-allowed gap-2 opacity-60"><Database size={15}/>Sinkronisasi Dapodik</button>
         </div>
       </header>
