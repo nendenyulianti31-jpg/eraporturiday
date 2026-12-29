@@ -141,6 +141,8 @@ test('approval updates payment, adds exact amount to bill, and prepares linked r
   assert.equal(result.payment.status, 'Terverifikasi');
   assert.equal(result.payment.verifiedAt, '2026-12-29T01:00:00.000Z');
   assert.equal(result.payment.verifiedBy, 'bendahara-1');
+  assert.equal(result.payment.verifiedByUserId, 'bendahara-1');
+  assert.equal(result.payment.decidedByUserId, 'bendahara-1');
   assert.equal(result.bill.paidAmount, 600000);
   assert.equal(result.receipt.paymentId, payment.id);
   assert.equal(result.receipt.billId, bill.id);
