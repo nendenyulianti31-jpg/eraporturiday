@@ -126,10 +126,10 @@ export default function TeacherAttendanceJournalPage() {
     <div className="mx-auto w-full max-w-7xl space-y-4 pb-8">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-ink sm:text-2xl">Administrasi Guru Harian</h1>
+          <h1 className="text-xl font-bold tracking-tight text-ink sm:text-[22px]">Administrasi Guru Harian</h1>
         </div>
         <div className="flex items-center gap-2">
-          <span className="badge rz-badge-soft rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[10px] font-semibold text-amber-800">Preview</span>
+          <span className="badge rz-badge-soft rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800">Preview</span>
           <button type="button" onClick={loadAssignments} disabled={loading} aria-label="Muat ulang penugasan" title="Muat ulang" className="icon-button">
             <RefreshCw size={16} className={loading ? 'animate-spin' : ''}/>
           </button>
@@ -138,10 +138,10 @@ export default function TeacherAttendanceJournalPage() {
 
       {error && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-700">{error}</div>}
 
-      <section className="rounded-2xl border border-line bg-white p-3 shadow-sm sm:p-4">
+      <section className="rounded-xl border border-line bg-white p-3 shadow-sm sm:p-4">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1.55fr)_minmax(0,.8fr)_minmax(0,.8fr)]">
           <label className="min-w-0">
-            <span className="mb-1 block text-[11px] font-semibold text-slate-500">Kelas · Mata Pelajaran</span>
+            <span className="mb-1 block text-xs font-semibold text-slate-500">Kelas · Mata Pelajaran</span>
             <select value={selectedKey} onChange={(event) => setSelectedKey(event.target.value)} disabled={loading || !assignments.length} className="form-input form-select min-h-11 w-full text-sm">
               {loading && <option value="">Memuat penugasan…</option>}
               {!loading && assignments.length === 0 && <option value="">Belum ada penugasan</option>}
@@ -149,16 +149,16 @@ export default function TeacherAttendanceJournalPage() {
             </select>
           </label>
           <label className="min-w-0">
-            <span className="mb-1 block text-[11px] font-semibold text-slate-500">Tanggal</span>
+            <span className="mb-1 block text-xs font-semibold text-slate-500">Tanggal</span>
             <input type="date" value={date} onChange={(event) => { setDate(event.target.value); setAttendance(Object.fromEntries(students.map(({ student }) => [student.studentId, '']))); }} className="form-input min-h-11 w-full text-sm"/>
           </label>
           <div className="grid grid-cols-2 gap-2">
             <div className="min-w-0">
-              <span className="mb-1 block text-[11px] font-semibold text-slate-500">Hari</span>
+              <span className="mb-1 block text-xs font-semibold text-slate-500">Hari</span>
               <div className="flex min-h-11 items-center gap-2 rounded-lg border border-line bg-canvas px-3 text-sm font-semibold capitalize text-ink"><CalendarDays size={15} className="shrink-0 text-brand-700"/><span className="truncate">{weekday}</span></div>
             </div>
             <label className="min-w-0">
-              <span className="mb-1 block text-[11px] font-semibold text-slate-500">Jam</span>
+              <span className="mb-1 block text-xs font-semibold text-slate-500">Jam</span>
               <select value={period} onChange={(event) => setPeriod(event.target.value)} className="form-input form-select min-h-11 w-full text-sm">
                 {['1–2','3–4','5–6','7–8','9–10','11–12'].map((item) => <option key={item}>{item}</option>)}
               </select>
@@ -177,13 +177,13 @@ export default function TeacherAttendanceJournalPage() {
       </div>
 
       {activeTab === 'attendance' ? (
-        <section className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm">
+        <section className="overflow-hidden rounded-xl border border-line bg-white shadow-sm">
           <div className="border-b border-line p-3 sm:p-4">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-2">
                 <Users size={17} className="text-brand-700"/>
                 <h2 className="text-sm font-semibold text-ink">Kehadiran Siswa</h2>
-                <span className="badge rz-badge-soft rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">{students.length}</span>
+                <span className="badge rz-badge-soft rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">{students.length}</span>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <label className="relative min-w-0 flex-1 sm:flex-none">
@@ -196,9 +196,9 @@ export default function TeacherAttendanceJournalPage() {
               </div>
             </div>
             <div className="mt-3 flex flex-wrap gap-1.5">
-              <span className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-2.5 py-1.5 text-[11px]"><span className="font-semibold text-slate-600">Belum</span><strong className="tabular-nums text-ink">{Math.max(0, students.length - Object.values(totals).reduce((sum, value) => sum + value, 0))}</strong></span>
+              <span className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-2.5 py-1.5 text-xs"><span className="font-semibold text-slate-600">Belum</span><strong className="tabular-nums text-ink">{Math.max(0, students.length - Object.values(totals).reduce((sum, value) => sum + value, 0))}</strong></span>
             {STATUS_OPTIONS.map((option) => (
-                <span key={option.value} className="inline-flex items-center gap-1.5 rounded-lg bg-canvas px-2.5 py-1.5 text-[11px]">
+                <span key={option.value} className="inline-flex items-center gap-1.5 rounded-lg bg-canvas px-2.5 py-1.5 text-xs">
                   <span className="font-semibold text-slate-600">{option.label}</span>
                   <strong className="tabular-nums text-ink">{totals[option.value] || 0}</strong>
                 </span>
@@ -216,10 +216,10 @@ export default function TeacherAttendanceJournalPage() {
                 return (
                   <div key={student.studentId} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2.5 px-3 py-3 transition-colors hover:bg-slate-50/70 sm:px-4">
                     <div className="flex min-w-0 items-center gap-2.5">
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-50 text-[11px] font-bold text-brand-700">{String(index + 1).padStart(2, '0')}</span>
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-50 text-xs font-bold text-brand-700">{String(index + 1).padStart(2, '0')}</span>
                       <div className="min-w-0">
                         <p className="whitespace-normal break-words text-xs font-semibold leading-4 text-ink sm:text-sm">{student.fullName}</p>
-                        <p className="mt-0.5 whitespace-normal break-words text-[10px] leading-4 text-muted">NIS {student.nis || '—'}</p>
+                        <p className="mt-0.5 whitespace-normal break-words text-xs leading-4 text-muted">NIS {student.nis || '—'}</p>
                       </div>
                     </div>
                     <div className="flex items-center gap-1">
@@ -243,42 +243,42 @@ export default function TeacherAttendanceJournalPage() {
         </section>
       ) : (
         <section className="space-y-3">
-          <div className="rounded-2xl border border-line bg-white p-3 shadow-sm sm:p-4">
+          <div className="rounded-xl border border-line bg-white p-3 shadow-sm sm:p-4">
             <div className="mb-3 flex items-center gap-2">
               <ClipboardList size={17} className="text-brand-700"/>
               <h2 className="text-sm font-semibold text-ink">Jurnal Pembelajaran</h2>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="min-w-0">
-                <span className="mb-1 block text-[11px] font-semibold text-slate-500">Kegiatan</span>
+                <span className="mb-1 block text-xs font-semibold text-slate-500">Kegiatan</span>
                 <textarea value={activity} onChange={(event) => setActivity(event.target.value)} rows={3} placeholder="Kegiatan pembelajaran hari ini…" className="form-input form-control min-h-24 w-full resize-y text-sm"/>
               </label>
               <label className="min-w-0">
-                <span className="mb-1 block text-[11px] font-semibold text-slate-500">Materi</span>
+                <span className="mb-1 block text-xs font-semibold text-slate-500">Materi</span>
                 <textarea value={material} onChange={(event) => setMaterial(event.target.value)} rows={3} placeholder="Materi yang diajarkan…" className="form-input form-control min-h-24 w-full resize-y text-sm"/>
               </label>
               <label className="min-w-0">
-                <span className="mb-1 block text-[11px] font-semibold text-slate-500">Catatan Kelas</span>
+                <span className="mb-1 block text-xs font-semibold text-slate-500">Catatan Kelas</span>
                 <textarea value={classNotes} onChange={(event) => setClassNotes(event.target.value)} rows={3} placeholder="Kondisi atau catatan kelas…" className="form-input form-control min-h-24 w-full resize-y text-sm"/>
               </label>
               <label className="min-w-0">
-                <span className="mb-1 block text-[11px] font-semibold text-slate-500">Refleksi Guru</span>
+                <span className="mb-1 block text-xs font-semibold text-slate-500">Refleksi Guru</span>
                 <textarea value={reflection} onChange={(event) => setReflection(event.target.value)} rows={3} placeholder="Evaluasi singkat pembelajaran hari ini…" className="form-input form-control min-h-24 w-full resize-y text-sm"/>
               </label>
             </div>
           </div>
 
-          <div className="rounded-2xl border border-line bg-white p-3 shadow-sm sm:p-4">
+          <div className="rounded-xl border border-line bg-white p-3 shadow-sm sm:p-4">
             <div className="mb-3 flex items-center gap-2">
               <FileText size={17} className="text-brand-700"/>
               <h2 className="text-sm font-semibold text-ink">Dokumentasi</h2>
             </div>
             <div>
-              <span className="mb-1.5 block text-[11px] font-semibold text-slate-500">Upload Dokumentasi</span>
+              <span className="mb-1.5 block text-xs font-semibold text-slate-500">Upload Dokumentasi</span>
               <label className="flex min-h-20 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-slate-300 bg-slate-50 px-3 py-4 text-center transition hover:border-brand-400 hover:bg-brand-50/40">
                 <UploadCloud size={20} className="text-brand-700"/>
                 <span className="text-xs font-semibold text-ink">Pilih foto atau dokumen</span>
-                <span className="text-[10px] text-muted">Gambar, PDF, DOC, XLS · Maks. 10 MB per file</span>
+                <span className="text-xs text-muted">Gambar, PDF, DOC, XLS · Maks. 10 MB per file</span>
                 <input type="file" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx" onChange={addAttachments} className="sr-only"/>
               </label>
               {attachments.length > 0 && (
@@ -287,7 +287,7 @@ export default function TeacherAttendanceJournalPage() {
                     <div key={file.name + file.lastModified + index} className="flex items-center gap-2 rounded-lg border border-line px-3 py-2">
                       <FileText size={15} className="shrink-0 text-brand-700"/>
                       <span className="min-w-0 flex-1 whitespace-normal break-all text-xs font-medium leading-4 text-ink">{file.name}</span>
-                      <span className="shrink-0 text-[10px] text-muted">{formatFileSize(file.size)}</span>
+                      <span className="shrink-0 text-xs text-muted">{formatFileSize(file.size)}</span>
                       <button type="button" onClick={() => removeAttachment(index)} aria-label={'Hapus ' + file.name} className="icon-button !h-7 !w-7"><X size={13}/></button>
                     </div>
                   ))}
@@ -299,7 +299,7 @@ export default function TeacherAttendanceJournalPage() {
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-white px-3 py-3">
-        <span className="text-[11px] text-muted">{selected ? selected.class.className + ' · ' + selected.subject.subjectName : 'Belum ada kelas dipilih'} · {students.length} siswa · {totals.H || 0} hadir</span>
+        <span className="text-xs text-muted">{selected ? selected.class.className + ' · ' + selected.subject.subjectName : 'Belum ada kelas dipilih'} · {students.length} siswa · {totals.H || 0} hadir</span>
         <button type="button" disabled title="Penyimpanan akan diaktifkan setelah backend GAS administrasi harian disiapkan." className="button-primary inline-flex min-h-10 cursor-not-allowed items-center justify-center gap-2 px-4 opacity-60">
           <Check size={15}/> Simpan Administrasi Harian
         </button>
