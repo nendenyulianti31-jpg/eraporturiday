@@ -332,7 +332,7 @@ export default function WakaKesiswaanPage() {
         <section>
           <h2 className="mb-3 text-sm font-bold text-ink">Ringkasan Kesiswaan</h2>
           <DataTable label="Ringkasan Kesiswaan" minWidth="650px">
-            <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+            <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
               <tr>
                 {['Area', 'Jumlah Data', 'Perlu Perhatian', 'Keterangan'].map((label) => <th key={label} className="px-3 py-3">{label}</th>)}
               </tr>
@@ -353,7 +353,7 @@ export default function WakaKesiswaanPage() {
         <section>
           <h2 className="mb-3 text-sm font-bold text-ink">Tindak Lanjut Kedisiplinan Terbaru</h2>
           <DataTable label="Tindak lanjut kedisiplinan terbaru" minWidth="760px">
-            <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+            <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
               <tr>{['Tanggal', 'Nama Siswa', 'Kelas', 'Pelanggaran', 'Poin', 'Status'].map((label) => <th key={label} className="px-3 py-3">{label}</th>)}</tr>
             </thead>
             <tbody className="divide-y divide-line">
@@ -370,7 +370,7 @@ export default function WakaKesiswaanPage() {
             </tbody>
           </DataTable>
         </section>
-        <p className="text-[10px] leading-5 text-muted">Data halaman ini dibaca dan disimpan melalui sistem.</p>
+        
       </div>
     );
   }
@@ -390,7 +390,7 @@ export default function WakaKesiswaanPage() {
           <select aria-label="Filter status kedisiplinan" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="field-control form-select min-h-10 sm:w-52"><option>Semua Status</option><option>Perlu Tindak Lanjut</option><option>Dalam Pembinaan</option><option>Selesai</option></select>
         </div>
         <DataTable label="Tabel kedisiplinan dan poin pelanggaran" minWidth="1050px">
-          <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+          <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
             <tr>
               <th className="px-3 py-3">No.</th>
               <th className="px-3 py-3"><SortButton label="Tanggal" column="date" sort={sort} onSort={toggleSort}/></th>
@@ -409,7 +409,7 @@ export default function WakaKesiswaanPage() {
                 <td className="px-3 py-3 tabular-nums text-muted">{index + 1}</td>
                 <td className="whitespace-nowrap px-3 py-3">{dateLabel(item.date)}</td>
                 <td className="px-3 py-3 font-semibold text-ink">{item.student}</td>
-                <td className="px-3 py-3"><span className="whitespace-nowrap">{item.nis}</span><span className="block text-[10px] text-muted">{item.className}</span></td>
+                <td className="px-3 py-3"><span className="whitespace-nowrap">{item.nis}</span><span className="block text-xs text-muted">{item.className}</span></td>
                 <td className="max-w-[240px] whitespace-normal px-3 py-3">{item.category}</td>
                 <td className="px-3 py-3 text-center font-semibold tabular-nums">{item.points}</td>
                 <td className="px-3 py-3">{item.followUp}</td>
@@ -420,7 +420,7 @@ export default function WakaKesiswaanPage() {
             {!filteredDiscipline.length && <TableEmpty colSpan={9}>Catatan kedisiplinan tidak ditemukan.</TableEmpty>}
           </tbody>
         </DataTable>
-        <p className="text-[10px] text-muted">Tabel dapat digeser ke samping pada layar kecil. Riwayat konseling rahasia tetap menjadi kewenangan Guru BK.</p>
+        <p className="text-xs text-muted">Tabel dapat digeser ke samping pada layar kecil. Riwayat konseling rahasia tetap menjadi kewenangan Guru BK.</p>
       </div>
     );
   }
@@ -440,7 +440,7 @@ export default function WakaKesiswaanPage() {
           <select aria-label="Filter status ekstrakurikuler" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="field-control form-select min-h-10 sm:w-44"><option>Semua Status</option><option>Aktif</option><option>Persiapan</option><option>Tidak Aktif</option></select>
         </div>
         <DataTable label="Tabel kegiatan ekstrakurikuler" minWidth="1040px">
-          <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+          <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
             <tr>
               <th className="px-3 py-3">No.</th>
               <th className="px-3 py-3"><SortButton label="Nama Kegiatan" column="name" sort={sort} onSort={toggleSort}/></th>
@@ -494,7 +494,7 @@ export default function WakaKesiswaanPage() {
           <button type="button" onClick={() => exportCsv('rekomendasi-bk-preview.csv', filteredBkRecommendations)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button>
         </div>
         <DataTable label="Tabel rekomendasi peringatan BK" minWidth="1180px">
-          <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+          <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
             <tr>{['Nomor Rekomendasi','Tanggal','Nama Siswa','NIS / Kelas','Jenis','Dasar','Rekomendasi','Status','Aksi'].map((label) => <th key={label} className="px-3 py-3">{label}</th>)}</tr>
           </thead>
           <tbody className="divide-y divide-line">
@@ -502,17 +502,17 @@ export default function WakaKesiswaanPage() {
               <td className="whitespace-nowrap px-3 py-3 font-semibold text-ink">{item.letterNo}</td>
               <td className="whitespace-nowrap px-3 py-3">{dateLabel(item.date)}</td>
               <td className="px-3 py-3 font-semibold text-ink">{item.student}</td>
-              <td className="px-3 py-3">{item.nis}<span className="block text-[10px] text-muted">{item.className}</span></td>
+              <td className="px-3 py-3">{item.nis}<span className="block text-xs text-muted">{item.className}</span></td>
               <td className="px-3 py-3">{item.level}</td>
               <td className="max-w-[200px] whitespace-normal px-3 py-3">{item.reason}</td>
               <td className="max-w-[220px] whitespace-normal px-3 py-3">{item.recommendation}</td>
-              <td className="px-3 py-3"><Status value={item.status}/>{item.forwardedToHeadTu && <span className="mt-1 block text-[10px] font-semibold text-emerald-700">Diteruskan ke Kepala TU</span>}{item.reviewNote && <span className="mt-1 block text-[10px] text-muted">{item.reviewNote}</span>}</td>
+              <td className="px-3 py-3"><Status value={item.status}/>{item.forwardedToHeadTu && <span className="mt-1 block text-xs font-semibold text-emerald-700">Diteruskan ke Kepala TU</span>}{item.reviewNote && <span className="mt-1 block text-xs text-muted">{item.reviewNote}</span>}</td>
               <td className="px-3 py-3">
                 {item.status === 'Menunggu Persetujuan Waka Kesiswaan' ? <div className="flex flex-col gap-1">
-                  <button type="button" onClick={() => reviewBkRecommendation(item, 'Disetujui')} disabled={reviewingBkIds.includes(String(item.id))} className="button-primary min-h-8 px-2 text-[11px] disabled:cursor-not-allowed disabled:opacity-50">{reviewingBkIds.includes(String(item.id)) ? 'Memproses…' : 'Setujui & teruskan'}</button>
-                  <button type="button" onClick={() => reviewBkRecommendation(item, 'Perlu Revisi')} disabled={reviewingBkIds.includes(String(item.id))} className="button-secondary min-h-8 px-2 text-[11px] disabled:cursor-not-allowed disabled:opacity-50">Minta revisi</button>
-                  <button type="button" onClick={() => reviewBkRecommendation(item, 'Ditolak')} disabled={reviewingBkIds.includes(String(item.id))} className="button-secondary min-h-8 px-2 text-[11px] text-rose-700 disabled:cursor-not-allowed disabled:opacity-50">Tolak</button>
-                </div> : <span className="text-[10px] text-muted">Tidak ada tindakan</span>}
+                  <button type="button" onClick={() => reviewBkRecommendation(item, 'Disetujui')} disabled={reviewingBkIds.includes(String(item.id))} className="button-primary min-h-8 px-2 text-xs disabled:cursor-not-allowed disabled:opacity-50">{reviewingBkIds.includes(String(item.id)) ? 'Memproses…' : 'Setujui & teruskan'}</button>
+                  <button type="button" onClick={() => reviewBkRecommendation(item, 'Perlu Revisi')} disabled={reviewingBkIds.includes(String(item.id))} className="button-secondary min-h-8 px-2 text-xs disabled:cursor-not-allowed disabled:opacity-50">Minta revisi</button>
+                  <button type="button" onClick={() => reviewBkRecommendation(item, 'Ditolak')} disabled={reviewingBkIds.includes(String(item.id))} className="button-secondary min-h-8 px-2 text-xs text-rose-700 disabled:cursor-not-allowed disabled:opacity-50">Tolak</button>
+                </div> : <span className="text-xs text-muted">Tidak ada tindakan</span>}
               </td>
             </tr>)}
             {!filteredBkRecommendations.length && <TableEmpty colSpan={9}>Belum ada rekomendasi BK yang sesuai.</TableEmpty>}
@@ -532,7 +532,7 @@ export default function WakaKesiswaanPage() {
           <button type="button" onClick={() => exportCsv('ppdb-spmb-preview.csv', filteredApplicants)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button>
         </div>
         <DataTable label="Tabel pemantauan PPDB dan SPMB" minWidth="1030px">
-          <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+          <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
             <tr>
               <th className="px-3 py-3">No.</th>
               <th className="px-3 py-3"><SortButton label="Nomor Pendaftaran" column="id" sort={sort} onSort={toggleSort}/></th>
@@ -562,7 +562,7 @@ export default function WakaKesiswaanPage() {
             {!filteredApplicants.length && <TableEmpty colSpan={9}>Pendaftar tidak ditemukan.</TableEmpty>}
           </tbody>
         </DataTable>
-        <p className="text-[10px] leading-5 text-muted">Verifikasi kelengkapan berkas tetap dilakukan oleh TU. Waka Kesiswaan memantau tahapan seleksi dan hasil penerimaan.</p>
+        <p className="text-xs leading-5 text-muted">Verifikasi kelengkapan berkas tetap dilakukan oleh TU. Waka Kesiswaan memantau tahapan seleksi dan hasil penerimaan.</p>
       </div>
     );
   }
@@ -570,7 +570,7 @@ export default function WakaKesiswaanPage() {
   return (
     <div className="mx-auto w-full max-w-7xl space-y-5">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h1 className="text-2xl font-bold tracking-tight text-ink">{selected?.title || 'Ringkasan Kesiswaan'}</h1>
+        <h1 className="text-xl font-bold tracking-tight text-ink">{selected?.title || 'Ringkasan Kesiswaan'}</h1>
         
       </header>
       {notice && <div role="status" className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"><CheckCircle2 size={16}/>{notice}</div>}
