@@ -5061,8 +5061,8 @@ function assertBendaharaPaymentMatchesBill_(payment, bill) {
     { key: 'item', label: 'jenis tagihan' }
   ];
   identityFields.forEach(function (field) {
-    const paymentValue = String(payment[field.key] || '').trim().replace(/\\s+/g, ' ').toLowerCase();
-    const billValue = String(bill[field.key] || '').trim().replace(/\\s+/g, ' ').toLowerCase();
+    const paymentValue = String(payment[field.key] || '').trim().replace(/\s+/g, ' ').toLowerCase();
+    const billValue = String(bill[field.key] || '').trim().replace(/\s+/g, ' ').toLowerCase();
     if (Boolean(paymentValue || billValue) && paymentValue !== billValue) {
       throw apiError_('DATA_INCONSISTENT',
         (field.key === 'nis' ? 'NIS' : 'Identitas ' + field.label) +
