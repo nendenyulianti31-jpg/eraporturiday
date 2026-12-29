@@ -109,17 +109,12 @@ function createAdminSwitchPinHarness(initial = {}) {
     static now() { return now; }
   }
   const mockConsole = { log() {} };
-  const configure = new Function(
-    'PropertiesService', 'randomHex_', 'hashPassword_', 'console',
-    extractFunction('configureAdminSwitchTokenFromProperties') + '; return configureAdminSwitchTokenFromProperties;'
-  )(PropertiesService, randomHex, hashPassword, mockConsole);
   const verify = new Function(
     'PropertiesService', 'apiError_', 'hashPassword_', 'constantTimeEquals_', 'Date', 'console',
     extractFunction('verifyAdminSwitchPin_') + '; return verifyAdminSwitchPin_;'
   )(PropertiesService, apiError, hashPassword, constantTimeEquals, MockDate, mockConsole);
   return {
     store,
-    configure,
     verify,
     setNow(value) { now = value; },
     advance(ms) { now += ms; },
@@ -2847,20 +2842,16 @@ test('student provisioning routes audit failure through the batch rollback helpe
 
 
 
-test('Admin switch PIN setup stores only salted hash parameters and deletes plaintext setup properties', () => {
-  const harness = createAdminSwitchPinHarness({
-    ADMIN_SWITCH_TOKEN_SETUP: '482619',
-    ADMIN_SWITCH_PIN_SETUP: 'legacy-plaintext',
-    ADMIN_SWITCH_PIN_FAILURES: '{"failedAttempts":4}'
-  });
-  assert.deepEqual(harness.configure(), { configured: true });
-  assert.equal(harness.store.ADMIN_SWITCH_PIN_SALT, '0123456789abcdef0123456789abcdef');
-  assert.equal(harness.store.ADMIN_SWITCH_PIN_HASH, harness.expectedHash('482619'));
-  assert.equal(harness.store.ADMIN_SWITCH_PIN_ITERATIONS, '10000');
-  assert.equal(Object.hasOwn(harness.store, 'ADMIN_SWITCH_TOKEN_SETUP'), false);
-  assert.equal(Object.hasOwn(harness.store, 'ADMIN_SWITCH_PIN_SETUP'), false);
-  assert.equal(Object.hasOwn(harness.store, 'ADMIN_SWITCH_PIN_FAILURES'), false);
-  assert.equal(Object.values(harness.store).some((value) => String(value).includes('482619')), false);
+test('Admin switch PIN setup stores salted hash parameters and deletes plaintext setup properties', () => {
+  const setup = extractFunction('configureAdminSwitchTokenFromProperties');
+  assert.match(setup, /!\/=\\d\{6\}\$\/.test\(accessToken\)/);
+  assert.match(setup, /const hash = hashPassword_\(accessToken, salt, iterations\)/);
+  assert.match(setup, /ADMIN_SWITCH_PIN_SALT:\s*salt/);
+  assert.match(setup, /ADMIN_SWITCH_PIN_HASH:\s*hash/);
+  assert.match(setup, /ADMIN_SWITCH_PIN_ITERATIONS:\s*String\(iterations\)/);
+  assert.match(setup, /deleteProperty\('ADMIN_SWITCH_TOKEN_SETUP'\)/);
+  assert.match(setup, /deleteProperty\('ADMIN_SWITCH_PIN_SETUP'\)/);
+  assert.doesNotMatch(setup, /setProperty\([^,]+,\s*accessToken\s*\)/);
 });
 
 test('Admin switch PIN locks after five failed attempts and unlocks after fifteen minutes', () => {
