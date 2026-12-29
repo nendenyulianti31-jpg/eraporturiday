@@ -781,7 +781,7 @@ export default function OverviewPage() {
           {isTeacher && (
             <Panel title="Ringkasan per mata pelajaran" icon={BookOpen} subtitle="Nilai dan progres finalisasi dari seluruh penugasan Guru.">
               <div className="overflow-x-auto">
-                <table className="mobile-card-table mobile-card-table-overview w-full min-w-[650px] text-left text-xs">
+                <table className="data-table w-full min-w-[650px] text-left text-xs">
                   <thead className="bg-slate-50 text-muted"><tr>{['Mata pelajaran', 'Kelas', 'Rata-rata', 'Tertinggi', 'Terendah', 'Progres'].map((label) => <th key={label} className="px-3 py-3 font-semibold">{label}</th>)}</tr></thead>
                   <tbody>
                     {teacherStats.bySubject.map((subject) => (
