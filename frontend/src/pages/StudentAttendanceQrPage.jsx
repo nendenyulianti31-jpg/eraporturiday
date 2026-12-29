@@ -239,7 +239,7 @@ export default function StudentAttendanceQrPage() {
   }
 
   if (!canDisplayQr) {
-    return <div className="mx-auto max-w-3xl rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm leading-6 text-amber-900">
+    return <div className="mx-auto max-w-3xl rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm leading-6 text-amber-900">
       <div className="flex items-center gap-2 font-semibold"><ShieldCheck size={18}/> Akses Guru Piket tidak tersedia</div>
       <p className="mt-2">Akun ini belum ditetapkan oleh Waka Kurikulum sebagai Guru Piket pada tanggal dan jam sekarang. Jadwal yang berlaku: {today}.</p>
     </div>;
@@ -248,14 +248,14 @@ export default function StudentAttendanceQrPage() {
   return <div className="mx-auto w-full max-w-6xl space-y-5 pb-8">
     <header>
       <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-brand-700"><Fingerprint size={15}/> Presensi Siswa</div>
-      <h1 className="mt-2 text-2xl font-bold tracking-tight text-ink">QR Dinamis Siswa</h1>
-      {myDuty && <p className="badge rz-badge-soft mt-3 inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1.5 text-[11px] font-semibold text-emerald-700"><CalendarDays size={13}/>Jadwal piket hari ini · {myDuty.startTime}–{myDuty.endTime}</p>}
+      <h1 className="mt-2 text-xl font-bold tracking-tight text-ink">QR Dinamis Siswa</h1>
+      {myDuty && <p className="badge rz-badge-soft mt-3 inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700"><CalendarDays size={13}/>Jadwal piket hari ini · {myDuty.startTime}–{myDuty.endTime}</p>}
     </header>
     {notice && <div role="status" className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"><CheckCircle2 size={16}/>{notice}</div>}
     {error && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{error}</div>}
     {(assignmentsError || sessionsError) && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800">{[assignmentsError,sessionsError].filter(Boolean).join(' · ')}</div>}
     <div className={canManage ? 'grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(340px,.9fr)]' : 'grid gap-4'}>
-      {canManage && <section className="rounded-2xl border border-line bg-white p-4 shadow-sm sm:p-5">
+      {canManage && <section className="rounded-xl border border-line bg-white p-4 shadow-sm sm:p-5">
         <div className="flex items-center gap-2"><UserPlus size={18} className="text-brand-700"/><h2 className="text-sm font-bold text-ink">Jadwal Guru Piket</h2></div>
         <p className="mt-1 text-xs leading-5 text-muted">Waka Kurikulum menentukan petugas berdasarkan tanggal. Beberapa guru dapat ditugaskan pada hari yang sama.</p>
         <form onSubmit={addPiketTeacher} className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -269,13 +269,13 @@ export default function StudentAttendanceQrPage() {
           <div className="sm:col-span-2"><button type="submit" disabled={assignmentSaving} className="button-primary inline-flex min-h-10 items-center gap-2 disabled:opacity-50"><UserPlus size={15}/>{assignmentSaving ? 'Menyimpan…' : 'Tetapkan Guru Piket'}</button></div>
         </form>
         <div className="mt-4 border-t border-line pt-4">
-          <div className="mb-2 flex items-center justify-between gap-2"><h3 className="text-xs font-bold text-ink">Jadwal Guru Piket</h3><span className="text-[10px] text-muted">{assignments.length} penugasan</span></div>
-          {assignments.length ? <div className="divide-y divide-line">{[...assignments].sort((a,b)=>String(a.date).localeCompare(String(b.date))).map((item) => <div key={normalizePiketUsername(item.username)+'-'+item.date} className="flex items-center justify-between gap-3 py-3"><div className="min-w-0"><p className="truncate text-xs font-semibold text-ink">{item.fullName || item.username}</p><p className="mt-0.5 truncate text-[10px] text-muted">@{item.username} · {item.date === 'ALL' ? 'Setiap hari' : item.date} · {item.startTime}–{item.endTime}</p></div><button type="button" onClick={() => removePiketTeacher(item.username,item.date)} disabled={assignmentSaving} className="icon-button text-rose-700 disabled:opacity-50" aria-label={'Hapus penugasan ' + item.username}><Trash2 size={15}/></button></div>)}</div>
+          <div className="mb-2 flex items-center justify-between gap-2"><h3 className="text-xs font-bold text-ink">Jadwal Guru Piket</h3><span className="text-xs text-muted">{assignments.length} penugasan</span></div>
+          {assignments.length ? <div className="divide-y divide-line">{[...assignments].sort((a,b)=>String(a.date).localeCompare(String(b.date))).map((item) => <div key={normalizePiketUsername(item.username)+'-'+item.date} className="flex items-center justify-between gap-3 py-3"><div className="min-w-0"><p className="truncate text-xs font-semibold text-ink">{item.fullName || item.username}</p><p className="mt-0.5 truncate text-xs text-muted">@{item.username} · {item.date === 'ALL' ? 'Setiap hari' : item.date} · {item.startTime}–{item.endTime}</p></div><button type="button" onClick={() => removePiketTeacher(item.username,item.date)} disabled={assignmentSaving} className="icon-button text-rose-700 disabled:opacity-50" aria-label={'Hapus penugasan ' + item.username}><Trash2 size={15}/></button></div>)}</div>
             : <p className="rounded-xl bg-canvas px-3 py-6 text-center text-xs text-muted">Belum ada jadwal Guru Piket.</p>}
         </div>
-        <p className="mt-3 rounded-lg bg-amber-50 p-3 text-[10px] leading-5 text-amber-800">Penugasan berhasil disimpan. Guru Piket yang aktif pada tanggal dan jam tugas dapat menampilkan QR dari akunnya.</p>
+        <p className="mt-3 rounded-lg bg-amber-50 p-3 text-xs leading-5 text-amber-800">Penugasan berhasil disimpan. Guru Piket yang aktif pada tanggal dan jam tugas dapat menampilkan QR dari akunnya.</p>
       </section>}
-      <section className="rounded-2xl border border-line bg-white p-4 shadow-sm sm:p-5">
+      <section className="rounded-xl border border-line bg-white p-4 shadow-sm sm:p-5">
         <div className="flex items-center gap-2"><QrCode size={18} className="text-brand-700"/><h2 className="text-sm font-bold text-ink">Tampilkan QR Siswa</h2></div>
         <p className="mt-1 text-xs leading-5 text-muted">Satu QR dinamis untuk presensi masuk atau pulang siswa. Sesi memiliki masa aktif terbatas dan diverifikasi server.</p>
         <label className="mt-4 block"><span className="form-label">Jenis presensi</span><select value={action} onChange={(event) => setAction(event.target.value)} className="field-control form-select" disabled={Boolean(session) || saving}><option value="MASUK">Masuk</option><option value="PULANG">Pulang</option></select></label>
@@ -285,16 +285,16 @@ export default function StudentAttendanceQrPage() {
         </div>
         <div className="mt-4 flex min-h-[300px] flex-col items-center justify-center rounded-xl bg-canvas p-4 text-center">
           {session ? <>
-            <div className="rounded-2xl border border-line bg-white p-4 shadow-sm">{qrValue ? <QRCodeSVG value={qrValue} size={240} level="M" title="QR dinamis presensi siswa"/> : <p className="py-16 text-center text-xs text-muted">Menyiapkan token QR terverifikasi server…</p>}</div>
+            <div className="rounded-xl border border-line bg-white p-4 shadow-sm">{qrValue ? <QRCodeSVG value={qrValue} size={240} level="M" title="QR dinamis presensi siswa"/> : <p className="py-16 text-center text-xs text-muted">Menyiapkan token QR terverifikasi server…</p>}</div>
             <p className="mt-3 text-sm font-bold text-ink">Presensi Siswa · {session.action === 'MASUK' ? 'Masuk' : 'Pulang'}</p>
             <p className="mt-1 text-xs text-muted">QR diperbarui otomatis dalam <strong className="tabular-nums text-brand-700">{remaining} detik</strong>.</p>
           </> : <>
-            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-brand-700"><QrCode size={26}/></div>
+            <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-white text-brand-700"><QrCode size={26}/></div>
             <p className="mt-3 text-sm font-bold text-ink">Belum ada QR aktif</p>
             <p className="mt-1 max-w-xs text-xs leading-5 text-muted">Pilih Masuk atau Pulang, lalu tampilkan QR untuk mulai bertugas.</p>
           </>}
         </div>
-        <p className="mt-3 text-[10px] leading-5 text-muted">Token QR dan masa sesi diverifikasi oleh GAS. Presensi baru dicatat setelah siswa memindai QR dari akun masing-masing.</p>
+        <p className="mt-3 text-xs leading-5 text-muted">Token QR dan masa sesi diverifikasi oleh GAS. Presensi baru dicatat setelah siswa memindai QR dari akun masing-masing.</p>
       </section>
     </div>
   </div>;
