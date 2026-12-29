@@ -93,9 +93,7 @@ const STATUS_TONES = {
   'Revisi': 'warning',
   'Terlambat': 'warning',
   'Berjalan': 'info',
-  'Terkirim': 'info',
   'Draft': 'neutral',
-  'Pindah': 'neutral',
   'Dibatalkan': 'neutral',
   'Rusak': 'danger',
   'Ditolak': 'danger'
