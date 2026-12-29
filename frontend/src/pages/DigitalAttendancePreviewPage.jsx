@@ -802,7 +802,6 @@ export default function DigitalAttendancePreviewPage() {
               <h1>Presensi Digital</h1>
               <span className="attendance-preview-chip"><ShieldCheck size={12}/> VALIDASI SERVER</span>
             </div>
-            <p className="attendance-hero-copy">Satu pusat kendali kehadiran siswa dan guru. Pantau presensi sekolah, pembelajaran, kegiatan PKL, hingga dinas luar dalam satu alur.</p>
             <div className="attendance-hero-tags">
               <span className="attendance-hero-tag"><QrCode size={13}/> QR Dinamis</span>
               <span className="attendance-hero-tag"><MapPin size={13}/> Validasi GPS</span>
