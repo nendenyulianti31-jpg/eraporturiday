@@ -209,7 +209,7 @@ export default function AcademicCalendarMini() {
               return (
                 <button key={key} type="button" onClick={() => setSelectedDate(date)} aria-pressed={isSelected}
                   aria-label={dateLabel(date) + (hasEvents ? ', ada agenda' : '')}
-                  className={'relative mx-auto flex h-7 w-7 flex-col items-center justify-center rounded-md text-xs tabular-nums transition ' +
+                  className={'relative mx-auto flex h-[26px] w-[26px] flex-col items-center justify-center rounded-md text-xs tabular-nums transition ' +
                     (isSelected ? 'bg-[#14325C] font-semibold text-white shadow-sm ' : inMonth ? 'text-slate-700 hover:bg-slate-100 ' : 'text-slate-300 hover:bg-slate-50 ') +
                     (isToday && !isSelected ? 'ring-1 ring-inset ring-[#E8A317] ' : '')}>
                   <span className="leading-none">{date.getDate()}</span>
