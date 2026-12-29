@@ -35,6 +35,7 @@ export default function LoginPage() {
   const [error, setError] = useState('');
   const [branding, setBranding] = useState(() => ({ schoolName: 'SMK Tutwuri Handayani', systemName: 'SIAKAD', schoolLogoDataUrl: '', loginImageUrl: getCachedLoginImageUrl(), portalContent: DEFAULT_PORTAL_CONTENT }));
   const pageRef = useRef(null);
+  const loginSubmitLock = useRef(false);
   const loginCopy = mergePortalContent(branding.portalContent).login;
 
   useEffect(() => {
@@ -80,6 +81,8 @@ export default function LoginPage() {
 
   async function submit(event) {
     event.preventDefault();
+    if (loginSubmitLock.current) return;
+    loginSubmitLock.current = true;
     setError('');
     setBusy(true);
     try {
@@ -92,6 +95,7 @@ export default function LoginPage() {
     } catch (requestError) {
       setError(requestError.message || 'Tidak dapat masuk. Periksa username dan password Anda.');
     } finally {
+      loginSubmitLock.current = false;
       setBusy(false);
     }
   }
