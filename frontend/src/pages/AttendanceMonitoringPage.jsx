@@ -52,6 +52,7 @@ function StatusPill({ value }) {
 function filterVisibleAttendanceEvents(records, roles) {
   const activeRoles = Array.isArray(roles) ? roles : [];
   const has = (role) => activeRoles.includes(role);
+  // GAS blocks Admin from attendance records, including multi-role Admin accounts.
   if (has('ADMIN')) return [];
   if (['STAF_TU', 'KEPALA_TU', 'KEPALA_SEKOLAH', 'WAKA_KURIKULUM'].some(has)) return records;
 
