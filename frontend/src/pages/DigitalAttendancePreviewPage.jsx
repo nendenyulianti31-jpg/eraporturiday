@@ -458,7 +458,7 @@ export default function DigitalAttendancePreviewPage() {
   }, []);
 
   async function configureSchoolFence() {
-    if (schoolFenceLock.current) return;
+    if (schoolFenceLock.current || locationLock.current) return;
     if (!lastPosition) {
       setError('Ambil lokasi perangkat terlebih dahulu, lalu simpan sebagai titik sekolah.');
       return;
@@ -487,7 +487,7 @@ export default function DigitalAttendancePreviewPage() {
   }
 
   async function configurePartnerFence() {
-    if (partnerFenceLock.current) return;
+    if (partnerFenceLock.current || locationLock.current) return;
     if (!partnerName.trim()) {
       setError('Nama perusahaan atau lokasi mitra PKL wajib diisi.');
       return;
@@ -956,7 +956,7 @@ export default function DigitalAttendancePreviewPage() {
           )}
 
           <SectionCard title="Lokasi sekolah" description="Ambil titik dari perangkat saat berada di gerbang sekolah. Koordinat berhasil disimpan dan diperiksa server.">
-            <div className="flex flex-wrap items-center gap-2"><button type="button" disabled={locationBusy} onClick={() => captureLocation('titik sekolah').catch(() => {})} className="button-secondary inline-flex min-h-10 items-center gap-2"><LocateFixed size={15}/>{locationBusy ? 'Membaca GPS…' : 'Ambil GPS perangkat'}</button><button type="button" disabled={!lastPosition || schoolFenceBusy} onClick={configureSchoolFence} className="button-primary inline-flex min-h-10 items-center gap-2 disabled:opacity-60">{schoolFenceBusy ? 'Menyimpan…' : 'Jadikan titik sekolah'}</button></div>
+            <div className="flex flex-wrap items-center gap-2"><button type="button" disabled={locationBusy} onClick={() => captureLocation('titik sekolah').catch(() => {})} className="button-secondary inline-flex min-h-10 items-center gap-2"><LocateFixed size={15}/>{locationBusy ? 'Membaca GPS…' : 'Ambil GPS perangkat'}</button><button type="button" disabled={!lastPosition || locationBusy || schoolFenceBusy} onClick={configureSchoolFence} className="button-primary inline-flex min-h-10 items-center gap-2 disabled:opacity-60">{schoolFenceBusy ? 'Menyimpan…' : 'Jadikan titik sekolah'}</button></div>
             {schoolFence ? <div className="mt-3 rounded-lg bg-emerald-50 p-3 text-xs text-emerald-800"><p className="font-semibold">Geofence sekolah tersimpan</p><p className="mt-1 tabular-nums">{schoolFence.latitude.toFixed(6)}, {schoolFence.longitude.toFixed(6)} · radius {schoolRadius} m</p></div> : <p className="mt-3 text-xs text-muted">Belum ada titik sekolah yang ditetapkan.</p>}
             {lastPosition && <p className="mt-2 text-[10px] text-muted">GPS terakhir: {lastPosition.latitude.toFixed(6)}, {lastPosition.longitude.toFixed(6)} · akurasi ±{Math.round(lastPosition.accuracy)} m</p>}
           </SectionCard>
@@ -1019,7 +1019,7 @@ export default function DigitalAttendancePreviewPage() {
               <label className="block sm:col-span-2"><span className="form-label">Alamat (opsional)</span><input value={partnerAddress} onChange={(event) => setPartnerAddress(event.target.value)} className="field-control form-control" placeholder="Alamat lokasi PKL"/></label>
               <label className="block"><span className="form-label">Radius geofence (meter)</span><input type="number" min="20" max="1000" value={partnerRadius} onChange={(event) => setPartnerRadius(Number(event.target.value))} className="field-control form-control"/></label>
             </div>
-            <div className="mt-3 flex flex-wrap gap-2"><button type="button" disabled={locationBusy} onClick={() => captureLocation('lokasi mitra PKL').catch(() => {})} className="button-secondary inline-flex min-h-10 items-center gap-2"><LocateFixed size={15}/>Ambil GPS di mitra</button><button type="button" disabled={!lastPosition || !partnerName.trim() || partnerFenceBusy} onClick={configurePartnerFence} className="button-primary inline-flex min-h-10 items-center gap-2 disabled:opacity-60">{partnerFenceBusy ? 'Menyimpan…' : 'Simpan titik mitra'}</button></div>
+            <div className="mt-3 flex flex-wrap gap-2"><button type="button" disabled={locationBusy} onClick={() => captureLocation('lokasi mitra PKL').catch(() => {})} className="button-secondary inline-flex min-h-10 items-center gap-2"><LocateFixed size={15}/>Ambil GPS di mitra</button><button type="button" disabled={!lastPosition || locationBusy || !partnerName.trim() || partnerFenceBusy} onClick={configurePartnerFence} className="button-primary inline-flex min-h-10 items-center gap-2 disabled:opacity-60">{partnerFenceBusy ? 'Menyimpan…' : 'Simpan titik mitra'}</button></div>
             {partnerFence && <div className="mt-3 rounded-lg bg-emerald-50 p-3 text-xs text-emerald-800"><p className="font-semibold">{partnerFence.name}</p><p className="mt-1 tabular-nums">{partnerFence.latitude.toFixed(6)}, {partnerFence.longitude.toFixed(6)} · radius {partnerRadius} m</p></div>}
             <div className="mt-4 border-t border-line pt-3">
               <div className="mb-2 flex items-center justify-between gap-2"><h3 className="text-xs font-bold text-ink">Lokasi mitra tersimpan</h3><span className="text-[10px] text-muted">{pklSites.length} lokasi</span></div>
