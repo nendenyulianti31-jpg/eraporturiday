@@ -163,6 +163,28 @@ export default function AcademicCalendarMini() {
             <p className="py-1 text-[10px] text-muted">Tidak ada agenda pada tanggal ini.</p>
           )}
         </div>
+
+        <div className="mt-2 border-t border-line pt-2" aria-label="Agenda mendatang">
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <h3 className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Agenda Mendatang</h3>
+            <span className="text-[9px] text-muted">3 terdekat</span>
+          </div>
+          {upcomingEvents.length ? (
+            <div className="space-y-2">
+              {upcomingEvents.slice(0, 3).map((event) => (
+                <article key={event.id} className="flex min-w-0 items-start gap-2">
+                  <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-[#E8A317]"/>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[10px] font-semibold leading-4 text-ink">{event.title}</p>
+                    <p className="mt-0.5 text-[9px] text-muted">{eventDateLabel(event)} · {sourceLabel(event.source)}{event.tentative ? ' · Perkiraan' : ''}</p>
+                  </div>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <p className="text-[10px] text-muted">Belum ada agenda mendatang.</p>
+          )}
+        </div>
       </div>
 
       <div className="hidden lg:block">
