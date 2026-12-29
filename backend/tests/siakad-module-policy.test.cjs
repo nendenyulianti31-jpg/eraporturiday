@@ -2647,3 +2647,22 @@ test('akun multi-role Guru Mapel dan Kaprog tetap mengikuti cakupan program pada
   assert.match(list, /kaprogScopedModules = \['hubin\.placements', 'hubin\.proposals'\]/);
   assert.match(list, /allowedCodes\.indexOf\(String\(record\.program/);
 });
+
+
+
+test('shared ISO date validator accepts real calendar dates and rejects malformed or impossible dates', () => {
+  const isValidIsoDateOnly = new Function(
+    extractFunction('isValidIsoDateOnly_') + '; return isValidIsoDateOnly_;'
+  )();
+
+  assert.equal(isValidIsoDateOnly('2026-12-29'), true);
+  assert.equal(isValidIsoDateOnly('2024-02-29'), true);
+  assert.equal(isValidIsoDateOnly(' 2026-12-29 '), true);
+  for (const value of ['', '2026-2-09', '2026-02-30', '2025-02-29',
+    '2026-13-01', '2026-12-29T10:00:00Z', '29-12-2026']) {
+    assert.equal(isValidIsoDateOnly(value), false, 'must reject ' + value);
+  }
+
+  assert.match(source, /isValidIsoDateOnly_\(record\.mouUntil\)/);
+  assert.match(source, /isValidIsoDateOnly_\(monitoringDate\)/);
+});
