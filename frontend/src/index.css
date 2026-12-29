@@ -2508,9 +2508,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   height: 25px;
 }
 .academic-calendar-mini .hidden.lg\\:block .grid.grid-cols-7 button {
-  width: 24px;
-  height: 24px;
-  font-size: 10px;
+  width: 26px;
+  height: 26px;
+  font-size: 12px;
 }
 .academic-calendar-mini .hidden.lg\\:block .mt-3 {
   margin-top: 9px;
