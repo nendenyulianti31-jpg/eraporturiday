@@ -187,8 +187,10 @@ function Empty({ children = 'Tidak ada data yang sesuai.' }) {
   return <div className="px-5 py-12 text-center text-sm text-muted">{children}</div>;
 }
 
-function Table({ children }) {
-  return <div className="overflow-x-auto"><table className="w-full min-w-[760px] text-left text-sm">{children}</table></div>;
+function Table({ children, label = 'Tabel data Bendahara' }) {
+  return <div className="overflow-x-auto bendahara-table-region" role="region" aria-label={label} tabIndex={0}>
+    <table className="bendahara-data-table w-full min-w-[760px] text-left text-sm">{children}</table>
+  </div>;
 }
 
 function escapeHtml(value) {
@@ -1220,7 +1222,7 @@ export default function BendaharaPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-5">
+    <div className="bendahara-page mx-auto w-full max-w-7xl space-y-5">
       <header><h1 className="text-xl font-bold tracking-tight text-ink">{selected?.title || 'Ringkasan Keuangan'}</h1></header>
       {(financeError || payrollError || attendanceError || agendaError) && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs leading-5 text-rose-800">{[financeError,payrollError,attendanceError,agendaError].filter(Boolean).join(' · ')}</div>}
       {(financeStatus === 'loading' || payrollStatus === 'loading' || attendanceStatus === 'loading') && <div className="rounded-xl border border-line bg-white px-4 py-3 text-xs text-muted">Memuat data keuangan, penggajian, dan presensi dari sistem…</div>}
