@@ -84,8 +84,6 @@ export default function KepalaSekolahPage() {
   const [decisionBusy, setDecisionBusy] = useState(false);
 
   const pending = documents.filter((item) => item.status === 'Menunggu Persetujuan');
-  const approved = documents.filter((item) => item.status === 'Disetujui').length;
-  const reviewed = documents.filter((item) => ['Disetujui', 'Ditolak', 'Perlu Revisi'].includes(item.status)).length;
 
   function openModule(id) {
     const next = new URLSearchParams(searchParams);
@@ -120,7 +118,7 @@ export default function KepalaSekolahPage() {
     const onKeyDown = (event) => {
       if (event.key === 'Escape') {
         event.preventDefault();
-        if (!decisionBusy) setDetail(null);
+        if (!decisionLock.current) setDetail(null);
         return;
       }
       if (event.key !== 'Tab' || !panel) return;
@@ -137,7 +135,7 @@ export default function KepalaSekolahPage() {
       window.removeEventListener('keydown', onKeyDown);
       previousFocus?.focus?.();
     };
-  }, [detail?.id, decisionBusy]);
+  }, [detail?.id]);
 
   async function decideDocument(id, status) {
     if (decisionLock.current) return;
@@ -257,13 +255,13 @@ export default function KepalaSekolahPage() {
   function renderDetail() {
     if (!detail) return null;
     return (
-      <div className="modal-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) setDetail(null); }}>
+      <div className="modal-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget && !decisionBusy) setDetail(null); }}>
         <section ref={detailPanelRef} role="dialog" aria-modal="true" aria-labelledby="kepsek-document-dialog-title" className="modal-panel modal-panel-enter">
-          <header className="modal-header"><div className="min-w-0"><h2 id="kepsek-document-dialog-title" className="text-lg font-bold text-ink">{detail.title}</h2><p className="mt-1 text-xs text-muted">{detail.number}</p></div><button type="button" onClick={() => setDetail(null)} className="icon-button" aria-label="Tutup"><X size={18}/></button></header>
+          <header className="modal-header"><div className="min-w-0"><h2 id="kepsek-document-dialog-title" className="text-lg font-bold text-ink">{detail.title}</h2><p className="mt-1 text-xs text-muted">{detail.number}</p></div><button type="button" onClick={() => setDetail(null)} disabled={decisionBusy} className="icon-button disabled:opacity-50" aria-label="Tutup"><X size={18}/></button></header>
           <div className="modal-content space-y-3">
             <div className="grid gap-3 sm:grid-cols-2"><div><p className="text-xs text-muted">Jenis dokumen</p><p className="mt-1 text-sm font-semibold text-ink">{detail.category}</p></div><div><p className="text-xs text-muted">Pengaju</p><p className="mt-1 text-sm font-semibold text-ink">{detail.submittedBy}</p></div><div><p className="text-xs text-muted">Tanggal pengajuan</p><p className="mt-1 text-sm font-semibold text-ink">{dateLabel(detail.date)}</p></div><div><p className="text-xs text-muted">Prioritas</p><p className="mt-1 text-sm font-semibold text-ink">{detail.priority}</p></div></div>
             <div className="rounded-xl border border-line bg-slate-50 p-3"><p className="text-xs font-semibold text-ink">Ringkasan / catatan pengajuan</p><p className="mt-1 text-sm leading-6 text-slate-700">{detail.summary}</p></div>
-            <div><label className="mb-1.5 block text-xs font-semibold text-muted">Catatan keputusan (opsional)</label><textarea rows={3} value={decisionNote} onChange={(event) => setDecisionNote(event.target.value)} placeholder="Tulis catatan untuk pengaju..." className="field-control min-h-20 resize-y form-control"/></div>
+            <div><label className="mb-1.5 block text-xs font-semibold text-muted">Catatan keputusan (opsional)</label><textarea rows={3} value={decisionNote} onChange={(event) => setDecisionNote(event.target.value)} aria-label="Catatan keputusan untuk pengaju (opsional)" placeholder="Tulis catatan untuk pengaju..." className="field-control min-h-24 resize-y form-control" /></div>
             <div className="flex items-center justify-between gap-2"><span className="text-xs text-muted">Status saat ini</span><Status value={detail.status}/></div>
             <div className="kepsek-decision-hint rounded-xl border border-line bg-slate-50 p-3 text-xs leading-5 text-muted">Catatan keputusan akan disimpan bersama status dokumen dan nama pejabat yang memprosesnya.</div>
           </div>
