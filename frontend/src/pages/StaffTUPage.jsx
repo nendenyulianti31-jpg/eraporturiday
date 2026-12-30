@@ -92,6 +92,9 @@ const STATUS_TONES = {
   'Perlu Pemeriksaan': 'warning',
   'Revisi': 'warning',
   'Terlambat': 'warning',
+  'Tinggi': 'warning',
+  'Mendesak': 'danger',
+  'Normal': 'neutral',
   'Berjalan': 'info',
   'Draft': 'neutral',
   'Dibatalkan': 'neutral',
@@ -275,8 +278,10 @@ function EmptyRows({ title = 'Data tidak ditemukan' }) {
   return <div className="px-5 py-12 text-center text-sm text-muted">{title}</div>;
 }
 
-function TableWrap({ children }) {
-  return <div className="overflow-x-auto"><table className="w-full min-w-[720px] text-left text-sm">{children}</table></div>;
+function TableWrap({ children, label = 'Tabel data Staf TU' }) {
+  return <div className="staff-tu-table-region overflow-x-auto" role="region" aria-label={label} tabIndex={0}>
+    <table className="staff-tu-data-table w-full min-w-[720px] text-left text-sm">{children}</table>
+  </div>;
 }
 
 function FieldInput({ label, value, onChange, type = 'text', options, placeholder }) {
@@ -1091,29 +1096,59 @@ export default function StaffTUPage() {
 
   function renderTuTasks() {
     const person = String(user?.fullName || user?.name || user?.username || '').toLowerCase();
-    const rows = tuTasks
+    const now = new Date();
+    const todayKey = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-');
+    const assignedRows = tuTasks
       .filter((item) => item.assignee === 'Staf TU' || !item.assignee || String(item.assignee).toLowerCase() === person)
       .filter((item) => [item.id, item.title, item.unit, item.priority, item.status].join(' ').toLowerCase().includes(query.toLowerCase()));
+    const rows = assignedRows.filter((item) => statusFilter === 'Semua' || item.status === statusFilter);
+    const openTasks = assignedRows.filter((item) => !['Selesai', 'Dibatalkan'].includes(item.status));
+    const overdueCount = openTasks.filter((item) => item.due && item.due < todayKey).length;
+    const completedCount = assignedRows.filter((item) => item.status === 'Selesai').length;
+    const statusOptions = ['Ditugaskan', 'Berjalan', 'Revisi', 'Menunggu Pemeriksaan', 'Selesai', 'Dibatalkan'];
     return (
       <div className="space-y-4">
+        <section className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-4" aria-label="Ringkasan tugas">
+          <StatCard label="Tugas ditampilkan" value={assignedRows.length} helper="Sesuai penugasan dan pencarian" icon={ClipboardList}/>
+          <StatCard label="Belum selesai" value={openTasks.length} helper="Masih perlu dikerjakan atau diperiksa" icon={ClipboardCheck} tone="amber"/>
+          <StatCard label="Melewati tenggat" value={overdueCount} helper="Tugas aktif dengan tanggal lewat" icon={CalendarDays} tone="rose"/>
+          <StatCard label="Selesai" value={completedCount} helper="Pekerjaan disetujui Kepala TU" icon={CheckCircle2} tone="emerald"/>
+        </section>
         <div className="rounded-xl border border-line bg-white p-4 shadow-sm">
-          <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            {searchBar('Cari tugas, unit, atau status...')}
-            <button type="button" onClick={() => exportRows('tugas-kepala-tu.csv', rows)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button>
+          <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center">
+            <div className="min-w-0 flex-1">{searchBar('Cari tugas, unit, atau status...')}</div>
+            <select aria-label="Filter status tugas" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="field-control form-select min-h-10 sm:w-56">
+              <option value="Semua">Semua status ({assignedRows.length})</option>
+              {statusOptions.map((status) => <option key={status} value={status}>{status} ({assignedRows.filter((item) => item.status === status).length})</option>)}
+            </select>
+            <button type="button" onClick={() => exportRows('tugas-kepala-tu.csv', rows)} className="button-secondary min-h-10 shrink-0 gap-2"><Download size={15}/>Ekspor CSV</button>
           </div>
-          <TableWrap>
-            <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500"><tr>{['ID Tugas','Pekerjaan','Unit','Tenggat','Prioritas','Status','Aksi'].map((label)=><th key={label} className="px-4 py-3">{label}</th>)}</tr></thead>
-            <tbody className="divide-y divide-line">{rows.map((item)=><tr key={item.id} className="hover:bg-slate-50/70">
-              <td className="px-4 py-3 text-xs font-semibold text-muted">{item.id}</td>
-              <td className="min-w-64 px-4 py-3 font-semibold text-ink">{item.title}<p className="mt-1 text-xs font-normal text-muted">{item.detail || 'Tidak ada instruksi tambahan.'}</p></td>
-              <td className="px-4 py-3">{item.unit}</td>
-              <td className="px-4 py-3 whitespace-nowrap">{formatDate(item.due)}</td>
-              <td className="px-4 py-3">{item.priority}</td>
-              <td className="px-4 py-3"><StatusPill value={item.status}/></td>
-              <td className="px-4 py-3"><div className="flex flex-wrap gap-1">{item.status === 'Ditugaskan' && <button type="button" onClick={() => updateTuTaskStatus(item,'Berjalan')} disabled={tuTaskBusyIds.includes(String(item.id))} aria-busy={tuTaskBusyIds.includes(String(item.id)) || undefined} className="button-primary min-h-8 px-2.5 text-xs disabled:cursor-not-allowed disabled:opacity-50">{tuTaskBusyIds.includes(String(item.id)) ? 'Menyimpan…' : 'Mulai'}</button>}{['Berjalan','Revisi'].includes(item.status) && <button type="button" onClick={() => updateTuTaskStatus(item,'Menunggu Pemeriksaan')} disabled={tuTaskBusyIds.includes(String(item.id))} aria-busy={tuTaskBusyIds.includes(String(item.id)) || undefined} className="button-primary min-h-8 px-2.5 text-xs disabled:cursor-not-allowed disabled:opacity-50">{tuTaskBusyIds.includes(String(item.id)) ? 'Mengirim…' : 'Kirim pemeriksaan'}</button>}{item.status === 'Menunggu Pemeriksaan' && <span className="self-center text-xs text-amber-700">Menunggu Kepala TU</span>}{item.status === 'Selesai' && <StatusPill value="Selesai"/>}{item.status === 'Dibatalkan' && <StatusPill value="Dibatalkan"/>}</div></td>
-            </tr>)}</tbody>
-          </TableWrap>
-          {!rows.length && <EmptyRows/>}
+          {tasksStatus === 'loading' ? (
+            <div className="space-y-2 py-2" role="status" aria-live="polite" aria-label="Memuat daftar tugas">
+              {[0, 1, 2].map((item) => <div key={item} className="h-12 animate-pulse rounded-lg bg-slate-100"/>)}
+            </div>
+          ) : (
+            <>
+              <TableWrap label="Daftar tugas dari Kepala TU">
+                <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500"><tr>{['ID Tugas','Pekerjaan','Unit','Tenggat','Prioritas','Status','Aksi'].map((label)=><th key={label} className="px-4 py-3">{label}</th>)}</tr></thead>
+                <tbody className="divide-y divide-line">{rows.map((item)=>{
+                  const isOpen = !['Selesai', 'Dibatalkan'].includes(item.status);
+                  const isOverdue = Boolean(isOpen && item.due && item.due < todayKey);
+                  const isDueToday = Boolean(isOpen && item.due && item.due === todayKey);
+                  return <tr key={item.id} className="hover:bg-slate-50/70">
+                    <td className="px-4 py-3 text-xs font-semibold text-muted">{item.id}</td>
+                    <td className="min-w-64 px-4 py-3 font-semibold text-ink">{item.title}<p className="mt-1 text-xs font-normal text-muted">{item.detail || 'Tidak ada instruksi tambahan.'}</p></td>
+                    <td className="px-4 py-3">{item.unit || '—'}</td>
+                    <td className="px-4 py-3 whitespace-nowrap"><span>{formatDate(item.due)}</span>{isOverdue && <span className="ml-2 inline-flex align-middle"><StatusPill value="Terlambat"/></span>}{isDueToday && <span className="ml-2 inline-flex align-middle"><StatusPill value="Berjalan"/></span>}</td>
+                    <td className="px-4 py-3"><StatusPill value={item.priority || 'Normal'}/></td>
+                    <td className="px-4 py-3"><StatusPill value={item.status}/></td>
+                    <td className="px-4 py-3"><div className="flex flex-wrap gap-1">{item.status === 'Ditugaskan' && <button type="button" onClick={() => updateTuTaskStatus(item,'Berjalan')} disabled={tuTaskBusyIds.includes(String(item.id))} aria-busy={tuTaskBusyIds.includes(String(item.id)) || undefined} className="button-primary min-h-8 px-2.5 text-xs disabled:cursor-not-allowed disabled:opacity-50">{tuTaskBusyIds.includes(String(item.id)) ? 'Menyimpan…' : 'Mulai'}</button>}{['Berjalan','Revisi'].includes(item.status) && <button type="button" onClick={() => updateTuTaskStatus(item,'Menunggu Pemeriksaan')} disabled={tuTaskBusyIds.includes(String(item.id))} aria-busy={tuTaskBusyIds.includes(String(item.id)) || undefined} className="button-primary min-h-8 px-2.5 text-xs disabled:cursor-not-allowed disabled:opacity-50">{tuTaskBusyIds.includes(String(item.id)) ? 'Mengirim…' : 'Kirim pemeriksaan'}</button>}{item.status === 'Menunggu Pemeriksaan' && <span className="self-center text-xs text-amber-700">Menunggu Kepala TU</span>}{item.status === 'Selesai' && <StatusPill value="Selesai"/>}{item.status === 'Dibatalkan' && <StatusPill value="Dibatalkan"/>}</div></td>
+                  </tr>;
+                })}</tbody>
+              </TableWrap>
+              {!rows.length && <EmptyRows title={statusFilter !== 'Semua' ? 'Tidak ada tugas dengan status tersebut.' : 'Belum ada tugas yang sesuai dengan pencarian.'}/>}
+            </>
+          )}
         </div>
       </div>
     );
