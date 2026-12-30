@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../AuthContext.jsx';
 import { useSheetCollection } from '../utils/useSheetCollection.js';
 import { useSearchParams } from 'react-router-dom';
@@ -102,10 +102,10 @@ export default function GuruBKPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const activeModule = searchParams.get('module') || 'pembinaan';
   const selected = useMemo(() => MODULES.find((item) => item.id === activeModule), [activeModule]);
-  const { items: guidance, setItems: setGuidance, error: guidanceError } = useSheetCollection('bk.guidance', token);
-  const { items: counseling, setItems: setCounseling, error: counselingError } = useSheetCollection('bk.counseling', token);
-  const { items: points, setItems: setPoints, error: pointsError } = useSheetCollection('bk.points', token);
-  const { items: warnings, setItems: setWarnings, error: warningsError } = useSheetCollection('bk.warnings', token);
+  const { items: guidance, setItems: setGuidance, status: guidanceStatus, error: guidanceError } = useSheetCollection('bk.guidance', token);
+  const { items: counseling, setItems: setCounseling, status: counselingStatus, error: counselingError } = useSheetCollection('bk.counseling', token);
+  const { items: points, setItems: setPoints, status: pointsStatus, error: pointsError } = useSheetCollection('bk.points', token);
+  const { items: warnings, setItems: setWarnings, status: warningsStatus, error: warningsError } = useSheetCollection('bk.warnings', token);
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('Semua Status');
   const [sort, setSort] = useState({ key: 'date', direction: 'desc' });
@@ -114,13 +114,21 @@ export default function GuruBKPage() {
   const [notice, setNotice] = useState('');
   const warningSendLocks = useRef(new Set());
   const [sendingWarningIds, setSendingWarningIds] = useState([]);
+  const noticeTimerRef = useRef(null);
+  const collectionErrors = [guidanceError, counselingError, pointsError, warningsError].filter(Boolean);
+  const collectionStatus = { guidance: guidanceStatus, counseling: counselingStatus, point: pointsStatus, warning: warningsStatus };
 
 
 
   function notify(message) {
+    if (noticeTimerRef.current) window.clearTimeout(noticeTimerRef.current);
     setNotice(message);
-    window.setTimeout(() => setNotice(''), 2800);
+    noticeTimerRef.current = window.setTimeout(() => { setNotice(''); noticeTimerRef.current = null; }, 2800);
   }
+
+  useEffect(() => () => {
+    if (noticeTimerRef.current) window.clearTimeout(noticeTimerRef.current);
+  }, []);
 
   function setModule(id) {
     const next = new URLSearchParams(searchParams);
@@ -221,14 +229,9 @@ export default function GuruBKPage() {
     const next = editingId
       ? current.map((item) => item.id === editingId ? record : item)
       : [record, ...current];
-    setter(next);
-    const allNext = {
-      guidance: modal.kind === 'guidance' ? next : guidance,
-      counseling: modal.kind === 'counseling' ? next : counseling,
-      points: modal.kind === 'point' ? next : points,
-      warnings: modal.kind === 'warning' ? next : warnings
-    };
-    notify('Data berhasil disimpan.');
+    const result = await setter(next);
+    if (!result?.ok) throw new Error(result?.error || 'Data belum berhasil disimpan ke server.');
+    notify(editingId ? 'Perubahan berhasil disimpan.' : 'Data berhasil disimpan.');
     setModal(null);
     setEditingId(null);
   }
@@ -338,7 +341,7 @@ export default function GuruBKPage() {
     try {
       const next = warnings.map((item) => item.id === id ? { ...item, status: 'Menunggu Persetujuan Waka Kesiswaan' } : item);
       const result = await setWarnings(next);
-      if (!result?.ok) return;
+      if (!result?.ok) throw new Error(result?.error || 'Rekomendasi belum berhasil dikirim.');
       notify('Rekomendasi dikirim ke sistem untuk ditinjau Waka Kesiswaan. Surat resmi tetap diterbitkan Kepala TU.');
     } catch (error) {
       notify(error?.message || 'Rekomendasi gagal dikirim. Silakan coba kembali.');
@@ -366,6 +369,8 @@ export default function GuruBKPage() {
 
   if (!selected) return null;
 
+  const activeStatus = collectionStatus[activeModule === 'pembinaan' ? 'guidance' : activeModule === 'konseling' ? 'counseling' : activeModule === 'poin' ? 'point' : 'warning'];
+
   return (
     <div className="mx-auto w-full max-w-7xl space-y-5">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -385,6 +390,8 @@ export default function GuruBKPage() {
           })}
         </nav>
       )}
+      {collectionErrors.length > 0 && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs leading-5 text-rose-800">{collectionErrors.join(' · ')}</div>}
+      {activeStatus === 'loading' && <div className="rounded-xl border border-line bg-white p-4" role="status" aria-live="polite"><div className="mb-3 h-3 w-40 animate-pulse rounded bg-slate-200"/><div className="space-y-2">{[1,2,3].map((row) => <div key={row} className="h-10 animate-pulse rounded-lg bg-slate-100"/>)}</div><span className="sr-only">Memuat data modul…</span></div>}
       {notice && <div role="status" className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"><CheckCircle2 size={16}/>{notice}</div>}
       {activeModule === 'pembinaan' && renderGuidance()}
       {activeModule === 'konseling' && renderCounseling()}
