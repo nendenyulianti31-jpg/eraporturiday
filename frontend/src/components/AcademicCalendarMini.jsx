@@ -114,8 +114,8 @@ export default function AcademicCalendarMini() {
             <p className="mt-1 text-xs text-muted">{weekLabel}</p>
           </div>
           <div className="flex shrink-0 items-center gap-1">
-            <button type="button" onClick={() => changeWeek(-1)} className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100" aria-label="Minggu sebelumnya"><ChevronLeft size={16} aria-hidden="true"/></button>
-            <button type="button" onClick={goToday} className="rounded-md px-2 py-1.5 text-xs font-semibold text-brand-700 hover:bg-brand-50">Hari ini</button>
+            <button type="button" onClick={() => changeWeek(-1)} className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100" aria-label="Minggu sebelumnya"><ChevronLeft size={16} aria-hidden="true"/></button>
+            <button type="button" onClick={goToday} className="min-h-[44px] rounded-md px-2 py-1.5 text-xs font-semibold text-brand-700 hover:bg-brand-50">Hari ini</button>
             <button type="button" onClick={() => changeWeek(1)} className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100" aria-label="Minggu berikutnya"><ChevronRight size={16} aria-hidden="true"/></button>
           </div>
         </div>
@@ -129,7 +129,7 @@ export default function AcademicCalendarMini() {
             return (
               <button key={key} type="button" onClick={() => setSelectedDate(date)} aria-pressed={isSelected}
                 aria-label={dateLabel(date) + (hasEvents ? ', ada agenda' : '')}
-                className={'relative flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl py-2 transition ' +
+                className={'relative flex min-h-[44px] min-w-0 flex-col items-center justify-center gap-1 rounded-xl py-2 transition ' +
                   (isSelected ? 'bg-[#14325C] text-white shadow-sm ' : 'bg-slate-50 text-slate-600 hover:bg-slate-100 ') +
                   (isToday && !isSelected ? 'ring-1 ring-inset ring-[#E8A317]' : '')}>
                 <span className={'text-xs font-medium ' + (isSelected ? 'text-white/75' : 'text-slate-400')}>{WEEKDAYS[date.getDay()]}</span>
