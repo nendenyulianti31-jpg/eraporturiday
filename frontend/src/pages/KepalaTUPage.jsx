@@ -145,6 +145,11 @@ export default function KepalaTUPage() {
     return () => { active = false; };
   }, [token]);
   const module=params.get('module')||'';
+  useEffect(() => {
+    setQuery('');
+    setStatus('Semua');
+    setSelected(null);
+  }, [module]);
   const { items: rows, setItems: setRows, status: rowsStatus, error: rowsError } = useSheetCollection('kepalatu.workspace', token);
   const { items: tasks, setItems: setTasks, status: tasksStatus, error: tasksError } = useSheetCollection('stafftu.tasks', token);
   const { items: mutations, error: mutationsError } = useSheetCollection('stafftu.mutations', token);
@@ -412,14 +417,14 @@ export default function KepalaTUPage() {
     if (!hasOpenModal) return undefined;
     const previousFocus = document.activeElement;
     const focusTopModal = () => {
-      const panels = [...document.querySelectorAll('.modal-panel modal-panel-enter')];
+      const panels = [...document.querySelectorAll('.modal-panel.modal-panel-enter')];
       const panel = panels[panels.length - 1];
       const target = panel?.querySelector('[autofocus], input:not([type="hidden"]), select, textarea, button');
       target?.focus();
     };
     const frame = window.requestAnimationFrame(focusTopModal);
     const onKeyDown = (event) => {
-      const panels = [...document.querySelectorAll('.modal-panel modal-panel-enter')];
+      const panels = [...document.querySelectorAll('.modal-panel.modal-panel-enter')];
       const panel = panels[panels.length - 1];
       if (event.key === 'Escape') {
         event.preventDefault();
@@ -447,7 +452,7 @@ export default function KepalaTUPage() {
 
   const title=current?.title||'Ringkasan Kepala TU';
 
-  return <div className="mx-auto w-full max-w-7xl space-y-5">
+  return <div className="rz-kepala-tu-page mx-auto w-full max-w-7xl space-y-5">
     <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div><p className="text-xs font-semibold text-brand-700">KEPALA TATA USAHA</p><h1 className="mt-1 text-xl font-bold tracking-tight text-ink">{title}</h1></div>
       <div className="flex flex-wrap gap-2">{module==='monitoring'&&<button onClick={openTaskComposer} className="button-primary min-h-10 gap-2"><Plus size={15}/>Tugaskan Pekerjaan</button>}{module==='surat'&&<button onClick={openLetterComposer} className="button-primary min-h-10 gap-2"><FileText size={15}/>Buat Surat</button>}</div>
@@ -463,7 +468,7 @@ export default function KepalaTUPage() {
       </section>
       <section className="rounded-xl border border-line bg-white p-4">
         <div className="mb-3 flex items-center justify-between gap-2"><div><h2 className="text-sm font-bold text-ink">Perlu ditindaklanjuti</h2></div><Pill value={pending+' menunggu'}/></div>
-        <div className="overflow-x-auto"><table className="w-full min-w-[720px] text-left text-sm"><thead className="bg-slate-50 text-xs uppercase text-muted"><tr>{['ID','Pekerjaan','Penanggung Jawab','Tenggat','Status','Aksi'].map(x=><th key={x} className="px-3 py-3">{x}</th>)}</tr></thead><tbody className="divide-y divide-line">{pendingItems.map(r=><tr key={r.id}><td className="px-3 py-3 text-xs font-semibold">{r.id}</td><td className="px-3 py-3 font-medium">{r.title}</td><td className="px-3 py-3">{r.owner}</td><td className="px-3 py-3 whitespace-nowrap">{r.due}</td><td className="px-3 py-3"><Pill value={r.status}/></td><td className="px-3 py-3"><button onClick={()=>setSelected(r)} className="icon-button" title="Tinjau"><Eye size={16}/></button></td></tr>)}</tbody></table></div>
+        <div className="kepalatu-table-region" role="region" aria-label="Tabel pekerjaan yang perlu ditindaklanjuti" tabIndex={0}><table className="kepalatu-data-table w-full min-w-[720px] text-left text-sm"><thead className="bg-slate-50 text-xs uppercase text-muted"><tr>{['ID','Pekerjaan','Penanggung Jawab','Tenggat','Status','Aksi'].map(x=><th key={x} scope="col" className="px-3 py-3">{x}</th>)}</tr></thead><tbody className="divide-y divide-line">{pendingItems.map(r=><tr key={r.id}><td className="px-3 py-3 font-semibold">{r.id}</td><td className="px-3 py-3 font-medium">{r.title || '—'}</td><td className="px-3 py-3">{r.assignee || r.owner || '—'}</td><td className="px-3 py-3 whitespace-nowrap">{r.due || '—'}</td><td className="px-3 py-3"><Pill value={r.status}/></td><td className="px-3 py-3"><button onClick={()=>setSelected(r)} className="icon-button" title="Tinjau" aria-label={'Tinjau '+(r.title || r.id)}><Eye size={16}/></button></td></tr>)}</tbody></table></div>{!pendingItems.length&&<div className="kepalatu-empty-state py-10 text-center text-sm text-muted"><CheckCircle2 size={22} className="mx-auto mb-2 opacity-70"/><p className="font-semibold">Tidak ada pekerjaan yang menunggu.</p><p className="mt-1 text-xs">Daftar ini akan terisi saat ada tugas atau pengajuan yang perlu ditinjau.</p></div>}
       </section>
 
     </div> : <section className="rounded-xl border border-line bg-white p-4">
@@ -485,12 +490,12 @@ export default function KepalaTUPage() {
         <div className="mt-3 flex flex-wrap gap-2">{LETTER_CATEGORIES.map((item)=><span key={item.label} className="rounded-full border border-line bg-white px-3 py-1.5 text-xs text-slate-600">{item.label} · {item.items.length}</span>)}</div>
       </div>}
       {module==='monitoring'&&<div className="mb-4 rounded-xl border border-line bg-slate-50 p-3 text-xs text-muted">Tugas yang dibuat di sini akan langsung muncul pada menu <strong>Tugas dari Kepala TU</strong> di akun Staf TU. Status yang dikirim untuk pemeriksaan akan kembali ke daftar ini.</div>}
-      <div className="mb-3 flex flex-col gap-2 lg:flex-row">
-        <label className="relative min-w-0 flex-1"><Search size={16} className="absolute left-3 top-3 text-muted"/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Cari nomor, pekerjaan, petugas, atau unit..." className="field-control min-h-10 pl-9"/></label>
-        <select value={status} onChange={e=>setStatus(e.target.value)} className="field-control form-select min-h-10 lg:w-56"><option>Semua</option>{[...new Set(activeRows.filter(r=>r.module===module).map(r=>r.status))].map(v=><option key={v}>{v}</option>)}</select>
-        <button onClick={()=>exportCsv(visible)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button>
+      <div className="kepalatu-toolbar mb-3 flex flex-col gap-2 lg:flex-row">
+        <label className="relative min-w-0 flex-1"><Search size={16} className="absolute left-3 top-3 text-muted"/><input type="search" aria-label="Cari data administrasi" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Cari nomor, pekerjaan, petugas, atau unit..." className="field-control min-h-11 pl-9"/></label>
+        <select aria-label="Filter berdasarkan status" value={status} onChange={e=>setStatus(e.target.value)} className="field-control form-select min-h-11 lg:w-56"><option>Semua</option>{[...new Set(activeRows.filter(r=>r.module===module).map(r=>r.status))].map(v=><option key={v}>{v}</option>)}</select>
+        <button onClick={()=>exportCsv(visible)} className="button-secondary min-h-11 gap-2"><Download size={15}/>Ekspor CSV</button>
       </div>
-      <div className="overflow-x-auto"><table className="w-full min-w-[760px] text-left text-sm"><thead className="bg-slate-50 text-xs uppercase tracking-wide text-muted"><tr>{(current.columns||[]).map(x=><th key={x} className="px-3 py-3">{x}</th>)}<th className="px-3 py-3 text-right">Aksi</th></tr></thead><tbody className="divide-y divide-line">{visible.map(r=><tr key={r.id} className="hover:bg-slate-50/70">{rowCells(r,module).map((cell,i)=><td key={i} className="px-3 py-3">{i===rowCells(r,module).length-1?<Pill value={cell}/>:cell}</td>)}<td className="px-3 py-3 text-right"><button onClick={()=>setSelected(r)} className="icon-button" title="Tinjau detail"><Eye size={16}/></button></td></tr>)}</tbody></table></div>
+      <div className="kepalatu-table-region" role="region" aria-label={'Tabel '+current.title} tabIndex={0}><table className="kepalatu-data-table w-full min-w-[760px] text-left text-sm"><thead className="bg-slate-50 text-xs uppercase tracking-wide text-muted"><tr>{(current.columns||[]).map(x=><th key={x} scope="col" className="px-3 py-3">{x}</th>)}<th scope="col" className="px-3 py-3 text-right">Aksi</th></tr></thead><tbody className="divide-y divide-line">{visible.map(r=><tr key={r.id} className="hover:bg-slate-50/70">{rowCells(r,module).map((cell,i)=><td key={i} className="px-3 py-3">{i===rowCells(r,module).length-1?<Pill value={cell}/>:cell}</td>)}<td className="px-3 py-3 text-right"><button onClick={()=>setSelected(r)} className="icon-button" title="Tinjau detail" aria-label={'Tinjau detail '+(r.title || r.id)}><Eye size={16}/></button></td></tr>)}</tbody></table></div>
       {module==='master'&&masterStatus==='loading'&&<div className="py-8 text-center text-sm text-muted">Memuat data siswa dan GTK…</div>}{module==='master'&&masterStatus==='error'&&<div role="alert" className="py-8 text-center text-sm text-red-700">{masterError}</div>}{!visible.length&&!(module==='master'&&masterStatus==='loading')&&<div className="py-12 text-center text-sm text-muted">Tidak ada data yang cocok.</div>}
     </section>}
     {taskModal&&<ModalPortal><div className="modal-overlay z-[86]" onMouseDown={(event)=>{if(event.target===event.currentTarget&&!taskSaving)setTaskModal(false);}}>
