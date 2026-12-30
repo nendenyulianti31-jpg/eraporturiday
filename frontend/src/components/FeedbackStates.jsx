@@ -70,7 +70,7 @@ export function DisabledHint({ disabled, message, children }) {
   return (
     <div className="inline-flex min-w-0 flex-col items-start" title={disabled ? message : undefined}>
       {children}
-      {disabled && message && <span className="mt-1 max-w-56 text-[10px] leading-4 text-muted">{message}</span>}
+      {disabled && message && <span className="mt-1 max-w-56 text-xs leading-4 text-muted">{message}</span>}
     </div>
   );
 }
