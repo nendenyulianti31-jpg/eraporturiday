@@ -298,9 +298,12 @@ export default function TeacherAttendanceJournalPage() {
         </section>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-white px-3 py-3">
-        <span className="text-xs text-muted">{selected ? selected.class.className + ' · ' + selected.subject.subjectName : 'Belum ada kelas dipilih'} · {students.length} siswa · {totals.H || 0} hadir</span>
-        <button type="button" disabled title="Penyimpanan akan diaktifkan setelah backend GAS administrasi harian disiapkan." className="button-primary inline-flex min-h-[44px] cursor-not-allowed items-center justify-center gap-2 px-4 opacity-60 sm:min-h-10">
+      <div className="flex flex-col gap-2 rounded-xl border border-line bg-white px-3 py-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <span className="block text-xs text-muted">{selected ? selected.class.className + ' · ' + selected.subject.subjectName : 'Belum ada kelas dipilih'} · {students.length} siswa · {totals.H || 0} hadir</span>
+          <span id="journal-save-status" role="status" className="mt-1 block text-xs font-medium text-amber-700">Mode pratinjau — perubahan belum tersimpan.</span>
+        </div>
+        <button type="button" disabled aria-describedby="journal-save-status" title="Penyimpanan akan diaktifkan setelah backend GAS administrasi harian disiapkan." className="button-primary inline-flex min-h-[44px] w-full cursor-not-allowed items-center justify-center gap-2 px-4 opacity-60 sm:min-h-10 sm:w-auto">
           <Check size={15}/> Simpan Administrasi Harian
         </button>
       </div>
