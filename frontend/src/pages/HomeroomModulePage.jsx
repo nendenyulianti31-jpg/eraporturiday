@@ -479,7 +479,7 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
             {p5Themes.length ? <section className="overflow-hidden rounded-xl border border-line bg-white shadow-card">
               <div className="flex flex-col gap-2 border-b border-line p-4 sm:flex-row sm:items-center sm:justify-between">
                 <div><h2 className="text-sm font-semibold text-ink">Tabel nilai dan deskripsi kokurikuler</h2><p className="mt-1 text-xs text-muted">Satu baris untuk setiap pasangan siswa dan tema. Nilai akhir dihitung otomatis.</p></div>
-                <div className="relative w-full sm:max-w-xs"><Search size={15} className="pointer-events-none absolute left-3 top-3.5 text-slate-400"/><input className="field-control pl-9" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Cari nama siswa atau NIS…"/></div>
+                <div className="relative w-full sm:max-w-xs"><Search size={15} className="pointer-events-none absolute left-3 top-3.5 text-slate-400"/><input aria-label="Cari nama siswa atau NIS" type="search" className="field-control pl-9" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Cari nama siswa atau NIS…"/></div>
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[1360px] border-collapse text-left text-sm">
@@ -488,6 +488,16 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
                     {filteredStudents.flatMap((student, studentIndex) => p5Themes.map((theme, themeIndex) => {
                       const id = String(student.studentId);
                       const report = tableReports[id];
+                      if (tableReportErrors[id] && !report) {
+                        return themeIndex === 0 ? <tr key={id + '|load-error'} className="border-t border-line">
+                          <td colSpan={10} className="px-4 py-4">
+                            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                              <div className="min-w-0"><p className="text-sm font-semibold text-ink">{student.fullName} · Data belum termuat</p><p className="mt-1 text-xs text-muted">{tableReportErrors[id]}</p></div>
+                              <button type="button" className="button-secondary min-h-[44px] shrink-0 gap-2" disabled={Boolean(retryingReportIds[id])} onClick={() => retryStudentReport(id)}><Search size={14}/>{retryingReportIds[id] ? 'Memuat ulang…' : 'Coba muat ulang'}</button>
+                            </div>
+                          </td>
+                        </tr> : null;
+                      }
                       const existing = (report?.p5 || []).find((item) => String(item.theme || '').trim().toLowerCase() === theme.toLowerCase()) || null;
                       const rowKey = id + '|' + theme;
                       const values = parseP5Dimension(existing?.dimension);
