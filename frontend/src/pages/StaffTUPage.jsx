@@ -345,6 +345,7 @@ export default function StaffTUPage() {
   const [letterTab, setLetterTab] = useState('Keluar');
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('Semua');
+  const [taskStatusFilter, setTaskStatusFilter] = useState('Semua');
   const [modal, setModal] = useState(null);
   const [detail, setDetail] = useState(null);
   const [notice, setNotice] = useState('');
@@ -1101,7 +1102,7 @@ export default function StaffTUPage() {
     const assignedRows = tuTasks
       .filter((item) => item.assignee === 'Staf TU' || !item.assignee || String(item.assignee).toLowerCase() === person)
       .filter((item) => [item.id, item.title, item.unit, item.priority, item.status].join(' ').toLowerCase().includes(query.toLowerCase()));
-    const rows = assignedRows.filter((item) => statusFilter === 'Semua' || item.status === statusFilter);
+    const rows = assignedRows.filter((item) => taskStatusFilter === 'Semua' || item.status === taskStatusFilter);
     const openTasks = assignedRows.filter((item) => !['Selesai', 'Dibatalkan'].includes(item.status));
     const overdueCount = openTasks.filter((item) => item.due && item.due < todayKey).length;
     const completedCount = assignedRows.filter((item) => item.status === 'Selesai').length;
@@ -1117,7 +1118,7 @@ export default function StaffTUPage() {
         <div className="rounded-xl border border-line bg-white p-4 shadow-sm">
           <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center">
             <div className="min-w-0 flex-1">{searchBar('Cari tugas, unit, atau status...')}</div>
-            <select aria-label="Filter status tugas" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="field-control form-select min-h-10 sm:w-56">
+            <select aria-label="Filter status tugas" value={taskStatusFilter} onChange={(event) => setTaskStatusFilter(event.target.value)} className="field-control form-select min-h-10 sm:w-56">
               <option value="Semua">Semua status ({assignedRows.length})</option>
               {statusOptions.map((status) => <option key={status} value={status}>{status} ({assignedRows.filter((item) => item.status === status).length})</option>)}
             </select>
@@ -1146,7 +1147,7 @@ export default function StaffTUPage() {
                   </tr>;
                 })}</tbody>
               </TableWrap>
-              {!rows.length && <EmptyRows title={statusFilter !== 'Semua' ? 'Tidak ada tugas dengan status tersebut.' : 'Belum ada tugas yang sesuai dengan pencarian.'}/>}
+              {!rows.length && <EmptyRows title={taskStatusFilter !== 'Semua' ? 'Tidak ada tugas dengan status tersebut.' : 'Belum ada tugas yang sesuai dengan pencarian.'}/>}
             </>
           )}
         </div>
