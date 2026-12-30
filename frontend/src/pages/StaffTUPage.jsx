@@ -931,7 +931,7 @@ export default function StaffTUPage() {
           <div className="inline-flex rounded-xl border border-line bg-slate-50 p-1">
             {['siswa', 'guru'].map((tab) => <button key={tab} type="button" onClick={() => { setMasterTab(tab); setQuery(''); setStatusFilter('Semua'); }} className={'rounded-lg px-4 py-2 text-xs font-semibold ' + (masterTab === tab ? 'bg-white text-brand-700 shadow-sm' : 'text-muted')}>{tab === 'siswa' ? 'Data Siswa' : 'Data Guru'}</button>)}
           </div>
-          <button type="button" onClick={() => exportRows(masterTab === 'siswa' ? 'data-siswa.csv' : 'data-guru-preview.csv', current)} className="button-secondary min-h-9 gap-2"><Download size={15}/>Ekspor CSV</button>
+          <button type="button" onClick={() => exportRows(masterTab === 'siswa' ? 'data-siswa.csv' : 'data-guru.csv', current)} className="button-secondary min-h-9 gap-2"><Download size={15}/>Ekspor CSV</button>
         </div>
         <div className="rounded-xl border border-line bg-white p-4 shadow-sm">
           <div className="mb-3 flex flex-col gap-2 sm:flex-row">{searchBar(masterTab === 'siswa' ? 'Cari nama, NIS, NISN, atau kelas...' : 'Cari nama, NIP, atau tugas...')}<select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="field-control form-select min-h-10 sm:w-40"><option>Semua</option><option>Aktif</option><option>Nonaktif</option></select></div>
@@ -945,7 +945,7 @@ export default function StaffTUPage() {
             </tbody>
           </TableWrap>
           {!current.length && <EmptyRows title={masterTab === 'siswa' && studentDataStatus === 'loading' ? 'Memuat data siswa…' : masterTab === 'siswa' && studentDataStatus === 'error' ? 'Data siswa tidak tersedia.' : undefined}/>}
-          <p className="mt-3 text-xs text-muted">Menampilkan {current.length} dari {total} {masterTab === 'siswa' ? 'data sistem' : 'data preview'}.</p>
+          <p className="mt-3 text-xs text-muted">Menampilkan {current.length} dari {total} {masterTab === 'siswa' ? 'data sistem' : 'data sistem'}.</p>
         </div>
       </div>
     );
@@ -960,7 +960,7 @@ export default function StaffTUPage() {
           <div className="mb-3 flex flex-col gap-2 sm:flex-row">
             {searchBar('Cari nama, NIK, NIP, NUPTK, atau jabatan...')}
             <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="field-control form-select min-h-10 sm:w-40"><option>Semua</option><option>Aktif</option><option>Nonaktif</option></select>
-            <button type="button" onClick={() => exportRows('data-gtk-preview.csv', teachers)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button>
+            <button type="button" onClick={() => exportRows('data-gtk.csv', teachers)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button>
           </div>
           <TableWrap>
             <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500"><tr>{['Nama GTK','NIP / NUPTK','Jabatan / Tugas','Akun Login','Status','Aksi'].map((x) => <th key={x} className="px-4 py-3">{x}</th>)}</tr></thead>
@@ -1017,7 +1017,7 @@ export default function StaffTUPage() {
       <div className="space-y-4">
         {moduleHeader('Peminjaman Ruangan', 'Catat pemakaian aula, ruang rapat, dan laboratorium agar jadwal tidak bertabrakan.', 'Jadwalkan Ruangan', () => startCreate('roomBooking'), Building2)}
         <div className="rounded-xl border border-line bg-white p-4 shadow-sm">
-          <div className="mb-3 flex flex-col gap-2 sm:flex-row">{searchBar('Cari ruangan, peminjam, kegiatan...')}<select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="field-control form-select min-h-10 sm:w-52"><option>Semua</option><option>Menunggu Persetujuan</option><option>Disetujui</option><option>Ditolak</option></select><button type="button" onClick={() => exportRows('peminjaman-ruangan-preview.csv', rows)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button></div>
+          <div className="mb-3 flex flex-col gap-2 sm:flex-row">{searchBar('Cari ruangan, peminjam, kegiatan...')}<select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="field-control form-select min-h-10 sm:w-52"><option>Semua</option><option>Menunggu Persetujuan</option><option>Disetujui</option><option>Ditolak</option></select><button type="button" onClick={() => exportRows('peminjaman-ruangan.csv', rows)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button></div>
           <TableWrap><thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500"><tr>{['Tanggal','Ruangan','Peminjam','Kegiatan','Waktu','Status','Aksi'].map((x) => <th key={x} className="px-4 py-3">{x}</th>)}</tr></thead><tbody className="divide-y divide-line">{rows.map((item) => <tr key={item.id}><td className="px-4 py-3 whitespace-nowrap">{formatDate(item.date)}</td><td className="px-4 py-3 font-semibold">{item.room}</td><td className="px-4 py-3">{item.requester}</td><td className="px-4 py-3">{item.activity}</td><td className="px-4 py-3 whitespace-nowrap">{item.startTime}–{item.endTime}</td><td className="px-4 py-3"><StatusPill value={item.status}/></td><td className="px-4 py-3 text-right"><button type="button" onClick={() => editRecord('roomBooking', item)} className="icon-button" title="Edit jadwal"><Pencil size={16}/></button></td></tr>)}</tbody></TableWrap>
           {!rows.length && <EmptyRows/>}
         </div>
@@ -1091,7 +1091,7 @@ export default function StaffTUPage() {
         <div className="rounded-xl border border-line bg-white p-4 shadow-sm">
           <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             {searchBar('Cari tugas, unit, atau status...')}
-            <button type="button" onClick={() => exportRows('tugas-kepala-tu-preview.csv', rows)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button>
+            <button type="button" onClick={() => exportRows('tugas-kepala-tu.csv', rows)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button>
           </div>
           <TableWrap>
             <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500"><tr>{['ID Tugas','Pekerjaan','Unit','Tenggat','Prioritas','Status','Aksi'].map((label)=><th key={label} className="px-4 py-3">{label}</th>)}</tr></thead>
