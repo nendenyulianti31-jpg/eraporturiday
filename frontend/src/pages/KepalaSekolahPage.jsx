@@ -52,10 +52,10 @@ export default function KepalaSekolahPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const activeModule = searchParams.get('module') || '';
   const selected = useMemo(() => MODULES.find((item) => item.id === activeModule), [activeModule]);
-  const { items: documents, setItems: setDocuments, error: documentsError } = useSheetCollection('kepalasekolah.documents', token);
-  const { items: attendanceEvents, error: attendanceError } = useSheetCollection('presensi.records', token, !isAdminPreview);
-  const { items: tasks, error: tasksError } = useSheetCollection('stafftu.tasks', token);
-  const { items: agendas, error: agendasError } = useSheetCollection('wakakur.agenda', token);
+  const { items: documents, setItems: setDocuments, status: documentsStatus, error: documentsError } = useSheetCollection('kepalasekolah.documents', token);
+  const { items: attendanceEvents, status: attendanceStatus, error: attendanceError } = useSheetCollection('presensi.records', token, !isAdminPreview);
+  const { items: tasks, status: tasksStatus, error: tasksError } = useSheetCollection('stafftu.tasks', token);
+  const { items: agendas, status: agendasStatus, error: agendasError } = useSheetCollection('wakakur.agenda', token);
   const [summary, setSummary] = useState(null);
   const [summaryError, setSummaryError] = useState('');
   const [summaryLoading, setSummaryLoading] = useState(true);
@@ -84,6 +84,8 @@ export default function KepalaSekolahPage() {
   const [decisionBusy, setDecisionBusy] = useState(false);
 
   const pending = documents.filter((item) => item.status === 'Menunggu Persetujuan');
+  const collectionsLoading = [documentsStatus, tasksStatus, agendasStatus, ...(!isAdminPreview ? [attendanceStatus] : [])].some((status) => status === 'loading');
+  const unresolvedTasks = tasks.filter((item) => !['Selesai','Dibatalkan'].includes(item.status));
 
   function openModule(id) {
     const next = new URLSearchParams(searchParams);
@@ -201,8 +203,8 @@ export default function KepalaSekolahPage() {
             <div className="flex items-center justify-between gap-2"><div><h2 className="text-sm font-bold text-ink">Butuh perhatian</h2><p className="mt-1 text-xs text-muted">Tindak lanjut berdasarkan catatan aktual.</p></div><AlertCircle size={18} className="text-amber-600"/></div>
             <div className="mt-4 space-y-3">
               <div className="flex w-full items-center gap-3 rounded-xl border border-line p-3"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-50 text-amber-700"><FileCheck2 size={17}/></span><span className="min-w-0 flex-1"><strong className="block text-xs text-ink">{pending.length} dokumen menunggu persetujuan</strong><span className="mt-0.5 block text-xs text-muted">Perlu ditinjau.</span></span></div>
-              <div className="flex items-center gap-3 rounded-xl border border-line p-3"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-violet-50 text-violet-700"><BookOpen size={17}/></span><span className="min-w-0 flex-1"><strong className="block text-xs text-ink">{tasks.filter((item) => !['Selesai','Dibatalkan'].includes(item.status)).length} tugas TU belum selesai</strong><span className="mt-0.5 block text-xs text-muted">Tugas yang tercatat di sistem.</span></span></div>
-              <div className="flex items-center gap-3 rounded-xl border border-line p-3"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700"><CalendarDays size={17}/></span><span className="min-w-0 flex-1"><strong className="block text-xs text-ink">{agendas.length} agenda akademik</strong><span className="mt-0.5 block text-xs text-muted">Agenda yang dicatat Waka Kurikulum.</span></span></div>
+              <div className="flex items-center gap-3 rounded-xl border border-line p-3"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-violet-50 text-violet-700"><BookOpen size={17}/></span><span className="min-w-0 flex-1"><strong className="block text-xs text-ink">{tasksStatus === 'loading' ? 'Memuat tugas…' : `${unresolvedTasks.length} tugas TU belum selesai`}</strong><span className="mt-0.5 block text-xs text-muted">Tugas yang tercatat di sistem.</span></span></div>
+              <div className="flex items-center gap-3 rounded-xl border border-line p-3"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700"><CalendarDays size={17}/></span><span className="min-w-0 flex-1"><strong className="block text-xs text-ink">{agendasStatus === 'loading' ? 'Memuat agenda…' : `${agendas.length} agenda akademik`}</strong><span className="mt-0.5 block text-xs text-muted">Agenda yang dicatat Waka Kurikulum.</span></span></div>
             </div>
           </div>
         </section>
@@ -215,8 +217,8 @@ export default function KepalaSekolahPage() {
         </section>
         <section className="rounded-xl border border-line bg-white p-4 shadow-sm sm:p-5">
           <div className="mb-3 flex items-center justify-between gap-2"><div><h2 className="text-sm font-bold text-ink">Dokumen terbaru</h2><p className="mt-1 text-xs text-muted">Status persetujuan dokumen resmi sekolah</p></div></div>
-          <div className="space-y-2">{documents.slice(0,3).map((item) => <button key={item.id} type="button" onClick={() => { setDetail(item); setDecisionNote(''); }} className="flex w-full flex-col gap-2 rounded-xl border border-line p-3 text-left hover:bg-slate-50 sm:flex-row sm:items-center"><span className="min-w-0 flex-1"><strong className="block text-xs text-ink">{item.title}</strong><span className="mt-0.5 block text-xs text-muted">{item.number} · {item.submittedBy}</span></span><Status value={item.status}/></button>)}</div>
-          {!documents.length && <div className="py-8 text-center text-sm text-muted">Belum ada dokumen yang tercatat.</div>}
+          <div className="space-y-2">{documentsStatus === 'loading' ? <div className="kepsek-loading-state" role="status" aria-label="Memuat dokumen terbaru"><span className="kepsek-skeleton-line"/><span className="kepsek-skeleton-line"/><span className="kepsek-skeleton-line"/></div> : documents.slice(0,3).map((item) => <button key={item.id} type="button" onClick={() => { setDetail(item); setDecisionNote(''); }} className="flex w-full flex-col gap-2 rounded-xl border border-line p-3 text-left hover:bg-slate-50 sm:flex-row sm:items-center"><span className="min-w-0 flex-1"><strong className="block text-xs text-ink">{item.title}</strong><span className="mt-0.5 block text-xs text-muted">{item.number} · {item.submittedBy}</span></span><Status value={item.status}/></button>)}</div>
+          {documentsStatus === 'ready' && !documents.length && <div className="py-8 text-center text-sm text-muted">Belum ada dokumen yang tercatat.</div>}
         </section>
       </div>
     );
@@ -225,10 +227,10 @@ export default function KepalaSekolahPage() {
   function renderApprovals() {
     return (
       <div className="space-y-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><h2 className="text-base font-bold text-ink">Persetujuan Dokumen</h2><p className="mt-1 text-xs leading-5 text-muted">Tinjau dokumen yang diajukan unit kerja sebelum disahkan.</p></div><span className="rounded-full bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800">{pending.length} menunggu keputusan</span></div>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><h2 className="text-base font-bold text-ink">Persetujuan Dokumen</h2><p className="mt-1 text-xs leading-5 text-muted">Tinjau dokumen yang diajukan unit kerja sebelum disahkan.</p></div><span className="rounded-full bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800">{documentsStatus === 'loading' ? 'Memuat data…' : `${pending.length} menunggu keputusan`}</span></div>
         <div className="rounded-xl border border-line bg-white p-4 shadow-sm">
           <div className="kepsek-toolbar mb-3 flex flex-col gap-2 sm:flex-row"><label className="relative min-w-0 flex-1"><span className="sr-only">Cari nomor atau nama dokumen</span><Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/><input type="search" aria-label="Cari nomor atau nama dokumen" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Cari nomor atau nama dokumen..." className="field-control min-h-11 pl-9 form-control"/></label><select aria-label="Filter status dokumen" value={filter} onChange={(event) => setFilter(event.target.value)} className="field-control form-select min-h-11 sm:w-52"><option>Semua</option><option>Menunggu Persetujuan</option><option>Disetujui</option><option>Perlu Revisi</option><option>Ditolak</option></select></div>
-          <div className="kepsek-table-region" role="region" aria-label="Tabel persetujuan dokumen" tabIndex={0}><table aria-label="Daftar persetujuan dokumen" className="kepsek-data-table w-full min-w-[760px] text-left text-sm"><thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-muted"><tr>{['Tanggal', 'Dokumen', 'Pengaju', 'Prioritas', 'Status', 'Aksi'].map((label) => <th key={label} scope="col" className="px-4 py-3">{label}</th>)}</tr></thead><tbody className="divide-y divide-line">{filteredDocuments.map((item) => <tr key={item.id} className="hover:bg-slate-50/70"><td className="px-4 py-3 whitespace-nowrap">{dateLabel(item.date)}</td><td className="px-4 py-3"><strong className="block text-xs text-ink">{item.title || '—'}</strong><span className="text-xs text-muted">{item.number || '—'}</span></td><td className="px-4 py-3">{item.submittedBy || '—'}</td><td className="px-4 py-3 text-sm">{item.priority || '—'}</td><td className="px-4 py-3"><Status value={item.status}/></td><td className="px-4 py-3"><button type="button" onClick={() => { setDetail(item); setDecisionNote(''); }} className="button-secondary min-h-11 gap-1 px-3 text-xs" aria-label={'Tinjau '+(item.title || item.number || item.id)}>Tinjau<ChevronRight size={13}/></button></td></tr>)}</tbody></table>{!filteredDocuments.length && <div className="py-10 text-center text-sm text-muted">Tidak ada dokumen sesuai pencarian.</div>}</div>
+          <div className="kepsek-table-region" role="region" aria-label="Tabel persetujuan dokumen" tabIndex={0}>{documentsStatus === 'loading' ? <div className="kepsek-loading-state" role="status" aria-live="polite"><span className="kepsek-skeleton-line"/><span className="kepsek-skeleton-line"/><span className="kepsek-skeleton-line"/><span className="kepsek-skeleton-line"/><span className="sr-only">Memuat daftar dokumen…</span></div> : <><table aria-label="Daftar persetujuan dokumen" className="kepsek-data-table w-full min-w-[760px] text-left text-sm"><thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-muted"><tr>{['Tanggal', 'Dokumen', 'Pengaju', 'Prioritas', 'Status', 'Aksi'].map((label) => <th key={label} scope="col" className="px-4 py-3">{label}</th>)}</tr></thead><tbody className="divide-y divide-line">{filteredDocuments.map((item) => <tr key={item.id} className="hover:bg-slate-50/70"><td className="px-4 py-3 whitespace-nowrap">{dateLabel(item.date)}</td><td className="px-4 py-3"><strong className="block text-xs text-ink">{item.title || '—'}</strong><span className="text-xs text-muted">{item.number || '—'}</span></td><td className="px-4 py-3">{item.submittedBy || '—'}</td><td className="px-4 py-3 text-sm">{item.priority || '—'}</td><td className="px-4 py-3"><Status value={item.status}/></td><td className="px-4 py-3"><button type="button" onClick={() => { setDetail(item); setDecisionNote(''); }} className="button-secondary min-h-11 gap-1 px-3 text-xs" aria-label={'Tinjau '+(item.title || item.number || item.id)}>Tinjau<ChevronRight size={13}/></button></td></tr>)}</tbody></table>{!filteredDocuments.length && <div className="py-10 text-center text-sm text-muted">Tidak ada dokumen sesuai pencarian.</div>}</>}</div>
         </div>
       </div>
     );
@@ -237,9 +239,9 @@ export default function KepalaSekolahPage() {
   function renderMonitoring() {
     const items = [
       { name: 'Persetujuan dokumen', value: pending.length, detail: 'Dokumen menunggu keputusan Kepala Sekolah' },
-      { name: 'Tugas tata usaha', value: tasks.filter((item) => !['Selesai','Dibatalkan'].includes(item.status)).length, detail: 'Tugas yang belum selesai' },
-      { name: 'Agenda akademik', value: agendas.length, detail: 'Agenda yang tersimpan' },
-      ...(!isAdminPreview ? [{ name: 'Catatan presensi', value: attendanceEvents.length, detail: 'Seluruh catatan presensi yang tersedia' }] : [])
+      { name: 'Tugas tata usaha', value: tasksStatus === 'loading' ? '…' : unresolvedTasks.length, detail: 'Tugas yang belum selesai' },
+      { name: 'Agenda akademik', value: agendasStatus === 'loading' ? '…' : agendas.length, detail: 'Agenda yang tersimpan' },
+      ...(!isAdminPreview ? [{ name: 'Catatan presensi', value: attendanceStatus === 'loading' ? '…' : attendanceEvents.length, detail: 'Seluruh catatan presensi yang tersedia' }] : [])
     ];
     return (
       <div className="space-y-4">
