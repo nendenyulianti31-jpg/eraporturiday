@@ -1017,9 +1017,9 @@ export default function AppShell() {
               <span className="mobile-network-label">{networkOnline ? 'Terhubung' : 'Offline'}</span>
             </div>
             <button type="button" className="rz-icon-btn rz-theme-toggle" aria-label={themeMode === 'dark' ? 'Aktifkan tema terang' : 'Aktifkan tema gelap'} title={themeMode === 'dark' ? 'Tema terang' : 'Tema gelap'} onClick={() => { const next = themeMode === 'dark' ? 'light' : 'dark'; window.reatozTheme?.set(next); setThemeMode(next); }}>
-                          <Sun className="icon-sun" size={18} aria-hidden="true" />
-                          <Moon className="icon-moon" size={18} aria-hidden="true" />
-                        </button>
+              <Sun className="icon-sun" size={18} aria-hidden="true" />
+              <Moon className="icon-moon" size={18} aria-hidden="true" />
+            </button>
           </div>
         </header>
         {!networkOnline && (
