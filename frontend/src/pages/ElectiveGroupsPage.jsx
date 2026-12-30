@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { BookOpen, Check, Plus, RefreshCw, Save, Search, Trash2, Users, X } from 'lucide-react';
+import { BookOpen, Check, Pencil, Plus, RefreshCw, Save, Search, Trash2, Users, X } from 'lucide-react';
 import { api } from '../api.js';
 import { useDeleteManager } from '../components/DeleteManager.jsx';
 
@@ -16,6 +16,7 @@ export default function ElectiveGroupsPage({ token }) {
   const saveLock = useRef(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [groupQuery, setGroupQuery] = useState('');
   const [query, setQuery] = useState('');
   const [classFilter, setClassFilter] = useState('ALL');
   const [form, setForm] = useState({ groupId: '', groupName: '', subjectId: '', teacherId: '', academicYear: '', semester: 'GANJIL', studentIds: [] });
@@ -45,6 +46,12 @@ export default function ElectiveGroupsPage({ token }) {
   }, [token]);
 
   const selected = useMemo(() => new Set(form.studentIds.map(String)), [form.studentIds]);
+  const filteredGroups = useMemo(() => {
+    const normalized = groupQuery.trim().toLocaleLowerCase('id-ID');
+    if (!normalized) return groups;
+    return groups.filter((group) => [group.groupName, group.subjectName, group.teacherName, group.academicYear, group.semester]
+      .some((value) => String(value || '').toLocaleLowerCase('id-ID').includes(normalized)));
+  }, [groups, groupQuery]);
   const filteredStudents = useMemo(() => students.filter((student) => {
     const q = query.trim().toLowerCase();
     const cls = classes.find((item) => String(item.classId) === String(student.classId));
@@ -113,19 +120,39 @@ export default function ElectiveGroupsPage({ token }) {
   }
 
   if (loading) return <div className="rounded-2xl border border-line bg-white p-8 text-center text-sm text-muted">Memuat data kelompok belajar…</div>;
-  return <div className="grid gap-5 2xl:grid-cols-[minmax(300px,.85fr)_minmax(0,1.5fr)]">
-    <section className="rounded-2xl border border-line bg-white p-4 shadow-sm sm:p-5">
+  return <div className="grid gap-5 2xl:grid-cols-[minmax(420px,.95fr)_minmax(0,1.4fr)]">
+    <section className="rounded-xl border border-line bg-white p-4 shadow-sm sm:p-5">
       <div className="flex items-center justify-between gap-3"><div><h2 className="text-sm font-semibold text-ink">Kelompok yang dibuat</h2><p className="mt-1 text-xs text-muted">{groups.length} kelompok terdaftar</p></div><button type="button" onClick={load} className="icon-button" title="Perbarui"><RefreshCw size={15}/></button></div>
       <button type="button" onClick={startNew} className="button-primary mt-4 inline-flex w-full items-center justify-center gap-2"><Plus size={15}/>Buat kelompok baru</button>
-      <div className="mt-4 space-y-2">
-        {groups.map((group) => <div key={group.groupId} className={`rounded-xl border p-3 ${form.groupId === group.groupId ? 'border-brand-300 bg-brand-50/40' : 'border-line'}`}>
-          <div className="flex items-start justify-between gap-2"><button type="button" onClick={() => editGroup(group)} className="min-w-0 flex-1 text-left"><p className="truncate text-sm font-semibold text-ink">{group.groupName}</p><p className="mt-1 text-xs text-muted">{group.subjectName} · {group.teacherName}</p><p className="mt-2 flex items-center gap-1 text-[11px] text-muted"><Users size={12}/>{group.studentCount} siswa · {group.academicYear} · {group.semester}</p></button><button type="button" onClick={() => remove(group)} className="icon-button text-slate-400 hover:text-red-600" title="Hapus kelompok"><Trash2 size={14}/></button></div>
-        </div>)}
-        {!groups.length && <p className="rounded-xl bg-canvas p-5 text-center text-xs text-muted">Belum ada kelompok mapel pilihan.</p>}
-      </div>
+      <label className="relative mt-3 block">
+        <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" aria-hidden="true"/>
+        <input className="field-control min-h-[44px] pl-9 form-control" value={groupQuery} onChange={(event) => setGroupQuery(event.target.value)} placeholder="Cari kelompok, mapel, atau guru…" aria-label="Cari kelompok mapel pilihan"/>
+      </label>
+      <div className="mt-3 overflow-x-auto">
+        <table className="data-table w-full min-w-[560px] text-left text-sm">
+          <thead><tr><th>Kelompok</th><th>Mata pelajaran & guru</th><th>Peserta</th><th>Periode</th><th>Aksi</th></tr></thead>
+          <tbody>
+            {filteredGroups.map((group) => (
+              <tr key={group.groupId} className={form.groupId === group.groupId ? 'bg-brand-50/50' : ''}>
+                <td className="font-semibold text-ink">{group.groupName}</td>
+                <td><span className="block font-medium text-ink">{group.subjectName || '—'}</span><span className="text-xs text-muted">{group.teacherName || 'Guru belum ditetapkan'}</span></td>
+                <td className="tabular-nums">{Number(group.studentCount || 0).toLocaleString('id-ID')}</td>
+                <td><span className="block">{group.academicYear || '—'}</span><span className="text-xs text-muted">{group.semester || '—'}</span></td>
+                <td>
+                  <div className="flex items-center gap-1">
+                    <button type="button" onClick={() => editGroup(group)} className="button-secondary inline-flex min-h-[44px] items-center gap-1.5 px-3 text-xs" aria-label={'Ubah ' + group.groupName}><Pencil size={14}/>Ubah</button>
+                    <button type="button" onClick={() => remove(group)} className="button-secondary inline-flex min-h-[44px] items-center gap-1.5 px-3 text-xs text-rose-700" aria-label={'Hapus ' + group.groupName}><Trash2 size={14}/>Hapus</button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+            {!filteredGroups.length && <tr><td colSpan="5" className="px-4 py-8 text-center text-sm text-muted">{groups.length ? 'Tidak ada kelompok yang cocok dengan pencarian.' : 'Belum ada kelompok mapel pilihan.'}</td></tr>}
+          </tbody>
+        </table>
+      </div>      </div>
     </section>
-    <section className="rounded-2xl border border-line bg-white p-4 shadow-sm sm:p-5">
-      <div className="mb-4"><h2 className="text-sm font-semibold text-ink">{form.groupId ? 'Ubah kelompok & peserta' : 'Buat kelompok mapel pilihan'}</h2><p className="mt-1 text-xs leading-5 text-muted">Admin menetapkan siswa secara langsung. Siswa dari kelas berbeda dapat digabung tanpa mengubah kelas induknya.</p></div>
+    <section className="rounded-xl border border-line bg-white p-4 shadow-sm sm:p-5">
+      <div className="mb-4"><h2 className="text-sm font-semibold text-ink">{form.groupId ? 'Ubah kelompok & peserta' : 'Buat kelompok mapel pilihan'}</h2></div>
       {error && <div role="alert" className="mb-3 rounded-lg bg-red-50 p-3 text-xs text-red-700">{error}</div>}
       {notice && <div role="status" className="mb-3 rounded-lg bg-emerald-50 p-3 text-xs text-emerald-700">{notice}</div>}
       {!subjects.length && <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-800">Belum ada mapel yang ditandai sebagai <b>Pilihan</b>. Buka menu Mata Pelajaran, lalu ubah Jenis Mata Pelajaran menjadi Pilihan.</div>}
@@ -138,14 +165,14 @@ export default function ElectiveGroupsPage({ token }) {
           <label className="block"><span className="form-label">Semester</span><select className="field-control form-select" value={form.semester} onChange={(e) => setForm({ ...form, semester: e.target.value })}><option value="GANJIL">Ganjil</option><option value="GENAP">Genap</option></select></label>
         </div>
         <div className="border-t border-line pt-4">
-          <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="text-sm font-semibold text-ink">Peserta kelompok</h3><p className="mt-1 text-xs text-muted">{form.studentIds.length} siswa dipilih</p></div><button type="button" onClick={toggleVisible} className="button-secondary text-xs">{filteredStudents.length && filteredStudents.every((s) => selected.has(String(s.studentId))) ? 'Batalkan pilihan tampil' : 'Pilih semua hasil filter'}</button></div>
+          <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="text-sm font-semibold text-ink">Peserta kelompok</h3><p className="mt-1 text-xs text-muted">{form.studentIds.length} siswa dipilih</p></div><button type="button" onClick={toggleVisible} className="button-secondary min-h-[44px] text-xs">{filteredStudents.length && filteredStudents.every((s) => selected.has(String(s.studentId))) ? 'Batalkan pilihan tampil' : 'Pilih semua hasil filter'}</button></div>
           <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_190px]"><label className="relative block"><Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted"/><input className="field-control pl-9 form-control" placeholder="Cari nama atau NIS…" value={query} onChange={(e) => setQuery(e.target.value)}/></label><select className="field-control form-select" value={classFilter} onChange={(e) => setClassFilter(e.target.value)}><option value="ALL">Semua kelas</option>{classes.map((c) => <option key={c.classId} value={c.classId}>{c.className}</option>)}</select></div>
           <div className="mt-3 max-h-[430px] space-y-4 overflow-y-auto rounded-xl border border-line p-3">
-            {groupedStudents.map((group) => <div key={group.classId}><div className="mb-2 flex items-center justify-between"><p className="text-xs font-bold text-ink">{group.className}</p><span className="text-[10px] text-muted">{group.students.filter((s) => selected.has(String(s.studentId))).length}/{group.students.length} dipilih</span></div><div className="grid gap-1 sm:grid-cols-2">{group.students.map((student) => <label key={student.studentId} className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-2 text-xs hover:bg-canvas"><input type="checkbox" checked={selected.has(String(student.studentId))} onChange={() => toggleStudent(String(student.studentId))} className="h-4 w-4 rounded border-line text-brand-700 focus:ring-brand-500"/><span className="min-w-0 flex-1"><span className="block truncate font-medium text-ink">{student.fullName}</span><span className="text-[10px] text-muted">NIS {student.nis || '—'}</span></span></label>)}</div></div>)}
+            {groupedStudents.map((group) => <div key={group.classId}><div className="mb-2 flex items-center justify-between"><p className="text-xs font-bold text-ink">{group.className}</p><span className="text-xs text-muted">{group.students.filter((s) => selected.has(String(s.studentId))).length}/{group.students.length} dipilih</span></div><div className="grid gap-1 sm:grid-cols-2">{group.students.map((student) => <label key={student.studentId} className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-2 text-xs hover:bg-canvas"><input type="checkbox" checked={selected.has(String(student.studentId))} onChange={() => toggleStudent(String(student.studentId))} className="h-4 w-4 rounded border-line text-brand-700 focus:ring-brand-500"/><span className="min-w-0 flex-1"><span className="block truncate font-medium text-ink">{student.fullName}</span><span className="text-xs text-muted">NIS {student.nis || '—'}</span></span></label>)}</div></div>)}
             {!groupedStudents.length && <p className="py-8 text-center text-xs text-muted">Tidak ada siswa yang cocok dengan filter.</p>}
           </div>
         </div>
-        <div className="flex flex-wrap justify-end gap-2"><button type="button" onClick={startNew} className="button-secondary"><X size={14}/>Kosongkan</button><button type="submit" disabled={saving || !subjects.length || !teachers.length || !form.studentIds.length} className="button-primary"><Save size={15}/>{saving ? 'Menyimpan…' : 'Simpan kelompok & peserta'}</button></div>
+        <div className="flex flex-wrap justify-end gap-2"><button type="button" onClick={startNew} className="button-secondary min-h-[44px]"><X size={14}/>Kosongkan</button><button type="submit" disabled={saving || !subjects.length || !teachers.length || !form.studentIds.length} className="button-primary min-h-[44px]"><Save size={15}/>{saving ? 'Menyimpan…' : 'Simpan kelompok & peserta'}</button></div>
       </form>
     </section>
   </div>;
