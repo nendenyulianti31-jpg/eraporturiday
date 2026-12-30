@@ -1982,8 +1982,8 @@ html[data-bs-theme="dark"][data-palette] {
 html[data-bs-theme="dark"][data-palette] {
   --rz-sidebar-text: #E0E7F0;
   --rz-sidebar-muted: #BCC8D8;
-  --rz-sidebar-border: #4B5F78;
-  --rz-sidebar-divider: #455A73;
+  --rz-sidebar-border: #5A6F88;
+  --rz-sidebar-divider: #5A6F88;
   --rz-sidebar-hover: #263A53;
   --rz-sidebar-active: #2B4361;
   --rz-sidebar-active-fg: #F1F5FA;
