@@ -100,7 +100,7 @@ function SortButton({ label, column, sort, onSort }) {
 }
 
 function DataTable({ children, minWidth = '760px', label }) {
-  return <div className="overflow-x-auto border-y border-line" role="region" aria-label={label} tabIndex={0}><table className="w-full text-left text-xs" style={{ minWidth }}>{children}</table></div>;
+  return <div className="overflow-x-auto border-y border-line" role="region" aria-label={label} tabIndex={0}><table className="w-full text-left text-sm" style={{ minWidth }}>{children}</table></div>;
 }
 
 function EmptyRow({ colSpan, children }) {
