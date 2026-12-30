@@ -178,11 +178,16 @@ html[data-bs-theme="dark"] .siakad-reference-main table thead th {
 @media screen {
   .siakad-reference-sidebar,
   .siakad-reference-mobile-drawer {
-    display: flex;
     flex-direction: column;
     min-height: 0;
     background: var(--rz-surface);
     color: var(--bs-body-color);
+  }
+
+  /* Let the existing responsive utilities control the desktop sidebar visibility.
+     A global display:flex here overrides Tailwind's .hidden on narrow screens. */
+  @media (min-width: 1024px) {
+    .siakad-reference-sidebar { display: flex; }
   }
 
   .siakad-reference-sidebar {
