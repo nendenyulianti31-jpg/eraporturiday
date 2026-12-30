@@ -72,7 +72,7 @@ function SortButton({ label, column, sort, onSort }) {
   const active = sort.key === column;
   const Icon = active ? (sort.direction === 'asc' ? ChevronUp : ChevronDown) : null;
   return (
-    <button type="button" onClick={() => onSort(column)} className="inline-flex items-center gap-1 whitespace-nowrap text-left hover:text-brand-700">
+    <button type="button" onClick={() => onSort(column)} aria-label={`Urutkan ${label} ${active && sort.direction === 'asc' ? 'menurun' : 'menaik'}`} aria-pressed={active} className="inline-flex min-h-11 items-center gap-1 whitespace-nowrap text-left hover:text-brand-700">
       {label}{Icon && <Icon size={13}/>}
     </button>
   );
@@ -344,9 +344,9 @@ export default function WakaKesiswaanPage() {
   }
 
   const summaryRows = [
-    { area: 'Kedisiplinan & Poin', total: discipline.length, attention: openCases, detail: totalPoints + ' poin tercatat', action: 'kedisiplinan' },
-    { area: 'Ekstrakurikuler', total: activities.length, attention: activities.length - activeActivities, detail: activeActivities + ' kegiatan aktif', action: 'ekstrakurikuler' },
-    { area: 'PPDB / SPMB', total: applicants.length, attention: awaitingDecision, detail: accepted + ' diterima / daftar ulang', action: 'ppdb' }
+    { area: 'Kedisiplinan & Poin', total: disciplineStatus === 'loading' ? '…' : discipline.length, attention: disciplineStatus === 'loading' ? '…' : openCases, detail: disciplineStatus === 'loading' ? 'Memuat catatan' : totalPoints + ' poin tercatat', action: 'kedisiplinan' },
+    { area: 'Ekstrakurikuler', total: activitiesStatus === 'loading' ? '…' : activities.length, attention: activitiesStatus === 'loading' ? '…' : activities.length - activeActivities, detail: activitiesStatus === 'loading' ? 'Memuat kegiatan' : activeActivities + ' kegiatan aktif', action: 'ekstrakurikuler' },
+    { area: 'PPDB / SPMB', total: applicantsStatus === 'loading' ? '…' : applicants.length, attention: applicantsStatus === 'loading' ? '…' : awaitingDecision, detail: applicantsStatus === 'loading' ? 'Memuat pendaftar' : accepted + ' diterima / daftar ulang', action: 'ppdb' }
   ];
   const recentDiscipline = useMemo(() => sortRows(discipline, { key: 'date', direction: 'desc' }).slice(0, 4), [discipline]);
 
@@ -413,7 +413,7 @@ export default function WakaKesiswaanPage() {
         </div>
         <div className="kesiswaan-toolbar flex flex-col gap-2 sm:flex-row">
           <label className="relative min-w-0 flex-1"><span className="sr-only">Cari nama, NIS, kelas, atau pelanggaran</span><Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/><input type="search" aria-label="Cari nama, NIS, kelas, atau pelanggaran" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Cari nama, NIS, kelas, atau pelanggaran..." className="field-control min-h-11 w-full pl-9"/></label>
-          <select aria-label="Filter status kedisiplinan" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="field-control form-select min-h-10 sm:w-52"><option>Semua Status</option><option>Perlu Tindak Lanjut</option><option>Dalam Pembinaan</option><option>Selesai</option></select>
+          <select aria-label="Filter status kedisiplinan" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="field-control form-select min-h-11 sm:w-52"><option>Semua Status</option><option>Perlu Tindak Lanjut</option><option>Dalam Pembinaan</option><option>Selesai</option></select>
         </div>
         <DataTable label="Tabel kedisiplinan dan poin pelanggaran" minWidth="1050px">
           <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
@@ -440,7 +440,7 @@ export default function WakaKesiswaanPage() {
                 <td className="px-3 py-3 text-center font-semibold tabular-nums">{item.points}</td>
                 <td className="px-3 py-3">{item.followUp}</td>
                 <td className="px-3 py-3"><Status value={item.status}/></td>
-                <td className="px-3 py-3"><button type="button" onClick={() => openEdit('discipline', item)} className="whitespace-nowrap font-semibold text-brand-700 hover:underline">Edit</button></td>
+                <td className="px-3 py-3"><button type="button" onClick={() => openEdit('discipline', item)} className="button-secondary min-h-11 whitespace-nowrap px-3 text-xs">Edit</button></td>
               </tr>
             ))}
             {disciplineStatus !== 'loading' && !filteredDiscipline.length && <TableEmpty colSpan={9}>Catatan kedisiplinan tidak ditemukan.</TableEmpty>}
@@ -463,7 +463,7 @@ export default function WakaKesiswaanPage() {
         </div>
         <div className="kesiswaan-toolbar flex flex-col gap-2 sm:flex-row">
           <label className="relative min-w-0 flex-1"><span className="sr-only">Cari kegiatan, pembina, atau lokasi</span><Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/><input type="search" aria-label="Cari kegiatan, pembina, atau lokasi" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Cari kegiatan, pembina, atau lokasi..." className="field-control min-h-11 w-full pl-9"/></label>
-          <select aria-label="Filter status ekstrakurikuler" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="field-control form-select min-h-10 sm:w-44"><option>Semua Status</option><option>Aktif</option><option>Persiapan</option><option>Tidak Aktif</option></select>
+          <select aria-label="Filter status ekstrakurikuler" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="field-control form-select min-h-11 sm:w-44"><option>Semua Status</option><option>Aktif</option><option>Persiapan</option><option>Tidak Aktif</option></select>
         </div>
         <DataTable label="Tabel kegiatan ekstrakurikuler" minWidth="1040px">
           <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
@@ -490,7 +490,7 @@ export default function WakaKesiswaanPage() {
                 <td className="px-3 py-3">{item.location}</td>
                 <td className="px-3 py-3 text-center tabular-nums">{item.members}</td>
                 <td className="px-3 py-3"><Status value={item.status}/></td>
-                <td className="px-3 py-3"><button type="button" onClick={() => openEdit('activity', item)} className="whitespace-nowrap font-semibold text-brand-700 hover:underline">Edit</button></td>
+                <td className="px-3 py-3"><button type="button" onClick={() => openEdit('activity', item)} className="button-secondary min-h-11 whitespace-nowrap px-3 text-xs">Edit</button></td>
               </tr>
             ))}
             {activitiesStatus !== 'loading' && !filteredActivities.length && <TableEmpty colSpan={9}>Kegiatan ekstrakurikuler tidak ditemukan.</TableEmpty>}
@@ -513,7 +513,7 @@ export default function WakaKesiswaanPage() {
         </div>
         <div className="kesiswaan-toolbar flex flex-col gap-2 sm:flex-row">
           <label className="relative min-w-0 flex-1"><span className="sr-only">Cari siswa, nomor rekomendasi, atau alasan</span><Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/><input type="search" aria-label="Cari siswa, nomor rekomendasi, atau alasan" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Cari siswa, nomor rekomendasi, atau alasan..." className="field-control min-h-11 w-full pl-9"/></label>
-          <select aria-label="Filter status rekomendasi BK" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="field-control form-select min-h-10 sm:w-64">
+          <select aria-label="Filter status rekomendasi BK" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="field-control form-select min-h-11 sm:w-64">
             <option>Semua Status</option>
             {['Draft','Menunggu Persetujuan Waka Kesiswaan','Disetujui','Perlu Revisi','Ditolak'].map((status) => <option key={status}>{status}</option>)}
           </select>
@@ -534,7 +534,7 @@ export default function WakaKesiswaanPage() {
               <td className="max-w-[220px] whitespace-normal px-3 py-3">{item.recommendation}</td>
               <td className="px-3 py-3"><Status value={item.status}/>{item.forwardedToHeadTu && <span className="mt-1 block text-xs font-semibold text-emerald-700">Diteruskan ke Kepala TU</span>}{item.reviewNote && <span className="mt-1 block text-xs text-muted">{item.reviewNote}</span>}</td>
               <td className="px-3 py-3">
-                {item.status === 'Menunggu Persetujuan Waka Kesiswaan' ? <div className="flex min-w-36 flex-col gap-1.5">
+                {item.status === 'Menunggu Persetujuan Waka Kesiswaan' ? <div className="flex min-w-40 flex-col gap-1.5">
                   <button type="button" onClick={() => reviewBkRecommendation(item, 'Disetujui')} className="button-primary min-h-11 px-2 text-xs">Setujui & teruskan</button>
                   <button type="button" onClick={() => reviewBkRecommendation(item, 'Perlu Revisi')} className="button-secondary min-h-11 px-2 text-xs">Minta revisi</button>
                   <button type="button" onClick={() => reviewBkRecommendation(item, 'Ditolak')} className="button-secondary min-h-11 px-2 text-xs text-rose-700">Tolak</button>
@@ -554,7 +554,7 @@ export default function WakaKesiswaanPage() {
         <div><h2 className="text-base font-bold text-ink">Pemantauan PPDB / SPMB</h2></div>
         <div className="kesiswaan-toolbar flex flex-col gap-2 sm:flex-row">
           <label className="relative min-w-0 flex-1"><span className="sr-only">Cari nomor pendaftaran, nama, atau sekolah asal</span><Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/><input type="search" aria-label="Cari nomor pendaftaran, nama, atau sekolah asal" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Cari nomor pendaftaran, nama, atau sekolah asal..." className="field-control min-h-11 w-full pl-9"/></label>
-          <select aria-label="Filter hasil PPDB" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="field-control form-select min-h-10 sm:w-56"><option>Semua Status</option>{['Menunggu Dokumen TU', 'Menunggu Keputusan', 'Diterima', 'Cadangan', 'Tidak Diterima', 'Daftar Ulang'].map((status) => <option key={status}>{status}</option>)}</select>
+          <select aria-label="Filter hasil PPDB" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="field-control form-select min-h-11 sm:w-56"><option>Semua Status</option>{['Menunggu Dokumen TU', 'Menunggu Keputusan', 'Diterima', 'Cadangan', 'Tidak Diterima', 'Daftar Ulang'].map((status) => <option key={status}>{status}</option>)}</select>
           <button type="button" onClick={() => exportCsv('ppdb-spmb-preview.csv', filteredApplicants)} className="button-secondary min-h-11 gap-2"><Download size={15}/>Ekspor CSV</button>
         </div>
         <DataTable label="Tabel pemantauan PPDB dan SPMB" minWidth="1030px">
@@ -582,7 +582,7 @@ export default function WakaKesiswaanPage() {
                 <td className="px-3 py-3">{item.stage}</td>
                 <td className="px-3 py-3"><Status value={item.status}/></td>
                 <td className="max-w-[220px] whitespace-normal px-3 py-3 text-muted">{item.note}</td>
-                <td className="px-3 py-3"><button type="button" onClick={() => openEdit('applicant', item)} className="whitespace-nowrap font-semibold text-brand-700 hover:underline">Perbarui</button></td>
+                <td className="px-3 py-3"><button type="button" onClick={() => openEdit('applicant', item)} className="button-secondary min-h-11 whitespace-nowrap px-3 text-xs">Perbarui</button></td>
               </tr>
             ))}
             {applicantsStatus !== 'loading' && !filteredApplicants.length && <TableEmpty colSpan={9}>Pendaftar tidak ditemukan.</TableEmpty>}
@@ -597,7 +597,7 @@ export default function WakaKesiswaanPage() {
     <div className="rz-waka-kesiswaan-page mx-auto w-full max-w-7xl space-y-5">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <h1 className="text-xl font-bold tracking-tight text-ink">{selected?.title || 'Ringkasan Kesiswaan'}</h1>
-        {selected && <button type="button" onClick={() => setModule('')} className="button-secondary min-h-11 gap-2 self-start"><ChevronUp size={15} className="rotate-[-90deg]"/>Kembali ke Ringkasan</button>}
+        {selected && <button type="button" onClick={() => setModule('')} className="button-secondary min-h-11 gap-2 self-start"><ChevronDown size={15} className="rotate-90"/>Kembali ke Ringkasan</button>}
       </header>
       {notice && <div role="status" className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"><CheckCircle2 size={16}/>{notice}</div>}
       {[disciplineError,activitiesError,applicantsError,bkError].filter(Boolean).length > 0 && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{[disciplineError,activitiesError,applicantsError,bkError].filter(Boolean).join(' · ')}</div>}
