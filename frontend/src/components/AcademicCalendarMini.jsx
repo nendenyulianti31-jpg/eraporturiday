@@ -20,18 +20,6 @@ function eventOccursOn(event, key) {
   return event.startDate <= key && event.endDate >= key;
 }
 
-function sourceLabel(source) {
-  if (source === 'jabar') return 'Jawa Barat';
-  if (source === 'national') return 'Kemendikdasmen';
-  return 'Agenda Sekolah';
-}
-
-function sourceTone(source) {
-  if (source === 'jabar') return 'bg-amber-50 text-amber-800';
-  if (source === 'national') return 'bg-blue-50 text-blue-800';
-  return 'bg-emerald-50 text-emerald-800';
-}
-
 function dateLabel(date, options = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) {
   return new Intl.DateTimeFormat('id-ID', options).format(date);
 }
@@ -152,7 +140,7 @@ export default function AcademicCalendarMini() {
                   <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-brand-600"/>
                   <div className="min-w-0 flex-1">
                     <p className="text-xs font-semibold leading-4 text-ink">{event.title}</p>
-                    <span className={'mt-1 inline-flex rounded-full px-1.5 py-0.5 text-xs font-semibold ' + sourceTone(event.source)}>{sourceLabel(event.source)}{event.tentative ? ' · Perkiraan' : ''}</span>
+                    
                     {event.description && <p className="mt-1 text-xs leading-4 text-muted">{event.description}</p>}
                   </div>
                 </article>
@@ -176,7 +164,7 @@ export default function AcademicCalendarMini() {
                   <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-[#E8A317]"/>
                   <div className="min-w-0 flex-1">
                     <p className="text-xs font-semibold leading-4 text-ink">{event.title}</p>
-                    <p className="mt-0.5 text-xs text-muted">{eventDateLabel(event)} · {sourceLabel(event.source)}{event.tentative ? ' · Perkiraan' : ''}</p>
+                    <p className="mt-0.5 text-xs text-muted">{eventDateLabel(event)}</p>
                   </div>
                 </article>
               ))}
@@ -187,8 +175,8 @@ export default function AcademicCalendarMini() {
         </div>
       </div>
 
-      <div className="hidden lg:grid lg:grid-cols-1 lg:gap-3 2xl:grid-cols-2 2xl:gap-4">
-        <div className="order-2 min-w-0 2xl:order-1">
+      <div className="hidden lg:grid lg:grid-cols-1 lg:gap-3">
+        <div className="min-w-0">
           <div className="mb-2 flex items-center justify-between gap-2">
             <span className="flex min-w-0 items-center gap-2 text-xs font-semibold text-ink"><CalendarDays size={15} className="shrink-0 text-brand-700" aria-hidden="true"/>Kalender Akademik</span>
             <button type="button" onClick={goToday} className="rounded-md px-2 py-1 text-xs font-semibold text-brand-700 hover:bg-brand-50">Hari ini</button>
@@ -219,7 +207,7 @@ export default function AcademicCalendarMini() {
             })}
           </div>
         </div>
-        <div className="order-1 min-w-0 space-y-3 2xl:order-2 2xl:border-l 2xl:border-line 2xl:pl-4">
+        <div className="min-w-0 space-y-3 border-t border-line pt-3">
           <div aria-live="polite">
             <div className="mb-2 flex items-start justify-between gap-2">
               <div className="min-w-0">
@@ -235,7 +223,7 @@ export default function AcademicCalendarMini() {
                     <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-brand-600"/>
                     <div className="min-w-0 flex-1">
                       <p className="text-xs font-semibold leading-4 text-ink">{event.title}</p>
-                      <span className={'mt-1 inline-flex rounded-full px-1.5 py-0.5 text-xs font-semibold ' + sourceTone(event.source)}>{sourceLabel(event.source)}{event.tentative ? ' · Perkiraan' : ''}</span>
+                      
                       {event.description && <p className="mt-1 text-xs leading-4 text-muted">{event.description}</p>}
                     </div>
                   </article>
@@ -256,7 +244,7 @@ export default function AcademicCalendarMini() {
                     <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-[#E8A317]"/>
                     <div className="min-w-0 flex-1">
                       <p className="text-xs font-semibold leading-4 text-ink">{event.title}</p>
-                      <p className="mt-0.5 text-xs text-muted">{eventDateLabel(event)} · {sourceLabel(event.source)}{event.tentative ? ' · Perkiraan' : ''}</p>
+                      <p className="mt-0.5 text-xs text-muted">{eventDateLabel(event)}</p>
                     </div>
                   </article>
                 ))}
