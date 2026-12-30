@@ -130,6 +130,8 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
   const [term, setTerm] = useState(null);
   const [completeness, setCompleteness] = useState(null);
   const [tableReports, setTableReports] = useState({});
+  const [tableReportErrors, setTableReportErrors] = useState({});
+  const [retryingReportIds, setRetryingReportIds] = useState({});
   const [search, setSearch] = useState('');
   const [loadingInitial, setLoadingInitial] = useState(true);
   const [loadingStudents, setLoadingStudents] = useState(false);
@@ -188,6 +190,7 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
       setStudents([]);
       setCompleteness(null);
       setTableReports({});
+      setTableReportErrors({});
       setLoadingStudents(false);
       return undefined;
     }
@@ -199,6 +202,7 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
       setStudents([]);
       setCompleteness(null);
       setTableReports({});
+      setTableReportErrors({});
     }
     setLoadingStudents(true);
     setAttendanceDrafts({});
@@ -230,6 +234,7 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
   useEffect(() => {
     if (!classId || !term?.academicYear || !term?.semester || !students.length) {
       setTableReports({});
+      setTableReportErrors({});
       setLoadingTableReports(false);
       return undefined;
     }
@@ -239,6 +244,7 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
     if (tableReportsScopeRef.current !== nextScope) {
       tableReportsScopeRef.current = nextScope;
       setTableReports({});
+      setTableReportErrors({});
     }
     setLoadingTableReports(true);
     (async () => {
@@ -254,6 +260,9 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
         }));
         if (!active || requestId !== tableRequestRef.current) return;
         const loaded = results.filter((item) => item.report);
+        const failed = results.filter((item) => item.error);
+        if (failed.length) setTableReportErrors((current) => ({ ...current, ...Object.fromEntries(failed.map((item) => [item.id, item.error.message || 'Data siswa gagal dimuat.'])) }));
+        if (loaded.length) setTableReportErrors((current) => { const next = { ...current }; loaded.forEach((item) => delete next[item.id]); return next; });
         if (loaded.length) {
           setTableReports((current) => ({
             ...current,
@@ -292,6 +301,19 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
     const result = await api.homeroomReport({ studentId, classId, ...term }, token);
     setTableReports((current) => ({ ...current, [String(studentId)]: result }));
   }, [classId, term, token]);
+
+  const retryStudentReport = useCallback(async (studentId) => {
+    const id = String(studentId);
+    setRetryingReportIds((current) => ({ ...current, [id]: true }));
+    try {
+      await refreshStudentReport(studentId);
+      setTableReportErrors((current) => { const next = { ...current }; delete next[id]; return next; });
+    } catch (loadError) {
+      setTableReportErrors((current) => ({ ...current, [id]: loadError.message || 'Data siswa gagal dimuat.' }));
+    } finally {
+      setRetryingReportIds((current) => { const next = { ...current }; delete next[id]; return next; });
+    }
+  }, [refreshStudentReport]);
 
   function setRowSaving(key, value) {
     setSavingRows((current) => {
@@ -359,7 +381,7 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
   if (loadingInitial) return <div className="space-y-4"><div className="rounded-xl border border-line bg-white p-5"><div className="skeleton-shimmer h-3 w-32 rounded"/><div className="skeleton-shimmer mt-3 h-6 w-48 rounded"/><div className="skeleton-shimmer mt-2 h-3 w-64 max-w-full rounded"/></div><TableSkeleton rows={7} columns={section === 'p5' ? 8 : 6}/></div>;
 
   return (
-    <div className="space-y-5">
+    <div className={section === 'absensi' ? "rz-homeroom-attendance space-y-5" : "space-y-5"}>
       <div className="flex flex-col gap-3 xl:flex-row xl:items-end xl:justify-between">
         <div>
           <h1 className="text-xl font-semibold tracking-tight text-ink sm:text-[22px]">{config.title}</h1>
@@ -394,25 +416,38 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
           <section className="overflow-hidden rounded-xl border border-line bg-white shadow-card">
             <div className="flex flex-col gap-2 border-b border-line p-4 sm:flex-row sm:items-center sm:justify-between">
               <div><h2 className="text-sm font-semibold text-ink">Tabel absensi siswa</h2><p className="mt-1 text-xs text-muted">Ubah angka langsung pada baris siswa, kemudian tekan Simpan pada baris yang sama.</p></div>
-              <div className="relative w-full sm:max-w-xs"><Search size={15} className="pointer-events-none absolute left-3 top-3.5 text-slate-400"/><input className="field-control pl-9" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Cari nama siswa atau NIS…"/></div>
+              <div className="relative w-full sm:max-w-xs"><Search size={15} className="pointer-events-none absolute left-3 top-3.5 text-slate-400"/><input type="search" aria-label="Cari nama siswa atau NIS" className="field-control pl-9" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Cari nama siswa atau NIS…"/></div>
             </div>
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[850px] border-collapse text-left text-sm">
+            <div className="homeroom-attendance-table-region overflow-x-auto" role="region" aria-label="Tabel absensi siswa" tabIndex={0}>
+              <table className="homeroom-attendance-data-table w-full min-w-[850px] border-collapse text-left text-sm">
                 <thead className="bg-slate-50 text-muted"><tr><th className="px-3 py-3 text-center font-semibold">No.</th><th className="px-3 py-3 font-semibold">Nama siswa</th><th className="px-3 py-3 font-semibold">NIS</th><th className="px-3 py-3 text-center font-semibold">Sakit</th><th className="px-3 py-3 text-center font-semibold">Izin</th><th className="px-3 py-3 text-center font-semibold">Tanpa keterangan</th><th className="px-3 py-3 text-center font-semibold">Total</th><th className="px-3 py-3 text-right font-semibold">Aksi</th></tr></thead>
                 <tbody>
                   {filteredStudents.map((student, index) => {
                     const id = String(student.studentId);
-                    const attendance = tableReports[id]?.attendance || {};
+                    const report = tableReports[id];
+                    const reportError = tableReportErrors[id];
+                    if (!report && reportError) return <tr key={id}>
+                      <td className="px-3 py-3 text-center tabular-nums text-muted">{index + 1}</td>
+                      <td className="px-3 py-3 font-semibold text-ink">{student.fullName}<span className="mt-1 block text-xs font-normal text-muted">NIS {student.nis || '—'}</span></td>
+                      <td colSpan={6} className="px-3 py-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                          <span className="text-rose-700" role="alert">Data absensi belum berhasil dimuat. {reportError}</span>
+                          <button type="button" className="button-secondary min-h-10" disabled={Boolean(retryingReportIds[id])} onClick={() => retryStudentReport(id)}>{retryingReportIds[id] ? 'Memuat…' : 'Coba lagi'}</button>
+                        </div>
+                      </td>
+                    </tr>;
+                    const attendance = report?.attendance || {};
                     const draft = { sakitDays: String(attendance.sakitDays ?? 0), izinDays: String(attendance.izinDays ?? 0), alphaDays: String(attendance.alphaDays ?? 0), ...(attendanceDrafts[id] || {}) };
                     const total = Number(draft.sakitDays || 0) + Number(draft.izinDays || 0) + Number(draft.alphaDays || 0);
                     const saving = Boolean(savingRows['attendance:' + id]);
+                    const invalid = ['sakitDays', 'izinDays', 'alphaDays'].some((field) => draft[field] === '' || !Number.isInteger(Number(draft[field])) || Number(draft[field]) < 0 || Number(draft[field]) > 366);
                     return <tr key={id} className="border-t border-line hover:bg-slate-50">
                       <td data-label="No." className="px-3 py-2.5 text-center tabular-nums text-muted">{index + 1}</td>
                       <td data-label="Nama siswa" className="px-3 py-2.5 font-semibold text-ink">{student.fullName}</td>
                       <td data-label="NIS" className="px-3 py-2.5 tabular-nums text-muted">{student.nis || '—'}</td>
                       {['sakitDays', 'izinDays', 'alphaDays'].map((field) => <td key={field} data-label={field === 'sakitDays' ? 'Sakit' : field === 'izinDays' ? 'Izin' : 'Tanpa keterangan'} className="px-2 py-2 text-center"><input type="number" min="0" max="366" step="1" inputMode="numeric" aria-label={field + ' ' + student.fullName} value={draft[field]} disabled={locked || saving} onChange={(event) => setAttendanceDrafts((current) => ({ ...current, [id]: { ...(current[id] || {}), [field]: event.target.value } }))} className="min-h-10 w-[78px] rounded-md border border-[#dce3ef] bg-white px-2 text-center text-xs font-semibold tabular-nums text-ink outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-50 disabled:bg-slate-50"/></td>)}
                       <td data-label="Total" className="px-3 py-2.5 text-center font-semibold tabular-nums text-ink">{total}</td>
-                      <td data-label="Aksi" className="px-3 py-2.5 text-right"><button type="button" disabled={locked || saving} title={locked ? 'Semester sedang dikunci oleh Admin. Minta Admin membuka kunci sebelum mengubah absensi.' : saving ? 'Absensi sedang disimpan.' : 'Simpan absensi siswa ini'} onClick={() => saveRow('attendance:' + id, async () => {
+                      <td data-label="Aksi" className="px-3 py-2.5 text-right"><button type="button" disabled={locked || saving || invalid} title={locked ? 'Semester sedang dikunci oleh Admin. Minta Admin membuka kunci sebelum mengubah absensi.' : invalid ? 'Isi setiap jumlah hari dengan bilangan bulat 0 sampai 366.' : saving ? 'Absensi sedang disimpan.' : 'Simpan absensi siswa ini'} onClick={() => saveRow('attendance:' + id, async () => {
                         await api.homeroomAttendanceSave({ studentId: id, classId, ...term, sakitDays: Number(draft.sakitDays), izinDays: Number(draft.izinDays), alphaDays: Number(draft.alphaDays) }, token);
                       }, 'Absensi ' + student.fullName + ' berhasil disimpan.', id, () => setAttendanceDrafts((current) => { const next = { ...current }; delete next[id]; return next; }))} className="button-primary min-h-[44px] px-3 text-xs"><Save size={13} className="mr-1 inline"/>{saving ? 'Menyimpan…' : 'Simpan'}</button></td>
                     </tr>;
