@@ -1752,3 +1752,137 @@ table button:disabled {
     justify-content: center;
   }
 }
+
+
+/* Sidebar navigation finish — borderless menu rows and readable light/dark tokens.
+ * Keep structural separators (brand, quick search, grouped sections and account footer),
+ * but remove the rectangular outline around every navigation destination.
+ */
+html[data-bs-theme="light"][data-palette] {
+  --rz-sidebar-text: #475569;
+  --rz-sidebar-muted: #64748B;
+  --rz-sidebar-border: #E5E7EB;
+  --rz-sidebar-divider: #E5E7EB;
+  --rz-sidebar-hover: #F2F4F7;
+  --rz-sidebar-active: #EAF0F8;
+  --rz-sidebar-active-fg: #14325C;
+}
+html[data-bs-theme="dark"][data-palette] {
+  --rz-sidebar-text: #D7E0EC;
+  --rz-sidebar-muted: #AEBBCD;
+  --rz-sidebar-border: #3A4A60;
+  --rz-sidebar-divider: #34465D;
+  --rz-sidebar-hover: #203047;
+  --rz-sidebar-active: #263B58;
+  --rz-sidebar-active-fg: #E6EDF7;
+}
+
+.siakad-reference-sidebar,
+.siakad-reference-mobile-drawer {
+  color: var(--bs-body-color) !important;
+  background: var(--rz-surface) !important;
+  border-color: var(--rz-sidebar-border) !important;
+}
+.siakad-reference-sidebar {
+  border-right-color: var(--rz-sidebar-border) !important;
+}
+.siakad-reference-sidebar .siakad-reference-sidebar-brand,
+.siakad-reference-mobile-drawer .siakad-reference-sidebar-brand,
+.siakad-reference-sidebar > .border-b,
+.siakad-reference-mobile-drawer > .border-b,
+.siakad-reference-sidebar > .mt-auto,
+.siakad-reference-mobile-drawer > .mt-auto {
+  border-color: var(--rz-sidebar-divider) !important;
+}
+.siakad-reference-sidebar .siakad-reference-sidebar-brand p:first-child,
+.siakad-reference-mobile-drawer .siakad-reference-sidebar-brand p:first-child,
+.siakad-reference-sidebar .mt-auto .text-ink,
+.siakad-reference-mobile-drawer .mt-auto .text-ink {
+  color: var(--bs-body-color) !important;
+}
+.siakad-reference-sidebar .siakad-reference-sidebar-brand p:last-child,
+.siakad-reference-mobile-drawer .siakad-reference-sidebar-brand p:last-child,
+.siakad-reference-sidebar .mt-auto .text-muted,
+.siakad-reference-mobile-drawer .mt-auto .text-muted {
+  color: var(--rz-sidebar-muted) !important;
+}
+
+/* Group captions are plain text, not bordered pills. */
+.siakad-reference-sidebar .sidebar-section-label,
+.siakad-reference-mobile-drawer .sidebar-section-label,
+.siakad-reference-sidebar .sidebar-section-label > span,
+.siakad-reference-mobile-drawer .sidebar-section-label > span {
+  min-height: 26px;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: var(--rz-sidebar-muted) !important;
+  font-size: 12px !important;
+  font-weight: 650 !important;
+  line-height: 1.35 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  box-shadow: none !important;
+}
+
+/* Remove all menu-item frames. The selected destination uses a soft surface only. */
+.siakad-reference-sidebar .sidebar-scroll-area nav a,
+.siakad-reference-mobile-drawer .sidebar-scroll-area nav a {
+  min-height: 44px;
+  border: 0 !important;
+  border-color: transparent !important;
+  border-radius: 9px;
+  background: transparent !important;
+  color: var(--rz-sidebar-text) !important;
+  font-size: 14px !important;
+  font-weight: 500;
+  line-height: 1.4;
+  box-shadow: none !important;
+  transform: none !important;
+}
+.siakad-reference-sidebar .sidebar-scroll-area nav a > svg,
+.siakad-reference-mobile-drawer .sidebar-scroll-area nav a > svg {
+  color: currentColor !important;
+  opacity: .92;
+}
+.siakad-reference-sidebar .sidebar-scroll-area nav a[aria-current="page"],
+.siakad-reference-mobile-drawer .sidebar-scroll-area nav a[aria-current="page"] {
+  border: 0 !important;
+  background: var(--rz-sidebar-active) !important;
+  color: var(--rz-sidebar-active-fg) !important;
+  font-weight: 700 !important;
+  box-shadow: none !important;
+}
+.siakad-reference-sidebar .sidebar-scroll-area nav a:hover:not([aria-current="page"]),
+.siakad-reference-mobile-drawer .sidebar-scroll-area nav a:hover:not([aria-current="page"]) {
+  border: 0 !important;
+  background: var(--rz-sidebar-hover) !important;
+  color: var(--bs-body-color) !important;
+}
+.siakad-reference-sidebar .sidebar-scroll-area nav a:focus-visible,
+.siakad-reference-mobile-drawer .sidebar-scroll-area nav a:focus-visible {
+  outline: 2px solid var(--rz-highlight) !important;
+  outline-offset: 2px;
+}
+
+/* Keep the sidebar's structural rules visible in dark mode without boxing menu rows. */
+.siakad-reference-sidebar .sidebar-scroll-area nav > div.border-t,
+.siakad-reference-mobile-drawer .sidebar-scroll-area nav > div.border-t {
+  border-top-color: var(--rz-sidebar-divider) !important;
+}
+.siakad-reference-sidebar .mt-auto .bg-canvas,
+.siakad-reference-mobile-drawer .mt-auto .bg-canvas {
+  border: 1px solid var(--rz-sidebar-border) !important;
+  background: var(--rz-surface-muted) !important;
+  color: var(--bs-body-color) !important;
+}
+.siakad-reference-sidebar .mt-auto button,
+.siakad-reference-mobile-drawer .mt-auto button {
+  color: var(--rz-sidebar-text) !important;
+}
+.siakad-reference-sidebar .mt-auto button:hover,
+.siakad-reference-mobile-drawer .mt-auto button:hover {
+  background: var(--rz-sidebar-hover) !important;
+  color: var(--bs-body-color) !important;
+}
