@@ -915,6 +915,8 @@ export default function StaffTUPage() {
   function renderMaster() {
     const current = masterTab === 'siswa' ? visibleStudents : visibleTeachers;
     const total = masterTab === 'siswa' ? students.length : teachers.length;
+    const activeDataStatus = masterTab === 'siswa' ? studentDataStatus : gtkStatus;
+    const activeDataError = masterTab === 'siswa' ? studentDataError : gtkError;
     return (
       <div className="space-y-4">
         {moduleHeader('Data Master', 'Kelola data identitas siswa dan guru.', 'Tambah ' + (masterTab === 'siswa' ? 'Siswa' : 'Guru'), () => {
@@ -924,12 +926,18 @@ export default function StaffTUPage() {
           }
           startCreate(masterTab);
         }, Users)}
-        {masterTab === 'siswa' && <div role="status" className={'rounded-xl border px-4 py-3 text-xs ' + (studentDataStatus === 'error' ? 'border-rose-200 bg-rose-50 text-rose-800' : 'border-blue-100 bg-blue-50 text-blue-800')}>
-          {studentDataStatus === 'loading' ? 'Memuat data siswa dari sistem…' : studentDataStatus === 'error' ? 'Data siswa gagal dimuat: ' + studentDataError + ' Tidak ada data contoh yang ditampilkan.' : 'Terhubung ke sistem · ' + studentClasses.length + ' kelas tersedia untuk penempatan siswa.'}
-        </div>}
+        <div role="status" aria-live="polite" className={'rounded-xl border px-4 py-3 text-xs ' + (activeDataStatus === 'error' ? 'border-rose-200 bg-rose-50 text-rose-800' : 'border-blue-100 bg-blue-50 text-blue-800')}>
+          {activeDataStatus === 'loading'
+            ? (masterTab === 'siswa' ? 'Memuat data siswa dari sistem…' : 'Memuat data GTK dari sistem…')
+            : activeDataStatus === 'error'
+              ? (masterTab === 'siswa' ? 'Data siswa gagal dimuat: ' : 'Data GTK gagal dimuat: ') + activeDataError
+              : masterTab === 'siswa'
+                ? 'Terhubung ke sistem · ' + studentClasses.length + ' kelas tersedia untuk penempatan siswa.'
+                : 'Terhubung ke sistem · ' + teachers.length + ' data GTK tersedia.'}
+        </div>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="inline-flex rounded-xl border border-line bg-slate-50 p-1">
-            {['siswa', 'guru'].map((tab) => <button key={tab} type="button" onClick={() => { setMasterTab(tab); setQuery(''); setStatusFilter('Semua'); }} className={'rounded-lg px-4 py-2 text-xs font-semibold ' + (masterTab === tab ? 'bg-white text-brand-700 shadow-sm' : 'text-muted')}>{tab === 'siswa' ? 'Data Siswa' : 'Data Guru'}</button>)}
+            {['siswa', 'guru'].map((tab) => <button key={tab} type="button" onClick={() => { setMasterTab(tab); setQuery(''); setStatusFilter('Semua'); }} className={'min-h-[44px] rounded-lg px-4 py-2 text-xs font-semibold ' + (masterTab === tab ? 'bg-white text-brand-700 shadow-sm' : 'text-muted')}>{tab === 'siswa' ? 'Data Siswa' : 'Data Guru'}</button>)}
           </div>
           <button type="button" onClick={() => exportRows(masterTab === 'siswa' ? 'data-siswa.csv' : 'data-guru.csv', current)} className="button-secondary min-h-9 gap-2"><Download size={15}/>Ekspor CSV</button>
         </div>
@@ -944,8 +952,8 @@ export default function StaffTUPage() {
               </tr>)}
             </tbody>
           </TableWrap>
-          {!current.length && <EmptyRows title={masterTab === 'siswa' && studentDataStatus === 'loading' ? 'Memuat data siswa…' : masterTab === 'siswa' && studentDataStatus === 'error' ? 'Data siswa tidak tersedia.' : undefined}/>}
-          <p className="mt-3 text-xs text-muted">Menampilkan {current.length} dari {total} {masterTab === 'siswa' ? 'data sistem' : 'data sistem'}.</p>
+          {!current.length && <EmptyRows title={activeDataStatus === 'loading' ? (masterTab === 'siswa' ? 'Memuat data siswa…' : 'Memuat data GTK…') : activeDataStatus === 'error' ? (masterTab === 'siswa' ? 'Data siswa tidak tersedia.' : 'Data GTK tidak tersedia.') : undefined}/>}
+          <p className="mt-3 text-xs text-muted">Menampilkan {current.length} dari {total} data sistem.</p>
         </div>
       </div>
     );
