@@ -57,8 +57,8 @@ export default function TeacherLearningMaterialsPage() {
   const { token, user } = useAuth();
   const [assignments, setAssignments] = useState([]);
   const [selectedAssignmentId, setSelectedAssignmentId] = useState('');
-  const { items: materials, setItems: setMaterials, status: materialsStatus, error: materialsError } = useSheetCollection('siswa.learningMaterials', token);
-  const { items: submissions, status: submissionsStatus, error: submissionsError } = useSheetCollection('siswa.learningSubmissions', token);
+  const { items: materials, setItems: setMaterials, status: materialsStatus, error: materialsError, refresh: refreshMaterials } = useSheetCollection('siswa.learningMaterials', token);
+  const { items: submissions, status: submissionsStatus, error: submissionsError, refresh: refreshSubmissions } = useSheetCollection('siswa.learningSubmissions', token);
   const store = { items: materials, submissions };
   const [form, setForm] = useState(EMPTY_FORM);
   const [attachment, setAttachment] = useState(null);
@@ -462,6 +462,23 @@ export default function TeacherLearningMaterialsPage() {
         <div className="flex min-h-32 items-center justify-center gap-2 text-sm text-muted"><LoaderCircle size={18} className="animate-spin"/> Memuat penugasan…</div>
       ) : !assignments.length ? (
         <Panel><div className="py-8 text-center"><BookOpen size={28} className="mx-auto text-slate-300"/><p className="mt-3 text-sm font-semibold text-ink">Belum ada penugasan mengajar</p><p className="mt-1 text-xs text-muted">Minta Admin atau Waka Kurikulum memeriksa penugasan kelas dan mata pelajaran Anda.</p></div></Panel>
+      ) : materialsStatus === 'loading' ? (
+        <Panel>
+          <div className="flex min-h-32 items-center justify-center gap-2 text-sm text-muted" role="status">
+            <LoaderCircle size={18} className="animate-spin"/> Memuat materi dan tugas…
+          </div>
+        </Panel>
+      ) : materialsStatus === 'error' ? (
+        <Panel>
+          <div className="flex flex-col items-center py-9 text-center">
+            <BookOpen size={28} className="text-rose-500"/>
+            <p className="mt-3 text-sm font-semibold text-ink">Materi dan tugas gagal dimuat</p>
+            <p className="mt-1 max-w-md text-xs text-muted">{materialsError || 'Periksa koneksi dan coba muat ulang data.'}</p>
+            <button type="button" onClick={() => Promise.all([refreshMaterials(), refreshSubmissions()])} className="button-secondary mt-4 gap-2">
+              <LoaderCircle size={15}/> Muat ulang data
+            </button>
+          </div>
+        </Panel>
       ) : !visibleItems.length ? (
         <Panel>
           <div className="flex flex-col items-center py-9 text-center">
@@ -488,9 +505,9 @@ export default function TeacherLearningMaterialsPage() {
                   {item.attachment && <a href={item.attachment.dataUrl} download={item.attachment.name} className="mt-3 inline-flex items-center gap-2 text-xs font-semibold text-brand-700 hover:text-brand-900"><Download size={14}/>{item.attachment.name} <span className="font-normal text-muted">({formatBytes(item.attachment.size)})</span></a>}
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
-                  {item.type === 'TUGAS' && <span className="rounded-lg bg-canvas px-2.5 py-1.5 text-xs text-muted">{countSubmissions(item.id)} jawaban</span>}
-                  <button type="button" onClick={() => beginEdit(item)} className="rounded-lg border border-line p-2 text-slate-600 hover:bg-canvas" title="Edit"><Pencil size={15}/></button>
-                  <button type="button" onClick={() => handleDelete(item)} disabled={deletingIds.includes(String(item.id))} className="rounded-lg border border-line p-2 text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50" title="Hapus" aria-label={deletingIds.includes(String(item.id)) ? 'Menghapus materi atau tugas' : 'Hapus'}>{deletingIds.includes(String(item.id)) ? <LoaderCircle size={15} className="animate-spin"/> : <Trash2 size={15}/>}</button>
+                  {item.type === 'TUGAS' && <span className="rounded-lg bg-canvas px-2.5 py-1.5 text-xs text-muted">{submissionsStatus === 'loading' ? 'Memuat jawaban…' : submissionsStatus === 'error' ? 'Jawaban tidak tersedia' : countSubmissions(item.id) + ' jawaban'}</span>}
+                  <button type="button" onClick={() => beginEdit(item)} className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-line p-2 text-slate-600 hover:bg-canvas sm:min-h-0 sm:min-w-0" title="Edit"><Pencil size={15}/></button>
+                  <button type="button" onClick={() => handleDelete(item)} disabled={deletingIds.includes(String(item.id))} className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-line p-2 text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-0 sm:min-w-0" title="Hapus" aria-label={deletingIds.includes(String(item.id)) ? 'Menghapus materi atau tugas' : 'Hapus'}>{deletingIds.includes(String(item.id)) ? <LoaderCircle size={15} className="animate-spin"/> : <Trash2 size={15}/>}</button>
                 </div>
               </div>
               {item.type === 'TUGAS' && countSubmissions(item.id) > 0 && (
