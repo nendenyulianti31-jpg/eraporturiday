@@ -433,7 +433,7 @@ export default function WakaKurikulumPage() {
 
   function renderSchedule() {
     return <div className="space-y-4">
-      <div><h2 className="text-base font-bold text-ink">Jadwal KBM & Bengkel</h2><p className="mt-1 text-xs text-muted">Pantau keterisian jadwal, ruang teori, laboratorium, dan bengkel.</p></div>
+      <div><h2 className="text-base font-bold text-ink">Jadwal KBM & Bengkel</h2></div>
       <div className="rounded-xl border border-line bg-white p-4 shadow-sm">
         <div className="mb-3 flex flex-col gap-2 sm:flex-row">
           <select value={day} onChange={(event) => setDay(event.target.value)} className="field-control form-select min-h-10 sm:w-44">{DAYS.map((x) => <option key={x}>{x}</option>)}</select>
@@ -568,7 +568,6 @@ export default function WakaKurikulumPage() {
 
   return <div className="mx-auto w-full max-w-7xl space-y-5">
     <header><h1 className="text-xl font-bold tracking-tight text-ink">{selected?.title || 'Ringkasan Kurikulum'}</h1></header>
-    <div className="rounded-xl border border-line bg-white px-4 py-3 text-xs leading-5 text-muted"><strong className="text-ink">Koneksi data:</strong> Jadwal, pembagian jam terjadwal, progres e-Rapor, agenda, dan aturan presensi tersedia.</div>
     {notice && <div role="status" className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"><CheckCircle2 size={16}/>{notice}</div>}
     {[agendaError,attendanceConfigError,reportError].filter(Boolean).length>0&&<div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800">{[agendaError,attendanceConfigError,reportError].filter(Boolean).join(' · ')}</div>}
     {!selected ? renderDashboard() : <section>{activeModule === 'jadwal' && renderSchedule()}{activeModule === 'beban' && renderTeacherLoad()}{activeModule === 'erapor' && renderRapor()}{activeModule === 'kalender' && renderCalendar()}{activeModule === 'presensi' && renderStaffQr()}{activeModule === 'aturan' && renderAttendanceRules()}</section>}
