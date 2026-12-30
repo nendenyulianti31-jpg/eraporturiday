@@ -373,7 +373,6 @@ export default function WakaKurikulumPage() {
         : [next, ...current]);
       notify(editingId ? 'Jadwal berhasil diperbarui.' : 'Jadwal berhasil disimpan.');
       setScheduleEditModal(null);
-      setScheduleFormOpen(false);
       setScheduleEditingId(null);
       return null;
     } catch (error) {
@@ -445,7 +444,7 @@ export default function WakaKurikulumPage() {
       <section className="grid gap-4 2xl:grid-cols-[1.2fr_1fr]">
         <div className="rounded-xl border border-line bg-white p-4 shadow-sm sm:p-5">
           <div className="flex items-center justify-between gap-2"><div><h2 className="text-sm font-bold text-ink">Progres e-Rapor per kelas</h2><p className="mt-1 text-xs text-muted">Jumlah mapel final dibandingkan total penugasan dari sistem</p></div></div>
-          <div className="mt-4 space-y-3">{reportLoading ? <Empty text="Memuat progres e-Rapor dari sistem…"/> : reportProgress.slice(0,4).map((item) => { const percent = item.subjectCount ? Math.round(item.final / item.subjectCount * 100) : 0; return <div key={item.id}><div className="mb-1 flex justify-between gap-2 text-xs"><span className="font-semibold text-ink">{item.className}</span><span className="tabular-nums text-muted">{item.final}/{item.subjectCount} mapel final</span></div><div className="h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-brand-600" style={{ width: percent + '%' }}/></div></div>; })}</div>
+          <div className="mt-4 space-y-3">{reportLoading ? <TableSkeleton columns={1} rows={4}/> : reportProgress.slice(0,4).map((item) => { const percent = item.subjectCount ? Math.round(item.final / item.subjectCount * 100) : 0; return <div key={item.id}><div className="mb-1 flex justify-between gap-2 text-xs"><span className="font-semibold text-ink">{item.className}</span><span className="tabular-nums text-muted">{item.final}/{item.subjectCount} mapel final</span></div><div className="h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-brand-600" style={{ width: percent + '%' }}/></div></div>; })}</div>
         </div>
         <div className="rounded-xl border border-line bg-white p-4 shadow-sm sm:p-5">
           <div className="flex items-center gap-2"><AlertCircleIcon/><h2 className="text-sm font-bold text-ink">Perlu tindak lanjut</h2></div>
@@ -473,7 +472,7 @@ export default function WakaKurikulumPage() {
           <button type="button" onClick={() => openScheduleForm()} className="button-primary min-h-11 gap-2" disabled={!scheduleAssignments.length || scheduleLoading}><Plus size={15}/>Tambah Jadwal</button>
         </div>
 
-        {scheduleLoading ? <TableSkeleton columns={7}/> : !scheduleAssignments.length ? <Empty text="Belum ada penugasan guru aktif pada tahun ajaran dan semester ini. Lengkapi Penugasan Guru terlebih dahulu."/> : <div className="waka-table-region" role="region" aria-label="Tabel jadwal KBM dan bengkel" tabIndex={0}><table className="waka-data-table w-full min-w-[790px] text-left text-sm"><thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-muted"><tr>{['Hari / Waktu', 'Kelas', 'Mata Pelajaran', 'Guru', 'Lokasi', 'Jenis', 'Aksi'].map((x) => <th key={x} scope="col" className="px-4 py-3">{x}</th>)}</tr></thead><tbody className="divide-y divide-line">{filteredSchedule.map((rawItem) => { const item = scheduleView(rawItem); return <tr key={item.id}><td className="px-4 py-3 whitespace-nowrap"><strong className="block text-xs text-ink">{item.day}</strong><span className="text-xs text-muted">{timeLabel(item.start)}–{timeLabel(item.end)}</span></td><td className="px-4 py-3 font-semibold text-ink">{item.className}</td><td className="px-4 py-3">{item.subject}</td><td className="px-4 py-3">{item.teacher}</td><td className="px-4 py-3">{item.room}</td><td className="px-4 py-3"><span className="rounded-full bg-slate-100 px-2 py-1 text-xs">{item.type}</span></td><td className="px-4 py-3"><div className="flex gap-1"><button type="button" onClick={() => openScheduleForm(item)} className="icon-button" aria-label="Edit jadwal"><Pencil size={15}/></button><button type="button" onClick={() => deleteSchedule(item)} disabled={scheduleDeleting} aria-busy={scheduleDeleting} className="icon-button text-rose-700 disabled:cursor-not-allowed disabled:opacity-50" aria-label="Hapus jadwal"><Trash2 size={15}/></button></div></td></tr>; })}</tbody></table>{!filteredSchedule.length && <Empty/>}</div>}
+        {scheduleLoading ? <TableSkeleton columns={7}/> : !scheduleAssignments.length ? <Empty text="Belum ada penugasan guru aktif pada tahun ajaran dan semester ini. Lengkapi Penugasan Guru terlebih dahulu."/> : <div className="waka-table-region" role="region" aria-label="Tabel jadwal KBM dan bengkel" tabIndex={0}><table className="waka-data-table w-full min-w-[790px] text-left text-sm"><thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-muted"><tr>{['Hari / Waktu', 'Kelas', 'Mata Pelajaran', 'Guru', 'Lokasi', 'Jenis', 'Aksi'].map((x) => <th key={x} scope="col" className="px-4 py-3">{x}</th>)}</tr></thead><tbody className="divide-y divide-line">{filteredSchedule.map((rawItem) => { const item = scheduleView(rawItem); return <tr key={item.id}><td className="px-4 py-3 whitespace-nowrap"><strong className="block text-xs text-ink">{item.day}</strong><span className="text-xs text-muted">{timeLabel(item.start)}–{timeLabel(item.end)}</span></td><td className="px-4 py-3 font-semibold text-ink">{item.className}</td><td className="px-4 py-3">{item.subject}</td><td className="px-4 py-3">{item.teacher}</td><td className="px-4 py-3">{item.room}</td><td className="px-4 py-3"><span className="rounded-full bg-slate-100 px-2 py-1 text-xs">{item.type}</span></td><td className="px-4 py-3"><div className="flex gap-1"><button type="button" onClick={() => openScheduleForm(item)} className="icon-button" aria-label={'Edit jadwal '+item.className+' '+item.subject}><Pencil size={15}/></button><button type="button" onClick={() => deleteSchedule(item)} disabled={scheduleDeleting} aria-busy={scheduleDeleting} className="icon-button text-rose-700 disabled:cursor-not-allowed disabled:opacity-50" aria-label={'Hapus jadwal '+item.className+' '+item.subject}><Trash2 size={15}/></button></div></td></tr>; })}</tbody></table>{!filteredSchedule.length && <Empty/>}</div>}
       </div>
     </div>;
   }
@@ -573,7 +572,7 @@ export default function WakaKurikulumPage() {
         <section className="flex min-h-[360px] flex-col items-center justify-center rounded-xl border border-line bg-white p-5 text-center shadow-sm">
           {staffQrSession ? <>
             <div className="mb-3 flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700"><Fingerprint size={13}/>QR PRESENSI PEGAWAI AKTIF</div>
-            <div className="rounded-xl border border-slate-100 bg-white p-4 shadow-sm"><QRCodeSVG value={staffQrValue} size={240} level="M" title="QR dinamis presensi guru dan pegawai"/></div>
+            <div className="waka-qr-code rounded-xl border border-slate-100 bg-white p-4 shadow-sm"><QRCodeSVG value={staffQrValue} size={240} level="M" title="QR dinamis presensi guru dan pegawai"/></div>
             <p className="mt-4 text-sm font-bold text-ink">Presensi {staffQrSession.action === 'MASUK' ? 'Masuk' : 'Pulang'} Guru & Pegawai</p>
             <p className="mt-1 text-xs text-muted">Kode diperbarui otomatis dalam <strong className="tabular-nums text-brand-700">{staffQrRemaining} detik</strong>.</p>
           </> : <>
@@ -594,7 +593,7 @@ export default function WakaKurikulumPage() {
     {scheduleEditModal && <Modal
       key={'schedule-edit-' + scheduleEditingId}
       title={scheduleEditModal.title}
-      description="Perbarui jadwal berdasarkan penugasan aktif. Bentrok guru, kelas, dan ruang diperiksa server."
+      description={scheduleEditModal.description}
       fields={scheduleEditModal.fields}
       record={scheduleEditModal.record}
       onClose={() => { setScheduleEditModal(null); setScheduleEditingId(null); }}
