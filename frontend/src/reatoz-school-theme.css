@@ -1976,3 +1976,30 @@ html[data-bs-theme="dark"][data-palette] {
 .siakad-reference-mobile-drawer .mt-auto button:hover {
   color: var(--bs-body-color) !important;
 }
+
+
+/* Dark sidebar contrast reinforcement — slightly brighter labels and dividers. */
+html[data-bs-theme="dark"][data-palette] {
+  --rz-sidebar-text: #E0E7F0;
+  --rz-sidebar-muted: #BCC8D8;
+  --rz-sidebar-border: #4B5F78;
+  --rz-sidebar-divider: #455A73;
+  --rz-sidebar-hover: #263A53;
+  --rz-sidebar-active: #2B4361;
+  --rz-sidebar-active-fg: #F1F5FA;
+}
+
+/* Ensure the smallest sidebar labels and helper glyphs never fall back to
+   low-contrast light-mode slate utilities when the dark theme is active. */
+html[data-bs-theme="dark"] .siakad-reference-sidebar :is(.text-slate-300, .text-slate-400, .text-slate-500, .text-slate-600, .text-muted),
+html[data-bs-theme="dark"] .siakad-reference-mobile-drawer :is(.text-slate-300, .text-slate-400, .text-slate-500, .text-slate-600, .text-muted) {
+  color: var(--rz-sidebar-muted) !important;
+}
+html[data-bs-theme="dark"] .siakad-reference-sidebar :is(.text-ink, .text-slate-700, .text-slate-800, .text-slate-900),
+html[data-bs-theme="dark"] .siakad-reference-mobile-drawer :is(.text-ink, .text-slate-700, .text-slate-800, .text-slate-900) {
+  color: var(--bs-body-color) !important;
+}
+html[data-bs-theme="dark"] .siakad-reference-sidebar :is(.border-line, .border-t, .border-b),
+html[data-bs-theme="dark"] .siakad-reference-mobile-drawer :is(.border-line, .border-t, .border-b) {
+  border-color: var(--rz-sidebar-divider) !important;
+}
