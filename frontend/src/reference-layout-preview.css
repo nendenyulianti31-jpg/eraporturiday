@@ -186,7 +186,6 @@ html[data-bs-theme="dark"] .siakad-reference-main table thead th {
   }
 
   .siakad-reference-sidebar {
-    width: 264px;
     border-right: 1px solid var(--bs-border-color);
     box-shadow: 4px 0 24px rgba(15, 35, 64, .045);
   }
