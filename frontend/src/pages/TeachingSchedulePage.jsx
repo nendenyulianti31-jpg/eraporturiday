@@ -64,7 +64,7 @@ export default function TeachingSchedulePage() {
         </div>
         {loading ? <div className="space-y-3 p-4" aria-label="Memuat daftar jadwal">
           {[0, 1, 2, 3, 4].map((row) => <div key={row} className="grid grid-cols-3 gap-3 md:grid-cols-7">
-            {Array.from({ length: 7 }, (_, cell) => <span key={cell} className="schedule-loading-shimmer h-4 rounded"/>}
+            {Array.from({ length: 7 }, (_, cell) => <span key={cell} className="schedule-loading-shimmer h-4 rounded"/>) }
           </div>)}
         </div> :
           schedules.length ? <div className="schedule-table-region overflow-x-auto" role="region" aria-label="Tabel jadwal kegiatan belajar mengajar" tabIndex={0}>
