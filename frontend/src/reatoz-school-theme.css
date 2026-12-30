@@ -2086,3 +2086,28 @@ html[data-bs-theme="dark"] :is(.academic-calendar-mini, .academic-calendar-page)
   font-size: 14px !important;
   line-height: 1.4;
 }
+
+
+/* Staff TU task tables and filters: readable, keyboard-friendly Reatoz surfaces. */
+.rz-staff-tu-page .staff-tu-table-region {
+  max-width: 100%;
+  overscroll-behavior-x: contain;
+  scrollbar-gutter: stable;
+}
+.rz-staff-tu-page .staff-tu-table-region:focus-visible {
+  outline: 2px solid var(--rz-highlight, #E8A317);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+.rz-staff-tu-page .staff-tu-data-table tbody td {
+  font-size: 14px;
+  line-height: 1.45;
+}
+.rz-staff-tu-page .staff-tu-data-table tbody td :is(.text-xs, .text-sm) {
+  font-size: 14px !important;
+  line-height: 1.4;
+}
+.rz-staff-tu-page .staff-tu-due-today {
+  background-color: var(--bs-warning-bg-subtle);
+  color: var(--bs-warning-text-emphasis);
+}
