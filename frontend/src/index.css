@@ -3593,3 +3593,24 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     line-height: 1.35;
   }
 }
+
+
+/* Mobile interaction sizing: preserve desktop and tablet geometry. */
+@media (max-width: 640px) {
+  .siakad-reference-shell .button-primary,
+  .siakad-reference-shell .button-secondary,
+  .siakad-reference-shell .button-danger {
+    min-height: 44px !important;
+  }
+  .siakad-reference-shell .icon-button {
+    min-width: 44px !important;
+    min-height: 44px !important;
+  }
+  .siakad-reference-shell .field-control,
+  .siakad-reference-shell .form-input,
+  .siakad-reference-shell .form-control,
+  .siakad-reference-shell .form-select {
+    min-height: 44px !important;
+    font-size: 16px !important;
+  }
+}
