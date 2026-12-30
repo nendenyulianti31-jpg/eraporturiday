@@ -1095,7 +1095,7 @@ export default function DigitalAttendancePreviewPage() {
             </div>
             <div className="mt-4 flex flex-wrap gap-2"><button type="button" onClick={exportDailyRecords} className="button-secondary inline-flex min-h-10 items-center gap-2"><ArrowDownToLine size={15}/>Ekspor CSV presensi</button><button type="button" onClick={exportERaporSummary} className="button-primary inline-flex min-h-10 items-center gap-2"><FileSpreadsheet size={15}/>Ekspor format Absensi e-Rapor</button></div>
             <div className="mt-4 overflow-x-auto">
-              <table className="w-full min-w-[780px] text-left text-xs">
+              <table className="w-full min-w-[780px] text-left text-sm">
                 <thead className="bg-slate-50 text-xs font-bold uppercase tracking-wide text-slate-500"><tr><th className="px-3 py-3">Waktu</th><th className="px-3 py-3">Nama</th><th className="px-3 py-3">Kelas</th><th className="px-3 py-3">Kegiatan</th><th className="px-3 py-3">Metode</th><th className="px-3 py-3">Status</th></tr></thead>
                 <tbody className="divide-y divide-line">{filteredRecords.map((item) => <tr key={item.id}><td className="px-3 py-3 tabular-nums text-muted">{formatTime(item.timestamp)}</td><td className="px-3 py-3 font-semibold text-ink">{item.personName}</td><td className="px-3 py-3 text-muted">{item.className}</td><td className="px-3 py-3 text-muted">{item.action} · {item.detail}</td><td className="px-3 py-3 text-muted">{item.channel}</td><td className="px-3 py-3"><StatusPill status={item.status}/></td></tr>)}{!filteredRecords.length && <tr><td colSpan={6} className="px-3 py-10 text-center text-muted">Tidak ada data presensi pada filter ini.</td></tr>}</tbody>
               </table>
