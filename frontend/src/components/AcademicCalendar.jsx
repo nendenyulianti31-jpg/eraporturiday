@@ -211,7 +211,7 @@ export default function AcademicCalendar() {
         <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
           <div className="flex min-w-0 items-center gap-3">
             <div className="w-[58px] shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-slate-50 text-center">
-              <div className="border-b border-slate-200 py-1 text-[9px] font-semibold uppercase tracking-wide text-slate-500">
+              <div className="border-b border-slate-200 py-1 text-xs font-semibold uppercase tracking-wide text-slate-500">
                 {new Intl.DateTimeFormat('id-ID', { month: 'short' }).format(today).replace('.', '')}
               </div>
               <div className="py-1 text-xl font-bold leading-6 text-slate-900">{today.getDate()}</div>
@@ -244,12 +244,12 @@ export default function AcademicCalendar() {
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
           <div className="flex flex-wrap items-center gap-1.5">
             {FILTERS.map((item) => (
-              <button key={item.value} type="button" onClick={() => setFilter(item.value)} aria-pressed={filter === item.value} className={'rounded-full border px-3 py-1.5 text-[11px] font-semibold transition ' + (filter === item.value ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50')}>
+              <button key={item.value} type="button" onClick={() => setFilter(item.value)} aria-pressed={filter === item.value} className={'rounded-full border px-3 py-1.5 text-xs font-semibold transition ' + (filter === item.value ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50')}>
                 {item.label}
               </button>
             ))}
           </div>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-slate-500">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
             <span className="inline-flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-blue-600"/>Kemendikdasmen</span>
             <span className="inline-flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-amber-500"/>Jawa Barat</span>
             <span className="inline-flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-emerald-600"/>Sekolah</span>
@@ -259,7 +259,7 @@ export default function AcademicCalendar() {
 
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div className="grid grid-cols-7 border-b border-slate-200 bg-white">
-          {WEEKDAYS.map((day) => <div key={day} className="border-r border-slate-100 px-1 py-2.5 text-center text-[10px] font-bold text-slate-700 last:border-r-0 sm:text-xs">{day}</div>)}
+          {WEEKDAYS.map((day) => <div key={day} className="border-r border-slate-100 px-1 py-2.5 text-center text-xs font-bold text-slate-700 last:border-r-0 sm:text-xs">{day}</div>)}
         </div>
         <div className="grid grid-cols-7">
           {calendarDays.map((date) => {
@@ -270,19 +270,19 @@ export default function AcademicCalendar() {
             const dayEvents = visibleEvents.filter((event) => event.startDate <= key && event.endDate >= key);
             return (
               <div key={key} className={'min-w-0 min-h-[84px] border-b border-r border-slate-100 p-1.5 transition-colors sm:min-h-[112px] sm:p-2 ' + (!inMonth ? 'bg-slate-50/90' : 'bg-white') + (isSelected ? ' ring-1 ring-inset ring-blue-200' : '')}>
-                <button type="button" onClick={() => setSelectedDate(date)} aria-label={new Intl.DateTimeFormat('id-ID', { dateStyle: 'full' }).format(date)} aria-pressed={isSelected} className={'mb-1 flex h-6 w-6 items-center justify-center rounded-full text-[10px] font-medium transition sm:h-7 sm:w-7 sm:text-xs ' + (isToday ? 'bg-slate-900 font-bold text-white' : isSelected ? 'bg-blue-50 font-bold text-blue-700' : inMonth ? 'text-slate-700 hover:bg-slate-100' : 'text-slate-400 hover:bg-slate-100')}>
+                <button type="button" onClick={() => setSelectedDate(date)} aria-label={new Intl.DateTimeFormat('id-ID', { dateStyle: 'full' }).format(date)} aria-pressed={isSelected} className={'mb-1 flex h-6 w-6 items-center justify-center rounded-full text-xs font-medium transition sm:h-7 sm:w-7 sm:text-xs ' + (isToday ? 'bg-slate-900 font-bold text-white' : isSelected ? 'bg-blue-50 font-bold text-blue-700' : inMonth ? 'text-slate-700 hover:bg-slate-100' : 'text-slate-400 hover:bg-slate-100')}>
                   {date.getDate()}
                 </button>
                 <div className="space-y-1">
                   {dayEvents.slice(0, 2).map((event) => {
                     const tone = sourceTone(event.source);
                     return (
-                      <button key={event.id} type="button" onClick={() => openEvent(event)} title={event.title + ' · ' + sourceLabel(event.source)} className={'block w-full truncate rounded px-1 py-1 text-left text-[9px] font-semibold leading-3 transition hover:brightness-95 sm:px-1.5 sm:text-[10px] ' + tone.pill}>
+                      <button key={event.id} type="button" onClick={() => openEvent(event)} title={event.title + ' · ' + sourceLabel(event.source)} className={'block w-full truncate rounded px-1 py-1 text-left text-xs font-semibold leading-3 transition hover:brightness-95 sm:px-1.5 sm:text-xs ' + tone.pill}>
                         {event.title}
                       </button>
                     );
                   })}
-                  {dayEvents.length > 2 && <div className="px-1 text-[9px] font-medium text-slate-500">+{dayEvents.length - 2} agenda</div>}
+                  {dayEvents.length > 2 && <div className="px-1 text-xs font-medium text-slate-500">+{dayEvents.length - 2} agenda</div>}
                 </div>
               </div>
             );
@@ -295,9 +295,9 @@ export default function AcademicCalendar() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 className="text-sm font-bold text-slate-900">Agenda tanggal {formatDate(dateKey(selectedDate))}</h3>
-              <p className="mt-0.5 text-[11px] text-slate-500">{selectedEvents.length} agenda pada tanggal ini</p>
+              <p className="mt-0.5 text-xs text-slate-500">{selectedEvents.length} agenda pada tanggal ini</p>
             </div>
-            <button type="button" onClick={() => openCreate(selectedDate)} className="button-secondary min-h-8 gap-1.5 px-2.5 text-[11px]"><Plus size={13}/> Tambah agenda</button>
+            <button type="button" onClick={() => openCreate(selectedDate)} className="button-secondary min-h-8 gap-1.5 px-2.5 text-xs"><Plus size={13}/> Tambah agenda</button>
           </div>
           {selectedEvents.length > 0 ? (
             <div className="mt-3 grid gap-2 sm:grid-cols-2">
@@ -308,9 +308,9 @@ export default function AcademicCalendar() {
                     <span className={'mt-1 h-2.5 w-2.5 shrink-0 rounded-full ' + tone.dot}/>
                     <span className="min-w-0 flex-1">
                       <strong className="block truncate text-xs text-slate-800">{event.title}</strong>
-                      <span className="mt-0.5 block text-[10px] text-slate-500">{sourceLabel(event.source)} · {event.category}</span>
+                      <span className="mt-0.5 block text-xs text-slate-500">{sourceLabel(event.source)} · {event.category}</span>
                     </span>
-                    {event.tentative && <span className="shrink-0 rounded bg-amber-50 px-1.5 py-0.5 text-[9px] font-semibold text-amber-700">Perkiraan</span>}
+                    {event.tentative && <span className="shrink-0 rounded bg-amber-50 px-1.5 py-0.5 text-xs font-semibold text-amber-700">Perkiraan</span>}
                   </button>
                 );
               })}
@@ -322,11 +322,11 @@ export default function AcademicCalendar() {
         <div className="rounded-xl border border-slate-200 bg-white p-3.5 lg:w-[300px]">
           <h3 className="text-xs font-bold text-slate-800">Sumber kalender</h3>
           <div className="mt-2 space-y-2">
-            <a href={SOURCE_LINKS.jabarDocument} target="_blank" rel="noreferrer" className="flex items-center justify-between gap-2 text-[11px] font-medium text-blue-700 hover:underline"><span className="inline-flex items-center gap-1.5"><MapPin size={13}/> Pedoman Dinas Pendidikan Jawa Barat</span><ExternalLink size={12}/></a>
-            <a href={SOURCE_LINKS.ministry} target="_blank" rel="noreferrer" className="flex items-center justify-between gap-2 text-[11px] font-medium text-blue-700 hover:underline"><span className="inline-flex items-center gap-1.5"><Landmark size={13}/> Linimasa TKA Kemendikdasmen</span><ExternalLink size={12}/></a>
-            <a href={SOURCE_LINKS.jabar} target="_blank" rel="noreferrer" className="flex items-center justify-between gap-2 text-[11px] font-medium text-blue-700 hover:underline"><span className="inline-flex items-center gap-1.5"><BookOpen size={13}/> Ringkasan kalender Jabar 2026/2027</span><ExternalLink size={12}/></a>
+            <a href={SOURCE_LINKS.jabarDocument} target="_blank" rel="noreferrer" className="flex items-center justify-between gap-2 text-xs font-medium text-blue-700 hover:underline"><span className="inline-flex items-center gap-1.5"><MapPin size={13}/> Pedoman Dinas Pendidikan Jawa Barat</span><ExternalLink size={12}/></a>
+            <a href={SOURCE_LINKS.ministry} target="_blank" rel="noreferrer" className="flex items-center justify-between gap-2 text-xs font-medium text-blue-700 hover:underline"><span className="inline-flex items-center gap-1.5"><Landmark size={13}/> Linimasa TKA Kemendikdasmen</span><ExternalLink size={12}/></a>
+            <a href={SOURCE_LINKS.jabar} target="_blank" rel="noreferrer" className="flex items-center justify-between gap-2 text-xs font-medium text-blue-700 hover:underline"><span className="inline-flex items-center gap-1.5"><BookOpen size={13}/> Ringkasan kalender Jabar 2026/2027</span><ExternalLink size={12}/></a>
           </div>
-          <p className="mt-3 border-t border-slate-100 pt-2.5 text-[10px] leading-4 text-slate-500">Agenda resmi Kemendikdasmen ditandai biru, kalender Provinsi Jawa Barat ditandai kuning, dan agenda buatan sekolah ditandai hijau. Tanggal bertanda “Perkiraan” perlu dikonfirmasi kembali melalui edaran terbaru.</p>
+          <p className="mt-3 border-t border-slate-100 pt-2.5 text-xs leading-4 text-slate-500">Agenda resmi Kemendikdasmen ditandai biru, kalender Provinsi Jawa Barat ditandai kuning, dan agenda buatan sekolah ditandai hijau. Tanggal bertanda “Perkiraan” perlu dikonfirmasi kembali melalui edaran terbaru.</p>
         </div>
       </div>
 
@@ -359,13 +359,13 @@ export default function AcademicCalendar() {
           <div className="my-auto w-full max-w-md rounded-2xl border border-slate-200 bg-white p-4 shadow-2xl sm:p-5">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <span className={'inline-flex rounded-full border px-2 py-1 text-[10px] font-semibold ' + sourceTone(activeEvent.source).pill}>{sourceLabel(activeEvent.source)}</span>
+                <span className={'inline-flex rounded-full border px-2 py-1 text-xs font-semibold ' + sourceTone(activeEvent.source).pill}>{sourceLabel(activeEvent.source)}</span>
                 <h3 className="mt-2 text-base font-bold text-slate-900">{activeEvent.title}</h3>
               </div>
               <button type="button" onClick={closeDialog} className="icon-button h-8 w-8" aria-label="Tutup"><X size={16}/></button>
             </div>
             <p className="mt-3 text-xs text-slate-600">{formatDate(activeEvent.startDate)}{activeEvent.endDate !== activeEvent.startDate ? ' – ' + formatDate(activeEvent.endDate) : ''}</p>
-            <p className="mt-1 text-[11px] text-slate-500">{activeEvent.category}{activeEvent.tentative ? ' · Tanggal perkiraan' : ''}</p>
+            <p className="mt-1 text-xs text-slate-500">{activeEvent.category}{activeEvent.tentative ? ' · Tanggal perkiraan' : ''}</p>
             <p className="mt-3 whitespace-pre-line text-sm leading-6 text-slate-700">{activeEvent.description}</p>
             {activeEvent.source === 'school' ? (
               <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-between">
