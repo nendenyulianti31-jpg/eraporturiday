@@ -182,7 +182,7 @@ export default function StudentAccountsPreview({ students = [], classes = [], us
 
         <div className="mt-4 w-full max-w-full overflow-x-auto" role="region" aria-label="Pemeriksaan siswa dan akun" tabIndex={0}>
           <table className="mobile-card-table mobile-card-table-admin-entity w-full min-w-[620px] table-auto text-left">
-            <thead className="bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+            <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
               <tr><th className="px-4 py-3">Siswa</th><th className="px-4 py-3">Kelas</th><th className="px-4 py-3">Username</th><th className="px-4 py-3">Status pemeriksaan</th></tr>
             </thead>
             <tbody className="divide-y divide-line">
