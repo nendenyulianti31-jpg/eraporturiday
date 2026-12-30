@@ -123,8 +123,9 @@ export default function ElectiveGroupsPage({ token }) {
   return <div className="grid gap-5 2xl:grid-cols-[minmax(420px,.95fr)_minmax(0,1.4fr)]">
     <section className="rounded-xl border border-line bg-white p-4 shadow-sm sm:p-5">
       <div className="flex items-center justify-between gap-3"><div><h2 className="text-sm font-semibold text-ink">Kelompok yang dibuat</h2><p className="mt-1 text-xs text-muted">{groups.length} kelompok terdaftar</p></div><button type="button" onClick={load} className="icon-button" title="Perbarui"><RefreshCw size={15}/></button></div>
-      <button type="button" onClick={startNew} className="button-primary mt-4 inline-flex w-full items-center justify-center gap-2"><Plus size={15}/>Buat kelompok baru</button>
-      <label className="relative mt-3 block">
+      <button type="button" onClick={startNew} className="button-primary mt-4 inline-flex min-h-[44px] w-full items-center justify-center gap-2"><Plus size={15}/>Buat kelompok baru</button>
+      <div className="mt-4">
+      <label className="relative block">
         <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" aria-hidden="true"/>
         <input className="field-control min-h-[44px] pl-9 form-control" value={groupQuery} onChange={(event) => setGroupQuery(event.target.value)} placeholder="Cari kelompok, mapel, atau guru…" aria-label="Cari kelompok mapel pilihan"/>
       </label>
