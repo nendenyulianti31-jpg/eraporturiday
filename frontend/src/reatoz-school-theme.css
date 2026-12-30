@@ -2728,3 +2728,32 @@ html[data-bs-theme="dark"] .rz-homeroom-completeness .text-rose-700 { color: #F4
   .rz-homeroom-completeness .homeroom-data-table tbody td { white-space: normal; }
   .rz-homeroom-completeness .homeroom-data-table tbody td:first-child { white-space: nowrap; }
 }
+
+
+/* Jadwal KBM: keyboard-friendly table, clear loading and dark-mode surfaces. */
+.rz-homeroom-schedule .schedule-table-region {
+  max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain;
+  scrollbar-gutter: stable; border-block: 1px solid var(--bs-border-color); border-radius: 8px;
+}
+.rz-homeroom-schedule .schedule-table-region:focus-visible,
+.rz-homeroom-schedule :is(button,input,select,textarea):focus-visible {
+  outline: 2px solid var(--rz-highlight, #E8A317); outline-offset: 2px;
+}
+.rz-homeroom-schedule .schedule-data-table { border-collapse: separate; border-spacing: 0; }
+.rz-homeroom-schedule .schedule-data-table thead th { font-size: 11px; font-weight: 700; white-space: nowrap; }
+.rz-homeroom-schedule .schedule-data-table tbody td { font-size: 14px; line-height: 1.45; vertical-align: middle; }
+.rz-homeroom-schedule .schedule-loading-shimmer {
+  display: block; background: linear-gradient(90deg, var(--rz-surface-muted) 25%, var(--bs-tertiary-bg) 50%, var(--rz-surface-muted) 75%);
+  background-size: 200% 100%; animation: homeroom-schedule-shimmer 1.2s ease-in-out infinite;
+}
+@keyframes homeroom-schedule-shimmer { to { background-position: -200% 0; } }
+html[data-bs-theme="dark"] .rz-homeroom-schedule :is(.bg-white,.rounded-xl.bg-white) { background-color: var(--rz-surface) !important; color: var(--bs-body-color); }
+html[data-bs-theme="dark"] .rz-homeroom-schedule :is(.border-line,.border-slate-100,.border-slate-200,.border-slate-300) { border-color: var(--bs-border-color) !important; }
+html[data-bs-theme="dark"] .rz-homeroom-schedule :is(.text-ink,.text-slate-900,.text-slate-800,.text-slate-700,.text-slate-600) { color: var(--bs-body-color) !important; }
+html[data-bs-theme="dark"] .rz-homeroom-schedule :is(.text-muted,.text-slate-500,.text-slate-400) { color: var(--bs-secondary-color) !important; }
+@media (max-width: 640px) {
+  .rz-homeroom-schedule :is(button,input,select) { min-height: 44px; }
+  .rz-homeroom-schedule .schedule-data-table tbody td { white-space: normal; }
+  .rz-homeroom-schedule .schedule-data-table tbody td:nth-child(1),
+  .rz-homeroom-schedule .schedule-data-table tbody td:nth-child(2) { white-space: nowrap; }
+}
