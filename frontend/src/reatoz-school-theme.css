@@ -2462,3 +2462,17 @@ html[data-bs-theme="dark"] .rz-waka-kurikulum-page .waka-qr-code {
     white-space: nowrap;
   }
 }
+
+.rz-waka-kurikulum-page .waka-table-skeleton {
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-gutter: stable;
+}
+.rz-waka-kurikulum-page .waka-report-view .waka-table-skeleton > div {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.rz-waka-kurikulum-page .waka-report-view .waka-skeleton-line {
+  height: 66px;
+}
