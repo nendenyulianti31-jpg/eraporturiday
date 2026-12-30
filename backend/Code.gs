@@ -6125,15 +6125,15 @@ function saveSIAKADRecord_(data, user) {
     if (access.key === 'presensi.sessions' && isAdmin) {
       validateAdminPresensiQrSession_(record, existing, user);
     }
-    if (access.key === 'presensi.sessions' && !isAdmin && roles.indexOf('WAKA_KURIKULUM') !== -1) {
+    if (access.key === 'presensi.sessions' && !isAdmin && roles.indexOf('WAKA_KURIKULUM') !== -1 && String(record.target || '').trim().toUpperCase() !== 'MAPEL') {
       validateAdminPresensiQrSession_(record, existing, user, 'Waka Kurikulum');
     }
-    if (access.key === 'presensi.sessions' && !isAdmin && roles.indexOf('WAKA_KURIKULUM') === -1) {
+    if (access.key === 'presensi.sessions' && !isAdmin && (roles.indexOf('WAKA_KURIKULUM') === -1 || String(record.target || '').trim().toUpperCase() === 'MAPEL')) {
       const target = String(record.target || '').trim().toUpperCase();
       const isMapelSession = target === 'MAPEL';
       const eligibleLessonRoles = [
         'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'KAPROG',
-        'WAKA_KESISWAAN', 'WAKASEK_HUBIN'
+        'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN'
       ];
       const canManageOwnMapel = isMapelSession &&
         eligibleLessonRoles.some(function (role) { return roles.indexOf(role) !== -1; });
