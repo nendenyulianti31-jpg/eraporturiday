@@ -188,9 +188,9 @@ export default function TeacherAttendanceJournalPage() {
               <div className="flex flex-wrap items-center gap-2">
                 <label className="relative min-w-0 flex-1 sm:flex-none">
                   <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/>
-                  <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Cari siswa" aria-label="Cari siswa" className="form-input form-control min-h-9 w-full pl-8 text-xs sm:w-48"/>
+                  <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Cari siswa" aria-label="Cari siswa" className="form-input form-control min-h-[44px] w-full pl-8 text-base sm:min-h-9 sm:w-48 sm:text-xs"/>
                 </label>
-                <button type="button" onClick={setAllPresent} disabled={!students.length || rosterLoading} className="button-secondary inline-flex min-h-9 items-center gap-1.5 px-3 text-xs">
+                <button type="button" onClick={setAllPresent} disabled={!students.length || rosterLoading} className="button-secondary inline-flex min-h-[44px] items-center gap-1.5 px-3 text-xs sm:min-h-9">
                   <Check size={14}/> Semua Hadir
                 </button>
               </div>
@@ -231,7 +231,7 @@ export default function TeacherAttendanceJournalPage() {
                           aria-label={option.label + ' - ' + student.fullName}
                           aria-pressed={current === option.value}
                           title={option.label}
-                          className={'flex h-9 w-9 items-center justify-center rounded-lg border text-xs font-bold transition sm:h-9 sm:w-10 ' + (current === option.value ? option.active + ' shadow-sm' : 'border-line bg-white text-slate-500 hover:border-slate-300 hover:bg-slate-50')}
+                          className={'flex h-11 w-11 items-center justify-center rounded-lg border text-xs font-bold transition sm:h-9 sm:w-10 ' + (current === option.value ? option.active + ' shadow-sm' : 'border-line bg-white text-slate-500 hover:border-slate-300 hover:bg-slate-50')}
                         >{option.short}</button>
                       ))}
                     </div>
@@ -300,7 +300,7 @@ export default function TeacherAttendanceJournalPage() {
 
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-white px-3 py-3">
         <span className="text-xs text-muted">{selected ? selected.class.className + ' · ' + selected.subject.subjectName : 'Belum ada kelas dipilih'} · {students.length} siswa · {totals.H || 0} hadir</span>
-        <button type="button" disabled title="Penyimpanan akan diaktifkan setelah backend GAS administrasi harian disiapkan." className="button-primary inline-flex min-h-10 cursor-not-allowed items-center justify-center gap-2 px-4 opacity-60">
+        <button type="button" disabled title="Penyimpanan akan diaktifkan setelah backend GAS administrasi harian disiapkan." className="button-primary inline-flex min-h-[44px] cursor-not-allowed items-center justify-center gap-2 px-4 opacity-60 sm:min-h-10">
           <Check size={15}/> Simpan Administrasi Harian
         </button>
       </div>
