@@ -2003,3 +2003,112 @@ html[data-bs-theme="dark"] .siakad-reference-sidebar :is(.border-line, .border-t
 html[data-bs-theme="dark"] .siakad-reference-mobile-drawer :is(.border-line, .border-t, .border-b) {
   border-color: var(--rz-sidebar-divider) !important;
 }
+
+
+/* Academic calendar dark-mode visibility — panels, dates, controls and agenda chips. */
+html[data-bs-theme="dark"] .academic-calendar-mini {
+  border-color: #5A6F88 !important;
+  background: #172338 !important;
+  color: #F2F5F9 !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .2);
+}
+html[data-bs-theme="dark"] .academic-calendar-mini .border-line {
+  border-color: #455A73 !important;
+}
+html[data-bs-theme="dark"] .academic-calendar-mini :is(.text-ink, .text-slate-800, .text-slate-700, .text-slate-600) {
+  color: #F2F5F9 !important;
+}
+html[data-bs-theme="dark"] .academic-calendar-mini :is(.text-muted, .text-slate-500, .text-slate-400) {
+  color: #BCC8D8 !important;
+}
+html[data-bs-theme="dark"] .academic-calendar-mini .text-slate-300 {
+  color: #8093AA !important;
+}
+html[data-bs-theme="dark"] .academic-calendar-mini .bg-slate-50 {
+  background: #1D2B40 !important;
+  color: #E0E7F0 !important;
+}
+html[data-bs-theme="dark"] .academic-calendar-mini .hover\\:bg-slate-100:hover {
+  background: #263A53 !important;
+}
+html[data-bs-theme="dark"] .academic-calendar-mini button[aria-pressed="true"] {
+  background: #E8B94F !important;
+  color: #101827 !important;
+}
+html[data-bs-theme="dark"] .academic-calendar-mini button[aria-pressed="true"] :is(span, svg) {
+  color: #101827 !important;
+}
+html[data-bs-theme="dark"] .academic-calendar-mini button:focus-visible {
+  outline-color: #E8B94F !important;
+}
+html[data-bs-theme="dark"] .academic-calendar-mini .bg-blue-50 {
+  background: #263B58 !important;
+  color: #E6EDF7 !important;
+}
+html[data-bs-theme="dark"] .academic-calendar-mini .bg-amber-50 {
+  background: #47391F !important;
+  color: #F5D88F !important;
+}
+html[data-bs-theme="dark"] .academic-calendar-mini .bg-emerald-50 {
+  background: #183B35 !important;
+  color: #B8E4D2 !important;
+}
+html[data-bs-theme="dark"] .academic-calendar-mini .bg-brand-50 {
+  background: #263B58 !important;
+  color: #E6EDF7 !important;
+}
+
+/* Full academic calendar page: dark surfaces and readable labels across the
+   month grid, filters, date selection, event cards and source legend. */
+html[data-bs-theme="dark"] .academic-calendar-page {
+  color: #F2F5F9;
+}
+html[data-bs-theme="dark"] .academic-calendar-page .bg-white {
+  background-color: #172338 !important;
+  color: #F2F5F9;
+}
+html[data-bs-theme="dark"] .academic-calendar-page :is(.bg-slate-50, .bg-slate-50\\/90) {
+  background-color: #1D2B40 !important;
+}
+html[data-bs-theme="dark"] .academic-calendar-page :is(.border-slate-100, .border-slate-200, .border-line) {
+  border-color: #455A73 !important;
+}
+html[data-bs-theme="dark"] .academic-calendar-page :is(.text-slate-900, .text-slate-800, .text-slate-700, .text-slate-600) {
+  color: #F2F5F9 !important;
+}
+html[data-bs-theme="dark"] .academic-calendar-page :is(.text-slate-500, .text-slate-400, .text-muted) {
+  color: #BCC8D8 !important;
+}
+html[data-bs-theme="dark"] .academic-calendar-page .text-blue-700 {
+  color: #E6EDF7 !important;
+}
+html[data-bs-theme="dark"] .academic-calendar-page .bg-slate-900 {
+  background-color: #E8B94F !important;
+  color: #101827 !important;
+}
+html[data-bs-theme="dark"] .academic-calendar-page button.bg-slate-900,
+html[data-bs-theme="dark"] .academic-calendar-page button[aria-pressed="true"].bg-slate-900 {
+  color: #101827 !important;
+}
+html[data-bs-theme="dark"] .academic-calendar-page .bg-blue-50 {
+  background-color: #263B58 !important;
+  color: #E6EDF7 !important;
+}
+html[data-bs-theme="dark"] .academic-calendar-page .bg-amber-50 {
+  background-color: #47391F !important;
+  color: #F5D88F !important;
+}
+html[data-bs-theme="dark"] .academic-calendar-page .bg-emerald-50 {
+  background-color: #183B35 !important;
+  color: #B8E4D2 !important;
+}
+html[data-bs-theme="dark"] .academic-calendar-page .bg-rose-50 {
+  background-color: #45252D !important;
+  color: #F4C5CE !important;
+}
+html[data-bs-theme="dark"] .academic-calendar-page :is(.hover\\:bg-slate-50:hover, .hover\\:bg-slate-100:hover) {
+  background-color: #263A53 !important;
+}
+html[data-bs-theme="dark"] .academic-calendar-page button:focus-visible {
+  outline-color: #E8B94F !important;
+}
