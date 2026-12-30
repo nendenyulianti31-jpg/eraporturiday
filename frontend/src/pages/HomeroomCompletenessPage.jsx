@@ -320,7 +320,7 @@ export default function HomeroomCompletenessPage() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="rz-homeroom-completeness space-y-5">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-xl font-semibold tracking-tight text-ink">Monitoring Kelengkapan Rapor</h1>
@@ -343,7 +343,7 @@ export default function HomeroomCompletenessPage() {
           <label className="relative block min-w-0">
             <span className="form-label">Cari siswa atau mata pelajaran</span>
             <Search size={15} className="pointer-events-none absolute left-3 top-[42px] text-slate-400"/>
-            <input className="field-control pl-9" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Nama, NIS, atau mapel…"/>
+            <input className="field-control pl-9" type="search" aria-label="Cari nama siswa, NIS, atau mata pelajaran" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Nama, NIS, atau mapel…"/>
           </label>
         </div>
         <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-line pt-3 text-xs">
@@ -368,8 +368,8 @@ export default function HomeroomCompletenessPage() {
             <span className="text-xs text-muted">{filteredRows.length} dari {rows.length} siswa</span>
           </div>
           {loadingReports && <div className="flex items-center gap-2 border-b border-line bg-slate-50 px-4 py-2 text-xs text-muted" role="status"><LoaderCircle size={14} className="animate-spin"/> Memeriksa nilai tiap siswa…</div>}
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[760px] border-collapse text-left text-sm">
+          <div className="homeroom-table-region overflow-x-auto" role="region" aria-label="Status kelengkapan rapor setiap siswa" tabIndex={0}>
+            <table className="homeroom-data-table w-full min-w-[760px] border-collapse text-left text-sm">
               <thead className="bg-slate-50 text-muted"><tr>
                 <th className="w-12 px-3 py-3 text-center font-semibold">No.</th>
                 <th className="px-3 py-3 font-semibold">Nama siswa</th>
@@ -392,7 +392,7 @@ export default function HomeroomCompletenessPage() {
                           {isLoading ? '…' : row.reportLoaded ? row.finalized + '/' + row.subjects.length : '—'}
                         </td>
                         <td data-label="Kelengkapan" className="px-3 py-3">
-                          {isLoading ? <span className="text-muted">Memuat…</span> : row.reportError ? <span className="text-rose-700">Gagal dimuat</span> : row.reportLoaded && !row.subjects.length ? <span className="text-muted">Belum ada mapel</span> : (
+                          {isLoading ? <span className="homeroom-loading-shimmer" aria-label="Memuat status rapor"/> : row.reportError ? <div className="flex flex-wrap items-center gap-2"><span className="text-rose-700" title={row.reportError}>Gagal dimuat</span><button type="button" className="button-secondary min-h-9 px-2 text-xs" onClick={() => setReloadVersion((value) => value + 1)} disabled={loadingReports} aria-label={"Coba muat ulang rapor " + row.student.fullName}>Coba lagi</button></div> : row.reportLoaded && !row.subjects.length ? <span className="text-muted">Belum ada mapel</span> : (
                             <span className={'inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ' + (complete ? 'badge rz-badge-soft' : 'badge rz-badge-highlight')}>
                               {complete ? 'Lengkap' : row.pending.length + ' belum FINAL'}
                             </span>
@@ -411,8 +411,8 @@ export default function HomeroomCompletenessPage() {
             </table>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-3 text-xs text-muted">
-            <span>{incompleteCount} siswa belum lengkap</span>
-            <span>{completeCount} siswa lengkap</span>
+            <span>{loadingReports ? "Memeriksa kelengkapan…" : incompleteCount + " siswa belum lengkap"}</span>
+            <span>{loadingReports ? "Data belum seluruhnya selesai dimuat" : completeCount + " siswa lengkap"}</span>
           </div>
         </section>
       )}
