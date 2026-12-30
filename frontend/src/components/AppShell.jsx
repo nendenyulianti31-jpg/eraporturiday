@@ -773,7 +773,7 @@ export default function AppShell() {
           <Search size={17} className="shrink-0 text-slate-400 transition-colors group-hover:text-brand-600"/>
           {!collapsed && <>
             <span className="min-w-0 flex-1 truncate text-left">Cari menu atau aksi…</span>
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-md border border-line bg-white px-1.5 py-0.5 text-[10px] font-semibold text-slate-400 shadow-sm"><Command size={10}/> K</span>
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-md border border-line bg-white px-1.5 py-0.5 text-xs font-semibold text-slate-400 shadow-sm"><Command size={10}/> K</span>
           </>}
         </button>
       </div>
