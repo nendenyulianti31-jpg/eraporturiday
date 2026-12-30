@@ -2065,3 +2065,24 @@ html[data-bs-theme="dark"] :is(.academic-calendar-mini, .academic-calendar-page)
   outline: 2px solid #E8B94F !important;
   outline-offset: 2px;
 }
+
+
+/* Bendahara data tables: readable body copy and keyboard-scroll affordance. */
+.bendahara-table-region {
+  max-width: 100%;
+  overscroll-behavior-x: contain;
+  scrollbar-gutter: stable;
+}
+.bendahara-table-region:focus-visible {
+  outline: 2px solid var(--rz-highlight, #E8A317);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+.bendahara-data-table tbody td {
+  font-size: 14px;
+  line-height: 1.45;
+}
+.bendahara-data-table tbody td :is(.text-xs, .text-sm) {
+  font-size: 14px !important;
+  line-height: 1.4;
+}
