@@ -2757,3 +2757,33 @@ html[data-bs-theme="dark"] .rz-homeroom-schedule :is(.text-muted,.text-slate-500
   .rz-homeroom-schedule .schedule-data-table tbody td:nth-child(1),
   .rz-homeroom-schedule .schedule-data-table tbody td:nth-child(2) { white-space: nowrap; }
 }
+
+
+/* Wali Kelas attendance: readable, responsive and keyboard-accessible table. */
+.rz-homeroom-attendance .homeroom-attendance-table-region {
+  max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain;
+  scrollbar-gutter: stable; border-block: 1px solid var(--bs-border-color); border-radius: 8px;
+}
+.rz-homeroom-attendance .homeroom-attendance-table-region:focus-visible,
+.rz-homeroom-attendance :is(button,input,select,textarea):focus-visible {
+  outline: 2px solid var(--rz-highlight, #E8A317); outline-offset: 2px;
+}
+.rz-homeroom-attendance .homeroom-attendance-data-table { border-collapse: separate; border-spacing: 0; }
+.rz-homeroom-attendance .homeroom-attendance-data-table thead th { font-size: 11px; font-weight: 700; white-space: nowrap; }
+.rz-homeroom-attendance .homeroom-attendance-data-table tbody td { font-size: 14px; line-height: 1.45; vertical-align: middle; }
+.rz-homeroom-attendance .homeroom-attendance-data-table input[type="number"] {
+  min-height: 44px; border-color: var(--bs-border-color); background: var(--rz-surface);
+}
+html[data-bs-theme="dark"] .rz-homeroom-attendance :is(.bg-white,.rounded-xl.bg-white) { background-color: var(--rz-surface) !important; color: var(--bs-body-color); }
+html[data-bs-theme="dark"] .rz-homeroom-attendance :is(.border-line,.border-slate-100,.border-slate-200,.border-slate-300) { border-color: var(--bs-border-color) !important; }
+html[data-bs-theme="dark"] .rz-homeroom-attendance :is(.text-ink,.text-slate-900,.text-slate-800,.text-slate-700,.text-slate-600) { color: var(--bs-body-color) !important; }
+html[data-bs-theme="dark"] .rz-homeroom-attendance :is(.text-muted,.text-slate-500,.text-slate-400) { color: var(--bs-secondary-color) !important; }
+html[data-bs-theme="dark"] .rz-homeroom-attendance .bg-slate-50 { background-color: var(--rz-surface-muted) !important; }
+html[data-bs-theme="dark"] .rz-homeroom-attendance .text-rose-700 { color: #F4C5CE !important; }
+@media (max-width: 640px) {
+  .rz-homeroom-attendance :is(button,input,select) { min-height: 44px; }
+  .rz-homeroom-attendance .homeroom-attendance-data-table tbody td { white-space: normal; }
+  .rz-homeroom-attendance .homeroom-attendance-data-table tbody td:first-child,
+  .rz-homeroom-attendance .homeroom-attendance-data-table tbody td:nth-child(3) { white-space: nowrap; }
+  .rz-homeroom-attendance .homeroom-attendance-data-table input[type="number"] { font-size: 16px; }
+}
