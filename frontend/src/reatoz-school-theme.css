@@ -2664,3 +2664,32 @@ html[data-bs-theme="dark"] .rz-waka-humastri-page .bg-emerald-50 {
   .rz-waka-humastri-page .hubin-data-table tbody td { white-space: normal; }
   .rz-waka-humastri-page .hubin-data-table tbody td:first-child { white-space: nowrap; }
 }
+
+
+/* Kepala TU correspondence workspace polish */
+.rz-kepala-tu-page .kepalatu-table-region {
+  max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain;
+  scrollbar-gutter: stable; border-block: 1px solid var(--bs-border-color); border-radius: 8px;
+}
+.rz-kepala-tu-page .kepalatu-table-region:focus-visible,
+.rz-kepala-tu-page :is(button,input,select,textarea):focus-visible {
+  outline: 2px solid var(--rz-highlight, #E8A317); outline-offset: 2px;
+}
+.rz-kepala-tu-page .kepalatu-data-table { border-collapse: separate; border-spacing: 0; }
+.rz-kepala-tu-page .kepalatu-data-table thead th { font-size: 11px; font-weight: 700; white-space: nowrap; }
+.rz-kepala-tu-page .kepalatu-data-table tbody td { font-size: 14px; line-height: 1.45; vertical-align: middle; }
+.rz-kepala-tu-page .kepalatu-toolbar :is(input,select,button),
+.rz-kepala-tu-page .modal-footer button,
+.rz-kepala-tu-page .modal-header button { min-height: 44px; }
+.rz-kepala-tu-page .kepalatu-modal-large { max-height: min(92dvh, 900px); overflow-y: auto; overscroll-behavior: contain; }
+html[data-bs-theme="dark"] .rz-kepala-tu-page :is(.bg-white,.rounded-xl.bg-white) { background-color: var(--rz-surface) !important; color: var(--bs-body-color); }
+html[data-bs-theme="dark"] .rz-kepala-tu-page :is(.border-line,.border-slate-100,.border-slate-200,.border-slate-300) { border-color: var(--bs-border-color) !important; }
+html[data-bs-theme="dark"] .rz-kepala-tu-page :is(.text-ink,.text-slate-900,.text-slate-800,.text-slate-700,.text-slate-600) { color: var(--bs-body-color) !important; }
+html[data-bs-theme="dark"] .rz-kepala-tu-page :is(.text-muted,.text-slate-500,.text-slate-400) { color: var(--bs-secondary-color) !important; }
+html[data-bs-theme="dark"] .rz-kepala-tu-page :is(.bg-slate-50,.bg-slate-50\\/70,.bg-slate-100) { background-color: var(--rz-surface-muted) !important; }
+@media (max-width: 640px) {
+  .rz-kepala-tu-page .kepalatu-toolbar { flex-direction: column; align-items: stretch; }
+  .rz-kepala-tu-page .kepalatu-toolbar > * { width: 100%; }
+  .rz-kepala-tu-page .kepalatu-toolbar input { min-height: 44px; font-size: 16px; }
+  .rz-kepala-tu-page .kepalatu-modal-large { width: calc(100vw - 16px); max-height: 94dvh; }
+}
