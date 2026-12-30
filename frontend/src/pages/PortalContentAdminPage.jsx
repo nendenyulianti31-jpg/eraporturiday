@@ -21,22 +21,21 @@ function Field({ label, value, onChange, multiline = false, type = 'text', place
   );
 }
 
-function ItemEditor({ title, description, items, fields, onChange, onAdd, onRemove }) {
+function ItemEditor({ title, items, fields, onChange, onAdd, onRemove }) {
   return (
     <section className="min-w-0 rounded-xl border border-line bg-white p-4 shadow-sm sm:p-5">
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-sm font-bold text-ink">{title}</h2>
-          {description && <p className="mt-1 text-xs leading-5 text-muted">{description}</p>}
         </div>
-        <button type="button" onClick={onAdd} className="button-secondary inline-flex min-h-9 items-center gap-2 px-3 text-xs"><Plus size={14} /> Tambah</button>
+        <button type="button" onClick={onAdd} className="button-secondary inline-flex min-h-[44px] items-center gap-2 px-3 text-xs"><Plus size={14} /> Tambah</button>
       </div>
       {items.length ? (
         <div className="space-y-3">
           {items.map((item, index) => (
             <article key={item.id || index} className="min-w-0 rounded-lg border border-line bg-canvas/40 p-3 sm:p-4">
               <div className="mb-3 flex items-center justify-between gap-3">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-muted">{title} {index + 1}</span>
+                <span className="text-xs font-semibold uppercase tracking-wide text-muted">{title} {index + 1}</span>
                 <button type="button" onClick={() => onRemove(index)} className="icon-button !h-8 !w-8 text-rose-600" aria-label={'Hapus ' + title + ' ' + (index + 1)}><Trash2 size={15} /></button>
               </div>
               <div className="grid min-w-0 gap-3 sm:grid-cols-2">
@@ -143,7 +142,6 @@ export default function PortalContentAdminPage() {
             <span className="rounded-xl bg-brand-50 p-3 text-brand-700"><Globe size={20} /></span>
             <div className="min-w-0">
               <h2 className="text-sm font-bold text-ink">Status Portal Publik</h2>
-              <p className="mt-1 text-xs text-muted">Atur apakah beranda publik dapat ditampilkan pengunjung.</p>
             </div>
           </div>
           <label className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-line px-3 text-xs font-semibold text-ink">
@@ -153,8 +151,8 @@ export default function PortalContentAdminPage() {
         </div>
       </section>
 
-      <div className="rounded-xl border border-blue-100 bg-blue-50/60 px-4 py-3 text-xs leading-5 text-blue-900">
-        <strong>Data otomatis:</strong> jumlah siswa aktif dihitung dari Data Master Siswa, Guru/GTK dihitung dari gabungan profil GTK aktif dan akun GTK yang belum memiliki profil, sedangkan jumlah konsentrasi keahlian dihitung dari Data Master Jurusan. Ubah data pokok melalui menu Administrasi masing-masing; angka di portal akan mengikuti sumber tersebut. Admin mengelola teks, pengumuman, agenda, detail program, unduhan, FAQ, kontak, dan PPDB dari halaman ini.
+      <div className="rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-muted">
+        Jumlah siswa, GTK, dan konsentrasi keahlian ditarik otomatis dari Data Master.
       </div>
 
       {error && <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs leading-5 text-rose-700">{error}</div>}
@@ -212,7 +210,6 @@ export default function PortalContentAdminPage() {
 
       <ItemEditor
         title="Papan Pengumuman"
-        description="Pengumuman yang ditampilkan pada halaman publik. Untuk menyembunyikan pengumuman, hapus itemnya."
         items={content.announcements}
         fields={[
           { name: 'badge', label: 'Kategori / label' },
@@ -228,7 +225,6 @@ export default function PortalContentAdminPage() {
 
       <ItemEditor
         title="Agenda Sekolah"
-        description="Daftar tanggal kegiatan yang tampil di samping hitung mundur."
         items={content.agenda}
         fields={[
           { name: 'date', label: 'Tanggal' },
@@ -242,7 +238,6 @@ export default function PortalContentAdminPage() {
 
       <ItemEditor
         title="Konsentrasi Keahlian"
-        description="Nama dan ringkasan jurusan mengikuti Data Master Jurusan. Bagian ini mengatur deskripsi, kompetensi, dan prospek kerja."
         items={content.programs}
         fields={[
           { name: 'code', label: 'Kode jurusan' },
@@ -272,7 +267,6 @@ export default function PortalContentAdminPage() {
 
       <ItemEditor
         title="Pusat Bantuan & Unduhan"
-        description="Masukkan alamat PDF publik pada kolom URL agar tautan unduhan aktif. Biarkan kosong untuk menyembunyikan tombol unduhan."
         items={content.downloads}
         fields={[
           { name: 'title', label: 'Nama dokumen', full: true },
@@ -297,7 +291,6 @@ export default function PortalContentAdminPage() {
       />
 
       <div className="sticky bottom-3 z-20 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-white/95 p-3 shadow-lg backdrop-blur">
-        <div className="min-w-0 text-xs text-muted">Perubahan belum tampil di publik sebelum disimpan.</div>
         <button type="submit" disabled={saving} className="button-primary inline-flex min-h-10 items-center gap-2 px-4 text-xs">
           {saving ? <LoaderCircle size={15} className="animate-spin" /> : <Save size={15} />}
           {saving ? 'Menyimpan…' : 'Simpan Konten Portal'}
