@@ -205,11 +205,11 @@ function Status({ value }) {
 function SortButton({ label, column, sort, onSort }) {
   const active = sort.key === column;
   const Icon = active ? (sort.direction === 'asc' ? ChevronUp : ChevronDown) : null;
-  return <button type="button" onClick={() => onSort(column)} className="inline-flex items-center gap-1 whitespace-nowrap text-left hover:text-brand-700">{label}{Icon && <Icon size={13}/>}</button>;
+  return <button type="button" aria-pressed={active} aria-label={'Urutkan berdasarkan ' + label + (active ? (sort.direction === 'asc' ? ', menaik' : ', menurun') : '')} onClick={() => onSort(column)} className="inline-flex min-h-10 items-center gap-1 whitespace-nowrap text-left hover:text-brand-700">{label}{Icon && <Icon size={13}/>}</button>;
 }
 
 function DataTable({ children, minWidth = '760px', label }) {
-  return <div className="overflow-x-auto border-y border-line" role="region" aria-label={label} tabIndex={0}><table className="w-full text-left text-sm" style={{ minWidth }}>{children}</table></div>;
+  return <div className="hubin-table-region overflow-x-auto border-y border-line" role="region" aria-label={label} tabIndex={0}><table className="hubin-data-table w-full text-left text-sm" style={{ minWidth }}>{children}</table></div>;
 }
 
 function TableEmpty({ colSpan, children = 'Tidak ada data yang sesuai.' }) {
@@ -276,6 +276,7 @@ export default function WakaHumastriPage() {
   const [modal, setModal] = useState(null);
   const [editingId, setEditingId] = useState(null);
   const [notice, setNotice] = useState('');
+  const noticeTimerRef = useRef(null);
   const mentorRevokeLocks = useRef(new Set());
   const [revokingMentorIds, setRevokingMentorIds] = useState([]);
 
@@ -286,9 +287,26 @@ export default function WakaHumastriPage() {
   const activeJobs = jobs.filter((item) => item.status === 'Aktif').length;
   const tracedAlumni = alumni.filter((item) => item.followUp === 'Terhubung').length;
 
+  useEffect(() => {
+    setQuery('');
+    setStatusFilter('Semua Status');
+    setBkkTab('lowongan');
+    setSort({ key: activeModule === 'monitoring-guru' ? 'date' : activeModule === 'pkl' ? 'startDate' : 'name', direction: 'desc' });
+    setModal(null);
+    setEditingId(null);
+  }, [activeModule]);
+
+  useEffect(() => () => {
+    if (noticeTimerRef.current) window.clearTimeout(noticeTimerRef.current);
+  }, []);
+
   function notify(message) {
     setNotice(message);
-    window.setTimeout(() => setNotice(''), 2800);
+    if (noticeTimerRef.current) window.clearTimeout(noticeTimerRef.current);
+    noticeTimerRef.current = window.setTimeout(() => {
+      setNotice('');
+      noticeTimerRef.current = null;
+    }, 2800);
   }
 
   function openModule(id) {
@@ -507,8 +525,8 @@ export default function WakaHumastriPage() {
 
   function tableTools(placeholder, statusOptions = []) {
     return (
-      <div className="flex flex-col gap-2 sm:flex-row">
-        <label className="relative min-w-0 flex-1"><Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={placeholder} className="field-control min-h-10 w-full pl-9 text-xs form-control"/></label>
+      <div className="hubin-toolbar flex flex-col gap-2 sm:flex-row">
+        <label className="relative min-w-0 flex-1"><Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/><input aria-label="Cari data pada tabel" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={placeholder} className="field-control min-h-10 w-full pl-9 text-xs form-control"/></label>
         {statusOptions.length > 0 && <select aria-label="Filter status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="field-control form-select min-h-10 sm:w-56"><option>Semua Status</option>{statusOptions.map((value) => <option key={value}>{value}</option>)}</select>}
       </div>
     );
@@ -849,7 +867,7 @@ export default function WakaHumastriPage() {
   if (!canAccessModule) return <Navigate to="/dashboard" replace/>;
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-5">
+    <div className="rz-waka-humastri-page mx-auto w-full max-w-7xl space-y-5">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <h1 className="text-xl font-bold tracking-tight text-ink">{selected.title}</h1>
       </header>
@@ -868,7 +886,7 @@ export default function WakaHumastriPage() {
       {activeModule === 'tefa' && renderTefa()}
       {activeModule === 'program' && renderPrograms()}
       <div className="border-t border-line pt-3 text-xs leading-5 text-muted">Data Hubin dan Kaprog dibaca serta disimpan melalui sistem.</div>
-      {modal && <Modal key={modal.kind + ':' + (editingId || 'new')} title={modal.title} description="Data berhasil disimpan melalui GAS." fields={modal.fields} record={modal.record} onClose={() => { setModal(null); setEditingId(null); }} onSubmit={saveModal} submitLabel="Simpan"/>}
+      {modal && <Modal key={modal.kind + ':' + (editingId || 'new')} title={modal.title} description={editingId ? 'Periksa kembali perubahan sebelum disimpan.' : 'Lengkapi data yang diperlukan untuk menambahkan catatan baru.'} fields={modal.fields} record={modal.record} onClose={() => { setModal(null); setEditingId(null); }} onSubmit={saveModal} submitLabel="Simpan"/>}
     </div>
   );
 }
