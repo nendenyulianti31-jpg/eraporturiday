@@ -49,7 +49,7 @@ const LOAD_EDIT_FIELDS = [
   { name: 'jp', label: 'Jumlah JP', type: 'number', min: 1, max: 48, required: true },
   { name: 'status', label: 'Status pembagian', type: 'select', required: true, options: [{ value: 'Terjadwal', label: 'Terjadwal' }, { value: 'Perlu Konfirmasi', label: 'Perlu Konfirmasi' }] }
 ];
-const CLASSES = ['Semua Kelas', 'X-RPL.1', 'X-TKR.1', 'X-TPM.1', 'XI-RPL.1', 'XI-TKR.1', 'XII-TPM.1'];
+
 
 function timeMinutes(value) {
   const [hours, minutes] = String(value || '').replace('.', ':').split(':').map(Number);
@@ -198,6 +198,10 @@ export default function WakaKurikulumPage() {
   const unplannedAssignmentCount = scheduleAssignments.filter((assignment) =>
     !schedules.some((item) => String(item.assignmentId) === String(assignment.assignmentId))
   ).length;
+  const scheduledAssignmentCount = Math.max(0, scheduleAssignments.length - unplannedAssignmentCount);
+  const scheduleClassOptions = useMemo(() => [...new Set(
+    scheduleAssignments.map((item) => String(item.className || '').trim()).filter(Boolean)
+  )].sort((a, b) => a.localeCompare(b, 'id-ID', { numeric: true })), [scheduleAssignments]);
   const incompleteFinalizationCount = reportProgress.filter((item) =>
     item.subjectCount > 0 && Number(item.final || 0) < Number(item.subjectCount || 0)
   ).length;
@@ -402,7 +406,7 @@ export default function WakaKurikulumPage() {
   function renderDashboard() {
     return <div className="space-y-5">
       <section className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-4">
-        <StatCard label="Jadwal terisi" value="92%" helper="Slot KBM contoh" icon={CalendarDays}/>
+        <StatCard label="Penugasan terjadwal" value={scheduleLoading ? '…' : `${scheduledAssignmentCount}/${scheduleAssignments.length}`} helper={scheduleLoading ? 'Mengambil penugasan aktif' : 'Penugasan aktif yang sudah memiliki jadwal KBM'} icon={CalendarDays}/>
         <StatCard label="Jam mengajar terjadwal" value={plannedJp + ' JP'} helper="Akumulasi jadwal yang berhasil disimpan" icon={Users} tone="violet"/>
         <StatCard label="Kelas lengkap input e-Rapor" value={classesReady + '/' + reportProgress.length} helper="Seluruh mapel sudah mulai diinput" icon={BookOpen} tone="emerald"/>
         <StatCard label="Progres finalisasi e-Rapor" value={finalProgress + '%'} helper="Rata-rata progres per kelas" icon={ShieldCheck} tone="amber"/>
@@ -433,7 +437,7 @@ export default function WakaKurikulumPage() {
       <div className="rounded-xl border border-line bg-white p-4 shadow-sm">
         <div className="mb-3 flex flex-col gap-2 sm:flex-row">
           <select value={day} onChange={(event) => setDay(event.target.value)} className="field-control form-select min-h-10 sm:w-44">{DAYS.map((x) => <option key={x}>{x}</option>)}</select>
-          <select value={classFilter} onChange={(event) => setClassFilter(event.target.value)} className="field-control form-select min-h-10 sm:w-44">{CLASSES.map((x) => <option key={x}>{x}</option>)}</select>
+          <select value={classFilter} onChange={(event) => setClassFilter(event.target.value)} className="field-control form-select min-h-10 sm:w-44"><option value="Semua Kelas">Semua Kelas</option>{scheduleClassOptions.map((className) => <option key={className} value={className}>{className}</option>)}</select>
           <button type="button" onClick={() => exportCsv('jadwal-kbm.csv', filteredSchedule.map((item) => ({ ...scheduleView(item), start: timeLabel(item.start), end: timeLabel(item.end) }))) } className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button>
           <button type="button" onClick={() => openScheduleForm()} className="button-primary min-h-10 gap-2" disabled={!scheduleAssignments.length}><Plus size={15}/>Tambah Jadwal</button>
         </div>
