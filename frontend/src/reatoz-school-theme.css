@@ -2112,3 +2112,70 @@ html[data-bs-theme="dark"] .academic-calendar-page :is(.hover\:bg-slate-50:hover
 html[data-bs-theme="dark"] .academic-calendar-page button:focus-visible {
   outline-color: #E8B94F !important;
 }
+
+/* Academic calendars: replace fixed light Tailwind colors with theme tokens. */
+html[data-bs-theme="dark"][data-palette] :is(.academic-calendar-mini, .academic-calendar-page) {
+  color: var(--bs-body-color);
+}
+html[data-bs-theme="dark"][data-palette] :is(.academic-calendar-mini, .academic-calendar-page) .bg-white {
+  background-color: var(--rz-surface) !important;
+}
+html[data-bs-theme="dark"][data-palette] :is(.academic-calendar-mini, .academic-calendar-page) :is(.bg-slate-50, .bg-slate-50\/90, .bg-slate-100) {
+  background-color: var(--rz-surface-muted) !important;
+}
+html[data-bs-theme="dark"][data-palette] :is(.academic-calendar-mini, .academic-calendar-page) :is(.text-ink, .text-slate-900, .text-slate-800, .text-slate-700, .text-slate-600) {
+  color: var(--bs-body-color) !important;
+}
+html[data-bs-theme="dark"][data-palette] :is(.academic-calendar-mini, .academic-calendar-page) :is(.text-muted, .text-slate-500, .text-slate-400, .text-slate-300) {
+  color: #AAB8CA !important;
+}
+html[data-bs-theme="dark"][data-palette] :is(.academic-calendar-mini, .academic-calendar-page) :is(.border-line, .border-slate-100, .border-slate-200, .border-slate-300, .border-amber-200, .border-blue-200, .border-emerald-200) {
+  border-color: #40516A !important;
+}
+html[data-bs-theme="dark"][data-palette] .academic-calendar-mini button:hover,
+html[data-bs-theme="dark"][data-palette] .academic-calendar-page button:hover:not(:disabled) {
+  background-color: var(--rz-row-hover);
+}
+html[data-bs-theme="dark"][data-palette] .academic-calendar-mini [aria-pressed="true"],
+html[data-bs-theme="dark"][data-palette] .academic-calendar-page [aria-pressed="true"] {
+  background-color: var(--rz-highlight) !important;
+  color: var(--rz-highlight-fg) !important;
+}
+html[data-bs-theme="dark"][data-palette] .academic-calendar-mini [aria-pressed="true"] :is(span, svg),
+html[data-bs-theme="dark"][data-palette] .academic-calendar-page [aria-pressed="true"] :is(span, svg) {
+  color: var(--rz-highlight-fg) !important;
+}
+html[data-bs-theme="dark"][data-palette] .academic-calendar-mini .bg-blue-50,
+html[data-bs-theme="dark"][data-palette] .academic-calendar-page .bg-blue-50 {
+  background-color: #203B5B !important;
+}
+html[data-bs-theme="dark"][data-palette] .academic-calendar-mini .text-blue-800,
+html[data-bs-theme="dark"][data-palette] .academic-calendar-mini .text-blue-700,
+html[data-bs-theme="dark"][data-palette] .academic-calendar-page .text-blue-800,
+html[data-bs-theme="dark"][data-palette] .academic-calendar-page .text-blue-700 {
+  color: #C5D9F3 !important;
+}
+html[data-bs-theme="dark"][data-palette] .academic-calendar-mini .bg-amber-50,
+html[data-bs-theme="dark"][data-palette] .academic-calendar-page .bg-amber-50 {
+  background-color: #49391D !important;
+}
+html[data-bs-theme="dark"][data-palette] .academic-calendar-mini .text-amber-800,
+html[data-bs-theme="dark"][data-palette] .academic-calendar-page .text-amber-800 {
+  color: #F4D28A !important;
+}
+html[data-bs-theme="dark"][data-palette] .academic-calendar-mini .bg-emerald-50,
+html[data-bs-theme="dark"][data-palette] .academic-calendar-page .bg-emerald-50 {
+  background-color: #173B35 !important;
+}
+html[data-bs-theme="dark"][data-palette] .academic-calendar-mini .text-emerald-800,
+html[data-bs-theme="dark"][data-palette] .academic-calendar-page .text-emerald-800 {
+  color: #A8E3D1 !important;
+}
+html[data-bs-theme="dark"][data-palette] .academic-calendar-page .bg-slate-900 {
+  background-color: var(--rz-highlight) !important;
+  color: var(--rz-highlight-fg) !important;
+}
+html[data-bs-theme="dark"][data-palette] .academic-calendar-page .text-slate-900 {
+  color: var(--bs-body-color) !important;
+}
+
