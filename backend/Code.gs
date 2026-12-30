@@ -6129,23 +6129,35 @@ function saveSIAKADRecord_(data, user) {
       validateAdminPresensiQrSession_(record, existing, user, 'Waka Kurikulum');
     }
     if (access.key === 'presensi.sessions' && !isAdmin && roles.indexOf('WAKA_KURIKULUM') === -1) {
+      const target = String(record.target || '').trim().toUpperCase();
+      const isMapelSession = target === 'MAPEL';
+      const eligibleLessonRoles = [
+        'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'KAPROG',
+        'WAKA_KESISWAAN', 'WAKASEK_HUBIN'
+      ];
+      const canManageOwnMapel = isMapelSession &&
+        eligibleLessonRoles.some(function (role) { return roles.indexOf(role) !== -1; });
       const assignedUsername = String(user.username || '').trim().toLowerCase();
-      if (String(record.target || '') !== 'SISWA' || !hasActivePiketAssignment_(assignedUsername, user.userId, new Date())) {
-        throw apiError_('FORBIDDEN', 'Hanya Guru Piket yang sedang bertugas dapat mengelola sesi QR siswa.');
+      if (!canManageOwnMapel && (target !== 'SISWA' ||
+          !hasActivePiketAssignment_(assignedUsername, user.userId, new Date()))) {
+        throw apiError_('FORBIDDEN', 'Sesi QR hanya dapat dikelola oleh pembuat sesi pembelajaran atau Guru Piket yang sedang bertugas untuk QR siswa.');
       }
       if (existing) {
         const previousSession = parseSIAKADPayload_(existing);
+        const previousTarget = String(previousSession.target || '').trim().toUpperCase();
+        const sameAllowedTarget = isMapelSession ? previousTarget === 'MAPEL' : previousTarget === 'SISWA';
         const immutableFields = Object.keys(previousSession).concat(Object.keys(record)).filter(function (field, index, all) {
           return all.indexOf(field) === index && field !== 'status' && field !== 'closedAt';
         });
         const changedSessionFields = immutableFields.some(function (field) {
           return JSON.stringify(record[field]) !== JSON.stringify(previousSession[field]);
         });
-        if (String(previousSession.createdBy || '') !== String(user.userId || '') ||
+        if (!sameAllowedTarget ||
+            String(previousSession.createdBy || '') !== String(user.userId || '') ||
             String(previousSession.status || '').toUpperCase() !== 'AKTIF' ||
             String(record.status || '').toUpperCase() !== 'DITUTUP' ||
             changedSessionFields) {
-          throw apiError_('FORBIDDEN', 'Guru Piket hanya dapat menutup sesi QR siswa miliknya sendiri yang masih aktif.');
+          throw apiError_('FORBIDDEN', 'Pengguna hanya dapat menutup sesi QR miliknya sendiri yang masih aktif tanpa mengubah isi sesi.');
         }
         record.closedAt = nowIso_();
       } else {
@@ -6155,7 +6167,7 @@ function saveSIAKADRecord_(data, user) {
         if (sessionId !== record.id || !/^[a-f0-9]{32}$/i.test(nonce) ||
             ['MASUK', 'PULANG'].indexOf(action) === -1 ||
             String(record.status || '').toUpperCase() !== 'AKTIF') {
-          throw apiError_('VALIDATION_ERROR', 'Data sesi QR siswa tidak valid.');
+          throw apiError_('VALIDATION_ERROR', 'Data sesi QR tidak valid.');
         }
         record.sessionId = sessionId;
         record.nonce = nonce;
