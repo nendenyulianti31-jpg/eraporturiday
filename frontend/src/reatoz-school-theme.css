@@ -2693,3 +2693,38 @@ html[data-bs-theme="dark"] .rz-kepala-tu-page :is(.bg-slate-50,.bg-slate-50\\/70
   .rz-kepala-tu-page .kepalatu-toolbar input { min-height: 44px; font-size: 16px; }
   .rz-kepala-tu-page .kepalatu-modal-large { width: calc(100vw - 16px); max-height: 94dvh; }
 }
+
+
+/* Wali Kelas completeness: accessible table scrolling, dark contrast and mobile controls. */
+.rz-homeroom-completeness .homeroom-table-region {
+  max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain;
+  scrollbar-gutter: stable; border-block: 1px solid var(--bs-border-color); border-radius: 8px;
+}
+.rz-homeroom-completeness .homeroom-table-region:focus-visible,
+.rz-homeroom-completeness :is(button,input,select,textarea):focus-visible {
+  outline: 2px solid var(--rz-highlight, #E8A317); outline-offset: 2px;
+}
+.rz-homeroom-completeness .homeroom-data-table { border-collapse: separate; border-spacing: 0; }
+.rz-homeroom-completeness .homeroom-data-table thead th { font-size: 11px; font-weight: 700; white-space: nowrap; }
+.rz-homeroom-completeness .homeroom-data-table tbody td { font-size: 14px; line-height: 1.45; vertical-align: middle; }
+.rz-homeroom-completeness .homeroom-loading-shimmer {
+  display: inline-block; width: 104px; height: 12px; border-radius: 999px;
+  background: linear-gradient(90deg, var(--rz-surface-muted) 25%, var(--bs-tertiary-bg) 50%, var(--rz-surface-muted) 75%);
+  background-size: 200% 100%; animation: homeroom-shimmer 1.2s ease-in-out infinite;
+}
+@keyframes homeroom-shimmer { to { background-position: -200% 0; } }
+html[data-bs-theme="dark"] .rz-homeroom-completeness :is(.bg-white,.rounded-xl.bg-white) { background-color: var(--rz-surface) !important; color: var(--bs-body-color); }
+html[data-bs-theme="dark"] .rz-homeroom-completeness :is(.border-line,.border-slate-100,.border-slate-200,.border-slate-300) { border-color: var(--bs-border-color) !important; }
+html[data-bs-theme="dark"] .rz-homeroom-completeness :is(.text-ink,.text-slate-900,.text-slate-800,.text-slate-700,.text-slate-600) { color: var(--bs-body-color) !important; }
+html[data-bs-theme="dark"] .rz-homeroom-completeness :is(.text-muted,.text-slate-500,.text-slate-400) { color: var(--bs-secondary-color) !important; }
+html[data-bs-theme="dark"] .rz-homeroom-completeness :is(.bg-slate-50,.bg-slate-100) { background-color: var(--rz-surface-muted) !important; }
+html[data-bs-theme="dark"] .rz-homeroom-completeness .text-emerald-700 { color: #A8E3D1 !important; }
+html[data-bs-theme="dark"] .rz-homeroom-completeness .text-blue-700 { color: #AFCBFF !important; }
+html[data-bs-theme="dark"] .rz-homeroom-completeness .text-amber-800 { color: #F3D39A !important; }
+html[data-bs-theme="dark"] .rz-homeroom-completeness .text-rose-700 { color: #F4C5CE !important; }
+@media (max-width: 640px) {
+  .rz-homeroom-completeness :is(input,select,button) { min-height: 44px; }
+  .rz-homeroom-completeness input[type="search"] { font-size: 16px; }
+  .rz-homeroom-completeness .homeroom-data-table tbody td { white-space: normal; }
+  .rz-homeroom-completeness .homeroom-data-table tbody td:first-child { white-space: nowrap; }
+}
