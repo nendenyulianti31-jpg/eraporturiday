@@ -39,7 +39,7 @@ function FieldControl({ field, value, onChange, onInvalid, choices = [], invalid
           aria-label={field.label}
         />
         {value && (Array.isArray(value) ? value.length > 0 : value.name) && (
-          <p className="break-all text-[11px] text-muted">
+          <p className="break-all text-xs text-muted">
             {Array.isArray(value) ? value.map((file) => file.name).join(', ') : value.name}
           </p>
         )}
