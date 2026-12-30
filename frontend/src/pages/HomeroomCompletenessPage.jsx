@@ -369,7 +369,7 @@ export default function HomeroomCompletenessPage() {
           </div>
           {loadingReports && <div className="flex items-center gap-2 border-b border-line bg-slate-50 px-4 py-2 text-xs text-muted" role="status"><LoaderCircle size={14} className="animate-spin"/> Memeriksa nilai tiap siswa…</div>}
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[760px] border-collapse text-left text-xs">
+            <table className="w-full min-w-[760px] border-collapse text-left text-sm">
               <thead className="bg-slate-50 text-muted"><tr>
                 <th className="w-12 px-3 py-3 text-center font-semibold">No.</th>
                 <th className="px-3 py-3 font-semibold">Nama siswa</th>
