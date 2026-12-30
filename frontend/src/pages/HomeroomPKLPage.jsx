@@ -347,7 +347,7 @@ export default function HomeroomPKLPage() {
               <div className="p-4"><EmptyState icon={Search} title="Siswa tidak ditemukan" description="Ubah kata kunci pencarian nama atau NIS."/></div>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[760px] border-collapse text-xs">
+                <table className="w-full min-w-[760px] border-collapse text-sm">
                   <thead className="bg-slate-50 text-slate-600">
                     <tr className="border-b border-line">
                       <th className="w-12 px-3 py-3 text-center font-semibold">No.</th>
