@@ -397,7 +397,7 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
               <div className="relative w-full sm:max-w-xs"><Search size={15} className="pointer-events-none absolute left-3 top-3.5 text-slate-400"/><input className="field-control pl-9" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Cari nama siswa atau NIS…"/></div>
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[850px] border-collapse text-left text-xs">
+              <table className="w-full min-w-[850px] border-collapse text-left text-sm">
                 <thead className="bg-slate-50 text-muted"><tr><th className="px-3 py-3 text-center font-semibold">No.</th><th className="px-3 py-3 font-semibold">Nama siswa</th><th className="px-3 py-3 font-semibold">NIS</th><th className="px-3 py-3 text-center font-semibold">Sakit</th><th className="px-3 py-3 text-center font-semibold">Izin</th><th className="px-3 py-3 text-center font-semibold">Tanpa keterangan</th><th className="px-3 py-3 text-center font-semibold">Total</th><th className="px-3 py-3 text-right font-semibold">Aksi</th></tr></thead>
                 <tbody>
                   {filteredStudents.map((student, index) => {
@@ -414,7 +414,7 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
                       <td data-label="Total" className="px-3 py-2.5 text-center font-semibold tabular-nums text-ink">{total}</td>
                       <td data-label="Aksi" className="px-3 py-2.5 text-right"><button type="button" disabled={locked || saving} title={locked ? 'Semester sedang dikunci oleh Admin. Minta Admin membuka kunci sebelum mengubah absensi.' : saving ? 'Absensi sedang disimpan.' : 'Simpan absensi siswa ini'} onClick={() => saveRow('attendance:' + id, async () => {
                         await api.homeroomAttendanceSave({ studentId: id, classId, ...term, sakitDays: Number(draft.sakitDays), izinDays: Number(draft.izinDays), alphaDays: Number(draft.alphaDays) }, token);
-                      }, 'Absensi ' + student.fullName + ' berhasil disimpan.', id, () => setAttendanceDrafts((current) => { const next = { ...current }; delete next[id]; return next; }))} className="button-primary min-h-9 px-3 text-xs"><Save size={13} className="mr-1 inline"/>{saving ? 'Menyimpan…' : 'Simpan'}</button></td>
+                      }, 'Absensi ' + student.fullName + ' berhasil disimpan.', id, () => setAttendanceDrafts((current) => { const next = { ...current }; delete next[id]; return next; }))} className="button-primary min-h-[44px] px-3 text-xs"><Save size={13} className="mr-1 inline"/>{saving ? 'Menyimpan…' : 'Simpan'}</button></td>
                     </tr>;
                   })}
                 </tbody>
@@ -447,7 +447,7 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
                 <div className="relative w-full sm:max-w-xs"><Search size={15} className="pointer-events-none absolute left-3 top-3.5 text-slate-400"/><input className="field-control pl-9" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Cari nama siswa atau NIS…"/></div>
               </div>
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[1360px] border-collapse text-left text-xs">
+                <table className="w-full min-w-[1360px] border-collapse text-left text-sm">
                   <thead className="bg-slate-50 text-muted"><tr><th className="px-3 py-3 text-center font-semibold">No.</th><th className="px-3 py-3 font-semibold">Nama siswa</th><th className="min-w-[180px] px-3 py-3 font-semibold">Tema</th><th className="px-3 py-3 text-center font-semibold">Proses (40%)</th><th className="px-3 py-3 text-center font-semibold">Produk/Karya (35%)</th><th className="px-3 py-3 text-center font-semibold">Refleksi (25%)</th><th className="px-3 py-3 text-center font-semibold">Nilai akhir</th><th className="px-3 py-3 font-semibold">Predikat</th><th className="min-w-[260px] px-3 py-3 font-semibold">Deskripsi kokurikuler</th><th className="px-3 py-3 text-right font-semibold">Aksi</th></tr></thead>
                   <tbody>
                     {filteredStudents.flatMap((student, studentIndex) => p5Themes.map((theme, themeIndex) => {
@@ -485,7 +485,7 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
               <div className="relative w-full sm:max-w-xs"><Search size={15} className="pointer-events-none absolute left-3 top-3.5 text-slate-400"/><input className="field-control pl-9" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Cari nama siswa atau NIS…"/></div>
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[1120px] border-collapse text-left text-xs">
+              <table className="w-full min-w-[1120px] border-collapse text-left text-sm">
                 <thead className="bg-slate-50 text-muted"><tr><th className="px-3 py-3 text-center font-semibold">No.</th><th className="px-3 py-3 font-semibold">Nama siswa</th><th className="min-w-[180px] px-3 py-3 font-semibold">Nama kegiatan</th><th className="min-w-[180px] px-3 py-3 font-semibold">Predikat / pencapaian</th><th className="min-w-[300px] px-3 py-3 font-semibold">Keterangan</th><th className="px-3 py-3 text-right font-semibold">Aksi</th></tr></thead>
                 <tbody>
                   {filteredStudents.flatMap((student, studentIndex) => {
@@ -519,7 +519,7 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
               <div className="relative w-full sm:max-w-xs"><Search size={15} className="pointer-events-none absolute left-3 top-3.5 text-slate-400"/><input className="field-control pl-9" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Cari nama siswa atau NIS…"/></div>
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[1250px] border-collapse text-left text-xs">
+              <table className="w-full min-w-[1250px] border-collapse text-left text-sm">
                 <thead className="bg-slate-50 text-muted"><tr><th className="px-3 py-3 text-center font-semibold">No.</th><th className="px-3 py-3 font-semibold">Nama siswa</th><th className="px-3 py-3 text-center font-semibold">Rerata nilai rapor</th><th className="px-3 py-3 text-center font-semibold">Tanpa keterangan</th><th className="px-3 py-3 font-semibold">Predikat kokurikuler</th><th className="min-w-[430px] px-3 py-3 font-semibold">Catatan wali kelas otomatis</th><th className="px-3 py-3 text-right font-semibold">Aksi</th></tr></thead>
                 <tbody>
                   {filteredStudents.map((student, index) => {
