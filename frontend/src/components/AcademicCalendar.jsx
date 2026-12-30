@@ -226,16 +226,16 @@ export default function AcademicCalendar() {
             {searchOpen && (
               <label className="relative min-w-[150px] flex-1 sm:flex-none">
                 <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/>
-                <input autoFocus type="search" aria-label="Cari agenda kalender" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Cari agenda..." className="field-control min-h-9 w-full pl-9 text-xs sm:w-44"/>
+                <input autoFocus type="search" aria-label="Cari agenda kalender" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Cari agenda..." className="field-control min-h-[44px] w-full pl-9 text-xs sm:w-44"/>
               </label>
             )}
-            <button type="button" onClick={() => { setSearchOpen((value) => !value); if (searchOpen) setQuery(''); }} className="icon-button h-9 w-9" aria-label="Cari agenda"><Search size={16}/></button>
+            <button type="button" onClick={() => { setSearchOpen((value) => !value); if (searchOpen) setQuery(''); }} className="icon-button min-h-[44px] min-w-[44px]" aria-label="Cari agenda"><Search size={16}/></button>
             <div className="flex items-center overflow-hidden rounded-lg border border-slate-200 bg-white">
-              <button type="button" onClick={() => navigateMonth(-1)} className="flex h-9 w-9 items-center justify-center text-slate-600 transition hover:bg-slate-50" aria-label="Bulan sebelumnya"><ChevronLeft size={16}/></button>
-              <button type="button" onClick={goToday} className="h-9 border-x border-slate-200 px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-50">Hari ini</button>
+              <button type="button" onClick={() => navigateMonth(-1)} className="flex min-h-[44px] min-w-[44px] items-center justify-center text-slate-600 transition hover:bg-slate-50" aria-label="Bulan sebelumnya"><ChevronLeft size={16}/></button>
+              <button type="button" onClick={goToday} className="min-h-[44px] border-x border-slate-200 px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-50">Hari ini</button>
               <button type="button" onClick={() => navigateMonth(1)} className="flex h-9 w-9 items-center justify-center text-slate-600 transition hover:bg-slate-50" aria-label="Bulan berikutnya"><ChevronRight size={16}/></button>
             </div>
-            <button type="button" onClick={() => openCreate()} className="flex min-h-9 items-center justify-center gap-2 rounded-lg bg-slate-900 px-3.5 text-xs font-semibold text-white shadow-sm transition hover:bg-slate-700">
+            <button type="button" onClick={() => openCreate()} className="flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-slate-900 px-3.5 text-xs font-semibold text-white shadow-sm transition hover:bg-slate-700">
               <Plus size={14}/> Agenda Baru
             </button>
           </div>
@@ -244,7 +244,7 @@ export default function AcademicCalendar() {
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
           <div className="flex flex-wrap items-center gap-1.5">
             {FILTERS.map((item) => (
-              <button key={item.value} type="button" onClick={() => setFilter(item.value)} aria-pressed={filter === item.value} className={'rounded-full border px-3 py-1.5 text-xs font-semibold transition ' + (filter === item.value ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50')}>
+              <button key={item.value} type="button" onClick={() => setFilter(item.value)} aria-pressed={filter === item.value} className={'min-h-[44px] rounded-full border px-3 py-1.5 text-xs font-semibold transition ' + (filter === item.value ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50')}>
                 {item.label}
               </button>
             ))}
@@ -270,14 +270,14 @@ export default function AcademicCalendar() {
             const dayEvents = visibleEvents.filter((event) => event.startDate <= key && event.endDate >= key);
             return (
               <div key={key} className={'min-w-0 min-h-[84px] border-b border-r border-slate-100 p-1.5 transition-colors sm:min-h-[112px] sm:p-2 ' + (!inMonth ? 'bg-slate-50/90' : 'bg-white') + (isSelected ? ' ring-1 ring-inset ring-blue-200' : '')}>
-                <button type="button" onClick={() => setSelectedDate(date)} aria-label={new Intl.DateTimeFormat('id-ID', { dateStyle: 'full' }).format(date)} aria-pressed={isSelected} className={'mb-1 flex h-6 w-6 items-center justify-center rounded-full text-xs font-medium transition sm:h-7 sm:w-7 sm:text-xs ' + (isToday ? 'bg-slate-900 font-bold text-white' : isSelected ? 'bg-blue-50 font-bold text-blue-700' : inMonth ? 'text-slate-700 hover:bg-slate-100' : 'text-slate-400 hover:bg-slate-100')}>
+                <button type="button" onClick={() => setSelectedDate(date)} aria-label={new Intl.DateTimeFormat('id-ID', { dateStyle: 'full' }).format(date)} aria-pressed={isSelected} className={'mb-1 flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-xs font-medium transition sm:min-h-0 sm:min-w-0 sm:h-7 sm:w-7 sm:text-xs ' + (isToday ? 'bg-slate-900 font-bold text-white' : isSelected ? 'bg-blue-50 font-bold text-blue-700' : inMonth ? 'text-slate-700 hover:bg-slate-100' : 'text-slate-400 hover:bg-slate-100')}>
                   {date.getDate()}
                 </button>
                 <div className="space-y-1">
                   {dayEvents.slice(0, 2).map((event) => {
                     const tone = sourceTone(event.source);
                     return (
-                      <button key={event.id} type="button" onClick={() => openEvent(event)} title={event.title + ' · ' + sourceLabel(event.source)} className={'block w-full truncate rounded px-1 py-1 text-left text-xs font-semibold leading-3 transition hover:brightness-95 sm:px-1.5 sm:text-xs ' + tone.pill}>
+                      <button key={event.id} type="button" onClick={() => openEvent(event)} title={event.title + ' · ' + sourceLabel(event.source)} className={'block min-h-[44px] w-full truncate rounded px-1 py-1 text-left text-xs font-semibold leading-4 transition hover:brightness-95 sm:min-h-0 sm:px-1.5 ' + tone.pill}>
                         {event.title}
                       </button>
                     );
@@ -297,14 +297,14 @@ export default function AcademicCalendar() {
               <h3 className="text-sm font-bold text-slate-900">Agenda tanggal {formatDate(dateKey(selectedDate))}</h3>
               <p className="mt-0.5 text-xs text-slate-500">{selectedEvents.length} agenda pada tanggal ini</p>
             </div>
-            <button type="button" onClick={() => openCreate(selectedDate)} className="button-secondary min-h-8 gap-1.5 px-2.5 text-xs"><Plus size={13}/> Tambah agenda</button>
+            <button type="button" onClick={() => openCreate(selectedDate)} className="button-secondary min-h-[44px] gap-1.5 px-2.5 text-xs"><Plus size={13}/> Tambah agenda</button>
           </div>
           {selectedEvents.length > 0 ? (
             <div className="mt-3 grid gap-2 sm:grid-cols-2">
               {selectedEvents.map((event) => {
                 const tone = sourceTone(event.source);
                 return (
-                  <button key={event.id} type="button" onClick={() => openEvent(event)} className="flex min-w-0 items-start gap-2.5 rounded-lg border border-slate-200 p-2.5 text-left transition hover:bg-slate-50">
+                  <button key={event.id} type="button" onClick={() => openEvent(event)} className="flex min-h-[44px] min-w-0 items-start gap-2.5 rounded-lg border border-slate-200 p-2.5 text-left transition hover:bg-slate-50">
                     <span className={'mt-1 h-2.5 w-2.5 shrink-0 rounded-full ' + tone.dot}/>
                     <span className="min-w-0 flex-1">
                       <strong className="block truncate text-xs text-slate-800">{event.title}</strong>
