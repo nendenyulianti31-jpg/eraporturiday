@@ -1007,11 +1007,8 @@ export default function AppShell() {
           <div className="mobile-header-left flex items-center gap-3">
             <button type="button" onClick={() => setMobileOpen((open) => !open)} className="rounded-xl p-2 text-muted hover:bg-canvas lg:hidden" aria-label={mobileOpen ? "Tutup menu" : "Buka menu"} aria-expanded={mobileOpen} aria-controls="mobile-navigation-drawer"><span aria-hidden="true" className={"menu-morph " + (mobileOpen ? "is-open" : "")}><i /><i /><i /></span></button>
             
-            <span className="mobile-header-title min-w-0 flex-1 truncate px-1 text-xs font-semibold text-ink">{activeLabel}</span>
-            <button type="button" className="rz-icon-btn rz-theme-toggle" aria-label={themeMode === 'dark' ? 'Aktifkan tema terang' : 'Aktifkan tema gelap'} title={themeMode === 'dark' ? 'Tema terang' : 'Tema gelap'} onClick={() => { const next = themeMode === 'dark' ? 'light' : 'dark'; window.reatozTheme?.set(next); setThemeMode(next); }}>
-              <Sun className="icon-sun" size={18} aria-hidden="true" />
-              <Moon className="icon-moon" size={18} aria-hidden="true" />
-            </button>
+            {activeLabel !== 'Kunci Semester' && <span className="mobile-header-title min-w-0 flex-1 truncate px-1 text-xs font-semibold text-ink">{activeLabel}</span>}
+            
           </div>
           <div className="mobile-header-meta flex items-center gap-2">
             {activeTerm.academicYear && <div className="mobile-term-pill inline-flex min-w-max shrink-0 flex-nowrap items-center whitespace-nowrap rounded-full border border-line bg-white px-2 py-1.5 text-xs text-muted sm:px-3 sm:text-xs"><span className="shrink-0 whitespace-nowrap font-semibold text-ink">{activeTerm.academicYear}</span><span className="mx-1 text-slate-300">·</span>{activeTerm.semester === "GANJIL" ? "Ganjil" : activeTerm.semester === "GENAP" ? "Genap" : activeTerm.semester}</div>}
@@ -1019,6 +1016,10 @@ export default function AppShell() {
               {networkOnline ? <Wifi size={13} className="text-emerald-600"/> : <WifiOff size={13} className="text-amber-700"/>}
               <span className="mobile-network-label">{networkOnline ? 'Terhubung' : 'Offline'}</span>
             </div>
+            <button type="button" className="rz-icon-btn rz-theme-toggle" aria-label={themeMode === 'dark' ? 'Aktifkan tema terang' : 'Aktifkan tema gelap'} title={themeMode === 'dark' ? 'Tema terang' : 'Tema gelap'} onClick={() => { const next = themeMode === 'dark' ? 'light' : 'dark'; window.reatozTheme?.set(next); setThemeMode(next); }}>
+                          <Sun className="icon-sun" size={18} aria-hidden="true" />
+                          <Moon className="icon-moon" size={18} aria-hidden="true" />
+                        </button>
           </div>
         </header>
         {!networkOnline && (
