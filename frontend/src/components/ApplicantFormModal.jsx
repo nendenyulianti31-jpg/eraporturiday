@@ -31,11 +31,11 @@ function InputField({ name, fields, values, update, invalidField = '', onInvalid
 function DocumentCard({ title, note, file, accept, checked, onFile, onChecked, hasCheckbox = true }) {
   const id = useId();
   return <div className="min-w-0 rounded-xl border border-line bg-slate-50/70 rz-spmb-document-card p-3.5 sm:p-4">
-    <div className="flex items-start gap-2.5"><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white rz-spmb-document-icon text-brand-700 shadow-sm"><FileText size={16} aria-hidden="true"/></span><div className="min-w-0 flex-1"><p className="text-xs font-bold text-ink">{title}</p><p className="mt-0.5 text-[11px] leading-4 text-muted">{note}</p></div>{file?.name && <CheckCircle2 size={16} aria-hidden="true" className="shrink-0 text-emerald-600"/>}</div>
-    {hasCheckbox && <label className="mt-3 flex min-h-9 cursor-pointer items-center gap-2.5 rounded-lg border border-line bg-white rz-spmb-document-check px-3 py-2 text-xs font-medium text-slate-700 rz-check-card"><input type="checkbox" checked={Boolean(checked)} onChange={e => onChecked(e.target.checked)} className="h-4 w-4 rounded border-line text-brand-600"/>Dokumen sudah diterima</label>}
+    <div className="flex items-start gap-2.5"><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white rz-spmb-document-icon text-brand-700 shadow-sm"><FileText size={16} aria-hidden="true"/></span><div className="min-w-0 flex-1"><p className="text-xs font-bold text-ink">{title}</p><p className="mt-0.5 text-xs leading-4 text-muted">{note}</p></div>{file?.name && <CheckCircle2 size={16} aria-hidden="true" className="shrink-0 text-emerald-600"/>}</div>
+    {hasCheckbox && <label className="mt-3 flex min-h-[44px] cursor-pointer items-center gap-2.5 rounded-lg border border-line bg-white rz-spmb-document-check px-3 py-2 text-xs font-medium text-slate-700 rz-check-card"><input type="checkbox" checked={Boolean(checked)} onChange={e => onChecked(e.target.checked)} className="h-4 w-4 rounded border-line text-brand-600"/>Dokumen sudah diterima</label>}
     <input id={id} type="file" accept={accept} className="sr-only" onChange={e => onFile(e.target.files?.[0] || null)}/>
-    <label htmlFor={id} className="mt-3 flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-slate-300 bg-white rz-spmb-document-upload px-3 py-2 text-xs font-semibold text-brand-700 hover:border-brand-400 hover:bg-brand-50/50"><Upload size={14} aria-hidden="true"/>{file?.name ? 'Ganti berkas' : 'Pilih berkas'}</label>
-    <p className={'mt-2 break-all text-[11px] leading-4 ' + (file?.name ? 'text-emerald-700' : 'text-muted')}>{file?.name || 'PDF, JPG, PNG, atau WebP · maksimal 500 KB'}</p>
+    <label htmlFor={id} className="mt-3 flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-slate-300 bg-white rz-spmb-document-upload px-3 py-2 text-xs font-semibold text-brand-700 hover:border-brand-400 hover:bg-brand-50/50"><Upload size={14} aria-hidden="true"/>{file?.name ? 'Ganti berkas' : 'Pilih berkas'}</label>
+    <p className={'mt-2 break-all text-xs leading-4 ' + (file?.name ? 'text-emerald-700' : 'text-muted')}>{file?.name || 'PDF, JPG, PNG, atau WebP · maksimal 500 KB'}</p>
   </div>;
 }
 
@@ -115,13 +115,13 @@ export default function ApplicantFormModal({ title, fields, record, onClose, onS
   return createPortal(<div className="modal-overlay" onMouseDown={e => { if (e.target === e.currentTarget && !saving) onClose(); }}>
     <form ref={panelRef} role="dialog" aria-modal="true" aria-busy={saving} aria-labelledby={titleId} aria-describedby={descriptionId} onSubmit={submit} className="modal-panel modal-panel-enter spmb-form-panel">
       <header className="spmb-form-header">
-        <div className="min-w-0"><span className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[.12em] text-brand-700"><GraduationCap size={13} aria-hidden="true"/> Penerimaan Murid Baru</span><h2 id={titleId} className="text-lg font-bold tracking-tight text-ink sm:text-xl">{title || 'Entri Siswa Baru SPMB'}</h2><p id={descriptionId} className="mt-1 text-xs leading-5 text-muted">Lengkapi biodata calon peserta didik dan berkas persyaratannya.</p></div>
+        <div className="min-w-0"><span className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-2.5 py-1 text-xs font-bold uppercase tracking-[.12em] text-brand-700"><GraduationCap size={13} aria-hidden="true"/> Penerimaan Murid Baru</span><h2 id={titleId} className="text-lg font-bold tracking-tight text-ink sm:text-xl">{title || 'Entri Siswa Baru SPMB'}</h2><p id={descriptionId} className="mt-1 text-xs leading-5 text-muted">Lengkapi biodata calon peserta didik dan berkas persyaratannya.</p></div>
         <button type="button" onClick={onClose} disabled={saving} aria-label="Tutup" className="icon-button shrink-0"><X size={18} aria-hidden="true"/></button>
       </header>
 
       <div className="spmb-form-content">
         <div className="mb-4 grid gap-3 rounded-2xl border border-brand-100 bg-brand-50/60 p-3.5 sm:grid-cols-[minmax(0,1fr)_minmax(220px,.55fr)] sm:items-center sm:px-4">
-          <div className="flex items-start gap-2.5"><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white text-brand-700"><CalendarDays size={16} aria-hidden="true"/></span><div><p className="text-xs font-bold text-ink">Informasi pendaftaran</p><p className="mt-0.5 text-[11px] leading-4 text-muted">Tanggal pendaftaran calon peserta didik.</p></div></div>
+          <div className="flex items-start gap-2.5"><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white text-brand-700"><CalendarDays size={16} aria-hidden="true"/></span><div><p className="text-xs font-bold text-ink">Informasi pendaftaran</p><p className="mt-0.5 text-xs leading-4 text-muted">Tanggal pendaftaran calon peserta didik.</p></div></div>
           <InputField name="date" fields={map} values={values} update={update} invalidField={invalidField} onInvalid={() => { setInvalidField('date'); setError('Lengkapi ' + map.date.label + ' terlebih dahulu.'); }}/>
         </div>
 
@@ -134,7 +134,7 @@ export default function ApplicantFormModal({ title, fields, record, onClose, onS
         {error && <p role="alert" className="alert alert--danger mt-4 rounded-xl border border-red-200 bg-red-50 px-3.5 py-3 text-xs leading-5 text-red-700">{error}</p>}
       </div>
 
-      <footer className="spmb-form-footer"><p className="hidden text-[11px] text-muted sm:block"><strong className="text-ink">*</strong> Wajib diisi</p><div className="flex gap-2"><button type="button" onClick={onClose} disabled={saving} className="button-secondary min-h-10">Batal</button><button type="submit" disabled={saving} className="button-primary min-h-10 min-w-36">{saving ? <><LoaderCircle size={15} className="animate-spin" aria-hidden="true"/><span>Menyimpan…</span></> : editing ? 'Simpan Perubahan' : submitLabel}</button></div></footer>
+      <footer className="spmb-form-footer"><p className="hidden text-xs text-muted sm:block"><strong className="text-ink">*</strong> Wajib diisi</p><div className="flex gap-2"><button type="button" onClick={onClose} disabled={saving} className="button-secondary min-h-[44px]">Batal</button><button type="submit" disabled={saving} className="button-primary min-h-[44px] min-w-36">{saving ? <><LoaderCircle size={15} className="animate-spin" aria-hidden="true"/><span>Menyimpan…</span></> : editing ? 'Simpan Perubahan' : submitLabel}</button></div></footer>
     </form>
   </div>, document.body);
 }
