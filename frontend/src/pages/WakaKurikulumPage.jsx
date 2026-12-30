@@ -118,15 +118,16 @@ export default function WakaKurikulumPage() {
   const [reportLoading, setReportLoading] = useState(false);
   const [reportError, setReportError] = useState('');
   const [day, setDay] = useState('Semua Hari');
-  const [scheduleFormOpen, setScheduleFormOpen] = useState(false);
   const [scheduleEditModal, setScheduleEditModal] = useState(null);
   const [scheduleEditingId, setScheduleEditingId] = useState(null);
-  const [scheduleForm, setScheduleForm] = useState({ day: 'Senin', start: '07:00', end: '08:30', assignmentId: '', room: '', type: 'Teori' });
+  const [pendingDeleteSchedule, setPendingDeleteSchedule] = useState(null);
+  const [scheduleError, setScheduleError] = useState('');
 
   const [classFilter, setClassFilter] = useState('Semua Kelas');
   const [loadQuery, setLoadQuery] = useState('');
   const [progressQuery, setProgressQuery] = useState('');
   const [notice, setNotice] = useState('');
+  const noticeTimerRef = useRef(null);
   const [calendarMonth, setCalendarMonth] = useState(() => new Date().toISOString().slice(0, 7));
   const [agendaForm, setAgendaForm] = useState({ date: new Date().toISOString().slice(0, 10), title: '', category: 'Rapat', description: '' });
   const staffQrSlot = Math.floor(staffQrNow / 15000);
@@ -146,6 +147,7 @@ export default function WakaKurikulumPage() {
     let active = true;
     async function loadSchedules() {
       setScheduleLoading(true);
+      setScheduleError('');
       try {
         const result = await api.listTeachingSchedules({}, token);
         if (!active) return;
@@ -157,7 +159,7 @@ export default function WakaKurikulumPage() {
           teacher: item.teacherName
         })));
       } catch (error) {
-        if (active) notify(error.message || 'Jadwal KBM gagal dimuat dari server.');
+        if (active) setScheduleError(error.message || 'Jadwal KBM gagal dimuat dari server.');
       } finally {
         if (active) setScheduleLoading(false);
       }
@@ -169,6 +171,7 @@ export default function WakaKurikulumPage() {
   useEffect(() => {
     let active = true;
     setReportLoading(true);
+    setReportError('');
     api.wakaKurReportProgress(token).then((result) => {
       if (active) setReportProgress(result.records || []);
     }).catch((error) => {
@@ -202,6 +205,13 @@ export default function WakaKurikulumPage() {
   const scheduleClassOptions = useMemo(() => [...new Set(
     scheduleAssignments.map((item) => String(item.className || '').trim()).filter(Boolean)
   )].sort((a, b) => a.localeCompare(b, 'id-ID', { numeric: true })), [scheduleAssignments]);
+  const upcomingAgenda = useMemo(() => {
+    const today = new Date();
+    const todayKey = [today.getFullYear(), String(today.getMonth() + 1).padStart(2, '0'), String(today.getDate()).padStart(2, '0')].join('-');
+    return agenda.filter((item) => /^\\d{4}-\\d{2}-\\d{2}$/.test(String(item.date || '')) && item.date >= todayKey)
+      .sort((a, b) => a.date.localeCompare(b.date))
+      .slice(0, 4);
+  }, [agenda]);
   const incompleteFinalizationCount = reportProgress.filter((item) =>
     item.subjectCount > 0 && Number(item.final || 0) < Number(item.subjectCount || 0)
   ).length;
@@ -225,15 +235,31 @@ export default function WakaKurikulumPage() {
     if (id) next.set('module', id);
     else next.delete('module');
     setSearchParams(next);
-    setDay('Semua Hari');
-    setClassFilter('Semua Kelas');
-    setNotice('');
   }
 
+  useEffect(() => {
+    setDay('Semua Hari');
+    setClassFilter('Semua Kelas');
+    setLoadQuery('');
+    setProgressQuery('');
+    setScheduleEditModal(null);
+    setScheduleEditingId(null);
+    setPendingDeleteSchedule(null);
+    setNotice('');
+  }, [activeModule]);
+
   function notify(message) {
+    if (noticeTimerRef.current) window.clearTimeout(noticeTimerRef.current);
     setNotice(message);
-    window.setTimeout(() => setNotice(''), 2800);
+    noticeTimerRef.current = window.setTimeout(() => {
+      setNotice('');
+      noticeTimerRef.current = null;
+    }, 2800);
   }
+
+  useEffect(() => () => {
+    if (noticeTimerRef.current) window.clearTimeout(noticeTimerRef.current);
+  }, []);
 
   async function startStaffQrSession() {
     if (staffQrSavingLock.current || staffQrSession) return;
@@ -300,18 +326,15 @@ export default function WakaKurikulumPage() {
       day: 'Senin', start: '07:00', end: '08:30',
       assignmentId: scheduleAssignments[0]?.assignmentId || '', room: '', type: 'Teori'
     };
+    const fields = SCHEDULE_EDIT_FIELDS.map((field) => field.name === 'assignmentId'
+      ? { ...field, options: scheduleAssignments.map((entry) => ({ value: entry.assignmentId, label: [entry.className, entry.subjectName, entry.teacherName].filter(Boolean).join(' · ') })) }
+      : field);
     setScheduleEditingId(item?.id || null);
-    setScheduleForm(record);
-    if (item) {
-      const fields = SCHEDULE_EDIT_FIELDS.map((field) => field.name === 'assignmentId'
-        ? { ...field, options: scheduleAssignments.map((entry) => ({ value: entry.assignmentId, label: [entry.className, entry.subjectName, entry.teacherName].filter(Boolean).join(' · ') })) }
-        : field);
-      setScheduleEditModal({ title: 'Edit Jadwal KBM & Bengkel', fields, record });
-      setScheduleFormOpen(false);
-    } else {
-      setScheduleEditModal(null);
-      setScheduleFormOpen(true);
-    }
+    setScheduleEditModal({
+      title: item ? 'Edit Jadwal KBM & Bengkel' : 'Tambah Jadwal KBM & Bengkel',
+      description: 'Pilih penugasan aktif. Bentrok guru, kelas, dan ruang diperiksa oleh server.',
+      fields, record, submitLabel: item ? 'Simpan Perubahan' : 'Simpan Jadwal'
+    });
   }
 
   async function saveScheduleValues(values, editingId = null) {
@@ -352,28 +375,27 @@ export default function WakaKurikulumPage() {
     }
   }
 
-  async function saveSchedule(event) {
-    event.preventDefault();
-    const error = await saveScheduleValues(scheduleForm, null);
-    if (error) notify(error);
-  }
-
   async function submitScheduleEdit(values) {
     const error = await saveScheduleValues(values, scheduleEditingId);
     if (error) throw new Error(error);
   }
 
-  async function deleteSchedule(item) {
-    if (scheduleDeletingLock.current) return;
+  function deleteSchedule(item) {
+    setPendingDeleteSchedule(item);
+  }
+
+  async function confirmDeleteSchedule() {
+    const item = pendingDeleteSchedule;
+    if (!item || scheduleDeletingLock.current) return;
     scheduleDeletingLock.current = true;
     setScheduleDeleting(true);
     try {
-      if (!window.confirm('Hapus jadwal ' + item.className + ' · ' + item.subject + '?')) return;
       await api.deleteTeachingSchedule(item.id, token);
       setSchedules((current) => current.filter((entry) => entry.id !== item.id));
+      setPendingDeleteSchedule(null);
       notify('Jadwal berhasil dihapus.');
     } catch (error) {
-      notify(error.message || 'Jadwal gagal dihapus.');
+      throw new Error(error.message || 'Jadwal gagal dihapus.');
     } finally {
       scheduleDeletingLock.current = false;
       setScheduleDeleting(false);
@@ -425,57 +447,46 @@ export default function WakaKurikulumPage() {
         </div>
       </section>
       <section className="rounded-xl border border-line bg-white p-4 shadow-sm">
-        <div className="mb-3 flex items-center justify-between gap-2"><div><h2 className="text-sm font-bold text-ink">Agenda akademik terdekat</h2><p className="mt-1 text-xs text-muted">Agenda dari sistem</p></div></div>
-        <div className="grid gap-2 sm:grid-cols-2">{agenda.slice(0,4).map((item) => <div key={item.id} className="flex items-start gap-3 rounded-xl border border-line p-3"><span className="flex h-10 w-10 shrink-0 flex-col items-center justify-center rounded-lg bg-brand-50 text-brand-700"><strong className="text-sm leading-4">{new Date(item.date + 'T00:00:00').getDate()}</strong><small className="text-xs uppercase">{new Intl.DateTimeFormat('id-ID',{month:'short'}).format(new Date(item.date+'T00:00:00'))}</small></span><span className="min-w-0"><strong className="block text-xs text-ink">{item.title}</strong><small className="mt-1 block text-xs text-muted">{item.category} · {dateLabel(item.date)}</small></span></div>)}</div>
+        <div className="mb-3 flex items-center justify-between gap-2"><div><h2 className="text-sm font-bold text-ink">Agenda akademik terdekat</h2><p className="mt-1 text-xs text-muted">Agenda mendatang dari sistem</p></div></div>
+        <div className="grid gap-2 sm:grid-cols-2">{upcomingAgenda.map((item) => <div key={item.id} className="flex items-start gap-3 rounded-xl border border-line p-3"><span className="flex h-10 w-10 shrink-0 flex-col items-center justify-center rounded-lg bg-brand-50 text-brand-700"><strong className="text-sm leading-4">{new Date(item.date + 'T00:00:00').getDate()}</strong><small className="text-xs uppercase">{new Intl.DateTimeFormat('id-ID',{month:'short'}).format(new Date(item.date+'T00:00:00'))}</small></span><span className="min-w-0"><strong className="block text-xs text-ink">{item.title}</strong><small className="mt-1 block text-xs text-muted">{item.category} · {dateLabel(item.date)}</small></span></div>)}{!upcomingAgenda.length && <Empty text="Belum ada agenda mendatang yang tercatat."/>}</div>
       </section>
     </div>;
   }
 
   function renderSchedule() {
-    return <div className="space-y-4">
-      <div><h2 className="text-base font-bold text-ink">Jadwal KBM & Bengkel</h2></div>
+    return <div className="waka-schedule-view space-y-4">
+      <div><h2 className="text-base font-bold text-ink">Jadwal KBM & Bengkel</h2><p className="mt-1 text-xs text-muted">Atur jadwal berdasarkan penugasan aktif untuk kelas, guru, dan lokasi pembelajaran.</p></div>
       <div className="rounded-xl border border-line bg-white p-4 shadow-sm">
-        <div className="mb-3 flex flex-col gap-2 sm:flex-row">
-          <select value={day} onChange={(event) => setDay(event.target.value)} className="field-control form-select min-h-10 sm:w-44">{DAYS.map((x) => <option key={x}>{x}</option>)}</select>
-          <select value={classFilter} onChange={(event) => setClassFilter(event.target.value)} className="field-control form-select min-h-10 sm:w-44"><option value="Semua Kelas">Semua Kelas</option>{scheduleClassOptions.map((className) => <option key={className} value={className}>{className}</option>)}</select>
-          <button type="button" onClick={() => exportCsv('jadwal-kbm.csv', filteredSchedule.map((item) => ({ ...scheduleView(item), start: timeLabel(item.start), end: timeLabel(item.end) }))) } className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button>
-          <button type="button" onClick={() => openScheduleForm()} className="button-primary min-h-10 gap-2" disabled={!scheduleAssignments.length}><Plus size={15}/>Tambah Jadwal</button>
+        <div className="waka-toolbar mb-3 flex flex-col gap-2 sm:flex-row">
+          <select aria-label="Filter hari jadwal" value={day} onChange={(event) => setDay(event.target.value)} className="field-control form-select min-h-11 sm:w-44">{DAYS.map((x) => <option key={x}>{x}</option>)}</select>
+          <select aria-label="Filter kelas jadwal" value={classFilter} onChange={(event) => setClassFilter(event.target.value)} className="field-control form-select min-h-11 sm:w-44"><option value="Semua Kelas">Semua Kelas</option>{scheduleClassOptions.map((className) => <option key={className} value={className}>{className}</option>)}</select>
+          <button type="button" onClick={() => exportCsv('jadwal-kbm.csv', filteredSchedule.map((item) => ({ ...scheduleView(item), start: timeLabel(item.start), end: timeLabel(item.end) }))) } className="button-secondary min-h-11 gap-2"><Download size={15}/>Ekspor CSV</button>
+          <button type="button" onClick={() => openScheduleForm()} className="button-primary min-h-11 gap-2" disabled={!scheduleAssignments.length || scheduleLoading}><Plus size={15}/>Tambah Jadwal</button>
         </div>
-        {scheduleFormOpen && <form onSubmit={saveSchedule} className="mb-4 rounded-xl border border-brand-200 bg-brand-50/30 p-4">
-          <div className="mb-3 flex items-center justify-between gap-2"><div><h3 className="text-sm font-bold text-ink">{scheduleEditingId ? 'Edit Jadwal KBM' : 'Tambah Jadwal KBM'}</h3><p className="mt-0.5 text-xs text-muted">Bentrok guru, kelas, dan ruang diperiksa otomatis.</p></div><button type="button" onClick={() => setScheduleFormOpen(false)} className="icon-button" aria-label="Tutup formulir"><X size={16}/></button></div>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <label className="block"><span className="mb-1 block text-xs font-semibold text-muted">Hari</span><select value={scheduleForm.day} onChange={(e) => setScheduleForm((v) => ({...v,day:e.target.value}))} className="field-control form-select min-h-10">{DAYS.filter((x) => x !== 'Semua Hari').map((x) => <option key={x}>{x}</option>)}</select></label>
-            <label className="block"><span className="mb-1 block text-xs font-semibold text-muted">Jam mulai</span><input type="time" required value={scheduleForm.start} onChange={(e) => setScheduleForm((v) => ({...v,start:e.target.value}))} className="field-control min-h-10"/></label>
-            <label className="block"><span className="mb-1 block text-xs font-semibold text-muted">Jam selesai</span><input type="time" required value={scheduleForm.end} onChange={(e) => setScheduleForm((v) => ({...v,end:e.target.value}))} className="field-control min-h-10"/></label>
-            <label className="block sm:col-span-2"><span className="mb-1 block text-xs font-semibold text-muted">Penugasan · kelas · mapel · guru</span><select required value={scheduleForm.assignmentId} onChange={(e) => setScheduleForm((v) => ({...v,assignmentId:e.target.value}))} className="field-control form-select min-h-10"><option value="">Pilih penugasan aktif</option>{scheduleAssignments.map((item) => <option key={item.assignmentId} value={item.assignmentId}>{[item.className,item.subjectName,item.teacherName].filter(Boolean).join(' · ')}</option>)}</select></label>
-            <label className="block"><span className="mb-1 block text-xs font-semibold text-muted">Ruang / Bengkel</span><input required value={scheduleForm.room} onChange={(e) => setScheduleForm((v) => ({...v,room:e.target.value}))} placeholder="Contoh: Lab RPL / Bengkel TKR" className="field-control min-h-10"/></label>
-            <label className="block"><span className="mb-1 block text-xs font-semibold text-muted">Jenis pembelajaran</span><select value={scheduleForm.type} onChange={(e) => setScheduleForm((v) => ({...v,type:e.target.value}))} className="field-control form-select min-h-10"><option>Teori</option><option>Praktik</option></select></label>
-          </div>
-          <div className="mt-3 flex flex-wrap justify-end gap-2"><button type="button" onClick={() => setScheduleFormOpen(false)} className="button-secondary min-h-10">Batal</button><button type="submit" className="button-primary min-h-10 gap-2" disabled={scheduleSaving}><CheckCircle2 size={15}/>{scheduleSaving ? 'Menyimpan…' : 'Simpan Jadwal'}</button></div>
-        </form>}
-        {scheduleLoading ? <div className="py-10 text-center text-sm text-muted">Memuat jadwal dari sistem…</div> : !scheduleAssignments.length ? <Empty text="Belum ada penugasan guru aktif pada tahun ajaran dan semester ini. Lengkapi Penugasan Guru terlebih dahulu."/> : <div className="overflow-x-auto"><table className="w-full min-w-[790px] text-left text-sm"><thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500"><tr>{['Hari / Waktu', 'Kelas', 'Mata Pelajaran', 'Guru', 'Lokasi', 'Jenis', 'Aksi'].map((x) => <th key={x} className="px-4 py-3">{x}</th>)}</tr></thead><tbody className="divide-y divide-line">{filteredSchedule.map((rawItem) => { const item = scheduleView(rawItem); return <tr key={item.id}><td className="px-4 py-3 whitespace-nowrap"><strong className="block text-xs text-ink">{item.day}</strong><span className="text-xs text-muted">{timeLabel(item.start)}–{timeLabel(item.end)}</span></td><td className="px-4 py-3 font-semibold text-ink">{item.className}</td><td className="px-4 py-3">{item.subject}</td><td className="px-4 py-3">{item.teacher}</td><td className="px-4 py-3">{item.room}</td><td className="px-4 py-3"><span className="rounded-full bg-slate-100 px-2 py-1 text-xs">{item.type}</span></td><td className="px-4 py-3"><div className="flex gap-1"><button type="button" onClick={() => openScheduleForm(item)} className="icon-button" aria-label="Edit jadwal"><Pencil size={15}/></button><button type="button" onClick={() => deleteSchedule(item)} disabled={scheduleDeleting} aria-busy={scheduleDeleting} className="icon-button text-rose-700 disabled:cursor-not-allowed disabled:opacity-50" aria-label="Hapus jadwal"><Trash2 size={15}/></button></div></td></tr>; })}</tbody></table>{!filteredSchedule.length && <Empty/>}</div>}
+
+        {scheduleLoading ? <TableSkeleton columns={7}/> : !scheduleAssignments.length ? <Empty text="Belum ada penugasan guru aktif pada tahun ajaran dan semester ini. Lengkapi Penugasan Guru terlebih dahulu."/> : <div className="waka-table-region" role="region" aria-label="Tabel jadwal KBM dan bengkel" tabIndex={0}><table className="waka-data-table w-full min-w-[790px] text-left text-sm"><thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-muted"><tr>{['Hari / Waktu', 'Kelas', 'Mata Pelajaran', 'Guru', 'Lokasi', 'Jenis', 'Aksi'].map((x) => <th key={x} scope="col" className="px-4 py-3">{x}</th>)}</tr></thead><tbody className="divide-y divide-line">{filteredSchedule.map((rawItem) => { const item = scheduleView(rawItem); return <tr key={item.id}><td className="px-4 py-3 whitespace-nowrap"><strong className="block text-xs text-ink">{item.day}</strong><span className="text-xs text-muted">{timeLabel(item.start)}–{timeLabel(item.end)}</span></td><td className="px-4 py-3 font-semibold text-ink">{item.className}</td><td className="px-4 py-3">{item.subject}</td><td className="px-4 py-3">{item.teacher}</td><td className="px-4 py-3">{item.room}</td><td className="px-4 py-3"><span className="rounded-full bg-slate-100 px-2 py-1 text-xs">{item.type}</span></td><td className="px-4 py-3"><div className="flex gap-1"><button type="button" onClick={() => openScheduleForm(item)} className="icon-button" aria-label="Edit jadwal"><Pencil size={15}/></button><button type="button" onClick={() => deleteSchedule(item)} disabled={scheduleDeleting} aria-busy={scheduleDeleting} className="icon-button text-rose-700 disabled:cursor-not-allowed disabled:opacity-50" aria-label="Hapus jadwal"><Trash2 size={15}/></button></div></td></tr>; })}</tbody></table>{!filteredSchedule.length && <Empty/>}</div>}
       </div>
     </div>;
   }
 
   function renderTeacherLoad() {
-    return <div className="space-y-4">
+    return <div className="waka-teacher-load-view space-y-4">
       <div><h2 className="text-base font-bold text-ink">Pembagian Jam Mengajar</h2><p className="mt-1 text-xs text-muted">Ringkasan jam yang sudah tercantum pada Jadwal KBM aktif. Penugasan dasarnya berasal dari sistem.</p></div>
       <div className="overflow-hidden rounded-xl border border-line bg-white shadow-sm">
         <div className="flex flex-col gap-2 border-b border-line p-4 sm:flex-row sm:items-center sm:justify-between">
-          <label className="relative min-w-0 flex-1"><Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/><input value={loadQuery} onChange={(event) => setLoadQuery(event.target.value)} className="field-control min-h-10 pl-9" placeholder="Cari nama guru, mapel, atau kelas..."/></label>
-          <button type="button" onClick={() => exportCsv('pembagian-jam-mengajar.csv', filteredLoads)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button>
+          <label className="relative min-w-0 flex-1"><span className="sr-only">Cari nama guru, mapel, atau kelas</span><Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/><input type="search" aria-label="Cari nama guru, mapel, atau kelas" value={loadQuery} onChange={(event) => setLoadQuery(event.target.value)} className="field-control min-h-11 pl-9" placeholder="Cari nama guru, mapel, atau kelas..."/></label>
+          <button type="button" onClick={() => exportCsv('pembagian-jam-mengajar.csv', filteredLoads)} className="button-secondary min-h-11 gap-2"><Download size={15}/>Ekspor CSV</button>
         </div>
-        {scheduleLoading ? <Empty text="Memuat penugasan dan jadwal dari sistem…"/> : <div className="overflow-x-auto"><table className="w-full min-w-[760px] text-left text-sm"><thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500"><tr>{['Nama guru','Mata pelajaran','Program','Kelas','JP terjadwal','Status'].map((x)=><th key={x} className="px-4 py-3">{x}</th>)}</tr></thead><tbody className="divide-y divide-line">{filteredLoads.map((item)=><tr key={item.id}><td className="px-4 py-3 font-semibold text-ink">{item.teacher}</td><td className="px-4 py-3">{item.subject}</td><td className="px-4 py-3">{item.major}</td><td className="px-4 py-3 text-xs">{item.classes}</td><td className="px-4 py-3 font-bold tabular-nums">{item.jp} JP</td><td className="px-4 py-3"><Status value={item.status}/></td></tr>)}</tbody></table>{!filteredLoads.length&&<Empty text="Belum ada jadwal yang terhubung dengan penugasan aktif."/>}</div>}
+        {scheduleLoading ? <TableSkeleton columns={6}/> : <div className="waka-table-region" role="region" aria-label="Tabel pembagian jam mengajar" tabIndex={0}><table className="waka-data-table w-full min-w-[760px] text-left text-sm"><thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-muted"><tr>{['Nama guru','Mata pelajaran','Program','Kelas','JP terjadwal','Status'].map((x)=><th key={x} scope="col" className="px-4 py-3">{x}</th>)}</tr></thead><tbody className="divide-y divide-line">{filteredLoads.map((item)=><tr key={item.id}><td className="px-4 py-3 font-semibold text-ink">{item.teacher}</td><td className="px-4 py-3">{item.subject}</td><td className="px-4 py-3">{item.major}</td><td className="px-4 py-3 text-xs">{item.classes}</td><td className="px-4 py-3 font-bold tabular-nums">{item.jp} JP</td><td className="px-4 py-3"><Status value={item.status}/></td></tr>)}</tbody></table>{!filteredLoads.length&&<Empty text="Belum ada jadwal yang terhubung dengan penugasan aktif."/>}</div>}
       </div>
     </div>;
   }
 
   function renderRapor() {
-    return <div className="space-y-4">
+    return <div className="waka-report-view space-y-4">
       <div><h2 className="text-base font-bold text-ink">Monitoring e-Rapor</h2><p className="mt-1 text-xs text-muted">Pantau jumlah mapel yang sudah input, masih draft, dan sudah final per kelas.</p></div>
       <div className="rounded-xl border border-line bg-white p-4 shadow-sm">
-        <div className="mb-3 flex flex-col gap-2 sm:flex-row"><label className="relative min-w-0 flex-1"><Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/><input value={progressQuery} onChange={(event) => setProgressQuery(event.target.value)} className="field-control min-h-10 pl-9" placeholder="Cari kelas atau guru..."/></label><button type="button" onClick={() => exportCsv('monitoring-erapor.csv', filteredProgress)} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button></div>
+        <div className="mb-3 flex flex-col gap-2 sm:flex-row"><label className="relative min-w-0 flex-1"><Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/><input type="search" aria-label="Cari kelas atau guru" value={progressQuery} onChange={(event) => setProgressQuery(event.target.value)} className="field-control min-h-11 pl-9" placeholder="Cari kelas atau guru..."/></label><button type="button" onClick={() => exportCsv('monitoring-erapor.csv', filteredProgress)} className="button-secondary min-h-11 gap-2"><Download size={15}/>Ekspor CSV</button></div>
         <div className="space-y-3">{reportLoading ? <Empty text="Memuat progres e-Rapor dari sistem…"/> : filteredProgress.map((item) => { const percent = item.subjectCount ? Math.round(item.final / item.subjectCount * 100) : 0; return <div key={item.id} className="rounded-xl border border-line p-3"><div className="flex flex-wrap items-center justify-between gap-2"><div><strong className="text-sm text-ink">{item.className}</strong><p className="mt-0.5 text-xs text-muted">Wali kelas: {item.teacher || 'Belum ditetapkan'} · Pembaruan {dateLabel(item.lastUpdate)}</p></div><strong className="text-sm tabular-nums text-ink">{percent}% final</strong></div><div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-brand-600" style={{width:percent+'%'}}/></div><div className="mt-2 flex flex-wrap gap-2 text-xs text-muted"><span>{item.input}/{item.subjectCount} mapel mulai diinput</span><span>·</span><span>{item.draft} draft</span><span>·</span><span>{item.final} final</span></div></div>; })}{!reportLoading && !filteredProgress.length && <Empty text={reportError || 'Belum ada data penilaian pada periode aktif.'}/>}</div>
       </div>
     </div>;
@@ -566,10 +577,10 @@ export default function WakaKurikulumPage() {
     </div>;
   }
 
-  return <div className="mx-auto w-full max-w-7xl space-y-5">
-    <header><h1 className="text-xl font-bold tracking-tight text-ink">{selected?.title || 'Ringkasan Kurikulum'}</h1></header>
+  return <div className="rz-waka-kurikulum-page mx-auto w-full max-w-7xl space-y-5">
+    <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><h1 className="text-xl font-bold tracking-tight text-ink">{selected?.title || 'Ringkasan Kurikulum'}</h1>{selected && <button type="button" onClick={() => openModule('')} className="button-secondary min-h-11 gap-2 self-start"><ChevronRight size={15} className="rotate-180"/>Kembali ke Ringkasan</button>}</header>
     {notice && <div role="status" className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"><CheckCircle2 size={16}/>{notice}</div>}
-    {[agendaError,attendanceConfigError,reportError].filter(Boolean).length>0&&<div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800">{[agendaError,attendanceConfigError,reportError].filter(Boolean).join(' · ')}</div>}
+    {[agendaError,attendanceConfigError,reportError,scheduleError].filter(Boolean).length>0&&<div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800">{[agendaError,attendanceConfigError,reportError,scheduleError].filter(Boolean).join(' · ')}</div>}
     {!selected ? renderDashboard() : <section>{activeModule === 'jadwal' && renderSchedule()}{activeModule === 'beban' && renderTeacherLoad()}{activeModule === 'erapor' && renderRapor()}{activeModule === 'kalender' && renderCalendar()}{activeModule === 'presensi' && renderStaffQr()}{activeModule === 'aturan' && renderAttendanceRules()}</section>}
     {scheduleEditModal && <Modal
       key={'schedule-edit-' + scheduleEditingId}
@@ -579,7 +590,18 @@ export default function WakaKurikulumPage() {
       record={scheduleEditModal.record}
       onClose={() => { setScheduleEditModal(null); setScheduleEditingId(null); }}
       onSubmit={submitScheduleEdit}
-      submitLabel="Simpan Perubahan"
+      submitLabel={scheduleEditModal.submitLabel}
+      busy={scheduleSaving}
+    />}
+    {pendingDeleteSchedule && <Modal
+      title="Hapus jadwal KBM?"
+      description={`Jadwal ${pendingDeleteSchedule.className || '—'} · ${pendingDeleteSchedule.subject || '—'} pada ${pendingDeleteSchedule.day} akan dihapus. Tindakan ini tidak dapat dibatalkan.`}
+      fields={[]}
+      record={{}}
+      onClose={() => setPendingDeleteSchedule(null)}
+      onSubmit={confirmDeleteSchedule}
+      submitLabel="Hapus Jadwal"
+      busy={scheduleDeleting}
     />}
 
   </div>;
