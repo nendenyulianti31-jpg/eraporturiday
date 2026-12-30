@@ -3560,13 +3560,15 @@ function issuePresensiQrToken_(data, user) {
     throw apiError_('SESSION_NOT_FOUND', 'Sesi QR tidak ditemukan, masa berlaku tidak valid, atau sudah berakhir.');
   }
   const roles = normalizeRoleList_(user && user.roles);
+  const target = String(session.target || '').trim().toUpperCase();
   const canManageAll = roles.indexOf('ADMIN') !== -1 || roles.indexOf('WAKA_KURIKULUM') !== -1;
   const isCreator = Boolean(user && user.userId) &&
     String(session.createdBy || '').trim() === String(user.userId).trim();
-  if (!canManageAll && !isCreator) {
-    throw apiError_('FORBIDDEN', 'Token QR hanya dapat diterbitkan oleh pembuat sesi atau Waka Kurikulum.');
+  const isAssignedPiketTeacher = target === 'SISWA' && !canManageAll &&
+    hasActivePiketAssignment_(user && user.username, user && user.userId, new Date());
+  if (!canManageAll && !isCreator && !isAssignedPiketTeacher) {
+    throw apiError_('FORBIDDEN', 'Token QR hanya dapat diterbitkan oleh Waka Kurikulum, pembuat sesi, atau Guru Piket yang sedang bertugas.');
   }
-  const target = String(session.target || '').trim().toUpperCase();
   if (['SISWA', 'GURU', 'MAPEL'].indexOf(target) === -1) {
     throw apiError_('FORBIDDEN', 'Jenis sesi ini tidak mendukung QR sekolah yang ditandatangani.');
   }
@@ -4478,12 +4480,11 @@ function isActiveStudentPiketSessionAllowed_(record, user) {
     Number(record.expiresAt || 0) > Date.now();
   const isSchoolQrTarget = ['SISWA', 'GURU'].indexOf(target) !== -1;
   if (!isActiveSession || !isSchoolQrTarget) return false;
-  // Admin dan Waka Kurikulum mengelola kedua QR sekolah; Guru Piket hanya
-  // melihat sesi QR siswa miliknya sendiri selama jadwal piket masih aktif.
+  // Admin dan Waka Kurikulum mengelola kedua QR sekolah. Guru Piket aktif
+  // dapat melihat QR siswa yang dibuat Waka atau petugas lain yang ditugaskan.
   if (roles.indexOf('ADMIN') !== -1 || roles.indexOf('WAKA_KURIKULUM') !== -1) return true;
   if (target !== 'SISWA') return false;
-  return String(record.createdBy || '') === String(user && user.userId || '') &&
-    hasActivePiketAssignment_(user && user.username, user && user.userId, new Date());
+  return hasActivePiketAssignment_(user && user.username, user && user.userId, new Date());
 }
 
 function getAttendanceOwnerScope_(user, roles) {
