@@ -798,7 +798,7 @@ export default function AppShell() {
                           title={item.label}
                           aria-label={item.label}
                           aria-current={active ? "page" : undefined}
-                          className={"mx-auto flex h-11 w-11 items-center justify-center rounded-xl border transition-all " + (active ? "border-[#D8E4FF] bg-[#EFF4FF] text-[#14325C] shadow-sm" : "border-transparent text-slate-600 hover:bg-slate-100 hover:text-ink")}
+                          className="siakad-sidebar-icon-link mx-auto flex h-11 w-11 items-center justify-center rounded-xl transition-all"
                         >
                           <Icon size={19} strokeWidth={1.8}/>
                         </Link>
@@ -820,7 +820,7 @@ export default function AppShell() {
                   const active = ((location.pathname === "/preview-presensi" && item.id === "presensiOnline") || (location.pathname.startsWith("/admin") && (adminSection === item.id || (item.id === "usersStudents" && adminSection === "users" && routeParams.get("account") === "students"))) || (location.pathname === "/operator-dapodik" && item.id === "operatorDapodik") || (location.pathname === "/tu" && item.id === "previewTU") || (location.pathname === "/bendahara" && item.id === "previewBendahara") || (location.pathname === "/kepala-sekolah" && item.id === "previewKepalaSekolah") || (location.pathname === "/waka-kurikulum" && item.id === "previewWakaKurikulum") || (location.pathname === "/waka-kesiswaan" && item.id === "previewWakaKesiswaan") || (location.pathname === "/waka-humastri" && item.id === "previewWakaHumastri") || (location.pathname === "/guru-bk" && item.id === "previewGuruBK") || (location.pathname === "/preview-siswa" && item.id === "previewSiswa"));
                   return (
                     <Link key={item.id} to={adminMenuPath(item.id)} viewTransition onClick={() => setMobileOpen(false)} aria-current={active ? "page" : undefined}
-                      className={"nav-link flex min-h-11 items-center gap-3 rounded-xl border px-3 py-2.5 text-sm font-medium transition-all " + (active ? "border-[#D8E4FF] bg-[#EFF4FF] text-[#14325C] shadow-sm" : "border-transparent text-slate-600 hover:bg-slate-100 hover:text-ink")}>
+                      className="nav-link siakad-sidebar-link flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all">
                       <Icon size={17} strokeWidth={1.8}/>
                       <span className="min-w-0 flex-1 truncate whitespace-nowrap leading-5">{item.label}</span>
                     </Link>
@@ -863,7 +863,7 @@ export default function AppShell() {
                               onClick={() => setMobileOpen(false)}
                               aria-current={active ? "page" : undefined}
                               tabIndex={expanded ? 0 : -1}
-                              className={"nav-link group flex min-h-11 items-center gap-3 rounded-xl border px-3 py-2.5 text-sm font-medium transition-all " + (active ? "border-[#D8E4FF] bg-[#EFF4FF] text-[#14325C] shadow-sm" : "border-transparent text-slate-600 hover:bg-slate-100 hover:text-ink")}
+                              className="nav-link siakad-sidebar-link group flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all"
                             >
                               <Icon size={17} strokeWidth={1.8}/>
                               <span className="min-w-0 flex-1 truncate whitespace-nowrap leading-5">{item.label}</span>
@@ -890,7 +890,7 @@ export default function AppShell() {
                       return (
                         <Link key={item.to} to={item.to} viewTransition onClick={() => setMobileOpen(false)}
                           title={item.label} aria-label={item.label} aria-current={active ? "page" : undefined}
-                          className={"mx-auto flex h-11 w-11 items-center justify-center rounded-xl border transition-all " + (active ? "border-[#D8E4FF] bg-[#EFF4FF] text-[#14325C] shadow-sm" : "border-transparent text-slate-600 hover:bg-slate-100 hover:text-ink")}>
+                          className="siakad-sidebar-icon-link mx-auto flex h-11 w-11 items-center justify-center rounded-xl transition-all">
                           <Icon size={19} strokeWidth={1.8}/>
                         </Link>
                       );
@@ -915,7 +915,7 @@ export default function AppShell() {
                   const active = location.pathname === path && (query ? location.search === "?" + query : !location.search);
                   return (
                     <Link key={item.to} to={item.to} viewTransition onClick={() => setMobileOpen(false)} aria-current={active ? "page" : undefined}
-                      className={"nav-link flex min-h-11 items-center gap-3 rounded-xl border px-3 py-2.5 text-sm font-medium transition-all " + (active ? "border-[#D8E4FF] bg-[#EFF4FF] text-[#14325C] shadow-sm" : "border-transparent text-slate-600 hover:bg-slate-100 hover:text-ink")}>
+                      className="nav-link siakad-sidebar-link flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all">
                       <Icon size={17} strokeWidth={1.8}/>
                       <span className="min-w-0 flex-1 truncate whitespace-nowrap leading-5">{item.label}</span>
                     </Link>
@@ -945,7 +945,7 @@ export default function AppShell() {
                           return (
                             <Link key={item.to} to={item.to} viewTransition onClick={() => setMobileOpen(false)}
                               aria-current={active ? "page" : undefined} tabIndex={expanded ? 0 : -1}
-                              className={"nav-link group flex min-h-11 items-center gap-3 rounded-xl border px-3 py-2.5 text-sm font-medium transition-all " + (active ? "border-[#D8E4FF] bg-[#EFF4FF] text-[#14325C] shadow-sm" : "border-transparent text-slate-600 hover:bg-slate-100 hover:text-ink")}>
+                              className="nav-link siakad-sidebar-link group flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all">
                               <Icon size={17} strokeWidth={1.8}/>
                               <span className="min-w-0 flex-1 truncate whitespace-nowrap leading-5">{item.label}</span>
                             </Link>
