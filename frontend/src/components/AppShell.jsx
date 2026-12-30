@@ -36,18 +36,7 @@ const iconMap = {
   ],
   KEPALA_TU: [
     { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
-    { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint },
-    { to: '/kepala-tu?module=monitoring', label: 'Monitoring Pekerjaan TU', icon: ClipboardList },
-    { to: '/kepala-tu?module=persetujuan', label: 'Persetujuan Administrasi', icon: ShieldCheck },
-    { to: '/kepala-tu?module=master', label: 'Data Master Siswa & PTK', icon: Users },
-    { to: '/kepala-tu?module=mutasi', label: 'Mutasi Siswa', icon: ArrowLeftRight },
-    { to: '/kepala-tu?module=surat', label: 'Surat Menyurat & Disposisi', icon: FilePenLine },
-    { to: '/kepala-tu?module=arsip', label: 'Kepegawaian & Arsip', icon: Archive },
-    { to: '/kepala-tu?module=inventaris', label: 'Inventaris & Sarpras', icon: BriefcaseBusiness },
-    { to: '/kepala-tu?module=ruangan', label: 'Peminjaman Ruangan', icon: Building2 },
-    { to: '/kepala-tu?module=ppdb', label: 'PPDB / SPMB', icon: GraduationCap },
-    { to: '/kepala-tu?module=laporan', label: 'Laporan Administrasi', icon: FileText },
-    { to: '/presensi-monitoring', label: 'Riwayat Audit Presensi', icon: ClipboardCheck }
+    { to: '/kepala-tu?module=surat', label: 'Surat Menyurat', icon: FilePenLine }
   ],
   STAF_TU: [
     { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
