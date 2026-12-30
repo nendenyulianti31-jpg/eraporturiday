@@ -63,6 +63,7 @@ export default function StudentAttendanceQrPage() {
     Number(item.expiresAt || 0) > now
   ).sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
   const session = activeSessions[0] || null;
+  const canEndSession = Boolean(session) && (canManage || String(session.createdBy || '') === String(user?.userId || ''));
   const slot = Math.floor(now / QR_ROTATION_MS);
   const qrValue = useMemo(() => session && qrToken &&
     String(qrToken.sessionId) === String(session.sessionId || session.id)
@@ -281,7 +282,7 @@ export default function StudentAttendanceQrPage() {
         <label className="mt-4 block"><span className="form-label">Jenis presensi</span><select value={action} onChange={(event) => setAction(event.target.value)} className="field-control form-select" disabled={Boolean(session) || saving}><option value="MASUK">Masuk</option><option value="PULANG">Pulang</option></select></label>
         <div className="mt-4 flex flex-wrap gap-2">
           <button type="button" onClick={startQr} disabled={Boolean(session) || saving} className="button-primary inline-flex min-h-10 items-center gap-2 disabled:opacity-50"><QrCode size={15}/>Tampilkan QR dinamis</button>
-          <button type="button" onClick={() => { endQr(); }} disabled={!session || saving} className="button-secondary min-h-10 disabled:opacity-50">Akhiri sesi</button>
+          <button type="button" onClick={() => { endQr(); }} disabled={!canEndSession || saving} className="button-secondary min-h-10 disabled:opacity-50">Akhiri sesi</button>
         </div>
         <div className="mt-4 flex min-h-[300px] flex-col items-center justify-center rounded-xl bg-canvas p-4 text-center">
           {session ? <>
