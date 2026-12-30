@@ -2476,3 +2476,127 @@ html[data-bs-theme="dark"] .rz-waka-kurikulum-page .waka-qr-code {
 .rz-waka-kurikulum-page .waka-report-view .waka-skeleton-line {
   height: 66px;
 }
+
+/* Waka Kesiswaan: readable tables, touch-sized actions and consistent dark theme. */
+.rz-waka-kesiswaan-page .kesiswaan-table-region {
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-gutter: stable;
+  border-block: 1px solid var(--bs-border-color);
+  border-radius: 8px;
+}
+.rz-waka-kesiswaan-page .kesiswaan-table-region:focus-visible {
+  outline: 2px solid var(--rz-highlight, #E8A317);
+  outline-offset: 2px;
+}
+.rz-waka-kesiswaan-page .kesiswaan-data-table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.rz-waka-kesiswaan-page .kesiswaan-data-table thead th {
+  color: var(--bs-secondary-color);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.rz-waka-kesiswaan-page .kesiswaan-data-table tbody td {
+  font-size: 14px;
+  line-height: 1.45;
+  vertical-align: middle;
+}
+.rz-waka-kesiswaan-page .kesiswaan-data-table tbody td :is(.text-xs, .text-sm) {
+  font-size: 14px !important;
+  line-height: 1.4;
+}
+.rz-waka-kesiswaan-page .kesiswaan-data-table tbody td > button {
+  min-height: 44px;
+}
+.rz-waka-kesiswaan-page .kesiswaan-toolbar .field-control {
+  min-height: 44px;
+}
+.rz-waka-kesiswaan-page .kesiswaan-module-view :is(button, input, select, textarea):focus-visible,
+.rz-waka-kesiswaan-page :is(button, input, select, textarea):focus-visible {
+  outline: 2px solid var(--rz-highlight, #E8A317);
+  outline-offset: 2px;
+}
+.rz-waka-kesiswaan-page .kesiswaan-table-loading {
+  overflow: hidden;
+}
+.rz-waka-kesiswaan-page .kesiswaan-skeleton-row {
+  display: block;
+  height: 38px;
+  border-radius: 7px;
+  background: linear-gradient(90deg, var(--rz-surface-muted) 20%, var(--rz-surface) 50%, var(--rz-surface-muted) 80%);
+  background-size: 220% 100%;
+  animation: kesiswaan-skeleton-shimmer 1.35s ease-in-out infinite;
+}
+@keyframes kesiswaan-skeleton-shimmer {
+  0% { background-position: 100% 0; }
+  100% { background-position: -120% 0; }
+}
+.rz-waka-kesiswaan-page .kesiswaan-toolbar .field-control,
+.rz-waka-kesiswaan-page .kesiswaan-module-view > div > button,
+.rz-waka-kesiswaan-page .kesiswaan-module-view > div > div > button {
+  min-height: 44px;
+}
+.rz-waka-kesiswaan-page .kesiswaan-module-view .button-primary,
+.rz-waka-kesiswaan-page .kesiswaan-module-view .button-secondary {
+  justify-content: center;
+}
+html[data-bs-theme="dark"] .rz-waka-kesiswaan-page :is(.bg-white, .rounded-xl.bg-white) {
+  background-color: var(--rz-surface) !important;
+  color: var(--bs-body-color);
+}
+html[data-bs-theme="dark"] .rz-waka-kesiswaan-page :is(.border-line, .border-slate-100, .border-slate-200, .border-slate-300, .divide-line > *) {
+  border-color: var(--bs-border-color) !important;
+}
+html[data-bs-theme="dark"] .rz-waka-kesiswaan-page :is(.text-ink, .text-slate-900, .text-slate-800, .text-slate-700, .text-slate-600) {
+  color: var(--bs-body-color) !important;
+}
+html[data-bs-theme="dark"] .rz-waka-kesiswaan-page :is(.text-muted, .text-slate-500, .text-slate-400) {
+  color: var(--bs-secondary-color) !important;
+}
+html[data-bs-theme="dark"] .rz-waka-kesiswaan-page :is(.bg-slate-50, .bg-slate-50\/70, .bg-slate-50\/90, .bg-slate-100) {
+  background-color: var(--rz-surface-muted) !important;
+}
+html[data-bs-theme="dark"] .rz-waka-kesiswaan-page :is(.bg-amber-50, .bg-yellow-50) {
+  background: #49391D !important;
+  color: #F4D28A !important;
+}
+html[data-bs-theme="dark"] .rz-waka-kesiswaan-page .bg-emerald-50 {
+  background: #173B35 !important;
+  color: #A8E3D1 !important;
+}
+html[data-bs-theme="dark"] .rz-waka-kesiswaan-page .bg-rose-50 {
+  background: #45252D !important;
+  color: #F4C5CE !important;
+}
+html[data-bs-theme="dark"] .rz-waka-kesiswaan-page :is(.text-emerald-700, .text-emerald-800) {
+  color: #A8E3D1 !important;
+}
+html[data-bs-theme="dark"] .rz-waka-kesiswaan-page .text-rose-700 {
+  color: #F4C5CE !important;
+}
+@media (max-width: 640px) {
+  .rz-waka-kesiswaan-page .kesiswaan-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .rz-waka-kesiswaan-page .kesiswaan-toolbar label,
+  .rz-waka-kesiswaan-page .kesiswaan-toolbar select,
+  .rz-waka-kesiswaan-page .kesiswaan-toolbar button {
+    width: 100%;
+  }
+  .rz-waka-kesiswaan-page .kesiswaan-toolbar .field-control {
+    min-height: 44px;
+    font-size: 16px;
+  }
+  .rz-waka-kesiswaan-page .kesiswaan-data-table tbody td {
+    white-space: normal;
+  }
+  .rz-waka-kesiswaan-page .kesiswaan-data-table tbody td:first-child {
+    white-space: nowrap;
+  }
+}
