@@ -4475,11 +4475,25 @@ function validateAdminPresensiQrSession_(record, existing, user, roleLabel) {
 
 function isActiveStudentPiketSessionAllowed_(record, user) {
   const roles = normalizeRoleList_(user && user.roles);
-  const target = String(record.target || '').toUpperCase();
+  const target = String(record.target || '').trim().toUpperCase();
   const isActiveSession = String(record.status || '').toUpperCase() === 'AKTIF' &&
     Number(record.expiresAt || 0) > Date.now();
-  const isSchoolQrTarget = ['SISWA', 'GURU'].indexOf(target) !== -1;
-  if (!isActiveSession || !isSchoolQrTarget) return false;
+  if (!isActiveSession) return false;
+
+  // Sesi MAPEL bukan QR sekolah umum: hanya pembuat sesi yang boleh
+  // memulihkan/menampilkan sesi pembelajaran miliknya setelah memuat ulang.
+  if (target === 'MAPEL') {
+    const creatorId = String(record.createdBy || '').trim();
+    const currentUserId = String(user && user.userId || '').trim();
+    const eligibleLessonRoles = [
+      'GURU_MAPEL', 'WALI_KELAS', 'GURU_BK', 'KAPROG',
+      'WAKA_KURIKULUM', 'WAKA_KESISWAAN', 'WAKASEK_HUBIN'
+    ];
+    return Boolean(creatorId && currentUserId && creatorId === currentUserId) &&
+      eligibleLessonRoles.some(function (role) { return roles.indexOf(role) !== -1; });
+  }
+
+  if (['SISWA', 'GURU'].indexOf(target) === -1) return false;
   // Admin dan Waka Kurikulum mengelola kedua QR sekolah. Guru Piket aktif
   // dapat melihat QR siswa yang dibuat Waka atau petugas lain yang ditugaskan.
   if (roles.indexOf('ADMIN') !== -1 || roles.indexOf('WAKA_KURIKULUM') !== -1) return true;
