@@ -315,7 +315,7 @@ export default function AttendanceMonitoringPage() {
           <label className="relative min-w-0 flex-1"><Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/><input value={query} onChange={(event)=>setQuery(event.target.value)} className="field-control min-h-10 pl-9" placeholder="Cari nama, NIS, kelas, atau status..."/></label>
           <button type="button" onClick={handleExport} className="button-secondary min-h-10 gap-2"><Download size={15}/>Ekspor CSV</button>
         </div>
-        <div className="overflow-x-auto"><table className="w-full min-w-[820px] text-left text-xs">
+        <div className="overflow-x-auto"><table className="w-full min-w-[820px] text-left text-sm">
           <thead className="bg-slate-50 text-xs font-bold uppercase tracking-wide text-slate-500"><tr>{['Waktu','Nama','NIS / Username','Kelas','Jenis','Aksi','Status','Metode'].map((item)=><th key={item} className="px-3 py-3">{item}</th>)}</tr></thead>
           <tbody className="divide-y divide-line">{filteredEvents.map((item)=><tr key={item.id}>
             <td className="whitespace-nowrap px-3 py-3 tabular-nums">{fmtTime(item.at || item.timestamp)}</td>
@@ -330,7 +330,7 @@ export default function AttendanceMonitoringPage() {
           {!filteredEvents.length && <tr><td colSpan="8" className="px-4 py-10 text-center text-xs text-muted">Belum ada presensi tercatat pada tanggal ini di sistem.</td></tr>}</tbody>
         </table></div>
       </div>
-      {classCounts.length>0 && <div className="rounded-xl border border-line bg-white p-4 shadow-sm"><h2 className="text-sm font-bold text-ink">Rekap siswa per kelas</h2><div className="mt-3 overflow-x-auto"><table className="w-full min-w-[620px] text-left text-xs"><thead className="bg-slate-50 text-xs uppercase text-muted"><tr>{['Kelas','Hadir','Terlambat','Izin','Sakit','Alpa'].map((x)=><th key={x} className="px-3 py-2">{x}</th>)}</tr></thead><tbody className="divide-y divide-line">{classCounts.map((item)=><tr key={item.className}><td className="px-3 py-3 font-semibold text-ink">{item.className}</td><td className="px-3 py-3">{item.hadir}</td><td className="px-3 py-3">{item.terlambat}</td><td className="px-3 py-3">{item.izin}</td><td className="px-3 py-3">{item.sakit}</td><td className="px-3 py-3">{item.alpa}</td></tr>)}</tbody></table></div></div>}
+      {classCounts.length>0 && <div className="rounded-xl border border-line bg-white p-4 shadow-sm"><h2 className="text-sm font-bold text-ink">Rekap siswa per kelas</h2><div className="mt-3 overflow-x-auto"><table className="w-full min-w-[620px] text-left text-sm"><thead className="bg-slate-50 text-xs uppercase text-muted"><tr>{['Kelas','Hadir','Terlambat','Izin','Sakit','Alpa'].map((x)=><th key={x} className="px-3 py-2">{x}</th>)}</tr></thead><tbody className="divide-y divide-line">{classCounts.map((item)=><tr key={item.className}><td className="px-3 py-3 font-semibold text-ink">{item.className}</td><td className="px-3 py-3">{item.hadir}</td><td className="px-3 py-3">{item.terlambat}</td><td className="px-3 py-3">{item.izin}</td><td className="px-3 py-3">{item.sakit}</td><td className="px-3 py-3">{item.alpa}</td></tr>)}</tbody></table></div></div>}
     </div>}
 
     {section==='pengajuan' && showRequests && <div className="rounded-xl border border-line bg-white p-4 shadow-sm">
