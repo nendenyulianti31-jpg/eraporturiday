@@ -86,6 +86,15 @@ function Empty({ text = 'Tidak ada data yang sesuai.' }) {
   return <div className="px-5 py-12 text-center text-sm text-muted">{text}</div>;
 }
 
+function TableSkeleton({ columns = 6, rows = 4 }) {
+  return <div className="waka-table-skeleton space-y-3 p-3" role="status" aria-label="Memuat data tabel">
+    <span className="sr-only">Memuat data tabel…</span>
+    {Array.from({ length: rows }, (_, row) => <div key={row} className="grid gap-3" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
+      {Array.from({ length: columns }, (_, column) => <span key={column} className="waka-skeleton-line" />)}
+    </div>)}
+  </div>;
+}
+
 export default function WakaKurikulumPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const activeModule = searchParams.get('module') || '';
@@ -208,7 +217,7 @@ export default function WakaKurikulumPage() {
   const upcomingAgenda = useMemo(() => {
     const today = new Date();
     const todayKey = [today.getFullYear(), String(today.getMonth() + 1).padStart(2, '0'), String(today.getDate()).padStart(2, '0')].join('-');
-    return agenda.filter((item) => /^\\d{4}-\\d{2}-\\d{2}$/.test(String(item.date || '')) && item.date >= todayKey)
+    return agenda.filter((item) => /^\d{4}-\d{2}-\d{2}$/.test(String(item.date || '')) && item.date >= todayKey)
       .sort((a, b) => a.date.localeCompare(b.date))
       .slice(0, 4);
   }, [agenda]);
