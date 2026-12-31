@@ -150,9 +150,6 @@ const adminMenuGroups = [
   { label: 'Ringkasan', items: [
     { id: 'overview', label: 'Ringkasan', icon: LayoutDashboard }
   ] },
-  { label: 'Presensi Online', items: [
-    { id: 'presensiOnline', label: 'Presensi Online', icon: Fingerprint }
-  ] },
   { label: 'Administrasi', items: [
     { id: 'Jurusan', label: 'Jurusan', icon: GraduationCap },
     { id: 'Kelas', label: 'Kelas & Wali', icon: School },
