@@ -863,9 +863,8 @@ export default function AppShell() {
                       onClick={() => toggleAdminGroup(group.label)}
                       className={"siakad-tree-folder " + (groupActive ? "is-active" : "")}
                     >
-                      <span className="siakad-tree-folder-icon"><FolderOpen size={15}/></span>
+                      <span className="siakad-tree-folder-icon">{expanded ? <FolderOpen size={15}/> : <Folder size={15}/>}</span>
                       <span className="min-w-0 flex-1 truncate text-left">{group.label}</span>
-                      <span className="siakad-tree-folder-count">{group.items.length}</span>
                       <ChevronDown size={14} className={"siakad-tree-folder-caret " + (expanded ? "is-open" : "")}/>
                     </button>
                     <div id={groupId} aria-hidden={!expanded} className={"admin-nav-collapse " + (expanded ? "is-open" : "")}>
@@ -946,9 +945,8 @@ export default function AppShell() {
                     <button type="button" aria-expanded={expanded} aria-controls={groupId}
                       onClick={() => toggleStaffGroup(group.label)}
                       className={"siakad-tree-folder " + (groupActive ? "is-active" : "")}>
-                      <span className="siakad-tree-folder-icon"><FolderOpen size={15}/></span>
+                      <span className="siakad-tree-folder-icon">{expanded ? <FolderOpen size={15}/> : <Folder size={15}/>}</span>
                       <span className="min-w-0 flex-1 truncate text-left">{group.label}</span>
-                      <span className="siakad-tree-folder-count">{group.items.length}</span>
                       <ChevronDown size={14} className={"siakad-tree-folder-caret " + (expanded ? "is-open" : "")}/>
                     </button>
                     <div id={groupId} aria-hidden={!expanded} className={"admin-nav-collapse " + (expanded ? "is-open" : "")}>
