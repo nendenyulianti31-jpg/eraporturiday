@@ -1115,7 +1115,7 @@ export default function AdminPage() {
 
   if (loading) {
     return (
-      <div className="space-y-5" role="status" aria-label="Memuat data administrasi">
+      <div className="admin-page space-y-5" role="status" aria-label="Memuat data administrasi">
         <div><div className="skeleton-shimmer h-3 w-36 rounded" /><div className="skeleton-shimmer mt-3 h-6 w-56 rounded" /></div>
         <div data-motion-stagger className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {[0, 1, 2, 3].map((item) => <div key={item} className="rounded-lg border border-line bg-white p-4"><div className="skeleton-shimmer h-3 w-2/3 rounded" /><div className="skeleton-shimmer mt-4 h-8 w-1/3 rounded" /><div className="skeleton-shimmer mt-3 h-3 w-4/5 rounded" /></div>)}
@@ -1130,7 +1130,7 @@ export default function AdminPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="admin-page space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div><h1 className="text-xl font-semibold tracking-tight text-ink">{titleForSection}</h1></div>
         <button type="button" onClick={() => refreshAll()} disabled={refreshing} title={refreshing ? 'Pembaruan sedang berlangsung' : 'Muat ulang data administrasi'} className="button-secondary inline-flex items-center justify-center gap-2 self-start sm:self-auto"><RefreshCw size={15} className={refreshing ? 'animate-spin' : ''} />Perbarui data</button>
