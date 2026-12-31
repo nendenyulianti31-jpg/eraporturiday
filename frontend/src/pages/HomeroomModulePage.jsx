@@ -527,15 +527,23 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
           <section className="overflow-hidden rounded-xl border border-line bg-white shadow-card">
             <div className="flex flex-col gap-2 border-b border-line p-4 sm:flex-row sm:items-center sm:justify-between">
               <div><h2 className="text-sm font-semibold text-ink">Tabel ekstrakurikuler siswa</h2><p className="mt-1 text-xs text-muted">Setiap kegiatan memiliki baris tersendiri. Baris kosong tersedia untuk menambahkan kegiatan baru.</p></div>
-              <div className="relative w-full sm:max-w-xs"><Search size={15} className="pointer-events-none absolute left-3 top-3.5 text-slate-400"/><input className="field-control pl-9" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Cari nama siswa atau NIS…"/></div>
+              <div className="relative w-full sm:max-w-xs"><Search size={15} className="pointer-events-none absolute left-3 top-3.5 text-slate-400"/><input type="search" aria-label="Cari nama siswa atau NIS" className="field-control pl-9" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Cari nama siswa atau NIS…"/></div>
             </div>
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto" role="region" aria-label="Tabel ekstrakurikuler siswa" tabIndex={0}>
               <table className="w-full min-w-[1120px] border-collapse text-left text-sm">
                 <thead className="bg-slate-50 text-muted"><tr><th className="px-3 py-3 text-center font-semibold">No.</th><th className="px-3 py-3 font-semibold">Nama siswa</th><th className="min-w-[180px] px-3 py-3 font-semibold">Nama kegiatan</th><th className="min-w-[180px] px-3 py-3 font-semibold">Predikat / pencapaian</th><th className="min-w-[300px] px-3 py-3 font-semibold">Keterangan</th><th className="px-3 py-3 text-right font-semibold">Aksi</th></tr></thead>
                 <tbody>
                   {filteredStudents.flatMap((student, studentIndex) => {
                     const id = String(student.studentId);
                     const report = tableReports[id];
+                    if (!report && tableReportErrors[id]) return <tr key={id + '|load-error'} className="border-t border-line">
+                      <td colSpan={6} className="px-4 py-4">
+                        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                          <div className="min-w-0"><p className="text-sm font-semibold text-ink">{student.fullName} · Data belum termuat</p><p className="mt-1 text-xs text-muted">{tableReportErrors[id]}</p></div>
+                          <button type="button" className="button-secondary min-h-[44px] shrink-0 gap-2" disabled={Boolean(retryingReportIds[id])} onClick={() => retryStudentReport(id)}><Search size={14}/>{retryingReportIds[id] ? 'Memuat ulang…' : 'Coba muat ulang'}</button>
+                        </div>
+                      </td>
+                    </tr>;
                     const records = report?.extracurriculars || [];
                     const rowItems = [...records.map((item) => ({ item, rowKey: String(item.extracurricularId), isNew: false })), { item: null, rowKey: 'new:' + id, isNew: true }];
                     return rowItems.map(({ item, rowKey, isNew }, rowIndex) => {
