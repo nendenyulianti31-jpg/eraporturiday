@@ -224,7 +224,7 @@ test('every production caller passes the Guru Piket userId before the timestamp'
       !line.startsWith('function ')
     );
 
-  assert.equal(callLines.length, 3);
+  assert.equal(callLines.length, 4);
   assert.ok(callLines.some((line) =>
     line.includes('hasActivePiketAssignment_(creator.username, creator.userId, new Date())')
   ));
@@ -233,6 +233,9 @@ test('every production caller passes the Guru Piket userId before the timestamp'
   ));
   assert.ok(callLines.some((line) =>
     line.includes('hasActivePiketAssignment_(user && user.username, user && user.userId, new Date())')
+  ));
+  assert.ok(callLines.some((line) =>
+    line.includes('hasActivePiketAssignment_(assignedUsername, user.userId, new Date())')
   ));
 });
 
@@ -290,14 +293,14 @@ test('subject QR attendance keeps its verified class and subject session scope',
   );
 });
 
-test('assigned Guru Piket sees only their own active QR session; Admin and Waka Kurikulum can see all', () => {
+test('assigned Guru Piket can see active student QR sessions; only Admin and Waka can see staff QR sessions', () => {
   const isVisible = new Function(
     'normalizeRoleList_', 'hasActivePiketAssignment_',
     extractFunction('isActiveStudentPiketSessionAllowed_') +
       '; return isActiveStudentPiketSessionAllowed_;'
   )(
     (value) => Array.isArray(value) ? value : JSON.parse(value || '[]'),
-    () => true
+    (username, userId) => username === 'guru.piket' && userId === 'teacher-17'
   );
 
   const now = Date.now();
@@ -315,7 +318,12 @@ test('assigned Guru Piket sees only their own active QR session; Admin and Waka 
   };
 
   assert.equal(isVisible(ownSession, assignedTeacher), true);
-  assert.equal(isVisible(otherSession, assignedTeacher), false);
+  assert.equal(isVisible(otherSession, assignedTeacher), true, 'an assigned Guru Piket may reload an active student QR session created by another authorized operator');
+  assert.equal(isVisible(otherSession, {
+    userId: 'teacher-22',
+    username: 'guru.lain',
+    roles: ['GURU_MAPEL']
+  }), false, 'a teacher without active piket assignment must not see student QR sessions');
   assert.equal(isVisible(otherSession, {
     userId: 'admin-1',
     username: 'admin',
