@@ -110,6 +110,8 @@ export default function HomeroomPrintPage() {
   useEffect(() => {
     const requestId = ++classRequestRef.current;
     reportRequestRef.current += 1;
+    setLoadingStudentId('');
+    setPreparingClass(false);
     if (!classId || !term?.academicYear || !term?.semester) {
       setStudents([]);
       setCompleteness(null);
