@@ -2787,3 +2787,28 @@ html[data-bs-theme="dark"] .rz-homeroom-attendance .text-rose-700 { color: #F4C5
   .rz-homeroom-attendance .homeroom-attendance-data-table tbody td:nth-child(3) { white-space: nowrap; }
   .rz-homeroom-attendance .homeroom-attendance-data-table input[type="number"] { font-size: 16px; }
 }
+
+
+/* Sidebar navigation: flat menu surfaces, no rectangular outlines. */
+.siakad-reference-sidebar .sidebar-scroll-area nav a,
+.siakad-reference-mobile-drawer .sidebar-scroll-area nav a {
+  border: 0 !important;
+  outline: 0;
+  box-shadow: none;
+}
+.siakad-reference-sidebar .sidebar-scroll-area nav a[aria-current="page"],
+.siakad-reference-mobile-drawer .sidebar-scroll-area nav a[aria-current="page"] {
+  border: 0 !important;
+  background: var(--rz-soft) !important;
+  box-shadow: inset 3px 0 0 var(--rz-highlight) !important;
+}
+.siakad-reference-sidebar .sidebar-scroll-area nav a:hover:not([aria-current="page"]),
+.siakad-reference-mobile-drawer .sidebar-scroll-area nav a:hover:not([aria-current="page"]) {
+  border: 0 !important;
+  box-shadow: none !important;
+}
+.siakad-reference-sidebar .sidebar-scroll-area nav a:focus-visible,
+.siakad-reference-mobile-drawer .sidebar-scroll-area nav a:focus-visible {
+  outline: 2px solid var(--rz-highlight) !important;
+  outline-offset: 2px;
+}
