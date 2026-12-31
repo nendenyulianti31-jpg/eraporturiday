@@ -123,7 +123,7 @@ export default function TeacherAttendanceJournalPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-4 pb-8">
+    <div className="teacher-attendance-journal mx-auto w-full max-w-7xl space-y-4 pb-8">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold tracking-tight text-ink sm:text-[22px]">Administrasi Guru Harian</h1>
@@ -168,7 +168,7 @@ export default function TeacherAttendanceJournalPage() {
       </section>
 
       <div className="flex gap-1 rounded-xl border border-line bg-slate-100 p-1" role="tablist" aria-label="Administrasi guru harian">
-        <button type="button" role="tab" aria-selected={activeTab === 'attendance'} onClick={() => setActiveTab('attendance')} className={'flex min-h-10 flex-1 items-center justify-center gap-2 rounded-lg px-3 text-xs font-semibold transition sm:text-sm ' + (activeTab === 'attendance' ? 'bg-white text-brand-800 shadow-sm' : 'text-slate-500 hover:text-ink')}>
+        <button type="button" role="tab" aria-selected={activeTab === 'attendance'} onClick={() => setActiveTab('attendance')} className={'flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-lg px-3 text-xs font-semibold transition sm:text-sm ' + (activeTab === 'attendance' ? 'bg-white text-brand-800 shadow-sm' : 'text-slate-500 hover:text-ink')}>
           <Users size={15}/> Presensi
         </button>
         <button type="button" role="tab" aria-selected={activeTab === 'journal'} onClick={() => setActiveTab('journal')} className={'flex min-h-10 flex-1 items-center justify-center gap-2 rounded-lg px-3 text-xs font-semibold transition sm:text-sm ' + (activeTab === 'journal' ? 'bg-white text-brand-800 shadow-sm' : 'text-slate-500 hover:text-ink')}>
