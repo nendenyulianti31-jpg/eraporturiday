@@ -60,7 +60,7 @@ function MetricCard({ icon: Icon, label, value, tone = 'blue' }) {
   );
 }
 
-const ROLE_SUMMARY_METAconst ROLE_SUMMARY_META = {
+const ROLE_SUMMARY_META = {
   STAF_TU: { label: 'Statistik Tata Usaha' },
   BENDAHARA: { label: 'Statistik Keuangan' },
   KEPALA_SEKOLAH: { label: 'Statistik Eksekutif' },
@@ -103,7 +103,7 @@ function buildTeacherStats(subjects, assignments) {
   };
 }
 
-export default function OverviewPage()export default function OverviewPage() {
+export default function OverviewPage() {
   const { token, user } = useAuth();
   const pageRef = useRef(null);
   const rawRoles = Array.isArray(user?.roles) ? user.roles : [];
@@ -363,7 +363,7 @@ export default function OverviewPage()export default function OverviewPage() {
     ...roleSummaryGroups
   ];
 
-  const followUps =  const followUps = [
+  const followUps = [
     ...(isTeacher && teacherPending > 0 ? [{
       key: 'teacher',
       label: 'Penilaian belum FINAL',
