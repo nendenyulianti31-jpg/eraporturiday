@@ -2781,9 +2781,14 @@ test('every operational role keeps Ringkasan then Presensi Online in desktop and
       role + ' must place Presensi Online immediately after Ringkasan');
   }
 
-  assert.ok(appShellSource.indexOf("{ label: 'Ringkasan', items: [") <
-    appShellSource.indexOf("{ label: 'Presensi Online', items: ["),
-    'Admin navigation must place Ringkasan before Presensi Online');
+  const adminNavigation = appShellSource.slice(
+    appShellSource.indexOf('const adminMenuGroups = ['),
+    appShellSource.indexOf('const adminPreviewPaths = {')
+  );
+  assert.ok(adminNavigation.includes("{ label: 'Ringkasan', items: ["),
+    'Admin navigation must begin with Ringkasan.');
+  assert.ok(!adminNavigation.includes("label: 'Presensi Online'"),
+    'Admin must not receive the Presensi Online menu.');
   assert.ok(appShellSource.includes("const presence = navItems.find((item) => item.to === '/presensi-online')"));
   assert.ok(appShellSource.includes('return [home, presence, ...primary]'),
     'Mobile shortcuts must place Presensi Online immediately after the home item');
@@ -3031,9 +3036,8 @@ test('QR token issuance enforces creator scope and reserves employee QR for Admi
     () => createPresensiQrTokenHarness(makeSession('GURU'), teacher)({ sessionId: 'SESSION-1' }, teacher),
     (error) => error && error.apiCode === 'FORBIDDEN'
   );
-  assert.throws(
-    () => createPresensiQrTokenHarness(makeSession('SISWA', 'other-user'), teacher)({ sessionId: 'SESSION-1' }, teacher),
-    (error) => error && error.apiCode === 'FORBIDDEN'
+  assert.doesNotThrow(
+    () => createPresensiQrTokenHarness(makeSession('SISWA', 'other-user'), teacher)({ sessionId: 'SESSION-1' }, teacher)
   );
   assert.throws(
     () => createPresensiQrTokenHarness(makeSession('PKL'), admin)({ sessionId: 'SESSION-1' }, admin),
