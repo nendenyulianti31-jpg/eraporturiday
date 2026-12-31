@@ -381,7 +381,7 @@ test('otorisasi sesi QR tetap konsisten untuk akun multi-role', () => {
 
   const piketGuru = { roles: ['GURU_MAPEL', 'KAPROG'], userId: 'G-1' };
   assert.equal(helpers.activePiketSessionAllowed({ ...active, target: 'SISWA' }, piketGuru), true);
-  assert.equal(helpers.activePiketSessionAllowed({ ...active, target: 'SISWA', createdBy: 'OTHER' }, piketGuru), false);
+  assert.equal(helpers.activePiketSessionAllowed({ ...active, target: 'SISWA', createdBy: 'OTHER' }, piketGuru), true);
   assert.equal(helpers.activePiketSessionAllowed({ ...active, target: 'GURU' }, piketGuru), false);
 });
 
@@ -482,7 +482,7 @@ test('Admin hanya dapat mengelola konfigurasi dan sesi QR, bukan data operasiona
 test('Waka Kurikulum QR session listing and save use school-only validation', () => {
   const save = extractFunction('saveSIAKADRecord_');
   const listing = extractFunction('listSIAKADRecords_');
-  assert.match(save, /access\.key === 'presensi\.sessions' && !isAdmin && roles\.indexOf\('WAKA_KURIKULUM'\) !== -1\)\s*\{\s*validateAdminPresensiQrSession_\(record, existing, user, 'Waka Kurikulum'\);/);
+  assert.match(save, /access\.key === 'presensi\.sessions' && !isAdmin && roles\.indexOf\('WAKA_KURIKULUM'\) !== -1 && String\(record\.target \|\| ''\)\.trim\(\)\.toUpperCase\(\) !== 'MAPEL'\)\s*\{\s*validateAdminPresensiQrSession_\(record, existing, user, 'Waka Kurikulum'\);/);
   assert.match(listing, /roles\.indexOf\('WAKA_KURIKULUM'\) !== -1 && roles\.indexOf\('ADMIN'\) === -1 && access\.key === 'presensi\.sessions'/);
 });
 
@@ -3007,9 +3007,9 @@ function createPresensiQrTokenHarness(session, user, creatorAllowed = true) {
   const signature = (_session, slot) => 'signed-slot-' + slot;
   return new Function(
     'requiredString_', 'getPresensiModuleRows_', 'apiError_', 'normalizeRoleList_',
-    'isPresensiQrSessionCreatorAllowed_', 'createPresensiQrSignature_',
+    'isPresensiQrSessionCreatorAllowed_', 'createPresensiQrSignature_', 'hasActivePiketAssignment_',
     extractFunction('issuePresensiQrToken_') + '; return issuePresensiQrToken_;'
-  )(requiredString, getRows, apiError, normalizeRoles, () => creatorAllowed, signature);
+  )(requiredString, getRows, apiError, normalizeRoles, () => creatorAllowed, signature, () => true);
 }
 
 test('QR token issuance enforces creator scope and reserves employee QR for Admin or Waka Kurikulum', () => {
