@@ -100,7 +100,7 @@ export default function AcademicCalendarMini() {
           <div className="flex shrink-0 items-center gap-1">
             <button type="button" onClick={() => changeWeek(-1)} className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100" aria-label="Minggu sebelumnya"><ChevronLeft size={16} aria-hidden="true"/></button>
             <button type="button" onClick={goToday} className="min-h-[44px] rounded-md px-2 py-1.5 text-xs font-semibold text-brand-700 hover:bg-brand-50">Hari ini</button>
-            <button type="button" onClick={() => changeWeek(1)} className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100" aria-label="Minggu berikutnya"><ChevronRight size={16} aria-hidden="true"/></button>
+            <button type="button" onClick={() => changeWeek(1)} className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100" aria-label="Minggu berikutnya"><ChevronRight size={16} aria-hidden="true"/></button>
           </div>
         </div>
 
@@ -114,11 +114,11 @@ export default function AcademicCalendarMini() {
               <button key={key} type="button" onClick={() => setSelectedDate(date)} aria-pressed={isSelected}
                 aria-label={dateLabel(date) + (hasEvents ? ', ada agenda' : '')}
                 className={'relative flex min-h-[44px] min-w-0 flex-col items-center justify-center gap-1 rounded-xl py-2 transition ' +
-                  (isSelected ? 'bg-[#14325C] text-white shadow-sm ' : 'bg-slate-50 text-slate-600 hover:bg-slate-100 ') +
-                  (isToday && !isSelected ? 'ring-1 ring-inset ring-[#E8A317]' : '')}>
+                  (isSelected ? 'bg-brand-600 text-white shadow-sm ' : 'bg-slate-50 text-slate-600 hover:bg-slate-100 ') +
+                  (isToday && !isSelected ? 'ring-1 ring-inset ring-accent-500' : '')}>
                 <span className={'text-xs font-medium ' + (isSelected ? 'text-white/75' : 'text-slate-400')}>{WEEKDAYS[date.getDay()]}</span>
                 <span className="text-xs font-semibold tabular-nums">{date.getDate()}</span>
-                {hasEvents && <span className={'absolute bottom-1 h-1 w-1 rounded-full ' + (isSelected ? 'bg-white' : 'bg-[#E8A317]')}/>}
+                {hasEvents && <span className={'absolute bottom-1 h-1 w-1 rounded-full ' + (isSelected ? 'bg-white' : 'bg-accent-500')}/>}
               </button>
             );
           })}
@@ -157,7 +157,7 @@ export default function AcademicCalendarMini() {
             <div className="space-y-2">
               {upcomingEvents.slice(0, 3).map((event) => (
                 <article key={event.id} className="flex min-w-0 items-start gap-2">
-                  <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-[#E8A317]"/>
+                  <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-accent-500"/>
                   <div className="min-w-0 flex-1">
                     <p className="text-xs font-semibold leading-4 text-ink">{event.title}</p>
                     <p className="mt-0.5 text-xs text-muted">{eventDateLabel(event)}</p>
@@ -194,10 +194,10 @@ export default function AcademicCalendarMini() {
                 <button key={key} type="button" onClick={() => setSelectedDate(date)} aria-pressed={isSelected}
                   aria-label={dateLabel(date) + (hasEvents ? ', ada agenda' : '')}
                   className={'relative mx-auto flex h-[26px] w-[26px] flex-col items-center justify-center rounded-md text-xs tabular-nums transition ' +
-                    (isSelected ? 'bg-[#14325C] font-semibold text-white shadow-sm ' : inMonth ? 'text-slate-700 hover:bg-slate-100 ' : 'text-slate-300 hover:bg-slate-50 ') +
-                    (isToday && !isSelected ? 'ring-1 ring-inset ring-[#E8A317] ' : '')}>
+                    (isSelected ? 'bg-brand-600 font-semibold text-white shadow-sm ' : inMonth ? 'text-slate-700 hover:bg-slate-100 ' : 'text-slate-300 hover:bg-slate-50 ') +
+                    (isToday && !isSelected ? 'ring-1 ring-inset ring-accent-500 ' : '')}>
                   <span className="leading-none">{date.getDate()}</span>
-                  {hasEvents && <span className={'absolute bottom-[2px] h-1 w-1 rounded-full ' + (isSelected ? 'bg-white/90' : 'bg-[#E8A317]')}/>}
+                  {hasEvents && <span className={'absolute bottom-[2px] h-1 w-1 rounded-full ' + (isSelected ? 'bg-white/90' : 'bg-accent-500')}/>}
                 </button>
               );
             })}
@@ -237,7 +237,7 @@ export default function AcademicCalendarMini() {
               <div className="space-y-2">
                 {upcomingEvents.map((event) => (
                   <article key={event.id} className="flex min-w-0 items-start gap-2">
-                    <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-[#E8A317]"/>
+                    <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-accent-500"/>
                     <div className="min-w-0 flex-1">
                       <p className="text-xs font-semibold leading-4 text-ink">{event.title}</p>
                       <p className="mt-0.5 text-xs text-muted">{eventDateLabel(event)}</p>
