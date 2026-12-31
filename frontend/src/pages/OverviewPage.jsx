@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { gsap } from 'gsap';
 import {
   Activity, Award, BarChart3, BookOpen, BriefcaseBusiness, CalendarDays, CheckCircle2, ClipboardList,
-  FileText, GraduationCap, Handshake, Printer, RefreshCw, TrendingDown, TrendingUp, Users, Wallet, ArrowUpRight
+  FileText, GraduationCap, Handshake, RefreshCw, Users, Wallet, ArrowUpRight
 } from 'lucide-react';
 import { api } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
@@ -82,7 +82,7 @@ function moneyCompact(value) {
   }).format(Number(value || 0));
 }
 
-function buildTeacherStats(subjects, assignments) {
+function buildTeacherStats(subjects) {
   const entries = subjects.flatMap(({ assignment, students }) =>
     students.map(({ student, grade }) => ({ assignment, student, grade }))
   );
@@ -94,9 +94,7 @@ function buildTeacherStats(subjects, assignments) {
 
   return {
     entries,
-    assignments: assignments.length,
     uniqueStudents: new Set(entries.map((item) => item.student?.studentId).filter(Boolean)).size,
-    finalCount: finals.length,
     draftCount: entries.filter((item) => item.grade?.status === 'DRAFT').length,
     missingCount: Math.max(0, entries.length - enteredCount),
     average: scores.length ? scores.reduce((sum, score) => sum + score, 0) / scores.length : null
@@ -224,7 +222,7 @@ export default function OverviewPage() {
   }, [token, roles.join('|')]);
 
   const teacherStats = useMemo(
-    () => buildTeacherStats(teacherSubjects, teacherAssignments),
+    () => buildTeacherStats(teacherSubjects),
     [teacherSubjects, teacherAssignments]
   );
   const homeroom = homeroomData?.summary || null;
@@ -416,7 +414,7 @@ export default function OverviewPage() {
             <div className="space-y-3">
               {dashboardMetricGroups.map((group) => (
                 <section key={group.role} data-dashboard-enter className="space-y-2">
-                  {dashboardMetricGroups.length > 1 && (
+                  {(dashboardMetricGroups.length > 1 || group.scopeLabel) && (
                     <div className="flex min-w-0 flex-wrap items-center justify-between gap-1.5">
                       <h2 className="text-xs font-semibold text-ink">{group.label.replace('Statistik ', '')}</h2>
                       {group.scopeLabel && <p className="text-[11px] text-muted">{group.scopeLabel}</p>}
@@ -434,9 +432,8 @@ export default function OverviewPage() {
 
           {followUps.length > 0 && (
             <section data-dashboard-enter className="rounded-xl border border-line bg-white px-3 py-3">
-              <div className="mb-3 flex items-center justify-between gap-3">
+              <div className="mb-2">
                 <h2 className="text-xs font-semibold text-ink">Tindak lanjut</h2>
-                
               </div>
               <div className="divide-y divide-line">
                 {followUps.map((item) => (
