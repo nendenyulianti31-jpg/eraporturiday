@@ -86,7 +86,7 @@ function CompletionDonut({ finalized = 0, drafts = 0, missing = 0, total = 0, pe
     <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-center">
       <div className="relative h-36 w-36 shrink-0" role="img" aria-label={`Kelengkapan nilai ${percent} persen`}>
         <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90">
-          <circle cx="50" cy="50" r="38" fill="none" stroke="#EEF1F5" strokeWidth="10"/>
+          <circle cx="50" cy="50" r="38" fill="none" stroke="var(--rz-surface-muted)" strokeWidth="10"/>
           {total > 0 && segments.map((segment) => {
             const portion = Math.max(0, segment.value / total * circumference);
             const currentOffset = offset;
@@ -129,7 +129,7 @@ function AdminBarList({ items, emptyLabel = 'Belum ada data distribusi.' }) {
             <strong className="shrink-0 tabular-nums text-ink">{Number(item.value).toLocaleString('id-ID')}</strong>
           </div>
           <div className="h-2 overflow-hidden rounded-full bg-slate-100">
-            <div className="h-full rounded-full bg-[#2A5CE6] transition-[width] duration-500" style={{ width: `${Math.max(0, Math.min(100, Number(item.value) / maximum * 100))}%` }}/>
+            <div className="h-full rounded-full bg-brand-600 transition-[width] duration-500" style={{ width: `${Math.max(0, Math.min(100, Number(item.value) / maximum * 100))}%` }}/>
           </div>
         </div>
       ))}
