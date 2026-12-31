@@ -3332,3 +3332,170 @@ html[data-bs-theme="dark"][data-palette] .siakad-reference-topbar .text-slate-30
   }
   .siakad-tree-folder { min-height: 40px; }
 }
+
+
+/* ============================================================
+   Global dark-mode consistency layer
+   Keep legacy Tailwind neutral utilities mapped to Reatoz tokens
+   across every role page, including pages without local overrides.
+   ============================================================ */
+html[data-bs-theme="dark"][data-palette] .siakad-reference-main {
+  color: var(--bs-body-color);
+  color-scheme: dark;
+}
+html[data-bs-theme="dark"][data-palette] .siakad-reference-main :is(.bg-white, .rounded-lg.bg-white, .rounded-xl.bg-white, .rounded-2xl.bg-white, .rounded-3xl.bg-white) {
+  background-color: var(--rz-surface) !important;
+}
+html[data-bs-theme="dark"][data-palette] .siakad-reference-main :is(.bg-canvas, .bg-slate-50, .bg-slate-100, .bg-gray-50, .bg-gray-100, .bg-zinc-50, .bg-neutral-50) {
+  background-color: var(--rz-surface-muted) !important;
+}
+html[data-bs-theme="dark"][data-palette] .siakad-reference-main :is([class~="bg-slate-50/70"], [class~="bg-slate-50/90"], [class~="bg-gray-50/70"], [class~="bg-white/70"]) {
+  background-color: color-mix(in srgb, var(--rz-surface-muted) 94%, transparent) !important;
+}
+html[data-bs-theme="dark"][data-palette] .siakad-reference-main :is(.text-ink, .text-gray-900, .text-gray-800, .text-gray-700, .text-zinc-900, .text-zinc-800, .text-neutral-900, .text-neutral-800, .text-slate-900, .text-slate-800, .text-slate-700) {
+  color: var(--bs-body-color) !important;
+}
+html[data-bs-theme="dark"][data-palette] .siakad-reference-main :is(.text-muted, .text-gray-600, .text-gray-500, .text-zinc-700, .text-zinc-600, .text-neutral-700, .text-neutral-600, .text-slate-600, .text-slate-500, .text-slate-400, .text-slate-300) {
+  color: var(--bs-secondary-color) !important;
+}
+html[data-bs-theme="dark"][data-palette] .siakad-reference-main :is(.text-brand-900, .text-brand-800, .text-brand-700, .text-brand-600) {
+  color: var(--rz-brand) !important;
+}
+html[data-bs-theme="dark"][data-palette] .siakad-reference-main :is(.border-line, .border-slate-100, .border-slate-200, .border-slate-300, .border-gray-100, .border-gray-200, .border-gray-300, .border-zinc-200, .border-neutral-200) {
+  border-color: var(--bs-border-color) !important;
+}
+html[data-bs-theme="dark"][data-palette] .siakad-reference-main :is(.divide-line > *, .divide-slate-100 > *, .divide-slate-200 > *, .divide-gray-200 > *) + * {
+  border-color: var(--bs-border-color) !important;
+}
+html[data-bs-theme="dark"][data-palette] .siakad-reference-main :is(.bg-blue-50, .bg-sky-50, .bg-cyan-50) {
+  background-color: var(--bs-info-bg-subtle) !important;
+}
+html[data-bs-theme="dark"][data-palette] .siakad-reference-main :is(.text-blue-700, .text-blue-800, .text-sky-700, .text-sky-800, .text-cyan-700, .text-cyan-800) {
+  color: var(--bs-info-text-emphasis) !important;
+}
+html[data-bs-theme="dark"][data-palette] .siakad-reference-main :is(.border-blue-100, .border-blue-200, .border-sky-200, .border-cyan-200) {
+  border-color: var(--bs-info-border-subtle) !important;
+}
+html[data-bs-theme="dark"][data-palette] .siakad-reference-main :is(.bg-amber-50, .bg-yellow-50, .bg-orange-50) {
+  background-color: var(--bs-warning-bg-subtle) !important;
+}
+html[data-bs-theme="dark"][data-palette] .siakad-reference-main :is(.text-amber-700, .text-amber-800, .text-amber-900, .text-yellow-700, .text-yellow-800, .text-orange-700, .text-orange-800) {
+  color: var(--bs-warning-text-emphasis) !important;
+}
+html[data-bs-theme="dark"][data-palette] .siakad-reference-main :is(.border-amber-100, .border-amber-200, .border-yellow-200, .border-orange-200) {
+  border-color: var(--bs-warning-border-subtle) !important;
+}
+html[data-bs-theme="dark"][data-palette] .siakad-reference-main :is(.bg-emerald-50, .bg-green-50, .bg-teal-50) {
+  background-color: var(--bs-success-bg-subtle) !important;
+}
+html[data-bs-theme="dark"][data-palette] .siakad-reference-main :is(.text-emerald-700, .text-emerald-800, .text-green-700, .text-green-800, .text-teal-700, .text-teal-800) {
+  color: var(--bs-success-text-emphasis) !important;
+}
+html[data-bs-theme="dark"][data-palette] .siakad-reference-main :is(.border-emerald-100, .border-emerald-200, .border-green-200, .border-teal-200) {
+  border-color: var(--bs-success-border-subtle) !important;
+}
+html[data-bs-theme="dark"][data-palette] .siakad-reference-main :is(.bg-red-50, .bg-rose-50, .bg-pink-50) {
+  background-color: var(--bs-danger-bg-subtle) !important;
+}
+html[data-bs-theme="dark"][data-palette] .siakad-reference-main :is(.text-red-700, .text-red-800, .text-red-900, .text-rose-700, .text-rose-800, .text-pink-700, .text-pink-800) {
+  color: var(--bs-danger-text-emphasis) !important;
+}
+html[data-bs-theme="dark"][data-palette] .siakad-reference-main :is(.border-red-100, .border-red-200, .border-rose-200, .border-pink-200) {
+  border-color: var(--bs-danger-border-subtle) !important;
+}
+html[data-bs-theme="dark"][data-palette] .siakad-reference-main :is(.bg-violet-50, .bg-purple-50, .bg-indigo-50) {
+  background-color: color-mix(in srgb, #A78BFA 16%, var(--rz-surface)) !important;
+}
+html[data-bs-theme="dark"][data-palette] .siakad-reference-main :is(.text-violet-700, .text-violet-800, .text-purple-700, .text-purple-800, .text-indigo-700, .text-indigo-800) {
+  color: #C4B5FD !important;
+}
+html[data-bs-theme="dark"][data-palette] .siakad-reference-main :is(.border-violet-200, .border-purple-200, .border-indigo-200) {
+  border-color: color-mix(in srgb, #A78BFA 40%, var(--bs-border-color)) !important;
+}
+html[data-bs-theme="dark"][data-palette] .siakad-reference-main :is(.hover\\:bg-slate-50:hover, .hover\\:bg-slate-100:hover, .hover\\:bg-gray-50:hover, .hover\\:bg-gray-100:hover, .hover\\:bg-white:hover) {
+  background-color: var(--rz-row-hover) !important;
+}
+html[data-bs-theme="dark"][data-palette] .siakad-reference-main :is(input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]), select, textarea) {
+  color: var(--bs-body-color) !important;
+  background-color: var(--rz-input) !important;
+  border-color: var(--bs-border-color) !important;
+}
+html[data-bs-theme="dark"][data-palette] .siakad-reference-main :is(input, textarea)::placeholder {
+  color: var(--bs-secondary-color) !important;
+  opacity: .85;
+}
+html[data-bs-theme="dark"][data-palette] .siakad-reference-main :is(thead, .table-head, [role="columnheader"]) {
+  background-color: var(--rz-surface-muted);
+  color: var(--bs-secondary-color);
+}
+html[data-bs-theme="dark"][data-palette] .siakad-reference-main :is(tr, td, th) {
+  border-color: var(--bs-border-color);
+}
+
+/* Shared dialogs and overlays are outside <main>, so theme them separately. */
+html[data-bs-theme="dark"][data-palette] :is(.modal-panel, .kepalatu-modal-large, .delete-dialog, .confirm-action-panel, .rz-password-change-panel) {
+  background: var(--rz-surface) !important;
+  border-color: var(--bs-border-color) !important;
+  color: var(--bs-body-color) !important;
+}
+html[data-bs-theme="dark"][data-palette] :is(.modal-header, .modal-content, .modal-footer, .confirm-action-footer) {
+  background: var(--rz-surface) !important;
+  border-color: var(--bs-border-color) !important;
+  color: var(--bs-body-color);
+}
+html[data-bs-theme="dark"][data-palette] :is(.modal-panel, .kepalatu-modal-large, .delete-dialog, .confirm-action-panel, .rz-password-change-panel) :is(.text-ink, .text-slate-900, .text-slate-800, .text-slate-700, .text-gray-900, .text-gray-800) {
+  color: var(--bs-body-color) !important;
+}
+html[data-bs-theme="dark"][data-palette] :is(.modal-panel, .kepalatu-modal-large, .delete-dialog, .confirm-action-panel, .rz-password-change-panel) :is(.text-muted, .text-slate-600, .text-slate-500, .text-slate-400, .text-gray-600, .text-gray-500) {
+  color: var(--bs-secondary-color) !important;
+}
+html[data-bs-theme="dark"][data-palette] .confirm-action-context {
+  background: var(--rz-surface-muted) !important;
+  border-color: var(--bs-border-color) !important;
+}
+html[data-bs-theme="dark"][data-palette] .confirm-action-context-label {
+  color: var(--bs-body-color) !important;
+}
+html[data-bs-theme="dark"][data-palette] .confirm-action-description,
+html[data-bs-theme="dark"][data-palette] .confirm-action-note {
+  color: var(--bs-secondary-color) !important;
+}
+html[data-bs-theme="dark"][data-palette] .confirm-action-footer {
+  border-top-color: var(--bs-border-color) !important;
+}
+html[data-bs-theme="dark"][data-palette] .confirm-action-cancel {
+  background: var(--rz-surface-muted) !important;
+  border-color: var(--bs-border-color) !important;
+  color: var(--bs-body-color) !important;
+}
+html[data-bs-theme="dark"][data-palette] .delete-dialog-close {
+  color: var(--bs-secondary-color) !important;
+}
+html[data-bs-theme="dark"][data-palette] .delete-dialog-close:hover {
+  background: var(--rz-row-hover) !important;
+  color: var(--bs-body-color) !important;
+}
+
+/* Persistent chrome and utility states also inherit the active color scheme. */
+html[data-bs-theme="dark"][data-palette] .mobile-bottom-nav {
+  background: color-mix(in srgb, var(--rz-surface) 96%, transparent) !important;
+  border-color: var(--bs-border-color) !important;
+}
+html[data-bs-theme="dark"][data-palette] .mobile-network-indicator {
+  background-color: var(--rz-surface) !important;
+  border-color: var(--bs-border-color) !important;
+  color: var(--bs-secondary-color) !important;
+}
+html[data-bs-theme="dark"][data-palette] .skeleton-shimmer {
+  background: linear-gradient(100deg, #1D2B40 25%, #26364D 43%, #1D2B40 62%);
+  background-size: 200% 100%;
+}
+html[data-bs-theme="dark"][data-palette] .siakad-reference-main :is(.placeholder, .text-placeholder) {
+  color: var(--bs-secondary-color) !important;
+}
+
+/* White is intentional for machine-readable codes and image previews. */
+html[data-bs-theme="dark"][data-palette] .siakad-reference-main :is(.admin-media-preview, .waka-qr-code, .qr-code-surface, .report-qr-surface) {
+  background: #FFFFFF !important;
+  color: #1C1F24 !important;
+}
