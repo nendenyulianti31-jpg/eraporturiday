@@ -569,17 +569,26 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
           <section className="overflow-hidden rounded-xl border border-line bg-white shadow-card">
             <div className="flex flex-col gap-2 border-b border-line p-4 sm:flex-row sm:items-center sm:justify-between">
               <div><h2 className="text-sm font-semibold text-ink">Tabel catatan wali kelas</h2><p className="mt-1 text-xs text-muted">Catatan otomatis berdasarkan rerata nilai FINAL, alpa, dan predikat semua tema kokurikuler. Dapat disunting langsung.</p></div>
-              <div className="relative w-full sm:max-w-xs"><Search size={15} className="pointer-events-none absolute left-3 top-3.5 text-slate-400"/><input className="field-control pl-9" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Cari nama siswa atau NIS…"/></div>
+              <div className="relative w-full sm:max-w-xs"><Search size={15} className="pointer-events-none absolute left-3 top-3.5 text-slate-400"/><input type="search" aria-label="Cari nama siswa atau NIS" className="field-control pl-9" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Cari nama siswa atau NIS…"/></div>
             </div>
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto" role="region" aria-label="Tabel catatan wali kelas siswa" tabIndex={0}>
               <table className="w-full min-w-[1250px] border-collapse text-left text-sm">
                 <thead className="bg-slate-50 text-muted"><tr><th className="px-3 py-3 text-center font-semibold">No.</th><th className="px-3 py-3 font-semibold">Nama siswa</th><th className="px-3 py-3 text-center font-semibold">Rerata nilai rapor</th><th className="px-3 py-3 text-center font-semibold">Tanpa keterangan</th><th className="px-3 py-3 font-semibold">Predikat kokurikuler</th><th className="min-w-[430px] px-3 py-3 font-semibold">Catatan wali kelas otomatis</th><th className="px-3 py-3 text-right font-semibold">Aksi</th></tr></thead>
                 <tbody>
                   {filteredStudents.map((student, index) => {
                     const id = String(student.studentId);
                     const report = tableReports[id];
-                    const average = reportAverage(report);
-                    const alpha = Number(report?.attendance?.alphaDays || 0);
+                    const reportError = tableReportErrors[id];
+                    if (!report && (reportError || loadingTableReports)) return <tr key={id + '|report-status'} className="border-t border-line">
+                      <td colSpan={7} className="px-4 py-4">
+                        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                          <div className="min-w-0"><p className="text-sm font-semibold text-ink">{student.fullName} · {reportError ? 'Data belum termuat' : 'Memuat data rapor…'}</p>{reportError && <p className="mt-1 text-xs text-muted">{reportError}</p>}</div>
+                          {reportError && <button type="button" className="button-secondary min-h-[44px] shrink-0 gap-2" disabled={Boolean(retryingReportIds[id])} onClick={() => retryStudentReport(id)}><Search size={14}/>{retryingReportIds[id] ? 'Memuat ulang…' : 'Coba muat ulang'}</button>}
+                        </div>
+                      </td>
+                    </tr>;
+                    const average = report ? reportAverage(report) : null;
+                    const alpha = report?.attendance?.alphaDays;
                     const predicates = [...new Set((report?.p5 || []).map((item) => item.achievementLevel).filter(Boolean))];
                     const generated = generateHomeroomNote(student.fullName, average, alpha, predicates);
                     const note = report?.homeroomNote || generated;
@@ -589,10 +598,10 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
                       <td data-label="No." className="px-3 py-3 text-center tabular-nums text-muted">{index + 1}</td>
                       <td data-label="Nama siswa" className="px-3 py-3 font-semibold text-ink">{student.fullName}<span className="mt-1 block text-xs font-normal text-muted">NIS {student.nis || '—'}</span></td>
                       <td data-label="Rerata nilai rapor" className="px-3 py-3 text-center font-semibold tabular-nums">{average === null ? '—' : numberLabel(average)}</td>
-                      <td data-label="Tanpa keterangan" className="px-3 py-3 text-center tabular-nums">{numberLabel(alpha)}</td>
+                      <td data-label="Tanpa keterangan" className="px-3 py-3 text-center tabular-nums">{alpha === null || alpha === undefined || alpha === '' ? '—' : numberLabel(alpha)}</td>
                       <td data-label="Predikat kokurikuler" className="px-3 py-3">{predicates.length ? predicates.join(', ') : 'Belum dinilai'}</td>
-                      <td data-label="Catatan wali kelas" className="px-2 py-2"><textarea className="field-control min-h-24 text-xs leading-5" rows={3} maxLength={2000} value={draft} disabled={locked || saving} onChange={(event) => setNoteDrafts((current) => ({ ...current, [id]: event.target.value }))}/><span className="mt-1 block text-right text-xs text-muted">{draft.length}/2000</span></td>
-                      <td data-label="Aksi" className="px-3 py-3 text-right"><button type="button" className="button-primary min-h-9 whitespace-nowrap px-3 text-xs" disabled={locked || saving || !draft.trim()} title={locked ? 'Semester sedang dikunci oleh Admin.' : !draft.trim() ? 'Tulis catatan wali kelas sebelum menyimpan.' : 'Simpan catatan wali kelas'} onClick={() => saveRow('note:' + id, async () => {
+                      <td data-label="Catatan wali kelas" className="px-2 py-2"><textarea aria-label={'Catatan wali kelas ' + student.fullName} className="field-control min-h-24 text-xs leading-5" rows={3} maxLength={2000} value={draft} disabled={locked || saving} onChange={(event) => setNoteDrafts((current) => ({ ...current, [id]: event.target.value }))}/><span className="mt-1 block text-right text-xs text-muted">{draft.length}/2000</span></td>
+                      <td data-label="Aksi" className="px-3 py-3 text-right"><button type="button" className="button-primary min-h-9 whitespace-nowrap px-3 text-xs" disabled={locked || saving || !draft.trim() || !report} title={locked ? 'Semester sedang dikunci oleh Admin.' : !report ? 'Data rapor siswa belum termuat.' : !draft.trim() ? 'Tulis catatan wali kelas sebelum menyimpan.' : 'Simpan catatan wali kelas'} onClick={() => saveRow('note:' + id, async () => {
                         await api.homeroomNoteSave({ studentId: id, classId, ...term, note: draft }, token);
                       }, 'Catatan wali kelas ' + student.fullName + ' berhasil disimpan.', id, () => setNoteDrafts((current) => { const next = { ...current }; delete next[id]; return next; }))}><Save size={13} className="mr-1 inline"/>{saving ? 'Menyimpan…' : 'Simpan'}</button></td>
                     </tr>;
