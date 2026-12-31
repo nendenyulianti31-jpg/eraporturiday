@@ -2883,7 +2883,7 @@ html[data-bs-theme="dark"][data-palette] .siakad-reference-topbar .text-slate-30
 .admin-page .bg-brand-100 {
   background-color: var(--rz-soft) !important;
 }
-.admin-page .hover\\:bg-brand-50:hover,
-.admin-page .hover\\:bg-brand-100:hover {
+.admin-page [class~="hover:bg-brand-50"]:hover,
+.admin-page [class~="hover:bg-brand-100"]:hover {
   background-color: var(--rz-row-hover) !important;
 }
