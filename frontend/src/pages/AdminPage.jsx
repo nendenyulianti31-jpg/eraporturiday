@@ -1133,7 +1133,7 @@ export default function AdminPage() {
     <div className={section === 'overview' ? 'admin-page space-y-4' : 'admin-page space-y-6'}>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight text-ink">{titleForSection}</h1>
+          {section !== 'users' && <h1 className="text-xl font-semibold tracking-tight text-ink">{titleForSection}</h1>}
           {section === 'overview' && <p className="mt-1 text-xs text-muted">{activeYear} · Semester {activeSemester === 'GANJIL' ? 'Ganjil' : 'Genap'}</p>}
         </div>
         <button type="button" onClick={() => refreshAll()} disabled={refreshing} title={refreshing ? 'Pembaruan sedang berlangsung' : 'Muat ulang data administrasi'} className="button-secondary inline-flex items-center justify-center gap-2 self-start sm:self-auto"><RefreshCw size={15} className={refreshing ? 'animate-spin' : ''} />Perbarui data</button>
