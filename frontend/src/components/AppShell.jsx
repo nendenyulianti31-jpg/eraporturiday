@@ -836,7 +836,7 @@ export default function AppShell() {
               ))}
             </nav>
           ) : (
-            <nav className="rz-nav siakad-tree-nav space-y-1" aria-label="Menu utama administrator">
+            <nav className="rz-nav siakad-tree-nav" aria-label="Menu utama administrator">
               {visibleAdminMenuGroups.length === 0 && <p className="px-2 py-4 text-center text-xs text-muted">Menu tidak ditemukan.</p>}
               {visibleAdminMenuGroups.map((group) => {
                 const expanded = Boolean(normalizedSidebarTreeQuery) || expandedAdminGroups.has(group.label);
@@ -918,7 +918,7 @@ export default function AppShell() {
               ))}
             </nav>
           ) : (
-            <nav className="rz-nav siakad-tree-nav space-y-1" aria-label="Menu utama pengguna">
+            <nav className="rz-nav siakad-tree-nav" aria-label="Menu utama pengguna">
               {visibleStaffNavGroups.length === 0 && <p className="px-2 py-4 text-center text-xs text-muted">Menu tidak ditemukan.</p>}
               {visibleStaffNavGroups.map((group) => {
                 const expanded = Boolean(normalizedSidebarTreeQuery) || expandedStaffGroups.has(group.label);
