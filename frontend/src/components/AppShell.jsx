@@ -798,7 +798,7 @@ export default function AppShell() {
               ))}
             </nav>
           ) : (
-            <nav className="rz-nav space-y-4" aria-label="Menu utama administrator">
+            <nav className="rz-nav space-y-2" aria-label="Menu utama administrator">
               {adminMenuGroups.map((group) => {
                 const expanded = expandedAdminGroups.has(group.label);
                 const groupActive = group.items.some((item) => item.id === adminSection);
@@ -817,7 +817,7 @@ export default function AppShell() {
                 }
                 return (
                   <div key={group.label} className="px-1">
-                    <div className="mb-2 flex items-center justify-start gap-2 px-1">
+                    <div className="mb-1 flex items-center justify-start gap-2 px-1">
                       <button
                         type="button"
                         aria-expanded={expanded}
@@ -889,7 +889,7 @@ export default function AppShell() {
               ))}
             </nav>
           ) : (
-            <nav className="rz-nav space-y-4" aria-label="Menu utama pengguna">
+            <nav className="rz-nav space-y-2" aria-label="Menu utama pengguna">
               {staffNavGroups.map((group) => {
                 const expanded = expandedStaffGroups.has(group.label);
                 const groupActive = group.items.some((item) => {
@@ -912,7 +912,7 @@ export default function AppShell() {
                 }
                 return (
                   <div key={group.label} className="px-1">
-                    <div className="mb-2 flex items-center justify-start gap-2 px-1">
+                    <div className="mb-1 flex items-center justify-start gap-2 px-1">
                       <button type="button" aria-expanded={expanded} aria-controls={groupId}
                         onClick={() => toggleStaffGroup(group.label)}
                         className="sidebar-section-label inline-flex w-fit max-w-full flex-none items-center justify-start whitespace-nowrap text-left">
