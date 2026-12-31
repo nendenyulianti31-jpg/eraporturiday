@@ -1,5 +1,7 @@
 'use strict';
 
+// Authorization tests follow the active Guru Piket assignment and role-navigation policy.
+
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
