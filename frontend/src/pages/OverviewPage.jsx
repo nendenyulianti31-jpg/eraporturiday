@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { gsap } from 'gsap';
 import {
   Activity, Award, BarChart3, BookOpen, BriefcaseBusiness, CalendarDays, CheckCircle2, ClipboardList,
-  FileText, GraduationCap, Handshake, RefreshCw, Users, Wallet, ArrowUpRight
+  FileText, GraduationCap, Handshake, Printer, RefreshCw, TrendingDown, TrendingUp, Users, Wallet, ArrowUpRight
 } from 'lucide-react';
 import { api } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
@@ -13,6 +13,7 @@ import { DashboardSkeleton, EmptyState, ErrorState } from '../components/Feedbac
 const fmt = (value) => value === null || value === undefined || value === '' || !Number.isFinite(Number(value))
   ? '—'
   : Number(value).toLocaleString('id-ID', { maximumFractionDigits: 2 });
+const pct = (value, total) => total > 0 ? Math.round((value / total) * 100) : 0;
 
 function AnimatedNumber({ value, fallback = '—' }) {
   const ref = useRef(null);
@@ -40,23 +41,117 @@ function AnimatedNumber({ value, fallback = '—' }) {
   return <span ref={ref}>{fallback}</span>;
 }
 
-function MetricCard({ icon: Icon, label, value, tone = 'blue' }) {
-  const iconTone = tone === 'amber' || tone === 'red'
-    ? 'text-amber-700'
-    : tone === 'green' ? 'text-emerald-700' : 'text-brand-700';
-
+function MetricCard({ icon: Icon, label, value, hint, tone = 'blue' }) {
+  const iconTone = tone === 'amber' || tone === 'red' ? 'text-amber-700' : 'text-brand-700';
   return (
-    <article data-kpi className="min-w-0 rounded-xl border border-line bg-white px-3 py-3">
-      <div className="flex min-w-0 items-center gap-2">
-        <span className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-canvas ${iconTone}`}>
-          <Icon size={15} strokeWidth={1.9} />
+    <div data-kpi className="min-w-0 border-b border-line/80 py-3 sm:py-4">
+      <div className="flex min-w-0 items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-xs font-semibold leading-5 text-muted">{label}</p>
+          <p className="mt-1 text-2xl font-bold leading-none tracking-tight tabular-nums text-ink sm:text-[28px]">
+            <AnimatedNumber value={value} fallback={value === null || value === undefined ? '—' : String(value)} />
+          </p>
+          <p className="mt-1.5 whitespace-normal break-words text-xs leading-5 text-muted">{hint}</p>
+        </div>
+        <span className={`mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-canvas ${iconTone}`}>
+          <Icon size={17} strokeWidth={1.9} />
         </span>
-        <p className="min-w-0 text-xs font-medium leading-4 text-muted">{label}</p>
       </div>
-      <p className="mt-2 text-xl font-bold leading-none tracking-tight tabular-nums text-ink sm:text-2xl">
-        <AnimatedNumber value={value} fallback={value === null || value === undefined ? '—' : String(value)} />
-      </p>
-    </article>
+    </div>
+  );
+}
+
+function Panel({ title, icon: Icon, subtitle, action, children, className = '' }) {
+  return (
+    <section className={`min-w-0 rounded-xl border border-line bg-white p-4 shadow-card sm:p-5 ${className}`}>
+      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+        <div className="flex min-w-0 items-start gap-2.5">
+          {Icon && <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700"><Icon size={17}/></span>}
+          <div className="min-w-0">
+            <h2 className="text-[15px] font-bold leading-6 text-ink sm:text-base">{title}</h2>
+          </div>
+        </div>
+        {action}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function HorizontalBars({ items = [], valueKey = 'count', maxValue, emptyText = 'Belum ada data untuk ditampilkan.' }) {
+  const max = Math.max(1, Number(maxValue || 0), ...items.map((item) => Number(item[valueKey] || 0)));
+  if (!items.length || items.every((item) => Number(item[valueKey] || 0) === 0)) {
+    return <div className="flex min-h-36 items-center justify-center rounded-xl bg-canvas px-4 text-center text-xs text-muted">{emptyText}</div>;
+  }
+  return (
+    <div className="space-y-3">
+      {items.map((item) => {
+        const value = Number(item[valueKey] || 0);
+        return (
+          <div key={item.label} className="grid min-w-0 grid-cols-[minmax(0,92px)_minmax(0,1fr)_34px] items-center gap-2.5 text-xs sm:grid-cols-[minmax(0,110px)_minmax(0,1fr)_40px]">
+            <span className="min-w-0 whitespace-normal break-words leading-4 text-muted">{item.label}</span>
+            <div className="h-3 overflow-hidden rounded-full bg-slate-100">
+              <div data-chart-fill className="h-full origin-left rounded-full bg-gradient-to-r from-brand-600 to-brand-400" style={{ width: `${Math.max(0, Math.min(100, value / max * 100))}%` }}/>
+            </div>
+            <span className="text-right font-semibold tabular-nums text-ink">{fmt(value)}</span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function ProgressRing({ value = 0, label = 'Kelengkapan', detail = '' }) {
+  const safe = Math.max(0, Math.min(100, Number(value) || 0));
+  const circumference = 2 * Math.PI * 42;
+  return (
+    <div className="flex min-w-0 flex-col items-center justify-center gap-2 sm:flex-row sm:justify-start sm:gap-5">
+      <div className="relative h-32 w-32 shrink-0">
+        <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90">
+          <circle cx="50" cy="50" r="42" fill="none" stroke="var(--rz-surface-muted)" strokeWidth="9"/>
+          <circle cx="50" cy="50" r="42" fill="none" stroke="currentColor" className="text-brand-600" strokeWidth="9" strokeLinecap="round" strokeDasharray={circumference} strokeDashoffset={circumference * (1 - safe / 100)} style={{ transition: 'stroke-dashoffset 900ms cubic-bezier(.16,1,.3,1)' }}/>
+        </svg>
+        <div className="absolute inset-0 flex flex-col items-center justify-center">
+          <span className="text-2xl font-bold tabular-nums text-ink">{safe.toLocaleString('id-ID')}%</span>
+          <span className="text-xs font-semibold uppercase tracking-wider text-muted">Final</span>
+        </div>
+      </div>
+      <div className="min-w-0 flex-1 text-center sm:text-left">
+        <p className="text-sm font-bold text-ink">{label}</p>
+        <p className="mt-1 max-w-[240px] break-words text-xs leading-5 text-muted">{detail}</p>
+      </div>
+    </div>
+  );
+}
+
+function DonutLegend({ values }) {
+  const entries = Object.entries(values || {}).filter(([, count]) => Number(count) > 0);
+  const total = entries.reduce((sum, [, count]) => sum + Number(count), 0);
+  const colors = ['#2a5ce6', '#10a36f', '#e8a317', '#8b5cf6'];
+  let running = 0;
+  const gradient = entries.map(([label, value], index) => {
+    const start = running;
+    running += Number(value) / Math.max(1, total) * 100;
+    return `${colors[index % colors.length]} ${start}% ${running}%`;
+  }).join(', ');
+  if (!total) return <div className="flex min-h-36 items-center justify-center rounded-xl bg-canvas px-4 text-center text-xs text-muted">Belum ada predikat kokurikuler.</div>;
+  return (
+    <div className="flex flex-col items-center gap-5 sm:flex-row">
+      <div className="relative h-32 w-32 shrink-0 rounded-full" style={{ background: `conic-gradient(${gradient})` }}>
+        <div className="dashboard-donut-center absolute inset-[18px] flex flex-col items-center justify-center rounded-full bg-white">
+          <span className="text-2xl font-bold tabular-nums text-ink">{total}</span>
+          <span className="text-xs text-muted">Catatan</span>
+        </div>
+      </div>
+      <div className="grid w-full grid-cols-2 gap-3">
+        {entries.map(([label, count], index) => (
+          <div key={label} className="flex items-center gap-2">
+            <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: colors[index % colors.length] }}/>
+            <div className="min-w-0"><p className="whitespace-normal break-words text-xs leading-4 text-muted">{label}</p><p className="text-sm font-bold tabular-nums text-ink">{count}</p></div>
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -82,22 +177,54 @@ function moneyCompact(value) {
   }).format(Number(value || 0));
 }
 
-function buildTeacherStats(subjects) {
-  const entries = subjects.flatMap(({ assignment, students }) =>
-    students.map(({ student, grade }) => ({ assignment, student, grade }))
-  );
-  const finals = entries.filter((item) =>
-    item.grade?.status === 'FINAL' && Number.isFinite(Number(item.grade.finalScore))
-  );
+function buildTeacherStats(subjects, assignments) {
+  const entries = subjects.flatMap(({ assignment, students }) => students.map(({ student, grade }) => ({ assignment, student, grade })));
+  const finals = entries.filter((item) => item.grade?.status === 'FINAL' && Number.isFinite(Number(item.grade.finalScore)));
   const scores = finals.map((item) => Number(item.grade.finalScore));
-  const enteredCount = entries.filter((item) => ['FINAL', 'DRAFT'].includes(item.grade?.status)).length;
-
+  const uniqueStudents = new Set(entries.map((item) => item.student?.studentId).filter(Boolean));
+  const finalCount = entries.filter((item) => item.grade?.status === 'FINAL').length;
+  const draftCount = entries.filter((item) => item.grade?.status === 'DRAFT').length;
+  const missingCount = Math.max(0, entries.length - finalCount - draftCount);
+  const distribution = [
+    { label: '90–100', min: 90, max: 100, count: 0 },
+    { label: '80–89', min: 80, max: 89.999, count: 0 },
+    { label: '70–79', min: 70, max: 79.999, count: 0 },
+    { label: '60–69', min: 60, max: 69.999, count: 0 },
+    { label: '< 60', min: 0, max: 59.999, count: 0 }
+  ];
+  scores.forEach((score) => {
+    const band = distribution.find((item) => score >= item.min && score <= item.max);
+    if (band) band.count += 1;
+  });
+  const bySubject = new Map();
+  entries.forEach((item) => {
+    const key = String(item.assignment.subject?.subjectId || item.assignment.subject?.subjectName || '');
+    if (!bySubject.has(key)) bySubject.set(key, { name: item.assignment.subject?.subjectName || 'Mapel', classes: new Set(), scores: [], total: 0, final: 0, draft: 0 });
+    const bucket = bySubject.get(key);
+    bucket.classes.add(item.assignment.class?.classId);
+    bucket.total += 1;
+    if (item.grade?.status === 'FINAL') {
+      bucket.final += 1;
+      if (Number.isFinite(Number(item.grade.finalScore))) bucket.scores.push(Number(item.grade.finalScore));
+    } else if (item.grade?.status === 'DRAFT') bucket.draft += 1;
+  });
   return {
     entries,
-    uniqueStudents: new Set(entries.map((item) => item.student?.studentId).filter(Boolean)).size,
-    draftCount: entries.filter((item) => item.grade?.status === 'DRAFT').length,
-    missingCount: Math.max(0, entries.length - enteredCount),
-    average: scores.length ? scores.reduce((sum, score) => sum + score, 0) / scores.length : null
+    assignments: assignments.length,
+    uniqueStudents: uniqueStudents.size,
+    finalCount,
+    draftCount,
+    missingCount,
+    average: scores.length ? scores.reduce((sum, score) => sum + score, 0) / scores.length : null,
+    highest: scores.length ? Math.max(...scores) : null,
+    lowest: scores.length ? Math.min(...scores) : null,
+    distribution,
+    bySubject: [...bySubject.values()].map((item) => ({
+      ...item,
+      classes: item.classes.size,
+      average: item.scores.length ? item.scores.reduce((sum, score) => sum + score, 0) / item.scores.length : null,
+      progress: pct(item.final, item.total)
+    })).sort((a, b) => a.name.localeCompare(b.name, 'id'))
   };
 }
 
@@ -222,11 +349,33 @@ export default function OverviewPage() {
   }, [token, roles.join('|')]);
 
   const teacherStats = useMemo(
-    () => buildTeacherStats(teacherSubjects),
+    () => buildTeacherStats(teacherSubjects, teacherAssignments),
     [teacherSubjects, teacherAssignments]
   );
   const homeroom = homeroomData?.summary || null;
   const term = homeroomData?.term || null;
+  const distribution = teacherStats.entries.length
+    ? teacherStats.distribution
+    : (homeroomData?.distribution || []);
+  const totalGrades = teacherStats.entries.length
+    ? teacherStats.entries.length
+    : Number(homeroom?.totalGradeEntries || 0);
+  const finalGrades = teacherStats.entries.length
+    ? teacherStats.finalCount
+    : Number(homeroom?.finalized || 0);
+  const draftGrades = teacherStats.entries.length
+    ? teacherStats.draftCount
+    : Number(homeroom?.drafts || 0);
+  const missingGrades = teacherStats.entries.length
+    ? teacherStats.missingCount
+    : Number(homeroom?.missing || 0);
+  const distributionTotal = distribution.reduce((sum, item) => sum + Number(item.count || 0), 0);
+  const completionPercent = teacherStats.entries.length
+    ? pct(finalGrades, totalGrades)
+    : Number(homeroom?.completionPercent || 0);
+  const kokurikulerPredicates = homeroomData?.kokurikulerPredicates || {};
+  const attendance = homeroomData?.attendance || { sakitDays: 0, izinDays: 0, alphaDays: 0, studentsAlphaThreePlus: 0 };
+
   useEffect(() => {
     const node = pageRef.current;
     if (!node || loading || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
@@ -337,30 +486,23 @@ export default function OverviewPage() {
   const teacherPending = teacherStats.draftCount + teacherStats.missingCount;
   const homeroomPending = Number(homeroom?.drafts || 0) + Number(homeroom?.missing || 0);
 
-  const dashboardMetricGroups = [
-    ...(isTeacher ? [{
-      role: 'GURU_MAPEL',
-      label: 'Guru Mata Pelajaran',
-      stats: [
-        { label: 'Penugasan aktif', value: teacherAssignments.length, icon: BookOpen, tone: 'blue' },
-        { label: 'Siswa terdata', value: teacherStats.uniqueStudents, icon: Users, tone: 'violet' },
-        { label: 'Rata-rata FINAL', value: teacherStats.average, icon: Activity, tone: 'green' },
-        { label: 'Belum FINAL', value: teacherStats.draftCount + teacherStats.missingCount, icon: ClipboardList, tone: 'amber' }
-      ]
-    }] : []),
-    ...(isHomeroom && homeroom ? [{
-      role: 'WALI_KELAS',
-      label: 'Wali Kelas',
-      stats: [
-        { label: 'Peserta didik', value: homeroom.studentCount, icon: GraduationCap, tone: 'blue' },
-        { label: 'Kelas wali', value: homeroom.classCount, icon: Users, tone: 'violet' },
-        { label: 'Penugasan mapel', value: homeroom.subjectAssignmentCount, icon: BookOpen, tone: 'blue' },
-        { label: 'Kelengkapan rapor', value: homeroom.completionPercent, icon: CheckCircle2, tone: 'green' }
-      ]
-    }] : []),
-    ...roleSummaryGroups
-  ];
+  const overviewMetrics = isHomeroom && homeroom ? [
+    { label: 'Peserta didik', value: homeroom.studentCount, hint: 'Pada kelas tanggung jawab', icon: GraduationCap, tone: 'blue' },
+    { label: 'Kelas wali', value: homeroom.classCount, hint: 'Kelas yang ditangani', icon: Users, tone: 'violet' },
+    { label: 'Penugasan mapel', value: homeroom.subjectAssignmentCount, hint: 'Kombinasi kelas dan mapel', icon: BookOpen, tone: 'blue' },
+    { label: 'Kelengkapan rapor', value: homeroom.completionPercent, hint: `${fmt(homeroom.finalized)} dari ${fmt(homeroom.totalGradeEntries)} entri FINAL`, icon: CheckCircle2, tone: 'green' }
+  ] : isTeacher ? [
+    { label: 'Penugasan aktif', value: teacherAssignments.length, hint: 'Kelas dan mata pelajaran', icon: BookOpen, tone: 'blue' },
+    { label: 'Siswa terdata', value: teacherStats.uniqueStudents, hint: `${fmt(teacherStats.entries.length)} entri siswa–mapel`, icon: Users, tone: 'violet' },
+    { label: 'Rata-rata FINAL', value: teacherStats.average, hint: `${fmt(teacherStats.finalCount)} nilai telah final`, icon: Activity, tone: 'green' },
+    { label: 'Belum FINAL', value: teacherPending, hint: 'Draft dan belum diinput', icon: ClipboardList, tone: 'amber' }
+  ] : roleSummaryGroups.flatMap((group) => group.stats.map((item) => ({
+    ...item,
+    key: `${group.role}:${item.label}`,
+    hint: `${group.label.replace('Statistik ', '')} · ${item.hint}`
+  }))).slice(0, 4);
 
+  const topRoleStatKeys = new Set(overviewMetrics.map((item) => item.key).filter(Boolean));
   const followUps = [
     ...(isTeacher && teacherPending > 0 ? [{
       key: 'teacher',
@@ -379,7 +521,7 @@ export default function OverviewPage() {
   ];
 
   return (
-    <div ref={pageRef} className="dashboard-page space-y-3">
+    <div ref={pageRef} className="dashboard-page space-y-5 sm:space-y-6">
       <header data-dashboard-enter className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold tracking-tight text-ink sm:text-2xl">Ringkasan</h1>
@@ -410,37 +552,26 @@ export default function OverviewPage() {
         />
       ) : (
         <>
-          {dashboardMetricGroups.length > 0 && (
-            <div className="space-y-3">
-              {dashboardMetricGroups.map((group) => (
-                <section key={group.role} data-dashboard-enter className="space-y-2">
-                  {(dashboardMetricGroups.length > 1 || group.scopeLabel) && (
-                    <div className="flex min-w-0 flex-wrap items-center justify-between gap-1.5">
-                      <h2 className="text-xs font-semibold text-ink">{group.label.replace('Statistik ', '')}</h2>
-                      {group.scopeLabel && <p className="text-[11px] text-muted">{group.scopeLabel}</p>}
-                    </div>
-                  )}
-                  <div className="grid min-w-0 grid-cols-2 gap-2 2xl:grid-cols-4">
-                    {group.stats.map((item) => (
-                      <MetricCard key={item.label} icon={item.icon} label={item.label} value={item.value} tone={item.tone}/>
-                    ))}
-                  </div>
-                </section>
+          {overviewMetrics.length > 0 && (
+            <section data-dashboard-enter className="grid min-w-0 grid-cols-2 gap-x-5 gap-y-1 2xl:grid-cols-4">
+              {overviewMetrics.map((item) => (
+                <MetricCard key={item.key || item.label} icon={item.icon} label={item.label} value={item.value} hint={item.hint} tone={item.tone}/>
               ))}
-            </div>
+            </section>
           )}
 
           {followUps.length > 0 && (
-            <section data-dashboard-enter className="rounded-xl border border-line bg-white px-3 py-3">
-              <div className="mb-2">
-                <h2 className="text-xs font-semibold text-ink">Tindak lanjut</h2>
+            <section data-dashboard-enter className="rounded-xl border border-line bg-white p-4 shadow-card">
+              <div className="mb-3 flex items-center justify-between gap-3">
+                <h2 className="text-sm font-bold text-ink">Perlu ditindaklanjuti</h2>
+                <span className="text-xs text-muted">{followUps.length} bagian</span>
               </div>
               <div className="divide-y divide-line">
                 {followUps.map((item) => (
-                  <Link key={item.key} to={item.to} className="group flex min-h-12 items-center justify-between gap-3 py-2 first:pt-0 last:pb-0">
+                  <Link key={item.key} to={item.to} className="group flex min-h-14 items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
                     <div className="min-w-0">
                       <p className="text-xs font-semibold text-ink group-hover:text-brand-700">{item.label}</p>
-                      <p className="mt-0.5 text-[11px] text-muted">{item.detail}</p>
+                      <p className="mt-1 text-xs text-muted">{item.detail}</p>
                     </div>
                     <span className="flex shrink-0 items-center gap-2">
                       <strong className="rounded-lg bg-amber-50 px-2.5 py-1.5 text-xs tabular-nums text-amber-800">{fmt(item.count)}</strong>
@@ -452,6 +583,218 @@ export default function OverviewPage() {
             </section>
           )}
 
+          {roleSummaryGroups.length > 0 && (
+            <section data-dashboard-enter className="space-y-4">
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <div>
+                  <h2 className="text-[15px] font-bold leading-6 text-ink">{roleSummaryGroups.length > 1 ? 'Statistik per peran' : roleSummaryGroups[0].label}</h2>
+                </div>
+                <span className="text-xs text-muted">{roles.length} role aktif</span>
+              </div>
+              <div className="space-y-4">
+                {roleSummaryGroups.map((group) => {
+                  const visibleStats = group.stats.filter((item) => !topRoleStatKeys.has(`${group.role}:${item.label}`));
+                  if (!visibleStats.length) return null;
+                  return (
+                    <section key={group.role} className="space-y-2.5">
+                      {roleSummaryGroups.length > 1 && <h3 className="text-xs font-bold text-slate-600">{group.label}</h3>}
+                      {group.scopeLabel && <p className="text-xs text-muted">{group.scopeLabel}</p>}
+                      <div data-dashboard-enter className="grid grid-cols-2 gap-x-5 gap-y-1 2xl:grid-cols-4">
+                        {visibleStats.map((item) => (
+                          <MetricCard key={item.label} icon={item.icon} label={item.label} value={item.value} hint={item.hint} tone={item.tone}/>
+                        ))}
+                      </div>
+                    </section>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
+          {isTeacher && (
+            <section data-dashboard-enter className="rounded-xl border border-line bg-white px-4 py-3.5 shadow-card">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-[15px] font-bold leading-6 text-ink">Detail penilaian guru</h2>
+                <span className="text-xs text-muted">{teacherAssignments.length} penugasan aktif · {fmt(teacherStats.uniqueStudents)} siswa</span>
+              </div>
+              <div className="grid siakad-auto-grid-compact divide-x-0 sm:divide-x divide-line">
+                {[
+                  ['Rata-rata FINAL', teacherStats.average],
+                  ['Tertinggi', teacherStats.highest],
+                  ['Terendah', teacherStats.lowest]
+                ].map(([label, value]) => (
+                  <div key={label} className="min-w-0 px-2 first:pl-0 last:pr-0">
+                    <p className="whitespace-normal break-words text-xs leading-4 text-muted">{label}</p>
+                    <p className="mt-1 text-lg font-bold tabular-nums text-ink">{fmt(value)}</p>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {isHomeroom && homeroom && (
+            <p className="px-1 text-xs text-muted">Cakupan wali kelas: {fmt(homeroom.studentCount)} siswa · {fmt(homeroom.subjectAssignmentCount)} penugasan mapel.</p>
+          )}
+
+          {(isTeacher || (isHomeroom && homeroom)) && (
+            <section className="space-y-3">
+              <h2 className="px-1 text-sm font-bold text-ink">Analisis penilaian</h2>
+              <div data-dashboard-enter className="grid gap-4 2xl:grid-cols-2">
+              <Panel title="Distribusi nilai final" icon={BarChart3} subtitle="Sebaran nilai berdasarkan entri yang sudah berstatus FINAL.">
+              <HorizontalBars items={distribution} emptyText="Belum ada nilai FINAL untuk dibuat grafik."/>
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-canvas px-3.5 py-3">
+                <span className="text-xs text-muted">Total nilai final pada grafik</span>
+                <strong className="text-sm tabular-nums text-ink">{fmt(distributionTotal)}</strong>
+              </div>
+            </Panel>
+
+            {isHomeroom && homeroom ? (
+              <Panel title="Kelengkapan rapor" icon={CheckCircle2} subtitle="Perbandingan nilai FINAL, DRAFT, dan yang belum diisi.">
+                <div className="grid min-w-0 gap-4">
+                  <ProgressRing value={homeroom.completionPercent} label="Sudah final" detail={`${homeroom.finalized} dari ${homeroom.totalGradeEntries} entri penilaian telah difinalisasi.`}/>
+                  <div className="grid min-w-0 siakad-auto-grid-compact gap-2">
+                    {[
+                      ['Final', homeroom.finalized, 'bg-emerald-500', 'text-emerald-700'],
+                      ['Draft', homeroom.drafts, 'bg-blue-500', 'text-blue-700'],
+                      ['Belum diisi', homeroom.missing, 'bg-amber-500', 'text-amber-800']
+                    ].map(([label, value, color, tone]) => (
+                      <div key={label} className="flex min-w-0 flex-col items-center gap-1 rounded-xl bg-canvas px-2 py-2.5 text-center">
+                        <span className={`h-2.5 w-2.5 rounded-full ${color}`}/>
+                        <span className="break-words text-xs leading-4 text-muted">{label}</span>
+                        <strong className={`max-w-full break-words text-sm tabular-nums ${tone}`}>{fmt(value)}</strong>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </Panel>
+            ) : (
+              <Panel title="Progres penilaian" icon={TrendingUp} subtitle="Kelengkapan seluruh komponen nilai pada penugasan Anda.">
+                <div className="space-y-3">
+                  {[
+                    ['Final', teacherStats.finalCount, 'bg-emerald-500'],
+                    ['Draft', teacherStats.draftCount, 'bg-blue-500'],
+                    ['Belum diisi', teacherStats.missingCount, 'bg-amber-500']
+                  ].map(([label, value, color]) => (
+                    <div key={label}>
+                      <div className="mb-1.5 flex justify-between text-xs"><span className="text-muted">{label}</span><strong className="tabular-nums text-ink">{fmt(value)} · {pct(value, teacherStats.entries.length)}%</strong></div>
+                      <div className="h-2.5 overflow-hidden rounded-full bg-slate-100"><div data-chart-fill className={`h-full origin-left rounded-full ${color}`} style={{ width: `${pct(value, teacherStats.entries.length)}%` }}/></div>
+                    </div>
+                  ))}
+                </div>
+              </Panel>
+              )}
+              </div>
+            </section>
+          )}
+
+          {isHomeroom && homeroom && (
+            <section className="space-y-3">
+              <h2 className="px-1 text-sm font-bold text-ink">Analisis kelas dan pengembangan</h2>
+              <>
+              <div data-dashboard-enter className="grid gap-4 2xl:grid-cols-2">
+                <Panel title="Rekap ketidakhadiran" icon={CalendarDays} subtitle="Akumulasi hari sakit, izin, dan tanpa keterangan seluruh kelas wali.">
+                  <div className="grid siakad-auto-grid-compact gap-2">
+                    {[
+                      ['Sakit', attendance.sakitDays, 'bg-blue-50 text-blue-700'],
+                      ['Izin', attendance.izinDays, 'bg-amber-50 text-amber-800'],
+                      ['Alpa', attendance.alphaDays, 'bg-red-50 text-red-700']
+                    ].map(([label, value, tone]) => (
+                      <div key={label} className={`rounded-xl p-3 ${tone.split(' ').slice(0,1).join(' ')}`}>
+                        <p className="text-xs text-muted">{label}</p><p className={`mt-1 text-2xl font-bold tabular-nums ${tone.split(' ').slice(1).join(' ')}`}>{fmt(value)}</p><p className="text-xs text-muted">hari</p>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="mt-4 rounded-xl bg-canvas px-3.5 py-3 text-xs text-muted">
+                    <strong className="text-ink">{attendance.studentsWithAlpha}</strong> siswa memiliki catatan alpa. <strong className="text-ink">{attendance.studentsAlphaThreePlus}</strong> siswa mencapai 3 hari atau lebih.
+                  </div>
+                </Panel>
+                <Panel title="Predikat kokurikuler" icon={GraduationCap} subtitle="Komposisi predikat berdasarkan catatan yang sudah disimpan.">
+                  <DonutLegend values={kokurikulerPredicates}/>
+                  <div className="mt-4 flex flex-wrap justify-between gap-2 rounded-xl bg-canvas px-3.5 py-3 text-xs">
+                    <span className="text-muted">Siswa dengan data kokurikuler</span>
+                    <strong className="tabular-nums text-ink">{homeroom.kokurikulerStudentCount || 0} siswa</strong>
+                  </div>
+                </Panel>
+              </div>
+
+              <div data-dashboard-enter className="grid gap-4 2xl:grid-cols-[minmax(0,1.35fr)_minmax(280px,.65fr)]">
+                <Panel title="Kelengkapan per kelas" icon={Users} subtitle="Progres nilai dan daftar mata pelajaran pada setiap kelas tanggung jawab.">
+                  {homeroomData.classes?.length ? (
+                    <div className="space-y-4">
+                      {homeroomData.classes.map((item) => (
+                        <div key={item.classId}>
+                          <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+                            <div><p className="text-xs font-bold text-ink">{item.className}</p><p className="text-xs text-muted">{item.jurusan} · {item.studentCount} siswa · {item.subjects?.length ?? item.subjectCount} mapel</p></div>
+                            <strong className="text-xs tabular-nums text-brand-700">{fmt(item.completionPercent)}%</strong>
+                          </div>
+                          <div className="h-2.5 overflow-hidden rounded-full bg-slate-100"><div data-chart-fill className="h-full origin-left rounded-full bg-gradient-to-r from-brand-700 to-cyan-500" style={{ width: `${Math.max(0, Math.min(100, Number(item.completionPercent || 0)))}%` }}/></div>
+                          <div className="mt-1 flex justify-between text-xs text-muted"><span>{item.finalized}/{item.expected} final</span><span>{item.missing} belum diisi · {item.drafts} draft</span></div>
+                          <div className="mt-3">
+                            <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted">Mata pelajaran</p>
+                            {item.subjects?.length ? (
+                              <div className="grid gap-1.5 sm:grid-cols-2">
+                                {item.subjects.map((subject) => {
+                                  const expected = Number(subject.expected || 0);
+                                  const entered = Number(subject.entered ?? (Number(subject.finalized || 0) + Number(subject.drafts || 0)));
+                                  const finalized = Number(subject.finalized || 0);
+                                  const drafts = Number(subject.drafts || 0);
+                                  const missing = Number(subject.missing ?? Math.max(0, expected - entered));
+                                  const complete = expected > 0 && finalized >= expected;
+                                  const hasInput = entered > 0;
+                                  return (
+                                    <div key={subject.subjectId} className="flex min-w-0 items-center justify-between gap-2 rounded-lg border border-line bg-white px-2.5 py-2">
+                                      <div className="min-w-0">
+                                        <p className="break-words text-xs font-semibold leading-4 text-ink">{subject.subjectName}</p>
+                                        <p className="mt-0.5 text-xs leading-4 text-muted">Final {finalized} · Draft {drafts} · Belum {missing}</p>
+                                      </div>
+                                      <span className={'rz-status-badge shrink-0 ' + (complete ? 'rz-status-badge--success' : hasInput ? 'rz-status-badge--info' : 'rz-status-badge--neutral')}>
+                                        {complete ? 'Lengkap' : hasInput ? 'Ada input' : 'Belum diinput'}
+                                      </span>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            ) : <p className="text-xs text-muted">{Number(item.subjectCount || 0) > 0 ? 'Daftar mata pelajaran belum diterima dari backend. Perbarui deployment Apps Script agar nama mapel tampil.' : 'Belum ada mata pelajaran yang ditugaskan pada kelas ini.'}</p>}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : <p className="py-8 text-center text-xs text-muted">Belum ada kelas yang ditetapkan kepada akun ini.</p>}
+                </Panel>
+                <Panel title="Aktivitas pengembangan" icon={Award} subtitle="Rekap kegiatan kokurikuler dan ekstrakurikuler.">
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between rounded-xl bg-brand-50 px-3.5 py-3"><div><p className="text-xs font-semibold text-brand-900">Kokurikuler</p><p className="mt-0.5 text-xs text-brand-700">Siswa terdata</p></div><strong className="text-xl tabular-nums text-brand-800">{fmt(homeroom.kokurikulerStudentCount)}</strong></div>
+                    <div className="flex items-center justify-between rounded-xl bg-emerald-50 px-3.5 py-3"><div><p className="text-xs font-semibold text-emerald-900">Ekstrakurikuler</p><p className="mt-0.5 text-xs text-emerald-700">Siswa mengikuti kegiatan</p></div><strong className="text-xl tabular-nums text-emerald-800">{fmt(homeroom.extracurricularStudentCount)}</strong></div>
+                    <p className="text-xs leading-5 text-muted">Jumlah peserta dihitung dari siswa berbeda yang sudah memiliki catatan pada semester aktif.</p>
+                  </div>
+                </Panel>
+              </div>
+              </>
+            </section>
+          )}
+
+          {isTeacher && (
+            <Panel title="Ringkasan per mata pelajaran" icon={BookOpen} subtitle="Nilai dan progres finalisasi dari seluruh penugasan Guru.">
+              <div className="overflow-x-auto">
+                <table className="data-table w-full min-w-[650px] text-left text-sm">
+                  <thead className="bg-slate-50 text-muted"><tr>{['Mata pelajaran', 'Kelas', 'Rata-rata', 'Tertinggi', 'Terendah', 'Progres'].map((label) => <th key={label} className="px-3 py-3 font-semibold">{label}</th>)}</tr></thead>
+                  <tbody>
+                    {teacherStats.bySubject.map((subject) => (
+                      <tr key={subject.name} className="border-t border-line">
+                        <td data-label="Mata pelajaran" className="px-3 py-3 font-semibold text-ink">{subject.name}</td>
+                        <td data-label="Kelas" className="px-3 py-3 tabular-nums">{subject.classes}</td>
+                        <td data-label="Rata-rata" className="px-3 py-3 tabular-nums">{fmt(subject.average)}</td>
+                        <td data-label="Tertinggi" className="px-3 py-3 tabular-nums">{fmt(subject.highest)}</td>
+                        <td data-label="Terendah" className="px-3 py-3 tabular-nums">{fmt(subject.lowest)}</td>
+                        <td data-label="Progres" className="px-3 py-3"><div className="flex items-center gap-2"><div className="h-2 w-20 overflow-hidden rounded-full bg-slate-100"><div data-chart-fill className="h-full origin-left rounded-full bg-brand-700" style={{ width: `${subject.progress}%` }}/></div><span>{subject.progress}%</span></div></td>
+                      </tr>
+                    ))}
+                    {!teacherStats.bySubject.length && <tr><td data-label="Informasi" colSpan="6" className="px-3 py-8 text-center text-muted">Belum ada penugasan Guru yang aktif.</td></tr>}
+                  </tbody>
+                </table>
+              </div>
+            </Panel>
+          )}
         </>
       )}
     </div>
