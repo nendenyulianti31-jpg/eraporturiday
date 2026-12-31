@@ -346,16 +346,18 @@ table tbody td {
 .siakad-reference-mobile-drawer .sidebar-scroll-area nav a {
   color: var(--rz-sidebar-text, var(--bs-secondary-color));
 }
+.siakad-reference-sidebar .sidebar-scroll-area nav a,
+.siakad-reference-mobile-drawer .sidebar-scroll-area nav a {
+  border: 0 !important;
+}
 .siakad-reference-sidebar .sidebar-scroll-area nav a[aria-current="page"],
 .siakad-reference-mobile-drawer .sidebar-scroll-area nav a[aria-current="page"] {
-  border-color: color-mix(in srgb, var(--rz-brand) 18%, var(--bs-border-color)) !important;
   background: var(--rz-soft) !important;
   color: var(--rz-soft-fg) !important;
   box-shadow: inset 3px 0 0 var(--rz-highlight) !important;
 }
 .siakad-reference-sidebar .sidebar-scroll-area nav a:hover:not([aria-current="page"]),
 .siakad-reference-mobile-drawer .sidebar-scroll-area nav a:hover:not([aria-current="page"]) {
-  border-color: var(--bs-border-color) !important;
   background: var(--rz-row-hover) !important;
   color: var(--bs-body-color) !important;
 }
