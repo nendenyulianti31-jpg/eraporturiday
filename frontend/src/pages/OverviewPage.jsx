@@ -43,7 +43,7 @@ function AnimatedNumber({ value, fallback = '—' }) {
 
 function MetricCard({ label, value }) {
   return (
-    <div data-kpi className="siakad-kpi-card">
+    <div data-kpi className="siakad-kpi-card rounded-xl border border-line bg-white p-3">
       <p className="siakad-kpi-label text-xs font-semibold text-muted">{label}</p>
       <p className="siakad-kpi-value text-2xl font-bold tracking-tight tabular-nums text-ink">
         <AnimatedNumber value={value} fallback={value === null || value === undefined ? '—' : String(value)} />

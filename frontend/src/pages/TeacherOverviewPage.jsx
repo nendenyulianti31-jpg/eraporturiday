@@ -103,7 +103,7 @@ export default function TeacherOverviewPage() {
 }
 function Metric({label,value,numericValue}) {
  return (
-   <section className="siakad-kpi-card">
+   <section className="siakad-kpi-card rounded-xl border border-line bg-white p-3">
      <p className="siakad-kpi-label text-xs font-semibold text-muted">{label}</p>
      <p className="siakad-kpi-value text-2xl font-semibold tabular-nums text-ink">
        <RollingNumber value={numericValue} fallback={value}/>

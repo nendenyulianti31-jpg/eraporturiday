@@ -3824,10 +3824,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 .siakad-kpi-card {
   min-width: 0;
-  border: 1px solid var(--rz-border, #e5e7eb);
-  border-radius: 10px;
-  background: var(--rz-surface, #fff);
-  padding: 12px;
 }
 .siakad-kpi-label {
   display: block;
