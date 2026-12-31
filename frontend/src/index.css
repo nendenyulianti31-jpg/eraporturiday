@@ -3813,3 +3813,34 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .login-reference-card, .login-form-brand, .login-welcome,
   .login-form-control, .login-options, .login-submit { animation: none !important; }
 }
+
+
+/* Ringkasan KPI: columns adapt to width and labels never get clipped. */
+.siakad-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 148px), 1fr));
+  gap: 8px;
+  min-width: 0;
+}
+.siakad-kpi-card {
+  min-width: 0;
+  border: 1px solid var(--rz-border, #e5e7eb);
+  border-radius: 10px;
+  background: var(--rz-surface, #fff);
+  padding: 12px;
+}
+.siakad-kpi-label {
+  display: block;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: break-word;
+  line-height: 1.4;
+}
+.siakad-kpi-value {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  margin-top: 6px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}

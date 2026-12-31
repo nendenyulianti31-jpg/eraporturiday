@@ -72,7 +72,7 @@ export default function TeacherOverviewPage() {
           <div className="flex items-start gap-2"><span className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full bg-emerald-600"/><p className="text-sm leading-5 text-muted"><strong className="text-ink">Final</strong><br/>Nilai sudah ditetapkan dan masuk ke rapor.</p></div>
         </div>
       </section>
-      <div data-motion-stagger className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+      <div data-motion-stagger className="siakad-kpi-grid">
         <Metric icon={Activity} label="Rata-rata nilai" value={fmt(stats.average)} numericValue={stats.average} hint={stats.finals.length+' nilai final'} tone="blue"/>
         <Metric icon={Award} label="Nilai tertinggi" value={fmt(stats.highest?.grade.finalScore)} numericValue={stats.highest?.grade.finalScore} hint={stats.highest?.assignment.subject.subjectName || 'Belum ada nilai final'} tone="gold"/>
         <Metric icon={TrendingDown} label="Nilai terendah" value={fmt(stats.lowest?.grade.finalScore)} numericValue={stats.lowest?.grade.finalScore} hint={stats.lowest?.assignment.subject.subjectName || 'Belum ada nilai final'} tone="red"/>
@@ -92,7 +92,7 @@ export default function TeacherOverviewPage() {
           </div>
           <span className="text-[11px] text-muted">Di luar statistik nilai di atas</span>
         </div>
-        <div data-motion-stagger className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div data-motion-stagger className="siakad-kpi-grid">
           <Metric icon={Users} label="Kelas yang diampu" value={fmt(stats.uniqueClasses.size)} numericValue={stats.uniqueClasses.size} hint="Kelas berbeda pada seluruh penugasan" tone="blue"/>
           <Metric icon={BookOpen} label="Mata pelajaran aktif" value={fmt(stats.bySubject.length)} numericValue={stats.bySubject.length} hint="Mata pelajaran berbeda" tone="gold"/>
           <Metric icon={Activity} label="Total penugasan" value={fmt(stats.assignmentCount)} numericValue={stats.assignmentCount} hint="Kombinasi kelas dan mata pelajaran" tone="green"/>
@@ -101,9 +101,15 @@ export default function TeacherOverviewPage() {
     </>}
   </div>;
 }
-function Metric({icon:Icon,label,value,numericValue,hint,tone}) {
- const styles={blue:'bg-blue-50 text-blue-700',gold:'bg-amber-50 text-amber-700',red:'bg-red-50 text-red-700',green:'bg-emerald-50 text-emerald-700'};
- return <section className="rz-kpi-card rounded-2xl border border-line bg-white p-4 shadow-card"><div className="flex items-start justify-between gap-2"><div><p className="rz-kpi-label text-xs text-muted">{label}</p><p className="rz-kpi-num mt-2 text-2xl font-semibold tabular-nums text-ink"><RollingNumber value={numericValue} fallback={value}/></p></div><span className={`rz-kpi-icon flex h-10 w-10 items-center justify-center rounded-xl ${styles[tone]}`}><Icon size={19}/></span></div><p className="rz-card-sub mt-2 truncate text-[11px] text-muted">{hint}</p></section>;
+function Metric({label,value,numericValue}) {
+ return (
+   <section className="siakad-kpi-card">
+     <p className="siakad-kpi-label text-xs font-semibold text-muted">{label}</p>
+     <p className="siakad-kpi-value text-2xl font-semibold tabular-nums text-ink">
+       <RollingNumber value={numericValue} fallback={value}/>
+     </p>
+   </section>
+ );
 }
 
 function RollingNumber({value,fallback}) {

@@ -65,10 +65,11 @@ function StatCard({ label, value, helper, icon: Icon, tone = 'blue' }) {
     return () => tween.kill();
   }, [value]);
   return (
-    <div className="rz-kpi-card min-w-0 rounded-xl border border-line bg-white p-3.5 shadow-sm sm:p-4">
-      <div className="flex min-w-0 items-start justify-between gap-2"><p className="rz-kpi-label min-w-0 text-xs font-semibold leading-4 text-muted sm:text-xs">{label}</p><span className={`rz-kpi-icon shrink-0 rounded-lg p-2 ${tones[tone]}`}><Icon size={16} /></span></div>
-      <p className="rz-kpi-num mt-2 text-2xl font-bold tabular-nums tracking-tight text-ink"><span ref={numberRef}>{value}</span></p>
-      <p className="rz-card-sub mt-1 whitespace-normal break-words text-xs leading-4 text-muted">{helper}</p>
+    <div className="siakad-kpi-card min-w-0 rounded-xl border border-line bg-white p-3">
+      <p className="min-w-0 whitespace-normal break-words text-xs font-semibold leading-4 text-muted">{label}</p>
+      <p className="mt-1 min-w-0 break-words text-2xl font-bold leading-tight tracking-tight tabular-nums text-ink">
+        <span ref={numberRef}>{value}</span>
+      </p>
     </div>
   );
 }
@@ -1146,7 +1147,7 @@ export default function AdminPage() {
       <div className={section === 'overview' ? 'space-y-3' : 'space-y-5'}>
           {section === 'overview' && (
         <section className="min-w-0 space-y-3">
-          <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3 2xl:grid-cols-5">
+          <div className="siakad-kpi-grid">
             <StatCard label="Siswa aktif" value={adminOverview.activeStudents} helper="Peserta didik terdaftar" icon={Users}/>
             <StatCard label="Kelas aktif" value={adminOverview.activeClasses} helper="Rombongan belajar" icon={School} tone="green"/>
             <StatCard label="Guru mapel" value={adminOverview.activeTeachers} helper="Akun guru aktif" icon={GraduationCap} tone="slate"/>
