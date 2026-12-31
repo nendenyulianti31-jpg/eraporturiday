@@ -1130,9 +1130,12 @@ export default function AdminPage() {
   }
 
   return (
-    <div className="admin-page space-y-6">
+    <div className={section === 'overview' ? 'admin-page space-y-4' : 'admin-page space-y-6'}>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div><h1 className="text-xl font-semibold tracking-tight text-ink">{titleForSection}</h1></div>
+        <div>
+          <h1 className="text-xl font-semibold tracking-tight text-ink">{titleForSection}</h1>
+          {section === 'overview' && <p className="mt-1 text-xs text-muted">{activeYear} · Semester {activeSemester === 'GANJIL' ? 'Ganjil' : 'Genap'}</p>}
+        </div>
         <button type="button" onClick={() => refreshAll()} disabled={refreshing} title={refreshing ? 'Pembaruan sedang berlangsung' : 'Muat ulang data administrasi'} className="button-secondary inline-flex items-center justify-center gap-2 self-start sm:self-auto"><RefreshCw size={15} className={refreshing ? 'animate-spin' : ''} />Perbarui data</button>
       </div>
 
@@ -1140,162 +1143,50 @@ export default function AdminPage() {
       {notice && notice.type !== 'error' && <SuccessMessage message={notice.message} onDismiss={() => setNotice(null)}/>}
       {loadError && settings && <ErrorState title="Pembaruan data belum berhasil" message={loadError} description="Data administrasi sebelumnya tetap ditampilkan. Periksa koneksi atau layanan Apps Script, kemudian muat ulang." onRetry={() => refreshAll(false)}/>}
 
-      <div className="space-y-5">
+      <div className={section === 'overview' ? 'space-y-3' : 'space-y-5'}>
           {section === 'overview' && (
-        <section className="min-w-0 space-y-5">
-          <div className="grid min-w-0 grid-cols-2 gap-3 2xl:grid-cols-5">
+        <section className="min-w-0 space-y-3">
+          <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3 2xl:grid-cols-5">
             <StatCard label="Siswa aktif" value={adminOverview.activeStudents} helper="Peserta didik terdaftar" icon={Users}/>
             <StatCard label="Kelas aktif" value={adminOverview.activeClasses} helper="Rombongan belajar" icon={School} tone="green"/>
             <StatCard label="Guru mapel" value={adminOverview.activeTeachers} helper="Akun guru aktif" icon={GraduationCap} tone="slate"/>
             <StatCard label="Mapel aktif" value={adminOverview.activeSubjects} helper="Semua kelompok mapel" icon={BookOpen} tone="amber"/>
-            <StatCard label="Penugasan" value={adminOverview.activeAssignments} helper={<><span className="whitespace-nowrap">{activeYear}</span> · {activeSemester === 'GANJIL' ? 'Ganjil' : 'Genap'}</>} icon={ClipboardList}/>
+            <StatCard label="Penugasan" value={adminOverview.activeAssignments} helper="Periode aktif" icon={ClipboardList}/>
           </div>
 
-          <div className="grid min-w-0 gap-4 2xl:grid-cols-[11fr_9fr]">
-            <section className="min-w-0 rounded-xl border border-line bg-white p-4 shadow-sm sm:p-5">
-              <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h2 className="text-sm font-bold text-ink">Kelengkapan e-Rapor</h2>
-                  <p className="mt-1 text-xs text-muted"><span className="whitespace-nowrap">{activeYear}</span> · Semester {activeSemester === 'GANJIL' ? 'Ganjil' : 'Genap'}</p>
-                </div>
-                <button type="button" onClick={refreshCompleteness} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-brand-700 transition hover:bg-brand-50">
-                  <RefreshCw size={13}/> Perbarui
-                </button>
+          <section className="min-w-0 rounded-xl border border-line bg-white px-3 py-3 shadow-sm sm:px-4">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-semibold text-ink">Perlu perhatian</h2>
+                <p className="mt-0.5 text-xs text-muted">
+                  {adminOverview.attentionClasses.length
+                    ? `${adminOverview.attentionClasses.length} kelas masih memiliki nilai belum lengkap`
+                    : adminOverview.classRows.length
+                      ? 'Semua kelas sudah mencapai status FINAL'
+                      : 'Belum ada data kelas untuk periode ini'}
+                </p>
               </div>
-              {completeness ? (
-                adminOverview.totalExpected > 0 ? (
-                  <CompletionDonut finalized={adminOverview.totalFinalized} drafts={adminOverview.totalDrafts} missing={adminOverview.totalMissing} total={adminOverview.totalExpected} percent={adminOverview.completionPercent}/>
-                ) : (
-                  <div className="rounded-lg bg-canvas px-4 py-8 text-center">
-                    <p className="text-sm font-semibold text-ink">Belum ada target penilaian</p>
-                    <p className="mt-1 text-xs text-muted">Periksa penugasan guru pada periode aktif.</p>
-                  </div>
-                )
-              ) : (
-                <div className="rounded-lg bg-canvas px-4 py-8 text-center text-xs text-muted">Memuat kelengkapan nilai…</div>
-              )}
-            </section>
-
-            <section className="min-w-0 rounded-xl border border-line bg-white p-4 shadow-sm sm:p-5">
-              <div className="flex items-center gap-2">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-700"><Activity size={17}/></span>
-                <div className="min-w-0">
-                  <h2 className="text-sm font-bold text-ink">Periode aktif</h2>
-                  <p className="text-xs text-muted">Pengaturan akademik saat ini</p>
-                </div>
-              </div>
-              <div className="mt-4 grid grid-cols-2 gap-2">
-                <div className="rounded-lg bg-canvas p-3">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-muted">Tahun ajaran</p>
-                  <p className="mt-1 whitespace-nowrap text-lg font-bold tabular-nums text-ink">{activeYear}</p>
-                </div>
-                <div className="rounded-lg bg-canvas p-3">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-muted">Semester</p>
-                  <p className="mt-1 text-lg font-bold text-ink">{activeSemester === 'GANJIL' ? 'Ganjil' : 'Genap'}</p>
-                </div>
-              </div>
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line px-3 py-2.5">
-                <span className="flex min-w-0 items-center gap-2 text-xs font-semibold text-ink">
-                  {completeness?.locked ? <Lock size={15} className="shrink-0 text-amber-600"/> : <Unlock size={15} className="shrink-0 text-emerald-600"/>}
-                  {completeness?.locked ? 'Input nilai dikunci' : 'Input nilai terbuka'}
-                </span>
-                <button type="button" onClick={() => setSection('lock')} className="text-xs font-semibold text-brand-700 hover:underline">Pengaturan</button>
-              </div>
-              <div className="mt-4 grid siakad-auto-grid-compact gap-2 border-t border-line pt-4">
-                <div><p className="text-xs text-muted">Jurusan</p><p className="mt-1 text-lg font-bold tabular-nums text-ink">{adminOverview.activeMajors}</p></div>
-                <div><p className="text-xs text-muted">Pengguna</p><p className="mt-1 text-lg font-bold tabular-nums text-ink">{adminOverview.activeUsers}</p></div>
-                <div><p className="text-xs text-muted">Penugasan</p><p className="mt-1 text-lg font-bold tabular-nums text-ink">{adminOverview.activeAssignments}</p></div>
-              </div>
-            </section>
-          </div>
-
-          <div className="grid min-w-0 gap-4 xl:grid-cols-2">
-            <section className="min-w-0 rounded-xl border border-line bg-white p-4 shadow-sm sm:p-5">
-              <div className="mb-4 flex items-center justify-between gap-3">
-                <div>
-                  <h2 className="text-sm font-bold text-ink">Sebaran siswa per tingkat</h2>
-                  <p className="mt-1 text-xs text-muted">Berdasarkan kelas aktif</p>
-                </div>
-                <span className="text-xs text-muted">{adminOverview.gradeLevels.reduce((sum, item) => sum + item.classes, 0)} kelas</span>
-              </div>
-              <AdminBarList items={adminOverview.gradeLevels} emptyLabel="Data tingkat kelas belum tersedia."/>
-            </section>
-
-            <section className="min-w-0 rounded-xl border border-line bg-white p-4 shadow-sm sm:p-5">
-              <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h2 className="text-sm font-bold text-ink">Perlu perhatian</h2>
-                  <p className="mt-1 text-xs text-muted">Kelas dengan nilai belum lengkap</p>
-                </div>
-                <button type="button" onClick={() => setSection('Pengampu')} className="text-xs font-semibold text-brand-700 hover:underline">Penugasan guru</button>
-              </div>
-              {adminOverview.attentionClasses.length ? (
-                <div className="divide-y divide-line">
-                  {adminOverview.attentionClasses.map((item) => (
-                    <div key={item.classId} className="flex min-w-0 items-center gap-3 py-2.5 first:pt-0 last:pb-0">
-                      <div className="min-w-0 flex-1">
-                        <p className="whitespace-normal break-words text-xs font-semibold leading-4 text-ink">{item.className}</p>
-                        <p className="mt-1 text-xs text-muted">{Number(item.missing) || 0} belum diisi · {Number(item.drafts) || 0} draft</p>
-                      </div>
-                      <div className="w-24 shrink-0">
-                        <div className="h-1.5 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-[#E8A317]" style={{width:`${Math.max(0,Math.min(100,Number(item.completionPercent)||0))}%`}}/></div>
-                        <p className="mt-1 text-right text-xs font-semibold tabular-nums text-ink">{Number(item.completionPercent)||0}%</p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="rounded-lg bg-canvas px-3 py-7 text-center text-xs text-muted">
-                  {adminOverview.classRows.length ? 'Semua kelas sudah mencapai status FINAL.' : 'Belum ada data kelengkapan untuk periode ini.'}
-                </div>
-              )}
-            </section>
-          </div>
-
-          <section className="min-w-0 overflow-hidden rounded-xl border border-line bg-white shadow-sm">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-4 sm:px-5">
-              <div className="min-w-0">
-                <h2 className="text-sm font-bold text-ink">Kelengkapan nilai per kelas</h2>
-                <p className="mt-1 text-xs text-muted">{adminOverview.classRows.length} kelas · {adminOverview.totalExpected.toLocaleString('id-ID')} entri penilaian</p>
-              </div>
-              <button type="button" onClick={refreshCompleteness} className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-brand-700 transition hover:bg-brand-50">
-                <RefreshCw size={13}/> Muat ulang
+              <button type="button" onClick={() => setSection('Pengampu')} className="text-xs font-semibold text-brand-700 hover:underline">
+                Periksa penugasan
               </button>
             </div>
-            {!completeness ? (
-              <div className="px-4 py-9 text-center text-xs text-muted">Memuat data kelengkapan…</div>
-            ) : !completeness.classes?.length ? (
-              <EmptyState title="Belum ada data penugasan" description="Tambahkan kelas, siswa, mata pelajaran, dan penugasan guru untuk melihat kelengkapan nilai."/>
-            ) : (
-              <>
-                <div className="w-full max-w-full overflow-x-auto" role="region" aria-label="Kelengkapan nilai per kelas" tabIndex={0}>
-                  <table className="-admin-completeness w-full min-w-[620px] table-auto text-left">
-                    <thead className="bg-slate-50 text-xs font-bold uppercase tracking-wider text-slate-400">
-                      <tr>
-                        <th className="px-4 py-3">Kelas</th>
-                        <th className="px-4 py-3">Siswa</th>
-                        <th className="px-4 py-3">Mapel</th>
-                        <th className="px-4 py-3">Final</th>
-                        <th className="px-4 py-3">Kelengkapan</th>
-                      </tr>
-                    </thead>
-                    <tbody key={completenessPage} className="divide-y divide-line pagination-content-enter">
-                      {completenessPageRows.map((item) => (
-                        <tr key={item.classId}>
-                          <td data-label="Kelas" className="px-4 py-3"><p className="text-sm font-semibold text-ink">{item.className}</p><p className="text-xs text-muted">{item.jurusan || 'Jurusan belum ditentukan'}</p></td>
-                          <TableCell dataLabel="Siswa">{item.studentCount}</TableCell>
-                          <TableCell dataLabel="Mapel">{item.subjectCount}</TableCell>
-                          <TableCell dataLabel="Nilai final"><span className="font-semibold text-ink">{item.finalized}</span><span className="text-xs text-muted"> / {item.expected}</span></TableCell>
-                          <td data-label="Kelengkapan" className="px-4 py-3"><div className="flex min-w-0 flex-wrap items-center gap-3"><div className="h-1.5 w-24 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-brand-500" style={{width:`${Math.max(0,Math.min(100,Number(item.completionPercent)||0))}%`}}/></div><span className="text-xs font-semibold tabular-nums text-ink">{Number(item.completionPercent)||0}%</span></div><p className="mt-1 whitespace-normal text-xs leading-4 text-muted">{item.missing} belum diisi · {item.drafts} draft</p></td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-                <Pagination page={completenessPage} pageSize={completenessPageSize} total={adminOverview.classRows.length}
-                  onPageChange={setCompletenessPage}
-                  onPageSizeChange={(size) => {setCompletenessPageSize(size);setCompletenessPage(1);}}/>
-              </>
+
+            {adminOverview.attentionClasses.length > 0 && (
+              <div className="grid min-w-0 gap-2 sm:grid-cols-3">
+                {adminOverview.attentionClasses.slice(0, 3).map((item) => (
+                  <div key={item.classId} className="flex min-w-0 items-center justify-between gap-2 rounded-lg bg-canvas px-3 py-2.5">
+                    <div className="min-w-0">
+                      <p className="truncate text-xs font-semibold text-ink">{item.className}</p>
+                      <p className="mt-0.5 text-[11px] text-muted">{Number(item.missing) || 0} belum · {Number(item.drafts) || 0} draft</p>
+                    </div>
+                    <strong className="shrink-0 text-xs tabular-nums text-ink">{Number(item.completionPercent) || 0}%</strong>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {adminOverview.attentionClasses.length > 3 && (
+              <p className="mt-2 text-[11px] text-muted">dan {adminOverview.attentionClasses.length - 3} kelas lainnya.</p>
             )}
           </section>
         </section>
