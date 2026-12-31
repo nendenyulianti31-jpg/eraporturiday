@@ -1355,7 +1355,7 @@ export default function AdminPage() {
                 <div className="min-w-0">
                   <label className="form-label">Logo sekolah</label>
                   <div className="flex min-w-0 flex-col gap-3 rounded-lg border border-line bg-canvas/50 p-3 sm:flex-row sm:items-center">
-                    <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-line bg-white">
+                    <div className="admin-media-preview flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-line bg-white">
                       {logoData ? <img src={logoData} alt="Pratinjau logo sekolah" className="h-full w-full object-contain p-2"/> : <School size={28} className="text-slate-300"/>}
                     </div>
                     <div className="min-w-0 flex-1">
@@ -1372,7 +1372,7 @@ export default function AdminPage() {
                 <div className="min-w-0">
                   <label className="form-label">Gambar halaman login</label>
                   <div className="min-w-0 rounded-lg border border-line bg-canvas/50 p-3">
-                    <div className="mb-3 flex min-h-28 items-center justify-center overflow-hidden rounded-lg border border-line bg-white">
+                    <div className="admin-media-preview mb-3 flex min-h-28 items-center justify-center overflow-hidden rounded-lg border border-line bg-white">
                       {(loginImagePreview || loginImageUrl)
                         ? <img src={loginImagePreview || loginImageUrl} alt="Pratinjau gambar halaman login" className="max-h-44 w-full object-cover"/>
                         : <div className="px-4 py-7 text-center"><School size={24} className="mx-auto text-slate-300"/><p className="mt-2 text-xs text-muted">Belum ada gambar</p></div>}
