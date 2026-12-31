@@ -3,7 +3,7 @@ import { gsap } from 'gsap';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowLeftRight, BookOpen, ChevronDown, Fingerprint, QrCode, GraduationCap, LayoutDashboard, LogOut, Menu, School, Search, Command, CornerDownLeft,
-  Settings2, AlertTriangle, Users, UserRoundCheck, X, LockKeyhole, ShieldCheck, ContactRound, ClipboardList, ClipboardCheck, FilePenLine, Eye, Lock, Printer, CalendarDays, Award, PanelLeftClose, PanelLeftOpen, WifiOff, Wifi, BriefcaseBusiness, Wallet, CreditCard, Receipt, BarChart3, FileCheck2, Handshake, Building2, Database, Archive, FileText, Sun, Moon
+  Settings2, AlertTriangle, Users, UserRoundCheck, X, LockKeyhole, ShieldCheck, ContactRound, ClipboardList, ClipboardCheck, FilePenLine, Eye, Lock, Printer, CalendarDays, Award, PanelLeftClose, PanelLeftOpen, WifiOff, Wifi, BriefcaseBusiness, Wallet, CreditCard, Receipt, BarChart3, FileCheck2, Handshake, Building2, Database, Archive, FileText, Sun, Moon, Folder, FolderOpen
 } from 'lucide-react';
 import { useAuth } from '../AuthContext.jsx';
 import { USER_ROLE_LABELS } from '../adminConfig.js';
@@ -241,6 +241,7 @@ export default function AppShell() {
   });
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const [commandQuery, setCommandQuery] = useState('');
+  const [sidebarTreeQuery, setSidebarTreeQuery] = useState('');
   const [commandActiveIndex, setCommandActiveIndex] = useState(0);
   const commandInputRef = useRef(null);
   const commandReturnFocusRef = useRef(null);
@@ -253,6 +254,10 @@ export default function AppShell() {
   const location = useLocation();
   const navigate = useNavigate();
   const mainRef = useRef(null);
+
+  useEffect(() => {
+    setSidebarTreeQuery('');
+  }, [location.pathname, location.search]);
 
   useEffect(() => {
     if (!user?.mustChangePassword) return undefined;
@@ -575,6 +580,20 @@ export default function AppShell() {
       })
     })).filter((group) => group.items.length > 0);
   }, [roles, navItems, isAssignedPklMentor]);
+  const normalizedSidebarTreeQuery = sidebarTreeQuery.trim().toLocaleLowerCase('id-ID');
+  const filterSidebarGroups = (groups) => {
+    if (!normalizedSidebarTreeQuery) return groups;
+    return groups.flatMap((group) => {
+      const groupMatches = group.label.toLocaleLowerCase('id-ID').includes(normalizedSidebarTreeQuery);
+      const items = groupMatches
+        ? group.items
+        : group.items.filter((item) => item.label.toLocaleLowerCase('id-ID').includes(normalizedSidebarTreeQuery));
+      return items.length ? [{ ...group, items }] : [];
+    });
+  };
+  const visibleAdminMenuGroups = filterSidebarGroups(adminMenuGroups);
+  const visibleStaffNavGroups = filterSidebarGroups(staffNavGroups);
+
   // Sidebar semua role memakai perilaku yang sama dengan Admin:
   // setiap grup dapat dibuka atau dilipat secara independen.
   const [expandedStaffGroups, setExpandedStaffGroups] = useState(() => new Set(roles.includes('STAF_TU') ? ['Ringkasan', 'Manajemen Sekolah'] : ['Ringkasan']));
@@ -750,21 +769,40 @@ export default function AppShell() {
         )}
       </div>
 
-      <div className={"border-b border-line pb-4 " + (collapsed ? "px-2 pt-3" : "px-4 pt-4")}>
-        {!collapsed && <div className="mb-2 px-1"><span className="sidebar-section-label">Akses Cepat</span></div>}
-        <button
-          type="button"
-          onClick={() => { setCommandPaletteOpen(true); setCommandQuery(''); setCommandActiveIndex(0); }}
-          title="Cari menu dan aksi (Ctrl + K)"
-          aria-label="Buka Command Palette"
-          className={"siakad-reference-command-trigger group flex min-h-11 w-full items-center rounded-xl border border-line text-sm shadow-sm transition-all focus-visible:border-brand-300 " + (collapsed ? "mx-auto h-11 w-11 justify-center px-0" : "gap-3 px-3")}
-        >
-          <Search size={17} className="shrink-0 text-slate-400 transition-colors group-hover:text-brand-600"/>
-          {!collapsed && <>
-            <span className="min-w-0 flex-1 truncate text-left">Cari menu atau aksi…</span>
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-md border border-line bg-white px-1.5 py-0.5 text-xs font-semibold text-slate-400 shadow-sm"><Command size={10}/> K</span>
-          </>}
-        </button>
+      <div className={"border-b border-line pb-3 " + (collapsed ? "px-2 pt-3" : "px-4 pt-3")}>
+        {!collapsed && <div className="mb-2 px-1"><span className="sidebar-section-label">Navigasi</span></div>}
+        {collapsed ? (
+          <button
+            type="button"
+            onClick={() => { setCommandPaletteOpen(true); setCommandQuery(''); setCommandActiveIndex(0); }}
+            title="Cari menu dan aksi (Ctrl + K)"
+            aria-label="Buka pencarian menu"
+            className="siakad-reference-command-trigger group mx-auto flex h-11 w-11 items-center justify-center rounded-xl border border-line shadow-sm transition-all"
+          >
+            <Search size={17} className="text-slate-400 transition-colors group-hover:text-brand-600"/>
+          </button>
+        ) : (
+          <div className="siakad-tree-search">
+            <Search size={16} aria-hidden="true"/>
+            <input
+              type="search"
+              value={sidebarTreeQuery}
+              onChange={(event) => setSidebarTreeQuery(event.target.value)}
+              placeholder="Cari menu atau modul…"
+              aria-label="Cari menu sidebar"
+              className="siakad-tree-search-input"
+            />
+            {sidebarTreeQuery ? (
+              <button type="button" onClick={() => setSidebarTreeQuery('')} aria-label="Hapus pencarian menu" className="siakad-tree-search-clear">
+                <X size={14}/>
+              </button>
+            ) : (
+              <button type="button" onClick={() => { setCommandPaletteOpen(true); setCommandQuery(''); setCommandActiveIndex(0); }} title="Pencarian cepat (Ctrl + K)" className="siakad-tree-search-shortcut">
+                <Command size={10}/> K
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       <div className={"sidebar-scroll-area min-h-0 flex-1 overflow-y-auto overscroll-contain py-4 " + (collapsed ? "px-2" : "px-3")}>
@@ -798,9 +836,10 @@ export default function AppShell() {
               ))}
             </nav>
           ) : (
-            <nav className="rz-nav space-y-2" aria-label="Menu utama administrator">
-              {adminMenuGroups.map((group) => {
-                const expanded = expandedAdminGroups.has(group.label);
+            <nav className="rz-nav siakad-tree-nav space-y-1" aria-label="Menu utama administrator">
+              {visibleAdminMenuGroups.length === 0 && <p className="px-2 py-4 text-center text-xs text-muted">Menu tidak ditemukan.</p>}
+              {visibleAdminMenuGroups.map((group) => {
+                const expanded = Boolean(normalizedSidebarTreeQuery) || expandedAdminGroups.has(group.label);
                 const groupActive = group.items.some((item) => item.id === adminSection);
                 const groupId = "admin-menu-" + group.label.toLowerCase().replace(/[^a-z0-9]+/g, "-");
                 if (group.items.length === 1) {
@@ -809,37 +848,28 @@ export default function AppShell() {
                   const active = ((location.pathname === "/preview-presensi" && item.id === "presensiOnline") || (location.pathname.startsWith("/admin") && (adminSection === item.id || (item.id === "usersStudents" && adminSection === "users" && routeParams.get("account") === "students"))) || (location.pathname === "/operator-dapodik" && item.id === "operatorDapodik") || (location.pathname === "/tu" && item.id === "previewTU") || (location.pathname === "/bendahara" && item.id === "previewBendahara") || (location.pathname === "/kepala-sekolah" && item.id === "previewKepalaSekolah") || (location.pathname === "/waka-kurikulum" && item.id === "previewWakaKurikulum") || (location.pathname === "/waka-kesiswaan" && item.id === "previewWakaKesiswaan") || (location.pathname === "/waka-humastri" && item.id === "previewWakaHumastri") || (location.pathname === "/guru-bk" && item.id === "previewGuruBK") || (location.pathname === "/preview-siswa" && item.id === "previewSiswa"));
                   return (
                     <Link key={item.id} to={adminMenuPath(item.id)} viewTransition onClick={() => setMobileOpen(false)} aria-current={active ? "page" : undefined}
-                      className="nav-link siakad-sidebar-link flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all">
+                      className="nav-link siakad-sidebar-link siakad-tree-root-link flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all">
                       <Icon size={17} strokeWidth={1.8}/>
                       <span className="min-w-0 flex-1 truncate whitespace-nowrap leading-5">{item.label}</span>
                     </Link>
                   );
                 }
                 return (
-                  <div key={group.label} className="px-1">
-                    <div className="mb-1 flex items-center justify-start gap-2 px-1">
-                      <button
-                        type="button"
-                        aria-expanded={expanded}
-                        aria-controls={groupId}
-                        onClick={() => toggleAdminGroup(group.label)}
-                        className="sidebar-section-label inline-flex w-fit max-w-full flex-none items-center justify-start whitespace-nowrap text-left"
-                      >
-                        <span className="block min-w-0 flex-1 truncate whitespace-nowrap">{group.label}</span>
-                      </button>
-                      <button
-                        type="button"
-                        aria-expanded={expanded}
-                        aria-controls={groupId}
-                        onClick={() => toggleAdminGroup(group.label)}
-                        aria-label={(expanded ? "Tutup " : "Buka ") + group.label}
-                        className={"flex h-6 w-6 items-center justify-center rounded-md text-slate-400 transition hover:bg-slate-100 hover:text-brand-700 " + (groupActive ? "text-brand-700" : "")}
-                      >
-                        <ChevronDown size={13} className={"transition-transform duration-200 " + (expanded ? "rotate-0" : "-rotate-90")}/>
-                      </button>
-                    </div>
+                  <div key={group.label} className="siakad-tree-group">
+                    <button
+                      type="button"
+                      aria-expanded={expanded}
+                      aria-controls={groupId}
+                      onClick={() => toggleAdminGroup(group.label)}
+                      className={"siakad-tree-folder " + (groupActive ? "is-active" : "")}
+                    >
+                      <span className="siakad-tree-folder-icon"><FolderOpen size={15}/></span>
+                      <span className="min-w-0 flex-1 truncate text-left">{group.label}</span>
+                      <span className="siakad-tree-folder-count">{group.items.length}</span>
+                      <ChevronDown size={14} className={"siakad-tree-folder-caret " + (expanded ? "is-open" : "")}/>
+                    </button>
                     <div id={groupId} aria-hidden={!expanded} className={"admin-nav-collapse " + (expanded ? "is-open" : "")}>
-                      <div className="admin-nav-collapse-inner space-y-1 pb-1">
+                      <div className="admin-nav-collapse-inner siakad-tree-children">
                         {group.items.map((item) => {
                           const Icon = item.icon;
                           const active = ((location.pathname === "/preview-presensi" && item.id === "presensiOnline") || (location.pathname.startsWith("/admin") && (adminSection === item.id || (item.id === "usersStudents" && adminSection === "users" && routeParams.get("account") === "students"))) || (location.pathname === "/operator-dapodik" && item.id === "operatorDapodik") || (location.pathname === "/tu" && item.id === "previewTU") || (location.pathname === "/bendahara" && item.id === "previewBendahara") || (location.pathname === "/kepala-sekolah" && item.id === "previewKepalaSekolah") || (location.pathname === "/waka-kurikulum" && item.id === "previewWakaKurikulum") || (location.pathname === "/waka-kesiswaan" && item.id === "previewWakaKesiswaan") || (location.pathname === "/waka-humastri" && item.id === "previewWakaHumastri") || (location.pathname === "/guru-bk" && item.id === "previewGuruBK") || (location.pathname === "/preview-siswa" && item.id === "previewSiswa"));
@@ -852,7 +882,7 @@ export default function AppShell() {
                               onClick={() => setMobileOpen(false)}
                               aria-current={active ? "page" : undefined}
                               tabIndex={expanded ? 0 : -1}
-                              className="nav-link siakad-sidebar-link group flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all"
+                              className="nav-link siakad-sidebar-link siakad-tree-leaf group flex min-h-9 items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px] font-medium transition-all"
                             >
                               <Icon size={17} strokeWidth={1.8}/>
                               <span className="min-w-0 flex-1 truncate whitespace-nowrap leading-5">{item.label}</span>
@@ -889,9 +919,10 @@ export default function AppShell() {
               ))}
             </nav>
           ) : (
-            <nav className="rz-nav space-y-2" aria-label="Menu utama pengguna">
-              {staffNavGroups.map((group) => {
-                const expanded = expandedStaffGroups.has(group.label);
+            <nav className="rz-nav siakad-tree-nav space-y-1" aria-label="Menu utama pengguna">
+              {visibleStaffNavGroups.length === 0 && <p className="px-2 py-4 text-center text-xs text-muted">Menu tidak ditemukan.</p>}
+              {visibleStaffNavGroups.map((group) => {
+                const expanded = Boolean(normalizedSidebarTreeQuery) || expandedStaffGroups.has(group.label);
                 const groupActive = group.items.some((item) => {
                   const [path, query] = item.to.split("?");
                   return location.pathname === path && (query ? location.search === "?" + query : !location.search);
@@ -904,29 +935,24 @@ export default function AppShell() {
                   const active = location.pathname === path && (query ? location.search === "?" + query : !location.search);
                   return (
                     <Link key={item.to} to={item.to} viewTransition onClick={() => setMobileOpen(false)} aria-current={active ? "page" : undefined}
-                      className="nav-link siakad-sidebar-link flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all">
+                      className="nav-link siakad-sidebar-link siakad-tree-root-link flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all">
                       <Icon size={17} strokeWidth={1.8}/>
                       <span className="min-w-0 flex-1 truncate whitespace-nowrap leading-5">{item.label}</span>
                     </Link>
                   );
                 }
                 return (
-                  <div key={group.label} className="px-1">
-                    <div className="mb-1 flex items-center justify-start gap-2 px-1">
-                      <button type="button" aria-expanded={expanded} aria-controls={groupId}
-                        onClick={() => toggleStaffGroup(group.label)}
-                        className="sidebar-section-label inline-flex w-fit max-w-full flex-none items-center justify-start whitespace-nowrap text-left">
-                        <span className="block min-w-0 flex-1 truncate whitespace-nowrap">{group.label}</span>
-                      </button>
-                      <button type="button" aria-expanded={expanded} aria-controls={groupId}
-                        onClick={() => toggleStaffGroup(group.label)}
-                        aria-label={(expanded ? "Tutup " : "Buka ") + group.label}
-                        className={"flex h-6 w-6 items-center justify-center rounded-md text-slate-400 transition hover:bg-slate-100 hover:text-brand-700 " + (groupActive ? "text-brand-700" : "")}>
-                        <ChevronDown size={13} className={"transition-transform duration-200 " + (expanded ? "rotate-0" : "-rotate-90")}/>
-                      </button>
-                    </div>
+                  <div key={group.label} className="siakad-tree-group">
+                    <button type="button" aria-expanded={expanded} aria-controls={groupId}
+                      onClick={() => toggleStaffGroup(group.label)}
+                      className={"siakad-tree-folder " + (groupActive ? "is-active" : "")}>
+                      <span className="siakad-tree-folder-icon"><FolderOpen size={15}/></span>
+                      <span className="min-w-0 flex-1 truncate text-left">{group.label}</span>
+                      <span className="siakad-tree-folder-count">{group.items.length}</span>
+                      <ChevronDown size={14} className={"siakad-tree-folder-caret " + (expanded ? "is-open" : "")}/>
+                    </button>
                     <div id={groupId} aria-hidden={!expanded} className={"admin-nav-collapse " + (expanded ? "is-open" : "")}>
-                      <div className="admin-nav-collapse-inner space-y-1 pb-1">
+                      <div className="admin-nav-collapse-inner siakad-tree-children">
                         {group.items.map((item) => {
                           const Icon = item.icon;
                           const [path, query] = item.to.split("?");
@@ -934,7 +960,7 @@ export default function AppShell() {
                           return (
                             <Link key={item.to} to={item.to} viewTransition onClick={() => setMobileOpen(false)}
                               aria-current={active ? "page" : undefined} tabIndex={expanded ? 0 : -1}
-                              className="nav-link siakad-sidebar-link group flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all">
+                              className="nav-link siakad-sidebar-link siakad-tree-leaf group flex min-h-9 items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px] font-medium transition-all">
                               <Icon size={17} strokeWidth={1.8}/>
                               <span className="min-w-0 flex-1 truncate whitespace-nowrap leading-5">{item.label}</span>
                             </Link>
