@@ -14,19 +14,27 @@ export default function TeacherOverviewPage() {
   const [term,setTerm] = useState(null);
   const [busy,setBusy] = useState(true);
   const [error,setError] = useState('');
+  const requestRef = useRef(0);
   const load = useCallback(async () => {
+    const requestId = ++requestRef.current;
     setBusy(true); setError('');
     try {
       const result = await api.teacherAssignments(token);
       const list = result.assignments || [];
       setAssignments(list); setTerm(result.term || null);
-      const collected = await Promise.all(list.map(async (a) => {
+      const results = await Promise.allSettled(list.map(async (a) => {
         const data = await api.teacherGradeList(a.class.classId,a.subject.subjectId,token);
-        return { assignment:a, students:data.students || [] };
+        return { assignment:a, students:data.students || [], error:'' };
       }));
-      setSubjects(collected);
-    } catch (e) { setError(e.message || 'Ringkasan nilai belum dapat dimuat.'); }
-    finally { setBusy(false); }
+      if (requestId !== requestRef.current) return;
+      setSubjects(results.map((result,index) => result.status === 'fulfilled'
+        ? result.value
+        : { assignment:list[index], students:[], error:result.reason?.message || 'Data penilaian gagal dimuat.' }));
+    } catch (e) {
+      if (requestId === requestRef.current) setError(e.message || 'Ringkasan nilai belum dapat dimuat.');
+    } finally {
+      if (requestId === requestRef.current) setBusy(false);
+    }
   },[token]);
   useEffect(()=>{load();},[load]);
 
@@ -48,12 +56,14 @@ export default function TeacherOverviewPage() {
     return {entries,finals,uniqueStudents,uniqueClasses,assignmentCount:assignments.length,finalCount,draftCount,todoCount,average,highest,lowest,distribution,bySubject:[...bySubject.values()].map(x=>({...x,classes:x.classes.size,average:x.scores.length?x.scores.reduce((a,b)=>a+b,0)/x.scores.length:null,highest:x.scores.length?Math.max(...x.scores):null,lowest:x.scores.length?Math.min(...x.scores):null,progress:pct(x.final,x.total)})).sort((a,b)=>a.name.localeCompare(b.name))};
   },[subjects]);
   const maxBar = Math.max(1,...stats.distribution.map(x=>x.count));
-  return <div className="space-y-6">
+  const failedSubjects = subjects.filter(item => item.error);
+  return <div className="teacher-overview-page space-y-6">
     <div className="flex justify-end">
       <div className="flex items-center gap-3"><button onClick={load} disabled={busy} className="button-secondary gap-2"><RefreshCw size={15} className={busy?'animate-spin':''}/>Perbarui</button></div>
     </div>
     {error && <div role="alert" className="rounded-xl border border-red-100 bg-red-50 p-3 text-sm text-red-700">{error}</div>}
-    {busy ? <div className="rounded-2xl border border-line bg-white p-8 text-center text-sm text-muted">Menghitung ringkasan seluruh penugasan…</div> : <>
+    {busy ? <div aria-live="polite" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{[0,1,2,3].map(item=><div key={item} className="h-28 animate-pulse rounded-2xl border border-line bg-white"/>)}<div className="h-56 animate-pulse rounded-2xl border border-line bg-white sm:col-span-2"/><div className="h-56 animate-pulse rounded-2xl border border-line bg-white sm:col-span-2"/></div> : <>
+      {failedSubjects.length > 0 && <div role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{failedSubjects.length} penugasan tidak berhasil dimuat. Statistik di bawah belum mencakup data tersebut. {failedSubjects.map(item=>item.assignment.subject.subjectName).join(', ')}. Tekan Perbarui untuk mencoba lagi.</div>}
       <section className="rounded-2xl border border-line bg-white p-4 sm:p-5">
         <h2 className="text-base font-semibold text-ink">Apa arti status nilai?</h2>
         <div className="mt-3 grid gap-3 sm:grid-cols-3">
