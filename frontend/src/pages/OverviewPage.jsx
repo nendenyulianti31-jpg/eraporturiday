@@ -108,7 +108,7 @@ function ProgressRing({ value = 0, label = 'Kelengkapan', detail = '' }) {
     <div className="flex min-w-0 flex-col items-center justify-center gap-2 sm:flex-row sm:justify-start sm:gap-5">
       <div className="relative h-32 w-32 shrink-0">
         <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90">
-          <circle cx="50" cy="50" r="42" fill="none" stroke="#eef2f8" strokeWidth="9"/>
+          <circle cx="50" cy="50" r="42" fill="none" stroke="var(--rz-surface-muted)" strokeWidth="9"/>
           <circle cx="50" cy="50" r="42" fill="none" stroke="currentColor" className="text-brand-600" strokeWidth="9" strokeLinecap="round" strokeDasharray={circumference} strokeDashoffset={circumference * (1 - safe / 100)} style={{ transition: 'stroke-dashoffset 900ms cubic-bezier(.16,1,.3,1)' }}/>
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center">
@@ -138,7 +138,7 @@ function DonutLegend({ values }) {
   return (
     <div className="flex flex-col items-center gap-5 sm:flex-row">
       <div className="relative h-32 w-32 shrink-0 rounded-full" style={{ background: `conic-gradient(${gradient})` }}>
-        <div className="absolute inset-[18px] flex flex-col items-center justify-center rounded-full bg-white">
+        <div className="dashboard-donut-center absolute inset-[18px] flex flex-col items-center justify-center rounded-full bg-white">
           <span className="text-2xl font-bold tabular-nums text-ink">{total}</span>
           <span className="text-xs text-muted">Catatan</span>
         </div>
@@ -521,7 +521,7 @@ export default function OverviewPage() {
   ];
 
   return (
-    <div ref={pageRef} className="space-y-5 sm:space-y-6">
+    <div ref={pageRef} className="dashboard-page space-y-5 sm:space-y-6">
       <header data-dashboard-enter className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold tracking-tight text-ink sm:text-2xl">Ringkasan</h1>
