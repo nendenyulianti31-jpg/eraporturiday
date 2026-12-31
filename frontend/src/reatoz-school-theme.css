@@ -2994,3 +2994,173 @@ html[data-bs-theme="dark"][data-palette] .siakad-reference-topbar .text-slate-30
   .teacher-attendance-journal :is(input, select, textarea, button) { scroll-margin-block: 12px; }
   .teacher-attendance-journal .teacher-attendance-student-row { align-items: start; }
 }
+
+
+/* App Sidebar 5-inspired tree navigation, adapted to the Reatoz token system. */
+.siakad-tree-search {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 9px 0 11px;
+  border: 1px solid var(--rz-sidebar-border);
+  border-radius: 10px;
+  background: var(--rz-surface-muted);
+  color: var(--rz-sidebar-muted);
+  transition: border-color .16s ease, background-color .16s ease, box-shadow .16s ease;
+}
+.siakad-tree-search:focus-within {
+  border-color: var(--rz-brand);
+  background: var(--rz-surface);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--rz-brand) 12%, transparent);
+}
+.siakad-tree-search-input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--bs-body-color);
+  font: inherit;
+  font-size: 12px;
+}
+.siakad-tree-search-input::placeholder { color: var(--rz-sidebar-muted); opacity: .85; }
+.siakad-tree-search-input::-webkit-search-cancel-button { display: none; }
+.siakad-tree-search-shortcut,
+.siakad-tree-search-clear {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 27px;
+  height: 24px;
+  padding: 0 6px;
+  border: 1px solid var(--rz-sidebar-border);
+  border-radius: 6px;
+  background: var(--rz-surface);
+  color: var(--rz-sidebar-muted);
+  font-size: 10px;
+  font-weight: 650;
+  transition: color .15s ease, background-color .15s ease;
+}
+.siakad-tree-search-shortcut:hover,
+.siakad-tree-search-clear:hover {
+  background: var(--rz-sidebar-hover);
+  color: var(--rz-sidebar-text);
+}
+.siakad-tree-nav { gap: 4px; }
+.siakad-tree-group { min-width: 0; }
+.siakad-tree-folder {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  min-height: 34px;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--rz-sidebar-text);
+  text-align: left;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.35;
+  transition: color .15s ease, background-color .15s ease;
+}
+.siakad-tree-folder:hover,
+.siakad-tree-folder:focus-visible {
+  background: var(--rz-sidebar-hover);
+  color: var(--rz-sidebar-text-strong, var(--bs-body-color));
+}
+.siakad-tree-folder.is-active {
+  color: var(--rz-brand);
+}
+.siakad-tree-folder-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 17px;
+  color: var(--rz-sidebar-muted);
+}
+.siakad-tree-folder.is-active .siakad-tree-folder-icon { color: var(--rz-brand); }
+.siakad-tree-folder-caret {
+  flex: none;
+  color: var(--rz-sidebar-muted);
+  transition: transform .18s ease, color .15s ease;
+}
+.siakad-tree-folder-caret.is-open { transform: rotate(180deg); color: var(--rz-brand); }
+.siakad-tree-children {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  margin: 2px 0 4px 15px;
+  padding: 2px 0 2px 10px;
+  border-left: 1px solid var(--rz-sidebar-border);
+}
+.siakad-reference-sidebar .sidebar-scroll-area nav a.siakad-tree-leaf,
+.siakad-reference-mobile-drawer .sidebar-scroll-area nav a.siakad-tree-leaf {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px !important;
+  height: 36px;
+  padding: 5px 8px !important;
+  border: 0 !important;
+  border-radius: 7px !important;
+  background: transparent !important;
+  color: var(--rz-sidebar-text) !important;
+  font-size: 12px !important;
+  font-weight: 500;
+  line-height: 1.35;
+  box-shadow: none !important;
+}
+.siakad-reference-sidebar .sidebar-scroll-area nav a.siakad-tree-leaf::before,
+.siakad-reference-mobile-drawer .sidebar-scroll-area nav a.siakad-tree-leaf::before {
+  content: "";
+  position: absolute;
+  left: -11px;
+  top: 50%;
+  width: 7px;
+  border-top: 1px solid var(--rz-sidebar-border);
+}
+.siakad-reference-sidebar .sidebar-scroll-area nav a.siakad-tree-leaf > svg,
+.siakad-reference-mobile-drawer .sidebar-scroll-area nav a.siakad-tree-leaf > svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  opacity: .82;
+}
+.siakad-reference-sidebar .sidebar-scroll-area nav a.siakad-tree-leaf[aria-current="page"],
+.siakad-reference-mobile-drawer .sidebar-scroll-area nav a.siakad-tree-leaf[aria-current="page"] {
+  background: var(--rz-sidebar-active) !important;
+  color: var(--rz-sidebar-active-fg) !important;
+  box-shadow: inset 2px 0 0 var(--rz-highlight) !important;
+}
+.siakad-reference-sidebar .sidebar-scroll-area nav a.siakad-tree-root-link,
+.siakad-reference-mobile-drawer .sidebar-scroll-area nav a.siakad-tree-root-link {
+  min-height: 40px !important;
+  height: 40px;
+  padding: 7px 9px !important;
+  border-radius: 8px !important;
+  font-size: 13px !important;
+}
+@media (max-width: 1023.98px) {
+  .siakad-reference-mobile-drawer .sidebar-scroll-area nav a.siakad-tree-leaf {
+    min-height: 44px !important;
+    height: auto;
+    padding: 8px 9px !important;
+    font-size: 13px !important;
+  }
+  .siakad-reference-mobile-drawer .sidebar-scroll-area nav a.siakad-tree-root-link {
+    min-height: 44px !important;
+    height: auto;
+  }
+  .siakad-tree-folder { min-height: 40px; }
+}
