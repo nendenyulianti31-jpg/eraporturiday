@@ -58,6 +58,7 @@ export default function HomeroomPrintPage() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const classRequestRef = useRef(0);
+  const reportRequestRef = useRef(0);
 
   const selectedClass = useMemo(
     () => classes.find((item) => String(item.classId) === String(classId)) || null,
@@ -108,6 +109,7 @@ export default function HomeroomPrintPage() {
 
   useEffect(() => {
     const requestId = ++classRequestRef.current;
+    reportRequestRef.current += 1;
     if (!classId || !term?.academicYear || !term?.semester) {
       setStudents([]);
       setCompleteness(null);
@@ -143,6 +145,8 @@ export default function HomeroomPrintPage() {
 
   async function prepareStudentReport(student) {
     if (!student || !classId || !term) return;
+    const requestId = ++reportRequestRef.current;
+    setReports([]);
     setLoadingStudentId(String(student.studentId));
     setSelectedStudentId(String(student.studentId));
     setError('');
@@ -153,40 +157,56 @@ export default function HomeroomPrintPage() {
         classId,
         ...term
       }, token);
+      if (requestId !== reportRequestRef.current) return;
       setReports([result]);
       setNotice(`Pratinjau rapor ${student.fullName} siap. Periksa seluruh data sebelum dicetak.`);
     } catch (loadError) {
-      if (!['OFFLINE', 'NETWORK_ERROR'].includes(loadError.code)) setReports([]);
+      if (requestId !== reportRequestRef.current) return;
+      setReports([]);
       setError(loadError.message || 'Pratinjau rapor siswa belum dapat dimuat.');
     } finally {
-      setLoadingStudentId('');
+      if (requestId === reportRequestRef.current) setLoadingStudentId('');
     }
   }
 
   async function prepareClassReports() {
     if (!students.length || !classId || !term || preparingClass) return;
+    const requestId = ++reportRequestRef.current;
+    setReports([]);
     setPreparingClass(true);
     setError('');
     setNotice('');
     setSelectedStudentId('');
     try {
       const preparedReports = [];
+      const failedStudents = [];
       for (let index = 0; index < students.length; index += 4) {
+        if (requestId !== reportRequestRef.current) return;
         const batch = students.slice(index, index + 4);
-        const results = await Promise.all(batch.map((student) => api.homeroomReport({
+        const results = await Promise.allSettled(batch.map((student) => api.homeroomReport({
           studentId: student.studentId,
           classId,
           ...term
         }, token)));
-        preparedReports.push(...results);
+        results.forEach((result, batchIndex) => {
+          if (result.status === 'fulfilled') preparedReports.push(result.value);
+          else failedStudents.push(batch[batchIndex]?.fullName || 'Siswa');
+        });
       }
+      if (requestId !== reportRequestRef.current) return;
       setReports(preparedReports);
-      setNotice(`Pratinjau seluruh kelas siap: ${preparedReports.length} rapor. Pastikan data setiap siswa sudah benar sebelum mencetak.`);
+      if (failedStudents.length) {
+        setError(`${failedStudents.length} dari ${students.length} rapor gagal dimuat: ${failedStudents.slice(0, 5).join(', ')}${failedStudents.length > 5 ? ', dan lainnya' : ''}. Rapor yang berhasil tetap tersedia untuk diperiksa.`);
+        setNotice(`Pratinjau sebagian siap: ${preparedReports.length} dari ${students.length} rapor.`);
+      } else {
+        setNotice(`Pratinjau seluruh kelas siap: ${preparedReports.length} rapor. Pastikan data setiap siswa sudah benar sebelum mencetak.`);
+      }
     } catch (loadError) {
-      if (!['OFFLINE', 'NETWORK_ERROR'].includes(loadError.code)) setReports([]);
+      if (requestId !== reportRequestRef.current) return;
+      setReports([]);
       setError(loadError.message || 'Rapor seluruh kelas belum dapat disiapkan.');
     } finally {
-      setPreparingClass(false);
+      if (requestId === reportRequestRef.current) setPreparingClass(false);
     }
   }
 
@@ -204,7 +224,7 @@ export default function HomeroomPrintPage() {
           <button type="button" onClick={loadInitial} disabled={loadingInitial} title={loadingInitial ? 'Data kelas sedang dimuat.' : 'Muat ulang data kelas dan siswa'} className="button-secondary gap-2">
             <RefreshCw size={15} className={loadingInitial ? 'animate-spin' : ''}/>Perbarui
           </button>
-          <button type="button" onClick={prepareClassReports} disabled={!students.length || loadingStudents || preparingClass} title={!students.length ? 'Belum ada siswa untuk dipratinjau.' : loadingStudents ? 'Daftar siswa sedang dimuat.' : preparingClass ? 'Pratinjau sedang disiapkan.' : 'Siapkan pratinjau rapor seluruh kelas'} className="button-primary gap-2">
+          <button type="button" onClick={prepareClassReports} disabled={!students.length || loadingStudents || preparingClass || Boolean(loadingStudentId)} title={!students.length ? 'Belum ada siswa untuk dipratinjau.' : loadingStudents ? 'Daftar siswa sedang dimuat.' : loadingStudentId ? 'Pratinjau siswa sedang disiapkan.' : preparingClass ? 'Pratinjau sedang disiapkan.' : 'Siapkan pratinjau rapor seluruh kelas'} className="button-primary gap-2">
             <Printer size={15}/>{preparingClass ? 'Menyiapkan rapor…' : 'Pratinjau seluruh kelas'}
           </button>
         </div>
