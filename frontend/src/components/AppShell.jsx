@@ -36,6 +36,7 @@ const iconMap = {
   ],
   KEPALA_TU: [
     { to: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
+    { to: '/presensi-online', label: 'Presensi Online', icon: Fingerprint },
     { to: '/kepala-tu?module=surat', label: 'Surat Menyurat', icon: FilePenLine }
   ],
   STAF_TU: [
