@@ -3412,7 +3412,7 @@ html[data-bs-theme="dark"][data-palette] .siakad-reference-main :is(.text-violet
 html[data-bs-theme="dark"][data-palette] .siakad-reference-main :is(.border-violet-200, .border-purple-200, .border-indigo-200) {
   border-color: color-mix(in srgb, #A78BFA 40%, var(--bs-border-color)) !important;
 }
-html[data-bs-theme="dark"][data-palette] .siakad-reference-main :is(.hover\\:bg-slate-50:hover, .hover\\:bg-slate-100:hover, .hover\\:bg-gray-50:hover, .hover\\:bg-gray-100:hover, .hover\\:bg-white:hover) {
+html[data-bs-theme="dark"][data-palette] .siakad-reference-main :is(.hover\:bg-slate-50:hover, .hover\:bg-slate-100:hover, .hover\:bg-gray-50:hover, .hover\:bg-gray-100:hover, .hover\:bg-white:hover) {
   background-color: var(--rz-row-hover) !important;
 }
 html[data-bs-theme="dark"][data-palette] .siakad-reference-main :is(input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]), select, textarea) {
