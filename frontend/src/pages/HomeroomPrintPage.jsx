@@ -55,6 +55,7 @@ export default function HomeroomPrintPage() {
   const [loadingStudents, setLoadingStudents] = useState(false);
   const [loadingStudentId, setLoadingStudentId] = useState('');
   const [preparingClass, setPreparingClass] = useState(false);
+  const [partialReports, setPartialReports] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const classRequestRef = useRef(0);
@@ -124,6 +125,7 @@ export default function HomeroomPrintPage() {
     setError('');
     setNotice('');
     setReports([]);
+    setPartialReports(false);
     setSelectedStudentId('');
     Promise.all([
       api.homeroomStudents(classId, token),
@@ -149,6 +151,7 @@ export default function HomeroomPrintPage() {
     if (!student || !classId || !term) return;
     const requestId = ++reportRequestRef.current;
     setReports([]);
+    setPartialReports(false);
     setLoadingStudentId(String(student.studentId));
     setSelectedStudentId(String(student.studentId));
     setError('');
@@ -175,6 +178,7 @@ export default function HomeroomPrintPage() {
     if (!students.length || !classId || !term || preparingClass) return;
     const requestId = ++reportRequestRef.current;
     setReports([]);
+    setPartialReports(false);
     setPreparingClass(true);
     setError('');
     setNotice('');
@@ -198,9 +202,11 @@ export default function HomeroomPrintPage() {
       if (requestId !== reportRequestRef.current) return;
       setReports(preparedReports);
       if (failedStudents.length) {
+        setPartialReports(true);
         setError(`${failedStudents.length} dari ${students.length} rapor gagal dimuat: ${failedStudents.slice(0, 5).join(', ')}${failedStudents.length > 5 ? ', dan lainnya' : ''}. Rapor yang berhasil tetap tersedia untuk diperiksa.`);
         setNotice(`Pratinjau sebagian siap: ${preparedReports.length} dari ${students.length} rapor.`);
       } else {
+        setPartialReports(false);
         setNotice(`Pratinjau seluruh kelas siap: ${preparedReports.length} rapor. Pastikan data setiap siswa sudah benar sebelum mencetak.`);
       }
     } catch (loadError) {
@@ -269,7 +275,7 @@ export default function HomeroomPrintPage() {
 
           <section className="min-w-0 rounded-xl border border-line bg-white p-4 shadow-card sm:p-5">
             <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between"><div><h2 className="text-sm font-semibold text-ink">Pratinjau rapor</h2><p className="mt-1 text-xs text-muted">{reports.length ? `${reports.length} siswa · F4 potret · seluruh kelompok mata pelajaran` : 'Pilih siswa atau pratinjau seluruh kelas.'}</p></div>{preparingClass && <span className="text-xs text-muted">Menyiapkan rapor…</span>}</div>
-            {reports.length ? <div className="mt-4"><ReportPrint reports={reports} onPrint={() => window.print()}/></div>
+            {reports.length ? <div className="mt-4"><ReportPrint reports={reports} onPrint={() => window.print()} allowExport={!partialReports}/></div>
               : <div className="mt-4 flex min-h-72 flex-col items-center justify-center rounded-xl border border-dashed border-line bg-canvas/60 px-5 text-center"><span className="flex h-12 w-12 items-center justify-center rounded-xl bg-white text-brand-700 shadow-sm"><Printer size={23}/></span><h3 className="mt-4 text-sm font-semibold text-ink">Belum ada rapor yang dipratinjau</h3><p className="mt-2 max-w-sm text-xs leading-5 text-muted">Pilih siswa pada daftar di sebelah kiri, atau gunakan tombol Pratinjau seluruh kelas untuk menyiapkan semua rapor.</p></div>}
           </section>
         </div>
