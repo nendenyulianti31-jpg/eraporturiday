@@ -112,6 +112,8 @@ export default function HomeroomPKLPage() {
   const [loadingRows, setLoadingRows] = useState(false);
   const [savingRows, setSavingRows] = useState({});
   const savingRowLocks = useRef(new Set());
+  const assessmentDialogRef = useRef(null);
+  const dialogReturnFocusRef = useRef(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [activeStudentId, setActiveStudentId] = useState('');
@@ -219,18 +221,39 @@ export default function HomeroomPKLPage() {
 
   useEffect(() => {
     if (!activeStudentId) return undefined;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const focusFrame = window.requestAnimationFrame(() => {
+      assessmentDialogRef.current?.querySelector('input:not([disabled]), button:not([disabled])')?.focus();
+    });
     const handleDialogKeyDown = (event) => {
       if (event.key === 'Escape') {
         event.preventDefault();
         setActiveStudentId('');
+        return;
+      }
+      if (event.key !== 'Tab' || !assessmentDialogRef.current) return;
+      const focusable = [...assessmentDialogRef.current.querySelectorAll(
+        'input:not([disabled]), button:not([disabled]), select:not([disabled]), textarea:not([disabled]), [href], [tabindex]:not([tabindex="-1"])'
+      )].filter((element) => element.getClientRects().length > 0);
+      if (!focusable.length) { event.preventDefault(); return; }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && (document.activeElement === first || !assessmentDialogRef.current.contains(document.activeElement))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (document.activeElement === last || !assessmentDialogRef.current.contains(document.activeElement))) {
+        event.preventDefault();
+        first.focus();
       }
     };
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
     window.addEventListener('keydown', handleDialogKeyDown);
     return () => {
+      window.cancelAnimationFrame(focusFrame);
       document.body.style.overflow = previousOverflow;
       window.removeEventListener('keydown', handleDialogKeyDown);
+      if (dialogReturnFocusRef.current?.isConnected) dialogReturnFocusRef.current.focus();
+      dialogReturnFocusRef.current = null;
     };
   }, [activeStudentId]);
 
@@ -335,7 +358,7 @@ export default function HomeroomPKLPage() {
               <div><h2 className="text-sm font-semibold text-ink">Tabel Penilaian Praktik Kerja Lapangan</h2><p className="mt-1 text-xs text-muted">Lengkapi seluruh aspek untuk memperoleh NA PKL dan predikat.</p></div>
               <label className="relative block w-full sm:max-w-xs">
                 <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/>
-                <input className="field-control pl-9" value={search} onChange={(event) => { setActiveStudentId(''); setSearch(event.target.value); }} placeholder="Cari nama siswa atau NIS…"/>
+                <input type="search" aria-label="Cari nama siswa atau NIS" className="field-control pl-9" value={search} onChange={(event) => { setActiveStudentId(''); setSearch(event.target.value); }} placeholder="Cari nama siswa atau NIS…"/>
               </label>
             </div>
 
@@ -346,7 +369,7 @@ export default function HomeroomPKLPage() {
             ) : filteredRows.length === 0 ? (
               <div className="p-4"><EmptyState icon={Search} title="Siswa tidak ditemukan" description="Ubah kata kunci pencarian nama atau NIS."/></div>
             ) : (
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto" role="region" aria-label="Tabel penilaian PKL siswa" tabIndex={0}>
                 <table className="w-full min-w-[760px] border-collapse text-sm">
                   <thead className="bg-slate-50 text-slate-600">
                     <tr className="border-b border-line">
@@ -404,7 +427,7 @@ export default function HomeroomPKLPage() {
                           <td data-label="Aksi" className="px-3 py-3 text-center">
                             <button
                               type="button"
-                              onClick={() => { setError(''); setNotice(''); setActiveStudentId(studentId); }}
+                              onClick={(event) => { dialogReturnFocusRef.current = event.currentTarget; setError(''); setNotice(''); setActiveStudentId(studentId); }}
                               className="button-secondary inline-flex min-h-9 items-center gap-1.5 px-3 text-xs"
                               title={locked ? 'Lihat rincian nilai PKL siswa' : isDirty ? 'Lanjutkan draft penilaian siswa' : 'Isi atau edit 12 aspek penilaian'}
                             >
@@ -467,6 +490,7 @@ export default function HomeroomPKLPage() {
           }}
         >
           <section
+            ref={assessmentDialogRef}
             className="pkl-assessment-modal"
             role="dialog"
             aria-modal="true"
