@@ -579,11 +579,11 @@ export default function HomeroomModulePage({ section = 'absensi' }) {
                     const id = String(student.studentId);
                     const report = tableReports[id];
                     const reportError = tableReportErrors[id];
-                    if (!report && (reportError || loadingTableReports)) return <tr key={id + '|report-status'} className="border-t border-line">
+                    if (!report) return <tr key={id + '|report-status'} className="border-t border-line">
                       <td colSpan={7} className="px-4 py-4">
-                        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                          <div className="min-w-0"><p className="text-sm font-semibold text-ink">{student.fullName} · {reportError ? 'Data belum termuat' : 'Memuat data rapor…'}</p>{reportError && <p className="mt-1 text-xs text-muted">{reportError}</p>}</div>
-                          {reportError && <button type="button" className="button-secondary min-h-[44px] shrink-0 gap-2" disabled={Boolean(retryingReportIds[id])} onClick={() => retryStudentReport(id)}><Search size={14}/>{retryingReportIds[id] ? 'Memuat ulang…' : 'Coba muat ulang'}</button>}
+                        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between" aria-live="polite">
+                          <div className="min-w-0"><p className="text-sm font-semibold text-ink">{student.fullName} · {reportError ? 'Data belum termuat' : loadingTableReports ? 'Memuat data rapor…' : 'Data rapor belum tersedia'}</p>{reportError && <p className="mt-1 text-xs text-muted">{reportError}</p>}</div>
+                          {!loadingTableReports && <button type="button" className="button-secondary min-h-[44px] shrink-0 gap-2" disabled={Boolean(retryingReportIds[id])} onClick={() => retryStudentReport(id)}><Search size={14}/>{retryingReportIds[id] ? 'Memuat ulang…' : 'Coba muat ulang'}</button>}
                         </div>
                       </td>
                     </tr>;
