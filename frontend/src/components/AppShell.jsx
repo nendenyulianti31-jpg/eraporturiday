@@ -13,7 +13,7 @@ import { normalizePklMentorUsername } from '../utils/pklMentorAccess.js';
 
 import { DeleteManagerProvider } from './DeleteManager.jsx';
 import { syncSchoolFavicon } from '../utils/schoolBranding.js';
-import { ToastProvider } from './ui/Toast.jsx';
+import { ToastProvider, useToast } from './ui/Toast.jsx';
 import ConfirmActionModal from './ConfirmActionModal.jsx';
 import AcademicCalendarMini from './AcademicCalendarMini.jsx';
 import BuGuruAvatar from './bu-guru-avatar.svg';
@@ -231,6 +231,7 @@ function roleLabel(roles = []) {
 
 export default function AppShell() {
   const { user, token, logout, changePassword, returnToAdmin } = useAuth();
+  const { error: showToastError, loading: showToastLoading, dismiss: dismissToast } = useToast();
   const [schoolBranding, setSchoolBranding] = useState({ systemName: 'e-Rapor', schoolName: 'SMK Tutwuri Handayani', logo: '' });
   const [activeTerm, setActiveTerm] = useState({ academicYear: '', semester: '' });
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -697,6 +698,40 @@ export default function AppShell() {
     }
   }
 
+
+  async function launchPresensi(event) {
+    event?.preventDefault?.();
+    setMobileOpen(false);
+    const presensiUrl = String(import.meta.env.VITE_PRESENSI_URL || '').trim();
+    if (!presensiUrl) {
+      showToastError('Alamat aplikasi Presensi belum dikonfigurasi. Menu belum dapat dibuka.');
+      return;
+    }
+
+    // Buka tab secara sinkron agar browser tidak memblokir popup setelah proses API selesai.
+    const popup = window.open('about:blank', '_blank');
+    if (!popup) {
+      showToastError('Browser memblokir tab baru. Izinkan pop-up untuk SIAKAD lalu coba kembali.');
+      return;
+    }
+    try { popup.opener = null; } catch {}
+
+    const toastId = showToastLoading('Memverifikasi akun dan membuat tiket akses sekali pakai…');
+    try {
+      const result = await api.issuePresensiSsoTicket(token);
+      if (!result?.ticket) throw new Error('SIAKAD tidak menerbitkan tiket Presensi.');
+      const target = new URL(presensiUrl, window.location.origin);
+      if (!['https:', 'http:'].includes(target.protocol)) throw new Error('Alamat aplikasi Presensi harus menggunakan HTTPS.');
+      target.hash = new URLSearchParams({ sso: result.ticket }).toString();
+      popup.location.replace(target.toString());
+    } catch (error) {
+      try { popup.close(); } catch {}
+      showToastError(error?.message || 'Presensi belum dapat dibuka. Periksa sesi SIAKAD.');
+    } finally {
+      dismissToast(toastId);
+    }
+  }
+
   async function submitPasswordChange(event) {
     event.preventDefault();
     setPasswordError('');
@@ -821,7 +856,7 @@ export default function AppShell() {
                           key={item.id}
                           to={to}
                           viewTransition
-                          onClick={() => setMobileOpen(false)}
+                          onClick={(event) => { if (item.to === '/presensi-online') { launchPresensi(event); return; } setMobileOpen(false); }}
                           title={item.label}
                           aria-label={item.label}
                           aria-current={active ? "page" : undefined}
@@ -847,7 +882,7 @@ export default function AppShell() {
                   const Icon = item.icon;
                   const active = ((location.pathname === "/preview-presensi" && item.id === "presensiOnline") || (location.pathname.startsWith("/admin") && activeAdminItem?.id === item.id) || (location.pathname === "/operator-dapodik" && item.id === "operatorDapodik") || (location.pathname === "/tu" && item.id === "previewTU") || (location.pathname === "/bendahara" && item.id === "previewBendahara") || (location.pathname === "/kepala-sekolah" && item.id === "previewKepalaSekolah") || (location.pathname === "/waka-kurikulum" && item.id === "previewWakaKurikulum") || (location.pathname === "/waka-kesiswaan" && item.id === "previewWakaKesiswaan") || (location.pathname === "/waka-humastri" && item.id === "previewWakaHumastri") || (location.pathname === "/guru-bk" && item.id === "previewGuruBK") || (location.pathname === "/preview-siswa" && item.id === "previewSiswa"));
                   return (
-                    <Link key={item.id} to={adminMenuPath(item.id)} viewTransition onClick={() => setMobileOpen(false)} aria-current={active ? "page" : undefined}
+                    <Link key={item.id} to={adminMenuPath(item.id)} viewTransition onClick={(event) => { if (item.to === '/presensi-online') { launchPresensi(event); return; } setMobileOpen(false); }} aria-current={active ? "page" : undefined}
                       className="nav-link siakad-sidebar-link siakad-tree-root-link flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all">
                       <Icon size={17} strokeWidth={1.8}/>
                       <span className="min-w-0 flex-1 truncate whitespace-nowrap leading-5">{item.label}</span>
@@ -878,7 +913,7 @@ export default function AppShell() {
                               key={item.id}
                               to={to}
                               viewTransition
-                              onClick={() => setMobileOpen(false)}
+                              onClick={(event) => { if (item.to === '/presensi-online') { launchPresensi(event); return; } setMobileOpen(false); }}
                               aria-current={active ? "page" : undefined}
                               tabIndex={expanded ? 0 : -1}
                               className="nav-link siakad-sidebar-link siakad-tree-leaf group flex min-h-9 items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px] font-medium transition-all"
@@ -906,7 +941,7 @@ export default function AppShell() {
                       const [path, query] = item.to.split("?");
                       const active = location.pathname === path && (query ? location.search === "?" + query : !location.search);
                       return (
-                        <Link key={item.to} to={item.to} viewTransition onClick={() => setMobileOpen(false)}
+                        <Link key={item.to} to={item.to} viewTransition onClick={(event) => { if (item.to === '/presensi-online') { launchPresensi(event); return; } setMobileOpen(false); }}
                           title={item.label} aria-label={item.label} aria-current={active ? "page" : undefined}
                           className="siakad-sidebar-icon-link mx-auto flex h-11 w-11 items-center justify-center rounded-xl transition-all">
                           <Icon size={19} strokeWidth={1.8}/>
@@ -933,7 +968,7 @@ export default function AppShell() {
                   const [path, query] = item.to.split("?");
                   const active = location.pathname === path && (query ? location.search === "?" + query : !location.search);
                   return (
-                    <Link key={item.to} to={item.to} viewTransition onClick={() => setMobileOpen(false)} aria-current={active ? "page" : undefined}
+                    <Link key={item.to} to={item.to} viewTransition onClick={(event) => { if (item.to === '/presensi-online') { launchPresensi(event); return; } setMobileOpen(false); }} aria-current={active ? "page" : undefined}
                       className="nav-link siakad-sidebar-link siakad-tree-root-link flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all">
                       <Icon size={17} strokeWidth={1.8}/>
                       <span className="min-w-0 flex-1 truncate whitespace-nowrap leading-5">{item.label}</span>
@@ -956,7 +991,7 @@ export default function AppShell() {
                           const [path, query] = item.to.split("?");
                           const active = location.pathname === path && (query ? location.search === "?" + query : !location.search);
                           return (
-                            <Link key={item.to} to={item.to} viewTransition onClick={() => setMobileOpen(false)}
+                            <Link key={item.to} to={item.to} viewTransition onClick={(event) => { if (item.to === '/presensi-online') { launchPresensi(event); return; } setMobileOpen(false); }}
                               aria-current={active ? "page" : undefined} tabIndex={expanded ? 0 : -1}
                               className="nav-link siakad-sidebar-link siakad-tree-leaf group flex min-h-9 items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px] font-medium transition-all">
                               <Icon size={17} strokeWidth={1.8}/>
@@ -1010,9 +1045,9 @@ export default function AppShell() {
       <aside className={`siakad-reference-sidebar fixed inset-y-0 left-0 z-30 hidden flex-col border-r border-line bg-white transition-[width] duration-200 ease-out lg:flex ${desktopSidebarCollapsed ? 'w-[76px]' : 'w-[252px]'}`}>
         {renderSidebar(desktopSidebarCollapsed, false)}
       </aside>
-      <div aria-hidden="true" className={"fixed inset-0 z-40 bg-slate-950/30 transition-opacity duration-200 lg:hidden " + (mobileOpen ? "opacity-100" : "pointer-events-none opacity-0")} onClick={() => setMobileOpen(false)} />
+      <div aria-hidden="true" className={"fixed inset-0 z-40 bg-slate-950/30 transition-opacity duration-200 lg:hidden " + (mobileOpen ? "opacity-100" : "pointer-events-none opacity-0")} onClick={(event) => { if (item.to === '/presensi-online') { launchPresensi(event); return; } setMobileOpen(false); }} />
       <aside id="mobile-navigation-drawer" aria-label="Menu navigasi seluler" aria-hidden={!mobileOpen} inert={!mobileOpen} className={`siakad-reference-mobile-drawer fixed inset-y-0 left-0 z-50 flex w-[min(86vw,300px)] flex-col border-r border-line bg-white shadow-menu panel-spring transition-transform lg:hidden ${mobileOpen ? 'translate-x-0' : '-translate-x-full'}`}>
-        <div className="absolute right-3 top-4"><button type="button" onClick={() => setMobileOpen(false)} aria-label="Tutup menu navigasi" className="rounded-full p-2 text-muted hover:bg-canvas"><X size={18} aria-hidden="true" /></button></div>
+        <div className="absolute right-3 top-4"><button type="button" onClick={(event) => { if (item.to === '/presensi-online') { launchPresensi(event); return; } setMobileOpen(false); }} aria-label="Tutup menu navigasi" className="rounded-full p-2 text-muted hover:bg-canvas"><X size={18} aria-hidden="true" /></button></div>
         {renderSidebar(false, true)}
       </aside>
       <div className={`rz-main transition-[padding] duration-200 ease-out ${desktopSidebarCollapsed ? 'lg:pl-[76px]' : 'lg:pl-[252px]'}`}>
@@ -1081,7 +1116,7 @@ export default function AppShell() {
                 })();
             return (
               <button key={item.id || item.to} type="button" aria-current={active ? 'page' : undefined}
-                onClick={() => { navigate(to, { viewTransition: true }); setMobileOpen(false); }}
+                onClick={(event) => { if (!isAdmin && item.to === '/presensi-online') { launchPresensi(event); return; } navigate(to, { viewTransition: true }); setMobileOpen(false); }}
                 className={"mobile-bottom-link relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-lg px-1 py-1.5 text-xs font-semibold transition-colors " + (active ? "text-brand-700" : "text-slate-500 hover:bg-canvas")}>
                 {active && <span aria-hidden="true" className="nav-bottom-shared-pill" style={{ viewTransitionName: "active-bottom-nav" }} />}
                 <span className="relative z-10 flex flex-col items-center justify-center gap-1"><Icon size={19} strokeWidth={active ? 2.2 : 1.8} /><span className="max-w-full whitespace-normal break-words text-center leading-3">{item.label}</span></span>
