@@ -137,7 +137,7 @@ export default function App() {
     <Suspense fallback={<LoadingScreen/>}>
     <Routes>
       <Route path="/" element={<PortalLandingPage />} />
-      <Route path="/login" element={<PortalLandingPage />} />
+      <Route path="/login" element={<LoginPage />} />
       <Route path="/role-access" element={<RoleAccessPage />} />
       <Route element={<ProtectedLayout roles={['KEPALA_TU', 'ADMIN']} />}>
         <Route path="/kepala-tu" element={<KepalaTUPage />} />

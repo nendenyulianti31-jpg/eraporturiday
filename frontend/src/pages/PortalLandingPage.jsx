@@ -1,21 +1,16 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import {
   AlertCircle, ArrowRight, ArrowUpRight, BookOpen, Building2, CalendarDays,
   Car, CheckCircle2, ChevronDown, Clock, Cog, Eye, EyeOff, FileText,
   GraduationCap, KeyRound, Laptop, Mail, MapPin, Menu, MonitorSmartphone,
-  Phone, ShieldCheck, Users, X
+  Phone, ShieldCheck, Users, X, Moon, Sun
 } from 'lucide-react';
 import { useAuth } from '../AuthContext.jsx';
 import { api } from '../api.js';
 import { DEFAULT_PORTAL_CONTENT, mergePortalContent } from './portalContentDefaults.js';
 import './portal-landing.css';
 import { syncSchoolFavicon } from '../utils/schoolBranding.js';
-
-const REMEMBERED_USERNAME_KEY = 'erapor.remembered.username';
-function readRememberedUsername() {
-  try { return window.localStorage.getItem(REMEMBERED_USERNAME_KEY) || ''; } catch { return ''; }
-}
 
 function destinationFor(user) {
   const roles = Array.isArray(user?.roles) ? user.roles : [];
@@ -95,15 +90,9 @@ function SectionHeading({ eyebrow, title, description }) {
 }
 
 export default function PortalLandingPage() {
-  const { user, loading, login } = useAuth();
+  const { user, loading } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const [username, setUsername] = useState(readRememberedUsername);
-  const [password, setPassword] = useState('');
-  const [rememberUsername, setRememberUsername] = useState(() => Boolean(readRememberedUsername()));
-  const [showPassword, setShowPassword] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [loginError, setLoginError] = useState('');
   const [publicInfo, setPublicInfo] = useState(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeModal, setActiveModal] = useState(null);
@@ -115,8 +104,8 @@ export default function PortalLandingPage() {
   const [expandedFaq, setExpandedFaq] = useState(-1);
   const [publicCheckResult, setPublicCheckResult] = useState('');
   const [publicCheckValue, setPublicCheckValue] = useState('');
-  const loginInputRef = useRef(null);
-  const loginSubmitLock = useRef(false);
+  const [quickIndexMode, setQuickIndexMode] = useState('agenda');
+  const [themeMode, setThemeMode] = useState(() => (typeof document !== 'undefined' && document.documentElement.getAttribute('data-theme')) || 'light');
 
   useEffect(() => {
     const updateScroll = () => {
@@ -134,6 +123,13 @@ export default function PortalLandingPage() {
   useEffect(() => {
     syncSchoolFavicon(publicInfo?.schoolLogoDataUrl || '');
   }, [publicInfo?.schoolLogoDataUrl]);
+
+  useEffect(() => {
+    const syncTheme = () => setThemeMode(document.documentElement.getAttribute('data-theme') || 'light');
+    syncTheme();
+    window.addEventListener('themechange', syncTheme);
+    return () => window.removeEventListener('themechange', syncTheme);
+  }, []);
 
   useEffect(() => {
     const sectionTargets = [
@@ -256,30 +252,18 @@ export default function PortalLandingPage() {
 
   function focusLogin() {
     setMobileMenuOpen(false);
-    document.getElementById('portal-login-card')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    window.setTimeout(() => loginInputRef.current?.focus(), 420);
+    navigate('/login');
   }
 
-  async function submitLogin(event) {
-    event.preventDefault();
-    if (loginSubmitLock.current) return;
-    loginSubmitLock.current = true;
-    setLoginError('');
-    setBusy(true);
-    try {
-      if (rememberUsername) {
-        try { window.localStorage.setItem(REMEMBERED_USERNAME_KEY, username.trim()); } catch { /* optional browser preference */ }
-      } else {
-        try { window.localStorage.removeItem(REMEMBERED_USERNAME_KEY); } catch { /* optional browser preference */ }
-      }
-      const signedInUser = await login(username.trim(), password);
-      navigate(destinationFor(signedInUser), { replace: true });
-    } catch (error) {
-      setLoginError(error?.message || 'Tidak dapat masuk. Periksa kembali akun dan kata sandi Anda.');
-    } finally {
-      loginSubmitLock.current = false;
-      setBusy(false);
+  function toggleTheme() {
+    const nextTheme = themeMode === 'dark' ? 'light' : 'dark';
+    if (window.reatozTheme?.set) {
+      window.reatozTheme.set(nextTheme);
+      return;
     }
+    document.documentElement.setAttribute('data-theme', nextTheme);
+    document.documentElement.setAttribute('data-bs-theme', nextTheme);
+    setThemeMode(nextTheme);
   }
 
   function submitPublicCheck(event) {
@@ -294,7 +278,6 @@ export default function PortalLandingPage() {
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
-  const detectedFormat = detectAccountFormat(username);
   const countdownItems = [
     { label: 'Hari', value: countdown.days },
     { label: 'Jam', value: countdown.hours },
@@ -335,7 +318,10 @@ export default function PortalLandingPage() {
             <a className={activeSection === 'layanan' ? 'is-active' : ''} href="#layanan" onClick={(event) => scrollToSection(event, 'layanan')}>Layanan</a>
             <a className={activeSection === 'panduan' ? 'is-active' : ''} href="#panduan" onClick={(event) => scrollToSection(event, 'panduan')}>Panduan</a>
             <a className={activeSection === 'kontak' ? 'is-active' : ''} href="#kontak" onClick={(event) => scrollToSection(event, 'kontak')}>Kontak</a>
-            <button type="button" className="portal-button portal-button-forest portal-nav-login" onClick={focusLogin}>Masuk Portal</button>
+            <button type="button" className="portal-theme-toggle" onClick={toggleTheme} aria-label={themeMode === 'dark' ? 'Aktifkan mode terang' : 'Aktifkan mode gelap'} title={themeMode === 'dark' ? 'Mode terang' : 'Mode gelap'}>
+              {themeMode === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
+            </button>
+            <button type="button" className="portal-button portal-button-forest portal-nav-login" onClick={focusLogin}>Masuk</button>
           </nav>
           <button
             type="button"
@@ -371,12 +357,12 @@ export default function PortalLandingPage() {
           <div className="portal-container portal-hero-grid">
             <div className="portal-hero-copy">
               <div className="portal-accreditation"><span /> {portalContent.hero.badge}</div>
-              <h1>Sistem Informasi Akademik<br /><em>{schoolName}</em></h1>
-              <p>{portalContent.hero.description}</p>
+              <h1>Portal akademik dan informasi resmi<br /><em>{schoolName}</em></h1>
+              <p>Akses pengumuman resmi, jadwal akademik semester, panduan layanan, serta pintu masuk terpadu SIAKAD dan Presensi harian melalui satu akun sekolah.</p>
               <div className="portal-hero-actions">
-                <button type="button" className="portal-button portal-button-gold" onClick={() => openModal('ppdb')}>Info PPDB / SPMB <ArrowRight size={15} /></button>
-                <button type="button" className="portal-button portal-button-outline-light" onClick={() => openModal('graduation')}>Cek Kelulusan</button>
-                <button type="button" className="portal-button portal-button-outline-light" onClick={() => openModal('diploma')}>Verifikasi Ijazah</button>
+                <button type="button" className="portal-button portal-button-gold" onClick={focusLogin}>Masuk SIAKAD <ArrowRight size={15} /></button>
+                <button type="button" className="portal-button portal-button-outline-light" onClick={(event) => scrollToSection(event, 'pengumuman')}>Lihat pengumuman</button>
+                <button type="button" className="portal-button portal-button-outline-light" onClick={() => openModal('ppdb')}>Info SPMB</button>
               </div>
               <div className="portal-program-chips">
                 <span>Konsentrasi Keahlian:</span>
@@ -384,57 +370,57 @@ export default function PortalLandingPage() {
               </div>
             </div>
 
-            <section id="portal-login-card" className="portal-login-card" aria-label="Masuk ke Portal SIAKAD">
-              <div className="portal-login-heading">
+            <section className="portal-quick-card" aria-label="Linimasa semester dan indeks cepat">
+              <div className="portal-quick-card-head">
                 <div>
-                  <h2>{portalContent.login.title || 'Masuk ke Portal SIAKAD'}</h2>
-                  <p>{portalContent.login.description || 'Satu pintu untuk Guru, Staf, Siswa, dan Pengelola Sekolah.'}</p>
+                  <span className="portal-quick-eyebrow">Linimasa semester</span>
+                  <strong>{semesterNote}</strong>
                 </div>
-                <span>SSO</span>
+                <span className="portal-quick-live"><span /> Informasi sekolah</span>
               </div>
-              <form onSubmit={submitLogin} className="portal-login-form">
-                <div className="portal-field">
-                  <div className="portal-label-row">
-                    <label htmlFor="portal-login-id">NIP / NISN / Email / Username</label>
-                    {detectedFormat && <span className="portal-detected-badge">{detectedFormat}</span>}
+              <div className="portal-quick-feature">
+                <span className="portal-quick-feature-label">Kalender akademik</span>
+                <h2>{countdownDateValid ? portalContent.countdown.title : 'Agenda akademik sekolah'}</h2>
+                <p>{countdownDateValid ? portalContent.countdown.displayDate : 'Jadwal dan informasi terbaru sekolah.'}</p>
+                {countdownDateValid && (
+                  <div className="portal-quick-countdown">
+                    {countdownItems.map((item) => (
+                      <div key={item.label}><strong>{String(item.value).padStart(2, '0')}</strong><span>{item.label}</span></div>
+                    ))}
                   </div>
-                  <input
-                    ref={loginInputRef}
-                    id="portal-login-id"
-                    value={username}
-                    onChange={(event) => setUsername(event.target.value)}
-                    type="text"
-                    autoComplete="username"
-                    placeholder="Masukkan akun sekolah"
-                    required
-                  />
-                </div>
-                <div className="portal-field">
-                  <label htmlFor="portal-login-password">Kata Sandi</label>
-                  <div className="portal-password-wrap">
-                    <input
-                      id="portal-login-password"
-                      value={password}
-                      onChange={(event) => setPassword(event.target.value)}
-                      type={showPassword ? 'text' : 'password'}
-                      autoComplete="current-password"
-                      placeholder="Masukkan kata sandi"
-                      required
-                    />
-                    <button type="button" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}>
-                      {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
-                    </button>
+                )}
+              </div>
+              <div className="portal-quick-index">
+                <div className="portal-quick-index-head">
+                  <span>Indeks cepat</span>
+                  <div className="portal-quick-tabs" role="tablist" aria-label="Pilihan indeks cepat">
+                    <button type="button" role="tab" aria-selected={quickIndexMode === 'agenda'} className={quickIndexMode === 'agenda' ? 'is-active' : ''} onClick={() => setQuickIndexMode('agenda')}>Agenda dekat</button>
+                    <button type="button" role="tab" aria-selected={quickIndexMode === 'layanan'} className={quickIndexMode === 'layanan' ? 'is-active' : ''} onClick={() => setQuickIndexMode('layanan')}>Layanan</button>
                   </div>
                 </div>
-                <div className="portal-login-options">
-                  <label><input type="checkbox" checked={rememberUsername} onChange={(event) => setRememberUsername(event.target.checked)} /> Ingat username</label>
-                  <button type="button" onClick={() => openModal('reset')}>Lupa kata sandi?</button>
-                </div>
-                {loginError && <div className="portal-login-error" role="alert"><AlertCircle size={15} /> {loginError}</div>}
-                <button type="submit" disabled={busy} className="portal-button portal-button-forest portal-submit-login">
-                  {busy ? 'MEMVERIFIKASI…' : 'MASUK SEKARANG'} {!busy && <ArrowRight size={16} />}
-                </button>
-              </form>
+                {quickIndexMode === 'agenda' ? (
+                  <div className="portal-quick-list">
+                    {announcements.slice(0, 3).map((item) => (
+                      <button type="button" key={item.id || item.title} onClick={() => openModal('announcement', item)} className="portal-quick-row">
+                        <span className="portal-quick-row-badge">{item.shortDate || 'Info'}</span>
+                        <span className="portal-quick-row-copy"><strong>{item.title}</strong><small>{item.badge || item.date || 'Pengumuman sekolah'}</small></span>
+                        <ArrowRight size={15} />
+                      </button>
+                    ))}
+                    {!announcements.length && <p className="portal-quick-empty">Belum ada pengumuman yang dipublikasikan.</p>}
+                  </div>
+                ) : (
+                  <div className="portal-quick-list">
+                    {services.slice(0, 3).map((item) => (
+                      <div className="portal-quick-service" key={item.id || item.title}>
+                        <strong>{item.title}</strong><small>{item.description}</small>
+                      </div>
+                    ))}
+                    {!services.length && <p className="portal-quick-empty">Informasi layanan belum dipublikasikan.</p>}
+                  </div>
+                )}
+              </div>
+              <button type="button" className="portal-quick-login" onClick={focusLogin}>Masuk ke SIAKAD <ArrowRight size={16} /></button>
             </section>
           </div>
         </section>
