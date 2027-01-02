@@ -235,6 +235,8 @@ export default function AppShell() {
   const [schoolBranding, setSchoolBranding] = useState({ systemName: 'e-Rapor', schoolName: 'SMK Tutwuri Handayani', logo: '' });
   const [activeTerm, setActiveTerm] = useState({ academicYear: '', semester: '' });
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [appSwitcherOpen, setAppSwitcherOpen] = useState(false);
+  const appSwitcherRef = useRef(null);
   const [themeMode, setThemeMode] = useState(() => document.documentElement.getAttribute('data-bs-theme') || 'light');
   const [networkOnline, setNetworkOnline] = useState(() => typeof navigator === 'undefined' ? true : navigator.onLine);
   const [desktopSidebarCollapsed, setDesktopSidebarCollapsed] = useState(() => {
@@ -255,6 +257,22 @@ export default function AppShell() {
   const location = useLocation();
   const navigate = useNavigate();
   const mainRef = useRef(null);
+
+  useEffect(() => {
+    if (!appSwitcherOpen) return undefined;
+    const closeOnPointer = (event) => {
+      if (!appSwitcherRef.current?.contains(event.target)) setAppSwitcherOpen(false);
+    };
+    const closeOnEscape = (event) => {
+      if (event.key === 'Escape') setAppSwitcherOpen(false);
+    };
+    document.addEventListener('pointerdown', closeOnPointer);
+    document.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.removeEventListener('pointerdown', closeOnPointer);
+      document.removeEventListener('keydown', closeOnEscape);
+    };
+  }, [appSwitcherOpen]);
 
   useEffect(() => {
     setSidebarTreeQuery('');
@@ -1061,6 +1079,93 @@ export default function AppShell() {
           </div>
           <div className="mobile-header-meta flex items-center gap-2">
             {activeTerm.academicYear && <div className="mobile-term-pill inline-flex min-w-max shrink-0 flex-nowrap items-center whitespace-nowrap rounded-full border border-line bg-white px-2 py-1.5 text-xs text-muted sm:px-3 sm:text-xs"><span className="shrink-0 whitespace-nowrap font-semibold text-ink">{activeTerm.academicYear}</span><span className="mx-1 text-slate-300">·</span>{activeTerm.semester === "GANJIL" ? "Ganjil" : activeTerm.semester === "GENAP" ? "Genap" : activeTerm.semester}</div>}
+            <div className="relative shrink-0" ref={appSwitcherRef}>
+              <button
+                type="button"
+                className="rz-icon-btn"
+                aria-label="Pindah layanan"
+                aria-haspopup="menu"
+                aria-expanded={appSwitcherOpen}
+                title="Pindah layanan"
+                onClick={() => setAppSwitcherOpen((open) => !open)}
+              >
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true">
+                  <circle cx="5" cy="5" r="1.4" fill="currentColor"/>
+                  <circle cx="12" cy="5" r="1.4" fill="currentColor"/>
+                  <circle cx="19" cy="5" r="1.4" fill="currentColor"/>
+                  <circle cx="5" cy="12" r="1.4" fill="currentColor"/>
+                  <circle cx="12" cy="12" r="1.4" fill="currentColor"/>
+                  <circle cx="19" cy="12" r="1.4" fill="currentColor"/>
+                  <circle cx="5" cy="19" r="1.4" fill="currentColor"/>
+                  <circle cx="12" cy="19" r="1.4" fill="currentColor"/>
+                  <circle cx="19" cy="19" r="1.4" fill="currentColor"/>
+                </svg>
+              </button>
+              {appSwitcherOpen && (
+                <div
+                  role="menu"
+                  aria-label="Pindah layanan"
+                  className="absolute right-0 top-[calc(100%+10px)] z-[80] w-[264px] origin-top-right rounded-xl border border-line bg-surface p-1.5 text-ink shadow-menu transition duration-200 ease-out"
+                  style={{ animation: 'rz-switcher-in 180ms cubic-bezier(0.22, 1, 0.36, 1) both' }}
+                >
+                  <div className="px-3 pb-2 pt-2 text-[11px] font-semibold uppercase tracking-[.12em] text-muted">Pindah layanan</div>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    disabled={roles.includes('ADMIN') || presensiLaunchBusy}
+                    onClick={(event) => { setAppSwitcherOpen(false); launchPresensi(event); }}
+                    className="flex min-h-14 w-full items-center gap-3 rounded-lg px-3 py-2 text-left transition-colors hover:bg-canvas disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-700">
+                      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="M9 16l2 2 4-4"/></svg>
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-semibold text-ink">Presensi</span>
+                      <span className="mt-0.5 block text-xs text-muted">{roles.includes('ADMIN') ? 'Tidak tersedia untuk akun Admin' : presensiLaunchBusy ? 'Membuka layanan…' : 'Kehadiran dan pengajuan izin'}</span>
+                    </span>
+                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setAppSwitcherOpen(false);
+                      const userRoles = Array.isArray(user?.roles) ? user.roles : [];
+                      navigate(userRoles.includes('ADMIN') ? '/admin' : (userRoles.length === 1 && userRoles.includes('SISWA') ? '/siswa' : '/dashboard'));
+                    }}
+                    className="flex min-h-14 w-full items-center gap-3 rounded-lg px-3 py-2 text-left transition-colors hover:bg-canvas"
+                  >
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-surface-2 text-ink">
+                      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3l9 4.5-9 4.5-9-4.5L12 3Z"/><path d="M3 12l9 4.5 9-4.5M3 16.5L12 21l9-4.5"/></svg>
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-semibold text-ink">SIAKAD</span>
+                      <span className="mt-0.5 block text-xs text-muted">Ruang akademik sesuai hak akses</span>
+                    </span>
+                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+                  </button>
+                  <div className="my-1.5 border-t border-line"/>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => { setAppSwitcherOpen(false); navigate('/'); }}
+                    className="flex min-h-10 w-full items-center gap-3 rounded-lg px-3 text-left text-xs font-medium text-muted transition-colors hover:bg-canvas hover:text-ink"
+                  >
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M9 21V10h6v11"/></svg>
+                    Portal publik
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => { setAppSwitcherOpen(false); setLogoutConfirmOpen(true); }}
+                    className="flex min-h-10 w-full items-center gap-3 rounded-lg px-3 text-left text-xs font-medium text-muted transition-colors hover:bg-canvas hover:text-ink"
+                  >
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                    Keluar dari akun ini
+                  </button>
+                </div>
+              )}
+            </div>
             <div className={`mobile-network-indicator flex shrink-0 items-center gap-2 rounded-full border px-3 py-1.5 text-xs ${networkOnline ? 'border-line bg-white text-muted' : 'border-amber-200 bg-amber-50 text-amber-800'}`}>
               {networkOnline ? <Wifi size={13} className="text-emerald-600"/> : <WifiOff size={13} className="text-amber-700"/>}
               <span className="mobile-network-label">{networkOnline ? 'Terhubung' : 'Offline'}</span>
