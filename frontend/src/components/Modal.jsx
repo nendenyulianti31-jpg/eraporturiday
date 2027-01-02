@@ -110,6 +110,7 @@ function FieldControl({ field, value, onChange, onInvalid, choices = [], invalid
       required={field.required}
       onInvalid={onInvalid}
       aria-invalid={invalid || undefined}
+      placeholder={field.placeholder || undefined}
       min={field.min}
       max={field.max}
       className={'field-control form-control ' + (invalid ? 'rz-field-invalid' : '')}
