@@ -722,7 +722,7 @@ export default function AppShell() {
       const result = await api.issuePresensiSsoTicket(token);
       if (!result?.ticket) throw new Error('SIAKAD tidak menerbitkan tiket Presensi.');
       const target = new URL(presensiUrl, window.location.origin);
-      if (!['https:', 'http:'].includes(target.protocol)) throw new Error('Alamat aplikasi Presensi harus menggunakan HTTPS.');
+      if (target.protocol !== 'https:') throw new Error('Alamat aplikasi Presensi harus menggunakan HTTPS.');
       target.hash = new URLSearchParams({ sso: result.ticket }).toString();
       popup.location.replace(target.toString());
     } catch (error) {
