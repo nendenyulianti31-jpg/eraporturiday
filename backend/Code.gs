@@ -7104,7 +7104,7 @@ function normalizeEntityDefaults_(entity, record) {
 
 function normalizeStudentContactFields_(record) {
   const email = String(record.email || '').trim().toLowerCase();
-  if (email && (email.length > 254 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/.test(email))) {
+  if (email && (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email))) {
     throw apiError_('VALIDATION_ERROR', 'Format email siswa tidak valid.');
   }
   record.email = email;
@@ -7114,14 +7114,14 @@ function normalizeStudentContactFields_(record) {
     record.noWaOrtu = '';
     return;
   }
-  if (!/^[+\\d\\s().-]+$/.test(rawPhone)) {
+  if (!/^[+\d\s().-]+$/.test(rawPhone)) {
     throw apiError_('VALIDATION_ERROR', 'Nomor WhatsApp orang tua hanya boleh berisi angka dan pemisah nomor telepon.');
   }
-  let phone = rawPhone.replace(/\\D/g, '');
+  let phone = rawPhone.replace(/\D/g, '');
   if (phone.indexOf('00') === 0) phone = phone.slice(2);
   if (phone.indexOf('0') === 0) phone = '62' + phone.slice(1);
   else if (phone.indexOf('8') === 0) phone = '62' + phone;
-  if (!/^62\\d{8,13}$/.test(phone)) {
+  if (!/^62\d{8,13}$/.test(phone)) {
     throw apiError_('VALIDATION_ERROR', 'Gunakan nomor WhatsApp Indonesia yang valid, misalnya 081234567890 atau +6281234567890.');
   }
   record.noWaOrtu = phone;
