@@ -123,19 +123,15 @@ export default function LoginPage() {
   const [busy, setBusy] = useState(false);
   const [submitState, setSubmitState] = useState('idle');
   const [error, setError] = useState('');
-  const [activeHint, setActiveHint] = useState('');
   const [forgotOpen, setForgotOpen] = useState(false);
   const [forgotId, setForgotId] = useState('');
   const [theme, setTheme] = useState(themeNow);
   const [now, setNow] = useState(jakartaNow);
   const [branding, setBranding] = useState({ schoolName: 'SMK Tutwuri Handayani Cimahi', schoolAddress: 'Jl. Encep Kartawiria No. 93, Citeureup, Kec. Cimahi Utara, Kota Cimahi 40512', systemName: 'SIAKAD' });
   const [toast, setToast] = useState('');
-  const [devDemo, setDevDemo] = useState({ username: '', password: '' });
   const timerRef = useRef(null);
-  const stageUserRef = useRef(null);
   const passwordRef = useRef(null);
   const lastFocusRef = useRef(null);
-  const serviceQueryRef = useRef(queryService);
   const autoLaunchRef = useRef('');
   const autoPopupRef = useRef(null);
   const autoLaunchedRef = useRef(false);
@@ -201,6 +197,11 @@ export default function LoginPage() {
     autoLaunchedRef.current = true;
     const popup = autoPopupRef.current;
     autoLaunchRef.current = '';
+    if (service === 'presensi' && Array.isArray(user?.roles) && user.roles.includes('ADMIN')) {
+      try { popup?.close?.(); } catch {}
+      setError('Layanan Presensi tidak tersedia untuk akun Admin.');
+      return undefined;
+    }
     if (service === 'siakad') {
       navigate(rolePath(user), { replace: true });
       return undefined;
@@ -294,7 +295,6 @@ export default function LoginPage() {
   function fillDemo(id, pass) {
     setUsername(id);
     setPassword(pass);
-    setDevDemo({ username: id, password: pass });
     setError('');
   }
 
@@ -318,7 +318,6 @@ export default function LoginPage() {
     setSubmitState('loading');
     try {
       const signedInUser = await login(cleanId, password);
-      stageUserRef.current = signedInUser;
       setStageUser(signedInUser);
       saveIdentitySession(signedInUser);
       if (signedInUser?.mustChangePassword) {
@@ -405,14 +404,6 @@ export default function LoginPage() {
   const presensiPriority = now.minutes >= 360 && now.minutes <= 510;
   const deepLink = queryService || safeRead(DEFAULT_SERVICE_KEY);
   const showLoginTitle = queryService === 'presensi' ? 'Masuk ke Presensi' : queryService === 'siakad' ? 'Masuk ke SIAKAD' : 'Masuk ke SIAKAD';
-  const devDemo = import.meta.env.DEV ? undefined : null;
-
-  useEffect(() => {
-    if (!stageUser || stage !== 'chooser') return undefined;
-    const targetService = autoLaunchRef.current;
-    if (!targetService || autoLaunchedRef.current) return undefined;
-    autoLaunchedRef.current = true;
-  }, [stageUser, stage, token]);
 
   if (loading || !loginReady) {
     return <div className="gemini-login-root"><div className="portal-loading"><span className="portal-loading-ring"/><span>Menyiapkan halaman masuk...</span></div></div>;
@@ -511,7 +502,7 @@ export default function LoginPage() {
                     <p className="chooser-prompt">Pilih layanan yang ingin dibuka</p>
                   </div>
                   <div id="service-stack" className="service-stack">
-                    <button type="button" className={'service-card chooser-stagger s2' + (presensiPriority ? ' is-priority' : '') + (deepLink === 'presensi' ? ' is-priority' : '')} data-choose="presensi" onPointerEnter={() => setActiveHint('presensi')} onPointerLeave={() => setActiveHint('')} onFocus={() => setActiveHint('presensi')} onBlur={() => setActiveHint('')} onClick={choosePresensi} disabled={isAdmin || busy}>
+                    <button type="button" className={'service-card chooser-stagger s2' + (presensiPriority ? ' is-priority' : '') + (deepLink === 'presensi' ? ' is-priority' : '')} data-choose="presensi"  onClick={choosePresensi} disabled={isAdmin || busy}>
                       <span className="svc-icon-box"><CalendarIcon/></span>
                       <span className="svc-body">
                         <span className="svc-head"><span className="svc-title">Presensi</span>{presensiPriority && !isAdmin && <span className="svc-badge">Waktunya presensi masuk</span>}</span>
@@ -520,7 +511,7 @@ export default function LoginPage() {
                       </span>
                       <svg className="icon svc-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
                     </button>
-                    <button type="button" className="service-card chooser-stagger s3" data-choose="siakad" onPointerEnter={() => setActiveHint('siakad')} onPointerLeave={() => setActiveHint('')} onFocus={() => setActiveHint('siakad')} onBlur={() => setActiveHint('')} onClick={chooseSiakad}>
+                    <button type="button" className="service-card chooser-stagger s3" data-choose="siakad"  onClick={chooseSiakad}>
                       <span className="svc-icon-box"><SchoolIcon/></span>
                       <span className="svc-body">
                         <span className="svc-head"><span className="svc-title">SIAKAD</span></span>
@@ -534,6 +525,7 @@ export default function LoginPage() {
                     <label className="check-label"><input id="remember-service" type="checkbox" className="check-input" checked={rememberService} onChange={(event) => setRememberService(event.target.checked)}/><span>Ingat dan langsung buka pilihan ini lain kali</span></label>
                     <div className="chooser-logout-row"><button type="button" className="link-btn" onClick={changeAccount}>Ganti akun / Keluar</button></div>
                     {busy && <div className="field-msg">Menyiapkan layanan pilihan...</div>}
+                    {error && <div className="field-msg is-warn" role="alert">{error}</div>}
                   </div>
                 </section>
               )}
