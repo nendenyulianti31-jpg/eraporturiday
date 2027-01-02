@@ -27,7 +27,7 @@ const SCHEMAS = Object.freeze({
   Users: ['userId', 'username', 'fullName', 'roles', 'passwordSalt', 'passwordHash', 'passwordAlgorithm', 'isActive', 'mustChangePassword', 'createdAt', 'updatedAt', 'gender', 'jurusanIds'],
   Jurusan: ['jurusanId', 'code', 'name', 'isActive', 'createdAt', 'updatedAt'],
   Kelas: ['classId', 'className', 'jurusanId', 'tingkat', 'academicYear', 'homeroomTeacherId', 'isActive', 'createdAt', 'updatedAt'],
-  Siswa: ['studentId', 'nis', 'nisn', 'fullName', 'gender', 'birthPlace', 'birthDate', 'address', 'classId', 'enrollmentYear', 'isActive', 'createdAt', 'updatedAt'],
+  Siswa: ['studentId', 'nis', 'nisn', 'fullName', 'gender', 'birthPlace', 'birthDate', 'address', 'email', 'noWaOrtu', 'classId', 'enrollmentYear', 'isActive', 'createdAt', 'updatedAt'],
   Mapel: ['subjectId', 'code', 'subjectName', 'subjectGroup', 'jurusanId', 'formativeWeight', 'summativeWeight', 'isActive', 'createdAt', 'updatedAt', 'subjectType', 'kkm'],
   Pengampu: ['assignmentId', 'teacherId', 'subjectId', 'classId', 'academicYear', 'semester', 'createdAt', 'createdBy'],
   Nilai: ['gradeId', 'studentId', 'subjectId', 'classId', 'teacherId', 'academicYear', 'semester', 'formativeScores', 'summativeScores', 'formativeAverage', 'summativeAverage', 'finalScore', 'achievementDescription', 'descriptionSource', 'status', 'finalizedAt', 'finalizedBy', 'createdAt', 'updatedAt', 'updatedBy'],
@@ -189,7 +189,7 @@ function buildPresensiIdentity_(user) {
     className = String(classRecord.className || '').trim();
     const placement = getActivePklPlacementForStudent_(student);
     isPkl = Boolean(placement);
-    noWaOrtu = String(student.no_wa_ortu || student.noWaOrtu || '').trim();
+    noWaOrtu = String(student.noWaOrtu || student.no_wa_ortu || '').trim();
   }
 
   const isPiket = hasActivePiketAssignment_(String(user.username || ''), String(user.userId || ''), new Date());
@@ -204,7 +204,7 @@ function buildPresensiIdentity_(user) {
     role: primaryRole,
     roles: mapped,
     kelas_unit: className,
-    email: '',
+    email: String(student && student.email || user.email || '').trim(),
     is_pkl: isPkl,
     is_piket: isPiket,
     no_wa_ortu: noWaOrtu,
