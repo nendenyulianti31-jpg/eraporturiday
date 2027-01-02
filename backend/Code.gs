@@ -7102,6 +7102,31 @@ function normalizeEntityDefaults_(entity, record) {
   if (entity === 'Pengampu') record.semester = String(record.semester || '').toUpperCase();
 }
 
+function normalizeStudentContactFields_(record) {
+  const email = String(record.email || '').trim().toLowerCase();
+  if (email && (email.length > 254 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/.test(email))) {
+    throw apiError_('VALIDATION_ERROR', 'Format email siswa tidak valid.');
+  }
+  record.email = email;
+
+  const rawPhone = String(record.noWaOrtu || '').trim();
+  if (!rawPhone) {
+    record.noWaOrtu = '';
+    return;
+  }
+  if (!/^[+\\d\\s().-]+$/.test(rawPhone)) {
+    throw apiError_('VALIDATION_ERROR', 'Nomor WhatsApp orang tua hanya boleh berisi angka dan pemisah nomor telepon.');
+  }
+  let phone = rawPhone.replace(/\\D/g, '');
+  if (phone.indexOf('00') === 0) phone = phone.slice(2);
+  if (phone.indexOf('0') === 0) phone = '62' + phone.slice(1);
+  else if (phone.indexOf('8') === 0) phone = '62' + phone;
+  if (!/^62\\d{8,13}$/.test(phone)) {
+    throw apiError_('VALIDATION_ERROR', 'Gunakan nomor WhatsApp Indonesia yang valid, misalnya 081234567890 atau +6281234567890.');
+  }
+  record.noWaOrtu = phone;
+}
+
 function validateEntityRecord_(entity, record, existingId) {
   if (entity === 'Jurusan') {
     requiredString_(record.code, 'Kode jurusan', 20);
@@ -7118,6 +7143,7 @@ function validateEntityRecord_(entity, record, existingId) {
       throw apiError_('VALIDATION_ERROR', 'Wali kelas harus merupakan pengguna dengan role WALI_KELAS.');
     }
   } else if (entity === 'Siswa') {
+    normalizeStudentContactFields_(record);
     record.nis = requiredString_(record.nis, 'NIS', 30);
     record.fullName = requiredString_(record.fullName, 'Nama siswa', 150).replace(/\s+/g, ' ');
     record.gender = String(record.gender || '').trim().toUpperCase();
