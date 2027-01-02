@@ -1,5 +1,4 @@
 export function initPortalRuntime({ api, onNavigate }) {
-      'use strict';
 
       var trackedGlobalListeners = [];
       var activeScrollSpy = null;
