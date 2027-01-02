@@ -139,7 +139,7 @@ function getActivePklPlacementForStudent_(student) {
   if (!student) return null;
   const nis = String(student.nis || '').trim();
   if (!nis) return null;
-  const classRecord = findUniqueEntityById_('Kelas', String(student.classId || ''));
+  const classRecord = findByIdCached_('Kelas', String(student.classId || ''));
   const className = String(classRecord && classRecord.className || '').trim();
   if (!/^(XII|12)\b/i.test(className)) return null;
   const rows = getRows_('DataSIAKAD').filter(function (row) {
