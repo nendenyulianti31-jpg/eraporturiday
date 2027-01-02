@@ -224,7 +224,10 @@ test('every production caller passes the Guru Piket userId before the timestamp'
       !line.startsWith('function ')
     );
 
-  assert.equal(callLines.length, 4);
+  assert.equal(callLines.length, 5);
+  assert.ok(callLines.some((line) =>
+    line.includes('hasActivePiketAssignment_(String(user.username || \'\'), String(user.userId || \'\'), new Date())')
+  ));
   assert.ok(callLines.some((line) =>
     line.includes('hasActivePiketAssignment_(creator.username, creator.userId, new Date())')
   ));
