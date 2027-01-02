@@ -208,6 +208,7 @@ export const api = {
   },
   getSettings: (token) => apiCall('settings.get', {}, token),
   getLoginSettings: () => apiCall('settings.public', {}),
+  submitPortalContact: (payload) => apiCall('portal.contact.submit', payload),
   uploadLoginImage: (imageDataUrl, fileName, token) => apiCall('admin.loginImage.upload', { imageDataUrl, fileName }, token),
   deleteLoginImage: (token) => apiCall('admin.loginImage.delete', {}, token),
   updateSettings: (settings, token) => apiCall('admin.settings.update', { settings }, token),

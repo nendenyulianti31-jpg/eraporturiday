@@ -6,6 +6,7 @@
   "use strict";
 
   var COOKIE = "rz_theme";
+  var SIAKAD_THEME_KEY = "siakad-theme";
   var PALETTE_COOKIE = "rz_palette";
   var PALETTES = ["solar-sage", "terracotta", "warm-amber", "plum-slate", "nordic-blue", "monochrome"];
   var SIDEBAR_COOKIE = "rz_sidebar_theme";
@@ -32,7 +33,9 @@
     return "light";
   }
 
-  var stored = cookieValue(COOKIE);
+  var stored = "";
+  try { stored = window.localStorage.getItem(SIAKAD_THEME_KEY) || ""; } catch (e) {}
+  if (stored !== "dark" && stored !== "light") stored = cookieValue(COOKIE);
   var theme = stored === "dark" || stored === "light" ? stored : systemPreference();
 
   // Bootstrap 5 reads data-bs-theme; data-theme stays for app.css tokens.
@@ -67,6 +70,7 @@
     set: function (value) {
       if (value !== "dark" && value !== "light") return;
       apply(value);
+      try { window.localStorage.setItem(SIAKAD_THEME_KEY, value); } catch (e) {}
       document.cookie = COOKIE + "=" + value + "; Path=/; Max-Age=31536000; SameSite=Lax";
       window.dispatchEvent(new CustomEvent("themechange", { detail: value }));
     }

@@ -50,7 +50,8 @@ const SCHEMAS = Object.freeze({
     'nilaiAkhir', 'predikat', 'createdAt', 'updatedAt', 'createdBy', 'updatedBy'
   ],
   JadwalKBM: ['scheduleId', 'assignmentId', 'day', 'startTime', 'endTime', 'room', 'learningType', 'academicYear', 'semester', 'createdAt', 'updatedAt', 'createdBy'],
-  DataSIAKAD: ['recordId', 'moduleKey', 'payloadJson', 'createdAt', 'createdBy', 'updatedAt', 'updatedBy']
+  DataSIAKAD: ['recordId', 'moduleKey', 'payloadJson', 'createdAt', 'createdBy', 'updatedAt', 'updatedBy'],
+  PesanKontak: ['contactId', 'ticketCode', 'name', 'role', 'email', 'topic', 'message', 'status', 'createdAt']
 });
 
 const PRIMARY_KEYS = Object.freeze({
@@ -59,7 +60,7 @@ const PRIMARY_KEYS = Object.freeze({
   TemplateCP: 'templateId', TujuanPembelajaran: 'tpId', CapaianTP: 'achievementId', Absensi: 'attendanceId', Ekskul: 'extracurricularId',
   P5: 'p5Id', CatatanWali: 'noteId', Log: 'logId',
   KelompokMapelPilihan: 'groupId', PesertaMapelPilihan: 'participantId',
-  PenilaianPKL: 'pklId', JadwalKBM: 'scheduleId', DataSIAKAD: 'recordId'
+  PenilaianPKL: 'pklId', JadwalKBM: 'scheduleId', DataSIAKAD: 'recordId', PesanKontak: 'contactId'
 });
 
 const ADMIN_CRUD_ENTITIES = Object.freeze(['Jurusan', 'Kelas', 'Siswa', 'Mapel', 'Pengampu', 'TemplateCP']);
@@ -271,6 +272,8 @@ function doPost(e) {
       data = loginWithProof_(request.data || {});
     } else if (action === 'settings.public') {
       data = getPublicLoginSettings_();
+    } else if (action === 'portal.contact.submit') {
+      data = submitPublicPortalContact_(request.data || {});
     } else if (action === 'auth.presensi.sso.redeem') {
       data = redeemPresensiSsoTicket_(request.data || {});
     } else if (action === 'auth.presensi.sso.introspect') {
@@ -297,6 +300,80 @@ function doPost(e) {
     const normalized = normalizeError_(error);
     return jsonResponse_({ ok: false, data: null, error: normalized });
   }
+}
+
+
+/**
+ * Endpoint publik untuk formulir bantuan portal.
+ * Data divalidasi dan disimpan ke sheet PesanKontak; tidak membuat tiket simulasi.
+ */
+function ensurePublicContactSheet_() {
+  const spreadsheet = getSpreadsheet_();
+  let sheet = spreadsheet.getSheetByName('PesanKontak');
+  const headers = SCHEMAS.PesanKontak;
+  if (!sheet) {
+    sheet = spreadsheet.insertSheet('PesanKontak');
+    sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+    sheet.setFrozenRows(1);
+    return sheet;
+  }
+  if (sheet.getLastRow() === 0 || sheet.getLastColumn() === 0) {
+    sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+    sheet.setFrozenRows(1);
+    return sheet;
+  }
+  const actual = sheet.getRange(1, 1, 1, headers.length).getValues()[0].map(String);
+  if (actual.join('|') !== headers.join('|')) {
+    throw apiError_('DATA_INCONSISTENT', 'Header sheet PesanKontak tidak sesuai skema. Jangan mengubah urutan kolom secara manual.');
+  }
+  return sheet;
+}
+
+function submitPublicPortalContact_(data) {
+  const name = requiredString_(data.name, 'Nama lengkap', 120);
+  const role = requiredString_(data.role, 'Peran', 40);
+  const email = requiredString_(data.email, 'Email aktif', 254).toLowerCase();
+  const topic = requiredString_(data.topic, 'Topik', 80);
+  const message = requiredString_(data.message, 'Pesan', 3000);
+  const allowedRoles = ['Siswa', 'Guru', 'Wali kelas', 'Orang tua', 'Staf TU'];
+  const allowedTopics = ['Kendala login SIAKAD', 'Data & Erapor', 'Presensi', 'Lainnya'];
+  if (allowedRoles.indexOf(role) === -1) throw apiError_('VALIDATION_ERROR', 'Pilihan peran tidak valid.');
+  if (allowedTopics.indexOf(topic) === -1) throw apiError_('VALIDATION_ERROR', 'Pilihan topik tidak valid.');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+    throw apiError_('VALIDATION_ERROR', 'Masukkan alamat email yang valid.');
+  }
+  if (message.length < 8) throw apiError_('VALIDATION_ERROR', 'Pesan minimal 8 karakter.');
+
+  // Batasi pengiriman berulang dengan email yang sama. Cache hanya perlindungan tambahan.
+  const rateKey = 'portal-contact:' + sha256Base64_(email);
+  try {
+    const cache = CacheService.getScriptCache();
+    if (cache.get(rateKey)) throw apiError_('RATE_LIMITED', 'Pesan dengan email ini baru saja dikirim. Coba kembali setelah satu menit.');
+    cache.put(rateKey, '1', 60);
+  } catch (cacheError) {
+    if (cacheError && cacheError.apiCode) throw cacheError;
+    console.warn('Pembatasan cache PesanKontak tidak tersedia; validasi server tetap dijalankan.');
+  }
+
+  return withWriteLock_(function () {
+    const sheet = ensurePublicContactSheet_();
+    const nextNumber = Math.max(1, sheet.getLastRow());
+    const year = Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyy');
+    const ticketCode = 'SKD-' + year + '-' + String(nextNumber).padStart(4, '0');
+    const record = {
+      contactId: makeId_(),
+      ticketCode: ticketCode,
+      name: name,
+      role: role,
+      email: email,
+      topic: topic,
+      message: message,
+      status: 'Baru',
+      createdAt: nowIso_()
+    };
+    appendRecords_('PesanKontak', [record]);
+    return { ticketCode: ticketCode, status: 'Baru', createdAt: record.createdAt };
+  });
 }
 
 function parseRequest_(e) {
