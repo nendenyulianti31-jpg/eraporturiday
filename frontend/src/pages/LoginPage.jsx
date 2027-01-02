@@ -322,6 +322,10 @@ export default function LoginPage() {
       saveIdentitySession(signedInUser);
       if (signedInUser?.mustChangePassword) {
         setSubmitState('done');
+        try { autoPopupRef.current?.close?.(); } catch {}
+        autoPopupRef.current = null;
+        autoLaunchRef.current = '';
+        autoLaunchedRef.current = false;
         navigate(rolePath(signedInUser), { replace: true });
         return;
       }
@@ -502,7 +506,7 @@ export default function LoginPage() {
                     <p className="chooser-prompt">Pilih layanan yang ingin dibuka</p>
                   </div>
                   <div id="service-stack" className="service-stack">
-                    <button type="button" className={'service-card chooser-stagger s2' + (presensiPriority ? ' is-priority' : '') + (deepLink === 'presensi' ? ' is-priority' : '')} data-choose="presensi"  onClick={choosePresensi} disabled={isAdmin || busy}>
+                    <button type="button" style={{ order: presensiPriority ? 1 : 2 }} className={'service-card chooser-stagger s2' + (presensiPriority ? ' is-priority' : '') + (deepLink === 'presensi' ? ' is-priority' : '')} data-choose="presensi"  onClick={choosePresensi} disabled={isAdmin || busy}>
                       <span className="svc-icon-box"><CalendarIcon/></span>
                       <span className="svc-body">
                         <span className="svc-head"><span className="svc-title">Presensi</span>{presensiPriority && !isAdmin && <span className="svc-badge">Waktunya presensi masuk</span>}</span>
@@ -511,7 +515,7 @@ export default function LoginPage() {
                       </span>
                       <svg className="icon svc-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
                     </button>
-                    <button type="button" className="service-card chooser-stagger s3" data-choose="siakad"  onClick={chooseSiakad}>
+                    <button type="button" style={{ order: presensiPriority ? 2 : 1 }} className="service-card chooser-stagger s3" data-choose="siakad"  onClick={chooseSiakad}>
                       <span className="svc-icon-box"><SchoolIcon/></span>
                       <span className="svc-body">
                         <span className="svc-head"><span className="svc-title">SIAKAD</span></span>
