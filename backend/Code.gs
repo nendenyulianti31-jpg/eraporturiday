@@ -121,6 +121,142 @@ const SIAKAD_MODULE_ACCESS = Object.freeze({
 });
 const REFERENCE_SHEETS = Object.freeze(['Pengaturan', 'Jurusan', 'Kelas', 'Mapel', 'Pengampu', 'TemplateCP', 'KelompokMapelPilihan', 'PesertaMapelPilihan']);
 
+
+/* Single Sign-On khusus aplikasi Presensi terpisah. */
+function presensiSsoServiceSecret_() {
+  const secret = String(PropertiesService.getScriptProperties().getProperty('PRESENSI_SSO_SERVICE_SECRET') || '').trim();
+  if (secret.length < 32) throw apiError_('SSO_NOT_CONFIGURED', 'PRESENSI_SSO_SERVICE_SECRET belum dikonfigurasi pada Apps Script SIAKAD.');
+  return secret;
+}
+
+function assertPresensiSsoService_(data) {
+  const expected = presensiSsoServiceSecret_();
+  const supplied = String(data && data.serviceSecret || '');
+  if (!constantTimeEquals_(supplied, expected)) throw apiError_('FORBIDDEN', 'Pemanggil layanan Presensi tidak terverifikasi.');
+}
+
+function getActivePklPlacementForStudent_(student) {
+  if (!student) return null;
+  const nis = String(student.nis || '').trim();
+  if (!nis) return null;
+  const classRecord = findUniqueEntityById_('Kelas', String(student.classId || ''));
+  const className = String(classRecord && classRecord.className || '').trim();
+  if (!/^(XII|12)\b/i.test(className)) return null;
+  const rows = getRows_('DataSIAKAD').filter(function (row) {
+    return String(row.moduleKey || '') === 'hubin.placements';
+  }).map(parseSIAKADPayload_);
+  const matches = rows.filter(function (item) {
+    return String(item.nis || '').trim() === nis && String(item.status || '') === 'Berjalan';
+  });
+  if (matches.length > 1) throw apiError_('DATA_INCONSISTENT', 'Siswa memiliki lebih dari satu penempatan PKL aktif. Periksa data penempatan sebelum mengaktifkan presensi PKL.');
+  return matches[0] || null;
+}
+
+function buildPresensiIdentity_(user) {
+  if (!user || !toBoolean_(user.isActive)) throw apiError_('UNAUTHENTICATED', 'Akun SIAKAD tidak aktif.');
+  const sourceRoles = normalizeRoleList_(user.roles);
+  const mapped = [];
+  function add(role) { if (mapped.indexOf(role) === -1) mapped.push(role); }
+
+  const roleMap = {
+    ADMIN: 'admin',
+    KEPALA_SEKOLAH: 'kepsek',
+    STAF_TU: 'tu',
+    KEPALA_TU: 'tu',
+    BENDAHARA: 'tu',
+    WAKA_KURIKULUM: 'kurikulum',
+    GURU_MAPEL: 'mapel',
+    WALI_KELAS: 'walikelas',
+    GURU_BK: 'bk',
+    WAKASEK_HUBIN: 'pembimbing',
+    KAPROG: 'mapel',
+    WAKA_KESISWAAN: 'pembimbing',
+    SISWA: 'user'
+  };
+  sourceRoles.forEach(function (role) {
+    if (roleMap[role]) add(roleMap[role]);
+  });
+
+  let student = null;
+  let className = '';
+  let isPkl = false;
+  let noWaOrtu = '';
+  if (sourceRoles.indexOf('SISWA') !== -1) {
+    student = getStudentRecordForAccount_(user);
+    if (!student || !toBoolean_(student.isActive)) throw apiError_('NOT_FOUND', 'Akun siswa belum terhubung dengan data Siswa aktif berdasarkan NIS.');
+    const classRecord = findUniqueEntityById_('Kelas', String(student.classId || ''));
+    if (!classRecord || !toBoolean_(classRecord.isActive)) throw apiError_('NOT_FOUND', 'Kelas siswa tidak ditemukan atau tidak aktif.');
+    className = String(classRecord.className || '').trim();
+    const placement = getActivePklPlacementForStudent_(student);
+    isPkl = Boolean(placement);
+    noWaOrtu = String(student.no_wa_ortu || student.noWaOrtu || '').trim();
+  }
+
+  const isPiket = hasActivePiketAssignment_(String(user.username || ''), String(user.userId || ''), new Date());
+  if (isPiket) add('piket');
+  if (!mapped.length) throw apiError_('FORBIDDEN', 'Role SIAKAD ini belum memiliki pemetaan akses Presensi.');
+
+  const priority = ['admin', 'user', 'kepsek', 'tu', 'kurikulum', 'walikelas', 'mapel', 'bk', 'pembimbing'];
+  const primaryRole = priority.find(function (role) { return mapped.indexOf(role) !== -1; }) || mapped[0];
+  return {
+    user_id: String(user.userId),
+    nama: String(user.fullName || ''),
+    role: primaryRole,
+    roles: mapped,
+    kelas_unit: className,
+    email: '',
+    is_pkl: isPkl,
+    is_piket: isPiket,
+    no_wa_ortu: noWaOrtu,
+    updated_at: String(user.updatedAt || '')
+  };
+}
+
+function issuePresensiSsoTicket_(user) {
+  if (user && user._isSwitchedAccess) throw apiError_('FORBIDDEN', 'Tukar Akses Admin tidak dapat digunakan untuk menerbitkan sesi Presensi.');
+  const identity = buildPresensiIdentity_(user);
+  const ticket = randomToken_();
+  const cache = CacheService.getScriptCache();
+  const key = 'presensi-sso-ticket:' + sha256Base64_(ticket);
+  const payload = {
+    userId: String(user.userId),
+    userUpdatedAt: String(user.updatedAt || ''),
+    issuedAt: Date.now()
+  };
+  cache.put(key, JSON.stringify(payload), 90);
+  addLog_(user, 'PRESENSI_SSO_ISSUE', 'DataSIAKAD', user.userId, { targetRole: identity.role, piket: identity.is_piket });
+  return { ticket: ticket, expiresAt: Date.now() + 90000, expiresInSeconds: 90 };
+}
+
+function redeemPresensiSsoTicket_(data) {
+  assertPresensiSsoService_(data);
+  const ticket = String(data.ticket || '').trim();
+  if (ticket.length < 40 || ticket.length > 120) throw apiError_('INVALID_TICKET', 'Tiket SSO tidak valid.');
+  const identity = withWriteLock_(function () {
+    const cache = CacheService.getScriptCache();
+    const key = 'presensi-sso-ticket:' + sha256Base64_(ticket);
+    const raw = cache.get(key);
+    if (!raw) throw apiError_('TICKET_EXPIRED', 'Tiket SSO sudah digunakan atau kedaluwarsa. Buka Presensi kembali dari SIAKAD.');
+    cache.remove(key);
+    let payload;
+    try { payload = JSON.parse(raw); } catch (error) { throw apiError_('INVALID_TICKET', 'Data tiket SSO tidak valid.'); }
+    const current = findUniqueUserByField_('userId', payload.userId, false);
+    if (!current || !toBoolean_(current.isActive) || String(current.updatedAt || '') !== String(payload.userUpdatedAt || '')) {
+      throw apiError_('SESSION_REVOKED', 'Akun SIAKAD berubah atau tidak aktif. Login kembali melalui SIAKAD.');
+    }
+    return buildPresensiIdentity_(current);
+  });
+  return identity;
+}
+
+function introspectPresensiSsoIdentity_(data) {
+  assertPresensiSsoService_(data);
+  const userId = requiredString_(data.user_id, 'ID pengguna SIAKAD', 100);
+  const current = findUniqueUserByField_('userId', userId, false);
+  if (!current || !toBoolean_(current.isActive)) throw apiError_('UNAUTHENTICATED', 'Akun SIAKAD tidak aktif atau tidak ditemukan.');
+  return buildPresensiIdentity_(current);
+}
+
 /** Endpoint publik hanya untuk auth.challenge dan auth.loginProof. Aksi lain wajib memiliki token sesi valid. */
 function doPost(e) {
   try {
@@ -135,6 +271,10 @@ function doPost(e) {
       data = loginWithProof_(request.data || {});
     } else if (action === 'settings.public') {
       data = getPublicLoginSettings_();
+    } else if (action === 'auth.presensi.sso.redeem') {
+      data = redeemPresensiSsoTicket_(request.data || {});
+    } else if (action === 'auth.presensi.sso.introspect') {
+      data = introspectPresensiSsoIdentity_(request.data || {});
     } else {
       const user = authenticate_(request.token);
       if (action === 'auth.me') {
@@ -197,6 +337,8 @@ function dispatchAuthenticated_(action, data, user) {
     throw apiError_('FORBIDDEN', 'Admin tidak menggunakan modul Presensi Online.');
   }
   switch (action) {
+    case 'auth.presensi.sso.issue':
+      return issuePresensiSsoTicket_(user);
     case 'settings.get':
       return { settings: getPublicSettings_() };
     case 'admin.settings.update':
