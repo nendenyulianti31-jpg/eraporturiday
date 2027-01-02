@@ -1070,7 +1070,7 @@ export default function AppShell() {
         {renderSidebar(false, true)}
       </aside>
       <div className={`rz-main transition-[padding] duration-200 ease-out ${desktopSidebarCollapsed ? 'lg:pl-[76px]' : 'lg:pl-[252px]'}`}>
-        <header className="rz-topbar siakad-reference-topbar sticky top-0 z-20 flex h-[68px] items-center justify-between border-b border-line bg-white/90 px-4 backdrop-blur-xl sm:px-7">
+        <header className="rz-topbar siakad-reference-topbar sticky top-0 z-20 flex h-[56px] items-center justify-between border-b border-line bg-white/90 px-4 backdrop-blur-xl sm:px-7">
           <div className="mobile-header-left flex items-center gap-3">
             <button type="button" onClick={() => setMobileOpen((open) => !open)} className="rounded-xl p-2 text-muted hover:bg-canvas lg:hidden" aria-label={mobileOpen ? "Tutup menu" : "Buka menu"} aria-expanded={mobileOpen} aria-controls="mobile-navigation-drawer"><span aria-hidden="true" className={"menu-morph " + (mobileOpen ? "is-open" : "")}><i /><i /><i /></span></button>
             
@@ -1177,7 +1177,7 @@ export default function AppShell() {
           </div>
         </header>
         {!networkOnline && (
-          <div role="status" aria-live="polite" className="sticky top-[68px] z-10 flex items-start gap-2 border-b border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900 sm:px-7">
+          <div role="status" aria-live="polite" className="sticky top-[56px] z-10 flex items-start gap-2 border-b border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900 sm:px-7">
             <WifiOff size={16} className="mt-0.5 shrink-0"/>
             <div className="min-w-0">
               <p className="font-semibold">Koneksi ke server e-Rapor terputus</p>

@@ -438,7 +438,7 @@ export default function LoginPage() {
             <div className="service-status-card" aria-label="Status layanan sekolah">
               <div className="status-card-head">Status layanan</div>
               <div id="status-row-presensi" className="status-row-item">
-                <span className="status-name">Presensi</span><span className="status-state"><span className={isAdmin ? 'dot-warn' : 'dot-ok'}/>{isAdmin ? 'Tidak tersedia untuk Admin' : 'Layanan siap digunakan'}</span>
+                <span className="status-name">Presensi</span><span className="status-state"><span className={isAdmin ? 'dot-warn' : 'dot-ok'}/>{isAdmin ? 'Tidak tersedia untuk Admin' : (import.meta.env.VITE_PRESENSI_URL ? 'Akses tersedia untuk akun non-Admin' : 'Alamat layanan belum dikonfigurasi')}</span>
               </div>
               <div id="status-row-siakad" className="status-row-item">
                 <span className="status-name">SIAKAD</span><span className="status-state"><span className="dot-ok"/>{activeUser ? 'Akun terverifikasi' : 'Menunggu autentikasi akun'}</span>
