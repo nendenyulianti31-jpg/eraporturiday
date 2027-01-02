@@ -170,7 +170,7 @@ function buildPresensiIdentity_(user) {
     GURU_BK: 'bk',
     WAKASEK_HUBIN: 'pembimbing',
     KAPROG: 'mapel',
-    WAKA_KESISWAAN: 'pembimbing',
+    WAKA_KESISWAAN: 'bk',
     SISWA: 'user'
   };
   sourceRoles.forEach(function (role) {
