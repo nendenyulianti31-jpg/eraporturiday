@@ -13,7 +13,7 @@ import { normalizePklMentorUsername } from '../utils/pklMentorAccess.js';
 
 import { DeleteManagerProvider } from './DeleteManager.jsx';
 import { syncSchoolFavicon } from '../utils/schoolBranding.js';
-import { ToastProvider, useToast } from './ui/Toast.jsx';
+import { ToastProvider } from './ui/Toast.jsx';
 import ConfirmActionModal from './ConfirmActionModal.jsx';
 import AcademicCalendarMini from './AcademicCalendarMini.jsx';
 import BuGuruAvatar from './bu-guru-avatar.svg';
@@ -231,7 +231,7 @@ function roleLabel(roles = []) {
 
 export default function AppShell() {
   const { user, token, logout, changePassword, returnToAdmin } = useAuth();
-  const { error: showToastError, loading: showToastLoading, dismiss: dismissToast } = useToast();
+  const [presensiLaunchBusy, setPresensiLaunchBusy] = useState(false);
   const [schoolBranding, setSchoolBranding] = useState({ systemName: 'e-Rapor', schoolName: 'SMK Tutwuri Handayani', logo: '' });
   const [activeTerm, setActiveTerm] = useState({ academicYear: '', semester: '' });
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -704,19 +704,20 @@ export default function AppShell() {
     setMobileOpen(false);
     const presensiUrl = String(import.meta.env.VITE_PRESENSI_URL || '').trim();
     if (!presensiUrl) {
-      showToastError('Alamat aplikasi Presensi belum dikonfigurasi. Menu belum dapat dibuka.');
+      window.dispatchEvent(new CustomEvent('erapor:siakad-write-error', { detail: { message: 'Alamat aplikasi Presensi belum dikonfigurasi. Menu belum dapat dibuka.' } }));
       return;
     }
 
     // Buka tab secara sinkron agar browser tidak memblokir popup setelah proses API selesai.
     const popup = window.open('about:blank', '_blank');
     if (!popup) {
-      showToastError('Browser memblokir tab baru. Izinkan pop-up untuk SIAKAD lalu coba kembali.');
+      window.dispatchEvent(new CustomEvent('erapor:siakad-write-error', { detail: { message: 'Browser memblokir tab baru. Izinkan pop-up untuk SIAKAD lalu coba kembali.' } }));
       return;
     }
     try { popup.opener = null; } catch {}
 
-    const toastId = showToastLoading('Memverifikasi akun dan membuat tiket akses sekali pakai…');
+    if (presensiLaunchBusy) { try { popup.close(); } catch {} return; }
+    setPresensiLaunchBusy(true);
     try {
       const result = await api.issuePresensiSsoTicket(token);
       if (!result?.ticket) throw new Error('SIAKAD tidak menerbitkan tiket Presensi.');
@@ -726,9 +727,9 @@ export default function AppShell() {
       popup.location.replace(target.toString());
     } catch (error) {
       try { popup.close(); } catch {}
-      showToastError(error?.message || 'Presensi belum dapat dibuka. Periksa sesi SIAKAD.');
+      window.dispatchEvent(new CustomEvent('erapor:siakad-write-error', { detail: { message: error?.message || 'Presensi belum dapat dibuka. Periksa sesi SIAKAD.' } }));
     } finally {
-      dismissToast(toastId);
+      setPresensiLaunchBusy(false);
     }
   }
 
