@@ -1,0 +1,2865 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>SIAKAD — Satu Akun Sekolah | SMK Tutwuri Handayani Cimahi</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('siakad-theme');
+        if (saved === 'dark' || saved === 'light') {
+          document.documentElement.setAttribute('data-theme', saved);
+        } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+          document.documentElement.setAttribute('data-theme', 'dark');
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <style>
+    :root {
+      --bg: #F5F7FA;
+      --surface: #FFFFFF;
+      --surface-2: #EEF2F6;
+      --border: rgba(17, 24, 32, 0.08);
+      --border-strong: rgba(17, 24, 32, 0.14);
+      --text: #111820;
+      --text-2: #465263;
+      --text-3: #5D6A7C;
+      --accent: #163A63;
+      --accent-hover: #0F2B4B;
+      --accent-soft: #EBF0F6;
+      --accent-fg: #FFFFFF;
+
+      --ok: #1F5E45;
+      --ok-soft: #EBF4EF;
+      --warn: #8A4A12;
+      --warn-soft: #FBF2EA;
+      --err: #9E2A2B;
+      --err-soft: #FDF1F1;
+
+      --shadow-card: 0 1px 2px rgba(17, 24, 32, 0.04), 0 10px 28px rgba(17, 24, 32, 0.045);
+      --shadow-pop: 0 12px 32px rgba(17, 24, 32, 0.12), 0 2px 6px rgba(17, 24, 32, 0.05);
+      --scrim: rgba(17, 24, 32, 0.34);
+
+      --ease: cubic-bezier(0.22, 0.8, 0.2, 1);
+      --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      --topbar-h: 56px;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #0C1015;
+      --surface: #131820;
+      --surface-2: #1A212C;
+      --border: rgba(235, 240, 247, 0.08);
+      --border-strong: rgba(235, 240, 247, 0.15);
+      --text: #EBF0F7;
+      --text-2: #9BA7B9;
+      --text-3: #7E8C9F;
+      --accent: #8AB4E8;
+      --accent-hover: #A5C6EE;
+      --accent-soft: rgba(138, 180, 232, 0.12);
+      --accent-fg: #0C1015;
+
+      --ok: #7CC3A5;
+      --ok-soft: rgba(124, 195, 165, 0.12);
+      --warn: #E5A978;
+      --warn-soft: rgba(229, 169, 120, 0.12);
+      --err: #F08A8B;
+      --err-soft: rgba(240, 138, 139, 0.12);
+
+      --shadow-card: none;
+      --shadow-pop: 0 18px 44px rgba(0, 0, 0, 0.52);
+      --scrim: rgba(0, 0, 0, 0.62);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      font-family: var(--font-sans);
+      background-color: var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      min-height: 100dvh;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      overflow-x: hidden;
+      transition: background-color 220ms var(--ease), color 220ms var(--ease);
+    }
+
+    h1, h2, h3, h4, p, ul, ol { margin: 0; }
+    ul, ol { padding: 0; list-style: none; }
+    button, input, select, textarea { font-family: inherit; color: inherit; }
+
+    .mono { font-family: var(--font-mono); }
+    .tnum { font-variant-numeric: tabular-nums; }
+
+    .icon {
+      width: 18px;
+      height: 18px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+      display: block;
+    }
+    .icon-sm { width: 16px; height: 16px; }
+
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translate3d(0, 10px, 0); }
+      to { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
+    .enter {
+      animation: fadeUp 380ms var(--ease) both;
+    }
+    .delay-1 { animation-delay: 45ms; }
+    .delay-2 { animation-delay: 90ms; }
+    .delay-3 { animation-delay: 135ms; }
+
+    /* Top utility bar (Stages 1 & 2) */
+    .auth-topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      height: var(--topbar-h);
+      background-color: color-mix(in srgb, var(--bg) 90%, transparent);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+    .auth-topbar[hidden] { display: none; }
+
+    .topbar-inner {
+      width: 100%;
+      max-width: 1160px;
+      height: 100%;
+      margin-inline: auto;
+      padding-inline: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .ws-topbar-inner {
+      max-width: 1200px;
+    }
+    @media (max-width: 640px) {
+      .topbar-inner { padding-inline: 16px; }
+    }
+
+    .nav-text-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 0 10px 0 6px;
+      border-radius: 8px;
+      border: 0;
+      background: transparent;
+      color: var(--text-2);
+      font-size: 13.5px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 180ms var(--ease), color 180ms var(--ease);
+    }
+    .nav-text-btn:hover {
+      background-color: var(--surface-2);
+      color: var(--text);
+    }
+
+    .icon-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background-color: var(--surface);
+      color: var(--text-2);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+      transition: background-color 180ms var(--ease), border-color 180ms var(--ease), color 180ms var(--ease), transform 120ms var(--ease);
+    }
+    .icon-btn:hover {
+      background-color: var(--surface-2);
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+    .icon-btn:active {
+      transform: scale(0.96);
+    }
+
+    .theme-btn .icon-sun,
+    .theme-btn .icon-moon {
+      position: absolute;
+      transition: transform 240ms var(--ease), opacity 200ms var(--ease);
+    }
+    html[data-theme="light"] .theme-btn .icon-sun { opacity: 0; transform: scale(0.75) rotate(-24deg); }
+    html[data-theme="light"] .theme-btn .icon-moon { opacity: 1; transform: scale(1) rotate(0); }
+    html[data-theme="dark"] .theme-btn .icon-sun { opacity: 1; transform: scale(1) rotate(0); }
+    html[data-theme="dark"] .theme-btn .icon-moon { opacity: 0; transform: scale(0.75) rotate(24deg); }
+
+    /* Brand mark */
+    .brand-lockup {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .brand-btn {
+      border: 0;
+      background: transparent;
+      padding: 4px 0;
+      cursor: pointer;
+      color: var(--text);
+    }
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      background-color: var(--accent);
+      color: var(--accent-fg);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background-color 220ms var(--ease), color 220ms var(--ease);
+    }
+    .brand-wordmark {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      white-space: nowrap;
+    }
+    .brand-sub {
+      font-size: 13px;
+      color: var(--text-2);
+      display: block;
+      line-height: 1.3;
+    }
+    .brand-divider {
+      width: 1px;
+      height: 16px;
+      background-color: var(--border-strong);
+      flex-shrink: 0;
+    }
+
+    .roll-mask {
+      display: inline-grid;
+      overflow: hidden;
+      height: 20px;
+      line-height: 20px;
+      align-items: center;
+    }
+    .roll-mask > span {
+      grid-area: 1 / 1;
+      white-space: nowrap;
+      transition: transform 280ms var(--ease), opacity 220ms var(--ease);
+    }
+    .roll-mask > span.is-entering { transform: translate3d(0, 100%, 0); opacity: 0; }
+    .roll-mask > span.is-leaving { transform: translate3d(0, -100%, 0); opacity: 0; }
+
+    /* Split layout (Stages 1 & 2) */
+    .auth-shell {
+      min-height: calc(100dvh - var(--topbar-h));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 24px 56px;
+      transition: opacity 260ms var(--ease), transform 300ms var(--ease);
+    }
+    .auth-shell[hidden] { display: none; }
+    .auth-shell.is-leaving {
+      opacity: 0;
+      transform: translate3d(0, -8px, 0) scale(0.99);
+    }
+
+    .split-grid {
+      width: 100%;
+      max-width: 1160px;
+      display: grid;
+      grid-template-columns: 1.04fr minmax(390px, 468px);
+      gap: 72px;
+      align-items: center;
+    }
+
+    /* Left identity panel */
+    .identity-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+    .identity-heading {
+      font-size: clamp(32px, 3.3vw, 42px);
+      font-weight: 600;
+      line-height: 1.15;
+      letter-spacing: -0.025em;
+      color: var(--text);
+      max-width: 14ch;
+    }
+    .identity-lead {
+      font-size: 15.5px;
+      line-height: 1.6;
+      color: var(--text-2);
+      max-width: 42ch;
+    }
+
+    .live-clock-block {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding-top: 4px;
+    }
+    .clock-time {
+      font-family: var(--font-mono);
+      font-size: 20px;
+      font-weight: 500;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+    .clock-date {
+      font-size: 13px;
+      color: var(--text-3);
+    }
+
+    /* Calm service status card with cross-highlight */
+    .service-status-card {
+      width: 100%;
+      max-width: 420px;
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .status-card-head {
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-3);
+      background-color: var(--surface-2);
+    }
+    .status-row-item {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--border);
+      border-left: 2px solid transparent;
+      background-color: transparent;
+      transition: background-color 200ms var(--ease), border-color 200ms var(--ease);
+    }
+    .status-row-item:last-child { border-bottom: 0; }
+    .status-row-item.is-highlighted {
+      border-left-color: var(--accent);
+      background-color: var(--accent-soft);
+    }
+    .status-name {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text);
+    }
+    .status-state {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12.5px;
+      color: var(--text-2);
+    }
+    .dot-ok {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background-color: var(--ok);
+      flex-shrink: 0;
+    }
+    .dot-warn {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background-color: var(--warn);
+      flex-shrink: 0;
+    }
+    .dot-accent {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background-color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .identity-address {
+      font-size: 12.5px;
+      color: var(--text-3);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .identity-domain {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-3);
+    }
+
+    /* Mobile compact header above auth card */
+    .mobile-identity-head {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+      padding-inline: 2px;
+    }
+    .mobile-clock {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      color: var(--text-2);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    @media (max-width: 960px) {
+      .auth-shell {
+        align-items: flex-start;
+        padding: 20px 16px 40px;
+      }
+      .split-grid {
+        grid-template-columns: minmax(0, 1fr);
+        max-width: 468px;
+        gap: 0;
+      }
+      .identity-panel { display: none; }
+      .mobile-identity-head { display: flex; }
+    }
+
+    /* Right main morphing card */
+    .card-wrap {
+      width: 100%;
+      max-width: 468px;
+      margin-inline: auto;
+    }
+    .auth-card {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 32px;
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+    }
+    @media (max-width: 640px) {
+      .auth-card {
+        padding: 24px 20px;
+        border-radius: 14px;
+      }
+    }
+
+    .stage-panel {
+      transition: opacity 260ms var(--ease), transform 300ms var(--ease);
+    }
+    .stage-panel[hidden] { display: none; }
+    .stage-panel.is-exiting {
+      opacity: 0;
+      transform: translate3d(0, -8px, 0) scale(0.99);
+      pointer-events: none;
+    }
+    .stage-panel.is-entering {
+      opacity: 0;
+      transform: translate3d(0, 12px, 0);
+    }
+
+    /* Stage 1: Login form */
+    .card-title {
+      font-size: 22px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      line-height: 1.25;
+    }
+    .card-subtitle {
+      margin-top: 6px;
+      font-size: 13.5px;
+      color: var(--text-2);
+    }
+
+    .deep-link-banner {
+      margin-top: 14px;
+      padding: 10px 12px;
+      border-radius: 9px;
+      background-color: var(--accent-soft);
+      border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12.5px;
+      color: var(--accent);
+      flex-wrap: wrap;
+    }
+    .deep-link-banner[hidden] { display: none; }
+
+    .link-btn {
+      border: 0;
+      background: transparent;
+      padding: 4px 0;
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 160ms var(--ease);
+    }
+    .link-btn:hover {
+      color: var(--accent-hover);
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    .login-form {
+      margin-top: 24px;
+    }
+    .field {
+      margin-bottom: 16px;
+    }
+    .field-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .input {
+      width: 100%;
+      height: 44px;
+      padding: 0 13px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      background-color: var(--surface);
+      color: var(--text);
+      font-size: 14px;
+      transition: border-color 180ms var(--ease), background-color 180ms var(--ease);
+    }
+    .input.has-toggle { padding-right: 48px; }
+    .input::placeholder { color: var(--text-3); }
+    .input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+    .input[aria-invalid="true"] {
+      border-color: var(--err);
+    }
+
+    .pw-toggle {
+      position: absolute;
+      right: 0;
+      width: 44px;
+      height: 44px;
+      border: 0;
+      background: transparent;
+      color: var(--text-3);
+      border-radius: 9px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: color 160ms var(--ease);
+    }
+    .pw-toggle:hover { color: var(--text); }
+
+    .field-msg {
+      margin-top: 5px;
+      min-height: 16px;
+      font-size: 12px;
+      color: var(--err);
+      line-height: 1.4;
+    }
+    .field-msg.is-warn { color: var(--warn); }
+
+    .utility-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 20px;
+      font-size: 13px;
+    }
+
+    .check-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      color: var(--text-2);
+      cursor: pointer;
+      user-select: none;
+      line-height: 1.35;
+      min-height: 24px;
+    }
+    .check-input {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 17px;
+      height: 17px;
+      border-radius: 5px;
+      border: 1px solid var(--border-strong);
+      background-color: var(--surface);
+      display: inline-grid;
+      place-items: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background-color 160ms var(--ease), border-color 160ms var(--ease);
+    }
+    .check-input:checked {
+      background-color: var(--accent);
+      border-color: var(--accent);
+    }
+    .check-input:checked::after {
+      content: '';
+      width: 9px;
+      height: 5px;
+      border-left: 1.8px solid var(--accent-fg);
+      border-bottom: 1.8px solid var(--accent-fg);
+      transform: rotate(-45deg) translate(0.5px, -0.5px);
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      height: 44px;
+      padding: 0 16px;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 180ms var(--ease), border-color 180ms var(--ease), color 180ms var(--ease), transform 110ms var(--ease);
+    }
+    .btn:active:not(:disabled) { transform: scale(0.985); }
+    .btn:disabled { cursor: default; }
+
+    .btn-primary {
+      width: 100%;
+      background-color: var(--accent);
+      color: var(--accent-fg);
+    }
+    .btn-primary:hover:not(:disabled) { background-color: var(--accent-hover); }
+    .btn-primary.is-ok {
+      background-color: var(--ok);
+      color: #FFFFFF;
+    }
+
+    .btn-secondary {
+      background-color: var(--surface);
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+    .btn-secondary:hover:not(:disabled) { background-color: var(--surface-2); }
+
+    .btn-quiet {
+      background: transparent;
+      color: var(--text-2);
+      border-color: transparent;
+    }
+    .btn-quiet:hover:not(:disabled) {
+      background-color: var(--surface-2);
+      color: var(--text);
+    }
+
+    .btn-sm {
+      height: 36px;
+      padding: 0 12px;
+      font-size: 13px;
+      border-radius: 8px;
+    }
+
+    /* Rolling submit button states */
+    .submit-mask {
+      display: inline-grid;
+      overflow: hidden;
+      height: 22px;
+      line-height: 22px;
+      align-items: center;
+      justify-items: center;
+    }
+    .submit-state {
+      grid-area: 1 / 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 260ms var(--ease), opacity 210ms var(--ease);
+    }
+    .submit-state.is-below { opacity: 0; transform: translate3d(0, 100%, 0); pointer-events: none; }
+    .submit-state.is-above { opacity: 0; transform: translate3d(0, -100%, 0); pointer-events: none; }
+
+    .spinner {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      border: 1.8px solid color-mix(in srgb, currentColor 28%, transparent);
+      border-top-color: currentColor;
+      animation: spin 680ms linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .check-draw path {
+      stroke-dasharray: 24;
+      stroke-dashoffset: 24;
+      transition: stroke-dashoffset 320ms var(--ease);
+    }
+    .btn-primary.is-ok .check-draw path {
+      stroke-dashoffset: 0;
+    }
+
+    /* Demo account chips */
+    .demo-section {
+      margin-top: 22px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+    }
+    .demo-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .demo-label {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text-2);
+    }
+    .demo-chips {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .chip-btn {
+      min-height: 32px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background-color: var(--surface-2);
+      color: var(--text-2);
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 160ms var(--ease), border-color 160ms var(--ease), color 160ms var(--ease);
+    }
+    .chip-btn:hover {
+      background-color: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .demo-note {
+      margin-top: 10px;
+      font-size: 11.5px;
+      color: var(--text-3);
+    }
+
+    /* Stage 2: Service Chooser (2 large full-width cards) */
+    .chooser-stagger {
+      transition: opacity 300ms var(--ease), transform 340ms var(--ease);
+    }
+    .stage-panel.is-entering .chooser-stagger {
+      opacity: 0;
+      transform: translate3d(0, 10px, 0);
+    }
+    .chooser-stagger.s1 { transition-delay: 0ms; }
+    .chooser-stagger.s2 { transition-delay: 45ms; }
+    .chooser-stagger.s3 { transition-delay: 90ms; }
+    .chooser-stagger.s4 { transition-delay: 135ms; }
+
+    .chooser-greeting {
+      font-size: 21px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      line-height: 1.25;
+    }
+    .chooser-role {
+      margin-top: 4px;
+      font-size: 13px;
+      color: var(--text-2);
+    }
+    .chooser-prompt {
+      margin-top: 18px;
+      margin-bottom: 14px;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--text);
+    }
+
+    .service-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .service-card {
+      width: 100%;
+      min-height: 92px;
+      padding: 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border-strong);
+      background-color: var(--surface);
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      text-align: left;
+      cursor: pointer;
+      transition: transform 200ms var(--ease), border-color 180ms var(--ease), background-color 180ms var(--ease);
+    }
+    .service-card:hover {
+      transform: translate3d(0, -1px, 0);
+      border-color: var(--accent);
+      background-color: var(--surface-2);
+    }
+    .service-card:active {
+      transform: scale(0.99);
+    }
+    .service-card.is-priority {
+      border-color: color-mix(in srgb, var(--warn) 40%, var(--border-strong));
+    }
+    .service-card.is-priority:hover {
+      border-color: var(--accent);
+    }
+
+    .svc-icon-box {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background-color: var(--accent-soft);
+      color: var(--accent);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+    .svc-body {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .svc-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .svc-title {
+      font-size: 15.5px;
+      font-weight: 600;
+      color: var(--text);
+      letter-spacing: -0.01em;
+    }
+    .svc-badge {
+      font-size: 11px;
+      font-weight: 500;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background-color: var(--warn-soft);
+      color: var(--warn);
+      border: 1px solid color-mix(in srgb, var(--warn) 24%, transparent);
+    }
+    .svc-badge.is-ok {
+      background-color: var(--ok-soft);
+      color: var(--ok);
+      border-color: color-mix(in srgb, var(--ok) 24%, transparent);
+    }
+    .svc-desc {
+      font-size: 13px;
+      color: var(--text-2);
+      line-height: 1.4;
+    }
+    .svc-status {
+      margin-top: 4px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-2);
+      font-variant-numeric: tabular-nums;
+    }
+    .svc-chevron {
+      color: var(--text-3);
+      margin-top: 11px;
+      transition: transform 200ms var(--ease), color 180ms var(--ease);
+    }
+    .service-card:hover .svc-chevron {
+      transform: translate3d(3px, 0, 0);
+      color: var(--accent);
+    }
+
+    .chooser-footer {
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      font-size: 12.5px;
+    }
+    .chooser-logout-row {
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    /* Stage 3: Fullscreen workspace shell */
+    .workspace-shell {
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+    .workspace-shell[hidden] { display: none; }
+
+    .ws-topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      height: var(--topbar-h);
+      background-color: color-mix(in srgb, var(--surface) 92%, transparent);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+    .ws-top-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .switcher-wrap { position: relative; }
+    .switcher-popover {
+      position: absolute;
+      top: calc(100% + 8px);
+      right: 0;
+      width: 272px;
+      padding: 8px;
+      border-radius: 13px;
+      background-color: var(--surface);
+      border: 1px solid var(--border-strong);
+      box-shadow: var(--shadow-pop);
+      transform-origin: top right;
+      transition: transform 200ms var(--ease), opacity 170ms var(--ease);
+      z-index: 60;
+    }
+    .switcher-popover[hidden] {
+      display: block;
+      opacity: 0;
+      transform: scale(0.96) translate3d(0, -4px, 0);
+      pointer-events: none;
+    }
+    .pop-head {
+      padding: 6px 10px 8px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 6px;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--text-3);
+    }
+    .pop-item {
+      width: 100%;
+      padding: 10px;
+      border-radius: 9px;
+      border: 0;
+      background: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--text);
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 160ms var(--ease);
+    }
+    .pop-item:hover { background-color: var(--surface-2); }
+    .pop-item.is-active {
+      background-color: var(--accent-soft);
+      color: var(--accent);
+    }
+    .pop-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .pop-sub {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 400;
+      color: var(--text-3);
+    }
+    .pop-sep {
+      height: 1px;
+      background-color: var(--border);
+      margin: 6px 4px;
+    }
+    .pop-item.is-danger { color: var(--err); }
+    .pop-item.is-danger:hover { background-color: var(--err-soft); }
+
+    .user-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      height: 40px;
+      padding: 0 12px 0 5px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background-color: var(--surface-2);
+    }
+    .user-avatar {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background-color: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid var(--border-strong);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      flex-shrink: 0;
+    }
+    .user-meta {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.2;
+    }
+    .user-name {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text);
+      white-space: nowrap;
+    }
+    .user-role {
+      font-size: 11px;
+      color: var(--text-3);
+      white-space: nowrap;
+    }
+    @media (max-width: 640px) {
+      .user-meta { display: none; }
+      .user-chip { padding: 0; width: 40px; justify-content: center; }
+    }
+
+    .ws-main {
+      flex: 1;
+      width: 100%;
+      max-width: 1200px;
+      margin-inline: auto;
+      padding: 28px 24px 48px;
+    }
+    @media (max-width: 640px) {
+      .ws-main { padding: 20px 16px 40px; }
+    }
+
+    .ws-view {
+      transition: opacity 240ms var(--ease), transform 280ms var(--ease);
+    }
+    .ws-view[hidden] { display: none; }
+    .ws-view.is-entering { opacity: 0; transform: translate3d(0, 10px, 0); }
+
+    .ws-header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+    }
+    .ws-title {
+      font-size: clamp(22px, 2.3vw, 28px);
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      line-height: 1.2;
+    }
+    .ws-meta {
+      margin-top: 4px;
+      font-size: 13.5px;
+      color: var(--text-2);
+    }
+
+    /* Presensi hero card */
+    .checkin-card {
+      padding: 24px;
+      border-radius: 14px;
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-card);
+      margin-bottom: 20px;
+    }
+    .checkin-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+    .checkin-left {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      min-width: 0;
+    }
+    .ring-wrap {
+      position: relative;
+      width: 68px;
+      height: 68px;
+      flex-shrink: 0;
+    }
+    .ring-svg {
+      width: 68px;
+      height: 68px;
+      transform: rotate(-90deg);
+    }
+    .ring-track {
+      fill: none;
+      stroke: var(--surface-2);
+      stroke-width: 4.5;
+    }
+    .ring-prog {
+      fill: none;
+      stroke: var(--accent);
+      stroke-width: 4.5;
+      stroke-linecap: round;
+      stroke-dasharray: 176;
+      stroke-dashoffset: 176;
+      transition: stroke-dashoffset 560ms var(--ease), stroke 240ms var(--ease);
+    }
+    .ring-prog.is-ok { stroke: var(--ok); }
+    .ring-label {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text);
+    }
+
+    .live-time-big {
+      font-family: var(--font-mono);
+      font-size: clamp(22px, 2.5vw, 28px);
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.15;
+    }
+    .live-date-sub {
+      margin-top: 3px;
+      font-size: 13px;
+      color: var(--text-2);
+    }
+    .checkin-status {
+      margin-top: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--accent);
+    }
+    .checkin-status.is-ok { color: var(--ok); }
+
+    .checkin-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .checkin-actions .btn-primary { width: auto; min-width: 148px; }
+    @media (max-width: 640px) {
+      .checkin-card { padding: 20px; }
+      .checkin-actions { width: 100%; }
+      .checkin-actions .btn-primary,
+      .checkin-actions .btn-secondary { flex: 1; min-width: 0; }
+    }
+
+    /* Smooth grid-template-rows inline leave drawer */
+    .collapse-wrap {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 300ms var(--ease);
+    }
+    .collapse-wrap.is-open {
+      grid-template-rows: 1fr;
+    }
+    .collapse-inner {
+      overflow: hidden;
+    }
+    .leave-form-box {
+      margin-top: 20px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+    }
+    .leave-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    @media (max-width: 640px) {
+      .leave-grid { grid-template-columns: 1fr; }
+    }
+    .select-input, .textarea-input {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      background-color: var(--surface);
+      color: var(--text);
+      font-size: 13.5px;
+    }
+    .select-input { height: 42px; }
+    .textarea-input { min-height: 76px; resize: vertical; }
+
+    /* Stats row */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    @media (max-width: 760px) {
+      .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    }
+    .stat-card {
+      padding: 18px;
+      border-radius: 12px;
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+    }
+    .stat-label {
+      font-size: 12.5px;
+      color: var(--text-2);
+    }
+    .stat-val {
+      margin-top: 6px;
+      font-family: var(--font-mono);
+      font-size: 24px;
+      font-weight: 500;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.15;
+    }
+    .stat-sub {
+      margin-top: 4px;
+      font-size: 11.5px;
+      color: var(--text-3);
+    }
+
+    /* Two-column workspace grid */
+    .ws-grid-2 {
+      display: grid;
+      grid-template-columns: 1.35fr 0.65fr;
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 900px) {
+      .ws-grid-2 { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    .panel-card {
+      border-radius: 12px;
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+    .panel-head {
+      padding: 13px 18px;
+      border-bottom: 1px solid var(--border);
+      background-color: var(--surface-2);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .panel-title {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .panel-meta {
+      font-size: 12px;
+      color: var(--text-3);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .table-scroll { overflow-x: auto; }
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    .data-table th {
+      text-align: left;
+      padding: 10px 18px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-3);
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    .data-table td {
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--border);
+      color: var(--text);
+      vertical-align: middle;
+    }
+    .data-table tr:last-child td { border-bottom: 0; }
+    .td-sub { color: var(--text-2); font-size: 12.5px; }
+
+    .list-row {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .list-row:last-child { border-bottom: 0; }
+    .list-main { min-width: 0; flex: 1; }
+    .list-title { font-size: 13.5px; font-weight: 500; color: var(--text); }
+    .list-sub { margin-top: 2px; font-size: 12px; color: var(--text-2); }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    .badge-ok { background-color: var(--ok-soft); color: var(--ok); }
+    .badge-warn { background-color: var(--warn-soft); color: var(--warn); }
+    .badge-info { background-color: var(--accent-soft); color: var(--accent); }
+
+    /* Progress bar (scaleX only) */
+    .prog-track {
+      margin-top: 8px;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background-color: var(--surface-2);
+      overflow: hidden;
+    }
+    .prog-fill {
+      width: 100%;
+      height: 100%;
+      border-radius: 999px;
+      background-color: var(--accent);
+      transform-origin: left center;
+      transform: scaleX(0);
+      transition: transform 620ms var(--ease);
+    }
+    .prog-fill.is-ok { background-color: var(--ok); }
+
+    /* Admin filter segmented bar */
+    .filter-bar {
+      position: relative;
+      display: inline-grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      padding: 3px;
+      border-radius: 9px;
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+    }
+    .filter-thumb {
+      position: absolute;
+      top: 3px;
+      bottom: 3px;
+      left: 3px;
+      width: calc((100% - 6px) / 4);
+      border-radius: 6px;
+      background-color: var(--accent-soft);
+      transition: transform 240ms var(--ease);
+      pointer-events: none;
+    }
+    .filter-btn {
+      position: relative;
+      z-index: 1;
+      height: 28px;
+      padding: 0 10px;
+      border: 0;
+      background: transparent;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-2);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 180ms var(--ease);
+    }
+    .filter-btn.is-active { color: var(--accent); }
+
+    .ws-footer {
+      width: 100%;
+      max-width: 1200px;
+      margin-inline: auto;
+      padding: 18px 24px 28px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--text-3);
+      text-align: center;
+    }
+
+    /* Reset password modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background-color: var(--scrim);
+      backdrop-filter: blur(2px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop[hidden] { display: none; }
+    .modal-dialog {
+      width: 100%;
+      max-width: 420px;
+      padding: 24px;
+      border-radius: 14px;
+      background-color: var(--surface);
+      border: 1px solid var(--border-strong);
+      box-shadow: var(--shadow-pop);
+      animation: fadeUp 220ms var(--ease);
+    }
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+    .modal-title {
+      font-size: 17px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    /* Toast */
+    .toast-host {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 120;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: min(360px, calc(100vw - 32px));
+      pointer-events: none;
+    }
+    @media (max-width: 640px) {
+      .toast-host {
+        left: 16px;
+        right: 16px;
+        bottom: 16px;
+        max-width: none;
+        align-items: center;
+      }
+    }
+    .toast {
+      padding: 11px 15px;
+      border-radius: 10px;
+      background-color: var(--text);
+      color: var(--bg);
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: var(--shadow-pop);
+      opacity: 0;
+      transform: translate3d(0, 8px, 0);
+      transition: opacity 200ms var(--ease), transform 240ms var(--ease);
+    }
+    .toast.is-open {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Header tipis atas (Tahap 1 & Tahap 2) -->
+  <header id="auth-topbar" class="auth-topbar enter">
+    <div class="topbar-inner">
+      <button type="button" class="nav-text-btn" data-portal-link>
+        <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5" /><path d="M12 19l-7-7 7-7" /></svg>
+        <span>Kembali ke portal publik</span>
+      </button>
+      <button type="button" class="icon-btn theme-btn" data-theme-toggle aria-label="Ganti mode terang atau gelap">
+        <svg class="icon icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></svg>
+        <svg class="icon icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" /></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Split layout (Tahap 1 & Tahap 2) -->
+  <main id="auth-shell" class="auth-shell">
+    <div class="split-grid">
+      <!-- Panel kiri: Identitas & Status Sekolah tenang -->
+      <section class="identity-panel enter delay-1" aria-label="Identitas sekolah dan status layanan">
+        <div class="brand-lockup">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3l8 3.6v6.2c0 4.4-3.3 7.6-8 9.2-4.7-1.6-8-4.8-8-9.2V6.6L12 3Z" />
+              <path d="M8.5 13.5c1.2-.8 2.4-.8 3.5 0 1.1-.8 2.3-.8 3.5 0" />
+            </svg>
+          </span>
+          <div>
+            <span class="brand-wordmark">SIAKAD</span>
+            <span class="brand-sub">SMK Tutwuri Handayani Cimahi</span>
+          </div>
+        </div>
+
+        <h1 class="identity-heading">Satu akun untuk sekolah Anda.</h1>
+        <p class="identity-lead">Masuk sekali untuk mengakses Presensi harian dan layanan akademik SIAKAD.</p>
+
+        <div class="live-clock-block">
+          <div id="desktop-clock" class="clock-time">15:25:00 WIB</div>
+          <div id="desktop-date" class="clock-date">Sabtu, 2 Januari 2027</div>
+        </div>
+
+        <div class="service-status-card" aria-label="Status layanan sekolah">
+          <div class="status-card-head">Status layanan</div>
+          <div id="status-row-presensi" class="status-row-item">
+            <span class="status-name">Presensi</span>
+            <span class="status-state"><span class="dot-ok" aria-hidden="true"></span>Berjalan normal</span>
+          </div>
+          <div id="status-row-siakad" class="status-row-item">
+            <span class="status-name">SIAKAD</span>
+            <span class="status-state"><span class="dot-ok" aria-hidden="true"></span>Berjalan normal</span>
+          </div>
+        </div>
+
+        <div class="identity-address">
+          <span>Jl. Encep Kartawiria No. 93, Kota Cimahi</span>
+          <span class="identity-domain">siakad.smktutwurihandayani.sch.id</span>
+        </div>
+      </section>
+
+      <!-- Panel kanan: Kartu utama (morph Tahap 1 -> Tahap 2) -->
+      <div class="card-wrap enter delay-2">
+        <div class="mobile-identity-head">
+          <div class="brand-lockup">
+            <span class="brand-mark" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3l8 3.6v6.2c0 4.4-3.3 7.6-8 9.2-4.7-1.6-8-4.8-8-9.2V6.6L12 3Z" />
+                <path d="M8.5 13.5c1.2-.8 2.4-.8 3.5 0 1.1-.8 2.3-.8 3.5 0" />
+              </svg>
+            </span>
+            <div>
+              <span class="brand-wordmark">SIAKAD</span>
+              <span class="brand-sub" style="font-size:12px;">SMK Tutwuri Handayani</span>
+            </div>
+          </div>
+          <span id="mobile-clock" class="mobile-clock">15:25 WIB</span>
+        </div>
+
+        <div class="auth-card">
+          <!-- Tahap 1: Form login murni -->
+          <div id="stage-login" class="stage-panel">
+            <h2 id="login-title" class="card-title">Masuk ke SIAKAD</h2>
+            <p id="login-subtitle" class="card-subtitle">Gunakan NIS, NIP, atau email sekolah</p>
+
+            <div id="deep-link-banner" class="deep-link-banner" hidden>
+              <span id="deep-link-label">Tujuan langsung</span>
+              <button type="button" id="deep-link-clear" class="link-btn" style="font-size:12.5px;padding:0;">Ganti layanan</button>
+            </div>
+
+            <form id="login-form" class="login-form" novalidate>
+              <div class="field">
+                <label for="input-id" class="field-label">ID / Email sekolah</label>
+                <input id="input-id" type="text" class="input" autocomplete="username" placeholder="nama@smktutwurihandayani.sch.id" />
+                <div id="err-id" class="field-msg" aria-live="polite"></div>
+              </div>
+
+              <div class="field">
+                <label for="input-pass" class="field-label">Kata sandi</label>
+                <div class="input-wrap">
+                  <input id="input-pass" type="password" class="input has-toggle" autocomplete="current-password" placeholder="Masukkan kata sandi" />
+                  <button type="button" id="pw-toggle" class="pw-toggle" aria-label="Tampilkan kata sandi" aria-pressed="false">
+                    <svg id="eye-icon" class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" /><circle cx="12" cy="12" r="3" /></svg>
+                  </button>
+                </div>
+                <div id="err-pass" class="field-msg" aria-live="polite"></div>
+              </div>
+
+              <div class="utility-row">
+                <label class="check-label">
+                  <input id="remember-device" type="checkbox" class="check-input" checked />
+                  <span>Ingat saya</span>
+                </label>
+                <button type="button" id="forgot-btn" class="link-btn">Lupa kata sandi</button>
+              </div>
+
+              <button type="submit" id="submit-btn" class="btn btn-primary">
+                <span class="submit-mask">
+                  <span id="submit-idle" class="submit-state">Masuk</span>
+                  <span id="submit-loading" class="submit-state is-below">
+                    <span class="spinner" aria-hidden="true"></span>
+                    <span>Memeriksa akun...</span>
+                  </span>
+                  <span id="submit-done" class="submit-state is-below">
+                    <svg class="icon icon-sm check-draw" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5" stroke-width="2" /></svg>
+                    <span>Berhasil masuk</span>
+                  </span>
+                </span>
+              </button>
+            </form>
+
+            <div class="demo-section">
+              <div class="demo-row">
+                <span class="demo-label">Akun contoh:</span>
+                <div class="demo-chips">
+                  <button type="button" class="chip-btn" data-demo="siswa">Siswa</button>
+                  <button type="button" class="chip-btn" data-demo="guru">Guru</button>
+                  <button type="button" class="chip-btn" data-demo="admin">Admin</button>
+                </div>
+              </div>
+              <p class="demo-note">Pratinjau simulasi lokal. Klik peran untuk mengisi otomatis.</p>
+            </div>
+          </div>
+
+          <!-- Tahap 2: Layar pilih layanan 2 kartu penuh -->
+          <div id="stage-chooser" class="stage-panel" hidden>
+            <div class="chooser-stagger s1">
+              <h2 id="chooser-greeting" class="chooser-greeting">Selamat siang</h2>
+              <p id="chooser-role" class="chooser-role"></p>
+              <p class="chooser-prompt">Pilih layanan yang ingin dibuka</p>
+            </div>
+
+            <div id="service-stack" class="service-stack"></div>
+
+            <div class="chooser-footer chooser-stagger s4">
+              <label class="check-label">
+                <input id="remember-service" type="checkbox" class="check-input" />
+                <span>Ingat dan langsung buka pilihan ini lain kali</span>
+              </label>
+              <div class="chooser-logout-row">
+                <button type="button" id="switch-account-btn" class="link-btn">Ganti akun / Keluar</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Tahap 3: Fullscreen Workspace Shell -->
+  <div id="workspace-shell" class="workspace-shell" hidden>
+    <header class="ws-topbar">
+      <div class="topbar-inner ws-topbar-inner">
+        <button type="button" id="ws-brand-btn" class="brand-lockup brand-btn" aria-label="Kembali ke pilihan layanan">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3l8 3.6v6.2c0 4.4-3.3 7.6-8 9.2-4.7-1.6-8-4.8-8-9.2V6.6L12 3Z" />
+              <path d="M8.5 13.5c1.2-.8 2.4-.8 3.5 0 1.1-.8 2.3-.8 3.5 0" />
+            </svg>
+          </span>
+          <span class="brand-wordmark">SIAKAD</span>
+          <span class="brand-divider" aria-hidden="true"></span>
+          <span id="ws-module-roll" class="roll-mask" style="font-size:13.5px;font-weight:500;color:var(--text-2);"><span>Presensi</span></span>
+        </button>
+
+        <div class="ws-top-right">
+          <!-- 9-dot switcher -->
+          <div class="switcher-wrap">
+            <button type="button" id="switcher-btn" class="icon-btn" aria-haspopup="menu" aria-expanded="false" aria-label="Pindah layanan">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="5" cy="5" r="1.4" fill="currentColor" stroke="none" />
+                <circle cx="12" cy="5" r="1.4" fill="currentColor" stroke="none" />
+                <circle cx="19" cy="5" r="1.4" fill="currentColor" stroke="none" />
+                <circle cx="5" cy="12" r="1.4" fill="currentColor" stroke="none" />
+                <circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none" />
+                <circle cx="19" cy="12" r="1.4" fill="currentColor" stroke="none" />
+                <circle cx="5" cy="19" r="1.4" fill="currentColor" stroke="none" />
+                <circle cx="12" cy="19" r="1.4" fill="currentColor" stroke="none" />
+                <circle cx="19" cy="19" r="1.4" fill="currentColor" stroke="none" />
+              </svg>
+            </button>
+
+            <div id="switcher-popover" class="switcher-popover" role="menu" hidden>
+              <div class="pop-head">Pindah layanan</div>
+              <button type="button" class="pop-item" role="menuitem" data-ws-go="presensi">
+                <span class="pop-left">
+                  <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" /><path d="M9 16l2 2 4-4" /></svg>
+                  <span>Presensi<span id="pop-presensi-sub" class="pop-sub">Belum absen masuk</span></span>
+                </span>
+                <span id="pop-active-presensi" class="dot-ok" style="display:none;" aria-hidden="true"></span>
+              </button>
+              <button type="button" class="pop-item" role="menuitem" data-ws-go="siakad">
+                <span class="pop-left">
+                  <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 4.5-9 4.5-9-4.5L12 3Z" /><path d="M3 12l9 4.5 9-4.5" /><path d="M3 16.5L12 21l9-4.5" /></svg>
+                  <span>SIAKAD<span class="pop-sub">Akademik &amp; Erapor</span></span>
+                </span>
+                <span id="pop-active-siakad" class="dot-ok" style="display:none;" aria-hidden="true"></span>
+              </button>
+              <div class="pop-sep"></div>
+              <button type="button" class="pop-item" role="menuitem" id="pop-clear-pref" hidden>
+                <span class="pop-left">
+                  <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18" /><path d="M8 6V4h8v2" /><path d="M19 6l-1 14H6L5 6" /></svg>
+                  <span>Hapus pilihan otomatis</span>
+                </span>
+              </button>
+              <button type="button" class="pop-item" role="menuitem" data-portal-link>
+                <span class="pop-left">
+                  <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8" /><path d="M9 21V10h6v11" /></svg>
+                  <span>Portal publik</span>
+                </span>
+              </button>
+              <div class="pop-sep"></div>
+              <button type="button" class="pop-item is-danger" role="menuitem" id="pop-logout">
+                <span class="pop-left">
+                  <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" /></svg>
+                  <span>Keluar dari semua layanan</span>
+                </span>
+              </button>
+            </div>
+          </div>
+
+          <button type="button" class="icon-btn theme-btn" data-theme-toggle aria-label="Ganti mode terang atau gelap">
+            <svg class="icon icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></svg>
+            <svg class="icon icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" /></svg>
+          </button>
+
+          <div class="user-chip">
+            <span id="ws-avatar" class="user-avatar">BS</span>
+            <div class="user-meta">
+              <span id="ws-user-name" class="user-name">Budi</span>
+              <span id="ws-user-role" class="user-role">Guru</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="ws-main">
+      <section id="ws-presensi" class="ws-view" hidden aria-label="Layanan Presensi"></section>
+      <section id="ws-siakad" class="ws-view" hidden aria-label="Layanan SIAKAD"></section>
+    </main>
+
+    <footer class="ws-footer">
+      SIAKAD SMK Tutwuri Handayani Cimahi · Pratinjau interaktif dengan data simulasi
+    </footer>
+  </div>
+
+  <!-- Modal Lupa Kata Sandi -->
+  <div id="forgot-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="forgot-title" hidden>
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <h2 id="forgot-title" class="modal-title">Lupa kata sandi</h2>
+        <button type="button" id="forgot-close" class="icon-btn" style="width:36px;height:36px;border:0;" aria-label="Tutup">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12" /></svg>
+        </button>
+      </div>
+      <p style="font-size:13.5px;color:var(--text-2);margin-bottom:16px;">
+        Masukkan email sekolah atau ID akun Anda. Kami akan mengirimkan kode verifikasi simulasi ke alamat tersebut.
+      </p>
+      <form id="forgot-form" novalidate>
+        <div class="field">
+          <label for="forgot-input" class="field-label">ID / Email sekolah</label>
+          <input id="forgot-input" type="text" class="input" placeholder="nama@smktutwurihandayani.sch.id" />
+          <div id="forgot-err" class="field-msg" aria-live="polite"></div>
+        </div>
+        <button type="submit" class="btn btn-primary">Kirim kode verifikasi</button>
+      </form>
+      <div id="forgot-done" hidden>
+        <div style="padding:12px 14px;border-radius:10px;background-color:var(--ok-soft);color:var(--ok);font-size:13px;font-weight:500;margin-bottom:16px;">
+          Kode verifikasi simulasi telah dikirim. Jika belum menerima, hubungi ruang tata usaha.
+        </div>
+        <button type="button" id="forgot-ok" class="btn btn-secondary" style="width:100%;">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Host -->
+  <div id="toast-host" class="toast-host" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var THEME_KEY = 'siakad-theme';
+      var SESSION_KEY = 'siakad-session';
+      var PREF_KEY = 'siakad-default-service';
+      var ATT_KEY = 'siakad-attendance';
+      var REDUCED = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      var ACCOUNTS = {
+        siswa: {
+          role: 'siswa',
+          roleLabel: 'Siswa',
+          name: 'Raka Pratama',
+          shortName: 'Raka',
+          initials: 'RP',
+          id: '262710014',
+          email: 'raka.pratama@smktutwurihandayani.sch.id',
+          pass: 'siswa123',
+          context: 'XII RPL 1',
+          siakadStatus: 'Semester Genap · 4 jadwal hari ini',
+          stats: { hadir: 108, izin: 2, terlambat: 1, target: 112 }
+        },
+        guru: {
+          role: 'guru',
+          roleLabel: 'Guru',
+          name: 'Budi Santoso, S.Kom.',
+          shortName: 'Budi',
+          initials: 'BS',
+          id: '198405122010011008',
+          email: 'budi.santoso@smktutwurihandayani.sch.id',
+          pass: 'guru123',
+          context: 'XI TKJ 2',
+          siakadStatus: '3 kelas mengajar · Erapor terbuka',
+          stats: { hadir: 114, izin: 1, terlambat: 0, target: 116 }
+        },
+        admin: {
+          role: 'admin',
+          roleLabel: 'Admin',
+          name: 'Siti Rahma, S.Pd.',
+          shortName: 'Siti',
+          initials: 'SR',
+          id: 'admin@smktutwurihandayani.sch.id',
+          email: 'admin@smktutwurihandayani.sch.id',
+          pass: 'admin123',
+          context: 'Operator & TU',
+          siakadStatus: '42 rombel aktif · Tahun ajaran 2026/2027',
+          stats: { hadir: 116, izin: 0, terlambat: 0, target: 116 }
+        }
+      };
+
+      var ADMIN_USERS = [
+        { name: 'Raka Pratama', role: 'Siswa', unit: 'XII RPL 1', id: '262710014', status: 'Aktif' },
+        { name: 'Nadia Putri', role: 'Siswa', unit: 'XI TKJ 2', id: '262710108', status: 'Aktif' },
+        { name: 'Budi Santoso, S.Kom.', role: 'Guru', unit: 'Wali Kelas XI TKJ 2', id: '198405122010011008', status: 'Aktif' },
+        { name: 'Dewi Lestari, M.Pd.', role: 'Guru', unit: 'Bahasa Indonesia', id: '198902182014022003', status: 'Perlu tinjau' },
+        { name: 'Agus Hidayat', role: 'Staf', unit: 'Tata Usaha', id: '197911042008011002', status: 'Aktif' },
+        { name: 'Siti Rahma, S.Pd.', role: 'Staf', unit: 'Operator Sekolah', id: 'admin@smktutwurihandayani.sch.id', status: 'Aktif' }
+      ];
+
+      var state = {
+        stage: 'login',
+        activeSvc: 'presensi',
+        deepLinkSvc: null,
+        user: null,
+        busy: false,
+        timers: [],
+        leaveOpen: false,
+        adminFilter: 'Semua',
+        attendance: { date: '', checkIn: null, checkOut: null, leaves: [] }
+      };
+
+      function el(id) { return document.getElementById(id); }
+
+      function esc(str) {
+        return String(str == null ? '' : str).replace(/[&<>"']/g, function (c) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+      }
+
+      function clearTimers() {
+        state.timers.forEach(function (t) { clearTimeout(t); });
+        state.timers = [];
+      }
+
+      function later(fn, ms) {
+        var id = setTimeout(fn, REDUCED ? Math.min(35, ms) : ms);
+        state.timers.push(id);
+        return id;
+      }
+
+      function toast(msg) {
+        var host = el('toast-host');
+        var item = document.createElement('div');
+        item.className = 'toast';
+        item.textContent = msg;
+        host.appendChild(item);
+        requestAnimationFrame(function () { item.classList.add('is-open'); });
+        setTimeout(function () {
+          item.classList.remove('is-open');
+          setTimeout(function () { item.remove(); }, 220);
+        }, 3200);
+      }
+
+      /* Theme toggle */
+      document.querySelectorAll('[data-theme-toggle]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+          document.documentElement.setAttribute('data-theme', next);
+          try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
+        });
+      });
+
+      /* Portal publik buttons */
+      document.addEventListener('click', function (e) {
+        var btn = e.target && e.target.closest ? e.target.closest('[data-portal-link]') : null;
+        if (!btn) return;
+        e.preventDefault();
+        closeSwitcher();
+        toast('Portal publik berada di file index.html yang terpisah dari halaman ini.');
+      });
+
+      /* Rolling label */
+      function rollLabel(container, nextText) {
+        if (!container) return;
+        var current = container.querySelector('span:last-child');
+        if (current && current.textContent === nextText) return;
+        var next = document.createElement('span');
+        next.textContent = nextText;
+        next.className = 'is-entering';
+        container.appendChild(next);
+        requestAnimationFrame(function () {
+          if (current) current.classList.add('is-leaving');
+          next.classList.remove('is-entering');
+        });
+        setTimeout(function () {
+          if (current && current.parentNode === container) current.remove();
+        }, 300);
+      }
+
+      /* Jakarta live clock */
+      function getJakarta() {
+        var now = new Date();
+        try {
+          var fmt = new Intl.DateTimeFormat('en-GB', {
+            timeZone: 'Asia/Jakarta',
+            hour: '2-digit', minute: '2-digit', second: '2-digit',
+            day: '2-digit', month: '2-digit', year: 'numeric', hour12: false
+          });
+          var map = {};
+          fmt.formatToParts(now).forEach(function (p) { map[p.type] = p.value; });
+          var hour = parseInt(map.hour, 10) % 24;
+          var min = parseInt(map.minute, 10);
+          var sec = map.second;
+          var hhmm = String(hour).padStart(2, '0') + ':' + String(min).padStart(2, '0');
+          var longDate = new Intl.DateTimeFormat('id-ID', {
+            timeZone: 'Asia/Jakarta',
+            weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+          }).format(now);
+          return {
+            hour: hour,
+            minutes: hour * 60 + min,
+            hhmm: hhmm,
+            hhmmss: hhmm + ':' + sec,
+            dateKey: map.year + '-' + map.month + '-' + map.day,
+            longDate: longDate
+          };
+        } catch (e) {
+          return {
+            hour: 15, minutes: 925, hhmm: '15:25', hhmmss: '15:25:00',
+            dateKey: '2027-01-02', longDate: 'Sabtu, 2 Januari 2027'
+          };
+        }
+      }
+
+      function getGreeting(hour) {
+        if (hour >= 4 && hour < 11) return 'Selamat pagi';
+        if (hour >= 11 && hour < 15) return 'Selamat siang';
+        if (hour >= 15 && hour < 18) return 'Selamat sore';
+        return 'Selamat malam';
+      }
+
+      function updateClocks() {
+        var j = getJakarta();
+        if (el('desktop-clock')) el('desktop-clock').textContent = j.hhmmss + ' WIB';
+        if (el('desktop-date')) el('desktop-date').textContent = j.longDate;
+        if (el('mobile-clock')) el('mobile-clock').textContent = j.hhmm + ' WIB';
+        if (el('ws-live-clock')) el('ws-live-clock').textContent = j.hhmmss + ' WIB';
+        if (el('ws-live-date')) el('ws-live-date').textContent = j.longDate;
+      }
+
+      /* Storage helpers */
+      function loadAttendance() {
+        var today = getJakarta().dateKey;
+        try {
+          var raw = localStorage.getItem(ATT_KEY);
+          if (raw) {
+            var parsed = JSON.parse(raw);
+            if (parsed && parsed.date === today) {
+              state.attendance = parsed;
+              if (!Array.isArray(state.attendance.leaves)) state.attendance.leaves = [];
+              return;
+            }
+          }
+        } catch (e) {}
+        state.attendance = { date: today, checkIn: null, checkOut: null, leaves: [] };
+      }
+
+      function saveAttendance() {
+        try { localStorage.setItem(ATT_KEY, JSON.stringify(state.attendance)); } catch (e) {}
+      }
+
+      function getDefaultService() {
+        try {
+          var v = localStorage.getItem(PREF_KEY);
+          return (v === 'presensi' || v === 'siakad') ? v : null;
+        } catch (e) { return null; }
+      }
+
+      function setDefaultService(svc) {
+        try {
+          if (svc === 'presensi' || svc === 'siakad') localStorage.setItem(PREF_KEY, svc);
+          else localStorage.removeItem(PREF_KEY);
+        } catch (e) {}
+        syncPrefItem();
+      }
+
+      function saveSession(user, persist) {
+        try {
+          localStorage.removeItem(SESSION_KEY);
+          sessionStorage.removeItem(SESSION_KEY);
+          var raw = JSON.stringify({ user: user, ts: Date.now() });
+          if (persist) localStorage.setItem(SESSION_KEY, raw);
+          else sessionStorage.setItem(SESSION_KEY, raw);
+        } catch (e) {}
+      }
+
+      function loadSession() {
+        try {
+          var raw = sessionStorage.getItem(SESSION_KEY) || localStorage.getItem(SESSION_KEY);
+          if (!raw) return null;
+          var parsed = JSON.parse(raw);
+          return parsed && parsed.user ? parsed.user : null;
+        } catch (e) { return null; }
+      }
+
+      function clearSession() {
+        try {
+          localStorage.removeItem(SESSION_KEY);
+          sessionStorage.removeItem(SESSION_KEY);
+        } catch (e) {}
+      }
+
+      /* Left panel cross-highlight */
+      function setStatusHighlight(target) {
+        var rPres = el('status-row-presensi');
+        var rSiak = el('status-row-siakad');
+        if (!rPres || !rSiak) return;
+        rPres.classList.toggle('is-highlighted', target === 'presensi');
+        rSiak.classList.toggle('is-highlighted', target === 'siakad');
+      }
+
+      /* Deep-link query string (?service=presensi | ?service=siakad) */
+      function applyDeepLinkUI() {
+        var svc = state.deepLinkSvc;
+        if (svc === 'presensi' || svc === 'siakad') {
+          var label = svc === 'presensi' ? 'Presensi' : 'SIAKAD';
+          el('login-title').textContent = 'Masuk ke ' + label;
+          el('login-subtitle').textContent = 'Setelah masuk, Anda langsung diarahkan ke ' + label;
+          el('deep-link-banner').hidden = false;
+          el('deep-link-label').textContent = 'Tujuan langsung: ' + label;
+          setStatusHighlight(svc);
+        } else {
+          el('login-title').textContent = 'Masuk ke SIAKAD';
+          el('login-subtitle').textContent = 'Gunakan NIS, NIP, atau email sekolah';
+          el('deep-link-banner').hidden = true;
+          setStatusHighlight(null);
+        }
+      }
+
+      try {
+        var params = new URLSearchParams(window.location.search);
+        var qSvc = (params.get('service') || '').toLowerCase();
+        if (qSvc === 'presensi' || qSvc === 'siakad') state.deepLinkSvc = qSvc;
+      } catch (e) {}
+      applyDeepLinkUI();
+
+      el('deep-link-clear').addEventListener('click', function () {
+        state.deepLinkSvc = null;
+        applyDeepLinkUI();
+      });
+
+      /* Password visibility & Caps Lock */
+      var passInput = el('input-pass');
+      el('pw-toggle').addEventListener('click', function () {
+        var show = passInput.type === 'password';
+        passInput.type = show ? 'text' : 'password';
+        el('pw-toggle').setAttribute('aria-pressed', String(show));
+        el('pw-toggle').setAttribute('aria-label', show ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi');
+        el('eye-icon').innerHTML = show
+          ? '<path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c6.5 0 10 8 10 8a17.6 17.6 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><path d="M6.61 6.61A17.8 17.8 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/>'
+          : '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>';
+      });
+
+      function checkCaps(e) {
+        if (!e.getModifierState) return;
+        var msg = el('err-pass');
+        if (msg.dataset.err === 'true') return;
+        if (e.getModifierState('CapsLock')) {
+          msg.textContent = 'Caps Lock sedang aktif';
+          msg.classList.add('is-warn');
+        } else {
+          msg.textContent = '';
+          msg.classList.remove('is-warn');
+        }
+      }
+      passInput.addEventListener('keydown', checkCaps);
+      passInput.addEventListener('keyup', checkCaps);
+
+      /* Submit button state */
+      function setSubmitState(mode) {
+        var btn = el('submit-btn');
+        var idle = el('submit-idle');
+        var load = el('submit-loading');
+        var done = el('submit-done');
+        btn.disabled = mode !== 'idle';
+        btn.classList.toggle('is-ok', mode === 'done');
+        idle.className = 'submit-state' + (mode === 'idle' ? '' : ' is-above');
+        load.className = 'submit-state' + (mode === 'loading' ? '' : (mode === 'done' ? ' is-above' : ' is-below'));
+        done.className = 'submit-state' + (mode === 'done' ? '' : ' is-below');
+      }
+
+      /* Quick-fill demo chips */
+      document.querySelectorAll('[data-demo]').forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          var acct = ACCOUNTS[chip.dataset.demo];
+          if (!acct) return;
+          el('input-id').value = acct.id;
+          passInput.value = acct.pass;
+          el('err-id').textContent = '';
+          el('input-id').removeAttribute('aria-invalid');
+          el('err-pass').textContent = '';
+          el('err-pass').dataset.err = 'false';
+          passInput.removeAttribute('aria-invalid');
+          toast('Akun contoh ' + acct.roleLabel + ' telah diisi.');
+        });
+      });
+
+      function resolveUser(rawId) {
+        var v = rawId.trim().toLowerCase();
+        if (v === '262710014' || v.indexOf('raka') !== -1 || v.indexOf('siswa') !== -1) return ACCOUNTS.siswa;
+        if (v === '198405122010011008' || v.indexOf('budi') !== -1 || v.indexOf('guru') !== -1) return ACCOUNTS.guru;
+        if (v.indexOf('admin') !== -1 || v.indexOf('siti') !== -1) return ACCOUNTS.admin;
+        var label = rawId.trim().split('@')[0].replace(/[._-]+/g, ' ');
+        var pretty = label.replace(/\b\w/g, function (c) { return c.toUpperCase(); }) || 'Warga Sekolah';
+        var parts = pretty.split(' ');
+        return {
+          role: 'guru',
+          roleLabel: 'Guru',
+          name: pretty,
+          shortName: parts[0] || 'Guru',
+          initials: ((parts[0] || 'W')[0] + (parts[1] ? parts[1][0] : '')).toUpperCase(),
+          id: rawId.trim(),
+          email: rawId.trim(),
+          context: 'SMK Tutwuri Handayani',
+          siakadStatus: '3 kelas mengajar · Erapor terbuka',
+          stats: { hadir: 114, izin: 1, terlambat: 0, target: 116 }
+        };
+      }
+
+      /* Login submit */
+      el('login-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        if (state.busy) return;
+
+        var idEl = el('input-id');
+        var errId = el('err-id');
+        var errPass = el('err-pass');
+        var ok = true;
+
+        if (idEl.value.trim().length < 3) {
+          errId.textContent = 'Mohon masukkan NIS, NIP, atau email sekolah.';
+          idEl.setAttribute('aria-invalid', 'true');
+          ok = false;
+        } else {
+          errId.textContent = '';
+          idEl.removeAttribute('aria-invalid');
+        }
+
+        if (passInput.value.length < 4) {
+          errPass.textContent = 'Kata sandi minimal terdiri dari 4 karakter.';
+          errPass.classList.remove('is-warn');
+          errPass.dataset.err = 'true';
+          passInput.setAttribute('aria-invalid', 'true');
+          ok = false;
+        } else {
+          errPass.textContent = '';
+          errPass.dataset.err = 'false';
+          passInput.removeAttribute('aria-invalid');
+        }
+
+        if (!ok) return;
+
+        state.busy = true;
+        setSubmitState('loading');
+
+        later(function () {
+          setSubmitState('done');
+          state.user = resolveUser(idEl.value);
+          saveSession(state.user, el('remember-device').checked);
+
+          later(function () {
+            state.busy = false;
+            setSubmitState('idle');
+            if (state.deepLinkSvc) {
+              openWorkspace(state.deepLinkSvc);
+            } else {
+              var pref = getDefaultService();
+              if (pref) {
+                openWorkspace(pref);
+                toast('Langsung membuka ' + (pref === 'presensi' ? 'Presensi' : 'SIAKAD') + ' sesuai pilihan tersimpan.');
+              } else {
+                morphToChooser();
+              }
+            }
+          }, 360);
+        }, 560);
+      });
+
+      /* Presensi status helper */
+      function getPresensiStatus() {
+        var j = getJakarta();
+        var morning = j.minutes >= 360 && j.minutes <= 510; // 06:00 - 08:30 WIB
+        if (state.attendance.checkIn && state.attendance.checkOut) {
+          return {
+            text: 'Selesai hari ini (' + state.attendance.checkIn + ' – ' + state.attendance.checkOut + ' WIB)',
+            dot: 'dot-ok',
+            badge: 'Selesai',
+            badgeOk: true,
+            priority: false
+          };
+        }
+        if (state.attendance.checkIn) {
+          return {
+            text: 'Sudah masuk pukul ' + state.attendance.checkIn + ' WIB',
+            dot: 'dot-ok',
+            badge: null,
+            badgeOk: false,
+            priority: false
+          };
+        }
+        return {
+          text: 'Belum absen masuk hari ini',
+          dot: morning ? 'dot-warn' : 'dot-accent',
+          badge: morning ? 'Waktunya presensi masuk' : null,
+          badgeOk: false,
+          priority: morning
+        };
+      }
+
+      /* Render Stage 2 chooser cards */
+      function renderChooser() {
+        var u = state.user;
+        if (!u) return;
+        var j = getJakarta();
+        var p = getPresensiStatus();
+
+        el('chooser-greeting').textContent = getGreeting(j.hour) + ', ' + u.name;
+        el('chooser-role').textContent = u.roleLabel + ' · ' + u.context;
+
+        var presCard =
+          '<button type="button" class="service-card chooser-stagger ' + (p.priority ? 's2 is-priority' : 's2') + '" data-choose="presensi">' +
+            '<span class="svc-icon-box" aria-hidden="true">' +
+              '<svg class="icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" /><path d="M9 16l2 2 4-4" /></svg>' +
+            '</span>' +
+            '<span class="svc-body">' +
+              '<span class="svc-head">' +
+                '<span class="svc-title">Presensi</span>' +
+                (p.badge ? '<span class="svc-badge' + (p.badgeOk ? ' is-ok' : '') + '">' + esc(p.badge) + '</span>' : '') +
+              '</span>' +
+              '<span class="svc-desc">Absen masuk dan pulang, riwayat hadir, izin</span>' +
+              '<span class="svc-status"><span class="' + p.dot + '" aria-hidden="true"></span>' + esc(p.text) + '</span>' +
+            '</span>' +
+            '<svg class="icon svc-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6" /></svg>' +
+          '</button>';
+
+        var siakCard =
+          '<button type="button" class="service-card chooser-stagger s3" data-choose="siakad">' +
+            '<span class="svc-icon-box" aria-hidden="true">' +
+              '<svg class="icon" viewBox="0 0 24 24"><path d="M12 3l9 4.5-9 4.5-9-4.5L12 3Z" /><path d="M3 12l9 4.5 9-4.5" /><path d="M3 16.5L12 21l9-4.5" /></svg>' +
+            '</span>' +
+            '<span class="svc-body">' +
+              '<span class="svc-head"><span class="svc-title">SIAKAD</span></span>' +
+              '<span class="svc-desc">Jadwal pelajaran, nilai dan Erapor, administrasi</span>' +
+              '<span class="svc-status"><span class="dot-accent" aria-hidden="true"></span>' + esc(u.siakadStatus) + '</span>' +
+            '</span>' +
+            '<svg class="icon svc-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6" /></svg>' +
+          '</button>';
+
+        el('service-stack').innerHTML = p.priority ? presCard + siakCard : presCard + siakCard;
+        el('remember-service').checked = !!getDefaultService();
+
+        el('service-stack').querySelectorAll('[data-choose]').forEach(function (card) {
+          var svc = card.dataset.choose;
+          card.addEventListener('mouseenter', function () { setStatusHighlight(svc); });
+          card.addEventListener('focus', function () { setStatusHighlight(svc); });
+          card.addEventListener('mouseleave', function () { setStatusHighlight(null); });
+          card.addEventListener('click', function () {
+            if (el('remember-service').checked) setDefaultService(svc);
+            openWorkspace(svc);
+          });
+        });
+      }
+
+      function morphToChooser() {
+        clearTimers();
+        renderChooser();
+        el('workspace-shell').hidden = true;
+        el('auth-topbar').hidden = false;
+        el('auth-shell').hidden = false;
+        el('auth-shell').classList.remove('is-leaving');
+
+        var sLogin = el('stage-login');
+        var sChooser = el('stage-chooser');
+        if (!sLogin.hidden) {
+          sLogin.classList.add('is-exiting');
+          later(function () {
+            sLogin.hidden = true;
+            sLogin.classList.remove('is-exiting');
+            sChooser.classList.add('is-entering');
+            sChooser.hidden = false;
+            requestAnimationFrame(function () {
+              requestAnimationFrame(function () { sChooser.classList.remove('is-entering'); });
+            });
+          }, 200);
+        } else {
+          sChooser.classList.add('is-entering');
+          sChooser.hidden = false;
+          requestAnimationFrame(function () {
+            requestAnimationFrame(function () { sChooser.classList.remove('is-entering'); });
+          });
+        }
+        state.stage = 'chooser';
+        setStatusHighlight(null);
+      }
+
+      function morphToLogin() {
+        clearTimers();
+        el('workspace-shell').hidden = true;
+        el('auth-topbar').hidden = false;
+        el('auth-shell').hidden = false;
+        el('auth-shell').classList.remove('is-leaving');
+
+        var sLogin = el('stage-login');
+        var sChooser = el('stage-chooser');
+        sChooser.hidden = true;
+        sLogin.hidden = false;
+        sLogin.classList.remove('is-exiting');
+        sLogin.classList.add('is-entering');
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () { sLogin.classList.remove('is-entering'); });
+        });
+        state.stage = 'login';
+        applyDeepLinkUI();
+      }
+
+      el('switch-account-btn').addEventListener('click', function () {
+        logout('Silakan masuk dengan akun lain.');
+      });
+
+      function syncPrefItem() {
+        var btn = el('pop-clear-pref');
+        if (btn) btn.hidden = !getDefaultService();
+      }
+
+      /* Stage 3: Open Workspace */
+      function openWorkspace(svc) {
+        if (!state.user) return;
+        clearTimers();
+        state.activeSvc = svc;
+        state.stage = 'workspace';
+
+        el('auth-topbar').hidden = true;
+        el('auth-shell').hidden = true;
+        el('workspace-shell').hidden = false;
+
+        el('ws-avatar').textContent = state.user.initials;
+        el('ws-user-name').textContent = state.user.shortName;
+        el('ws-user-role').textContent = state.user.roleLabel;
+        rollLabel(el('ws-module-roll'), svc === 'presensi' ? 'Presensi' : 'Akademik');
+
+        document.querySelector('[data-ws-go="presensi"]').classList.toggle('is-active', svc === 'presensi');
+        document.querySelector('[data-ws-go="siakad"]').classList.toggle('is-active', svc === 'siakad');
+        el('pop-active-presensi').style.display = svc === 'presensi' ? 'inline-block' : 'none';
+        el('pop-active-siakad').style.display = svc === 'siakad' ? 'inline-block' : 'none';
+        el('pop-presensi-sub').textContent = getPresensiStatus().text;
+        syncPrefItem();
+
+        renderPresensi();
+        renderSiakad();
+
+        var vPres = el('ws-presensi');
+        var vSiak = el('ws-siakad');
+        var show = svc === 'presensi' ? vPres : vSiak;
+        var hide = svc === 'presensi' ? vSiak : vPres;
+
+        hide.hidden = true;
+        show.classList.add('is-entering');
+        show.hidden = false;
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () {
+            show.classList.remove('is-entering');
+            show.querySelectorAll('[data-prog]').forEach(function (bar) {
+              bar.style.transform = 'scaleX(' + (parseFloat(bar.getAttribute('data-prog')) || 0) + ')';
+            });
+          });
+        });
+
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      }
+
+      /* Render Presensi Workspace */
+      function renderPresensi() {
+        var u = state.user;
+        var j = getJakarta();
+        var att = state.attendance;
+        var s = u.stats;
+        var hadirTotal = s.hadir + (att.checkIn ? 1 : 0);
+        var izinTotal = s.izin + (att.leaves ? att.leaves.length : 0);
+
+        /* School day progress ring (07:00 - 15:00 WIB) */
+        var dayPct = Math.max(0, Math.min(1, (j.minutes - 420) / 480));
+        var ringPct = att.checkOut ? 1 : (att.checkIn ? Math.max(0.55, dayPct) : dayPct);
+        var ringOffset = Math.round(176 * (1 - ringPct));
+        var ringText = att.checkOut ? 'Selesai' : (att.checkIn ? 'Hadir' : Math.round(ringPct * 100) + '%');
+
+        var statusText = att.checkOut
+          ? 'Kehadiran hari ini selesai (' + att.checkIn + ' – ' + att.checkOut + ' WIB)'
+          : (att.checkIn ? 'Sudah absen masuk pukul ' + att.checkIn + ' WIB' : 'Belum absen masuk hari ini');
+
+        var primaryBtn = !att.checkIn
+          ? '<button type="button" id="btn-checkin" class="btn btn-primary">Absen masuk</button>'
+          : (!att.checkOut
+            ? '<button type="button" id="btn-checkout" class="btn btn-primary">Absen pulang</button>'
+            : '<span class="badge badge-ok" style="padding:10px 14px;font-size:13px;">Selesai hari ini</span>');
+
+        var todayRow = att.checkIn
+          ? '<tr><td class="mono tnum">Hari ini</td><td class="mono tnum">' + esc(att.checkIn) + ' WIB</td><td class="mono tnum">' + (att.checkOut ? esc(att.checkOut) + ' WIB' : '—') + '</td><td><span class="badge badge-ok">' + (att.checkOut ? 'Tepat waktu' : 'Tercatat') + '</span></td></tr>'
+          : '';
+
+        var leaveRows = att.leaves.map(function (lv) {
+          return '<div class="list-row"><div class="list-main"><div class="list-title">' + esc(lv.jenis) + '</div><div class="list-sub">' + esc(lv.catatan) + '</div></div><span class="badge badge-warn">Izin</span></div>';
+        }).join('');
+
+        el('ws-presensi').innerHTML =
+          '<div class="ws-header">' +
+            '<div>' +
+              '<h1 class="ws-title">Presensi</h1>' +
+              '<p class="ws-meta">' + esc(j.longDate) + ' · Jl. Encep Kartawiria No. 93 · Mode simulasi</p>' +
+            '</div>' +
+            (att.checkIn ? '<button type="button" id="btn-reset-att" class="btn btn-quiet btn-sm">Ulangi simulasi</button>' : '') +
+          '</div>' +
+
+          '<div class="checkin-card">' +
+            '<div class="checkin-top">' +
+              '<div class="checkin-left">' +
+                '<div class="ring-wrap" aria-hidden="true">' +
+                  '<svg class="ring-svg" viewBox="0 0 68 68">' +
+                    '<circle class="ring-track" cx="34" cy="34" r="28" />' +
+                    '<circle class="ring-prog' + (att.checkOut ? ' is-ok' : '') + '" cx="34" cy="34" r="28" style="stroke-dashoffset:' + ringOffset + ';" />' +
+                  '</svg>' +
+                  '<span class="ring-label tnum">' + ringText + '</span>' +
+                '</div>' +
+                '<div>' +
+                  '<div id="ws-live-clock" class="live-time-big">' + esc(j.hhmmss) + ' WIB</div>' +
+                  '<div id="ws-live-date" class="live-date-sub">' + esc(j.longDate) + '</div>' +
+                  '<div class="checkin-status' + (att.checkIn ? ' is-ok' : '') + '">' + esc(statusText) + '</div>' +
+                '</div>' +
+              '</div>' +
+              '<div class="checkin-actions">' +
+                primaryBtn +
+                '<button type="button" id="btn-toggle-leave" class="btn btn-secondary">Ajukan izin</button>' +
+              '</div>' +
+            '</div>' +
+
+            '<div id="leave-collapse" class="collapse-wrap' + (state.leaveOpen ? ' is-open' : '') + '">' +
+              '<div class="collapse-inner">' +
+                '<form id="leave-form" class="leave-form-box">' +
+                  '<div class="leave-grid">' +
+                    '<div><label for="lv-type" class="field-label">Jenis pengajuan</label><select id="lv-type" class="select-input"><option>Sakit</option><option>Izin</option><option>Tugas luar</option></select></div>' +
+                    '<div><label for="lv-date" class="field-label">Tanggal</label><input id="lv-date" type="text" class="input" style="height:42px;" value="' + esc(j.longDate) + '" /></div>' +
+                  '</div>' +
+                  '<div class="field"><label for="lv-note" class="field-label">Catatan singkat</label><textarea id="lv-note" class="textarea-input" placeholder="Tulis keterangan singkat..."></textarea></div>' +
+                  '<div style="display:flex;justify-content:flex-end;gap:8px;">' +
+                    '<button type="button" id="btn-leave-cancel" class="btn btn-quiet btn-sm">Batal</button>' +
+                    '<button type="submit" class="btn btn-primary btn-sm" style="width:auto;">Kirim pengajuan</button>' +
+                  '</div>' +
+                '</form>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+
+          '<div class="stats-grid">' +
+            '<div class="stat-card"><div class="stat-label">Hadir</div><div class="stat-val">' + hadirTotal + '</div><div class="stat-sub">Semester berjalan</div></div>' +
+            '<div class="stat-card"><div class="stat-label">Izin</div><div class="stat-val">' + izinTotal + '</div><div class="stat-sub">Tercatat</div></div>' +
+            '<div class="stat-card"><div class="stat-label">Terlambat</div><div class="stat-val">' + s.terlambat + '</div><div class="stat-sub">Lewat 07:00 WIB</div></div>' +
+            '<div class="stat-card"><div class="stat-label">Target hari</div><div class="stat-val">' + s.target + '</div><div class="stat-sub">Hari efektif</div></div>' +
+          '</div>' +
+
+          '<div class="ws-grid-2">' +
+            '<div class="panel-card">' +
+              '<div class="panel-head"><span class="panel-title">Riwayat presensi terbaru</span><span class="panel-meta">' + esc(u.name) + '</span></div>' +
+              '<div class="table-scroll"><table class="data-table"><thead><tr><th>Tanggal</th><th>Masuk</th><th>Pulang</th><th>Status</th></tr></thead><tbody>' +
+                todayRow +
+                '<tr><td class="mono tnum">31 Des 2026</td><td class="mono tnum">06:51 WIB</td><td class="mono tnum">15:02 WIB</td><td><span class="badge badge-ok">Tepat waktu</span></td></tr>' +
+                '<tr><td class="mono tnum">30 Des 2026</td><td class="mono tnum">06:48 WIB</td><td class="mono tnum">15:05 WIB</td><td><span class="badge badge-ok">Tepat waktu</span></td></tr>' +
+                '<tr><td class="mono tnum">29 Des 2026</td><td class="mono tnum">07:09 WIB</td><td class="mono tnum">15:01 WIB</td><td><span class="badge badge-warn">Terlambat</span></td></tr>' +
+                '<tr><td class="mono tnum">28 Des 2026</td><td class="mono tnum">—</td><td class="mono tnum">—</td><td><span class="badge badge-info">Izin</span></td></tr>' +
+              '</tbody></table></div>' +
+            '</div>' +
+            '<div class="panel-card">' +
+              '<div class="panel-head"><span class="panel-title">Pengajuan izin</span><span class="panel-meta">' + att.leaves.length + ' baru</span></div>' +
+              (leaveRows || '<div class="list-row"><div class="list-main"><div class="list-title">Belum ada pengajuan baru</div><div class="list-sub">Gunakan tombol Ajukan izin jika berhalangan hadir.</div></div></div>') +
+            '</div>' +
+          '</div>';
+
+        var bIn = el('btn-checkin');
+        if (bIn) {
+          bIn.addEventListener('click', function () {
+            state.attendance.checkIn = getJakarta().hhmm;
+            saveAttendance();
+            renderPresensi();
+            el('pop-presensi-sub').textContent = getPresensiStatus().text;
+            toast('Absen masuk tercatat pukul ' + state.attendance.checkIn + ' WIB.');
+          });
+        }
+        var bOut = el('btn-checkout');
+        if (bOut) {
+          bOut.addEventListener('click', function () {
+            state.attendance.checkOut = getJakarta().hhmm;
+            saveAttendance();
+            renderPresensi();
+            el('pop-presensi-sub').textContent = getPresensiStatus().text;
+            toast('Absen pulang tercatat pukul ' + state.attendance.checkOut + ' WIB.');
+          });
+        }
+        var bReset = el('btn-reset-att');
+        if (bReset) {
+          bReset.addEventListener('click', function () {
+            state.attendance.checkIn = null;
+            state.attendance.checkOut = null;
+            saveAttendance();
+            renderPresensi();
+            el('pop-presensi-sub').textContent = getPresensiStatus().text;
+            toast('Simulasi presensi hari ini direset.');
+          });
+        }
+        el('btn-toggle-leave').addEventListener('click', function () {
+          state.leaveOpen = !state.leaveOpen;
+          el('leave-collapse').classList.toggle('is-open', state.leaveOpen);
+        });
+        el('btn-leave-cancel').addEventListener('click', function () {
+          state.leaveOpen = false;
+          el('leave-collapse').classList.remove('is-open');
+        });
+        el('leave-form').addEventListener('submit', function (e) {
+          e.preventDefault();
+          var note = el('lv-note').value.trim();
+          if (note.length < 3) {
+            toast('Mohon isi catatan singkat pengajuan izin.');
+            return;
+          }
+          state.attendance.leaves.push({ jenis: el('lv-type').value, catatan: note });
+          state.leaveOpen = false;
+          saveAttendance();
+          renderPresensi();
+          toast('Pengajuan izin berhasil dicatat.');
+        });
+      }
+
+      /* Render SIAKAD Workspace (role-specific) */
+      function renderSiakad() {
+        var u = state.user;
+        var container = el('ws-siakad');
+
+        if (u.role === 'siswa') {
+          container.innerHTML =
+            '<div class="ws-header">' +
+              '<div><h1 class="ws-title">Akademik</h1><p class="ws-meta">' + esc(u.name) + ' · ' + esc(u.context) + ' · NIS ' + esc(u.id) + '</p></div>' +
+              '<button type="button" class="btn btn-secondary btn-sm" data-ws-inline-go="presensi">Buka Presensi</button>' +
+            '</div>' +
+            '<div class="stats-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));">' +
+              '<div class="stat-card"><div class="stat-label">Kehadiran</div><div class="stat-val">96,4%</div><div class="stat-sub">Semester Genap</div></div>' +
+              '<div class="stat-card"><div class="stat-label">Rata-rata nilai</div><div class="stat-val">87,6</div><div class="stat-sub">Rapor sementara</div></div>' +
+              '<div class="stat-card"><div class="stat-label">Tugas aktif</div><div class="stat-val">2</div><div class="stat-sub">Pekan ini</div></div>' +
+            '</div>' +
+            '<div class="ws-grid-2">' +
+              '<div class="panel-card">' +
+                '<div class="panel-head"><span class="panel-title">Jadwal pelajaran hari ini</span><span class="panel-meta">4 jadwal</span></div>' +
+                '<div class="table-scroll"><table class="data-table"><thead><tr><th>Waktu</th><th>Mata pelajaran</th><th>Ruang</th><th>Guru</th></tr></thead><tbody>' +
+                  '<tr><td class="mono tnum">07:00–08:30</td><td>Pemrograman Web</td><td class="td-sub">Lab RPL 1</td><td class="td-sub">Budi Santoso</td></tr>' +
+                  '<tr><td class="mono tnum">08:45–10:15</td><td>Basis Data</td><td class="td-sub">Lab RPL 2</td><td class="td-sub">Dian Kusuma</td></tr>' +
+                  '<tr><td class="mono tnum">10:30–12:00</td><td>Bahasa Indonesia</td><td class="td-sub">R. XII-1</td><td class="td-sub">Dewi Lestari</td></tr>' +
+                  '<tr><td class="mono tnum">13:00–14:30</td><td>Proyek Kreatif</td><td class="td-sub">Lab RPL 1</td><td class="td-sub">Hendra Wijaya</td></tr>' +
+                '</tbody></table></div>' +
+              '</div>' +
+              '<div class="panel-card">' +
+                '<div class="panel-head"><span class="panel-title">Pengumuman akademik &amp; Erapor</span></div>' +
+                '<div class="list-row"><div class="list-main"><div class="list-title">Jadwal penilaian tengah semester</div><div class="list-sub">Dimulai 16 Februari 2027 di seluruh ruang kelas.</div></div></div>' +
+                '<div class="list-row"><div class="list-main"><div class="list-title">Pratinjau Erapor Genap</div><div class="list-sub">Arsip nilai semester ganjil sudah tersedia untuk diunduh.</div></div></div>' +
+              '</div>' +
+            '</div>';
+        } else if (u.role === 'guru') {
+          container.innerHTML =
+            '<div class="ws-header">' +
+              '<div><h1 class="ws-title">Akademik</h1><p class="ws-meta">' + esc(u.name) + ' · Wali Kelas ' + esc(u.context) + '</p></div>' +
+              '<span class="badge badge-info">Erapor terbuka</span>' +
+            '</div>' +
+            '<div class="ws-grid-2">' +
+              '<div class="panel-card">' +
+                '<div class="panel-head"><span class="panel-title">Jadwal mengajar hari ini</span><span class="panel-meta">3 kelas</span></div>' +
+                '<div class="list-row"><div class="list-main"><div class="list-title">XI TKJ 2 · Administrasi Jaringan</div><div class="list-sub mono tnum">07:00–09:15 · Lab TKJ 1</div></div><button type="button" class="btn btn-secondary btn-sm" data-mark-done="XI TKJ 2">Tandai materi selesai</button></div>' +
+                '<div class="list-row"><div class="list-main"><div class="list-title">XII RPL 1 · Pemrograman Web</div><div class="list-sub mono tnum">09:30–11:45 · Lab RPL 1</div></div><button type="button" class="btn btn-secondary btn-sm" data-mark-done="XII RPL 1">Tandai materi selesai</button></div>' +
+                '<div class="list-row"><div class="list-main"><div class="list-title">XI RPL 2 · Basis Data</div><div class="list-sub mono tnum">13:00–14:30 · Lab RPL 2</div></div><button type="button" class="btn btn-secondary btn-sm" data-mark-done="XI RPL 2">Tandai materi selesai</button></div>' +
+              '</div>' +
+              '<div class="panel-card">' +
+                '<div class="panel-head"><span class="panel-title">Nilai &amp; Erapor per kelas</span></div>' +
+                '<div class="list-row" style="flex-direction:column;align-items:stretch;">' +
+                  '<div style="display:flex;justify-content:space-between;font-size:13px;"><span>XI TKJ 2</span><span class="mono tnum">100%</span></div>' +
+                  '<div class="prog-track"><div class="prog-fill is-ok" data-prog="1"></div></div>' +
+                '</div>' +
+                '<div class="list-row" style="flex-direction:column;align-items:stretch;">' +
+                  '<div style="display:flex;justify-content:space-between;font-size:13px;"><span>XII RPL 1</span><span class="mono tnum">74%</span></div>' +
+                  '<div class="prog-track"><div class="prog-fill" data-prog="0.74"></div></div>' +
+                '</div>' +
+                '<div class="list-row" style="flex-direction:column;align-items:stretch;">' +
+                  '<div style="display:flex;justify-content:space-between;font-size:13px;"><span>XI RPL 2</span><span class="mono tnum">62%</span></div>' +
+                  '<div class="prog-track"><div class="prog-fill" data-prog="0.62"></div></div>' +
+                '</div>' +
+              '</div>' +
+            '</div>';
+
+          container.querySelectorAll('[data-mark-done]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+              var kls = btn.dataset.markDone;
+              btn.outerHTML = '<span class="badge badge-ok">Selesai</span>';
+              toast('Materi pertemuan kelas ' + kls + ' ditandai selesai.');
+            });
+          });
+        } else {
+          var roles = ['Semua', 'Guru', 'Siswa', 'Staf'];
+          var idx = roles.indexOf(state.adminFilter);
+          var filtered = ADMIN_USERS.filter(function (row) {
+            return state.adminFilter === 'Semua' || row.role === state.adminFilter;
+          });
+
+          container.innerHTML =
+            '<div class="ws-header">' +
+              '<div><h1 class="ws-title">Akademik</h1><p class="ws-meta">' + esc(u.name) + ' · ' + esc(u.context) + ' · Tahun ajaran 2026/2027</p></div>' +
+              '<button type="button" id="btn-sync-data" class="btn btn-secondary btn-sm">Sinkronisasi data</button>' +
+            '</div>' +
+            '<div class="stats-grid">' +
+              '<div class="stat-card"><div class="stat-label">Siswa aktif</div><div class="stat-val">1.248</div><div class="stat-sub">42 rombel</div></div>' +
+              '<div class="stat-card"><div class="stat-label">Guru &amp; tendik</div><div class="stat-val">76</div><div class="stat-sub">Akun aktif</div></div>' +
+              '<div class="stat-card"><div class="stat-label">Rombel Erapor</div><div class="stat-val">39/42</div><div class="stat-sub">Semester Genap</div></div>' +
+              '<div class="stat-card"><div class="stat-label">Status RKAS</div><div class="stat-val">92%</div><div class="stat-sub">Tahap 1</div></div>' +
+            '</div>' +
+            '<div class="panel-card">' +
+              '<div class="panel-head">' +
+                '<span class="panel-title">Manajemen pengguna</span>' +
+                '<div class="filter-bar" role="tablist" aria-label="Filter peran">' +
+                  '<div id="admin-filter-thumb" class="filter-thumb" style="transform:translateX(' + (idx * 100) + '%);"></div>' +
+                  roles.map(function (r) {
+                    return '<button type="button" class="filter-btn' + (state.adminFilter === r ? ' is-active' : '') + '" data-role-filter="' + r + '">' + r + '</button>';
+                  }).join('') +
+                '</div>' +
+              '</div>' +
+              '<div class="table-scroll"><table class="data-table"><thead><tr><th>Nama</th><th>Peran</th><th>Unit</th><th>ID akun</th><th>Status</th></tr></thead><tbody>' +
+                filtered.map(function (r) {
+                  var cls = r.status === 'Aktif' ? 'badge-ok' : 'badge-warn';
+                  return '<tr><td>' + esc(r.name) + '</td><td class="td-sub">' + esc(r.role) + '</td><td class="td-sub">' + esc(r.unit) + '</td><td class="mono tnum td-sub">' + esc(r.id) + '</td><td><span class="badge ' + cls + '">' + esc(r.status) + '</span></td></tr>';
+                }).join('') +
+              '</tbody></table></div>' +
+            '</div>';
+
+          container.querySelectorAll('[data-role-filter]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+              state.adminFilter = btn.dataset.roleFilter;
+              renderSiakad();
+            });
+          });
+
+          var syncBtn = el('btn-sync-data');
+          if (syncBtn) {
+            syncBtn.addEventListener('click', function () {
+              syncBtn.disabled = true;
+              syncBtn.textContent = 'Menyinkronkan...';
+              later(function () {
+                syncBtn.textContent = 'Data terbaru';
+                toast('Sinkronisasi data rombel dan pengguna selesai.');
+                later(function () {
+                  syncBtn.disabled = false;
+                  syncBtn.textContent = 'Sinkronisasi data';
+                }, 1400);
+              }, 700);
+            });
+          }
+        }
+
+        var inlineGo = container.querySelector('[data-ws-inline-go="presensi"]');
+        if (inlineGo) {
+          inlineGo.addEventListener('click', function () { openWorkspace('presensi'); });
+        }
+      }
+
+      /* 9-dot App Switcher */
+      var switcherBtn = el('switcher-btn');
+      var switcherPop = el('switcher-popover');
+
+      function closeSwitcher() {
+        switcherPop.hidden = true;
+        switcherBtn.setAttribute('aria-expanded', 'false');
+      }
+
+      switcherBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var open = switcherPop.hidden;
+        switcherPop.hidden = !open;
+        switcherBtn.setAttribute('aria-expanded', String(open));
+      });
+
+      document.addEventListener('click', function (e) {
+        if (!switcherPop.hidden && !switcherPop.contains(e.target) && !switcherBtn.contains(e.target)) {
+          closeSwitcher();
+        }
+      });
+
+      document.querySelectorAll('[data-ws-go]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var target = btn.dataset.wsGo;
+          closeSwitcher();
+          if (target !== state.activeSvc) openWorkspace(target);
+        });
+      });
+
+      el('ws-brand-btn').addEventListener('click', function () {
+        closeSwitcher();
+        morphToChooser();
+      });
+
+      el('pop-clear-pref').addEventListener('click', function () {
+        setDefaultService(null);
+        closeSwitcher();
+        toast('Pilihan layanan otomatis telah dihapus.');
+      });
+
+      function logout(msg) {
+        closeSwitcher();
+        clearTimers();
+        clearSession();
+        state.user = null;
+        state.busy = false;
+        state.deepLinkSvc = null;
+        setSubmitState('idle');
+        morphToLogin();
+        toast(msg || 'Anda telah keluar dari semua layanan.');
+      }
+
+      el('pop-logout').addEventListener('click', function () { logout(); });
+
+      /* Forgot password modal */
+      var fModal = el('forgot-modal');
+      var fForm = el('forgot-form');
+      var fDone = el('forgot-done');
+      var lastFocus = null;
+
+      function openForgot() {
+        lastFocus = document.activeElement;
+        fForm.reset();
+        fForm.hidden = false;
+        fDone.hidden = true;
+        el('forgot-err').textContent = '';
+        el('forgot-input').removeAttribute('aria-invalid');
+        fModal.hidden = false;
+        el('forgot-input').focus();
+      }
+      function closeForgot() {
+        fModal.hidden = true;
+        if (lastFocus && lastFocus.focus) lastFocus.focus();
+      }
+
+      el('forgot-btn').addEventListener('click', openForgot);
+      el('forgot-close').addEventListener('click', closeForgot);
+      el('forgot-ok').addEventListener('click', closeForgot);
+      fModal.addEventListener('click', function (e) { if (e.target === fModal) closeForgot(); });
+      fForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var inp = el('forgot-input');
+        if (inp.value.trim().length < 3) {
+          el('forgot-err').textContent = 'Mohon isi ID atau email sekolah Anda.';
+          inp.setAttribute('aria-invalid', 'true');
+          return;
+        }
+        fForm.hidden = true;
+        fDone.hidden = false;
+        toast('Kode verifikasi simulasi dikirim.');
+      });
+
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+          if (!fModal.hidden) closeForgot();
+          if (!switcherPop.hidden) closeSwitcher();
+        }
+      });
+
+      /* Init */
+      updateClocks();
+      setInterval(updateClocks, 1000);
+      loadAttendance();
+
+      var existing = loadSession();
+      if (existing) {
+        state.user = existing;
+        if (state.deepLinkSvc) {
+          openWorkspace(state.deepLinkSvc);
+        } else {
+          var pref = getDefaultService();
+          if (pref) openWorkspace(pref);
+          else morphToChooser();
+        }
+      }
+    })();
+  </script>
+</body>
+</html>

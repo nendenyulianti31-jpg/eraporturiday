@@ -1,0 +1,2913 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>SIAKAD — Portal Akademik Publik | SMK Tutwuri Handayani Cimahi</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('siakad-theme');
+        if (saved === 'dark' || saved === 'light') {
+          document.documentElement.setAttribute('data-theme', saved);
+        } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+          document.documentElement.setAttribute('data-theme', 'dark');
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <style>
+    :root {
+      --bg: #F5F7FA;
+      --surface: #FFFFFF;
+      --surface-2: #EEF2F6;
+      --border: #E2E7EE;
+      --border-subtle: #EDF1F5;
+      --text: #111820;
+      --text-2: #465263;
+      --text-3: #5D6A7C;
+      --accent: #163A63;
+      --accent-hover: #102B4A;
+      --accent-soft: #EBF0F6;
+      --accent-fg: #FFFFFF;
+
+      --cat-akademik: #163A63;
+      --cat-akademik-soft: #EBF0F6;
+      --cat-ujian: #8C4415;
+      --cat-ujian-soft: #FBF1EA;
+      --cat-admin: #235D47;
+      --cat-admin-soft: #EBF4F0;
+
+      --err: #9E2A2B;
+      --err-soft: #FDF1F1;
+
+      --shadow-card: 0 1px 2px rgba(17, 24, 32, 0.04), 0 8px 24px rgba(17, 24, 32, 0.035);
+      --shadow-pop: 0 14px 36px rgba(17, 24, 32, 0.14), 0 2px 8px rgba(17, 24, 32, 0.06);
+      --scrim: rgba(17, 24, 32, 0.34);
+
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+      --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      --header-h: 56px;
+      --container-max: 1440px;
+      --container-pad: clamp(16px, 3vw, 48px);
+    }
+
+    html[data-theme="dark"] {
+      --bg: #0C1015;
+      --surface: #131820;
+      --surface-2: #1A212C;
+      --border: #242E3D;
+      --border-subtle: #1C2431;
+      --text: #EBF0F7;
+      --text-2: #9BA7B9;
+      --text-3: #7E8C9F;
+      --accent: #8AB4E8;
+      --accent-hover: #A3C6F0;
+      --accent-soft: rgba(138, 180, 232, 0.14);
+      --accent-fg: #0C1015;
+
+      --cat-akademik: #8AB4E8;
+      --cat-akademik-soft: rgba(138, 180, 232, 0.14);
+      --cat-ujian: #E5A978;
+      --cat-ujian-soft: rgba(229, 169, 120, 0.14);
+      --cat-admin: #7CC3A5;
+      --cat-admin-soft: rgba(124, 195, 165, 0.14);
+
+      --err: #F08A8B;
+      --err-soft: rgba(240, 138, 139, 0.14);
+
+      --shadow-card: none;
+      --shadow-pop: 0 18px 44px rgba(0, 0, 0, 0.56);
+      --scrim: rgba(0, 0, 0, 0.62);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html {
+      font-family: var(--font-sans);
+      background-color: var(--bg);
+      color: var(--text);
+      scroll-behavior: smooth;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      overflow-x: hidden;
+      transition: background-color 220ms var(--ease), color 220ms var(--ease);
+    }
+
+    h1, h2, h3, h4, p, ul, ol { margin: 0; }
+    ul, ol { padding: 0; list-style: none; }
+    a { color: inherit; text-decoration: none; }
+    button, input, select, textarea { font-family: inherit; color: inherit; }
+
+    .mono { font-family: var(--font-mono); }
+    .tnum { font-variant-numeric: tabular-nums; }
+
+    .icon {
+      width: 17px;
+      height: 17px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.6;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+      display: block;
+    }
+    .icon-sm { width: 15px; height: 15px; }
+
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: var(--container-max);
+      margin-inline: auto;
+      padding-inline: var(--container-pad);
+    }
+
+    .section {
+      padding-block: clamp(56px, 7vw, 96px);
+      scroll-margin-top: calc(var(--header-h) + 12px);
+    }
+
+    .section-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+    }
+    .section-title {
+      font-size: clamp(22px, 2.2vw, 28px);
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+      color: var(--text);
+    }
+    .section-sub {
+      margin-top: 6px;
+      font-size: 14.5px;
+      color: var(--text-2);
+    }
+    .section-meta {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      color: var(--text-3);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      height: 44px;
+      padding: 0 18px;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 180ms var(--ease), border-color 180ms var(--ease), color 180ms var(--ease), transform 120ms var(--ease);
+    }
+    .btn:active:not(:disabled) { transform: scale(0.985); }
+    .btn-primary {
+      background-color: var(--accent);
+      color: var(--accent-fg);
+    }
+    .btn-primary:hover { background-color: var(--accent-hover); }
+    .btn-secondary {
+      background-color: var(--surface);
+      color: var(--text);
+      border-color: var(--border);
+    }
+    .btn-secondary:hover { background-color: var(--surface-2); }
+    .btn-sm {
+      height: 36px;
+      padding: 0 13px;
+      font-size: 13px;
+      border-radius: 8px;
+    }
+    @media (max-width: 640px) {
+      .btn-sm { min-height: 40px; }
+    }
+
+    .link-btn {
+      border: 0;
+      background: transparent;
+      padding: 4px 0;
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 160ms var(--ease);
+    }
+    .link-btn:hover { color: var(--accent-hover); text-decoration: underline; text-underline-offset: 2px; }
+
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background-color: var(--surface);
+      color: var(--text-2);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+      transition: background-color 180ms var(--ease), border-color 180ms var(--ease), color 180ms var(--ease);
+    }
+    .icon-btn:hover {
+      background-color: var(--surface-2);
+      color: var(--text);
+    }
+    @media (max-width: 640px) {
+      .icon-btn { width: 44px; height: 44px; }
+    }
+
+    .theme-btn .icon-sun,
+    .theme-btn .icon-moon {
+      position: absolute;
+      transition: transform 240ms var(--ease), opacity 200ms var(--ease);
+    }
+    html[data-theme="light"] .theme-btn .icon-sun { opacity: 0; transform: scale(0.75) rotate(-24deg); }
+    html[data-theme="light"] .theme-btn .icon-moon { opacity: 1; transform: scale(1) rotate(0); }
+    html[data-theme="dark"] .theme-btn .icon-sun { opacity: 1; transform: scale(1) rotate(0); }
+    html[data-theme="dark"] .theme-btn .icon-moon { opacity: 0; transform: scale(0.75) rotate(24deg); }
+
+    /* Category semantic helpers */
+    .cat-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      display: inline-block;
+    }
+    .cat-akademik { background-color: var(--cat-akademik); }
+    .cat-ujian { background-color: var(--cat-ujian); }
+    .cat-administrasi { background-color: var(--cat-admin); }
+
+    .cat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 3px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .cat-pill.is-akademik { background-color: var(--cat-akademik-soft); color: var(--cat-akademik); }
+    .cat-pill.is-ujian { background-color: var(--cat-ujian-soft); color: var(--cat-ujian); }
+    .cat-pill.is-administrasi { background-color: var(--cat-admin-soft); color: var(--cat-admin); }
+
+    /* Card base */
+    .card {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: var(--shadow-card);
+    }
+
+    /* Section 1: Sticky Header */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      height: var(--header-h);
+      background-color: color-mix(in srgb, var(--surface) 88%, transparent);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .scroll-progress {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 1.5px;
+      background-color: var(--accent);
+      transform-origin: left center;
+      transform: scaleX(0);
+      pointer-events: none;
+    }
+    .header-inner {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex-shrink: 0;
+    }
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      background-color: var(--accent);
+      color: var(--accent-fg);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+    }
+    .brand-wordmark {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+    .brand-sub {
+      font-size: 11.5px;
+      color: var(--text-3);
+      white-space: nowrap;
+    }
+    @media (max-width: 480px) {
+      .brand-sub { display: none; }
+    }
+
+    .nav-center {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      height: 100%;
+    }
+    .nav-link {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      height: 100%;
+      padding: 0 14px;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--text-2);
+      white-space: nowrap;
+      transition: color 180ms var(--ease);
+    }
+    .nav-link:hover,
+    .nav-link.is-active { color: var(--text); }
+    .nav-indicator {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      height: 2px;
+      width: 0;
+      background-color: var(--accent);
+      transform: translateX(0);
+      transition: transform 260ms var(--ease), width 260ms var(--ease);
+      pointer-events: none;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .search-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 36px;
+      padding: 0 10px 0 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background-color: var(--bg);
+      color: var(--text-2);
+      font-size: 13px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 180ms var(--ease), border-color 180ms var(--ease), color 180ms var(--ease);
+    }
+    .search-pill:hover {
+      background-color: var(--surface-2);
+      color: var(--text);
+    }
+    .kbd {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 2px 5px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background-color: var(--surface);
+      color: var(--text-3);
+      line-height: 1.2;
+    }
+    .mobile-menu-btn { display: none; }
+
+    @media (max-width: 860px) {
+      .search-pill .kbd { display: none; }
+    }
+    @media (max-width: 768px) {
+      .nav-center { display: none; }
+      .search-pill span { display: none; }
+      .search-pill { width: 44px; height: 44px; padding: 0; justify-content: center; }
+      .header-login-btn { display: none; }
+      .mobile-menu-btn { display: inline-flex; }
+    }
+
+    /* Mobile nav drawer */
+    .mobile-drawer {
+      position: fixed;
+      top: var(--header-h);
+      left: 0;
+      right: 0;
+      z-index: 48;
+      background-color: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px 20px;
+      box-shadow: var(--shadow-pop);
+      transform-origin: top center;
+      transition: transform 240ms var(--ease), opacity 200ms var(--ease);
+    }
+    .mobile-drawer[hidden] {
+      display: block;
+      opacity: 0;
+      transform: translate3d(0, -10px, 0);
+      pointer-events: none;
+    }
+    .mobile-nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-bottom: 12px;
+    }
+    .mobile-nav-link {
+      display: flex;
+      align-items: center;
+      min-height: 44px;
+      padding: 0 12px;
+      border-radius: 9px;
+      font-size: 14.5px;
+      font-weight: 500;
+      color: var(--text-2);
+    }
+    .mobile-nav-link.is-active,
+    .mobile-nav-link:hover {
+      background-color: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    /* Section 2: Hero */
+    .hero {
+      padding-top: clamp(36px, 5vw, 68px);
+      padding-bottom: clamp(44px, 6vw, 76px);
+      border-bottom: 1px solid var(--border-subtle);
+      scroll-margin-top: var(--header-h);
+    }
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.08fr minmax(360px, 500px);
+      gap: clamp(32px, 5vw, 72px);
+      align-items: center;
+    }
+    @media (max-width: 980px) {
+      .hero-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 32px;
+      }
+    }
+
+    .status-line {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      color: var(--text-2);
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background-color: var(--cat-admin);
+      flex-shrink: 0;
+    }
+
+    .hero-title {
+      font-size: clamp(30px, 3.8vw, 48px);
+      font-weight: 600;
+      line-height: 1.12;
+      letter-spacing: -0.028em;
+      color: var(--text);
+      max-width: 17ch;
+    }
+    .hero-desc {
+      margin-top: 18px;
+      font-size: clamp(15px, 1.2vw, 16.5px);
+      line-height: 1.62;
+      color: var(--text-2);
+      max-width: 52ch;
+    }
+    .hero-actions {
+      margin-top: 28px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    @media (max-width: 480px) {
+      .hero-actions .btn { flex: 1; }
+    }
+
+    /* Hero Swiss Instrument Card */
+    .hero-card {
+      overflow: hidden;
+    }
+    .hc-top {
+      padding: 18px 20px 14px;
+    }
+    .hc-head-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .hc-label {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-3);
+      white-space: nowrap;
+    }
+    .hc-readout {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--accent);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      border: 0;
+      background: transparent;
+      padding: 2px 0;
+      cursor: pointer;
+      text-align: right;
+      transition: opacity 200ms var(--ease);
+    }
+    .hc-readout:hover { text-decoration: underline; text-underline-offset: 2px; }
+
+    .timeline-svg {
+      width: 100%;
+      height: 54px;
+      display: block;
+      overflow: visible;
+    }
+    .tl-dot {
+      cursor: pointer;
+      transition: transform 180ms var(--ease);
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+    .tl-dot:hover { transform: scale(1.25); }
+
+    .hc-divider {
+      height: 1px;
+      background-color: var(--border);
+    }
+
+    .hc-mid-head {
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    /* Compact segmented pill */
+    .seg {
+      position: relative;
+      display: inline-grid;
+      padding: 3px;
+      border-radius: 8px;
+      background-color: var(--surface-2);
+      border: 1px solid var(--border-subtle);
+    }
+    .seg-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .seg-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .seg-thumb {
+      position: absolute;
+      top: 3px;
+      bottom: 3px;
+      left: 3px;
+      border-radius: 6px;
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      transition: transform 240ms var(--ease);
+      pointer-events: none;
+    }
+    .seg-2 .seg-thumb { width: calc((100% - 6px) / 2); }
+    .seg-4 .seg-thumb { width: calc((100% - 6px) / 4); }
+    .seg-btn {
+      position: relative;
+      z-index: 1;
+      height: 28px;
+      padding: 0 11px;
+      border: 0;
+      background: transparent;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-2);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 180ms var(--ease);
+    }
+    .seg-btn.is-active { color: var(--text); }
+
+    .quick-list {
+      display: flex;
+      flex-direction: column;
+    }
+    .quick-row {
+      width: 100%;
+      min-height: 46px;
+      padding: 0 20px;
+      border: 0;
+      border-top: 1px solid var(--border-subtle);
+      border-left: 2px solid transparent;
+      background-color: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 180ms var(--ease), border-color 180ms var(--ease);
+    }
+    .quick-row:hover { background-color: var(--surface-2); }
+    .quick-row.is-active {
+      border-left-color: var(--accent);
+      background-color: var(--accent-soft);
+    }
+    .quick-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--text);
+    }
+    .quick-left span {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .quick-left .icon { color: var(--text-3); }
+    .quick-row.is-active .quick-left .icon { color: var(--accent); }
+    .quick-right {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-3);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .hc-footer {
+      padding: 10px 20px;
+      background-color: var(--surface-2);
+      border-top: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-2);
+      overflow: hidden;
+    }
+    .roll-mask {
+      display: inline-grid;
+      overflow: hidden;
+      height: 18px;
+      line-height: 18px;
+      align-items: center;
+    }
+    .roll-mask > span {
+      grid-area: 1 / 1;
+      white-space: nowrap;
+      transition: transform 260ms var(--ease), opacity 200ms var(--ease);
+    }
+    .roll-mask > span.is-entering { opacity: 0; transform: translate3d(0, 100%, 0); }
+    .roll-mask > span.is-leaving { opacity: 0; transform: translate3d(0, -100%, 0); }
+
+    /* Section 3: Pengumuman & Agenda */
+    .agenda-grid {
+      display: grid;
+      grid-template-columns: minmax(300px, 372px) 1fr;
+      gap: 24px;
+      align-items: start;
+      margin-bottom: 24px;
+    }
+    @media (max-width: 960px) {
+      .agenda-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .card-cal {
+      position: sticky;
+      top: calc(var(--header-h) + 24px);
+      overflow: hidden;
+    }
+    @media (max-width: 960px) {
+      .card-cal { position: static; }
+    }
+
+    .card-head {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .card-title {
+      font-size: 14.5px;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .cal-nav {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .cal-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background-color: var(--surface);
+      color: var(--text-2);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .cal-btn:hover:not(:disabled) { background-color: var(--surface-2); color: var(--text); }
+    .cal-btn:disabled { opacity: 0.4; cursor: default; }
+
+    .cal-body { padding: 14px 16px; }
+    .cal-weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      margin-bottom: 6px;
+    }
+    .cal-wd {
+      text-align: center;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-3);
+      padding-bottom: 4px;
+    }
+    .cal-days {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 2px;
+    }
+    .cal-day {
+      height: 40px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+      cursor: pointer;
+      transition: background-color 150ms var(--ease), border-color 150ms var(--ease);
+    }
+    .cal-day:hover { background-color: var(--surface-2); }
+    .cal-day.is-outside { color: var(--text-3); opacity: 0.45; }
+    .cal-day.is-today { border-color: var(--accent); font-weight: 500; }
+    .cal-day.is-selected {
+      background-color: var(--accent);
+      color: var(--accent-fg);
+      border-color: var(--accent);
+    }
+    .cal-day.is-selected .cat-dot { background-color: currentColor; }
+    .cal-dots {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      height: 4px;
+    }
+    .cal-dots .cat-dot { width: 4px; height: 4px; }
+
+    .cal-legend {
+      padding: 11px 18px;
+      border-top: 1px solid var(--border);
+      background-color: var(--surface-2);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 11.5px;
+      color: var(--text-2);
+      flex-wrap: wrap;
+    }
+    .legend-items {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    /* Agenda Card */
+    .agenda-view-toggle { display: none; }
+    @media (max-width: 768px) {
+      .agenda-view-toggle { display: inline-grid; }
+    }
+
+    .agenda-row {
+      width: 100%;
+      padding: 16px 20px;
+      border: 0;
+      border-bottom: 1px solid var(--border-subtle);
+      background: transparent;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 170ms var(--ease);
+    }
+    .agenda-row:last-child { border-bottom: 0; }
+    .agenda-row:hover { background-color: var(--surface-2); }
+
+    .date-stack {
+      width: 44px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      line-height: 1.1;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+    .date-num { font-size: 18px; font-weight: 500; color: var(--text); }
+    .date-mon { font-size: 11px; color: var(--text-3); margin-top: 2px; text-transform: uppercase; }
+
+    .agenda-main {
+      flex: 1;
+      min-width: 0;
+    }
+    .agenda-title {
+      font-size: 14.5px;
+      font-weight: 500;
+      color: var(--text);
+      line-height: 1.35;
+    }
+    .agenda-meta {
+      margin-top: 4px;
+      font-size: 12.5px;
+      color: var(--text-2);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Mobile horizontal carousel for Agenda */
+    .agenda-carousel-wrap { display: none; }
+    @media (max-width: 768px) {
+      .agenda-list.is-carousel {
+        display: grid;
+        grid-auto-flow: column;
+        grid-auto-columns: 82%;
+        gap: 12px;
+        padding: 16px;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        -webkit-overflow-scrolling: touch;
+      }
+      .agenda-list.is-carousel .agenda-row {
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: space-between;
+        min-height: 124px;
+        padding: 14px;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background-color: var(--bg);
+        scroll-snap-align: start;
+      }
+      .agenda-list.is-carousel .date-stack {
+        flex-direction: row;
+        width: auto;
+        gap: 5px;
+        align-items: baseline;
+      }
+      .agenda-list.is-carousel .date-num { font-size: 14px; }
+      .agenda-list.is-carousel .agenda-chevron { display: none; }
+      .agenda-list.is-carousel + .agenda-carousel-wrap {
+        display: flex;
+        justify-content: center;
+        gap: 6px;
+        padding-bottom: 14px;
+      }
+    }
+    .snap-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background-color: var(--border);
+      transition: width 220ms var(--ease), background-color 220ms var(--ease);
+    }
+    .snap-dot.is-active {
+      width: 18px;
+      background-color: var(--accent);
+    }
+
+    /* Archive Card */
+    .archive-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      width: 100%;
+    }
+    .archive-search-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      flex: 1;
+      min-width: 220px;
+      max-width: 340px;
+    }
+    .archive-search-wrap .icon-search {
+      position: absolute;
+      left: 11px;
+      color: var(--text-3);
+      pointer-events: none;
+    }
+    .archive-search {
+      width: 100%;
+      height: 36px;
+      padding: 0 36px 0 34px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background-color: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+    }
+    .archive-search:focus { outline: none; border-color: var(--accent); }
+    .archive-clear {
+      position: absolute;
+      right: 4px;
+      width: 28px;
+      height: 28px;
+      border: 0;
+      background: transparent;
+      color: var(--text-3);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      border-radius: 6px;
+    }
+    .archive-clear[hidden] { display: none; }
+
+    .filter-banner {
+      padding: 10px 18px;
+      border-bottom: 1px solid var(--border);
+      background-color: var(--accent-soft);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 12.5px;
+      color: var(--accent);
+      flex-wrap: wrap;
+    }
+    .filter-banner[hidden] { display: none; }
+
+    .archive-row {
+      width: 100%;
+      padding: 16px 20px;
+      border: 0;
+      border-bottom: 1px solid var(--border-subtle);
+      background: transparent;
+      display: grid;
+      grid-template-columns: 92px 116px 1fr auto 18px;
+      gap: 16px;
+      align-items: center;
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 170ms var(--ease);
+    }
+    .archive-row:last-child { border-bottom: 0; }
+    .archive-row:hover { background-color: var(--surface-2); }
+    .arch-date {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      color: var(--text-2);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .arch-main { min-width: 0; }
+    .arch-title {
+      font-size: 14.5px;
+      font-weight: 500;
+      color: var(--text);
+      line-height: 1.35;
+    }
+    .arch-sum {
+      margin-top: 3px;
+      font-size: 13px;
+      color: var(--text-2);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .arch-issuer {
+      font-size: 12px;
+      color: var(--text-3);
+      white-space: nowrap;
+    }
+    @media (max-width: 860px) {
+      .archive-row {
+        grid-template-columns: 1fr auto;
+        gap: 6px 12px;
+      }
+      .arch-date { grid-column: 1; }
+      .arch-cat-wrap { grid-column: 2; justify-self: end; }
+      .arch-main { grid-column: 1 / -1; }
+      .arch-issuer { display: none; }
+      .arch-chevron { display: none; }
+    }
+
+    .empty-state {
+      padding: 40px 20px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      color: var(--text-2);
+      font-size: 13.5px;
+    }
+
+    /* Section 4: Panduan */
+    .steps-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+    @media (max-width: 768px) {
+      .steps-strip { grid-template-columns: 1fr; }
+    }
+    .step-card {
+      padding: 20px;
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+    }
+    .step-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 9px;
+      background-color: var(--accent-soft);
+      color: var(--accent);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .step-title { font-size: 14.5px; font-weight: 600; color: var(--text); }
+    .step-desc { margin-top: 4px; font-size: 13px; color: var(--text-2); line-height: 1.5; }
+
+    .guide-card { overflow: hidden; }
+    .guide-tabs-bar {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      background-color: var(--surface-2);
+      overflow-x: auto;
+    }
+    .faq-item { border-bottom: 1px solid var(--border-subtle); }
+    .faq-item:last-child { border-bottom: 0; }
+    .faq-btn {
+      width: 100%;
+      min-height: 54px;
+      padding: 14px 20px;
+      border: 0;
+      background: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      font-size: 14.5px;
+      font-weight: 500;
+      color: var(--text);
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 170ms var(--ease);
+    }
+    .faq-btn:hover { background-color: var(--surface-2); }
+    .faq-chevron {
+      color: var(--text-3);
+      transition: transform 240ms var(--ease);
+      flex-shrink: 0;
+    }
+    .faq-item.is-open .faq-chevron { transform: rotate(180deg); color: var(--accent); }
+    .faq-collapse {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 280ms var(--ease);
+    }
+    .faq-item.is-open .faq-collapse { grid-template-rows: 1fr; }
+    .faq-inner { overflow: hidden; }
+    .faq-body {
+      padding: 0 20px 18px;
+      font-size: 14px;
+      line-height: 1.6;
+      color: var(--text-2);
+      max-width: 72ch;
+    }
+
+    /* Section 5: Kontak (Exact Equal Height 2-Column) */
+    .contact-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      align-items: stretch;
+    }
+    @media (max-width: 900px) {
+      .contact-grid { grid-template-columns: 1fr; }
+    }
+    .contact-card {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      padding: 24px;
+    }
+    .contact-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .contact-title { font-size: 17px; font-weight: 600; color: var(--text); }
+    .dir-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 16px;
+      font-size: 13.5px;
+    }
+    .dir-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .dir-row:last-child { border-bottom: 0; padding-bottom: 0; }
+    .dir-label { color: var(--text-3); font-size: 12.5px; min-width: 84px; flex-shrink: 0; }
+    .dir-val { color: var(--text); flex: 1; }
+
+    .map-frame-wrap {
+      flex: 1;
+      min-height: 240px;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+      background-color: var(--surface-2);
+    }
+    .map-iframe {
+      width: 100%;
+      height: 100%;
+      min-height: 240px;
+      border: 0;
+      display: block;
+      filter: grayscale(0.15) contrast(1.02);
+    }
+    html[data-theme="dark"] .map-iframe {
+      filter: invert(0.92) hue-rotate(180deg) brightness(0.9) contrast(0.95);
+    }
+
+    .contact-form {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      gap: 14px;
+    }
+    .form-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 560px) {
+      .form-grid-2 { grid-template-columns: 1fr; }
+    }
+    .field-label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text);
+      margin-bottom: 5px;
+    }
+    .input, .select, .textarea {
+      width: 100%;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background-color: var(--bg);
+      color: var(--text);
+      font-size: 13.5px;
+      transition: border-color 170ms var(--ease);
+    }
+    .input, .select { height: 42px; padding: 0 12px; }
+    .textarea {
+      flex: 1;
+      min-height: 112px;
+      padding: 10px 12px;
+      resize: vertical;
+    }
+    .input:focus, .select:focus, .textarea:focus { outline: none; border-color: var(--accent); }
+    .field-msg-flex {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+    .field-err {
+      margin-top: 4px;
+      font-size: 12px;
+      color: var(--err);
+      min-height: 15px;
+    }
+
+    .ticket-box {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 14px;
+      padding: 20px;
+      border-radius: 10px;
+      background-color: var(--cat-admin-soft);
+      border: 1px solid color-mix(in srgb, var(--cat-admin) 24%, transparent);
+    }
+    .ticket-box[hidden] { display: none; }
+    .ticket-code {
+      font-family: var(--font-mono);
+      font-size: 20px;
+      font-weight: 500;
+      color: var(--cat-admin);
+    }
+
+    /* Footer */
+    .site-footer {
+      border-top: 1px solid var(--border);
+      background-color: var(--surface);
+      padding-block: 28px;
+    }
+    .footer-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      font-size: 13px;
+      color: var(--text-2);
+    }
+    .footer-links {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+    .footer-links a:hover { color: var(--accent); }
+
+    /* Slide-over Reading Drawer */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background-color: var(--scrim);
+      backdrop-filter: blur(2px);
+      display: flex;
+      justify-content: flex-end;
+      transition: opacity 220ms var(--ease);
+    }
+    .drawer-backdrop[hidden] { display: none; }
+    .drawer-panel {
+      width: 100%;
+      max-width: 520px;
+      height: 100%;
+      background-color: var(--surface);
+      border-left: 1px solid var(--border);
+      box-shadow: var(--shadow-pop);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      animation: drawerIn 280ms var(--ease);
+    }
+    @keyframes drawerIn {
+      from { transform: translate3d(24px, 0, 0); opacity: 0.4; }
+      to { transform: translate3d(0, 0, 0); opacity: 1; }
+    }
+    .drawer-head {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .drawer-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px 22px;
+    }
+    .drawer-meta {
+      margin-top: 10px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-3);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.5;
+    }
+    .drawer-title {
+      margin-top: 14px;
+      font-size: 21px;
+      font-weight: 600;
+      line-height: 1.28;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+    .drawer-prose {
+      margin-top: 18px;
+      font-size: 14.5px;
+      line-height: 1.7;
+      color: var(--text-2);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .drawer-info-box {
+      margin-top: 22px;
+      padding: 14px 16px;
+      border-radius: 10px;
+      background-color: var(--surface-2);
+      font-size: 13px;
+      color: var(--text-2);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .drawer-foot {
+      padding: 14px 20px;
+      border-top: 1px solid var(--border);
+      background-color: var(--surface-2);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Command Palette */
+    .cmd-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background-color: var(--scrim);
+      backdrop-filter: blur(2px);
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: min(12vh, 96px) 16px 16px;
+    }
+    .cmd-backdrop[hidden] { display: none; }
+    .cmd-dialog {
+      width: 100%;
+      max-width: 560px;
+      border-radius: 14px;
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-pop);
+      overflow: hidden;
+      animation: cmdIn 200ms var(--ease);
+    }
+    @keyframes cmdIn {
+      from { opacity: 0; transform: translate3d(0, -10px, 0) scale(0.98); }
+      to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    }
+    .cmd-input-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .cmd-input {
+      flex: 1;
+      border: 0;
+      background: transparent;
+      font-size: 14.5px;
+      color: var(--text);
+      outline: none;
+    }
+    .cmd-list {
+      max-height: 360px;
+      overflow-y: auto;
+      padding: 8px;
+    }
+    .cmd-group {
+      padding: 8px 10px 4px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-3);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .cmd-item {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 0;
+      background: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 13.5px;
+      color: var(--text);
+      text-align: left;
+      cursor: pointer;
+    }
+    .cmd-item:hover,
+    .cmd-item.is-selected {
+      background-color: var(--accent-soft);
+      color: var(--accent);
+    }
+    .cmd-sub { font-size: 11.5px; color: var(--text-3); white-space: nowrap; }
+
+    /* Toast */
+    .toast-host {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 120;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .toast {
+      padding: 11px 15px;
+      border-radius: 10px;
+      background-color: var(--text);
+      color: var(--bg);
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: var(--shadow-pop);
+      opacity: 0;
+      transform: translate3d(0, 8px, 0);
+      transition: opacity 200ms var(--ease), transform 220ms var(--ease);
+    }
+    .toast.is-open { opacity: 1; transform: translate3d(0, 0, 0); }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Section 1: Sticky Header -->
+  <header class="site-header">
+    <div id="scroll-progress" class="scroll-progress" aria-hidden="true"></div>
+    <div class="container header-inner">
+      <a href="#beranda" class="brand" aria-label="SIAKAD SMK Tutwuri Handayani Cimahi">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3l8 3.6v6.2c0 4.4-3.3 7.6-8 9.2-4.7-1.6-8-4.8-8-9.2V6.6L12 3Z" />
+            <path d="M8.5 13.5c1.2-.8 2.4-.8 3.5 0 1.1-.8 2.3-.8 3.5 0" />
+          </svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-wordmark">SIAKAD</span>
+          <span class="brand-sub">SMK Tutwuri Handayani</span>
+        </span>
+      </a>
+
+      <nav class="nav-center" aria-label="Navigasi utama">
+        <a href="#beranda" class="nav-link is-active" data-nav="beranda">Beranda</a>
+        <a href="#pengumuman" class="nav-link" data-nav="pengumuman">Pengumuman</a>
+        <a href="#panduan" class="nav-link" data-nav="panduan">Panduan</a>
+        <a href="#kontak" class="nav-link" data-nav="kontak">Kontak</a>
+        <span id="nav-indicator" class="nav-indicator" aria-hidden="true"></span>
+      </nav>
+
+      <div class="header-right">
+        <button type="button" id="cmd-open-btn" class="search-pill" aria-label="Cari di portal (Ctrl K)">
+          <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+          <span>Cari...</span>
+          <span class="kbd">Ctrl K</span>
+        </button>
+
+        <button type="button" class="icon-btn theme-btn" data-theme-toggle aria-label="Ganti mode terang atau gelap">
+          <svg class="icon icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></svg>
+          <svg class="icon icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" /></svg>
+        </button>
+
+        <a href="login.html" class="btn btn-primary btn-sm header-login-btn" data-login-link>Masuk</a>
+
+        <button type="button" id="mobile-menu-btn" class="icon-btn mobile-menu-btn" aria-label="Buka menu navigasi" aria-expanded="false">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Mobile Navigation Drawer -->
+  <div id="mobile-drawer" class="mobile-drawer" hidden>
+    <div class="mobile-nav-list">
+      <a href="#beranda" class="mobile-nav-link is-active" data-nav-mobile="beranda">Beranda</a>
+      <a href="#pengumuman" class="mobile-nav-link" data-nav-mobile="pengumuman">Pengumuman</a>
+      <a href="#panduan" class="mobile-nav-link" data-nav-mobile="panduan">Panduan</a>
+      <a href="#kontak" class="mobile-nav-link" data-nav-mobile="kontak">Kontak</a>
+    </div>
+    <a href="login.html" class="btn btn-primary" style="width:100%;" data-login-link>Masuk SIAKAD</a>
+  </div>
+
+  <main>
+    <!-- Section 2: Hero -->
+    <section id="beranda" class="hero">
+      <div class="container hero-grid">
+        <div>
+          <div class="status-line">
+            <span class="live-dot" aria-hidden="true"></span>
+            <span id="hero-clock">Sabtu, 2 Jan 2027 · 15:28 WIB</span>
+          </div>
+          <h1 class="hero-title">Portal akademik dan informasi resmi SMK Tutwuri Handayani</h1>
+          <p class="hero-desc">
+            Akses pengumuman resmi, jadwal akademik semester, panduan layanan, serta pintu masuk terpadu SIAKAD dan Presensi harian melalui satu akun sekolah.
+          </p>
+          <div class="hero-actions">
+            <a href="login.html" class="btn btn-primary" data-login-link>Masuk SIAKAD</a>
+            <a href="#pengumuman" class="btn btn-secondary">Lihat pengumuman</a>
+          </div>
+        </div>
+
+        <!-- Swiss-instrument Hero Card -->
+        <div class="card hero-card" aria-label="Linimasa semester dan indeks cepat">
+          <div class="hc-top">
+            <div class="hc-head-row">
+              <span class="hc-label">Linimasa semester</span>
+              <button type="button" id="tl-readout" class="hc-readout" title="Klik untuk membaca pengumuman">02 Jan · Verifikasi akun SIAKAD</button>
+            </div>
+            <svg id="timeline-svg" class="timeline-svg" viewBox="0 0 460 54" role="img" aria-label="Sumbu linimasa semester Desember 2026 hingga Februari 2027"></svg>
+          </div>
+
+          <div class="hc-divider"></div>
+
+          <div class="hc-mid-head">
+            <span class="hc-label" style="font-weight:600;color:var(--text);">Indeks cepat</span>
+            <div class="seg seg-2" role="tablist" aria-label="Mode indeks cepat">
+              <div id="qi-thumb" class="seg-thumb"></div>
+              <button type="button" class="seg-btn is-active" role="tab" aria-selected="true" data-qi-mode="agenda">Agenda dekat</button>
+              <button type="button" class="seg-btn" role="tab" aria-selected="false" data-qi-mode="layanan">Layanan</button>
+            </div>
+          </div>
+
+          <div id="quick-list" class="quick-list"></div>
+
+          <div class="hc-footer">
+            <span id="hc-footer-roll" class="roll-mask"><span>Portal SIAKAD · 08:00–16:00 WIB</span></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: Pengumuman & Agenda -->
+    <section id="pengumuman" class="section">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">Pengumuman &amp; agenda</h2>
+            <p class="section-sub">Jadwal resmi dan arsip pengumuman sekolah</p>
+          </div>
+          <span id="section-ann-meta" class="section-meta">10 pengumuman · Jan 2027</span>
+        </div>
+
+        <div class="agenda-grid">
+          <!-- Card 1: Kalender Akademik -->
+          <div id="card-calendar" class="card card-cal">
+            <div class="card-head">
+              <div class="cal-nav">
+                <button type="button" id="cal-prev" class="cal-btn" aria-label="Bulan sebelumnya">
+                  <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
+                </button>
+                <span id="cal-month-roll" class="roll-mask" style="font-size:14px;font-weight:600;min-width:122px;text-align:center;"><span>Januari 2027</span></span>
+                <button type="button" id="cal-next" class="cal-btn" aria-label="Bulan berikutnya">
+                  <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6" /></svg>
+                </button>
+              </div>
+              <button type="button" id="cal-today" class="btn btn-secondary btn-sm" style="height:30px;padding:0 10px;font-size:12px;">Hari ini</button>
+            </div>
+            <div class="cal-body">
+              <div class="cal-weekdays">
+                <span class="cal-wd">Sn</span><span class="cal-wd">Sl</span><span class="cal-wd">Rb</span>
+                <span class="cal-wd">Km</span><span class="cal-wd">Jm</span><span class="cal-wd">Sb</span><span class="cal-wd">Mg</span>
+              </div>
+              <div id="cal-days" class="cal-days"></div>
+            </div>
+            <div class="cal-legend">
+              <div class="legend-items">
+                <span class="legend-item"><span class="cat-dot cat-akademik"></span>Akademik</span>
+                <span class="legend-item"><span class="cat-dot cat-ujian"></span>Ujian</span>
+                <span class="legend-item"><span class="cat-dot cat-administrasi"></span>Administrasi</span>
+              </div>
+              <span id="cal-month-count" class="mono tnum">6 item</span>
+            </div>
+          </div>
+
+          <!-- Card 2: Agenda Bulan Aktif -->
+          <div id="card-agenda" class="card" style="overflow:hidden;">
+            <div class="card-head">
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                <h3 id="agenda-title" class="card-title">Agenda Januari 2027</h3>
+                <span id="agenda-count" class="mono tnum" style="font-size:12px;color:var(--text-3);">6 agenda</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:10px;">
+                <button type="button" id="agenda-reset-date" class="link-btn" hidden>Reset tanggal</button>
+                <div class="seg seg-2 agenda-view-toggle" role="tablist" aria-label="Tampilan agenda">
+                  <div id="ag-view-thumb" class="seg-thumb"></div>
+                  <button type="button" class="seg-btn is-active" data-ag-view="kartu">Kartu</button>
+                  <button type="button" class="seg-btn" data-ag-view="daftar">Daftar</button>
+                </div>
+              </div>
+            </div>
+            <div id="agenda-list" class="agenda-list is-carousel"></div>
+            <div id="agenda-snap-dots" class="agenda-carousel-wrap"></div>
+          </div>
+        </div>
+
+        <!-- Bottom standalone card: Arsip Pengumuman -->
+        <div id="card-archive" class="card" style="overflow:hidden;">
+          <div class="card-head">
+            <div class="archive-controls">
+              <div class="seg seg-4" role="tablist" aria-label="Filter kategori pengumuman">
+                <div id="cat-thumb" class="seg-thumb"></div>
+                <button type="button" class="seg-btn is-active" data-cat-filter="Semua">Semua</button>
+                <button type="button" class="seg-btn" data-cat-filter="Akademik">Akademik</button>
+                <button type="button" class="seg-btn" data-cat-filter="Ujian">Ujian</button>
+                <button type="button" class="seg-btn" data-cat-filter="Administrasi">Administrasi</button>
+              </div>
+              <div class="archive-search-wrap">
+                <svg class="icon icon-sm icon-search" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+                <input id="archive-search" type="search" class="archive-search" placeholder="Cari pengumuman ( / )" aria-label="Cari pengumuman" />
+                <button type="button" id="archive-clear" class="archive-clear" aria-label="Hapus pencarian" hidden>
+                  <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12" /></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+          <div id="filter-banner" class="filter-banner" hidden>
+            <span id="filter-banner-text"></span>
+            <button type="button" id="filter-reset-all" class="link-btn" style="padding:0;">Reset filter</button>
+          </div>
+          <div id="archive-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Panduan -->
+    <section id="panduan" class="section" style="border-top:1px solid var(--border-subtle);">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">Panduan layanan</h2>
+            <p class="section-sub">Langkah singkat menggunakan SIAKAD dan Presensi sesuai peran Anda</p>
+          </div>
+        </div>
+
+        <div class="steps-strip">
+          <div class="card step-card">
+            <span class="step-icon" aria-hidden="true">
+              <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>
+            </span>
+            <div>
+              <h3 class="step-title">Masuk satu akun</h3>
+              <p class="step-desc">Gunakan NIS, NIP, atau email sekolah resmi Anda pada halaman login SIAKAD.</p>
+            </div>
+          </div>
+          <div class="card step-card">
+            <span class="step-icon" aria-hidden="true">
+              <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" /></svg>
+            </span>
+            <div>
+              <h3 class="step-title">Pilih SIAKAD atau Presensi</h3>
+              <p class="step-desc">Setelah masuk, pilih kartu layanan sesuai kebutuhan harian tanpa login ulang.</p>
+            </div>
+          </div>
+          <div class="card step-card">
+            <span class="step-icon" aria-hidden="true">
+              <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M9 12l2 2 4-4" /></svg>
+            </span>
+            <div>
+              <h3 class="step-title">Pantau jadwal &amp; arsip</h3>
+              <p class="step-desc">Lihat presensi, jadwal pelajaran, nilai Erapor, dan pengumuman resmi terbaru.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="card guide-card">
+          <div class="guide-tabs-bar">
+            <div class="seg seg-4" role="tablist" aria-label="Pilih peran panduan">
+              <div id="role-thumb" class="seg-thumb"></div>
+              <button type="button" class="seg-btn is-active" data-guide-role="siswa">Siswa</button>
+              <button type="button" class="seg-btn" data-guide-role="guru">Guru</button>
+              <button type="button" class="seg-btn" data-guide-role="wali">Wali kelas</button>
+              <button type="button" class="seg-btn" data-guide-role="admin">Admin &amp; TU</button>
+            </div>
+          </div>
+          <div id="guide-accordion"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 5: Kontak (Equal Height 2-Column) -->
+    <section id="kontak" class="section" style="border-top:1px solid var(--border-subtle);">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">Kontak operator</h2>
+            <p class="section-sub">Layanan informasi dan bantuan teknis SIAKAD SMK Tutwuri Handayani Cimahi</p>
+          </div>
+        </div>
+
+        <div class="contact-grid">
+          <!-- Left Card: Location & Directory -->
+          <div class="card contact-card">
+            <div class="contact-head">
+              <h3 class="contact-title">SMK Tutwuri Handayani Cimahi</h3>
+              <span id="office-status-pill" class="cat-pill is-ujian">Tutup · Buka Senin 07:30 WIB</span>
+            </div>
+
+            <div class="dir-list">
+              <div class="dir-row">
+                <span class="dir-label">Alamat</span>
+                <span class="dir-val">Jl. Encep Kartawiria No. 93, Citeureup, Kec. Cimahi Utara, Kota Cimahi 40512</span>
+              </div>
+              <div class="dir-row">
+                <span class="dir-label">Jam layanan</span>
+                <span class="dir-val tnum">Senin–Jumat, 07:30–16:00 WIB</span>
+              </div>
+              <div class="dir-row">
+                <span class="dir-label">Telepon</span>
+                <span class="dir-val mono tnum">022-6628821</span>
+              </div>
+              <div class="dir-row">
+                <span class="dir-label">Email</span>
+                <span class="dir-val" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                  <span class="mono" style="font-size:12.5px;">siakad@smktutwurihandayani.sch.id</span>
+                  <button type="button" id="copy-email-btn" class="link-btn" style="padding:0;font-size:12px;">Salin</button>
+                </span>
+              </div>
+            </div>
+
+            <div class="map-frame-wrap">
+              <iframe
+                class="map-iframe"
+                title="Peta lokasi SMK Tutwuri Handayani Cimahi"
+                loading="lazy"
+                referrerpolicy="no-referrer-when-downgrade"
+                src="https://maps.google.com/maps?q=-6.8646,107.5477&z=16&output=embed">
+              </iframe>
+            </div>
+
+            <div style="display:flex;justify-content:flex-start;">
+              <a href="https://www.google.com/maps/search/?api=1&query=-6.8646,107.5477" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">
+                <span>Buka di Google Maps</span>
+                <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /><polyline points="15 3 21 3 21 9" /><line x1="10" y1="14" x2="21" y2="3" /></svg>
+              </a>
+            </div>
+          </div>
+
+          <!-- Right Card: Help Form -->
+          <div class="card contact-card">
+            <div class="contact-head" style="margin-bottom:6px;">
+              <h3 class="contact-title">Kirim pesan bantuan</h3>
+            </div>
+            <p style="font-size:13px;color:var(--text-2);margin-bottom:18px;">
+              Formulir simulasi — respons ditinjau operator pada jam kerja sekolah.
+            </p>
+
+            <form id="contact-form" class="contact-form" novalidate>
+              <div class="form-grid-2">
+                <div>
+                  <label for="c-name" class="field-label">Nama lengkap</label>
+                  <input id="c-name" type="text" class="input" placeholder="Nama sesuai data sekolah" />
+                  <div id="err-c-name" class="field-err"></div>
+                </div>
+                <div>
+                  <label for="c-role" class="field-label">Peran</label>
+                  <select id="c-role" class="select">
+                    <option value="Siswa">Siswa</option>
+                    <option value="Guru">Guru</option>
+                    <option value="Wali kelas">Wali kelas</option>
+                    <option value="Orang tua">Orang tua</option>
+                    <option value="Staf TU">Staf TU</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-grid-2">
+                <div>
+                  <label for="c-email" class="field-label">Email aktif</label>
+                  <input id="c-email" type="email" class="input" placeholder="nama@email.com" />
+                  <div id="err-c-email" class="field-err"></div>
+                </div>
+                <div>
+                  <label for="c-topic" class="field-label">Topik</label>
+                  <select id="c-topic" class="select">
+                    <option value="Kendala login SIAKAD">Kendala login SIAKAD</option>
+                    <option value="Data & Erapor">Data &amp; Erapor</option>
+                    <option value="Presensi">Presensi</option>
+                    <option value="Lainnya">Lainnya</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="field-msg-flex">
+                <label for="c-msg" class="field-label">Pesan</label>
+                <textarea id="c-msg" class="textarea" placeholder="Jelaskan kendala atau pertanyaan Anda secara singkat..."></textarea>
+                <div id="err-c-msg" class="field-err"></div>
+              </div>
+
+              <button type="submit" class="btn btn-primary" style="width:100%;">Kirim pesan</button>
+            </form>
+
+            <div id="ticket-box" class="ticket-box" hidden>
+              <div style="font-size:13px;font-weight:500;color:var(--cat-admin);">Pesan bantuan berhasil dikirim</div>
+              <div>
+                <div style="font-size:12px;color:var(--text-2);margin-bottom:2px;">Kode tiket Anda</div>
+                <div id="ticket-code" class="ticket-code">SKD-2027-0000</div>
+              </div>
+              <p style="font-size:13px;color:var(--text-2);">Simpan kode ini untuk memudahkan peninjauan oleh operator SIAKAD.</p>
+              <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:4px;">
+                <button type="button" id="copy-ticket-btn" class="btn btn-secondary btn-sm">Salin kode</button>
+                <button type="button" id="new-ticket-btn" class="btn btn-primary btn-sm">Kirim pesan lain</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong style="color:var(--text);font-weight:600;">SIAKAD</strong> · SMK Tutwuri Handayani Cimahi
+        <div style="font-size:12px;color:var(--text-3);margin-top:2px;">Jl. Encep Kartawiria No. 93, Cimahi Utara · siakad.smktutwurihandayani.sch.id</div>
+      </div>
+      <div class="footer-links">
+        <a href="#beranda">Beranda</a>
+        <a href="#pengumuman">Pengumuman</a>
+        <a href="#panduan">Panduan</a>
+        <a href="#kontak">Kontak</a>
+        <a href="login.html" data-login-link>Masuk</a>
+      </div>
+      <div style="font-size:12px;color:var(--text-3);">© 2027 SMK Tutwuri Handayani Cimahi</div>
+    </div>
+  </footer>
+
+  <!-- Slide-over Reading Drawer -->
+  <div id="drawer-backdrop" class="drawer-backdrop" role="dialog" aria-modal="true" aria-labelledby="drawer-title" hidden>
+    <div class="drawer-panel">
+      <div class="drawer-head">
+        <span id="drawer-cat-pill" class="cat-pill is-akademik"><span class="cat-dot cat-akademik"></span>Akademik</span>
+        <button type="button" id="drawer-close" class="icon-btn" style="width:36px;height:36px;border:0;" aria-label="Tutup panel">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12" /></svg>
+        </button>
+      </div>
+      <div class="drawer-body">
+        <div id="drawer-meta" class="drawer-meta"></div>
+        <h2 id="drawer-title" class="drawer-title"></h2>
+        <div style="height:1px;background:var(--border);margin-top:16px;"></div>
+        <div id="drawer-prose" class="drawer-prose"></div>
+        <div id="drawer-info" class="drawer-info-box"></div>
+      </div>
+      <div class="drawer-foot">
+        <button type="button" id="drawer-download" class="btn btn-secondary btn-sm">
+          <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></svg>
+          <span id="drawer-dl-label">Unduh lampiran</span>
+        </button>
+        <button type="button" id="drawer-copy" class="btn btn-primary btn-sm">Salin tautan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Command Palette -->
+  <div id="cmd-backdrop" class="cmd-backdrop" role="dialog" aria-modal="true" aria-label="Pencarian cepat portal SIAKAD" hidden>
+    <div class="cmd-dialog">
+      <div class="cmd-input-row">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" style="color:var(--text-3);"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+        <input id="cmd-input" type="text" class="cmd-input" placeholder="Cari pengumuman, menu, atau panduan..." autocomplete="off" />
+        <button type="button" id="cmd-close" class="kbd" style="cursor:pointer;">Esc</button>
+      </div>
+      <div id="cmd-list" class="cmd-list"></div>
+    </div>
+  </div>
+
+  <div id="toast-host" class="toast-host" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var THEME_KEY = 'siakad-theme';
+
+      var ANNOUNCEMENTS = [
+        {
+          id: 'pleno-ganjil',
+          date: '2026-12-14',
+          shortDate: '14 Des',
+          monthKey: '2026-12',
+          category: 'Akademik',
+          title: 'Rapat pleno kenaikan nilai semester ganjil',
+          time: '09:00–12:00 WIB',
+          location: 'Ruang Guru',
+          audience: 'Wakasek Kurikulum & Wali kelas',
+          summary: 'Evaluasi akhir capaian nilai siswa dan penetapan hasil rapor semester ganjil 2026/2027.',
+          body: [
+            'Seluruh wali kelas dan guru mata pelajaran diharapkan menghadiri rapat pleno evaluasi nilai semester ganjil di Ruang Guru.',
+            'Mohon memastikan seluruh komponen nilai praktik, tugas terstruktur, dan penilaian akhir sudah terverifikasi sebelum rapat dimulai.',
+            'Ringkasan hasil pleno akan diunggah ke arsip SIAKAD oleh operator sekolah pada hari yang sama.'
+          ],
+          attachment: 'Undangan-Pleno-Ganjil-2026.pdf'
+        },
+        {
+          id: 'rkas-tw4',
+          date: '2026-12-18',
+          shortDate: '18 Des',
+          monthKey: '2026-12',
+          category: 'Administrasi',
+          title: 'Penyerahan laporan akhir RKAS triwulan IV',
+          time: '08:00–15:00 WIB',
+          location: 'Ruang Bendahara',
+          audience: 'Bendahara & Staf TU',
+          summary: 'Pengumpulan bukti transaksi dan rekapitulasi kegiatan sekolah triwulan IV tahun anggaran 2026.',
+          body: [
+            'Penanggung jawab kegiatan dan staf tata usaha diminta menyerahkan berkas pertanggungjawaban anggaran triwulan IV paling lambat pukul 15:00 WIB.',
+            'Pastikan format rekapitulasi menggunakan templat terbaru yang telah dibagikan melalui layanan administrasi SIAKAD.'
+          ],
+          attachment: 'Rekap-RKAS-TW4-2026.xlsx'
+        },
+        {
+          id: 'verifikasi-akun',
+          date: '2027-01-02',
+          shortDate: '02 Jan',
+          monthKey: '2027-01',
+          category: 'Administrasi',
+          title: 'Pembaruan data dan verifikasi akun SIAKAD',
+          time: '08:00–16:00 WIB',
+          location: 'Portal SIAKAD',
+          audience: 'Guru, Wali kelas & Staf TU',
+          summary: 'Verifikasi NIP/email sekolah serta penyesuaian hak akses Erapor dan Presensi di SIAKAD.',
+          body: [
+            'Dalam rangka persiapan Semester Genap 2026/2027, seluruh guru, wali kelas, dan staf tata usaha diimbau melakukan verifikasi NIP, email sekolah, dan hak akses Erapor maupun Presensi di SIAKAD.',
+            'Apabila ditemukan perbedaan data rombel atau mata pelajaran yang diampu, segera ajukan perbaikan melalui formulir Kontak Operator pada halaman ini.',
+            'Akun yang telah terverifikasi dapat langsung digunakan untuk masuk ke layanan SIAKAD dan Presensi melalui satu akun sekolah.'
+          ],
+          attachment: 'Panduan-Verifikasi-SIAKAD-2027.pdf'
+        },
+        {
+          id: 'hari-pertama-genap',
+          date: '2027-01-04',
+          shortDate: '04 Jan',
+          monthKey: '2027-01',
+          category: 'Akademik',
+          title: 'Hari pertama masuk Semester Genap 2026/2027',
+          time: '07:00–15:00 WIB',
+          location: 'SMK Tutwuri Handayani Cimahi',
+          audience: 'Seluruh siswa & Guru',
+          summary: 'Kegiatan belajar mengajar Semester Genap dimulai dengan apel pagi dan pengarahan wali kelas.',
+          body: [
+            'Seluruh siswa kelas X, XI, dan XII diwajibkan hadir pukul 06:45 WIB untuk mengikuti apel pembukaan Semester Genap di lapangan utama.',
+            'Presensi harian mulai dicatat secara penuh pada sistem Presensi terpadu sejak pukul 07:00 WIB.',
+            'Jadwal pelajaran terbaru dapat dilihat masing-masing siswa dan guru setelah masuk ke SIAKAD.'
+          ],
+          attachment: 'Kalender-Genap-2026-2027.pdf'
+        },
+        {
+          id: 'sinkronisasi-rombel',
+          date: '2027-01-08',
+          shortDate: '08 Jan',
+          monthKey: '2027-01',
+          category: 'Akademik',
+          title: 'Batas akhir sinkronisasi rombel dan arsip Erapor',
+          time: '15:00 WIB',
+          location: 'Ruang Operator / SIAKAD',
+          audience: 'Wali kelas & Operator',
+          summary: 'Penutupan sementara perubahan daftar rombel agar arsip Erapor Semester Genap berjalan konsisten.',
+          body: [
+            'Wali kelas diminta memeriksa kembali daftar siswa aktif di masing-masing rombel sebelum batas waktu sinkronisasi pukul 15:00 WIB.',
+            'Perubahan data mutasi siswa yang masuk setelah tanggal tersebut akan diproses pada periode pembaruan berikutnya.'
+          ],
+          attachment: 'Ceklis-Sinkronisasi-Rombel.pdf'
+        },
+        {
+          id: 'pembekalan-pkl',
+          date: '2027-01-11',
+          shortDate: '11 Jan',
+          monthKey: '2027-01',
+          category: 'Akademik',
+          title: 'Pembekalan dan pelepasan PKL kelas XI',
+          time: '08:30–11:30 WIB',
+          location: 'Aula Utama Lantai 2',
+          audience: 'Siswa kelas XI & Pembimbing',
+          summary: 'Pengarahan tata tertib industri, pengisian jurnal, dan koordinasi guru pembimbing PKL.',
+          body: [
+            'Siswa kelas XI peserta Praktik Kerja Lapangan (PKL) wajib mengikuti sesi pembekalan mengenai etika kerja, keselamatan bengkel, dan pelaporan kehadiran.',
+            'Buku saku panduan PKL dapat diunduh langsung pada lampiran pengumuman ini.'
+          ],
+          attachment: 'Buku-Saku-PKL-2027.pdf'
+        },
+        {
+          id: 'verifikasi-ukk',
+          date: '2027-01-18',
+          shortDate: '18 Jan',
+          monthKey: '2027-01',
+          category: 'Ujian',
+          title: 'Verifikasi daftar peserta UKK kelas XII',
+          time: '08:00–14:00 WIB',
+          location: 'Bengkel & Lab Kompetensi',
+          audience: 'Siswa kelas XII & Kajur',
+          summary: 'Pemeriksaan kesesuaian data identitas dan pilihan paket kompetensi Uji Kompetensi Keahlian.',
+          body: [
+            'Ketua jurusan bersama siswa kelas XII melakukan pengecekan akhir daftar peserta UKK 2027 beserta pembagian sesi laboratorium.',
+            'Pastikan penulisan nama lengkap dan NIS pada daftar sesuai dengan dokumen resmi sekolah.'
+          ],
+          attachment: 'Daftar-Peserta-UKK-2027.pdf'
+        },
+        {
+          id: 'konfirmasi-tagihan',
+          date: '2027-01-25',
+          shortDate: '25 Jan',
+          monthKey: '2027-01',
+          category: 'Administrasi',
+          title: 'Konfirmasi jadwal tagihan dan perencanaan RKAS lanjutan',
+          time: '09:00–14:00 WIB',
+          location: 'Layanan TU / SIAKAD',
+          audience: 'Orang tua, Bendahara & Staf TU',
+          summary: 'Pembaruan jadwal administrasi keuangan semester genap dan layanan konsultasi orang tua.',
+          body: [
+            'Layanan tata usaha membuka loket konfirmasi administrasi keuangan semester genap serta perencanaan kebutuhan kegiatan praktikum.',
+            'Orang tua yang memerlukan jadwal konsultasi dapat menghubungi nomor telepon resmi sekolah pada jam kerja.'
+          ],
+          attachment: 'Surat-Edaran-Keuangan-Jan2027.pdf'
+        },
+        {
+          id: 'simulasi-ukk',
+          date: '2027-02-05',
+          shortDate: '05 Feb',
+          monthKey: '2027-02',
+          category: 'Ujian',
+          title: 'Simulasi teknis Uji Kompetensi Keahlian (UKK)',
+          time: '07:30–13:00 WIB',
+          location: 'Lab & Bengkel Jurusan',
+          audience: 'Siswa kelas XII & Penguji',
+          summary: 'Uji coba perangkat, jaringan, dan alur penilaian bersama penguji internal sebelum pelaksanaan utama.',
+          body: [
+            'Simulasi dilaksanakan di masing-masing laboratorium kompetensi keahlian untuk memastikan seluruh perangkat siap digunakan.',
+            'Siswa kelas XII hadir 15 menit sebelum sesi dimulai dengan mengenakan pakaian praktik lengkap.'
+          ],
+          attachment: 'Jadwal-Simulasi-UKK-Feb2027.pdf'
+        },
+        {
+          id: 'sosialisasi-proyek',
+          date: '2027-02-12',
+          shortDate: '12 Feb',
+          monthKey: '2027-02',
+          category: 'Akademik',
+          title: 'Sosialisasi proyek penguatan profil pelajar SMK',
+          time: '09:00–11:30 WIB',
+          location: 'Aula Utama',
+          audience: 'Seluruh siswa kelas X & XI',
+          summary: 'Penjelasan tema proyek semester genap, pembagian kelompok, dan jadwal pendampingan guru.',
+          body: [
+            'Seluruh siswa kelas X dan XI akan mendapatkan paparan mengenai tema proyek kolaboratif lintas mata pelajaran untuk Semester Genap 2026/2027.',
+            'Panduan penilaian dan linimasa pengumpulan laporan dapat diunduh melalui lampiran.'
+          ],
+          attachment: 'Panduan-Proyek-Genap-2027.pdf'
+        }
+      ];
+
+      var MONTHS = [
+        { key: '2026-12', label: 'Desember 2026', year: 2026, month: 11, days: 31, startOffset: 1 },
+        { key: '2027-01', label: 'Januari 2027', year: 2027, month: 0, days: 31, startOffset: 4 },
+        { key: '2027-02', label: 'Februari 2027', year: 2027, month: 1, days: 28, startOffset: 0 }
+      ];
+
+      var QUICK_AGENDA_IDS = ['verifikasi-akun', 'hari-pertama-genap', 'sinkronisasi-rombel', 'pembekalan-pkl'];
+      var QUICK_SERVICES = [
+        { title: 'Masuk ke SIAKAD', href: 'login.html?service=siakad', icon: 'layers', login: true },
+        { title: 'Presensi harian', href: 'login.html?service=presensi', icon: 'calendar-check', login: true },
+        { title: 'Panduan pengguna', href: '#panduan', icon: 'book', login: false },
+        { title: 'Hubungi operator', href: '#kontak', icon: 'mail', login: false }
+      ];
+
+      var GUIDES = {
+        siswa: [
+          { q: 'Bagaimana cara masuk ke SIAKAD dan Presensi?', a: 'Klik tombol Masuk pada bagian atas portal publik, lalu masukkan NIS atau email sekolah dan kata sandi Anda. Setelah berhasil masuk, pilih kartu SIAKAD atau Presensi.' },
+          { q: 'Di mana saya melihat jadwal pelajaran terbaru?', a: 'Masuk ke layanan SIAKAD untuk melihat jadwal pelajaran harian, ruang kelas, serta nama guru pengampu untuk semester berjalan.' },
+          { q: 'Bagaimana jika saya lupa kata sandi akun sekolah?', a: 'Gunakan tautan Lupa kata sandi pada halaman login SIAKAD atau hubungi wali kelas dan operator di ruang tata usaha.' }
+        ],
+        guru: [
+          { q: 'Apakah saya harus login ulang untuk pindah dari Presensi ke SIAKAD?', a: 'Tidak. Gunakan tombol ikon 9 titik di pojok kanan atas untuk berpindah antara Presensi dan SIAKAD menggunakan satu sesi akun.' },
+          { q: 'Bagaimana cara memverifikasi jadwal mengajar dan Erapor?', a: 'Masuk ke SIAKAD lalu periksa daftar kelas mengajar pada Semester Genap. Jika ada ketidaksesuaian, kirim pesan melalui formulir Kontak Operator.' },
+          { q: 'Bagaimana cara mengajukan izin atau tugas luar?', a: 'Buka layanan Presensi, klik tombol Ajukan izin, pilih jenis pengajuan dan tulis keterangan singkat untuk pencatatan harian.' }
+        ],
+        wali: [
+          { q: 'Kapan batas sinkronisasi rombel Semester Genap?', a: 'Batas akhir sinkronisasi rombel dan arsip Erapor adalah 8 Januari 2027 pukul 15:00 WIB. Pastikan data siswa aktif sudah sesuai.' },
+          { q: 'Apa yang perlu diperiksa sebelum rapat pleno?', a: 'Pastikan seluruh nilai mata pelajaran, catatan kehadiran siswa, dan status kelengkapan dokumen sudah diverifikasi di SIAKAD.' },
+          { q: 'Bagaimana alur bantuan jika ada siswa mutasi?', a: 'Laporkan perubahan data mutasi melalui formulir Kontak Operator dengan topik Data & Erapor agar diperbarui pada periode sinkronisasi berikutnya.' }
+        ],
+        admin: [
+          { q: 'Bagaimana memantau status akun guru, siswa, dan staf?', a: 'Masuk ke SIAKAD menggunakan akun Admin untuk membuka ringkasan jumlah pengguna aktif dan melakukan filter berdasarkan peran.' },
+          { q: 'Kapan pembaruan jadwal di portal publik dilakukan?', a: 'Pengumuman dan agenda resmi diperbarui oleh operator sekolah setiap ada surat edaran atau perubahan kalender akademik.' },
+          { q: 'Bagaimana menangani tiket bantuan dari formulir kontak?', a: 'Setiap pengiriman pesan menghasilkan kode tiket berformat SKD-2027-XXXX yang dapat dicocokkan saat peninjauan di jam kerja sekolah.' }
+        ]
+      };
+
+      var state = {
+        qiMode: 'agenda',
+        activeMilestoneId: 'verifikasi-akun',
+        monthIdx: 1, // Januari 2027
+        selectedDate: null,
+        category: 'Semua',
+        search: '',
+        agendaView: 'kartu',
+        guideRole: 'siswa',
+        openFaqKey: 'siswa-0',
+        activeDrawerId: null,
+        cmdIdx: 0,
+        cmdItems: []
+      };
+
+      function el(id) { return document.getElementById(id); }
+
+      function esc(str) {
+        return String(str == null ? '' : str).replace(/[&<>"']/g, function (c) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+      }
+
+      function toast(msg) {
+        var host = el('toast-host');
+        var item = document.createElement('div');
+        item.className = 'toast';
+        item.textContent = msg;
+        host.appendChild(item);
+        requestAnimationFrame(function () { item.classList.add('is-open'); });
+        setTimeout(function () {
+          item.classList.remove('is-open');
+          setTimeout(function () { item.remove(); }, 220);
+        }, 3200);
+      }
+
+      function copyText(text, successMsg) {
+        try {
+          var ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+          toast(successMsg);
+        } catch (e) {
+          toast('Gagal menyalin teks.');
+        }
+      }
+
+      function isPreviewSandbox() {
+        return window.location.protocol === 'blob:' || window.location.hostname.indexOf('googleusercontent') !== -1;
+      }
+
+      /* Login link guard */
+      document.addEventListener('click', function (e) {
+        var a = e.target && e.target.closest ? e.target.closest('[data-login-link]') : null;
+        if (!a) return;
+        if (isPreviewSandbox()) {
+          e.preventDefault();
+          toast('Navigasi ke halaman terpisah ' + a.getAttribute('href') + ' (buka file login.html untuk pratinjau login).');
+        }
+      });
+
+      /* Theme toggle */
+      document.querySelectorAll('[data-theme-toggle]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+          document.documentElement.setAttribute('data-theme', next);
+          try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
+        });
+      });
+
+      /* Rolling text helper */
+      function rollLabel(container, nextText) {
+        if (!container) return;
+        var current = container.querySelector('span:last-child');
+        if (current && current.textContent === nextText) return;
+        var next = document.createElement('span');
+        next.textContent = nextText;
+        next.className = 'is-entering';
+        container.appendChild(next);
+        requestAnimationFrame(function () {
+          if (current) current.classList.add('is-leaving');
+          next.classList.remove('is-entering');
+        });
+        setTimeout(function () {
+          if (current && current.parentNode === container) current.remove();
+        }, 280);
+      }
+
+      /* Live Jakarta Clock & Office Status */
+      function updateClock() {
+        var now = new Date();
+        try {
+          var fmt = new Intl.DateTimeFormat('en-GB', {
+            timeZone: 'Asia/Jakarta',
+            weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false
+          });
+          var map = {};
+          fmt.formatToParts(now).forEach(function (p) { map[p.type] = p.value; });
+          var hour = parseInt(map.hour, 10) % 24;
+          var min = parseInt(map.minute, 10);
+          var totalMin = hour * 60 + min;
+          var hhmm = String(hour).padStart(2, '0') + ':' + String(min).padStart(2, '0');
+          var dateStr = new Intl.DateTimeFormat('id-ID', {
+            timeZone: 'Asia/Jakarta',
+            weekday: 'long', day: 'numeric', month: 'short', year: 'numeric'
+          }).format(now);
+          el('hero-clock').textContent = dateStr + ' · ' + hhmm + ' WIB';
+
+          var wd = (map.weekday || '').toLowerCase();
+          var isWeekday = wd !== 'sat' && wd !== 'sun';
+          var isOpen = isWeekday && totalMin >= 450 && totalMin <= 960;
+          var pill = el('office-status-pill');
+          if (isOpen) {
+            pill.className = 'cat-pill is-administrasi';
+            pill.textContent = 'Buka sekarang · s.d. 16:00 WIB';
+          } else {
+            pill.className = 'cat-pill is-ujian';
+            pill.textContent = isWeekday ? 'Tutup · Buka 07:30 WIB' : 'Tutup · Buka Senin 07:30 WIB';
+          }
+        } catch (e) {}
+      }
+      updateClock();
+      setInterval(updateClock, 15000);
+
+      /* Scroll progress & Nav indicator */
+      function updateScrollProgress() {
+        var docH = document.documentElement.scrollHeight - window.innerHeight;
+        var pct = docH > 0 ? Math.max(0, Math.min(1, window.scrollY / docH)) : 0;
+        el('scroll-progress').style.transform = 'scaleX(' + pct + ')';
+      }
+      window.addEventListener('scroll', updateScrollProgress, { passive: true });
+      updateScrollProgress();
+
+      function moveNavIndicator(activeKey) {
+        var activeLink = document.querySelector('.nav-link[data-nav="' + activeKey + '"]');
+        var ind = el('nav-indicator');
+        if (!activeLink || !ind) return;
+        ind.style.width = activeLink.offsetWidth + 'px';
+        ind.style.transform = 'translateX(' + activeLink.offsetLeft + 'px)';
+        document.querySelectorAll('.nav-link').forEach(function (a) {
+          a.classList.toggle('is-active', a.dataset.nav === activeKey);
+        });
+        document.querySelectorAll('[data-nav-mobile]').forEach(function (a) {
+          a.classList.toggle('is-active', a.dataset.navMobile === activeKey);
+        });
+      }
+      window.addEventListener('resize', function () {
+        var cur = document.querySelector('.nav-link.is-active');
+        if (cur) moveNavIndicator(cur.dataset.nav);
+      });
+      requestAnimationFrame(function () { moveNavIndicator('beranda'); });
+
+      /* IntersectionObserver scroll-spy */
+      if ('IntersectionObserver' in window) {
+        var spy = new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) moveNavIndicator(entry.target.id);
+          });
+        }, { rootMargin: '-35% 0px -55% 0px' });
+        ['beranda', 'pengumuman', 'panduan', 'kontak'].forEach(function (id) {
+          var sec = el(id);
+          if (sec) spy.observe(sec);
+        });
+      }
+
+      /* Mobile nav drawer */
+      var mobBtn = el('mobile-menu-btn');
+      var mobDrawer = el('mobile-drawer');
+      mobBtn.addEventListener('click', function () {
+        var open = mobDrawer.hidden;
+        mobDrawer.hidden = !open;
+        mobBtn.setAttribute('aria-expanded', String(open));
+      });
+      document.querySelectorAll('[data-nav-mobile]').forEach(function (a) {
+        a.addEventListener('click', function () {
+          mobDrawer.hidden = true;
+          mobBtn.setAttribute('aria-expanded', 'false');
+        });
+      });
+
+      /* Category helper */
+      function catClass(cat) {
+        if (cat === 'Ujian') return 'ujian';
+        if (cat === 'Administrasi') return 'administrasi';
+        return 'akademik';
+      }
+
+      /* Hero Timeline SVG */
+      function dateToX(dateStr) {
+        var d = new Date(dateStr + 'T00:00:00Z').getTime();
+        var start = new Date('2026-12-01T00:00:00Z').getTime();
+        var end = new Date('2027-02-28T00:00:00Z').getTime();
+        var pct = Math.max(0, Math.min(1, (d - start) / (end - start)));
+        return 14 + pct * 432;
+      }
+
+      function renderTimeline() {
+        var svg = el('timeline-svg');
+        var todayX = dateToX('2027-01-02');
+        var active = ANNOUNCEMENTS.find(function (a) { return a.id === state.activeMilestoneId; }) || ANNOUNCEMENTS[2];
+        el('tl-readout').textContent = active.shortDate + ' · ' + active.title;
+
+        var desX = dateToX('2026-12-01');
+        var janX = dateToX('2027-01-01');
+        var febX = dateToX('2027-02-01');
+
+        var dots = ANNOUNCEMENTS.map(function (a) {
+          var cx = dateToX(a.date).toFixed(1);
+          var isAct = a.id === state.activeMilestoneId;
+          var color = a.category === 'Ujian' ? 'var(--cat-ujian)' : (a.category === 'Administrasi' ? 'var(--cat-admin)' : 'var(--cat-akademik)');
+          return (
+            (isAct ? '<circle cx="' + cx + '" cy="20" r="9" fill="none" stroke="' + color + '" stroke-width="1.5" opacity="0.35" />' : '') +
+            '<circle class="tl-dot" cx="' + cx + '" cy="20" r="' + (isAct ? '4.8' : '3.6') + '" fill="' + color + '" data-tl-id="' + a.id + '">' +
+            '<title>' + esc(a.shortDate + ' · ' + a.title) + '</title></circle>'
+          );
+        }).join('');
+
+        svg.innerHTML =
+          '<line x1="14" y1="20" x2="446" y2="20" stroke="var(--border)" stroke-width="2" stroke-linecap="round" />' +
+          '<line x1="14" y1="20" x2="' + todayX.toFixed(1) + '" y2="20" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" />' +
+          '<line x1="' + desX.toFixed(1) + '" y1="14" x2="' + desX.toFixed(1) + '" y2="26" stroke="var(--border)" stroke-width="1" />' +
+          '<line x1="' + janX.toFixed(1) + '" y1="14" x2="' + janX.toFixed(1) + '" y2="26" stroke="var(--border)" stroke-width="1" />' +
+          '<line x1="' + febX.toFixed(1) + '" y1="14" x2="' + febX.toFixed(1) + '" y2="26" stroke="var(--border)" stroke-width="1" />' +
+          '<text x="' + desX.toFixed(1) + '" y="46" font-size="10.5" font-family="var(--font-mono)" fill="var(--text-3)">Des 2026</text>' +
+          '<text x="' + janX.toFixed(1) + '" y="46" font-size="10.5" font-family="var(--font-mono)" fill="var(--text-3)">Jan 2027</text>' +
+          '<text x="' + (febX - 4).toFixed(1) + '" y="46" font-size="10.5" font-family="var(--font-mono)" fill="var(--text-3)">Feb 2027</text>' +
+          dots;
+
+        svg.querySelectorAll('[data-tl-id]').forEach(function (dot) {
+          dot.addEventListener('click', function () {
+            state.activeMilestoneId = dot.getAttribute('data-tl-id');
+            renderTimeline();
+            renderQuickList();
+          });
+          dot.addEventListener('dblclick', function () {
+            openDrawer(dot.getAttribute('data-tl-id'));
+          });
+        });
+      }
+
+      el('tl-readout').addEventListener('click', function () {
+        openDrawer(state.activeMilestoneId);
+      });
+
+      function svcIcon(name) {
+        if (name === 'layers') return '<svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 4.5-9 4.5-9-4.5L12 3Z"/><path d="M3 12l9 4.5 9-4.5"/><path d="M3 16.5L12 21l9-4.5"/></svg>';
+        if (name === 'calendar-check') return '<svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="M9 16l2 2 4-4"/></svg>';
+        if (name === 'book') return '<svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>';
+        return '<svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/></svg>';
+      }
+
+      function renderQuickList() {
+        var list = el('quick-list');
+        if (state.qiMode === 'agenda') {
+          list.innerHTML = QUICK_AGENDA_IDS.map(function (id) {
+            var a = ANNOUNCEMENTS.find(function (x) { return x.id === id; });
+            var isAct = state.activeMilestoneId === id;
+            return '<button type="button" class="quick-row' + (isAct ? ' is-active' : '') + '" data-quick-id="' + id + '">' +
+              '<span class="quick-left">' + svcIcon('calendar-check') + '<span>' + esc(a.title) + '</span></span>' +
+              '<span class="quick-right">' + esc(a.shortDate) + '</span>' +
+            '</button>';
+          }).join('');
+          list.querySelectorAll('[data-quick-id]').forEach(function (row) {
+            var id = row.getAttribute('data-quick-id');
+            row.addEventListener('mouseenter', function () {
+              state.activeMilestoneId = id;
+              renderTimeline();
+              list.querySelectorAll('.quick-row').forEach(function (r) { r.classList.toggle('is-active', r === row); });
+            });
+            row.addEventListener('click', function () {
+              state.activeMilestoneId = id;
+              renderTimeline();
+              openDrawer(id);
+            });
+          });
+          rollLabel(el('hc-footer-roll'), 'Portal SIAKAD · 08:00–16:00 WIB');
+        } else {
+          list.innerHTML = QUICK_SERVICES.map(function (s) {
+            return '<a href="' + s.href + '" class="quick-row"' + (s.login ? ' data-login-link' : '') + '>' +
+              '<span class="quick-left">' + svcIcon(s.icon) + '<span>' + esc(s.title) + '</span></span>' +
+              '<span class="quick-right">→</span>' +
+            '</a>';
+          }).join('');
+          rollLabel(el('hc-footer-roll'), 'Satu akun untuk SIAKAD & Presensi');
+        }
+      }
+
+      document.querySelectorAll('[data-qi-mode]').forEach(function (btn, idx) {
+        btn.addEventListener('click', function () {
+          state.qiMode = btn.getAttribute('data-qi-mode');
+          el('qi-thumb').style.transform = 'translateX(' + (idx * 100) + '%)';
+          document.querySelectorAll('[data-qi-mode]').forEach(function (b) {
+            b.classList.toggle('is-active', b === btn);
+            b.setAttribute('aria-selected', String(b === btn));
+          });
+          renderQuickList();
+        });
+      });
+
+      /* Calendar */
+      function renderCalendar() {
+        var m = MONTHS[state.monthIdx];
+        rollLabel(el('cal-month-roll'), m.label);
+        el('cal-prev').disabled = state.monthIdx === 0;
+        el('cal-next').disabled = state.monthIdx === MONTHS.length - 1;
+
+        var monthItems = ANNOUNCEMENTS.filter(function (a) { return a.monthKey === m.key; });
+        el('cal-month-count').textContent = monthItems.length + ' item';
+        el('section-ann-meta').textContent = ANNOUNCEMENTS.length + ' pengumuman · ' + m.label.replace('Desember', 'Des').replace('Januari', 'Jan').replace('Februari', 'Feb');
+
+        var cells = '';
+        for (var i = 0; i < m.startOffset; i++) {
+          var prevD = (m.key === '2027-01' ? 28 + i : 30 + i);
+          cells += '<div class="cal-day is-outside" aria-hidden="true">' + prevD + '</div>';
+        }
+        for (var d = 1; d <= m.days; d++) {
+          var ds = m.key + '-' + String(d).padStart(2, '0');
+          var dayItems = ANNOUNCEMENTS.filter(function (a) { return a.date === ds; });
+          var isToday = ds === '2027-01-02';
+          var isSel = state.selectedDate === ds;
+          var dots = dayItems.slice(0, 3).map(function (it) {
+            return '<span class="cat-dot cat-' + catClass(it.category) + '"></span>';
+          }).join('');
+          cells += '<button type="button" class="cal-day' + (isToday ? ' is-today' : '') + (isSel ? ' is-selected' : '') + '" data-cal-date="' + ds + '" aria-label="' + d + ' ' + m.label + '">' +
+            '<span>' + d + '</span><span class="cal-dots">' + dots + '</span></button>';
+        }
+        el('cal-days').innerHTML = cells;
+        el('cal-days').querySelectorAll('[data-cal-date]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var ds = btn.getAttribute('data-cal-date');
+            state.selectedDate = state.selectedDate === ds ? null : ds;
+            renderCalendar();
+            renderAgenda();
+            renderArchive();
+          });
+        });
+      }
+
+      el('cal-prev').addEventListener('click', function () {
+        if (state.monthIdx > 0) { state.monthIdx--; state.selectedDate = null; renderCalendar(); renderAgenda(); }
+      });
+      el('cal-next').addEventListener('click', function () {
+        if (state.monthIdx < MONTHS.length - 1) { state.monthIdx++; state.selectedDate = null; renderCalendar(); renderAgenda(); }
+      });
+      el('cal-today').addEventListener('click', function () {
+        state.monthIdx = 1;
+        state.selectedDate = '2027-01-02';
+        renderCalendar();
+        renderAgenda();
+        renderArchive();
+      });
+
+      /* Agenda */
+      function renderAgenda() {
+        var m = MONTHS[state.monthIdx];
+        var list = el('agenda-list');
+        var dots = el('agenda-snap-dots');
+        var items = state.selectedDate
+          ? ANNOUNCEMENTS.filter(function (a) { return a.date === state.selectedDate; })
+          : ANNOUNCEMENTS.filter(function (a) { return a.monthKey === m.key; });
+
+        el('agenda-title').textContent = state.selectedDate ? 'Agenda ' + state.selectedDate : 'Agenda ' + m.label;
+        el('agenda-count').textContent = items.length + ' agenda';
+        el('agenda-reset-date').hidden = !state.selectedDate;
+        list.classList.toggle('is-carousel', state.agendaView === 'kartu');
+
+        if (!items.length) {
+          list.innerHTML = '<div class="empty-state" style="grid-column:1/-1;"><p>Tidak ada agenda pada tanggal ini.</p><button type="button" id="ag-empty-reset" class="btn btn-secondary btn-sm">Tampilkan semua bulan</button></div>';
+          dots.innerHTML = '';
+          el('ag-empty-reset').addEventListener('click', function () {
+            state.selectedDate = null;
+            renderCalendar();
+            renderAgenda();
+            renderArchive();
+          });
+          return;
+        }
+
+        list.innerHTML = items.map(function (a) {
+          var parts = a.shortDate.split(' ');
+          return '<button type="button" class="agenda-row" data-open-ann="' + a.id + '">' +
+            '<span class="date-stack"><span class="date-num">' + parts[0] + '</span><span class="date-mon">' + parts[1] + '</span></span>' +
+            '<span class="agenda-main">' +
+              '<span class="agenda-title">' + esc(a.title) + '</span>' +
+              '<span class="agenda-meta"><span class="cat-dot cat-' + catClass(a.category) + '"></span><span>' + esc(a.time) + '</span><span>·</span><span>' + esc(a.location) + '</span></span>' +
+            '</span>' +
+            '<svg class="icon icon-sm agenda-chevron" viewBox="0 0 24 24" aria-hidden="true" style="color:var(--text-3);"><path d="M9 18l6-6-6-6"/></svg>' +
+          '</button>';
+        }).join('');
+
+        dots.innerHTML = items.map(function (_, i) {
+          return '<span class="snap-dot' + (i === 0 ? ' is-active' : '') + '"></span>';
+        }).join('');
+
+        list.querySelectorAll('[data-open-ann]').forEach(function (btn) {
+          btn.addEventListener('click', function () { openDrawer(btn.getAttribute('data-open-ann')); });
+        });
+      }
+
+      el('agenda-list').addEventListener('scroll', function () {
+        if (state.agendaView !== 'kartu') return;
+        var list = el('agenda-list');
+        var idx = Math.round(list.scrollLeft / Math.max(1, list.offsetWidth * 0.82));
+        el('agenda-snap-dots').querySelectorAll('.snap-dot').forEach(function (d, i) {
+          d.classList.toggle('is-active', i === idx);
+        });
+      }, { passive: true });
+
+      el('agenda-reset-date').addEventListener('click', function () {
+        state.selectedDate = null;
+        renderCalendar();
+        renderAgenda();
+        renderArchive();
+      });
+
+      document.querySelectorAll('[data-ag-view]').forEach(function (btn, idx) {
+        btn.addEventListener('click', function () {
+          state.agendaView = btn.getAttribute('data-ag-view');
+          el('ag-view-thumb').style.transform = 'translateX(' + (idx * 100) + '%)';
+          document.querySelectorAll('[data-ag-view]').forEach(function (b) { b.classList.toggle('is-active', b === btn); });
+          renderAgenda();
+        });
+      });
+
+      /* Archive */
+      function renderArchive() {
+        var q = state.search.trim().toLowerCase();
+        var filtered = ANNOUNCEMENTS.filter(function (a) {
+          if (state.selectedDate && a.date !== state.selectedDate) return false;
+          if (state.category !== 'Semua' && a.category !== state.category) return false;
+          if (q && (a.title + ' ' + a.summary + ' ' + a.audience).toLowerCase().indexOf(q) === -1) return false;
+          return true;
+        });
+
+        var hasFilter = !!(state.selectedDate || state.category !== 'Semua' || q);
+        el('filter-banner').hidden = !hasFilter;
+        if (hasFilter) {
+          el('filter-banner-text').textContent = 'Menampilkan ' + filtered.length + ' pengumuman' + (state.selectedDate ? ' untuk ' + state.selectedDate : '');
+        }
+
+        var list = el('archive-list');
+        if (!filtered.length) {
+          list.innerHTML = '<div class="empty-state"><p>Tidak ada pengumuman yang sesuai dengan pencarian Anda.</p><button type="button" id="arch-empty-reset" class="btn btn-secondary btn-sm">Reset pencarian</button></div>';
+          el('arch-empty-reset').addEventListener('click', resetAllFilters);
+          return;
+        }
+
+        list.innerHTML = filtered.map(function (a) {
+          var cc = catClass(a.category);
+          return '<button type="button" class="archive-row" data-open-ann="' + a.id + '">' +
+            '<span class="arch-date">' + esc(a.shortDate + ' ' + a.date.slice(0, 4)) + '</span>' +
+            '<span class="arch-cat-wrap"><span class="cat-pill is-' + cc + '"><span class="cat-dot cat-' + cc + '"></span>' + esc(a.category) + '</span></span>' +
+            '<span class="arch-main"><span class="arch-title">' + esc(a.title) + '</span><span class="arch-sum">' + esc(a.summary) + '</span></span>' +
+            '<span class="arch-issuer">' + esc(a.audience) + '</span>' +
+            '<svg class="icon icon-sm arch-chevron" viewBox="0 0 24 24" aria-hidden="true" style="color:var(--text-3);"><path d="M9 18l6-6-6-6"/></svg>' +
+          '</button>';
+        }).join('');
+
+        list.querySelectorAll('[data-open-ann]').forEach(function (btn) {
+          btn.addEventListener('click', function () { openDrawer(btn.getAttribute('data-open-ann')); });
+        });
+      }
+
+      function resetAllFilters() {
+        state.selectedDate = null;
+        state.category = 'Semua';
+        state.search = '';
+        el('archive-search').value = '';
+        el('archive-clear').hidden = true;
+        el('cat-thumb').style.transform = 'translateX(0%)';
+        document.querySelectorAll('[data-cat-filter]').forEach(function (b, i) { b.classList.toggle('is-active', i === 0); });
+        renderCalendar();
+        renderAgenda();
+        renderArchive();
+      }
+      el('filter-reset-all').addEventListener('click', resetAllFilters);
+
+      document.querySelectorAll('[data-cat-filter]').forEach(function (btn, idx) {
+        btn.addEventListener('click', function () {
+          state.category = btn.getAttribute('data-cat-filter');
+          el('cat-thumb').style.transform = 'translateX(' + (idx * 100) + '%)';
+          document.querySelectorAll('[data-cat-filter]').forEach(function (b) { b.classList.toggle('is-active', b === btn); });
+          renderArchive();
+        });
+      });
+
+      el('archive-search').addEventListener('input', function (e) {
+        state.search = e.target.value;
+        el('archive-clear').hidden = !state.search;
+        renderArchive();
+      });
+      el('archive-clear').addEventListener('click', function () {
+        state.search = '';
+        el('archive-search').value = '';
+        el('archive-clear').hidden = true;
+        renderArchive();
+      });
+
+      /* Slide-over Reading Drawer */
+      var lastFocus = null;
+      function openDrawer(id) {
+        var a = ANNOUNCEMENTS.find(function (x) { return x.id === id; });
+        if (!a) return;
+        state.activeDrawerId = a.id;
+        lastFocus = document.activeElement;
+
+        var cc = catClass(a.category);
+        var pill = el('drawer-cat-pill');
+        pill.className = 'cat-pill is-' + cc;
+        pill.innerHTML = '<span class="cat-dot cat-' + cc + '"></span>' + esc(a.category);
+        el('drawer-meta').textContent = a.date + ' · ' + a.time + ' · ' + a.location;
+        el('drawer-title').textContent = a.title;
+        el('drawer-prose').innerHTML = a.body.map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('');
+        el('drawer-info').innerHTML = '<div><strong>Sasaran:</strong> ' + esc(a.audience) + '</div><div><strong>Lampiran:</strong> <span class="mono">' + esc(a.attachment) + '</span></div>';
+        el('drawer-dl-label').textContent = 'Unduh lampiran';
+        el('drawer-backdrop').hidden = false;
+        el('drawer-close').focus();
+      }
+      function closeDrawer() {
+        el('drawer-backdrop').hidden = true;
+        if (lastFocus && lastFocus.focus) lastFocus.focus();
+      }
+      el('drawer-close').addEventListener('click', closeDrawer);
+      el('drawer-backdrop').addEventListener('click', function (e) { if (e.target === el('drawer-backdrop')) closeDrawer(); });
+      el('drawer-download').addEventListener('click', function () {
+        el('drawer-dl-label').textContent = 'Tersimulasi ✓';
+        toast('Pratinjau unduhan lampiran (simulasi lokal).');
+        setTimeout(function () { el('drawer-dl-label').textContent = 'Unduh lampiran'; }, 1800);
+      });
+      el('drawer-copy').addEventListener('click', function () {
+        copyText(window.location.href.split('#')[0] + '#pengumuman-' + state.activeDrawerId, 'Tautan pengumuman disalin.');
+      });
+
+      /* Guides Accordion */
+      function renderGuides() {
+        var items = GUIDES[state.guideRole] || [];
+        el('guide-accordion').innerHTML = items.map(function (it, i) {
+          var key = state.guideRole + '-' + i;
+          var open = state.openFaqKey === key;
+          return '<div class="faq-item' + (open ? ' is-open' : '') + '">' +
+            '<button type="button" class="faq-btn" data-faq-key="' + key + '" aria-expanded="' + open + '">' +
+              '<span>' + esc(it.q) + '</span>' +
+              '<svg class="icon icon-sm faq-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>' +
+            '</button>' +
+            '<div class="faq-collapse"><div class="faq-inner"><p class="faq-body">' + esc(it.a) + '</p></div></div>' +
+          '</div>';
+        }).join('');
+        el('guide-accordion').querySelectorAll('[data-faq-key]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var k = btn.getAttribute('data-faq-key');
+            state.openFaqKey = state.openFaqKey === k ? null : k;
+            renderGuides();
+          });
+        });
+      }
+
+      document.querySelectorAll('[data-guide-role]').forEach(function (btn, idx) {
+        btn.addEventListener('click', function () {
+          state.guideRole = btn.getAttribute('data-guide-role');
+          state.openFaqKey = state.guideRole + '-0';
+          el('role-thumb').style.transform = 'translateX(' + (idx * 100) + '%)';
+          document.querySelectorAll('[data-guide-role]').forEach(function (b) { b.classList.toggle('is-active', b === btn); });
+          renderGuides();
+        });
+      });
+
+      /* Contact Form */
+      el('copy-email-btn').addEventListener('click', function () {
+        copyText('siakad@smktutwurihandayani.sch.id', 'Alamat email operator disalin.');
+      });
+      el('contact-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var name = el('c-name').value.trim();
+        var email = el('c-email').value.trim();
+        var msg = el('c-msg').value.trim();
+        var ok = true;
+
+        el('err-c-name').textContent = name.length < 2 ? 'Mohon isi nama lengkap Anda.' : '';
+        if (name.length < 2) ok = false;
+        el('err-c-email').textContent = email.indexOf('@') === -1 ? 'Masukkan alamat email yang valid.' : '';
+        if (email.indexOf('@') === -1) ok = false;
+        el('err-c-msg').textContent = msg.length < 8 ? 'Mohon tuliskan pesan minimal 8 karakter.' : '';
+        if (msg.length < 8) ok = false;
+
+        if (!ok) return;
+
+        var code = 'SKD-2027-' + String(Math.floor(1000 + Math.random() * 9000));
+        el('ticket-code').textContent = code;
+        el('contact-form').hidden = true;
+        el('ticket-box').hidden = false;
+        toast('Pesan terkirim dengan kode tiket ' + code);
+      });
+      el('copy-ticket-btn').addEventListener('click', function () {
+        copyText(el('ticket-code').textContent, 'Kode tiket disalin.');
+      });
+      el('new-ticket-btn').addEventListener('click', function () {
+        el('contact-form').reset();
+        el('contact-form').hidden = false;
+        el('ticket-box').hidden = true;
+      });
+
+      /* Command Palette */
+      function buildCmdItems(q) {
+        var ql = q.trim().toLowerCase();
+        var out = [];
+        [
+          { group: 'Navigasi', title: 'Beranda', sub: 'Halaman utama', run: function () { location.hash = '#beranda'; } },
+          { group: 'Navigasi', title: 'Pengumuman & agenda', sub: 'Kalender & arsip', run: function () { location.hash = '#pengumuman'; } },
+          { group: 'Navigasi', title: 'Panduan layanan', sub: 'FAQ per peran', run: function () { location.hash = '#panduan'; } },
+          { group: 'Navigasi', title: 'Kontak operator', sub: 'Lokasi & formulir', run: function () { location.hash = '#kontak'; } },
+          { group: 'Layanan', title: 'Masuk SIAKAD', sub: 'login.html?service=siakad', run: function () {
+            if (isPreviewSandbox()) toast('Membuka login.html?service=siakad (file terpisah).');
+            else window.location.href = 'login.html?service=siakad';
+          }},
+          { group: 'Layanan', title: 'Masuk Presensi', sub: 'login.html?service=presensi', run: function () {
+            if (isPreviewSandbox()) toast('Membuka login.html?service=presensi (file terpisah).');
+            else window.location.href = 'login.html?service=presensi';
+          }}
+        ].forEach(function (item) {
+          if (!ql || (item.title + ' ' + item.sub).toLowerCase().indexOf(ql) !== -1) out.push(item);
+        });
+
+        ANNOUNCEMENTS.forEach(function (a) {
+          if (!ql || (a.title + ' ' + a.category + ' ' + a.summary).toLowerCase().indexOf(ql) !== -1) {
+            out.push({ group: 'Pengumuman', title: a.title, sub: a.shortDate, run: function () { openDrawer(a.id); } });
+          }
+        });
+
+        ['siswa', 'guru', 'wali', 'admin'].forEach(function (role, rIdx) {
+          (GUIDES[role] || []).forEach(function (g, gIdx) {
+            if (!ql || g.q.toLowerCase().indexOf(ql) !== -1) {
+              out.push({ group: 'Panduan', title: g.q, sub: role, run: function () {
+                state.guideRole = role;
+                state.openFaqKey = role + '-' + gIdx;
+                el('role-thumb').style.transform = 'translateX(' + (rIdx * 100) + '%)';
+                document.querySelectorAll('[data-guide-role]').forEach(function (b, i) { b.classList.toggle('is-active', i === rIdx); });
+                renderGuides();
+                location.hash = '#panduan';
+              }});
+            }
+          });
+        });
+
+        return out.slice(0, 14);
+      }
+
+      function renderCmd() {
+        var items = buildCmdItems(el('cmd-input').value);
+        state.cmdItems = items;
+        if (state.cmdIdx >= items.length) state.cmdIdx = 0;
+        var lastGroup = '';
+        el('cmd-list').innerHTML = items.length ? items.map(function (it, idx) {
+          var gHead = it.group !== lastGroup ? '<div class="cmd-group">' + it.group + '</div>' : '';
+          lastGroup = it.group;
+          return gHead + '<button type="button" class="cmd-item' + (idx === state.cmdIdx ? ' is-selected' : '') + '" data-cmd-idx="' + idx + '">' +
+            '<span>' + esc(it.title) + '</span><span class="cmd-sub">' + esc(it.sub) + '</span></button>';
+        }).join('') : '<div class="empty-state" style="padding:24px;">Tidak ada hasil ditemukan.</div>';
+
+        el('cmd-list').querySelectorAll('[data-cmd-idx]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var it = state.cmdItems[parseInt(btn.getAttribute('data-cmd-idx'), 10)];
+            closeCmd();
+            if (it && it.run) it.run();
+          });
+        });
+      }
+
+      function openCmd() {
+        el('cmd-backdrop').hidden = false;
+        el('cmd-input').value = '';
+        state.cmdIdx = 0;
+        renderCmd();
+        el('cmd-input').focus();
+      }
+      function closeCmd() { el('cmd-backdrop').hidden = true; }
+
+      el('cmd-open-btn').addEventListener('click', openCmd);
+      el('cmd-close').addEventListener('click', closeCmd);
+      el('cmd-backdrop').addEventListener('click', function (e) { if (e.target === el('cmd-backdrop')) closeCmd(); });
+      el('cmd-input').addEventListener('input', function () { state.cmdIdx = 0; renderCmd(); });
+
+      document.addEventListener('keydown', function (e) {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+          e.preventDefault();
+          if (el('cmd-backdrop').hidden) openCmd(); else closeCmd();
+          return;
+        }
+        if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA' && el('cmd-backdrop').hidden) {
+          e.preventDefault();
+          el('archive-search').focus();
+          return;
+        }
+        if (e.key === 'Escape') {
+          if (!el('cmd-backdrop').hidden) closeCmd();
+          if (!el('drawer-backdrop').hidden) closeDrawer();
+          if (!mobDrawer.hidden) { mobDrawer.hidden = true; mobBtn.setAttribute('aria-expanded', 'false'); }
+        }
+        if (!el('cmd-backdrop').hidden) {
+          if (e.key === 'ArrowDown') { e.preventDefault(); state.cmdIdx = Math.min(state.cmdItems.length - 1, state.cmdIdx + 1); renderCmd(); }
+          if (e.key === 'ArrowUp') { e.preventDefault(); state.cmdIdx = Math.max(0, state.cmdIdx - 1); renderCmd(); }
+          if (e.key === 'Enter' && state.cmdItems[state.cmdIdx]) {
+            e.preventDefault();
+            var it = state.cmdItems[state.cmdIdx];
+            closeCmd();
+            it.run();
+          }
+        }
+      });
+
+      /* Init */
+      renderTimeline();
+      renderQuickList();
+      renderCalendar();
+      renderAgenda();
+      renderArchive();
+      renderGuides();
+    })();
+  </script>
+</body>
+</html>
