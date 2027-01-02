@@ -48,7 +48,7 @@ export const ENTITY_CONFIG = {
       { name: 'birthDate', label: 'Tanggal lahir', type: 'date' },
       { name: 'address', label: 'Alamat', type: 'textarea' },
       { name: 'email', label: 'Email', type: 'email' },
-      { name: 'noWaOrtu', label: 'WhatsApp orang tua', type: 'tel' },
+      { name: 'noWaOrtu', label: 'WhatsApp orang tua', type: 'tel', placeholder: '08xxxxxxxxxx atau +628xxxxxxxxxx' },
       { name: 'classId', label: 'Kelas', type: 'select', source: 'classes', required: true },
       { name: 'enrollmentYear', label: 'Tahun masuk' },
       { name: 'isActive', label: 'Status aktif', type: 'checkbox', defaultValue: true }
