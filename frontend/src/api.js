@@ -190,6 +190,7 @@ export const api = {
     return apiCall('auth.loginProof', { challengeId: challenge.challengeId, proof });
   },
   me: (token) => apiCall('auth.me', {}, token),
+  issuePresensiSsoTicket: (token) => apiCall('auth.presensi.sso.issue', {}, token),
   logout: (token) => apiCall('auth.logout', {}, token),
   changePassword: async (currentPassword, newPassword, token) => {
     const challenge = await apiCall('auth.changePassword.challenge', {}, token);

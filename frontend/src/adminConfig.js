@@ -38,7 +38,7 @@ export const ENTITY_CONFIG = {
   },
   Siswa: {
     title: 'Data siswa', description: 'Kelola identitas dan penempatan siswa pada kelas.', key: 'studentId',
-    columns: ['nis', 'fullName', 'gender', 'classId', 'enrollmentYear', 'isActive'],
+    columns: ['nis', 'fullName', 'gender', 'email', 'noWaOrtu', 'classId', 'enrollmentYear', 'isActive'],
     fields: [
       { name: 'nis', label: 'NIS', required: true },
       { name: 'nisn', label: 'NISN' },
@@ -47,6 +47,8 @@ export const ENTITY_CONFIG = {
       { name: 'birthPlace', label: 'Tempat lahir' },
       { name: 'birthDate', label: 'Tanggal lahir', type: 'date' },
       { name: 'address', label: 'Alamat', type: 'textarea' },
+      { name: 'email', label: 'Email', type: 'email' },
+      { name: 'noWaOrtu', label: 'WhatsApp orang tua', type: 'tel', placeholder: '08xxxxxxxxxx atau +628xxxxxxxxxx' },
       { name: 'classId', label: 'Kelas', type: 'select', source: 'classes', required: true },
       { name: 'enrollmentYear', label: 'Tahun masuk' },
       { name: 'isActive', label: 'Status aktif', type: 'checkbox', defaultValue: true }
