@@ -27,7 +27,7 @@ const SCHEMAS = Object.freeze({
   Users: ['userId', 'username', 'fullName', 'roles', 'passwordSalt', 'passwordHash', 'passwordAlgorithm', 'isActive', 'mustChangePassword', 'createdAt', 'updatedAt', 'gender', 'jurusanIds'],
   Jurusan: ['jurusanId', 'code', 'name', 'isActive', 'createdAt', 'updatedAt'],
   Kelas: ['classId', 'className', 'jurusanId', 'tingkat', 'academicYear', 'homeroomTeacherId', 'isActive', 'createdAt', 'updatedAt'],
-  Siswa: ['studentId', 'nis', 'nisn', 'fullName', 'gender', 'birthPlace', 'birthDate', 'address', 'email', 'noWaOrtu', 'classId', 'enrollmentYear', 'isActive', 'createdAt', 'updatedAt'],
+  Siswa: ['studentId', 'nis', 'nisn', 'fullName', 'gender', 'birthPlace', 'birthDate', 'address', 'classId', 'enrollmentYear', 'isActive', 'createdAt', 'updatedAt', 'email', 'noWaOrtu'],
   Mapel: ['subjectId', 'code', 'subjectName', 'subjectGroup', 'jurusanId', 'formativeWeight', 'summativeWeight', 'isActive', 'createdAt', 'updatedAt', 'subjectType', 'kkm'],
   Pengampu: ['assignmentId', 'teacherId', 'subjectId', 'classId', 'academicYear', 'semester', 'createdAt', 'createdBy'],
   Nilai: ['gradeId', 'studentId', 'subjectId', 'classId', 'teacherId', 'academicYear', 'semester', 'formativeScores', 'summativeScores', 'formativeAverage', 'summativeAverage', 'finalScore', 'achievementDescription', 'descriptionSource', 'status', 'finalizedAt', 'finalizedBy', 'createdAt', 'updatedAt', 'updatedBy'],
