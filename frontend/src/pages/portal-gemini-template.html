@@ -1,0 +1,444 @@
+
+  
+  <header class="site-header">
+    <div id="scroll-progress" class="scroll-progress" aria-hidden="true"></div>
+    <div class="container header-inner">
+      <a href="#beranda" class="brand" aria-label="SIAKAD SMK Tutwuri Handayani Cimahi">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3l8 3.6v6.2c0 4.4-3.3 7.6-8 9.2-4.7-1.6-8-4.8-8-9.2V6.6L12 3Z" />
+            <path d="M8.5 13.5c1.2-.8 2.4-.8 3.5 0 1.1-.8 2.3-.8 3.5 0" />
+          </svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-wordmark">SIAKAD</span>
+          <span class="brand-sub">SMK Tutwuri Handayani</span>
+        </span>
+      </a>
+
+      <nav class="nav-center" aria-label="Navigasi utama">
+        <a href="#beranda" class="nav-link is-active" data-nav="beranda">Beranda</a>
+        <a href="#pengumuman" class="nav-link" data-nav="pengumuman">Pengumuman</a>
+        <a href="#panduan" class="nav-link" data-nav="panduan">Panduan</a>
+        <a href="#kontak" class="nav-link" data-nav="kontak">Kontak</a>
+        <span id="nav-indicator" class="nav-indicator" aria-hidden="true"></span>
+      </nav>
+
+      <div class="header-right">
+        <button type="button" id="cmd-open-btn" class="search-pill" aria-label="Cari di portal (Ctrl K)">
+          <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+          <span>Cari...</span>
+          <span class="kbd">Ctrl K</span>
+        </button>
+
+        <button type="button" class="icon-btn theme-btn" data-theme-toggle aria-label="Ganti mode terang atau gelap">
+          <svg class="icon icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></svg>
+          <svg class="icon icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" /></svg>
+        </button>
+
+        <a href="/login" class="btn btn-primary btn-sm header-login-btn" data-login-link>Masuk</a>
+
+        <button type="button" id="mobile-menu-btn" class="icon-btn mobile-menu-btn" aria-label="Buka menu navigasi" aria-expanded="false">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  
+  <div id="mobile-drawer" class="mobile-drawer" hidden>
+    <div class="mobile-nav-list">
+      <a href="#beranda" class="mobile-nav-link is-active" data-nav-mobile="beranda">Beranda</a>
+      <a href="#pengumuman" class="mobile-nav-link" data-nav-mobile="pengumuman">Pengumuman</a>
+      <a href="#panduan" class="mobile-nav-link" data-nav-mobile="panduan">Panduan</a>
+      <a href="#kontak" class="mobile-nav-link" data-nav-mobile="kontak">Kontak</a>
+    </div>
+    <a href="/login" class="btn btn-primary" style="width:100%;" data-login-link>Masuk SIAKAD</a>
+  </div>
+
+  <main>
+    
+    <section id="beranda" class="hero">
+      <div class="container hero-grid">
+        <div>
+          <div class="status-line">
+            <span class="live-dot" aria-hidden="true"></span>
+            <span id="hero-clock">Sabtu, 2 Jan 2027 · 15:28 WIB</span>
+          </div>
+          <h1 class="hero-title">Portal akademik dan informasi resmi SMK Tutwuri Handayani</h1>
+          <p class="hero-desc">
+            Akses pengumuman resmi, jadwal akademik semester, panduan layanan, serta pintu masuk terpadu SIAKAD dan Presensi harian melalui satu akun sekolah.
+          </p>
+          <div class="hero-actions">
+            <a href="/login" class="btn btn-primary" data-login-link>Masuk SIAKAD</a>
+            <a href="#pengumuman" class="btn btn-secondary">Lihat pengumuman</a>
+          </div>
+        </div>
+
+        
+        <div class="card hero-card" aria-label="Linimasa semester dan indeks cepat">
+          <div class="hc-top">
+            <div class="hc-head-row">
+              <span class="hc-label">Linimasa semester</span>
+              <button type="button" id="tl-readout" class="hc-readout" title="Klik untuk membaca pengumuman">02 Jan · Verifikasi akun SIAKAD</button>
+            </div>
+            <svg id="timeline-svg" class="timeline-svg" viewBox="0 0 460 54" role="img" aria-label="Sumbu linimasa semester Desember 2026 hingga Februari 2027"></svg>
+          </div>
+
+          <div class="hc-divider"></div>
+
+          <div class="hc-mid-head">
+            <span class="hc-label" style="font-weight:600;color:var(--text);">Indeks cepat</span>
+            <div class="seg seg-2" role="tablist" aria-label="Mode indeks cepat">
+              <div id="qi-thumb" class="seg-thumb"></div>
+              <button type="button" class="seg-btn is-active" role="tab" aria-selected="true" data-qi-mode="agenda">Agenda dekat</button>
+              <button type="button" class="seg-btn" role="tab" aria-selected="false" data-qi-mode="layanan">Layanan</button>
+            </div>
+          </div>
+
+          <div id="quick-list" class="quick-list"></div>
+
+          <div class="hc-footer">
+            <span id="hc-footer-roll" class="roll-mask"><span>Portal SIAKAD · 08:00–16:00 WIB</span></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    
+    <section id="pengumuman" class="section">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">Pengumuman &amp; agenda</h2>
+            <p class="section-sub">Jadwal resmi dan arsip pengumuman sekolah</p>
+          </div>
+          <span id="section-ann-meta" class="section-meta">10 pengumuman · Jan 2027</span>
+        </div>
+
+        <div class="agenda-grid">
+          
+          <div id="card-calendar" class="card card-cal">
+            <div class="card-head">
+              <div class="cal-nav">
+                <button type="button" id="cal-prev" class="cal-btn" aria-label="Bulan sebelumnya">
+                  <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
+                </button>
+                <span id="cal-month-roll" class="roll-mask" style="font-size:14px;font-weight:600;min-width:122px;text-align:center;"><span>Januari 2027</span></span>
+                <button type="button" id="cal-next" class="cal-btn" aria-label="Bulan berikutnya">
+                  <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6" /></svg>
+                </button>
+              </div>
+              <button type="button" id="cal-today" class="btn btn-secondary btn-sm" style="height:30px;padding:0 10px;font-size:12px;">Hari ini</button>
+            </div>
+            <div class="cal-body">
+              <div class="cal-weekdays">
+                <span class="cal-wd">Sn</span><span class="cal-wd">Sl</span><span class="cal-wd">Rb</span>
+                <span class="cal-wd">Km</span><span class="cal-wd">Jm</span><span class="cal-wd">Sb</span><span class="cal-wd">Mg</span>
+              </div>
+              <div id="cal-days" class="cal-days"></div>
+            </div>
+            <div class="cal-legend">
+              <div class="legend-items">
+                <span class="legend-item"><span class="cat-dot cat-akademik"></span>Akademik</span>
+                <span class="legend-item"><span class="cat-dot cat-ujian"></span>Ujian</span>
+                <span class="legend-item"><span class="cat-dot cat-administrasi"></span>Administrasi</span>
+              </div>
+              <span id="cal-month-count" class="mono tnum">6 item</span>
+            </div>
+          </div>
+
+          
+          <div id="card-agenda" class="card" style="overflow:hidden;">
+            <div class="card-head">
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                <h3 id="agenda-title" class="card-title">Agenda Januari 2027</h3>
+                <span id="agenda-count" class="mono tnum" style="font-size:12px;color:var(--text-3);">6 agenda</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:10px;">
+                <button type="button" id="agenda-reset-date" class="link-btn" hidden>Reset tanggal</button>
+                <div class="seg seg-2 agenda-view-toggle" role="tablist" aria-label="Tampilan agenda">
+                  <div id="ag-view-thumb" class="seg-thumb"></div>
+                  <button type="button" class="seg-btn is-active" data-ag-view="kartu">Kartu</button>
+                  <button type="button" class="seg-btn" data-ag-view="daftar">Daftar</button>
+                </div>
+              </div>
+            </div>
+            <div id="agenda-list" class="agenda-list is-carousel"></div>
+            <div id="agenda-snap-dots" class="agenda-carousel-wrap"></div>
+          </div>
+        </div>
+
+        
+        <div id="card-archive" class="card" style="overflow:hidden;">
+          <div class="card-head">
+            <div class="archive-controls">
+              <div class="seg seg-4" role="tablist" aria-label="Filter kategori pengumuman">
+                <div id="cat-thumb" class="seg-thumb"></div>
+                <button type="button" class="seg-btn is-active" data-cat-filter="Semua">Semua</button>
+                <button type="button" class="seg-btn" data-cat-filter="Akademik">Akademik</button>
+                <button type="button" class="seg-btn" data-cat-filter="Ujian">Ujian</button>
+                <button type="button" class="seg-btn" data-cat-filter="Administrasi">Administrasi</button>
+              </div>
+              <div class="archive-search-wrap">
+                <svg class="icon icon-sm icon-search" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+                <input id="archive-search" type="search" class="archive-search" placeholder="Cari pengumuman ( / )" aria-label="Cari pengumuman" />
+                <button type="button" id="archive-clear" class="archive-clear" aria-label="Hapus pencarian" hidden>
+                  <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12" /></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+          <div id="filter-banner" class="filter-banner" hidden>
+            <span id="filter-banner-text"></span>
+            <button type="button" id="filter-reset-all" class="link-btn" style="padding:0;">Reset filter</button>
+          </div>
+          <div id="archive-list"></div>
+        </div>
+      </div>
+    </section>
+
+    
+    <section id="panduan" class="section" style="border-top:1px solid var(--border-subtle);">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">Panduan layanan</h2>
+            <p class="section-sub">Langkah singkat menggunakan SIAKAD dan Presensi sesuai peran Anda</p>
+          </div>
+        </div>
+
+        <div class="steps-strip">
+          <div class="card step-card">
+            <span class="step-icon" aria-hidden="true">
+              <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>
+            </span>
+            <div>
+              <h3 class="step-title">Masuk satu akun</h3>
+              <p class="step-desc">Gunakan NIS, NIP, atau email sekolah resmi Anda pada halaman login SIAKAD.</p>
+            </div>
+          </div>
+          <div class="card step-card">
+            <span class="step-icon" aria-hidden="true">
+              <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" /></svg>
+            </span>
+            <div>
+              <h3 class="step-title">Pilih SIAKAD atau Presensi</h3>
+              <p class="step-desc">Setelah masuk, pilih kartu layanan sesuai kebutuhan harian tanpa login ulang.</p>
+            </div>
+          </div>
+          <div class="card step-card">
+            <span class="step-icon" aria-hidden="true">
+              <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M9 12l2 2 4-4" /></svg>
+            </span>
+            <div>
+              <h3 class="step-title">Pantau jadwal &amp; arsip</h3>
+              <p class="step-desc">Lihat presensi, jadwal pelajaran, nilai Erapor, dan pengumuman resmi terbaru.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="card guide-card">
+          <div class="guide-tabs-bar">
+            <div class="seg seg-4" role="tablist" aria-label="Pilih peran panduan">
+              <div id="role-thumb" class="seg-thumb"></div>
+              <button type="button" class="seg-btn is-active" data-guide-role="siswa">Siswa</button>
+              <button type="button" class="seg-btn" data-guide-role="guru">Guru</button>
+              <button type="button" class="seg-btn" data-guide-role="wali">Wali kelas</button>
+              <button type="button" class="seg-btn" data-guide-role="admin">Admin &amp; TU</button>
+            </div>
+          </div>
+          <div id="guide-accordion"></div>
+        </div>
+      </div>
+    </section>
+
+    
+    <section id="kontak" class="section" style="border-top:1px solid var(--border-subtle);">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">Kontak operator</h2>
+            <p class="section-sub">Layanan informasi dan bantuan teknis SIAKAD SMK Tutwuri Handayani Cimahi</p>
+          </div>
+        </div>
+
+        <div class="contact-grid">
+          
+          <div class="card contact-card">
+            <div class="contact-head">
+              <h3 class="contact-title">SMK Tutwuri Handayani Cimahi</h3>
+              <span id="office-status-pill" class="cat-pill is-ujian">Tutup · Buka Senin 07:30 WIB</span>
+            </div>
+
+            <div class="dir-list">
+              <div class="dir-row">
+                <span class="dir-label">Alamat</span>
+                <span class="dir-val">Jl. Encep Kartawiria No. 93, Citeureup, Kec. Cimahi Utara, Kota Cimahi 40512</span>
+              </div>
+              <div class="dir-row">
+                <span class="dir-label">Jam layanan</span>
+                <span class="dir-val tnum">Senin–Jumat, 07:30–16:00 WIB</span>
+              </div>
+              <div class="dir-row">
+                <span class="dir-label">Telepon</span>
+                <span class="dir-val mono tnum">022-6628821</span>
+              </div>
+              <div class="dir-row">
+                <span class="dir-label">Email</span>
+                <span class="dir-val" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                  <span class="mono" style="font-size:12.5px;">siakad@smktutwurihandayani.sch.id</span>
+                  <button type="button" id="copy-email-btn" class="link-btn" style="padding:0;font-size:12px;">Salin</button>
+                </span>
+              </div>
+            </div>
+
+            <div class="map-frame-wrap">
+              <iframe
+                class="map-iframe"
+                title="Peta lokasi SMK Tutwuri Handayani Cimahi"
+                loading="lazy"
+                referrerpolicy="no-referrer-when-downgrade"
+                src="https://maps.google.com/maps?q=-6.8646,107.5477&z=16&output=embed">
+              </iframe>
+            </div>
+
+            <div style="display:flex;justify-content:flex-start;">
+              <a href="https://www.google.com/maps/search/?api=1&query=-6.8646,107.5477" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">
+                <span>Buka di Google Maps</span>
+                <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /><polyline points="15 3 21 3 21 9" /><line x1="10" y1="14" x2="21" y2="3" /></svg>
+              </a>
+            </div>
+          </div>
+
+          
+          <div class="card contact-card">
+            <div class="contact-head" style="margin-bottom:6px;">
+              <h3 class="contact-title">Kirim pesan bantuan</h3>
+            </div>
+            <p style="font-size:13px;color:var(--text-2);margin-bottom:18px;">
+              Pesan Anda akan dikirim kepada operator sekolah dan ditinjau pada jam layanan.
+            </p>
+
+            <form id="contact-form" class="contact-form" novalidate>
+              <div class="form-grid-2">
+                <div>
+                  <label for="c-name" class="field-label">Nama lengkap</label>
+                  <input id="c-name" type="text" class="input" placeholder="Nama sesuai data sekolah" />
+                  <div id="err-c-name" class="field-err"></div>
+                </div>
+                <div>
+                  <label for="c-role" class="field-label">Peran</label>
+                  <select id="c-role" class="select">
+                    <option value="Siswa">Siswa</option>
+                    <option value="Guru">Guru</option>
+                    <option value="Wali kelas">Wali kelas</option>
+                    <option value="Orang tua">Orang tua</option>
+                    <option value="Staf TU">Staf TU</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-grid-2">
+                <div>
+                  <label for="c-email" class="field-label">Email aktif</label>
+                  <input id="c-email" type="email" class="input" placeholder="nama@email.com" />
+                  <div id="err-c-email" class="field-err"></div>
+                </div>
+                <div>
+                  <label for="c-topic" class="field-label">Topik</label>
+                  <select id="c-topic" class="select">
+                    <option value="Kendala login SIAKAD">Kendala login SIAKAD</option>
+                    <option value="Data & Erapor">Data &amp; Erapor</option>
+                    <option value="Presensi">Presensi</option>
+                    <option value="Lainnya">Lainnya</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="field-msg-flex">
+                <label for="c-msg" class="field-label">Pesan</label>
+                <textarea id="c-msg" class="textarea" placeholder="Jelaskan kendala atau pertanyaan Anda secara singkat..."></textarea>
+                <div id="err-c-msg" class="field-err"></div>
+              </div>
+
+              <button type="submit" class="btn btn-primary" style="width:100%;">Kirim pesan</button>
+            </form>
+
+            <div id="ticket-box" class="ticket-box" hidden>
+              <div style="font-size:13px;font-weight:500;color:var(--cat-admin);">Pesan bantuan berhasil dikirim</div>
+              <div>
+                <div style="font-size:12px;color:var(--text-2);margin-bottom:2px;">Kode tiket Anda</div>
+                <div id="ticket-code" class="ticket-code">SKD-2027-0000</div>
+              </div>
+              <p style="font-size:13px;color:var(--text-2);">Simpan kode ini untuk memudahkan peninjauan oleh operator SIAKAD.</p>
+              <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:4px;">
+                <button type="button" id="copy-ticket-btn" class="btn btn-secondary btn-sm">Salin kode</button>
+                <button type="button" id="new-ticket-btn" class="btn btn-primary btn-sm">Kirim pesan lain</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong style="color:var(--text);font-weight:600;">SIAKAD</strong> · SMK Tutwuri Handayani Cimahi
+        <div style="font-size:12px;color:var(--text-3);margin-top:2px;">Jl. Encep Kartawiria No. 93, Cimahi Utara · siakad.smktutwurihandayani.sch.id</div>
+      </div>
+      <div class="footer-links">
+        <a href="#beranda">Beranda</a>
+        <a href="#pengumuman">Pengumuman</a>
+        <a href="#panduan">Panduan</a>
+        <a href="#kontak">Kontak</a>
+        <a href="/login" data-login-link>Masuk</a>
+      </div>
+      <div style="font-size:12px;color:var(--text-3);">© 2027 SMK Tutwuri Handayani Cimahi</div>
+    </div>
+  </footer>
+
+  
+  <div id="drawer-backdrop" class="drawer-backdrop" role="dialog" aria-modal="true" aria-labelledby="drawer-title" hidden>
+    <div class="drawer-panel">
+      <div class="drawer-head">
+        <span id="drawer-cat-pill" class="cat-pill is-akademik"><span class="cat-dot cat-akademik"></span>Akademik</span>
+        <button type="button" id="drawer-close" class="icon-btn" style="width:36px;height:36px;border:0;" aria-label="Tutup panel">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12" /></svg>
+        </button>
+      </div>
+      <div class="drawer-body">
+        <div id="drawer-meta" class="drawer-meta"></div>
+        <h2 id="drawer-title" class="drawer-title"></h2>
+        <div style="height:1px;background:var(--border);margin-top:16px;"></div>
+        <div id="drawer-prose" class="drawer-prose"></div>
+        <div id="drawer-info" class="drawer-info-box"></div>
+      </div>
+      <div class="drawer-foot">
+        <button type="button" id="drawer-download" class="btn btn-secondary btn-sm">
+          <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></svg>
+          <span id="drawer-dl-label">Unduh lampiran</span>
+        </button>
+        <button type="button" id="drawer-copy" class="btn btn-primary btn-sm">Salin tautan</button>
+      </div>
+    </div>
+  </div>
+
+  
+  <div id="cmd-backdrop" class="cmd-backdrop" role="dialog" aria-modal="true" aria-label="Pencarian cepat portal SIAKAD" hidden>
+    <div class="cmd-dialog">
+      <div class="cmd-input-row">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" style="color:var(--text-3);"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+        <input id="cmd-input" type="text" class="cmd-input" placeholder="Cari pengumuman, menu, atau panduan..." autocomplete="off" />
+        <button type="button" id="cmd-close" class="kbd" style="cursor:pointer;">Esc</button>
+      </div>
+      <div id="cmd-list" class="cmd-list"></div>
+    </div>
+  </div>
+
+  <div id="toast-host" class="toast-host" aria-live="polite"></div>
+
+  
