@@ -1,0 +1,103 @@
+/* SIAKAD standalone login, scoped to keep application modules unaffected. */
+.siakad-login-page {
+  --auth-bg:#F5F7FA; --auth-surface:#FFFFFF; --auth-surface-2:#EEF2F6;
+  --auth-border:rgba(17,24,32,.10); --auth-border-strong:rgba(17,24,32,.16);
+  --auth-text:#111820; --auth-text-2:#465263; --auth-text-3:#697789;
+  --auth-accent:#163A63; --auth-accent-hover:#0F2B4B; --auth-accent-soft:#EBF0F6;
+  min-height:100vh;min-height:100dvh;background:var(--auth-bg);color:var(--auth-text);
+  font-family:'Plus Jakarta Sans',system-ui,-apple-system,BlinkMacSystemFont,sans-serif;
+  line-height:1.5;transition:background-color .2s ease,color .2s ease;
+}
+html[data-theme="dark"] .siakad-login-page {
+  --auth-bg:#0C1015;--auth-surface:#131820;--auth-surface-2:#1A212C;
+  --auth-border:rgba(235,240,247,.10);--auth-border-strong:rgba(235,240,247,.17);
+  --auth-text:#EBF0F7;--auth-text-2:#AAB5C5;--auth-text-3:#8492A5;
+  --auth-accent:#8AB4E8;--auth-accent-hover:#A5C6EE;--auth-accent-soft:rgba(138,180,232,.12);
+}
+.siakad-login-page *,.siakad-login-page *::before,.siakad-login-page *::after{box-sizing:border-box}
+.siakad-login-page button,.siakad-login-page input{font:inherit}
+.siakad-login-page button:focus-visible,.siakad-login-page input:focus-visible,.siakad-login-page a:focus-visible{outline:2px solid var(--auth-accent);outline-offset:3px}
+.siakad-auth-topbar{position:sticky;top:0;z-index:30;height:58px;border-bottom:1px solid var(--auth-border);background:color-mix(in srgb,var(--auth-bg) 90%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.siakad-auth-topbar-inner{width:min(1160px,calc(100% - 48px));height:100%;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:14px}
+.siakad-auth-back,.siakad-auth-theme{min-height:42px;display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid transparent;border-radius:8px;padding:0 10px;color:var(--auth-text-2);background:transparent;font-size:13px;font-weight:600;cursor:pointer;transition:background .18s,border-color .18s,color .18s}
+.siakad-auth-back:hover,.siakad-auth-theme:hover{color:var(--auth-text);border-color:var(--auth-border);background:var(--auth-surface)}
+.siakad-auth-theme{width:42px;padding:0}
+.siakad-auth-shell{width:min(1160px,calc(100% - 48px));min-height:calc(100dvh - 58px);margin:0 auto;display:flex;align-items:center;padding:48px 0 64px}
+.siakad-auth-grid{width:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(390px,468px);align-items:center;gap:clamp(36px,6vw,76px)}
+.siakad-auth-identity{min-width:0;display:flex;flex-direction:column;gap:26px}
+.siakad-auth-brand{min-width:0;display:flex;align-items:center;gap:13px}
+.siakad-auth-logo{width:48px;height:48px;flex:0 0 auto;display:grid;place-items:center;overflow:hidden;border:1px solid var(--auth-border);border-radius:12px;color:var(--auth-accent);background:var(--auth-surface)}
+.siakad-auth-logo img{display:block;width:100%;height:100%;padding:6px;object-fit:contain}
+.siakad-auth-brand>span:last-child{min-width:0;display:grid;gap:2px}
+.siakad-auth-brand strong{color:var(--auth-text);font-size:16px;font-weight:800;letter-spacing:.035em}
+.siakad-auth-brand small{color:var(--auth-text-2);font-size:12px;line-height:1.45}
+.siakad-auth-intro{max-width:580px}
+.siakad-auth-kicker{display:inline-block;color:var(--auth-accent);font-size:11px;font-weight:800;letter-spacing:.15em}
+.siakad-auth-intro h1{margin:14px 0 12px;color:var(--auth-text);font-size:clamp(30px,4vw,48px);font-weight:750;letter-spacing:-.045em;line-height:1.12}
+.siakad-auth-intro p{max-width:465px;color:var(--auth-text-2);font-size:15px;line-height:1.8}
+.siakad-auth-clock{display:grid;gap:3px;font-variant-numeric:tabular-nums}
+.siakad-auth-clock strong{color:var(--auth-text);font:700 26px/1.25 'JetBrains Mono',ui-monospace,monospace;letter-spacing:-.04em}
+.siakad-auth-clock span{color:var(--auth-text-3);font-size:13px}
+.siakad-auth-services{width:100%;max-width:440px;overflow:hidden;border:1px solid var(--auth-border);border-radius:12px;background:var(--auth-surface)}
+.siakad-auth-services-head{padding:13px 16px;border-bottom:1px solid var(--auth-border);color:var(--auth-text);font-size:12px;font-weight:750}
+.siakad-auth-service-row{display:flex;align-items:flex-start;gap:12px;padding:14px 16px}
+.siakad-auth-service-row+.siakad-auth-service-row{border-top:1px solid var(--auth-border)}
+.siakad-auth-service-icon{width:34px;height:34px;flex:0 0 auto;display:grid;place-items:center;border-radius:9px;color:var(--auth-accent);background:var(--auth-accent-soft)}
+.siakad-auth-service-row>span:last-child{display:grid;gap:3px}
+.siakad-auth-service-row strong{color:var(--auth-text);font-size:13px;font-weight:750}
+.siakad-auth-service-row small{color:var(--auth-text-2);font-size:12px;line-height:1.55}
+.siakad-auth-address{display:grid;gap:4px;color:var(--auth-text-3);font-size:12px}
+.siakad-auth-address a{color:var(--auth-accent);text-decoration:none;overflow-wrap:anywhere}
+.siakad-auth-address a:hover{text-decoration:underline}
+.siakad-auth-card-wrap{min-width:0}
+.siakad-auth-mobile-brand{display:none}
+.siakad-auth-card{padding:32px;border:1px solid var(--auth-border);border-radius:16px;background:var(--auth-surface);box-shadow:0 12px 36px rgba(17,24,32,.075)}
+html[data-theme="dark"] .siakad-auth-card{box-shadow:0 18px 44px rgba(0,0,0,.32)}
+.siakad-auth-card-heading{padding-bottom:20px;border-bottom:1px solid var(--auth-border)}
+.siakad-auth-card-heading h2{margin:8px 0 5px;color:var(--auth-text);font-size:23px;font-weight:800;letter-spacing:-.035em}
+.siakad-auth-card-heading p{color:var(--auth-text-2);font-size:13px;line-height:1.6}
+.siakad-auth-form{display:grid;gap:17px;padding-top:22px}
+.siakad-auth-control{min-width:0;display:grid;gap:7px}
+.siakad-auth-control>label{color:var(--auth-text);font-size:12px;font-weight:750}
+.siakad-auth-input-wrap{min-height:48px;display:flex;align-items:center;gap:10px;border:1px solid var(--auth-border-strong);border-radius:8px;padding:0 12px;color:var(--auth-text-3);background:var(--auth-bg);transition:border-color .16s,box-shadow .16s,background .16s}
+.siakad-auth-input-wrap:focus-within{border-color:var(--auth-accent);background:var(--auth-surface);box-shadow:0 0 0 3px color-mix(in srgb,var(--auth-accent) 15%,transparent)}
+.siakad-auth-input-wrap input{width:100%;min-width:0;height:46px;border:0;outline:0;color:var(--auth-text);background:transparent;font-size:13px}
+.siakad-auth-input-wrap input::placeholder{color:var(--auth-text-3);opacity:.8}
+.siakad-auth-input-wrap input:focus-visible{outline:0}
+.siakad-auth-password-wrap{padding-right:4px}
+.siakad-auth-password-toggle{width:40px;height:40px;flex:0 0 auto;display:grid;place-items:center;border:0;border-radius:7px;color:var(--auth-text-2);background:transparent;cursor:pointer}
+.siakad-auth-password-toggle:hover{color:var(--auth-text);background:var(--auth-surface-2)}
+.siakad-auth-options{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;color:var(--auth-text-2);font-size:12px}
+.siakad-auth-options label{display:inline-flex;align-items:center;gap:8px;cursor:pointer;white-space:nowrap}
+.siakad-auth-options input{width:15px;height:15px;margin:1px 0 0;accent-color:var(--auth-accent)}
+.siakad-auth-options>span{max-width:220px;text-align:right;line-height:1.5}
+.siakad-auth-error{border:1px solid rgba(180,35,24,.3);border-radius:8px;padding:10px 12px;color:#B42318;background:#FEE4E2;font-size:12px;line-height:1.55}
+html[data-theme="dark"] .siakad-auth-error{color:#FFB4AC;border-color:rgba(255,180,172,.24);background:rgba(180,35,24,.12)}
+.siakad-auth-submit{min-height:48px;display:inline-flex;align-items:center;justify-content:center;gap:10px;border:1px solid var(--auth-accent);border-radius:8px;padding:0 18px;color:#fff;background:var(--auth-accent);font-size:13px;font-weight:750;cursor:pointer;transition:background .16s,transform .16s,opacity .16s}
+html[data-theme="dark"] .siakad-auth-submit{color:#0C1015}
+.siakad-auth-submit:hover:not(:disabled){background:var(--auth-accent-hover);border-color:var(--auth-accent-hover);transform:translateY(-1px)}
+.siakad-auth-submit:disabled{cursor:wait;opacity:.7}
+.siakad-auth-spinner{width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:siakad-auth-spin .7s linear infinite}
+@keyframes siakad-auth-spin{to{transform:rotate(360deg)}}
+.siakad-auth-card-footer{margin-top:18px;padding-top:15px;border-top:1px solid var(--auth-border);color:var(--auth-text-3);font-size:11px;line-height:1.6}
+@media(max-width:900px){
+ .siakad-auth-shell{align-items:flex-start;padding-top:36px}
+ .siakad-auth-grid{max-width:560px;margin:0 auto;grid-template-columns:minmax(0,1fr);gap:28px}
+ .siakad-auth-identity{display:none}
+ .siakad-auth-mobile-brand{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:17px}
+ .siakad-auth-mobile-brand .siakad-auth-logo{width:40px;height:40px}
+ .siakad-auth-mobile-clock{color:var(--auth-text-3);font:600 11px 'JetBrains Mono',ui-monospace,monospace;white-space:nowrap}
+}
+@media(max-width:560px){
+ .siakad-auth-topbar-inner,.siakad-auth-shell{width:calc(100% - 32px)}
+ .siakad-auth-topbar-inner{width:calc(100% - 24px)}
+ .siakad-auth-back{padding-inline:4px;font-size:12px}
+ .siakad-auth-shell{padding-top:24px;padding-bottom:36px}
+ .siakad-auth-card{padding:23px 19px;border-radius:13px}
+ .siakad-auth-card-heading h2{font-size:21px}
+ .siakad-auth-options{align-items:flex-start;flex-direction:column;gap:9px}
+ .siakad-auth-options>span{max-width:none;text-align:left}
+}
+@media(prefers-reduced-motion:reduce){
+ .siakad-login-page *,.siakad-login-page *::before,.siakad-login-page *::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}

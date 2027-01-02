@@ -1,17 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { gsap } from 'gsap';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { ArrowRight, Eye, EyeOff, LockKeyhole, School, UserRound } from 'lucide-react';
+import {
+  ArrowLeft, ArrowRight, Building2, Eye, EyeOff, LockKeyhole, Moon,
+  ShieldCheck, Sun, UserRound
+} from 'lucide-react';
 import { useAuth } from '../AuthContext.jsx';
 import { api } from '../api.js';
 import { DEFAULT_PORTAL_CONTENT, mergePortalContent } from './portalContentDefaults.js';
+import './siakad-login.css';
 
 const REMEMBERED_USERNAME_KEY = 'erapor.remembered.username';
-const LOGIN_IMAGE_URL_CACHE_KEY = 'erapor.login.image.url';
-
-function getCachedLoginImageUrl() {
-  try { return window.localStorage.getItem(LOGIN_IMAGE_URL_CACHE_KEY) || ''; } catch { return ''; }
-}
 
 function getRememberedUsername() {
   try { return window.localStorage.getItem(REMEMBERED_USERNAME_KEY) || ''; } catch { return ''; }
@@ -20,8 +19,14 @@ function getRememberedUsername() {
 function landingPath(user) {
   const roles = Array.isArray(user?.roles) ? user.roles : [];
   if (roles.includes('ADMIN')) return '/admin';
+  if (roles.length === 1 && roles.includes('SISWA')) return '/siswa';
   if (roles.length) return '/dashboard';
   return '/role-access';
+}
+
+function getInitialTheme() {
+  if (typeof document === 'undefined') return 'light';
+  return document.documentElement.getAttribute('data-theme') || 'light';
 }
 
 export default function LoginPage() {
@@ -33,45 +38,57 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [branding, setBranding] = useState(() => ({ schoolName: 'SMK Tutwuri Handayani', systemName: 'SIAKAD', schoolLogoDataUrl: '', loginImageUrl: getCachedLoginImageUrl(), portalContent: DEFAULT_PORTAL_CONTENT }));
+  const [branding, setBranding] = useState(() => ({
+    schoolName: 'SMK Tutwuri Handayani Cimahi',
+    schoolAddress: '',
+    systemName: 'SIAKAD',
+    schoolLogoDataUrl: '',
+    portalContent: DEFAULT_PORTAL_CONTENT
+  }));
+  const [themeMode, setThemeMode] = useState(getInitialTheme);
+  const [now, setNow] = useState(() => new Date());
   const pageRef = useRef(null);
   const loginSubmitLock = useRef(false);
-  const loginCopy = mergePortalContent(branding.portalContent).login;
+  const content = mergePortalContent(branding.portalContent);
+  const contact = content.contact || {};
 
   useEffect(() => {
     let active = true;
     api.getLoginSettings()
       .then((settings) => {
         if (!active) return;
-        const imageUrl = String(settings?.loginImageUrl || '');
-        // Tampilkan URL terakhir sejak render pertama; simpan URL terbaru untuk kunjungan berikutnya.
-        try {
-          if (imageUrl) window.localStorage.setItem(LOGIN_IMAGE_URL_CACHE_KEY, imageUrl);
-          else window.localStorage.removeItem(LOGIN_IMAGE_URL_CACHE_KEY);
-        } catch { /* Cache hanya optimasi; login tetap berjalan tanpa localStorage. */ }
-        if (imageUrl) {
-          // Mulai unduh gambar segera setelah URL branding diterima, dengan prioritas tinggi.
-          const image = new window.Image();
-          image.fetchPriority = 'high';
-          image.decoding = 'async';
-          image.src = imageUrl;
-        }
-        setBranding((current) => ({ ...current, ...settings, portalContent: mergePortalContent(settings?.portalContent) }));
+        setBranding((current) => ({
+          ...current,
+          ...settings,
+          portalContent: mergePortalContent(settings?.portalContent)
+        }));
       })
-      .catch(() => { /* Login tetap tersedia meski pengaturan branding publik belum dapat dimuat. */ });
+      .catch(() => {
+        // Branding hanya pelengkap; form autentikasi tetap dapat digunakan.
+      });
     return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    const syncTheme = () => setThemeMode(getInitialTheme());
+    syncTheme();
+    window.addEventListener('themechange', syncTheme);
+    return () => window.removeEventListener('themechange', syncTheme);
   }, []);
 
   useEffect(() => {
     if (!pageRef.current || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
     const ctx = gsap.context(() => {
-      gsap.fromTo('.login-reference-card', { y: 14, opacity: 0 }, {
-        y: 0, opacity: 1, duration: .55, ease: 'power2.out',
+      gsap.fromTo('.siakad-auth-identity, .siakad-auth-card', { y: 14, opacity: 0 }, {
+        y: 0, opacity: 1, duration: .52, stagger: .08, ease: 'power2.out'
       });
-      gsap.fromTo('.login-form-brand, .login-welcome, .login-form-control, .login-options, .login-submit', {
-        y: 8, opacity: 0,
-      }, {
-        y: 0, opacity: 1, duration: .32, stagger: .055, delay: .12, ease: 'power2.out',
+      gsap.fromTo('.siakad-auth-control, .siakad-auth-options, .siakad-auth-submit', { y: 7, opacity: 0 }, {
+        y: 0, opacity: 1, duration: .3, stagger: .055, delay: .18, ease: 'power2.out'
       });
     }, pageRef);
     return () => ctx.revert();
@@ -79,9 +96,20 @@ export default function LoginPage() {
 
   if (user) return <Navigate to={landingPath(user)} replace />;
 
+  function toggleTheme() {
+    const nextTheme = themeMode === 'dark' ? 'light' : 'dark';
+    if (window.reatozTheme?.set) {
+      window.reatozTheme.set(nextTheme);
+      return;
+    }
+    document.documentElement.setAttribute('data-theme', nextTheme);
+    document.documentElement.setAttribute('data-bs-theme', nextTheme);
+    setThemeMode(nextTheme);
+  }
+
   async function submit(event) {
     event.preventDefault();
-    if (loginSubmitLock.current) return;
+    if (loginSubmitLock.current || busy) return;
     loginSubmitLock.current = true;
     setError('');
     setBusy(true);
@@ -89,112 +117,179 @@ export default function LoginPage() {
       try {
         if (rememberUsername) window.localStorage.setItem(REMEMBERED_USERNAME_KEY, username.trim());
         else window.localStorage.removeItem(REMEMBERED_USERNAME_KEY);
-      } catch { /* Login tetap dapat berjalan saat penyimpanan browser dibatasi. */ }
+      } catch {
+        // Preferensi username opsional; kegagalan penyimpanan tidak menghalangi login.
+      }
       const signedInUser = await login(username.trim(), password);
       navigate(landingPath(signedInUser), { replace: true });
     } catch (requestError) {
-      setError(requestError.message || 'Tidak dapat masuk. Periksa username dan password Anda.');
+      setError(requestError?.message || 'Tidak dapat masuk. Periksa kembali ID akun dan kata sandi Anda.');
     } finally {
       loginSubmitLock.current = false;
       setBusy(false);
     }
   }
 
+  const schoolName = branding.schoolName || 'SMK Tutwuri Handayani Cimahi';
+  const dateLabel = new Intl.DateTimeFormat('id-ID', {
+    timeZone: 'Asia/Jakarta', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+  }).format(now);
+  const clockLabel = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+  }).format(now);
+
   return (
-    <main ref={pageRef} className="login-page">
-      <section className="login-reference-card" aria-label="Masuk ke e-Rapor SMK Tutwuri Handayani">
-        <div className="login-form-panel">
-          <div className="login-form-content">
-            <div className="login-form-brand">
-              <div className="login-brand-logo">
+    <main ref={pageRef} className="siakad-login-page">
+      <header className="siakad-auth-topbar">
+        <div className="siakad-auth-topbar-inner">
+          <button type="button" className="siakad-auth-back" onClick={() => navigate('/')}>
+            <ArrowLeft size={17} aria-hidden="true" />
+            <span>Kembali ke portal publik</span>
+          </button>
+          <button
+            type="button"
+            className="siakad-auth-theme"
+            onClick={toggleTheme}
+            aria-label={themeMode === 'dark' ? 'Aktifkan mode terang' : 'Aktifkan mode gelap'}
+            title={themeMode === 'dark' ? 'Mode terang' : 'Mode gelap'}
+          >
+            {themeMode === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
+          </button>
+        </div>
+      </header>
+
+      <div className="siakad-auth-shell">
+        <div className="siakad-auth-grid">
+          <section className="siakad-auth-identity" aria-label="Identitas sekolah dan layanan">
+            <div className="siakad-auth-brand">
+              <span className="siakad-auth-logo">
                 {branding.schoolLogoDataUrl
-                  ? <img src={branding.schoolLogoDataUrl} alt={`Logo ${branding.schoolName || 'sekolah'}`} />
-                  : <School aria-hidden="true" size={27} strokeWidth={2.2} />}
+                  ? <img src={branding.schoolLogoDataUrl} alt={'Logo ' + schoolName} />
+                  : <ShieldCheck size={26} strokeWidth={1.7} aria-hidden="true" />}
+              </span>
+              <span>
+                <strong>{branding.systemName || 'SIAKAD'}</strong>
+                <small>{schoolName}</small>
+              </span>
+            </div>
+
+            <div className="siakad-auth-intro">
+              <span className="siakad-auth-kicker">SATU AKUN SEKOLAH</span>
+              <h1>Satu akun untuk sekolah Anda.</h1>
+              <p>Masuk sekali untuk mengakses Presensi harian dan layanan akademik SIAKAD.</p>
+            </div>
+
+            <div className="siakad-auth-clock">
+              <strong>{clockLabel} WIB</strong>
+              <span>{dateLabel}</span>
+            </div>
+
+            <div className="siakad-auth-services" aria-label="Layanan sekolah">
+              <div className="siakad-auth-services-head">Layanan terintegrasi</div>
+              <div className="siakad-auth-service-row">
+                <span className="siakad-auth-service-icon"><Building2 size={17} /></span>
+                <span><strong>SIAKAD</strong><small>Akademik, e-Rapor, dan administrasi sesuai hak akses.</small></span>
               </div>
-              <div className="login-brand-identity">
-                <span className="login-brand-name">{branding.systemName || 'e-Rapor'}</span>
-                <span className="login-brand-school">{branding.schoolName || 'SMK Tutwuri Handayani'}</span>
+              <div className="siakad-auth-service-row">
+                <span className="siakad-auth-service-icon"><ShieldCheck size={17} /></span>
+                <span><strong>Presensi</strong><small>Dibuka melalui sesi SSO setelah akun sekolah terverifikasi.</small></span>
               </div>
             </div>
 
-            <div className="login-welcome">
-              <h1>{loginCopy.title}</h1>
-              <p>{loginCopy.description}</p>
+            <div className="siakad-auth-address">
+              <span>{branding.schoolAddress || contact.fullAddress || contact.address || 'SMK Tutwuri Handayani Cimahi'}</span>
+              {contact.email && <a href={'mailto:' + contact.email}>{contact.email}</a>}
+            </div>
+          </section>
+
+          <section className="siakad-auth-card-wrap" aria-label="Form masuk SIAKAD">
+            <div className="siakad-auth-mobile-brand">
+              <div className="siakad-auth-brand">
+                <span className="siakad-auth-logo">
+                  {branding.schoolLogoDataUrl
+                    ? <img src={branding.schoolLogoDataUrl} alt={'Logo ' + schoolName} />
+                    : <ShieldCheck size={23} strokeWidth={1.7} aria-hidden="true" />}
+                </span>
+                <span><strong>{branding.systemName || 'SIAKAD'}</strong><small>{schoolName}</small></span>
+              </div>
+              <span className="siakad-auth-mobile-clock">{clockLabel} WIB</span>
             </div>
 
-            <form onSubmit={submit} className="login-form">
-              <div className="login-input-stack">
-                <div className="login-form-control">
-                  <label className="sr-only" htmlFor="username">Username</label>
-                  <UserRound className="login-input-icon" size={20} aria-hidden="true" />
-                  <input
-                    id="username"
-                    autoComplete="username"
-                    required
-                    value={username}
-                    onChange={(event) => setUsername(event.target.value)}
-                    className="login-input"
-                    placeholder="Username"
-                  />
-                </div>
-
-                <div className="login-form-control">
-                  <label className="sr-only" htmlFor="password">Password</label>
-                  <LockKeyhole className="login-input-icon" size={20} aria-hidden="true" />
-                  <input
-                    id="password"
-                    type={showPassword ? 'text' : 'password'}
-                    autoComplete="current-password"
-                    required
-                    value={password}
-                    onChange={(event) => setPassword(event.target.value)}
-                    className="login-input login-password-input"
-                    placeholder="Password"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((visible) => !visible)}
-                    className="login-password-toggle"
-                    aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
-                  >
-                    {showPassword ? <EyeOff size={20} aria-hidden="true" /> : <Eye size={20} aria-hidden="true" />}
-                  </button>
-                </div>
+            <div className="siakad-auth-card">
+              <div className="siakad-auth-card-heading">
+                <span className="siakad-auth-kicker">AKSES PENGGUNA</span>
+                <h2>Masuk ke SIAKAD</h2>
+                <p>{content.login.description || 'Gunakan NIS, NIP, atau email sekolah.'}</p>
               </div>
 
-              <div className="login-options">
-                <label className="login-remember">
-                  <input
-                    type="checkbox"
-                    checked={rememberUsername}
-                    onChange={(event) => setRememberUsername(event.target.checked)}
-                  />
-                  <span>Ingat username</span>
-                </label>
-                <span className="login-help-text">{loginCopy.helpText}</span>
-              </div>
+              <form onSubmit={submit} className="siakad-auth-form">
+                <div className="siakad-auth-control">
+                  <label htmlFor="siakad-login-username">ID / Email sekolah</label>
+                  <div className="siakad-auth-input-wrap">
+                    <UserRound size={18} aria-hidden="true" />
+                    <input
+                      id="siakad-login-username"
+                      type="text"
+                      autoComplete="username"
+                      autoCapitalize="none"
+                      spellCheck="false"
+                      value={username}
+                      onChange={(event) => setUsername(event.target.value)}
+                      placeholder="NIS, NIP, atau email sekolah"
+                      required
+                    />
+                  </div>
+                </div>
 
-              {error && <p role="alert" className="login-error">{error}</p>}
+                <div className="siakad-auth-control">
+                  <label htmlFor="siakad-login-password">Kata sandi</label>
+                  <div className="siakad-auth-input-wrap siakad-auth-password-wrap">
+                    <LockKeyhole size={18} aria-hidden="true" />
+                    <input
+                      id="siakad-login-password"
+                      type={showPassword ? 'text' : 'password'}
+                      autoComplete="current-password"
+                      value={password}
+                      onChange={(event) => setPassword(event.target.value)}
+                      placeholder="Masukkan kata sandi"
+                      required
+                    />
+                    <button
+                      type="button"
+                      className="siakad-auth-password-toggle"
+                      onClick={() => setShowPassword((visible) => !visible)}
+                      aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
+                      aria-pressed={showPassword}
+                    >
+                      {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                    </button>
+                  </div>
+                </div>
 
-              <button type="submit" disabled={busy} className="login-submit">
-                {busy ? 'Memeriksa akun…' : 'Masuk'}
-                {!busy && <ArrowRight size={18} aria-hidden="true" />}
-              </button>
-            </form>
+                <div className="siakad-auth-options">
+                  <label>
+                    <input type="checkbox" checked={rememberUsername} onChange={(event) => setRememberUsername(event.target.checked)} />
+                    <span>Ingat ID akun</span>
+                  </label>
+                  <span>{content.login.helpText || 'Butuh bantuan? Hubungi operator sekolah.'}</span>
+                </div>
 
-          </div>
+                {error && <div className="siakad-auth-error" role="alert">{error}</div>}
+
+                <button type="submit" className="siakad-auth-submit" disabled={busy}>
+                  <span>{busy ? 'Memeriksa akun…' : 'Masuk'}</span>
+                  {!busy && <ArrowRight size={18} aria-hidden="true" />}
+                  {busy && <span className="siakad-auth-spinner" aria-hidden="true" />}
+                </button>
+              </form>
+
+              <p className="siakad-auth-card-footer">
+                Gunakan akun sekolah yang telah diberikan. Reset kata sandi dilakukan melalui operator sekolah.
+              </p>
+            </div>
+          </section>
         </div>
-
-        <div className={`login-illustration-panel ${branding.loginImageUrl ? 'has-image' : ''}`} aria-hidden="true">
-          {branding.loginImageUrl && <img src={branding.loginImageUrl} alt="" className="login-illustration" loading="eager" fetchPriority="high" decoding="async" />}
-          <div className="login-visual-accent login-visual-accent-one" />
-          <div className="login-visual-accent login-visual-accent-two" />
-          <div className="login-visual-glow" />
-          <svg className="login-wave-edge" viewBox="0 0 220 1000" preserveAspectRatio="none" aria-hidden="true">
-            <path d="M0 0 H220 C174 72 158 132 180 205 C204 280 133 337 151 414 C169 492 211 548 172 624 C136 694 155 759 193 824 C220 878 177 940 151 1000 H0 Z" fill="#fff" />
-          </svg>
-        </div>
-      </section>
+      </div>
     </main>
   );
 }
