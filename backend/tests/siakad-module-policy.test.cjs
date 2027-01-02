@@ -481,6 +481,12 @@ test('Admin hanya dapat mengelola konfigurasi dan sesi QR, bukan data operasiona
   }
 });
 
+test('Admin cannot issue a SIAKAD-to-Presensi SSO ticket through the authenticated API', () => {
+  const dispatcher = source.slice(source.indexOf('function dispatchAuthenticated_'), source.indexOf('\\nfunction ', source.indexOf('function dispatchAuthenticated_') + 10));
+  assert.match(dispatcher, /action \\|\\| ''\\)\\.indexOf\\('auth\\.presensi\\.'\\) === 0/);
+  assert.match(dispatcher, /Admin tidak menggunakan modul Presensi Online/);
+});
+
 test('Waka Kurikulum QR session listing and save use school-only validation', () => {
   const save = extractFunction('saveSIAKADRecord_');
   const listing = extractFunction('listSIAKADRecords_');
