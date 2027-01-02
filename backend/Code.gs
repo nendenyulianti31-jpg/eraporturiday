@@ -333,7 +333,7 @@ function apiError_(code, message) {
 }
 
 function dispatchAuthenticated_(action, data, user) {
-  if (String(action || '').indexOf('presensi.') === 0 && normalizeRoleList_(user && user.roles).indexOf('ADMIN') !== -1) {
+  if ((String(action || '').indexOf('presensi.') === 0 || String(action || '').indexOf('auth.presensi.') === 0) && normalizeRoleList_(user && user.roles).indexOf('ADMIN') !== -1) {
     throw apiError_('FORBIDDEN', 'Admin tidak menggunakan modul Presensi Online.');
   }
   switch (action) {
