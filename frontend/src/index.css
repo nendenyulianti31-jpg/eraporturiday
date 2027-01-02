@@ -3851,3 +3851,20 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     to { opacity: 1; transform: none; }
   }
 }
+
+.siakad-app-switcher-popover {
+  color: var(--rz-ink, #1C1F24);
+  background: var(--rz-surface, #FFFFFF);
+  border-color: var(--rz-line, #E5E7EB);
+}
+html[data-theme="dark"] .siakad-app-switcher-popover {
+  color: #EBF0F7;
+  background: #131820;
+  border-color: rgba(235, 240, 247, .12);
+}
+html[data-theme="dark"] .siakad-app-switcher-popover .bg-canvas {
+  background: #1A212C;
+}
+@media (prefers-reduced-motion: reduce) {
+  .siakad-app-switcher-popover { animation: none !important; transition: none !important; }
+}

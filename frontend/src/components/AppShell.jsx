@@ -1105,7 +1105,7 @@ export default function AppShell() {
                 <div
                   role="menu"
                   aria-label="Pindah layanan"
-                  className="absolute right-0 top-[calc(100%+10px)] z-[80] w-[264px] origin-top-right rounded-xl border border-line bg-surface p-1.5 text-ink shadow-menu transition duration-200 ease-out"
+                  className="absolute right-0 top-[calc(100%+10px)] z-[80] w-[264px] origin-top-right rounded-xl border border-line bg-white p-1.5 siakad-app-switcher-popover text-ink shadow-menu transition duration-200 ease-out"
                   style={{ animation: 'rz-switcher-in 180ms cubic-bezier(0.22, 1, 0.36, 1) both' }}
                 >
                   <div className="px-3 pb-2 pt-2 text-[11px] font-semibold uppercase tracking-[.12em] text-muted">Pindah layanan</div>
@@ -1135,7 +1135,7 @@ export default function AppShell() {
                     }}
                     className="flex min-h-14 w-full items-center gap-3 rounded-lg px-3 py-2 text-left transition-colors hover:bg-canvas"
                   >
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-surface-2 text-ink">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-canvas text-ink">
                       <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3l9 4.5-9 4.5-9-4.5L12 3Z"/><path d="M3 12l9 4.5 9-4.5M3 16.5L12 21l9-4.5"/></svg>
                     </span>
                     <span className="min-w-0 flex-1">
